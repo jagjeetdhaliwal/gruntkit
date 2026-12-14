@@ -241,6 +241,56 @@
    "expect": {
     "error": "ambiguous"
    }
+  },
+  {
+   "id": "n-megabit-lower-b",
+   "kind": "normal",
+   "title": "Mb with a lower-case b is a megabit",
+   "args": {
+    "value": 100,
+    "from": "Mb",
+    "to": "MB"
+   },
+   "expect": {
+    "contains": [
+     "100 Mbit (megabit) = 12.5 MB (megabyte)"
+    ],
+    "data": {
+     "from": "Mbit",
+     "to": "MB",
+     "result": "12.5",
+     "exact": true
+    }
+   },
+   "source": "by hand: 100 x 10^6 bits / 8 = 12.5 x 10^6 bytes. Added after the by-hand review (2026-12-14): \"Mb\" was read as a megabyte, 8 times too much"
+  },
+  {
+   "id": "b-kb-all-lower",
+   "kind": "breaking",
+   "title": "kb in lower case could be bits or bytes, so it is refused",
+   "args": {
+    "value": 1,
+    "from": "kb",
+    "to": "B"
+   },
+   "expect": {
+    "error": "kilobits or kilobytes"
+   },
+   "source": "by hand: 1000 bits / 8. Added after the by-hand review (2026-12-14): \"kb\" was read as a kilobyte Changed after the by-hand review (2026-12-14): \"500kb\" is usually a file size, so lower-case kb is refused like mb and gb rather than read as kilobits."
+  },
+  {
+   "id": "b-mb-all-lower",
+   "kind": "breaking",
+   "title": "mb all in lower case could be megabits or megabytes",
+   "args": {
+    "value": 1,
+    "from": "mb",
+    "to": "kB"
+   },
+   "expect": {
+    "error": "could be megabits or megabytes"
+   },
+   "source": "Added after the by-hand review (2026-12-14): \"mb\" is refused naming both readings rather than guessed"
   }
  ]
 }

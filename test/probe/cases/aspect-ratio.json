@@ -200,6 +200,63 @@
    "expect": {
     "error": "targetWidth"
    }
+  },
+  {
+   "id": "n-closest-common",
+   "kind": "normal",
+   "title": "1366 x 768 is named as nearly 16:9",
+   "args": {
+    "width": 1366,
+    "height": 768
+   },
+   "expect": {
+    "contains": [
+     "closestCommonRatio: 16:9 (683:384 is 0.05% wider)"
+    ],
+    "data": {
+     "ratio": "683:384",
+     "closestCommonRatio": "16:9",
+     "closestCommonDifferencePercent": 0.048828125
+    }
+   },
+   "source": "Python: 683/384 / (16/9) - 1 = 0.00048828125. Added after the by-hand review (2026-12-14): no familiar ratio was named"
+  },
+  {
+   "id": "n-ultrawide",
+   "kind": "normal",
+   "title": "3440 x 1440 is sold as 21:9",
+   "args": {
+    "width": 3440,
+    "height": 1440
+   },
+   "expect": {
+    "data": {
+     "ratio": "43:18",
+     "closestCommonRatio": "21:9",
+     "closestCommonDifferencePercent": 2.38095238095
+    }
+   },
+   "source": "Python: (43/18) / (21/9) - 1 = 1/42. Added after the by-hand review (2026-12-14): no familiar ratio was named"
+  },
+  {
+   "id": "n-scaled-whole-pixels",
+   "kind": "normal",
+   "title": "a scaled size also gives the whole pixel",
+   "args": {
+    "width": 768,
+    "height": 1366,
+    "targetHeight": 1000
+   },
+   "expect": {
+    "contains": [
+     "widthForTargetHeight: 562.225475842 (562 rounded)",
+     "closestCommonRatio: 9:16"
+    ],
+    "data": {
+     "widthForTargetHeight": 562.225475842
+    }
+   },
+   "source": "Python: 1000 x 768 / 1366 = 562.2254758. Added after the by-hand review (2026-12-14): the scaled size had no whole-pixel value"
   }
  ]
 }

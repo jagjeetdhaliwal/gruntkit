@@ -147,6 +147,39 @@
    "expect": {
     "error": "not a finite number"
    }
+  },
+  {
+   "id": "b-negative-amount",
+   "kind": "breaking",
+   "title": "a negative amount",
+   "args": {
+    "amount": -100,
+    "annualRatePercent": 3,
+    "years": 10
+   },
+   "expect": {
+    "error": "\"amount\" must be 0 or greater"
+   },
+   "source": "Added after the by-hand review (2026-12-14): -100 gave a negative future cost"
+  },
+  {
+   "id": "n-percent-text-rounded",
+   "kind": "normal",
+   "title": "the cumulative percentage is shown to 2 decimals in the text",
+   "args": {
+    "amount": 1000,
+    "annualRatePercent": 3,
+    "years": 10
+   },
+   "expect": {
+    "contains": [
+     "cumulativeInflationPercent: 34.39"
+    ],
+    "data": {
+     "cumulativeInflationPercent": 34.3916379344
+    }
+   },
+   "source": "Python: (1.03**10 - 1) * 100 = 34.39163793...; added after the by-hand review (2026-12-14)"
   }
  ]
 }

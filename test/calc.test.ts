@@ -306,10 +306,12 @@ test('health, pace, fuel and electricity', async () => {
   assert.equal((await data('bmi-calculator', { weight: 50, height: 180 })).category, 'underweight');
   assert.equal((await data('bmi-calculator', { weight: 70, height: 175 })).bmi, 22.8571428571);
   await assert.rejects(call('bmi-calculator', { weight: 70, height: 0 }), ToolError);
-  // Mifflin-St Jeor: 10*70 + 6.25*175 - 5*30 + 5 = 1648.75; women: -161 instead of +5.
+  // Mifflin-St Jeor: 10*70 + 6.25*175 - 5*30 + 5 = 1648.75, x 1.55 = 2555.5625, given in whole kcal; women: -161 instead of +5.
   assert.deepEqual(await data('calorie-calculator', { sex: 'male', weightKg: 70, heightCm: 175, age: 30, activity: 'moderate' }),
-    { bmr: 1648.75, tdee: 2555.5625, activityFactor: 1.55 });
-  assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 70, heightCm: 175, age: 30 })).bmr, 1482.75);
+    { bmr: 1649, tdee: 2556, activityFactor: 1.55 });
+  assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 70, heightCm: 175, age: 30 })).bmr, 1483);
+  // The equation is for adults.
+  await assert.rejects(call('calorie-calculator', { sex: 'male', weightKg: 40, heightCm: 150, age: 12 }), /18 or more/);
   const pace = await data('pace-calculator', { distance: 10, time: '50:00' });
   assert.equal(pace.pacePerKm, '5:00');
   assert.equal(pace.pacePerMile, '8:03');

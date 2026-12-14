@@ -1,7 +1,8 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { impossibleDate } from '../iso-date.ts';
-import { bigOut, clean, gcdBig, money, need, nonNegative, num, optNum, out, parseNumber, plainDecimal, positive, scaleDecimals } from './util.ts';
+import { bigOut, clean, gcdBig, money, need, nonNegative, num, optNum, out, parseNumber, plainDecimal, positive, rounded, scaleDecimals, sharesText, splitCents } from './util.ts';
 import { utcMs } from '../convert/time-core.ts';
+import { resolveZone, todayIn } from '../dates/common.ts';
 
 // Dates are calendar dates in UTC, held as [year, month (1-12), day].
 type Ymd = [number, number, number];
@@ -44,15 +45,19 @@ export const age: Engine = {
   id: 'calc-age',
   params: {
     birthDate: { type: 'string', description: 'Date of birth as an ISO date, for example 1990-05-15.', required: true },
-    asOf: { type: 'string', description: 'Date to measure the age on, as an ISO date. Defaults to today in UTC.' },
+    asOf: { type: 'string', description: 'Date to measure the age on, as an ISO date. Left blank (or "today"), it is today\'s date in timeZone.' },
+    timeZone: { type: 'string', description: 'Time zone that decides what "today" is when asOf is blank: "local" (this device), UTC, or an IANA name such as Pacific/Auckland.', default: 'local' },
   },
-  run({ birthDate, asOf }) {
+  run({ birthDate, asOf, timeZone }) {
     const birth = parseDate(birthDate, 'birthDate');
-    const now = new Date();
-    const end: Ymd = asOf === undefined || asOf.trim() === ''
-      ? [now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate()]
-      : parseDate(asOf, 'asOf');
-    need(toMs(end) >= toMs(birth), '"asOf" must not be before "birthDate"');
+    // A blank asOf is the person's own today, not UTC's: on their birthday the age must turn over.
+    const today = asOf === undefined || ['', 'today'].includes(asOf.trim().toLowerCase());
+    const zone = today ? resolveZone(timeZone) : undefined;
+    const now = zone ? todayIn(zone) : undefined;
+    const end: Ymd = now ? [now.year, now.month, now.day] : parseDate(asOf, 'asOf');
+    if (toMs(end) < toMs(birth)) {
+      throw new ToolError(zone ? `The birth date ${iso(birth)} is in the future (today is ${iso(end)} in ${zone})` : '"asOf" must not be before "birthDate"');
+    }
     let totalMonths = (end[0] - birth[0]) * 12 + (end[1] - birth[1]);
     if (toMs(addMonths(birth, totalMonths)) > toMs(end)) totalMonths--;
     const days = Math.round((toMs(end) - toMs(addMonths(birth, totalMonths))) / DAY);
@@ -63,9 +68,10 @@ export const age: Engine = {
       years, months, days, totalMonths, totalDays: Math.round((toMs(end) - toMs(birth)) / DAY),
       asOf: iso(end), nextBirthday: iso(nextBirthday), daysUntilNextBirthday: Math.round((toMs(nextBirthday) - toMs(end)) / DAY),
     };
-    const { text } = out(data);
+    // Say which date "today" was, and where.
+    const { text } = out({ ...data, asOf: zone ? `${data.asOf} (today in ${zone})` : data.asOf });
     const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-    return { text: `${unit(years, 'year')}, ${unit(months, 'month')}, ${unit(days, 'day')}\n${text}`, data };
+    return { text: `${unit(years, 'year')}, ${unit(months, 'month')}, ${unit(days, 'day')}\n${text}`, data: zone ? { ...data, timeZone: zone } : data };
   },
 };
 
@@ -106,10 +112,18 @@ export const bmi: Engine = {
     bodyInRange(units === 'imperial' ? 'imperial' : 'metric', 'weight', 'height', kg, m * 100, height);
     const value = kg / (m * m);
     const category = value < 18.5 ? 'underweight' : value < 25 ? 'normal weight' : value < 30 ? 'overweight' : 'obese';
-    return out({
+    const rangeKg = [18.5 * m * m, 25 * m * m];
+    const imperial = units === 'imperial';
+    const { data } = out({
       bmi: clean(value), category,
-      healthyWeightRangeKg: [clean(18.5 * m * m), clean(25 * m * m)],
+      healthyWeightRangeKg: rangeKg.map(clean), healthyWeightRangeLb: imperial ? rangeKg.map((x) => clean(x / LB)) : undefined,
     });
+    // The text gives BMI to 1 decimal, as it is usually quoted, and the healthy range in the unit typed.
+    const { text } = out({
+      bmi: roundTo(value, 1), category,
+      [imperial ? 'healthyWeightRangeLb' : 'healthyWeightRangeKg']: rangeKg.map((x) => roundTo(imperial ? x / LB : x, 1)),
+    });
+    return { text, data };
   },
 };
 
@@ -134,19 +148,21 @@ export const calories: Engine = {
     positive('age', years);
     // Mifflin-St Jeor was fitted to adults of about 19 to 78; far outside human bodies it goes
     // below zero (1 kg, 1 cm and 100 years is -645 kcal).
+    need(years >= 18, `"age" must be 18 or more: this equation is for adults, and children and teenagers need extra energy for growth that it leaves out`);
     bodyInRange('metric', 'weightKg', 'heightCm', weightKg, heightCm, heightCm);
     need(years <= 120, `"age" of ${years} is beyond any recorded human age (the oldest was 122); give the age in years`);
     const bmr = 10 * weightKg + 6.25 * heightCm - 5 * years + (sex === 'male' ? 5 : -161);
     need(bmr > 0, `${weightKg} kg, ${heightCm} cm at ${years} years gives a resting energy of ${clean(bmr)} kcal a day, which no living body has; the equation is for adults, so check the weight, height and age`);
     const factor = ACTIVITY[activity as keyof typeof ACTIVITY];
     const tdee = bmr * factor;
-    if (goalKgPerWeek === undefined) return out({ bmr: clean(bmr), tdee: clean(tdee), activityFactor: factor });
+    // Whole kcal: the equation is an estimate, and decimals of a calorie mean nothing.
+    if (goalKgPerWeek === undefined) return out({ bmr: Math.round(bmr), tdee: Math.round(tdee), activityFactor: factor });
     if (Math.abs(goalKgPerWeek) > 1) throw new ToolError('"goalKgPerWeek" must be from -1 to 1; faster changes are not advised without medical supervision');
     const change = (goalKgPerWeek * 7700) / 7;
     const floor = sex === 'male' ? 1500 : 1200;
     const target = tdee + change;
     return out({
-      bmr: clean(bmr), tdee: clean(tdee), activityFactor: factor,
+      bmr: Math.round(bmr), tdee: Math.round(tdee), activityFactor: factor,
       dailyTarget: Math.round(Math.max(target, floor)), dailyChange: Math.round(change),
       note: `${change < 0 ? 'A deficit' : 'A surplus'} of ${Math.abs(Math.round(change))} kcal a day, taking about 7,700 kcal per kg of body weight${target < floor ? `; the target is held at ${floor} kcal, a common minimum without medical supervision` : ''}. Weight change slows over time as the body adapts. An estimate, not medical advice.`,
     });
@@ -191,41 +207,64 @@ export const pace: Engine = {
     const km = unit === 'mi' ? distance * MILE_KM : distance;
     const secPerKm = seconds / km;
     need(Number.isFinite(secPerKm) && secPerKm < 360000, 'The pace is out of range; check distance and time');
-    return out({
+    // The text rounds speeds to 2 decimals and seconds to 1; the data keeps 12 digits.
+    return rounded({
       pacePerKm: clock(secPerKm), pacePerMile: clock(secPerKm * MILE_KM),
       speedKmh: clean((km / seconds) * 3600), speedMph: clean((km / MILE_KM / seconds) * 3600),
       secondsPerKm: clean(secPerKm), secondsPerMile: clean(secPerKm * MILE_KM), totalSeconds: clean(seconds),
-    });
+    }, { speedKmh: 2, speedMph: 2, secondsPerKm: 1, secondsPerMile: 1, totalSeconds: 1 });
   },
 };
+
+// Litres in a gallon, exact by definition.
+const GALLON_LITRES = { us: 3.785411784, uk: 4.54609 } as const;
 
 export const fuelCost: Engine = {
   id: 'calc-fuel-cost',
   params: {
-    distance: num('Trip distance: kilometres, or miles when efficiencyUnit is mpg.'),
+    distance: num('Trip distance: kilometres, or miles when efficiencyUnit is an mpg.'),
     efficiency: num('Fuel efficiency of the vehicle, in efficiencyUnit.'),
-    fuelPrice: num('Price per litre, or per gallon when efficiencyUnit is mpg.'),
+    fuelPrice: num('Price of fuel, per litre or per gallon as priceUnit says.'),
     efficiencyUnit: {
-      type: 'enum', values: ['l-per-100km', 'km-per-l', 'mpg'], default: 'l-per-100km',
-      description: 'l-per-100km and km-per-l use kilometres and litres; mpg uses miles and gallons.',
+      type: 'enum', values: ['l-per-100km', 'km-per-l', 'mpg-us', 'mpg-uk', 'mpg'], default: 'l-per-100km',
+      description: 'l-per-100km and km-per-l use kilometres and litres; mpg-us (US gallon, 3.785 L) and mpg-uk (imperial gallon, 4.546 L) use miles; plain mpg uses whatever gallon the price is quoted in.',
+    },
+    priceUnit: {
+      type: 'enum', values: ['auto', 'litre', 'us-gallon', 'uk-gallon'], default: 'auto',
+      description: 'What fuelPrice is per. "auto" is per litre, except per US gallon with mpg-us and per the same gallon as the efficiency with plain mpg. UK drivers: mpg-uk with a price per litre.',
     },
     otherCosts: num('Other trip costs to share, such as tolls and parking.', 0),
     people: num('People sharing the cost.', 1),
   },
-  run({ distance, efficiency, fuelPrice, efficiencyUnit, otherCosts, people }) {
+  run({ distance, efficiency, fuelPrice, efficiencyUnit, priceUnit, otherCosts, people }) {
     nonNegative('distance', distance);
     positive('efficiency', efficiency);
     nonNegative('fuelPrice', fuelPrice);
     nonNegative('otherCosts', otherCosts);
     need(Number.isInteger(people) && people >= 1, '"people" must be a whole number, 1 or more');
     const fuel = efficiencyUnit === 'l-per-100km' ? (distance * efficiency) / 100 : distance / efficiency;
-    const total = fuel * fuelPrice + otherCosts;
-    return out({
-      cost: money(fuel * fuelPrice), fuelUsed: clean(fuel), fuelUnit: efficiencyUnit === 'mpg' ? 'gallons' : 'litres',
-      costPerDistanceUnit: distance > 0 ? clean((fuel * fuelPrice) / distance) : undefined,
-      totalCost: otherCosts > 0 ? money(total) : undefined,
-      perPerson: people > 1 ? money(total / people) : undefined,
-    });
+    // Fuel in litres, when its unit is known: plain mpg leaves the gallon unnamed.
+    const gallon = efficiencyUnit === 'mpg-us' ? 'us' : efficiencyUnit === 'mpg-uk' ? 'uk' : undefined;
+    const litres = gallon ? fuel * GALLON_LITRES[gallon] : efficiencyUnit === 'mpg' ? undefined : fuel;
+    const per = priceUnit !== 'auto' ? priceUnit : efficiencyUnit === 'mpg-us' ? 'us-gallon' : efficiencyUnit === 'mpg' ? 'same' : 'litre';
+    need(litres !== undefined || per === 'same', 'Plain "mpg" does not say which gallon, so the fuel cannot be priced per litre or per a named gallon; choose mpg-us or mpg-uk');
+    const priced = per === 'same' ? fuel : per === 'litre' ? litres! : litres! / GALLON_LITRES[per === 'us-gallon' ? 'us' : 'uk'];
+    const cost = priced * fuelPrice;
+    const total = money(cost + otherCosts);
+    // Shares to the cent that add up to the total, as the tip calculator splits a bill.
+    const shares = splitCents(total, people, 'fuelPrice');
+    const perPerson = people > 1 && shares.length === 1 ? shares[0]!.amount : undefined;
+    const record = {
+      cost: money(cost), fuelUsed: clean(fuel),
+      fuelUnit: gallon ? `${gallon.toUpperCase()} gallons` : efficiencyUnit === 'mpg' ? 'gallons' : 'litres',
+      fuelUsedLitres: gallon ? clean(litres!) : undefined,
+      costPerDistanceUnit: distance > 0 ? clean(cost / distance) : undefined,
+      totalCost: otherCosts > 0 ? total : undefined,
+      perPerson, shares: people > 1 ? shares : undefined,
+    };
+    // The text gives an uneven split in words; the data keeps the shares array.
+    const { text } = out({ ...record, shares: undefined });
+    return { text: people > 1 && perPerson === undefined ? `${text}\nsplit: ${sharesText(shares)}` : text, data: out(record).data };
   },
 };
 
@@ -255,25 +294,38 @@ export const unitPrice: Engine = {
   params: {
     input: {
       type: 'text', required: true,
-      description: 'One item per line as "name, price, quantity" (or just "price, quantity"), for example "Large box, 4.99, 750". Use the same quantity unit on every line.',
+      description: 'One item per line as "name, price, quantity" (or just "price, quantity"), for example "Large box, 4.99, 750". Use the same quantity unit on every line. For a decimal comma (4,99), separate the fields with ";" or a tab: "Large box; 4,99; 750".',
     },
   },
   run({ input }) {
     const lines: string[] = input.split(/\r\n|\r|\n/).map((line: string) => line.trim()).filter(Boolean);
     need(lines.length > 0, 'Give at least one line such as "Large box, 4.99, 750"');
     const items = lines.map((line, i) => {
-      const fields = line.split(/\s*[,;\t]\s*/);
+      // With ";" or tabs between fields, a comma can only be a decimal comma (4,99).
+      const decimalComma = /[;\t]/.test(line);
+      const fields = line.split(decimalComma ? /\s*[;\t]\s*/ : /\s*,\s*/);
+      if (!decimalComma && fields.length === 4 && /^\d+$/.test(fields[1]!) && /^\d{1,2}$/.test(fields[2]!) && line.includes(`${fields[1]},${fields[2]}`)) {
+        throw new ToolError(`Line ${i + 1} looks like it has a decimal comma ("${fields[1]},${fields[2]}"), which clashes with the commas between fields: write ${fields[1]}.${fields[2]}, or separate the fields with ";" or a tab ("${fields[0]}; ${fields[1]},${fields[2]}; ${fields[3]}")`);
+      }
       need(fields.length === 2 || fields.length === 3, `Line ${i + 1} must be "name, price, quantity" or "price, quantity" (got "${line.slice(0, 40)}")`);
       const name = fields.length === 3 ? fields[0]! : `item ${i + 1}`;
-      const price = parseNumber(fields.at(-2)!, `price on line ${i + 1}`);
-      const quantity = parseNumber(fields.at(-1)!, `quantity on line ${i + 1}`);
+      // A decimal comma has 1 or 2 digits after it (4,99); "1,250" could be a thousands separator, so it is refused.
+      const number = (field: string, what: string) => parseNumber(decimalComma && /^\d+,\d{1,2}$/.test(field) ? field.replace(',', '.') : field, what);
+      const price = number(fields.at(-2)!, `price on line ${i + 1}`);
+      const quantity = number(fields.at(-1)!, `quantity on line ${i + 1}`);
       need(price >= 0, `Line ${i + 1}: the price must be 0 or greater`);
       need(quantity > 0, `Line ${i + 1}: the quantity must be greater than 0`);
       return { name, price, quantity, unitPrice: clean(price / quantity) };
     });
     const lowest = Math.min(...items.map((item) => item.unitPrice));
     const cheapest = items.filter((item) => item.unitPrice === lowest).map((item) => item.name);
-    const text = [...items.map((item) => `${item.name}: ${item.unitPrice} per unit`), `cheapest: ${cheapest.join(', ')}`].join('\n');
+    // Prices per gram or millilitre are tiny; the text also gives them per 100 or per 1000 units, to 4 significant digits.
+    const smallest = Math.min(...items.map((item) => item.unitPrice).filter((p) => p > 0));
+    const per = smallest < 0.1 ? (smallest * 100 >= 1 ? 100 : 1000) : 1;
+    const show = (x: number) => String(Number(x.toPrecision(4)));
+    const line = (item: { name: string; unitPrice: number }) =>
+      `${item.name}: ${show(item.unitPrice)} per unit${per > 1 ? ` (${show(item.unitPrice * per)} per ${per})` : ''}`;
+    const text = [...items.map(line), `cheapest: ${cheapest.join(', ')}`].join('\n');
     return { text, data: { items, cheapest } };
   },
 };
@@ -333,17 +385,49 @@ export const aspectRatio: Engine = {
     positive('height', height);
     const [w, h] = scaleDecimals([plainDecimal('width', width), plainDecimal('height', height)]) as [bigint, bigint];
     const divisor = gcdBig(w, h);
+    const ratio = `${w / divisor}:${h / divisor}`;
     const result: Record<string, unknown> = {
-      ratio: `${w / divisor}:${h / divisor}`, ratioWidth: bigOut(w / divisor), ratioHeight: bigOut(h / divisor), decimal: clean(width / height),
+      ratio, ratioWidth: bigOut(w / divisor), ratioHeight: bigOut(h / divisor), decimal: clean(width / height),
+    };
+    const shown: Record<string, unknown> = {};
+    const near = closestCommon(width, height);
+    if (near && near.name !== ratio) {
+      result.closestCommonRatio = near.name;
+      result.closestCommonDifferencePercent = clean(near.percent);
+      const off = Math.abs(near.percent);
+      shown.closestCommonRatio = `${near.name} (${off < 0.005 ? 'the same ratio' : `${ratio} is ${roundTo(off, 2)}% ${near.percent > 0 ? 'wider' : 'narrower'}`})`;
+      shown.closestCommonDifferencePercent = undefined;
+    }
+    // A scaled size is usually pixels: give the whole number next to the exact one.
+    const scaled = (key: string, value: number) => {
+      result[key] = clean(value);
+      if (!Number.isInteger(result[key])) shown[key] = `${result[key]} (${Math.round(value)} rounded)`;
     };
     if (targetWidth !== undefined) {
       positive('targetWidth', targetWidth);
-      result.heightForTargetWidth = clean((targetWidth * height) / width);
+      scaled('heightForTargetWidth', (targetWidth * height) / width);
     }
     if (targetHeight !== undefined) {
       positive('targetHeight', targetHeight);
-      result.widthForTargetHeight = clean((targetHeight * width) / height);
+      scaled('widthForTargetHeight', (targetHeight * width) / height);
     }
-    return out(result);
+    const { data } = out(result);
+    return { text: out({ ...result, ...shown }).text, data };
   },
 };
+
+// Ratios screens, photos and video are sold by; 16:10 and 21:9 are named as marketed, not reduced.
+const COMMON_RATIOS: [number, number][] = [[1, 1], [5, 4], [4, 3], [3, 2], [16, 10], [5, 3], [16, 9], [2, 1], [21, 9], [32, 9]];
+
+/** The common ratio nearest to width:height (turned for portrait), when within 5%, and how much wider or narrower the given one is. */
+function closestCommon(width: number, height: number): { name: string; percent: number } | undefined {
+  const portrait = height > width;
+  const r = portrait ? height / width : width / height;
+  const [a, b] = COMMON_RATIOS.reduce((best, pair) =>
+    Math.abs(Math.log(r / (pair[0] / pair[1]))) < Math.abs(Math.log(r / (best[0] / best[1]))) ? pair : best);
+  const [cw, ch] = portrait ? [b, a] : [a, b];
+  // Above 0 when the given shape is wider than the common one.
+  const percent = ((width / height) / (cw / ch) - 1) * 100;
+  if (Math.abs(percent) > 5) return undefined;
+  return { name: `${cw}:${ch}`, percent };
+}

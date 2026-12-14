@@ -22,6 +22,7 @@
   {"id": "b-60-minutes", "kind": "breaking", "title": "60 minutes with hours", "args": {"distance": 5, "time": "1:60:00"}, "outcome": "refused"},
   {"id": "b-zero-time", "kind": "breaking", "title": "zero time", "args": {"distance": 5, "time": "0:00"}, "outcome": "refused"},
   {"id": "b-zero-distance", "kind": "breaking", "title": "zero distance", "args": {"distance": 0, "time": "25:00"}, "outcome": "refused"},
-  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"distance": 5, "time": "25 minutes"}, "outcome": "refused"}
+  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"distance": 5, "time": "25 minutes"}, "outcome": "refused"},
+  {"id": "n-text-rounded", "kind": "normal", "title": "speeds to 2 decimals in the text", "args": {"distance": 10, "time": "50:00"}, "expect": {"contains": ["speedMph: 7.46", "secondsPerMile: 482.8"], "data": {"speedMph": 7.45645430685}}, "source": "Python: 12 / 1.609344 = 7.4564543; 300 x 1.609344 = 482.8032. Added after the by-hand review (2026-12-14): speeds had 12 digits"}
  ]
 }

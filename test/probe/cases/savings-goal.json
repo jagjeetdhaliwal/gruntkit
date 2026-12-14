@@ -15,12 +15,13 @@
    "expect": {
     "data": {
      "monthlyContribution": 397.05,
-     "totalContributions": 9529.13,
+     "totalContributions": 9529.2,
      "interestEarned": 470.87,
-     "alreadyOnTrack": false
+     "alreadyOnTrack": false,
+     "finalBalance": 10000.07
     }
    },
-   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up. Changed after the by-hand review (2026-12-14): the monthly deposit is rounded up to the cent and the totals and interest are worked out from that rounded deposit (checked in Python Decimal, ROUND_CEILING then half-up)"
   },
   {
    "id": "n-current",
@@ -35,12 +36,13 @@
    "expect": {
     "data": {
      "monthlyContribution": 595.51,
-     "totalContributions": 35730.41,
-     "interestEarned": 6269.59,
-     "alreadyOnTrack": false
+     "totalContributions": 35730.6,
+     "interestEarned": 6269.61,
+     "alreadyOnTrack": false,
+     "finalBalance": 50000.21
     }
    },
-   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up. Changed after the by-hand review (2026-12-14): the monthly deposit is rounded up to the cent and the totals and interest are worked out from that rounded deposit (checked in Python Decimal, ROUND_CEILING then half-up)"
   },
   {
    "id": "n-no-rate",
@@ -52,12 +54,13 @@
    },
    "expect": {
     "data": {
-     "monthlyContribution": 333.33,
-     "totalContributions": 6000,
-     "interestEarned": 0
+     "monthlyContribution": 333.34,
+     "totalContributions": 6000.12,
+     "interestEarned": 0,
+     "finalBalance": 6000.12
     }
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): the monthly deposit is rounded up to the cent and the totals and interest are worked out from that rounded deposit (checked in Python Decimal, ROUND_CEILING then half-up); 6000 / 18 = 333.333... rounds up to 333.34, 18 x 333.34 = 6000.12"
   },
   {
    "id": "e-on-track",
@@ -107,12 +110,13 @@
    "expect": {
     "data": {
      "monthlyContribution": 380.98,
-     "totalContributions": 182870.14,
-     "interestEarned": 817129.86,
-     "alreadyOnTrack": false
+     "totalContributions": 182870.4,
+     "interestEarned": 817131.01,
+     "alreadyOnTrack": false,
+     "finalBalance": 1000001.41
     }
    },
-   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up"
+   "source": "PMT = (goal - current(1+i)^n) i / ((1+i)^n - 1) in python decimal (numpy_financial.pmt agrees), half-up. Changed after the by-hand review (2026-12-14): the monthly deposit is rounded up to the cent and the totals and interest are worked out from that rounded deposit (checked in Python Decimal, ROUND_CEILING then half-up)"
   },
   {
    "id": "b-months-0",
@@ -149,6 +153,31 @@
    "expect": {
     "error": "greater than 0"
    }
+  },
+  {
+   "id": "n-example-rounded-deposit",
+   "kind": "normal",
+   "title": "the page example: totals agree with the rounded deposit (619.98 x 60)",
+   "args": {
+    "goal": 50000,
+    "months": 60,
+    "currentSavings": 5000,
+    "annualRatePercent": 6
+   },
+   "expect": {
+    "contains": [
+     "monthlyContribution: 619.98",
+     "totalContributions: 37198.80"
+    ],
+    "data": {
+     "monthlyContribution": 619.98,
+     "totalContributions": 37198.8,
+     "interestEarned": 7801.47,
+     "finalBalance": 50000.27,
+     "alreadyOnTrack": false
+    }
+   },
+   "source": "Python Decimal: 619.976... rounded up to 619.98; 619.98 x 60 = 37198.80; final balance 5000 x 1.005^60 + 619.98 x (1.005^60 - 1) / 0.005 = 50000.27. Added after the by-hand review (2026-12-14): totals were worked out from the unrounded deposit"
   }
  ]
 }

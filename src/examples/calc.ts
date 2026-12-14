@@ -109,7 +109,7 @@ export const calcExamples: Examples = {
   }],
   'sip-calculator': [{ args: { monthlyInvestment: 5000, annualRatePercent: 12, years: 10 }, expect: { data: { futureValue: 1161695.38, totalInvested: 600000, estimatedReturns: 561695.38, months: 120 } }, source: 'Python annuity-due formula' }],
   'savings-goal': [
-    { args: { goal: 50000, months: 60, currentSavings: 5000, annualRatePercent: 6 }, expect: { data: { monthlyContribution: 619.98, totalContributions: 37198.56, interestEarned: 7801.44, alreadyOnTrack: false } }, source: 'Python sinking-fund formula' },
+    { args: { goal: 50000, months: 60, currentSavings: 5000, annualRatePercent: 6 }, expect: { data: { monthlyContribution: 619.98, totalContributions: 37198.8, interestEarned: 7801.47, finalBalance: 50000.27, alreadyOnTrack: false } }, source: 'Python Decimal sinking-fund formula, the deposit rounded up to the cent; 619.98 x 60 = 37198.80' },
     { title: 'no interest', args: { goal: 12000, months: 24 }, expect: { data: { monthlyContribution: 500 } }, source: HAND },
   ],
   'inflation-calculator': [{ args: { amount: 1000, annualRatePercent: 3, years: 10 }, expect: { data: { futureCost: 1343.92, purchasingPower: 744.09, cumulativeInflationPercent: 34.3916379344 } }, source: 'Python 1.03**10' }],
@@ -126,7 +126,7 @@ export const calcExamples: Examples = {
     { title: 'even split', args: { bill: 60, tipPercent: 20, people: 4 }, expect: { data: { tip: 12, total: 72, perPerson: 18 } }, source: HAND },
   ],
   'unit-price': [
-    { args: { input: 'Large box, 4.99, 750\nSmall box, 2.79, 400' }, expect: { text: 'Large box: 0.00665333333333 per unit\nSmall box: 0.006975 per unit\ncheapest: Large box' }, source: PY },
+    { args: { input: 'Large box, 4.99, 750\nSmall box, 2.79, 400' }, expect: { text: 'Large box: 0.006653 per unit (6.653 per 1000)\nSmall box: 0.006975 per unit (6.975 per 1000)\ncheapest: Large box', data: { cheapest: ['Large box'] } }, source: 'Python: 4.99 / 750 = 0.0066533, 2.79 / 400 = 0.006975, to 4 significant digits' },
     { title: 'quantity must be above 0', args: { input: '1.00, 0' }, expect: { error: 'quantity must be greater than 0' } },
   ],
 
@@ -177,9 +177,9 @@ export const calcExamples: Examples = {
     { title: 'imperial', args: { weight: 180, height: 70, units: 'imperial' }, expect: { data: { bmi: 25.8270457827, category: 'overweight' } }, source: 'Python with 1 lb = 0.45359237 kg, 1 in = 0.0254 m' },
   ],
   'calorie-calculator': [
-    { args: { sex: 'male', weightKg: 70, heightCm: 175, age: 30, activity: 'moderate' }, expect: { data: { bmr: 1648.75, tdee: 2555.5625, activityFactor: 1.55 } }, source: 'Mifflin-St Jeor by hand' },
-    { args: { sex: 'female', weightKg: 60, heightCm: 165, age: 25 }, expect: { data: { bmr: 1345.25, tdee: 1614.3 } }, source: 'Mifflin-St Jeor by hand' },
-    { title: 'a calorie target to lose 0.5 kg a week', args: { sex: 'female', weightKg: 70, heightCm: 165, age: 35, activity: 'light', goalKgPerWeek: -0.5 }, expect: { data: { tdee: 1918.46875, dailyChange: -550, dailyTarget: 1368 } }, source: 'by hand: 0.5 × 7700 / 7 = 550; 1918.5 - 550' },
+    { args: { sex: 'male', weightKg: 70, heightCm: 175, age: 30, activity: 'moderate' }, expect: { data: { bmr: 1649, tdee: 2556, activityFactor: 1.55 } }, source: 'Mifflin-St Jeor by hand: 1648.75 and 2555.5625, in whole kcal' },
+    { args: { sex: 'female', weightKg: 60, heightCm: 165, age: 25 }, expect: { data: { bmr: 1345, tdee: 1614 } }, source: 'Mifflin-St Jeor by hand: 1345.25 and 1614.3, in whole kcal' },
+    { title: 'a calorie target to lose 0.5 kg a week', args: { sex: 'female', weightKg: 70, heightCm: 165, age: 35, activity: 'light', goalKgPerWeek: -0.5 }, expect: { data: { tdee: 1918, dailyChange: -550, dailyTarget: 1368 } }, source: 'by hand: 0.5 × 7700 / 7 = 550; 1918.5 - 550' },
     { title: 'too fast a change', args: { sex: 'male', weightKg: 90, heightCm: 180, age: 40, goalKgPerWeek: -2 }, expect: { error: 'must be from -1 to 1' } },
   ],
   'pace-calculator': [

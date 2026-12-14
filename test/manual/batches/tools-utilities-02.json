@@ -1,0 +1,369 @@
+[
+ {
+  "page": "savings-goal",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (50000 in 60 months, 5000 saved, 6%; checked 619.98 in Python); 10000 in 12 months with 9900 saved at 5% (on track); months 0, 12.5; goal 1e300",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, totalContributions",
+    "what": "The total of deposits does not match the monthly deposit shown: the example shows monthlyContribution 619.98 for 60 months but totalContributions 37198.56 (60 x 619.98 = 37198.80), and interestEarned 7801.44 is worked out from the same unrounded figure. src/engines/calc/finance.ts savingsGoal multiplies the unrounded monthly (619.976...) by months.",
+    "suggestion": "Round the monthly deposit to the cent first (up, so the goal is reached) and compute the totals and interest from that rounded figure, as the loan tools do.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the title",
+    "what": "The page's subtitle is a formula, 'PMT = (goal - current(1+i)^n) * i / ((1+i)^n - 1)', which means nothing to a person saving for a holiday; it is also the meta description.",
+    "suggestion": "Lead with plain words ('How much to put aside each month to reach a savings goal, counting interest') and move the formula to the Options/notes.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "inflation-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1000 at 3% for 10 years (1343.92 checked in Python); amount -100; rate -100; rate 5000% for 1000 years",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, negative amount",
+    "what": "A negative amount (-100) is accepted and gives futureCost -134.39 and purchasingPower -74.41, which is meaningless; years and rate are checked but amount is not (src/engines/calc/finance.ts inflation has no check on amount).",
+    "suggestion": "Refuse amounts below 0 with 'Amount must be 0 or more'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, cumulativeInflationPercent",
+    "what": "cumulativeInflationPercent is shown with 10 decimals (34.3916379344) next to money rounded to the cent.",
+    "suggestion": "Round the percentage to 2 decimals in the text (keep full precision in the data).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "discount-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 80 less 25%; 79.99 less 15% (67.99, saved 12.00, checked by hand); 19.99 less 33.333%; 120%; price -5 (clear refusals)"
+ },
+ {
+  "page": "vat-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 119.99 incl. 20% (net 99.99, tax 20.00, checked); 100 + 7.7% (Swiss); amount -50 (gives a negative credit-note result, acceptable); rate -5 refused; desktop and phone dark screenshots"
+ },
+ {
+  "page": "tip-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 60 + 20% / 4; 87.45 + 18% / 3 (tip 15.74, checked); 10.05 + 10%; people 0 and 2.5 (refused clearly); phone dark screenshot",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, uneven split",
+    "what": "When the total does not split evenly the result shows raw JSON: 'shares: [{\"people\":2,\"amount\":34.4},{\"people\":1,\"amount\":34.39}]' and no per-person line, so a diner has to decode it (and 34.4 lacks its cent digit). On an even split the 'Another example' shows both perPerson: 18 and shares: [{\"people\":4,\"amount\":18}].",
+    "suggestion": "Write shares as sentences in the text ('2 people pay 34.40, 1 person pays 34.39'); keep the array only in the JSON data.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the title",
+    "what": "The subtitle reads 'Tip (bill * tipPercent / 100), total, ...', using the internal parameter name and a formula instead of plain words.",
+    "suggestion": "'Work out the tip and total, and split the bill between people to the cent.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "unit-price",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; three supermarket offers with accented names ('Épicerie Café 750 g, 1.40, 750'; 0.00185 vs 0.0019 vs 0.001867 checked by hand, cheapest right); 'Large box, 4,99, 750' (decimal comma); 'abc'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Unit prices are shown per single unit with up to 12 significant digits ('Large box: 0.00665333333333 per unit', 'Épicerie Café 750 g: 0.00186666666667 per unit'), which is hard to compare at a glance when quantities are in grams or ml.",
+    "suggestion": "Round to 4 significant digits in the text and also show a per-100 / per-1000 figure (e.g. '1.85 per 1000'), keeping full precision in the data.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "refusal, decimal comma",
+    "what": "A price typed with a decimal comma ('Large box, 4,99, 750'), normal in most of Europe, is refused with the generic 'Line 1 must be \"name, price, quantity\"...' message that does not mention the comma clash.",
+    "suggestion": "When a line has 4 fields and the middle two look like a split decimal, say 'Use a dot for decimals or separate fields with ; or a tab' (both separators already work, but the hint does not say so).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "age-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (33y 9m 24d); 1985-07-31 to 2026-12-14 (41y 4m 14d, 15111 days, 229 days to birthday, checked in Python); 2000-02-29 leap-day; birth date in the future; 15/05/1990; desktop and phone screenshots",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "As of left blank",
+    "what": "'Today' is the UTC date (src/engines/calc/everyday.ts age uses getUTCFullYear/Month/Date). Someone east of UTC in the morning (e.g. Auckland, UTC+13, before 13:00) or west of UTC in the evening gets yesterday's/tomorrow's date, so on their birthday the page reports the wrong age and 'daysUntilNextBirthday' 365/1.",
+    "suggestion": "On the page, fill a blank As of with the visitor's local date (keep UTC only for CLI/MCP, or let them pass it).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "refusal, birth date in the future",
+    "what": "With As of blank and a future birth date (2030-01-01) the error is '\"asOf\" must not be before \"birthDate\"', blaming a field the person left empty.",
+    "suggestion": "When As of is blank say 'The birth date is in the future'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Birth date / As of fields",
+    "what": "Both dates are plain text boxes that accept only ISO 1990-05-15; a person typing 15/05/1990 is refused. There is no date picker.",
+    "suggestion": "Use a date input (type=date) on the page so the browser offers a calendar and produces ISO."
+   }
+  ]
+ },
+ {
+  "page": "bmi-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 72 kg / 178 cm (22.72, normal weight, checked in Python); 180 lb / 70 in imperial (25.83 checked); height 1.78 (good 'looks like metres' hint); phone dark screenshot",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, imperial",
+    "what": "With units = imperial the healthy range is still given in kilograms only, with 6 decimals: 'healthyWeightRangeKg: 58.483754, 79.0321', so a pounds user cannot read it.",
+    "suggestion": "Give the range in the unit chosen (129 to 174 lb) rounded to 1 decimal.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "BMI is shown as 25.8270457827; BMI is conventionally given to 1 decimal.",
+    "suggestion": "Show 25.8 in the text; keep precision in the data.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "calorie-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example male 70 kg 175 cm 30 moderate (BMR 1648.75, TDEE 2555.56 checked by formula); female 55 kg 160 cm 45 with -0.75 kg/week (held at 1200 floor, clear note); age 0.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result tiles, desktop",
+    "what": "The TDEE tile shows the unrounded 2,555.5625 rounded to '2,555.563', which is too wide for the tile and breaks onto two lines ('2,555.56' / '3'). Calories to 3-4 decimals mean nothing anyway.",
+    "suggestion": "Round bmr and tdee to whole kcal in the result.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "age field",
+    "what": "Age 0.5 (or 5) is accepted and gives an adult-formula answer, although the equation is only for adults (the code comment and the error text say so).",
+    "suggestion": "Refuse or warn below about 18 ('This equation is for adults').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pace-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 10 km in 50:00; marathon 42.195 km in 3:29:59 (4:59/km, 8:01/mi checked); 26.2 mi in 4:00:00; '25' without colon (clear refusal); 0:59:59.6",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Speeds and second counts are shown with up to 12 significant digits ('speedMph: 7.45645430685', 'secondsPerMile: 482.8032', 'speedKmh: 12.0566711644').",
+    "suggestion": "Round speeds to 2 decimals in the text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "fuel-cost-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 350 km at 6.5 L/100 km, 1.79/L, 12 tolls, 3 people (40.72 checked); 300 mi at 30 mpg, 3.45/gal, 2 people; distance 0; phone dark screenshot",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Efficiency unit / Fuel price",
+    "what": "mpg forces the price to be per gallon, but in the UK (where mpg is the usual figure) fuel is priced per litre, so a UK driver has to convert the price first; the page also does not say whether mpg means US or imperial gallons.",
+    "suggestion": "Add 'mpg (UK)' and 'mpg (US)' options, and let the price unit be chosen (per litre / per gallon) independently.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, perPerson",
+    "what": "perPerson is total / people rounded, so the shares do not add up: 52.72 for 3 people gives 17.57 each (3 x 17.57 = 52.71). The tip calculator splits to the cent so shares add up; this one does not (src/engines/calc/everyday.ts fuelCost).",
+    "suggestion": "Reuse the tip calculator's whole-cent split.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "'Stock Average Cost Calculator' is listed as related to a fuel trip cost calculator (matched on 'cost').",
+    "suggestion": "Prefer travel/vehicle tools (mileage, distance converter)."
+   }
+  ]
+ },
+ {
+  "page": "electricity-cost-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 2000 W kettle 1.5 h/day at 0.28 (25.20 for 30 days, checked); 5 W router 24 h for 365 days; 25 h/day (clear refusal)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description under the title",
+    "what": "The subtitle reads 'kWh = watts * hoursPerDay * days / 1000, cost = kWh * pricePerKwh', internal parameter names in a formula rather than words.",
+    "suggestion": "'What a device costs to run: its watts times hours of use, at your price per kWh.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "aspect-ratio",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "1920x1080 example in description; 1366x768 (683:384); 3440x1440 with target width 2560 (43:18, 1071.63); 2.39 x 1 (239:100); width 0 (refused); phone dark screenshot",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Common screen sizes that are not exact ratios give unhelpful answers with no nearest familiar ratio: 1366x768 gives only 683:384, 3440x1440 gives 43:18 (sold as '21:9'). People using this tool mostly want to know 'is it 16:9?'.",
+    "suggestion": "Add a 'closest common ratio' line (16:9, 21:9, 4:3, 3:2...) when the exact ratio has large terms.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, scaled size",
+    "what": "heightForTargetWidth is shown as 1071.62790698 for a pixel size; there is no whole-pixel value.",
+    "suggestion": "Show the rounded pixel value (1072) alongside, or round in the text.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Coffee Ratio Calculator, Waist-to-Hip Ratio and Angle Converter (matched on the word 'ratio'), but not Resolution Calculator or an image resize tool.",
+    "suggestion": "Rank screen/image tools first for this page."
+   }
+  ]
+ },
+ {
+  "page": "dpi-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 3000x2400 at 300 dpi (10 x 8 in); 6000x4000 at 300 dpi (20 x 13.33 in, 24 MP, checked by hand); dpi 0 (refused clearly). Minor: heightCm 33.8666666667 shown with 10 decimals"
+ },
+ {
+  "page": "resolution-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 8x10 in at 300 dpi; A4 210x297 mm at 300 dpi (2480 x 3508, the standard figure); 0.01 mm at 10 dpi (clear warning that it rounds to 0 px)"
+ },
+ {
+  "page": "unit-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 5 mi to km; 3.5 GB to MiB (3337.86 checked); 1013.25 hPa to psi (14.696 checked); km to kg (clear refusal); furlong (unknown, lists units); µm with micro sign; 'kilometres' to 'miles'; Mb, Gb, mb, Mbps",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, bit units",
+    "what": "'Mb' and 'Gb' (megabit, gigabit, as in '100 Mb broadband') are silently read as megabyte and gigabyte: 100 Mb to MB gives '100 MB (megabyte) = 100 MB', 8 times too much. Cause: src/engines/convert/units.ts candidates() falls back to the lower-cased key, and 'mb' is a key of MB, while Mbit's keys are only 'mbit'. 'kb' likewise becomes kB.",
+    "suggestion": "Add Mb/Gb/kb (and Mbps-style) as aliases of the bit units with case kept, or refuse 'Mb'/'mb' as ambiguous between megabit and megabyte instead of guessing.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "The first Related link is 'Unit Circle Calculator' (a trigonometry tool matched on the word 'unit'), above Length Converter.",
+    "suggestion": "Rank the preset converters first."
+   }
+  ]
+ },
+ {
+  "page": "length-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 12 in to cm; 6 ft to m (1.8288); 100 yards to m (91.44); 5 Meters to feet (US spelling and capital accepted); kg on this page (refusal lists length units)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "From / To hints",
+    "what": "The preset pages keep the general Unit Converter hint 'a symbol (case-sensitive, e.g. \"in\", \"MB\", \"km/h\")', suggesting units this page refuses (on Weight Converter, 'in' and 'km/h' are not masses), while the units it does take are listed only in the subtitle. The fields are free text with no list to pick from.",
+    "suggestion": "Give each preset its own hint listing its symbols (or offer a datalist/select of the category's units).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "feet-inches-to-cm",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 5 ft 10 in (177.8 cm checked); cm 175 (5 ft 8.9 in checked); cm 182.88 and 182.87 (rounds up to 6 ft 0 in correctly); nothing filled (clear message); feet -5 (refused); phone dark screenshot"
+ },
+ {
+  "page": "weight-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 lb to g; 11.5 st to kg (73.028 checked); 0 kg; digits 0 (refused); desktop and phone screenshots",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "From / To hints",
+    "what": "The preset pages keep the general Unit Converter hint 'a symbol (case-sensitive, e.g. \"in\", \"MB\", \"km/h\")', suggesting units this page refuses (on Weight Converter, 'in' and 'km/h' are not masses), while the units it does take are listed only in the subtitle. The fields are free text with no list to pick from.",
+    "suggestion": "Give each preset its own hint listing its symbols (or offer a datalist/select of the category's units).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "area-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 acre to m2; 1200 'sq ft' to 'm²' (111.48, superscript accepted); 2 ha to acres (4.942 checked). Same generic From/To hint as noted on length-converter"
+ },
+ {
+  "page": "volume-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 US gal to L (3.785411784); 1 pint (US, 473.18 mL) and 'uk pint' (568.26 mL) checked; 2 'cups' to mL",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "From field",
+    "what": "'cups' is refused ('Unknown volume unit \"cups\"') although 'pints', 'gallons', 'tablespoons' and 'quarts' are accepted. In src/engines/convert/units.ts the cup unit has symbol 'cup' and name 'US cup', and plurals are only added to names and aliases, so 'cups' never matches (only 'us cups').",
+    "suggestion": "Add 'cups' (and plain plural of each symbol-only unit) as an alias.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "'pint', 'gallon', 'cup', 'floz' default silently to US measures; a UK user typing 'pint' gets 473 mL. The result does say '(US pint)', which helps.",
+    "suggestion": "Mention in the hint that unqualified names are US and 'uk pint'/'impgal' give imperial.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "speed-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 100 km/h to mph; 30 knots to km/h (55.56 checked); 'kph' to mph. Same generic From/To hint as noted on length-converter"
+ },
+ {
+  "page": "temperature-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 98.6 F to C (37); -40 °C to °F (-40, degree sign accepted); 0 K to C; 'celsius' to 'kelvin'; -500 F (refused: below absolute zero, clear)"
+ }
+]

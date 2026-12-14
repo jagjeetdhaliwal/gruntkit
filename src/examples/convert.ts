@@ -16,6 +16,7 @@ export const convertExamples: Examples = {
     { args: { value: 5, from: 'mi', to: 'km' }, expect: { text: '5 mi (mile) = 8.04672 km (kilometre)', data: { category: 'length', result: '8.04672', exact: true } }, source: 'mile = 1609.344 m exactly' },
     { title: 'English unit names work too', args: { value: 100, from: 'celsius', to: 'fahrenheit' }, expect: { text: '100 C (degree Celsius) = 212 F (degree Fahrenheit)' }, source: 'F = C x 9/5 + 32' },
     { title: 'units of different kinds are an error', args: { value: 1, from: 'kg', to: 'm' }, expect: { error: 'measure different things' } },
+    { title: 'a lower-case b is bits: 100 Mb broadband in megabytes', args: { value: 100, from: 'Mb', to: 'MB' }, expect: { text: '100 Mbit (megabit) = 12.5 MB (megabyte)' }, source: '100 million bits / 8 = 12.5 million bytes' },
   ],
   'length-converter': [
     { args: { value: 12, from: 'in', to: 'cm' }, expect: { text: '12 in (inch) = 30.48 cm (centimetre)' }, source: 'inch = 2.54 cm exactly' },
@@ -37,6 +38,7 @@ export const convertExamples: Examples = {
   ],
   'volume-converter': [
     { args: { value: 1, from: 'gal', to: 'L' }, expect: { text: '1 gal (US gallon) = 3.785411784 L (litre)' }, source: '231 in3 x 0.254^3 dm3 (Python Fraction)' },
+    { title: 'plurals work too', args: { value: 2, from: 'cups', to: 'mL' }, expect: { text: '2 cup (US cup) = 473.176473 mL (millilitre)' }, source: '2 x 231 in3 / 16 x 0.254^3 dm3 (Python Fraction)' },
   ],
   'speed-converter': [
     { args: { value: 100, from: 'km/h', to: 'mph' }, expect: { data: { result: '62.1371192237', exact: false } }, source: 'Python Decimal 100000/1609.344 = 62.13711922373339...' },

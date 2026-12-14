@@ -208,6 +208,24 @@
    "expect": {
     "error": "digits must be a whole number"
    }
+  },
+  {
+   "id": "n-gigabit-lower-b",
+   "kind": "normal",
+   "title": "Gb with a lower-case b is a gigabit",
+   "args": {
+    "value": 1,
+    "from": "Gb",
+    "to": "MB"
+   },
+   "expect": {
+    "data": {
+     "from": "Gbit",
+     "result": "125",
+     "exact": true
+    }
+   },
+   "source": "by hand: 10^9 bits / 8 = 125 x 10^6 bytes. Added after the by-hand review (2026-12-14): \"Gb\" was read as a gigabyte"
   }
  ]
 }

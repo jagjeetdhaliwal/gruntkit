@@ -165,6 +165,36 @@
    "expect": {
     "error": "too large"
    }
+  },
+  {
+   "id": "n-split-in-words",
+   "kind": "normal",
+   "title": "an uneven split is written in words, not as JSON",
+   "args": {
+    "bill": 89.1,
+    "tipPercent": 15.8,
+    "people": 3
+   },
+   "expect": {
+    "contains": [
+     "split: 1 person pays 34.40, 2 people pay 34.39"
+    ],
+    "data": {
+     "tip": 14.08,
+     "total": 103.18,
+     "shares": [
+      {
+       "people": 1,
+       "amount": 34.4
+      },
+      {
+       "people": 2,
+       "amount": 34.39
+      }
+     ]
+    }
+   },
+   "source": "Python Decimal: tip 89.10 x 15.8 / 100 = 14.0778 -> 14.08, total 103.18 = 10318 cents = 3 x 3439 + 1. Added after the by-hand review (2026-12-14): the uneven split was shown as raw JSON"
   }
  ]
 }

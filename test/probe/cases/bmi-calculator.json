@@ -23,6 +23,7 @@
   {"id": "b-height-in-metres", "kind": "breaking", "title": "metric height typed in metres (1.75)", "args": {"weight": 70, "height": 1.75}, "outcome": "refused"},
   {"id": "b-zero-weight", "kind": "breaking", "title": "weight 0", "args": {"weight": 0, "height": 170}, "outcome": "refused"},
   {"id": "b-negative-height", "kind": "breaking", "title": "negative height", "args": {"weight": 70, "height": -170}, "outcome": "refused"},
-  {"id": "b-unit", "kind": "breaking", "title": "an unknown unit system", "args": {"weight": 70, "height": 170, "units": "stones"}, "outcome": "refused"}
+  {"id": "b-unit", "kind": "breaking", "title": "an unknown unit system", "args": {"weight": 70, "height": 170, "units": "stones"}, "outcome": "refused"},
+  {"id": "n-imperial-lb-range", "kind": "normal", "title": "imperial: BMI to 1 decimal and the healthy range in pounds", "args": {"weight": 180, "height": 70, "units": "imperial"}, "expect": {"text": "bmi: 25.8\ncategory: overweight\nhealthyWeightRangeLb: 128.9, 174.2", "data": {"bmi": 25.8270457827, "healthyWeightRangeLb": [128.934607079, 174.235955512]}}, "source": "Python: 70 in = 1.778 m; 18.5 and 25 x 1.778^2 / 0.45359237. Added after the by-hand review (2026-12-14): the range was in kg with 6 decimals"}
  ]
 }

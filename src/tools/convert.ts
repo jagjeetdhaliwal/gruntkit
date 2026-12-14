@@ -8,7 +8,7 @@ import { passphrase, pin, randomHex, randomString, secret } from '../engines/con
 import { passwordStrength } from '../engines/convert/strength.ts';
 import { timezoneConvert, worldClock } from '../engines/convert/timezone.ts';
 import { totp } from '../engines/convert/totp.ts';
-import { unitConvert } from '../engines/convert/units.ts';
+import { unitConvert, unitHint } from '../engines/convert/units.ts';
 import { heightConvert } from '../engines/convert/height.ts';
 
 const EXACT = 'computed with exact fractions from the units\' definitions and rounded only at the end';
@@ -17,32 +17,32 @@ export const convertTools: Tool[] = [
   defineTool(unitConvert, { id: 'unit-converter', name: 'Unit Converter', category: 'utilities',
     description: `Convert a quantity between units of length, mass, area, volume, speed, temperature, data size, time, pressure, energy or angle, ${EXACT}; returns "value from = result to".`,
     keywords: ['metric', 'imperial', 'measurement', 'convert'] }),
-  defineTool(unitConvert, { id: 'length-converter', name: 'Length Converter', category: 'utilities', preset: { category: 'length' },
+  defineTool(unitConvert, { id: 'length-converter', name: 'Length Converter', category: 'utilities', preset: { category: 'length' }, paramDescriptions: { from: unitHint('length') },
     description: `Convert a length between m, km, cm, mm, um, nm, in, ft, yd, mi and nmi (inch = 25.4 mm exactly), ${EXACT}.`,
     keywords: ['distance', 'inches', 'feet', 'miles', 'metres'] }),
   defineTool(heightConvert, { id: 'feet-inches-to-cm', name: 'Feet and Inches to cm Converter', category: 'utilities',
     description: 'Turn a height in feet and inches, such as 5 ft 10 in, into centimetres and metres exactly (an inch is 2.54 cm), or a height in cm back into feet and inches.',
     keywords: ['height converter', 'feet to cm', '5 ft 10 in in cm', 'cm to feet and inches', 'height in cm', 'ft in to cm'] }),
-  defineTool(unitConvert, { id: 'weight-converter', name: 'Weight Converter', category: 'utilities', preset: { category: 'mass' },
+  defineTool(unitConvert, { id: 'weight-converter', name: 'Weight Converter', category: 'utilities', preset: { category: 'mass' }, paramDescriptions: { from: unitHint('mass') },
     description: `Convert a mass between kg, g, mg, ug, t (tonne), lb, oz, st, ton (short ton) and lton (long ton) (pound = 0.45359237 kg exactly), ${EXACT}.`,
     keywords: ['mass', 'pounds', 'kilograms', 'ounces'] }),
-  defineTool(unitConvert, { id: 'area-converter', name: 'Area Converter', category: 'utilities', preset: { category: 'area' },
+  defineTool(unitConvert, { id: 'area-converter', name: 'Area Converter', category: 'utilities', preset: { category: 'area' }, paramDescriptions: { from: unitHint('area') },
     description: `Convert an area between m2, km2, cm2, mm2, ha, ac (international acre), ft2, in2, yd2 and mi2, ${EXACT}.`,
     keywords: ['square', 'acres', 'hectares'] }),
-  defineTool(unitConvert, { id: 'volume-converter', name: 'Volume Converter', category: 'utilities', preset: { category: 'volume' },
+  defineTool(unitConvert, { id: 'volume-converter', name: 'Volume Converter', category: 'utilities', preset: { category: 'volume' }, paramDescriptions: { from: unitHint('volume') },
     description: `Convert a volume between L, mL, m3, cm3, in3, ft3, US gal/qt/pt/cup/floz/tbsp/tsp (gallon = 231 cubic inches) and imperial impgal/impqt/imppt/impfloz (gallon = 4.54609 L), ${EXACT}.`,
     keywords: ['litres', 'gallons', 'cups', 'capacity'] }),
-  defineTool(unitConvert, { id: 'speed-converter', name: 'Speed Converter', category: 'utilities', preset: { category: 'speed' },
+  defineTool(unitConvert, { id: 'speed-converter', name: 'Speed Converter', category: 'utilities', preset: { category: 'speed' }, paramDescriptions: { from: unitHint('speed') },
     description: `Convert a speed between m/s, km/h, mph, kn (knots) and ft/s, ${EXACT}.`,
     keywords: ['velocity', 'knots', 'kph'] }),
-  defineTool(unitConvert, { id: 'temperature-converter', name: 'Temperature Converter', category: 'utilities', preset: { category: 'temperature' },
+  defineTool(unitConvert, { id: 'temperature-converter', name: 'Temperature Converter', category: 'utilities', preset: { category: 'temperature' }, paramDescriptions: { from: unitHint('temperature') },
     description: 'Convert a temperature between C, F, K and R (Rankine) using F = C x 9/5 + 32 and K = C + 273.15, in exact fractions; rejects values below absolute zero.',
     keywords: ['celsius', 'fahrenheit', 'kelvin'] }),
-  defineTool(unitConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' },
+  defineTool(unitConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' }, paramDescriptions: { from: unitHint('angle') },
     description: 'Convert an angle between degrees, radians, gradians, turns, arcminutes, arcseconds and milliradians (a radian is 180/π degrees, with π to 60 digits). "mil" is read as the milliradian (1/1000 rad), not the NATO mil of 1/6400 turn, which is about 1.8% smaller.',
     keywords: ['degrees to radians', 'radians to degrees', 'deg to rad', 'gradians', 'arcminutes', 'angle units'] }),
-  defineTool(unitConvert, { id: 'bytes-converter', name: 'Bytes Converter', category: 'utilities', preset: { category: 'data' },
-    description: 'Convert a data size between bit, B, decimal kB/MB/GB/TB/PB (powers of 1000), binary KiB/MiB/GiB/TiB/PiB (powers of 1024) and kbit/Mbit/Gbit, exactly.',
+  defineTool(unitConvert, { id: 'bytes-converter', name: 'Bytes Converter', category: 'utilities', preset: { category: 'data' }, paramDescriptions: { from: unitHint('data') },
+    description: 'Convert a data size between bit, B, decimal kB/MB/GB/TB/PB (powers of 1000), binary KiB/MiB/GiB/TiB/PiB (powers of 1024) and kbit/Mbit/Gbit/Tbit (Mb or Gb with a lower-case b are bits), exactly.',
     keywords: ['file size', 'megabytes', 'gigabytes', 'kibibytes', 'storage'] }),
 
   defineTool(timeCalc, { id: 'time-calculator', name: 'Time Calculator', category: 'utilities',

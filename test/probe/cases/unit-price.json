@@ -17,11 +17,11 @@
      ]
     },
     "contains": [
-     "Large box: 0.00665333333333 per unit",
-     "Small: 0.00711428571429 per unit"
+     "Large box: 0.006653 per unit (6.653 per 1000)",
+     "Small: 0.007114 per unit (7.114 per 1000)"
     ]
    },
-   "source": "python fractions, 12 significant digits"
+   "source": "python fractions, 12 significant digits. Changed after the by-hand review (2026-12-14): the text rounds to 4 significant digits and adds a per-1000 figure (Python: 4.99/750, 2.49/350)"
   },
   {
    "id": "n-three",
@@ -38,11 +38,11 @@
     },
     "contains": [
      "A: 0.25 per unit",
-     "B: 0.208333333333 per unit",
+     "B: 0.2083 per unit",
      "C: 0.24 per unit"
     ]
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): the text rounds to 4 significant digits (5/24 = 0.208333...)"
   },
   {
    "id": "n-no-names",
@@ -59,10 +59,10 @@
     },
     "contains": [
      "item 1: 0.2 per unit",
-     "item 2: 0.166666666667 per unit"
+     "item 2: 0.1667 per unit"
     ]
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): the text rounds to 4 significant digits (2/12 = 0.16666...)"
   },
   {
    "id": "e-tie",
@@ -172,6 +172,48 @@
    "expect": {
     "error": "not a valid"
    }
+  },
+  {
+   "id": "b-decimal-comma",
+   "kind": "breaking",
+   "title": "a decimal comma between comma-separated fields",
+   "args": {
+    "input": "Large box, 4,99, 750"
+   },
+   "expect": {
+    "error": "decimal comma"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the refusal did not mention the comma clash"
+  },
+  {
+   "id": "n-decimal-comma-semicolons",
+   "kind": "normal",
+   "title": "decimal commas with ; between fields",
+   "args": {
+    "input": "Large box; 4,99; 750\nSmall; 2,49; 350"
+   },
+   "expect": {
+    "data": {
+     "cheapest": [
+      "Large box"
+     ],
+     "items": [
+      {
+       "name": "Large box",
+       "price": 4.99,
+       "quantity": 750,
+       "unitPrice": 0.00665333333333
+      },
+      {
+       "name": "Small",
+       "price": 2.49,
+       "quantity": 350,
+       "unitPrice": 0.00711428571429
+      }
+     ]
+    }
+   },
+   "source": "Python 4.99/750, 2.49/350. Added after the by-hand review (2026-12-14): a decimal comma had no way in"
   }
  ]
 }

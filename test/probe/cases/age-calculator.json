@@ -30,6 +30,8 @@
   {"id": "b-feb-30", "kind": "breaking", "title": "30 February", "args": {"birthDate": "2000-02-30", "asOf": "2001-01-01"}, "outcome": "refused"},
   {"id": "b-feb-29-common", "kind": "breaking", "title": "29 February in a common year", "args": {"birthDate": "2001-02-29", "asOf": "2002-01-01"}, "outcome": "refused"},
   {"id": "b-us-format", "kind": "breaking", "title": "a US-style date", "args": {"birthDate": "05/15/1990", "asOf": "2026-12-13"}, "outcome": "refused"},
-  {"id": "b-year-zero", "kind": "breaking", "title": "year 0000", "args": {"birthDate": "0000-01-01", "asOf": "2026-12-13"}, "outcome": "refused"}
+  {"id": "b-year-zero", "kind": "breaking", "title": "year 0000", "args": {"birthDate": "0000-01-01", "asOf": "2026-12-13"}, "outcome": "refused"},
+  {"id": "b-future-birth-today", "kind": "breaking", "title": "a birth date in the future with As of blank", "args": {"birthDate": "2999-01-01", "timeZone": "UTC"}, "expect": {"error": "The birth date 2999-01-01 is in the future"}, "source": "Added after the by-hand review (2026-12-14): the error blamed the empty asOf"},
+  {"id": "n-today-in-zone", "kind": "normal", "title": "As of blank is today in the given time zone, and says so", "args": {"birthDate": "1990-05-15", "timeZone": "Pacific/Auckland"}, "expect": {"contains": ["(today in Pacific/Auckland)"], "data": {"timeZone": "Pacific/Auckland"}}, "source": "Added after the by-hand review (2026-12-14): today was the UTC date, a day off in Auckland in the morning"}
  ]
 }

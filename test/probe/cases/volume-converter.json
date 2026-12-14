@@ -196,6 +196,59 @@
    "expect": {
     "error": "Unknown volume unit"
    }
+  },
+  {
+   "id": "n-cups-plural",
+   "kind": "normal",
+   "title": "cups (plural)",
+   "args": {
+    "value": 2,
+    "from": "cups",
+    "to": "mL"
+   },
+   "expect": {
+    "data": {
+     "from": "cup",
+     "result": "473.176473",
+     "exact": true
+    }
+   },
+   "source": "Python Fraction: 2 x 231 x 0.254^3 / 16 dm3. Added after the by-hand review (2026-12-14): \"cups\" was refused"
+  },
+  {
+   "id": "n-plurals",
+   "kind": "normal",
+   "title": "plural names and symbols: quarts, qts, tsps",
+   "args": {
+    "value": 3,
+    "from": "tsps",
+    "to": "mL"
+   },
+   "expect": {
+    "data": {
+     "from": "tsp",
+     "result": "14.7867647813"
+    }
+   },
+   "source": "Python Fraction: 3 x 231 x 0.254^3 / 768 dm3 = 14.78676478125. Added after the by-hand review (2026-12-14): plurals of symbols were refused"
+  },
+  {
+   "id": "n-quarts",
+   "kind": "normal",
+   "title": "quarts",
+   "args": {
+    "value": 1,
+    "from": "quarts",
+    "to": "L"
+   },
+   "expect": {
+    "data": {
+     "from": "qt",
+     "result": "0.946352946",
+     "exact": true
+    }
+   },
+   "source": "Python Fraction: 231 x 0.254^3 / 4 dm3. Added after the by-hand review (2026-12-14): checking plurals"
   }
  ]
 }

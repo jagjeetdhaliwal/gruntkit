@@ -65,7 +65,7 @@ test('calorie calculator refuses bodies that give a negative BMR', async () => {
   await refuses('calorie-calculator', { sex: 'female', weightKg: 1, heightCm: 1, age: 100 }, /50 to 280 cm/);
   await refuses('calorie-calculator', { sex: 'female', weightKg: 2, heightCm: 50, age: 120 }, /-428\.5 kcal/);
   await refuses('calorie-calculator', { sex: 'male', weightKg: 80, heightCm: 180, age: 300 }, /oldest/);
-  assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 60, heightCm: 165, age: 25 })).bmr, 1345.25);
+  assert.equal((await data('calorie-calculator', { sex: 'female', weightKg: 60, heightCm: 165, age: 25 })).bmr, 1345); // 1345.25 in whole kcal
 });
 
 // ------------------------------------------------------------ puzzles

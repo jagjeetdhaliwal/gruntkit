@@ -1,5 +1,5 @@
 import type { Engine, ToolResult } from '../../registry.ts';
-import { clean, integer, money, need, nonNegative, num, optNum, out, positive, roundTo } from './util.ts';
+import { ceilUp, clean, integer, money, need, nonNegative, num, optNum, out, positive, rounded, roundTo, sharesText, splitCents } from './util.ts';
 import { ceilDiv, centsTimes, div, exact, fx, levelFactor, mul, num as numCents, ONE, pct, perPeriod, powReal, rateFx, round, toCents, type Fx } from '../money/fixed.ts';
 
 /**
@@ -205,12 +205,16 @@ export const savingsGoal: Engine = {
     const i = annualRatePercent / 1200;
     const growth = Math.pow(1 + i, months);
     const shortfall = goal - currentSavings * growth;
-    const monthly = shortfall <= 0 ? 0 : i === 0 ? shortfall / months : (shortfall * i) / (growth - 1);
-    return out({
-      monthlyContribution: money(monthly), totalContributions: money(monthly * months),
-      interestEarned: money(Math.max(goal, currentSavings * growth) - currentSavings - monthly * months),
+    const exactMonthly = shortfall <= 0 ? 0 : i === 0 ? shortfall / months : (shortfall * i) / (growth - 1);
+    // Round the deposit up to the cent, so paying it reaches the goal, then work every total from that deposit.
+    const monthly = ceilUp(exactMonthly * 100) / 100 + 0;
+    const deposits = monthly * months;
+    const finalBalance = currentSavings * growth + (i === 0 ? deposits : (monthly * (growth - 1)) / i);
+    return moneyText({
+      monthlyContribution: monthly, totalContributions: money(deposits),
+      interestEarned: money(finalBalance - currentSavings - deposits), finalBalance: money(finalBalance),
       alreadyOnTrack: shortfall <= 0,
-    });
+    }, ['monthlyContribution', 'totalContributions', 'interestEarned', 'finalBalance']);
   },
 };
 
@@ -218,10 +222,11 @@ export const inflation: Engine = {
   id: 'calc-inflation',
   params: { amount: num('Amount of money today.'), annualRatePercent: num('Assumed constant annual inflation rate in percent.'), years: num('Number of years.') },
   run({ amount, annualRatePercent, years }) {
+    nonNegative('amount', amount);
     need(annualRatePercent > -100, '"annualRatePercent" must be greater than -100');
     nonNegative('years', years);
     const factor = Math.pow(1 + annualRatePercent / 100, years);
-    return out({ futureCost: money(amount * factor), purchasingPower: money(amount / factor), cumulativeInflationPercent: clean((factor - 1) * 100) });
+    return rounded({ futureCost: money(amount * factor), purchasingPower: money(amount / factor), cumulativeInflationPercent: clean((factor - 1) * 100) }, { cumulativeInflationPercent: 2 });
   },
 };
 
@@ -266,30 +271,16 @@ export const tip: Engine = {
     need(Number.isInteger(people) && people >= 1 && people <= 10000, '"people" must be a whole number from 1 to 10000');
     const tipAmount = money((bill * tipPercent) / 100);
     const total = money(bill + tipAmount);
-    // Split in whole cents so the shares add up to the total exactly.
-    const cents = Math.round(total * 100);
-    need(Number.isSafeInteger(cents), '"bill" is too large');
-    const low = Math.floor(cents / people);
-    const extra = cents - low * people;
-    const shares = extra === 0
-      ? [{ people, amount: low / 100 }]
-      : [{ people: extra, amount: (low + 1) / 100 }, { people: people - extra, amount: low / 100 }];
-    return out({ tip: tipAmount, total, perPerson: shares.length === 1 ? shares[0]!.amount : undefined, shares: people > 1 ? shares : undefined });
+    const shares = splitCents(total, people, 'bill');
+    const perPerson = shares.length === 1 ? shares[0]!.amount : undefined;
+    const record = { tip: tipAmount, total, perPerson, shares: people > 1 ? shares : undefined };
+    const { text, data } = moneyText({ ...record, shares: undefined }, ['tip', 'total', 'perPerson']);
+    // The text gives an uneven split in words; the data keeps the shares array.
+    return { text: perPerson === undefined ? `${text}\nsplit: ${sharesText(shares)}` : text, data: out(record).data };
   },
 };
 
 // Business formulas.
-
-/**
- * A result whose text shows figures rounded for reading (money to the cent, percentages and ratios to
- * 2 decimals), while the data keeps them to 12 significant digits for agents and checks.
- */
-function rounded(record: Record<string, unknown>, places: Record<string, number>): ToolResult {
-  const result = out(record);
-  const shown = Object.fromEntries(Object.entries(record).map(([key, value]) =>
-    [key, typeof value === 'number' && places[key] !== undefined ? roundTo(value, places[key]) : value]));
-  return { ...result, text: out(shown).text };
-}
 
 /** Refuse more hours in a week, or weeks in a year, than there are. */
 function realWeek(hoursName: string, hours: number, weeksName: string, weeks: number): void {

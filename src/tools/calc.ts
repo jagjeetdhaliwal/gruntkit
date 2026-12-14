@@ -83,7 +83,7 @@ export const calcTools: Tool[] = [
     description: 'Future value of a monthly systematic investment plan, FV = P * ((1+i)^n - 1) / i * (1+i) with i = annual rate / 12 and deposits at the start of each month; rounded to 2 decimals.',
     keywords: ['systematic investment plan', 'mutual fund', 'annuity due', 'recurring'] }),
   defineTool(savingsGoal, { id: 'savings-goal', name: 'Savings Goal Calculator', category: 'utilities',
-    description: 'Monthly deposit needed to reach a savings target, PMT = (goal - current(1+i)^n) * i / ((1+i)^n - 1), with monthly compounding and end-of-month deposits; rounded to 2 decimals.',
+    description: 'How much to put aside each month to reach a savings goal by a date, counting what you have already saved and the interest it earns. Interest is compounded monthly with deposits at the end of each month; the deposit is rounded up to the cent so it reaches the goal, and the totals are worked out from that deposit.',
     keywords: ['target', 'deposit', 'sinking fund', 'budget'] }),
   defineTool(inflation, { id: 'inflation-calculator', name: 'Inflation Calculator', category: 'utilities',
     description: 'Effect of a constant annual inflation rate you supply: future cost amount * (1 + r)^years and purchasing power amount / (1 + r)^years; uses no historical price data (inflation-by-country uses a country\'s real yearly rates).',
@@ -95,10 +95,10 @@ export const calcTools: Tool[] = [
     description: 'Add tax to a net price (gross = net * (1 + rate/100)) or extract it from a gross price (net = gross / (1 + rate/100)); returns net, tax and gross rounded to 2 decimals.',
     keywords: ['gst', 'sales tax', 'net', 'gross'] }),
   defineTool(tip, { id: 'tip-calculator', name: 'Tip and Bill Split Calculator', category: 'utilities',
-    description: 'Tip (bill * tipPercent / 100), total, and an exact split between people in whole cents so the shares add up to the total.',
+    description: 'Work out the tip and the total, and split the bill between people to the cent, so the shares add up exactly to the total.',
     keywords: ['gratuity', 'split bill', 'restaurant', 'share'] }),
   defineTool(unitPrice, { id: 'unit-price', name: 'Unit Price Comparison', category: 'utilities',
-    description: 'Compare offers by price per unit (price / quantity) and name the cheapest; floating point.',
+    description: 'Compare offers by price per unit (price / quantity), also per 100 or 1000 units when quantities are in grams or millilitres, and name the cheapest.',
     keywords: ['price per unit', 'best value', 'compare', 'grocery'] }),
 
   // Business
@@ -144,7 +144,7 @@ export const calcTools: Tool[] = [
 
   // Health, time and everyday
   defineTool(age, { id: 'age-calculator', name: 'Age Calculator', category: 'utilities',
-    description: 'Age between a birth date and another date (default today, UTC) in whole years, months and days, where a month ends on the same day number or the end of a shorter month; also total days and the next birthday.',
+    description: 'Age between a birth date and another date (default today, in your own time zone) in whole years, months and days, where a month ends on the same day number or the end of a shorter month; also total days and the next birthday.',
     keywords: ['birthday', 'date difference', 'years old'] }),
   defineTool(bmi, { id: 'bmi-calculator', name: 'BMI Calculator', category: 'utilities',
     description: 'Body mass index, weight in kg / (height in m)^2, with the WHO adult category (under 18.5 underweight, under 25 normal, under 30 overweight, otherwise obese) and the healthy weight range.',
@@ -156,10 +156,10 @@ export const calcTools: Tool[] = [
     description: 'Pace per kilometre and per mile (time / distance) and speed in km/h and mph from a distance and a time; 1 mile = 1.609344 km.',
     keywords: ['running', 'speed', 'marathon', 'min per km'] }),
   defineTool(fuelCost, { id: 'fuel-cost-calculator', name: 'Fuel Cost Calculator', category: 'utilities',
-    description: 'Fuel used and trip cost from distance, fuel efficiency (L/100 km, km/L or mpg) and fuel price: cost = fuel used * price.',
+    description: 'Fuel used and trip cost from distance, fuel efficiency (L/100 km, km/L, or mpg in US or UK gallons) and fuel price per litre or per gallon, with tolls and parking, split between people to the cent.',
     keywords: ['gas', 'petrol', 'trip', 'mileage'] }),
   defineTool(electricityCost, { id: 'electricity-cost-calculator', name: 'Electricity Cost Calculator', category: 'utilities',
-    description: 'Energy and cost of running a device: kWh = watts * hoursPerDay * days / 1000, cost = kWh * pricePerKwh.',
+    description: 'What a device costs to run: its power in watts times the hours you use it, at your price per kWh, for a number of days and for a year.',
     keywords: ['kwh', 'power', 'energy bill', 'appliance'] }),
 
   // Screens, print and layout

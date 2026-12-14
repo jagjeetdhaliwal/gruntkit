@@ -77,6 +77,37 @@ export function out(record: Record<string, unknown>): ToolResult {
   return { text: Object.entries(data).map(([key, value]) => `${key}: ${show(value)}`).join('\n'), data };
 }
 
+/**
+ * A result whose text shows the numbers named in `places` rounded to that many decimals for reading,
+ * while the data keeps them to 12 significant digits for agents and checks.
+ */
+export function rounded(record: Record<string, unknown>, places: Record<string, number>): ToolResult {
+  const result = out(record);
+  const shown = Object.fromEntries(Object.entries(record).map(([key, value]) =>
+    [key, typeof value === 'number' && places[key] !== undefined ? roundTo(value, places[key]) : value]));
+  return { ...result, text: out(shown).text };
+}
+
+export interface Share { people: number; amount: number }
+
+/**
+ * Split a money total between people in whole cents so the shares add up to it exactly: some pay
+ * one cent more. One share when the total divides evenly, otherwise two.
+ */
+export function splitCents(total: number, people: number, name = 'total'): Share[] {
+  const cents = Math.round(total * 100);
+  need(Number.isSafeInteger(cents), `"${name}" is too large`);
+  const low = Math.floor(cents / people);
+  const extra = cents - low * people;
+  return extra === 0
+    ? [{ people, amount: low / 100 }]
+    : [{ people: extra, amount: (low + 1) / 100 }, { people: people - extra, amount: low / 100 }];
+}
+
+/** Shares in words: "2 people pay 34.40, 1 person pays 34.39". */
+export const sharesText = (shares: Share[]): string =>
+  shares.map(({ people, amount }) => `${people} ${people === 1 ? 'person pays' : 'people pay'} ${amount.toFixed(2)}`).join(', ');
+
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 export function parseNumber(token: string, what = 'value'): number {

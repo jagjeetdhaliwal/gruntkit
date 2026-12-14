@@ -6,14 +6,11 @@
  "cases": [
   {"id": "n-man", "kind": "normal", "title": "a man, 80 kg, 180 cm, 30 years, sedentary", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 30},
    "expect": {"data": {"bmr": 1780, "tdee": 2136, "activityFactor": 1.2}}, "source": "800 + 1125 - 150 + 5 = 1780; x 1.2 = 2136"},
-  {"id": "n-woman", "kind": "normal", "title": "a woman, 60 kg, 165 cm, 25 years, moderate", "args": {"sex": "female", "weightKg": 60, "heightCm": 165, "age": 25, "activity": "moderate"},
-   "expect": {"data": {"bmr": 1345.25, "tdee": 2085.1375, "activityFactor": 1.55}}, "source": "600 + 1031.25 - 125 - 161 = 1345.25; x 1.55"},
+  {"id": "n-woman", "kind": "normal", "title": "a woman, 60 kg, 165 cm, 25 years, moderate", "args": {"sex": "female", "weightKg": 60, "heightCm": 165, "age": 25, "activity": "moderate"}, "expect": {"data": {"bmr": 1345, "tdee": 2085, "activityFactor": 1.55}}, "source": "600 + 1031.25 - 125 - 161 = 1345.25; x 1.55. Changed after the by-hand review (2026-12-14): bmr and tdee are now given in whole kcal (Mifflin-St Jeor by hand, then rounded half up): 1345.25 and 2085.1375"},
   {"id": "n-lose", "kind": "normal", "title": "losing 0.5 kg a week", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 30, "activity": "moderate", "goalKgPerWeek": -0.5},
    "expect": {"data": {"tdee": 2759, "dailyTarget": 2209, "dailyChange": -550}}, "source": "1780 x 1.55 = 2759; 0.5 x 7700 / 7 = 550"},
-  {"id": "n-very-active", "kind": "normal", "title": "very active", "args": {"sex": "female", "weightKg": 70, "heightCm": 170, "age": 40, "activity": "very-active"},
-   "expect": {"data": {"bmr": 1401.5, "tdee": 2662.85}}, "source": "700 + 1062.5 - 200 - 161 = 1401.5; x 1.9 = 2662.85"},
-  {"id": "e-floor", "kind": "edge", "title": "a big deficit is held at 1200 kcal for women", "args": {"sex": "female", "weightKg": 50, "heightCm": 155, "age": 60, "goalKgPerWeek": -1},
-   "expect": {"data": {"bmr": 1007.75, "dailyTarget": 1200, "dailyChange": -1100}, "contains": ["held at 1200 kcal"]}, "source": "BMR 1007.75, TDEE 1209.3, minus 1100 = 109.3 -> floor 1200"},
+  {"id": "n-very-active", "kind": "normal", "title": "very active", "args": {"sex": "female", "weightKg": 70, "heightCm": 170, "age": 40, "activity": "very-active"}, "expect": {"data": {"bmr": 1402, "tdee": 2663}}, "source": "700 + 1062.5 - 200 - 161 = 1401.5; x 1.9 = 2662.85. Changed after the by-hand review (2026-12-14): bmr and tdee are now given in whole kcal (Mifflin-St Jeor by hand, then rounded half up): 1401.5 and 2662.85"},
+  {"id": "e-floor", "kind": "edge", "title": "a big deficit is held at 1200 kcal for women", "args": {"sex": "female", "weightKg": 50, "heightCm": 155, "age": 60, "goalKgPerWeek": -1}, "expect": {"data": {"bmr": 1008, "dailyTarget": 1200, "dailyChange": -1100}, "contains": ["held at 1200 kcal"]}, "source": "BMR 1007.75, TDEE 1209.3, minus 1100 = 109.3 -> floor 1200. Changed after the by-hand review (2026-12-14): bmr and tdee are now given in whole kcal (Mifflin-St Jeor by hand, then rounded half up): 1007.75"},
   {"id": "e-gain", "kind": "edge", "title": "gaining 1 kg a week, the limit", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 30, "goalKgPerWeek": 1},
    "expect": {"data": {"dailyTarget": 3236, "dailyChange": 1100}, "contains": ["A surplus of 1100 kcal"]}, "source": "2136 + 1100"},
   {"id": "e-zero-goal", "kind": "edge", "title": "a goal of 0 kg a week", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 30, "goalKgPerWeek": 0},
@@ -23,6 +20,8 @@
   {"id": "b-goal-too-fast", "kind": "breaking", "title": "losing 1.5 kg a week", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 30, "goalKgPerWeek": -1.5}, "outcome": "refused"},
   {"id": "b-negative-bmr", "kind": "breaking", "title": "1 kg, 1 cm, age 100: a negative BMR", "args": {"sex": "female", "weightKg": 1, "heightCm": 1, "age": 100}, "outcome": "refused"},
   {"id": "b-zero-age", "kind": "breaking", "title": "age 0", "args": {"sex": "male", "weightKg": 80, "heightCm": 180, "age": 0}, "outcome": "refused"},
-  {"id": "b-no-sex", "kind": "breaking", "title": "sex missing", "args": {"weightKg": 80, "heightCm": 180, "age": 30}, "outcome": "refused"}
+  {"id": "b-no-sex", "kind": "breaking", "title": "sex missing", "args": {"weightKg": 80, "heightCm": 180, "age": 30}, "outcome": "refused"},
+  {"id": "b-child", "kind": "breaking", "title": "a 12-year-old (the equation is for adults)", "args": {"sex": "male", "weightKg": 40, "heightCm": 150, "age": 12}, "expect": {"error": "18 or more"}, "source": "Added after the by-hand review (2026-12-14): ages under 18 got an adult-formula answer"},
+  {"id": "n-whole-kcal", "kind": "normal", "title": "results in whole kcal", "args": {"sex": "male", "weightKg": 70, "heightCm": 175, "age": 30, "activity": "moderate"}, "expect": {"text": "bmr: 1649\ntdee: 2556\nactivityFactor: 1.55", "data": {"bmr": 1649, "tdee": 2556}}, "source": "by hand: 700 + 1093.75 - 150 + 5 = 1648.75; x 1.55 = 2555.5625. Added after the by-hand review (2026-12-14): the tile showed 2,555.563"}
  ]
 }

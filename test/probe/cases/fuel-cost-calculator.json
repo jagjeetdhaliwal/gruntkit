@@ -12,8 +12,7 @@
    "expect": {"data": {"cost": 35, "fuelUsed": 10, "fuelUnit": "gallons", "totalCost": 40, "perPerson": 20}}, "source": "10 gal x 3.5 = 35; + 5 = 40; / 2"},
   {"id": "e-zero-distance", "kind": "edge", "title": "a 0 km trip", "args": {"distance": 0, "efficiency": 7, "fuelPrice": 1.8},
    "expect": {"text": "cost: 0\nfuelUsed: 0\nfuelUnit: litres"}, "source": "no fuel; no per-km cost"},
-  {"id": "e-split-three", "kind": "edge", "title": "10.00 split three ways", "args": {"distance": 100, "efficiency": 10, "fuelPrice": 1, "people": 3},
-   "expect": {"data": {"cost": 10, "perPerson": 3.33}}, "source": "10 / 3 = 3.333 -> 3.33"},
+  {"id": "e-split-three", "kind": "edge", "title": "10.00 split three ways", "args": {"distance": 100, "efficiency": 10, "fuelPrice": 1, "people": 3}, "expect": {"data": {"cost": 10, "shares": [{"people": 1, "amount": 3.34}, {"people": 2, "amount": 3.33}]}}, "source": "10 / 3 = 3.333 -> 3.33. Changed after the by-hand review (2026-12-14): the split is now to the cent so the shares add up: 1000 cents = 3 x 333 + 1"},
   {"id": "e-noise", "kind": "edge", "title": "0.1 L/100 km over 300 km, no floating-point noise", "args": {"distance": 300, "efficiency": 0.1, "fuelPrice": 1},
    "expect": {"data": {"fuelUsed": 0.3}, "exact": true}, "source": "300 x 0.1 / 100 = 0.3"},
   {"id": "e-free-fuel", "kind": "edge", "title": "free fuel", "args": {"distance": 100, "efficiency": 5, "fuelPrice": 0},
@@ -21,6 +20,10 @@
   {"id": "b-zero-efficiency", "kind": "breaking", "title": "efficiency 0", "args": {"distance": 100, "efficiency": 0, "fuelPrice": 1.8}, "outcome": "refused"},
   {"id": "b-zero-people", "kind": "breaking", "title": "0 people", "args": {"distance": 100, "efficiency": 7, "fuelPrice": 1.8, "people": 0}, "outcome": "refused"},
   {"id": "b-half-person", "kind": "breaking", "title": "1.5 people", "args": {"distance": 100, "efficiency": 7, "fuelPrice": 1.8, "people": 1.5}, "outcome": "refused"},
-  {"id": "b-negative-distance", "kind": "breaking", "title": "a negative distance", "args": {"distance": -100, "efficiency": 7, "fuelPrice": 1.8}, "outcome": "refused"}
+  {"id": "b-negative-distance", "kind": "breaking", "title": "a negative distance", "args": {"distance": -100, "efficiency": 7, "fuelPrice": 1.8}, "outcome": "refused"},
+  {"id": "n-split-adds-up", "kind": "normal", "title": "52.72 split between 3 adds up to the total", "args": {"distance": 100, "efficiency": 10, "fuelPrice": 5.272, "people": 3}, "expect": {"contains": ["split: 1 person pays 17.58, 2 people pay 17.57"], "data": {"cost": 52.72, "shares": [{"people": 1, "amount": 17.58}, {"people": 2, "amount": 17.57}]}}, "source": "by hand: 10 L x 5.272 = 52.72; 5272 cents = 3 x 1757 + 1. Added after the by-hand review (2026-12-14): perPerson 17.57 x 3 = 52.71 did not add up"},
+  {"id": "n-mpg-uk-per-litre", "kind": "normal", "title": "UK: 300 miles at 45 mpg, 1.45 a litre", "args": {"distance": 300, "efficiency": 45, "fuelPrice": 1.45, "efficiencyUnit": "mpg-uk"}, "expect": {"data": {"cost": 43.95, "fuelUsed": 6.66666666667, "fuelUnit": "UK gallons", "fuelUsedLitres": 30.3072666667}}, "source": "Python: 300 / 45 x 4.54609 = 30.30727 L; x 1.45 = 43.9455. Added after the by-hand review (2026-12-14): mpg forced a price per gallon"},
+  {"id": "n-mpg-us-per-gallon", "kind": "normal", "title": "US: 300 miles at 30 mpg, $3.50 a gallon", "args": {"distance": 300, "efficiency": 30, "fuelPrice": 3.5, "efficiencyUnit": "mpg-us"}, "expect": {"data": {"cost": 35, "fuelUsed": 10, "fuelUnit": "US gallons", "fuelUsedLitres": 37.85411784}}, "source": "by hand: 10 gal x 3.785411784 L. Added after the by-hand review (2026-12-14): mpg did not say which gallon"},
+  {"id": "b-plain-mpg-per-litre", "kind": "breaking", "title": "plain mpg with a price per litre", "args": {"distance": 300, "efficiency": 30, "fuelPrice": 1.5, "efficiencyUnit": "mpg", "priceUnit": "litre"}, "expect": {"error": "mpg-us or mpg-uk"}, "source": "Added after the by-hand review (2026-12-14): the gallon must be named to convert"}
  ]
 }

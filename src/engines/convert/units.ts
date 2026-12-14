@@ -63,7 +63,7 @@ const TABLE: Record<string, UnitSpec[]> = {
     u('mi2', 'square mile', `${MILE}*${MILE}`, 'sq mi', 'sqmi'),
   ],
   volume: [
-    u('L', 'litre', '1'),
+    u('L', 'litre', '1', 'ltr'),
     u('mL', 'millilitre', '0.001'),
     u('m3', 'cubic metre', '1000'),
     u('cm3', 'cubic centimetre', '0.001', 'cc'),
@@ -73,8 +73,8 @@ const TABLE: Record<string, UnitSpec[]> = {
     u('qt', 'US quart', `${US_GALLON}/4`, 'quart', 'us qt'),
     u('pt', 'US pint', `${US_GALLON}/8`, 'pint', 'us pt'),
     u('cup', 'US cup', `${US_GALLON}/16`),
-    u('floz', 'US fluid ounce', `${US_GALLON}/128`, 'fl oz', 'fluid ounce', 'us fl oz'),
-    u('tbsp', 'US tablespoon', `${US_GALLON}/256`, 'tablespoon'),
+    u('floz', 'US fluid ounce', `${US_GALLON}/128`, 'fl oz', 'fluid ounce', 'fluid oz', 'us fl oz'),
+    u('tbsp', 'US tablespoon', `${US_GALLON}/256`, 'tablespoon', 'tbs'),
     u('tsp', 'US teaspoon', `${US_GALLON}/768`, 'teaspoon'),
     u('impgal', 'imperial gallon', IMP_GALLON, 'imp gal', 'uk gal', 'uk gallon'),
     u('impqt', 'imperial quart', `${IMP_GALLON}/4`, 'imp qt', 'uk qt', 'uk quart'),
@@ -110,6 +110,7 @@ const TABLE: Record<string, UnitSpec[]> = {
     u('kbit', 'kilobit', '125'),
     u('Mbit', 'megabit', '125000'),
     u('Gbit', 'gigabit', '125000000'),
+    u('Tbit', 'terabit', '125000000000'),
   ],
   time: [
     u('s', 'second', '1', 'sec'),
@@ -180,18 +181,55 @@ const UNITS: Unit[] = Object.entries(TABLE).flatMap(([category, specs]) =>
   }),
 );
 
+// Plurals of word-like symbols ("cups", "kgs", "mins", "qts"), unless that spelling is already another
+// unit's ("ms" is the millisecond). Data sizes are left out: there the case of a symbol carries meaning.
+const TAKEN = new Set(UNITS.flatMap((unit) => [...unit.keys]));
+for (const unit of UNITS) {
+  const plural = `${loose(unit.symbol)}s`;
+  if (unit.category !== 'data' && /^[a-z]{2,}$/.test(loose(unit.symbol)) && !TAKEN.has(plural)) unit.keys.add(plural);
+}
+
+// A lower-case b is a bit: "Mb" is a megabit (as in "100 Mb broadband") and "MB" a megabyte, 8 times as much.
+const BIT_SYMBOLS: Record<string, string> = { Kb: 'kbit', Mb: 'Mbit', Gb: 'Gbit', Tb: 'Tbit' };
+// All in lower case, "kb", "mb", "gb" and "tb" are written for both bits and bytes ("500kb" is usually a file
+// size, though kb is the SI kilobit), so they are refused, not guessed: either guess could be 8 times out.
+const EITHER = new Set(['kb', 'mb', 'gb', 'tb']);
+
 /** Units a caller's text could mean: an exact symbol wins, otherwise names and aliases without regard to case. */
 function candidates(text: string, category: string): Unit[] {
   const pool = UNITS.filter((unit) => category === 'any' || unit.category === category);
   const symbol = text.trim().replaceAll('²', '2').replaceAll('³', '3').replace(/^°/, '');
   const exact = pool.filter((unit) => unit.symbol === symbol);
   if (exact.length > 0) return exact;
+  const bit = BIT_SYMBOLS[symbol];
+  if (bit !== undefined) return pool.filter((unit) => unit.symbol === bit);
   const key = loose(text);
+  if (EITHER.has(symbol) && pool.some((unit) => unit.category === 'data')) {
+    const prefix = symbol === 'kb' ? 'k' : symbol[0]!.toUpperCase();
+    const bySymbol = (s: string) => UNITS.find((unit) => unit.symbol === s)!;
+    const [bits, bytes] = [bySymbol(`${prefix}bit`), bySymbol(`${prefix}B`)];
+    throw new ToolError(`"${symbol}" could be ${bits.name}s or ${bytes.name}s, which differ 8 times: write ${prefix === 'k' ? 'Kb' : `${prefix}b`} or ${bits.symbol} for ${bits.name}s, ${bytes.symbol} for ${bytes.name}s`);
+  }
   return pool.filter((unit) => unit.keys.has(key));
 }
 
 const listUnits = (category: string) =>
   UNITS.filter((unit) => category === 'any' || unit.category === category).map((unit) => unit.symbol).join(', ');
+
+// Names to show as examples in each kind's hint.
+const EXAMPLE_NAMES: Record<string, string> = {
+  length: '"inches" or "metres"', mass: '"pounds" or "kilograms"', area: '"square feet" or "acres"', volume: '"cups" or "litres"',
+  speed: '"knots" or "miles per hour"', temperature: '"celsius" or "fahrenheit"', data: '"megabytes" or "megabits"', time: '"hours" or "days"',
+  pressure: '"bar" or "atmosphere"', angle: '"degrees" or "radians"', energy: '"kilowatt hour" or "calorie"',
+};
+const HINT_NOTES: Record<string, string> = {
+  volume: ' Gallon, quart, pint, cup and fl oz on their own are US measures; impgal, impqt, imppt, impfloz (or "uk pint") are imperial.',
+  data: ' A lower-case b is bits: Mb is a megabit, MB a megabyte.',
+};
+
+/** The From hint for a converter limited to one kind of unit: its own symbols, not other kinds'. */
+export const unitHint = (category: string): string =>
+  `Unit of the value: one of ${listUnits(category)} (symbols are case-sensitive), or an English name such as ${EXAMPLE_NAMES[category] ?? '"metre"'}.${HINT_NOTES[category] ?? ''}`;
 
 function pick(from: string, to: string, category: string): [Unit, Unit] {
   const sources = candidates(from, category);
@@ -219,7 +257,7 @@ export const unitConvert: Engine = {
   id: 'unit-convert',
   params: {
     value: { type: 'number', description: 'The quantity to convert.', required: true },
-    from: { type: 'string', description: 'Unit of the value: a symbol (case-sensitive, e.g. "in", "MB", "km/h") or an English name (e.g. "inch", "square feet").', required: true },
+    from: { type: 'string', description: 'Unit of the value: a symbol (case-sensitive, e.g. "in", "MB", "km/h"; a lower-case b is bits, so "Mb" is a megabit) or an English name (e.g. "inch", "square feet").', required: true },
     to: { type: 'string', description: 'Unit to convert to, written the same way.', required: true },
     category: { type: 'enum', values: ['any', ...UNIT_CATEGORIES], description: 'Restrict both units to one kind of quantity; "any" finds the kind from the units.', default: 'any' },
     digits: { type: 'number', description: 'Significant digits to keep in the result (1-30).', default: 12 },
