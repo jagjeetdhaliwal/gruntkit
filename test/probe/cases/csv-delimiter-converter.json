@@ -108,10 +108,10 @@
    },
    "expect": {
     "data": {
-     "rows": 3
+     "rows": 2
     }
    },
-   "source": "a lone empty field must be written as \"\" to survive"
+   "source": "a lone empty field must be written as \"\" to survive. Changed after the by-hand review (2026-12-14): rows now counts data rows (header excluded), as csv-validator, csv-analyzer and csv-cleaner do; Python csv reads 3 records, one of them the header"
   },
   {
    "id": "b-quote-delimiter",
@@ -144,6 +144,24 @@
    "expect": {
     "error": "empty"
    }
+  },
+  {
+   "id": "n-row-count",
+   "kind": "normal",
+   "title": "rows counts data rows, not the header",
+   "args": {
+    "input": "name;age\nAnn;3\nBob;4\n",
+    "delimiter": ";",
+    "outputDelimiter": ","
+   },
+   "expect": {
+    "text": "name,age\nAnn,3\nBob,4",
+    "data": {
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the rows tile said 3 for a header and two people, disagreeing with the other CSV tools; Python csv reads 3 records including the header"
   }
  ]
 }

@@ -1,0 +1,365 @@
+[
+ {
+  "page": "json-format",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; nested Unicode/emoji doc with sort keys; BOM + CRLF .json via Open file (fine); duplicate keys; trailing comma; single quotes; NaN; 20-digit integer; 1e400; -0/1.50/1E2; indent 11, -1, 2.5; empty; whitespace only",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, any object with a repeated key",
+    "what": "{\"a\":1,\"a\":2} formats to {\"a\": 2} with no warning: the first value is silently dropped (JSON.parse keeps the last). A person tidying a hand-edited config loses data without being told. Same in json-minify, and json-validate calls the input plain \"valid\".",
+    "suggestion": "Detect repeated keys while parsing (src/engines/json.ts runs JSON.parse; a scanner like locateJsonError in src/engines/data/json-tools.ts could flag them) and either refuse or keep the output with a note naming the key and its line; have json-validate report it as a warning.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, documents containing large IDs",
+    "what": "A document with an ID such as 12345678901234567890 (common for snowflake/order IDs) is refused: \"cannot be represented exactly ... Put it in quotes\". A pretty-printer is asked to change the user's data before it will re-indent it. Formatting also rewrites number spellings (1.0 -> 1, 1.50 -> 1.5, 1E2 -> 100, -0 -> 0), so the 'formatted' file differs from the original beyond whitespace.",
+    "suggestion": "Re-indent from the source tokens (keep each number's original text) instead of JSON.parse + stringify, so format/minify never change values or refuse big numbers.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-minify",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; multi-line doc with spaced strings (inner spaces kept); 1e400 (clear refusal); duplicate keys (see json-format issue)",
+  "note": "Shares the duplicate-key data loss and number-rewriting reported under json-format."
+ },
+ {
+  "page": "json-validate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; multi-line doc with a doubled comma (line/column right: line 3, column 21); unterminated string; empty; two concatenated objects; BOM; duplicate keys",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, invalid input",
+    "what": "The message is the browser's raw JSON.parse text with its own excerpt, e.g. `invalid: Unexpected token ',', ...\"[\"a\", \"b\",,\"c\"],\\n  \"\"... is not valid JSON (line 3, column 21)`: the excerpt spans a line break and stacks quotes so it is hard to see what is wrong, and the wording differs per browser (V8 says 'position 7 (line 1 column 8)', other failures say '(line 1, column 1)'). A trailing comma is reported as 'Expected double-quoted property name'.",
+    "suggestion": "Build the message in src/engines/json.ts from locate(): 'Line 3, column 21: unexpected \",\"' plus the offending line with a caret, and special-case common slips (trailing comma, single quotes, unquoted key, unterminated string). The project already has friendly wording for this: json-diff reports 'Invalid JSON in \"After\": expected a property name in double quotes at line 1, column 2, found \"o\"' (src/engines/data/json-tools.ts); json.ts only falls back to it when V8 gives no position.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Repeated keys ({\"a\":1,\"a\":2}) are reported as just 'valid'; the other JSON tools then silently drop one value.",
+    "suggestion": "Report repeated keys as a warning with their line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; BOM + CRLF CSV with quoted commas, doubled quotes, embedded newline, CJK, emoji, empty cells via Open file and CLI (matches Python csv.DictReader exactly); ragged rows; duplicate and empty header names; ; delimiter; unclosed quote (clear refusal); empty (clear refusal); JSON pasted in",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "form, Input and Delimiter hints",
+    "what": "The input hint reads 'The CSV or JSON to convert.' on a page that only takes CSV (shared jsonCsv engine param), and json-to-csv shows the same hint for its JSON input.",
+    "suggestion": "Give each preset its own description: 'CSV text; the first row is the header.' here, 'A JSON array of objects.' on json-to-csv.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, header with an empty name",
+    "what": "A header such as `a,a,` gives the third column the key \"\" in every object, while a field beyond the header is named column_3. An empty-string key is awkward in every JSON consumer.",
+    "suggestion": "Name empty header cells column_N, as already done for extra fields.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "round trip of the messy CSV (identical to Python's csv reader); nested objects and arrays; mixed keys across rows; null; newline+comma in a value; single object; {data:[...]} wrapper; array of numbers; []; two-char delimiter (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "description and result, nested objects",
+    "what": "The page says it will 'Flatten a JSON array of objects', but a nested object is written as a JSON string in one cell: {\"user\":{\"name\":\"Zoë\",\"tags\":[\"a\",\"b\"]}} becomes one 'user' column holding \"{\"\"name\"\":\"\"Zoë\"\",...}\". A person expecting user.name / user.tags columns gets something they cannot use in a spreadsheet.",
+    "suggestion": "Flatten nested objects into dotted columns (user.name), joining or indexing arrays, or at least change the description to say nested values are kept as JSON text.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, single object or wrapped array",
+    "what": "A single object {\"a\":1,\"b\":2} and the very common API shape {\"data\":[{...},{...}]} are refused with 'Expected a JSON array of objects', which does not say what was found or what to change.",
+    "suggestion": "Treat a single object as one row and, when the top level is an object with exactly one array-of-objects property, use it (or name that property in the error: 'Found an object; its \"data\" field is an array of 2 objects - paste that').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "form, Delimiter hint",
+    "what": "'Field separator, one character.' does not say it is the separator of the CSV written out (on csv-to-json the same words mean the input's separator).",
+    "suggestion": "'Separator to put between fields in the CSV, one character (use \\t for tab).'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-delimiter-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (; to ,); messy BOM/CRLF CSV to ; (quoted commas unquoted correctly, embedded newline kept, BOM dropped, matches Python csv); \\t output; ;-separated input with decimal commas to ,; two-char output delimiter (clear refusal); empty; unclosed quote",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result tiles",
+    "what": "The 'rows' tile counts the header: the example (a header and two people) shows '3 rows', the messy file with 6 records shows 7. Same tiles on tsv-to-csv and csv-to-tsv. The CSV tools that report text (csv-validator: '6 data rows', csv-analyzer: 'rows: 6') count data rows only, so the numbers disagree for the same file.",
+    "suggestion": "Report data rows (excluding the header) or label the tile 'lines incl. header'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "tsv-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; TSV made from the messy CSV (round trip identical to Python csv); stray quote mid-field (5\" tall) under rfc4180 and none; a quoted field; comma-separated text pasted by mistake",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, wrong input",
+    "what": "Pasting comma-separated text (no tabs at all) returns every line wrapped in quotes as one column ('\"a,b\"', '\"1,2\"') marked Done. Nothing says no tab was found, so a person who picked the wrong tool gets a plausible-looking but useless file.",
+    "suggestion": "When the input has no tab but has commas/semicolons, add a note ('No tabs found; this looks like comma-separated text already') or refuse.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-to-tsv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; messy BOM/CRLF CSV (Python csv reading the TSV with delimiter \\t gives identical rows); semicolon-separated input",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, semicolon CSV",
+    "what": "A semicolon-separated export (the Excel default in much of Europe) comes back unchanged ('a;b' / '1;2') with 1 column, marked Done, and the page has no delimiter field to fix it. The user is not told it was read as a single column.",
+    "suggestion": "Detect a likely ; or | separator (sql-query already does this) or add a Delimiter field, and note when every row has one column.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; messy BOM/CRLF CSV (valid, 6 rows, 7 columns: correct); empty and repeated header names; unclosed quote that swallows following lines; quote inside an unquoted field; blank line; short last row; trailing newline; semicolon file; empty input",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, a quote left open",
+    "what": "For `1,\"Ann` on line 2 (quote never closed until a later line), the errors point at 'Line 5, column 5: text after a closing quote' and 'Row 2 has 5 fields', mixing line and row numbers; nothing names line 2, where the stray quote that actually broke the file is. Errors are also not in file order (line 5 errors, then header warnings, then row 2).",
+    "suggestion": "When a quoted field spans line breaks and then fails, report 'quote opened on line 2, column 3 is not closed until line 5' and sort issues by position, giving lines (not rows) consistently.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, semicolon-separated file",
+    "what": "'a;b\\n1;2' is reported 'valid: 1 data rows, 1 columns' with no hint the delimiter is probably ';'.",
+    "suggestion": "Warn when every row has one column and the text contains ; | or tab: 'Only one column found; is the separator ;?'",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "Plurals are not handled: '1 data rows, 1 columns', 'Row 3 has 1 fields'.",
+    "suggestion": "Use singular for 1.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-analyzer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; messy BOM/CRLF CSV via Open file (counts, missing %, distinct, id mean 3 and duplicate row 1 checked by hand); padded numbers and booleans (trimmed, typed integer/boolean); NaN, 0x10, 1e3, Infinity; '1,000' quoted; header only; empty; ragged row (clear refusal pointing to csv-validator)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The profile is one long comma-separated line per column ('city: string, missing 1 (16.67%), distinct 4, length 2-13'), which wraps onto two lines in the result panel and on phone, so columns cannot be compared at a glance. This is the core output of the page.",
+    "suggestion": "Render the profile as a table (column, type, missing, %, distinct, min, max, mean/length) and keep the text form for Copy.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, amount column",
+    "what": "An amount column with 99, -12.5, 007 and one '1,234.50' is typed 'string' and gets no min/max/mean; nothing says which value stopped it being numeric, so the user cannot fix it.",
+    "suggestion": "When most non-empty values are numbers, say e.g. 'mostly number: 1 non-numeric value (\"1,234.50\", row 1)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-cleaner",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (tiles: 2 rows, 1 empty row, 1 duplicate removed: correct); messy BOM/CRLF CSV with drop duplicates + empty columns (duplicate José row removed, padded note trimmed, multi-line field kept); padded header and quoted '  x  ' with all options; trim and empty-row options off; ragged row (clear refusal pointing to csv-validator)",
+  "note": "Its 'rows' tile counts data rows, unlike csv-delimiter-converter's (reported there)."
+ },
+ {
+  "page": "csv-duplicates",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; messy CSV whole-row (finds rows 3 and 6, the repeated multi-line José row: correct); email column with ignore case; output unique and duplicates; column name in wrong case (clear refusal listing columns)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, report",
+    "what": "'1 duplicate rows in 1 groups (row 1 is the header)': plural used for 1.",
+    "suggestion": "'1 duplicate row in 1 group'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, column compare",
+    "what": "With --columns email and ignore case, 'a@x.com ' (trailing space, typical of pasted spreadsheet data) is not matched with 'A@x.com', so an obvious duplicate is missed and nothing hints why.",
+    "suggestion": "Trim values before comparing (or add a 'Trim spaces' option on by default, as csv-cleaner has).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-split-column",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; messy CSV name split into first,last with max 2 (Unicode and quoted 'O'Brien, Pat' kept correct); date column on '/' (ISO dates padded); more names than parts; duplicate new names (clear refusal); unknown column; empty separator; keep original",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, repeated separators",
+    "what": "'Ann  Lee' (two spaces, common in pasted names) split on space gives three columns 'Ann', '', 'Lee', so every other row gets an extra empty column; with max parts 2 the last name becomes ' Lee' with a leading space.",
+    "suggestion": "Add an option (on by default for the space separator) to treat runs of the separator as one and trim parts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-merge-columns",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; messy CSV city+joined with ', ' (quoted correctly, row with both empty gives ', '); first/middle/last with and without skip empty and keep originals; one column (clear refusal); spaces after commas in the column list (accepted); reversed order with ', '; name equal to a source column; repeated column (clear refusal)"
+ },
+ {
+  "page": "csv-sort-filter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; messy CSV sorted by amount desc, by name; amount gt 50; city contains 'são' ignore case (matches São Paulo); sort of 10, 9, ' 2 ', 1e1, -3 and empty (numeric, stable, empty last: correct); equals 10.0 vs 10; gt with no value; wrong-case column name (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, numbers with thousands separators",
+    "what": "In an amount column holding 99, -12.5, 007 and \"1,234.50\", 'gt 50' drops the 1,234.50 row (non-numeric cells never match) and 'sort by amount desc' silently falls back to text order (99, 99, 1,234.50, 007, -12.5). The largest amount is lost from the filter and mis-sorted with no note.",
+    "suggestion": "Accept grouping commas in numbers (1,234.50) when the decimal mark is '.', and when a numeric test or auto sort skips or falls back because of non-numeric cells, say so ('1 cell is not a number: \"1,234.50\" on row 2; sorted as text').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Filter op gt/lt/etc.",
+    "what": "Choosing a comparison (gt) with Filter value left empty returns every row as if filtered (compared as text against ''), marked Done.",
+    "suggestion": "Refuse an empty Filter value for every test except empty/not-empty: 'Enter a value to compare with'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "form, Sort as hint",
+    "what": "'otherwise as text by UTF-16 code unit' is jargon a non-expert cannot use; it also means accented and lowercase names sort after Z (Zoë before Álvaro-style surprises).",
+    "suggestion": "Say 'otherwise alphabetically (capitals before lowercase, accented letters last)' or use locale-aware ordering.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-schema",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; array of two records with Unicode, nested object with an optional key, empty and non-empty arrays, null vs integer, date string (required lists and [integer, null] union correct); []; mixed-type array; invalid JSON (clear refusal)"
+ },
+ {
+  "page": "json-diff",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; reordered keys + nested change + added key + null->0 + 10 vs 10.0 (treated equal) + string '1' vs 1; dotted and spaced key names (quoted paths); array vs object; identical docs; empty After and malformed After (clear, friendly errors naming the box)",
+  "note": "Removing the first array element reports every later index as changed, as the description says (index-by-index)."
+ },
+ {
+  "page": "sql-query",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; pasted messy BOM/CRLF CSV (typeof, GROUP BY, csv and json output); messy.csv through Files (table 'messy'); SELECT with no matching rows; syntax error; wrong table name; DELETE then count; semicolon CSV with decimal comma; empty data; quoted column names with spaces and dashes; date() on mixed date formats",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, a SELECT that matches no rows",
+    "what": "`SELECT * FROM data WHERE a > 5` on 'a,b / 1,2' answers 'Done. 1 row changed by the last statement; no statement returned rows.' The query changed nothing; the '1 row' is left over from loading the CSV, and a person reads it as an error or as data being modified. Same on the page and the CLI.",
+    "suggestion": "In runQuery (src/engines/data/sql-query.ts ~line 136) create the result set from statement.getColumnNames() before stepping whenever the statement has columns, so an empty SELECT prints its header and '(0 rows)'; take getRowsModified() only for statements without columns.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, sums over a column with formatted numbers",
+    "what": "In the messy CSV the amount column holds '1,234.50', 99, -12.5, 007. It is loaded as text, and `sum(amount)` then gives Zürich a total of 1 (SQLite reads '1,234.50' as 1) and Ann 7, with no warning. A semicolon file with decimal commas ('1,5') likewise gives a+1 = 2. Totals are silently wrong for very common spreadsheet exports.",
+    "suggestion": "When loading CSV, recognise numbers with grouping commas (and decimal commas when the delimiter is ;) and store them as numbers, or report in the result which columns were kept as text because of values like '1,234.50'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, table output",
+    "what": "The aligned table breaks on real data: a multi-line cell ('line1\\nline2') prints its second line at column 0, splitting the row, and CJK text (北京, 李雷) is counted as one column per character though it displays two wide, so every later column on that row is shifted (visible in the screenshot of the GROUP BY result).",
+    "suggestion": "In textTable show line breaks as \\n (or ⏎) and measure width with East Asian Width (wide = 2).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, wrong table name",
+    "what": "'SQL error: no such table: dat' does not say which tables exist; with a file the table is named after the file (messy), which is easy to miss.",
+    "suggestion": "Append the loaded tables, e.g. 'Tables: messy (6 rows; id, name, ...)', from the loaded/schemaOf data already computed.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "statistics-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "12 mixed values incl. -4.5 and 1e2 (every figure checked with Python statistics/numpy: correct); one value (sample variance explained as undefined); two modes; '$1,200' (clear refusal); 'abc'; empty; European '1.234,5 2.000,1'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, numbers written with commas",
+    "what": "'1.234,5 2.000,1' (two European-format numbers) is read as four numbers 1.234, 5, 2, 1 and summarised (count 4, mean 2.3085) with no warning; '1,200 950' would likewise become 1, 200, 950. Commas are both a list separator and part of numbers people paste, so the answer is silently wrong.",
+    "suggestion": "When the input mixes spaces with comma-joined digits (\\d,\\d with no space), warn or ask: 'Found 1.234,5 - is the comma a decimal mark?' and show the parsed count prominently.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "percentile-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 12 values at p 0/10/90/95/100 with all three methods (match numpy linear, weibull and inverted_cdf); p 101, -1 (clear refusal); exclusive out of range; one value",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error, exclusive method",
+    "what": "'The exclusive method needs a percentile between 7.69230769231 and 92.3076923077 for 12 values' prints 12 significant digits.",
+    "suggestion": "Round to two decimals: 'between 7.69 and 92.31'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "form, Method hint",
+    "what": "'inclusive interpolates at rank (n-1)p+1 (Excel PERCENTILE.INC, R type 7); exclusive interpolates at rank (n+1)p ...' is formula jargon; a non-expert cannot tell which to pick. The result is a bare number ('29') without saying what it is.",
+    "suggestion": "Lead with plain words ('Inclusive: same as Excel PERCENTILE / PERCENTILE.INC - use this if unsure') and show the result as '40th percentile: 29'.",
+    "fixed": true
+   }
+  ]
+ }
+]

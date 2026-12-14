@@ -107,6 +107,23 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-comma-text",
+   "kind": "breaking",
+   "title": "comma-separated text pasted by mistake is flagged",
+   "args": {
+    "input": "a,b\n1,2"
+   },
+   "expect": {
+    "text": "\"a,b\"\n\"1,2\"",
+    "data": {
+     "rows": 1,
+     "columns": 1,
+     "likelySeparator": ","
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): it came back as one quoted column marked Done with nothing said; Python csv.reader(delimiter=\"\\t\") gives one field per line, so the output is right but the result must point at the comma"
   }
  ]
 }

@@ -1,8 +1,38 @@
 import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 import { maxOf, minOf } from '../extremes.ts';
+import { displayWidth } from '../text/shared.ts';
 
 // Shared CSV helpers. Row numbers in messages count the header as row 1.
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const SEPARATOR_NAMES: Record<string, string> = { ',': 'comma', ';': 'semicolon', '\t': 'tab', '|': 'bar' };
+const separatorName = (sep: string) => SEPARATOR_NAMES[sep] ?? `"${sep}"`;
+
+/**
+ * When every row came out as one column, the separator the text probably uses instead: the one of comma,
+ * semicolon, tab and bar found most often (outside quotes) on the first line. Undefined when nothing better fits.
+ */
+export function likelySeparator(text: string, rows: readonly (readonly string[])[], used: string): string | undefined {
+  if (rows.length === 0 || rows.some((row) => row.length > 1)) return undefined;
+  const line = (text.split(/\r?\n|\r/).find((l) => l.trim() !== '') ?? '').replace(/"(?:[^"]|"")*"/g, '');
+  let best: string | undefined, most = 0;
+  for (const candidate of [',', ';', '\t', '|']) {
+    const count = line.split(candidate).length - 1;
+    if (candidate !== used && count > most) { most = count; best = candidate; }
+  }
+  return best;
+}
+
+/** Rows as a plain text table, padded by display width so CJK text and emoji line up. */
+function alignedTable(rows: string[][], right: boolean[]): string {
+  const widths = rows[0]!.map((_, c) => maxOf(rows.map((row) => displayWidth(row[c]!))));
+  const line = (row: string[]) => row.map((cell, c) => {
+    const pad = ' '.repeat(widths[c]! - displayWidth(cell));
+    return right[c] ? pad + cell : cell + pad;
+  }).join('  ').trimEnd();
+  return [line(rows[0]!), widths.map((w) => '-'.repeat(w)).join('  '), ...rows.slice(1).map(line)].join('\n');
+}
 
 export function resolveDelimiter(value: string, name = 'delimiter'): string {
   if (value === '\\t' || value === 'tab') return '\t';
@@ -68,9 +98,17 @@ export function columnList(header: readonly string[], list: string): number[] {
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 const INTEGER = /^[+-]?\d+$/;
+/** 1,234 or 1,234.50: commas grouping thousands, a dot for decimals. */
+const GROUPED = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;
 
-function cellNumber(value: string): number | undefined {
+/** A cell as plain number text: grouping commas (1,234.50) are dropped, except in a ;-separated file, where the comma is the decimal mark. */
+const plainNumber = (value: string, sep: string): string => {
   const text = value.trim();
+  return sep !== ';' && GROUPED.test(text) ? text.replaceAll(',', '') : text;
+};
+
+function cellNumber(value: string, sep = ','): number | undefined {
+  const text = plainNumber(value, sep);
   if (!NUMBER.test(text)) return undefined;
   const n = Number(text);
   return Number.isFinite(n) ? n : undefined;
@@ -104,7 +142,12 @@ export const csvConvert: Engine = {
       rows = lines.map((line) => line.split(from));
     } else rows = parseCsv(text, from);
     if (rows.length === 0) throw new ToolError('The input is empty');
-    return { text: writeCsv(rows, to, quoteAll), data: { rows: rows.length, columns: rows[0]!.length } };
+    // Rows are data rows, the header left out, as in the other CSV tools.
+    const data = { rows: rows.length - 1, columns: rows[0]!.length };
+    const guess = likelySeparator(text, rows, from);
+    if (guess === undefined) return { text: writeCsv(rows, to, quoteAll), data };
+    const note = `No ${separatorName(from)} found, so every row is one column; the text looks ${separatorName(guess)}-separated (set the input separator to ${guess === '\t' ? '\\t' : guess}).`;
+    return { text: writeCsv(rows, to, quoteAll), data: { ...data, likelySeparator: guess }, note };
   },
 };
 
@@ -131,7 +174,9 @@ function scanQuotes(input: string, delimiter: string): Issue[] {
     } else if (ch === delimiter || newline) {
       fieldStart = true; afterQuote = false;
     } else if (afterQuote) {
-      issues.push({ severity: 'error', line, column, message: `Line ${line}, column ${column}: text after a closing quote; a quoted field must end at the separator` });
+      // A quote that closes lines after it opened, with text after it, usually means a closing quote is missing where it opened.
+      if (open.line < line) issues.push({ severity: 'error', ...open, message: `Line ${open.line}, column ${open.column}: the quote opened here is not closed until line ${line}, column ${column - 1}, and text follows it there; a closing quote is probably missing on line ${open.line}` });
+      else issues.push({ severity: 'error', line, column, message: `Line ${line}, column ${column}: text after a closing quote; a quoted field must end at the separator` });
       afterQuote = false; fieldStart = false;
     } else if (ch === '"') {
       if (fieldStart) { quoted = true; open = { line, column }; }
@@ -156,31 +201,39 @@ export const csvValidate: Engine = {
     const issues = scanQuotes(text, sep);
     let rowCount = 0, columns = 0;
     if (!issues.some((issue) => issue.message.endsWith('never closed'))) {
-      const all = parseCsv(text, sep);
+      // Every message names the line a record starts on, since a quoted field can span lines.
+      const starts: number[] = [];
+      const all = parseCsv(text, sep, { lines: starts });
       const header = all[0];
       if (!header) issues.push({ severity: 'error', message: 'The input is empty' });
       else {
         columns = header.length;
+        const at = starts[0]!;
         header.forEach((name, i) => {
-          if (name.trim() === '') issues.push({ severity: 'warning', row: 1, message: `Header column ${i + 1} has no name` });
-          else if (header.indexOf(name) < i) issues.push({ severity: 'warning', row: 1, message: `Header name "${name}" is repeated in column ${i + 1}` });
+          if (name.trim() === '') issues.push({ severity: 'warning', row: 1, line: at, message: `Line ${at}: header column ${i + 1} has no name` });
+          else if (header.indexOf(name) < i) issues.push({ severity: 'warning', row: 1, line: at, message: `Line ${at}: header name "${name}" is repeated in column ${i + 1}` });
         });
         for (let i = 1; i < all.length; i++) {
           const row = all[i]!;
-          if (isBlankLine(row, columns)) issues.push({ severity: 'warning', row: i + 1, message: `Row ${i + 1} is a blank line` });
+          const line = starts[i]!;
+          if (isBlankLine(row, columns)) issues.push({ severity: 'warning', row: i + 1, line, message: `Line ${line} is blank` });
           else {
             rowCount++;
-            if (row.length !== columns) issues.push({ severity: 'error', row: i + 1, message: `Row ${i + 1} has ${row.length} fields; the header has ${columns}` });
+            if (row.length !== columns) issues.push({ severity: 'error', row: i + 1, line, message: `Line ${line} has ${plural(row.length, 'field')}; the header has ${columns}` });
           }
         }
+        const guess = likelySeparator(text, all, sep);
+        if (guess !== undefined) issues.push({ severity: 'warning', line: at, message: `Only one column found; is the separator ${separatorName(guess)} (${guess === '\t' ? '\\t' : guess})? Set the delimiter to it` });
       }
     }
+    // In file order: by line, then column.
+    issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0));
     const errors = issues.filter((issue) => issue.severity === 'error').length;
     const warnings = issues.length - errors;
     const valid = errors === 0;
     const head = valid
-      ? `valid: ${rowCount} data rows, ${columns} columns${warnings ? `, ${warnings} warning${warnings === 1 ? '' : 's'}` : ''}`
-      : `invalid: ${errors} error${errors === 1 ? '' : 's'}${warnings ? `, ${warnings} warning${warnings === 1 ? '' : 's'}` : ''}`;
+      ? `valid: ${plural(rowCount, 'data row')}, ${plural(columns, 'column')}${warnings ? `, ${plural(warnings, 'warning')}` : ''}`
+      : `invalid: ${plural(errors, 'error')}${warnings ? `, ${plural(warnings, 'warning')}` : ''}`;
     const shown = issues.slice(0, MAX_ISSUES).map((issue) => `${issue.severity}: ${issue.message}`);
     if (issues.length > MAX_ISSUES) shown.push(`(${issues.length - MAX_ISSUES} more not shown)`);
     return { text: [head, ...shown].join('\n'), data: { valid, rows: rowCount, columns, errors, warnings, issues: issues.slice(0, MAX_ISSUES) } };
@@ -212,26 +265,34 @@ export const csvAnalyze: Engine = {
         distinct: new Set(values).size,
       };
       if (values.length === 0) return { ...base, type: 'empty' as const };
-      const numbers = values.map(cellNumber);
+      const numbers = values.map((value) => cellNumber(value, sep));
       if (numbers.every((n) => n !== undefined)) {
         const list = numbers as number[];
         let min = Infinity, max = -Infinity, sum = 0;
         for (const n of list) { min = Math.min(min, n); max = Math.max(max, n); sum += n; }
-        const type = values.every((value) => INTEGER.test(value)) ? 'integer' as const : 'number' as const;
+        const type = values.every((value) => INTEGER.test(plainNumber(value, sep))) ? 'integer' as const : 'number' as const;
         return { ...base, type, min, max, mean: round12(sum / list.length) };
       }
       const lengths = values.map((value) => [...value].length);
       const type = values.every((value) => /^(true|false)$/i.test(value)) ? 'boolean' as const : 'string' as const;
-      return { ...base, type, minLength: minOf(lengths), maxLength: maxOf(lengths) };
+      // Mostly numbers: name the first value that kept the column from being numeric, so it can be fixed.
+      const numeric = numbers.filter((n) => n !== undefined).length;
+      const odd = rows.findIndex((row) => row[c]!.trim() !== '' && cellNumber(row[c]!, sep) === undefined);
+      const notNumber = numeric * 2 >= values.length ? { notNumber: { value: rows[odd]![c]!.trim(), row: odd + 2, count: values.length - numeric } } : {};
+      return { ...base, type, minLength: minOf(lengths), maxLength: maxOf(lengths), ...notNumber };
     });
-    const lines = columns.map((column) => {
-      let line = `${column.name}: ${column.type}, missing ${column.missing} (${column.missingPercent}%), distinct ${column.distinct}`;
-      if ('mean' in column) line += `, min ${column.min}, max ${column.max}, mean ${column.mean}`;
-      else if ('minLength' in column) line += `, length ${column.minLength}-${column.maxLength}`;
-      return line;
-    });
-    const head = `rows: ${rows.length}, columns: ${header.length}, duplicate rows: ${duplicateRows}`;
-    return { text: [head, ...lines].join('\n'), data: { rows: rows.length, columnCount: header.length, duplicateRows, columns } };
+    const table = [['column', 'type', 'missing', 'distinct', 'min', 'max', 'mean', 'length']];
+    for (const column of columns) {
+      const numbers = 'mean' in column ? [String(column.min), String(column.max), String(column.mean)] : ['', '', ''];
+      const length = 'minLength' in column ? `${column.minLength}-${column.maxLength}` : '';
+      table.push([column.name, column.type, `${column.missing} (${column.missingPercent}%)`, String(column.distinct), ...numbers, length]);
+    }
+    const notes = columns.flatMap((column) => ('notNumber' in column && column.notNumber
+      ? [`${column.name}: text, though most values are numbers; ${plural(column.notNumber.count, 'value')} ${column.notNumber.count === 1 ? 'is' : 'are'} not, such as "${column.notNumber.value}" (row ${column.notNumber.row})`]
+      : []));
+    const head = `rows: ${rows.length} (header not counted), columns: ${header.length}, duplicate rows: ${duplicateRows}`;
+    const text = [head, '', alignedTable(table, [false, false, true, true, true, true, true, false]), ...(notes.length ? ['', ...notes] : [])].join('\n');
+    return { text, data: { rows: rows.length, columnCount: header.length, duplicateRows, columns } };
   },
 };
 
@@ -290,14 +351,19 @@ export const csvDuplicates: Engine = {
     columns: { type: 'string', description: 'Comma-separated column names to compare. Empty compares whole rows.', default: '' },
     output: { type: 'enum', values: ['report', 'unique', 'duplicates'], description: 'report lists each group of matching rows; unique returns the CSV keeping the first row of each group; duplicates returns the CSV of every row that has a match.', default: 'report' },
     ignoreCase: { type: 'boolean', description: 'Compare without regard to letter case.', default: false },
+    trim: { type: 'boolean', description: 'Ignore spaces at the start and end of values when comparing, so "a@x.com " matches "a@x.com". Rows are written out unchanged.', default: true },
   },
-  run({ input, delimiter, columns, output, ignoreCase }) {
+  run({ input, delimiter, columns, output, ignoreCase, trim }) {
     const sep = resolveDelimiter(delimiter);
     const { header, rows } = readTable(input, sep);
     const indexes = columns.trim() === '' ? header.map((_, i) => i) : columnList(header, columns);
     const groups = new Map<string, number[]>();
+    const comparable = (value: string) => {
+      const text = trim ? value.trim() : value;
+      return ignoreCase ? text.toLowerCase() : text;
+    };
     rows.forEach((row, r) => {
-      const values = indexes.map((i) => (ignoreCase ? row[i]!.toLowerCase() : row[i]!));
+      const values = indexes.map((i) => comparable(row[i]!));
       const key = JSON.stringify(values);
       const group = groups.get(key);
       if (group) group.push(r);
@@ -319,9 +385,9 @@ export const csvDuplicates: Engine = {
       const members = new Set(repeated.flat());
       return { text: writeCsv([header, ...rows.filter((_, r) => members.has(r))], sep), data };
     }
-    if (repeated.length === 0) return { text: `no duplicates in ${rows.length} rows`, data };
+    if (repeated.length === 0) return { text: `no duplicates in ${plural(rows.length, 'row')}`, data };
     const lines = data.groups.map((group) => `rows ${group.rows.join(', ')}: ${writeCsv([group.values], sep)}`);
-    return { text: [`${duplicateRows} duplicate rows in ${repeated.length} groups (row 1 is the header)`, ...lines].join('\n'), data };
+    return { text: [`${plural(duplicateRows, 'duplicate row')} in ${plural(repeated.length, 'group')} (row 1 is the header)`, ...lines].join('\n'), data };
   },
 };
 
@@ -337,15 +403,32 @@ export const csvSplitColumn: Engine = {
     maxParts: { type: 'number', description: 'Most parts to produce; the last part keeps the remainder. 0 means no limit.', default: 0 },
     names: { type: 'string', description: 'Comma-separated names for the new columns. Empty names them <column>_1, <column>_2, ...', default: '' },
     keepOriginal: { type: 'boolean', description: 'Keep the original column in front of the new ones.', default: false },
+    repeats: { type: 'enum', values: ['auto', 'merge', 'keep'], description: 'merge treats a run of the separator (two spaces, say) as one and ignores it at the start and end, so no empty parts appear; keep gives an empty part between two separators; auto merges for a space or tab separator and keeps otherwise.', default: 'auto' },
   },
-  run({ input, delimiter, column, separator, maxParts, names, keepOriginal }) {
+  run({ input, delimiter, column, separator, maxParts, names, keepOriginal, repeats }) {
     const sep = resolveDelimiter(delimiter);
     const { header, rows } = readTable(input, sep);
     const index = columnIndex(header, column);
     const splitOn: string = separator === '\\t' ? '\t' : separator;
     if (splitOn === '') throw new ToolError('separator must not be empty');
     if (!Number.isInteger(maxParts) || maxParts < 0) throw new ToolError('maxParts must be a whole number, 0 or more');
+    const merge = repeats === 'merge' || (repeats === 'auto' && /^[ \t]+$/.test(splitOn));
     const split = (value: string): string[] => {
+      if (merge) {
+        // Runs of the separator count as one; the last part keeps the rest of the text as written.
+        const run = new RegExp(`(?:${splitOn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})+`, 'g');
+        const text = value.replace(new RegExp(`^${run.source}|${run.source}$`, 'g'), '');
+        if (text === '') return [''];
+        const parts: string[] = [];
+        let from = 0;
+        for (const match of text.matchAll(run)) {
+          if (maxParts > 0 && parts.length === maxParts - 1) break;
+          parts.push(text.slice(from, match.index));
+          from = match.index + match[0].length;
+        }
+        parts.push(text.slice(from));
+        return parts;
+      }
       const parts = value.split(splitOn);
       return maxParts > 0 && parts.length > maxParts ? [...parts.slice(0, maxParts - 1), parts.slice(maxParts - 1).join(splitOn)] : parts;
     };
@@ -422,11 +505,11 @@ export const csvSortFilter: Engine = {
     input: inputParam,
     delimiter: delimiterParam,
     filterColumn: { type: 'string', description: 'Column to filter on. Empty means no filter.', default: '' },
-    filterOp: { type: 'enum', values: filterOps, description: 'Filter test. gt, gte, lt and lte compare as numbers when filterValue is a number (non-numeric cells never match), otherwise as text.', default: 'equals' },
+    filterOp: { type: 'enum', values: filterOps, description: 'Filter test. gt, gte, lt and lte compare as numbers when filterValue is a number (numbers written 1,234.50 count; other cells never match, and the result says how many), otherwise as text.', default: 'equals' },
     filterValue: { type: 'string', description: 'Value the filter compares against; unused by empty and not-empty.', default: '' },
     sortBy: { type: 'string', description: 'Column to sort by. Empty keeps the row order.', default: '' },
     order: { type: 'enum', values: ['asc', 'desc'], description: 'Sort direction. Empty cells always sort last.', default: 'asc' },
-    sortAs: { type: 'enum', values: ['auto', 'number', 'text'], description: 'auto sorts numerically when every non-empty cell is a number, otherwise as text by UTF-16 code unit.', default: 'auto' },
+    sortAs: { type: 'enum', values: ['auto', 'number', 'text'], description: 'auto sorts as numbers when every non-empty cell is a number (1,234.50 counts), otherwise as text. Text is ordered character by character: capitals before lowercase letters (unless ignoreCase), accented letters after z.', default: 'auto' },
     ignoreCase: { type: 'boolean', description: 'Ignore letter case in text filters and text sorting.', default: false },
   },
   run({ input, delimiter, filterColumn, filterOp, filterValue, sortBy, order, sortAs, ignoreCase }) {
@@ -436,17 +519,28 @@ export const csvSortFilter: Engine = {
     let rows = table.rows;
     if (filterColumn === '' && sortBy === '') throw new ToolError('Pass sortBy, filterColumn, or both');
     const fold = (value: string) => (ignoreCase ? value.toLowerCase() : value);
+    const notes: string[] = [];
+    /** The row number (header is row 1) of a row from the table, and a count of cells that are not numbers. */
+    const rowNumber = (row: string[]) => table.rows.indexOf(row) + 2;
+    const notNumbers = (list: string[][], index: number) => list.filter((row) => row[index]!.trim() !== '' && cellNumber(row[index]!, sep) === undefined);
 
     if (filterColumn !== '') {
       const index = columnIndex(header, filterColumn);
       const op = filterOp as FilterOp;
+      if (filterValue === '' && !['equals', 'not-equals', 'empty', 'not-empty'].includes(op)) {
+        throw new ToolError(`Enter a value to compare with for the ${op} test (use the empty or not-empty test to find blank cells)`);
+      }
       const wanted = fold(filterValue);
-      const wantedNumber = cellNumber(filterValue);
+      const wantedNumber = cellNumber(filterValue, sep);
       const ordered = (cell: string, test: (order: number) => boolean) => {
         if (wantedNumber === undefined) return test(compare(fold(cell), wanted));
-        const n = cellNumber(cell);
+        const n = cellNumber(cell, sep);
         return n !== undefined && test(compare(n, wantedNumber));
       };
+      if (wantedNumber !== undefined && ['gt', 'gte', 'lt', 'lte'].includes(op)) {
+        const skipped = notNumbers(rows, index);
+        if (skipped.length) notes.push(`${plural(skipped.length, 'cell')} in "${filterColumn}" ${skipped.length === 1 ? 'is' : 'are'} not a number and never match${skipped.length === 1 ? 'es' : ''}, such as "${skipped[0]![index]}" (row ${rowNumber(skipped[0]!)})`);
+      }
       const tests: Record<FilterOp, (cell: string) => boolean> = {
         'equals': (cell) => fold(cell) === wanted,
         'not-equals': (cell) => fold(cell) !== wanted,
@@ -469,15 +563,24 @@ export const csvSortFilter: Engine = {
       const index = columnIndex(header, sortBy);
       const filled = rows.filter((row) => row[index]!.trim() !== '');
       const blank = rows.filter((row) => row[index]!.trim() === '');
-      const badRow = filled.find((row) => cellNumber(row[index]!) === undefined);
-      if (sortAs === 'number' && badRow) throw new ToolError(`Cannot sort "${sortBy}" as numbers: "${badRow[index]}" is not a number; use sortAs text or auto`);
+      const bad = notNumbers(filled, index);
+      const badRow = bad[0];
+      if (sortAs === 'number' && badRow) throw new ToolError(`Cannot sort "${sortBy}" as numbers: "${badRow[index]}" (row ${rowNumber(badRow)}) is not a number; use sortAs text or auto`);
       sortedAs = sortAs === 'number' || (sortAs === 'auto' && !badRow && filled.length > 0) ? 'number' : 'text';
+      // Mostly numbers but sorted as text: say which cell caused it, as 10 would then sort before 9.
+      if (sortAs === 'auto' && badRow && bad.length * 2 <= filled.length) {
+        notes.push(`Sorted "${sortBy}" as text because ${plural(bad.length, 'cell')} ${bad.length === 1 ? 'is' : 'are'} not a number, such as "${badRow[index]}" (row ${rowNumber(badRow)})`);
+      }
       const direction = order === 'desc' ? -1 : 1;
       // Array.prototype.sort is stable, so equal keys keep their input order.
-      if (sortedAs === 'number') filled.sort((a, b) => direction * compare(cellNumber(a[index]!)!, cellNumber(b[index]!)!));
+      if (sortedAs === 'number') filled.sort((a, b) => direction * compare(cellNumber(a[index]!, sep)!, cellNumber(b[index]!, sep)!));
       else filled.sort((a, b) => direction * compare(fold(a[index]!), fold(b[index]!)));
       rows = [...filled, ...blank];
     }
-    return { text: writeCsv([header, ...rows], sep), data: { rows: rows.length, rowsBefore: table.rows.length, ...(sortedAs ? { sortedAs } : {}) } };
+    return {
+      text: writeCsv([header, ...rows], sep),
+      data: { rows: rows.length, rowsBefore: table.rows.length, ...(sortedAs ? { sortedAs } : {}), ...(notes.length ? { notes } : {}) },
+      ...(notes.length ? { note: `${notes.join('. ')}.` } : {}),
+    };
   },
 };

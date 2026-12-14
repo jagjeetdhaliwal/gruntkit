@@ -9,15 +9,17 @@ import { timestamp } from '../engines/time.ts';
 // To add a tool: write or reuse an engine, then add one record here.
 export const coreTools: Tool[] = [
   defineTool(json, { id: 'json-format', name: 'JSON Format', category: 'data', preset: { mode: 'format' },
-    description: 'Pretty-print JSON with a chosen indent, optionally sorting keys.', keywords: ['beautify', 'pretty print', 'indent'] }),
+    description: 'Pretty-print JSON with a chosen indent, optionally sorting keys. Only whitespace changes: numbers keep their exact text (big IDs, 1.0, 1E2), and a key repeated in one object is kept and reported.', keywords: ['beautify', 'pretty print', 'indent'] }),
   defineTool(json, { id: 'json-minify', name: 'JSON Minify', category: 'data', preset: { mode: 'minify', indent: 0 },
-    description: 'Strip all whitespace from JSON.', keywords: ['compress', 'compact'] }),
+    description: 'Strip all whitespace from JSON; numbers keep their exact text, and a key repeated in one object is kept and reported.', keywords: ['compress', 'compact'] }),
   defineTool(json, { id: 'json-validate', name: 'JSON Validate', category: 'data', preset: { mode: 'validate', indent: 0, sortKeys: false },
-    description: 'Check whether text is valid JSON and report where it breaks.', keywords: ['lint', 'syntax', 'check'] }),
+    description: 'Check whether text is valid JSON and report where it breaks, with the line, column and a plain reason; keys repeated in one object are warned about.', keywords: ['lint', 'syntax', 'check'] }),
   defineTool(jsonCsv, { id: 'csv-to-json', name: 'CSV to JSON', category: 'data', preset: { direction: 'csv-to-json' },
-    description: 'Turn CSV rows into a JSON array of objects, using the first row as keys. Blank lines are skipped and a leading byte order mark is removed. A repeated header name gets a suffix (a, a becomes a, a_2), and fields beyond the header are kept under column_N (N being the position), so no value is lost.', keywords: ['convert', 'spreadsheet'] }),
+    paramDescriptions: { input: 'CSV text; the first row is the header.', delimiter: 'Separator between fields in the CSV, one character (use \\t for tab).' },
+    description: 'Turn CSV rows into a JSON array of objects, using the first row as keys. Blank lines are skipped and a leading byte order mark is removed. A repeated header name gets a suffix (a, a becomes a, a_2), and an empty header cell or a field beyond the header is kept under column_N (N being the position), so no value is lost.', keywords: ['convert', 'spreadsheet'] }),
   defineTool(jsonCsv, { id: 'json-to-csv', name: 'JSON to CSV', category: 'data', preset: { direction: 'json-to-csv' },
-    description: 'Flatten a JSON array of objects into CSV with correct quoting.', keywords: ['convert', 'spreadsheet', 'export'] }),
+    paramDescriptions: { input: 'A JSON array of objects (or one object, or an object holding one such array, such as {"data": [...]}).', delimiter: 'Separator to put between fields in the CSV written out, one character (use \\t for tab).' },
+    description: 'Flatten a JSON array of objects into CSV with correct quoting: nested objects become dotted columns (user.name), arrays are kept as JSON text in one cell, and the columns are every key found, in order of first appearance.', keywords: ['convert', 'spreadsheet', 'export'] }),
 
   defineTool(base64, { id: 'base64-encode', name: 'Base64 Encode', category: 'developer', preset: { direction: 'encode' },
     description: 'Encode UTF-8 text as Base64.', keywords: ['b64'] }),

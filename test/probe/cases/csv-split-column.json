@@ -91,9 +91,9 @@
     "column": "a"
    },
    "expect": {
-    "text": "a_1,a_2,a_3,b\n,,,1\nx,,y,2"
+    "text": "a_1,a_2,b\n,,1\nx,y,2"
    },
-   "source": "Python \"x  y\".split(\" \") = [\"x\", \"\", \"y\"]"
+   "source": "Python \"x  y\".split() = [\"x\", \"y\"]. Changed after the by-hand review (2026-12-14): doubled spaces gave an empty middle column; a space separator now treats a run of spaces as one (repeats auto)"
   },
   {
    "id": "e-parts-with-comma",
@@ -189,6 +189,49 @@
     }
    },
    "source": "by construction"
+  },
+  {
+   "id": "e-keep-repeats",
+   "kind": "edge",
+   "title": "repeats keep gives empty parts between doubled separators",
+   "args": {
+    "input": "a,b\n,1\n\"x  y\",2",
+    "column": "a",
+    "repeats": "keep"
+   },
+   "expect": {
+    "text": "a_1,a_2,a_3,b\n,,,1\nx,,y,2"
+   },
+   "source": "Python \"x  y\".split(\" \") = [\"x\", \"\", \"y\"]. Changed after the by-hand review (2026-12-14): the old behaviour as an option"
+  },
+  {
+   "id": "b-double-space-max2",
+   "kind": "breaking",
+   "title": "\"Ann  Lee\" in two parts has no leading space",
+   "args": {
+    "input": "name\nAnn  Lee\n  Bo  van  Dyk ",
+    "column": "name",
+    "maxParts": 2,
+    "names": "first,last"
+   },
+   "expect": {
+    "text": "first,last\nAnn,Lee\nBo,van  Dyk"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): max 2 gave \" Lee\" with a leading space; Python \"Ann  Lee\".split(None, 1) and \"  Bo  van  Dyk \".split(None, 1) then rstrip"
+  },
+  {
+   "id": "e-comma-keeps-empties",
+   "kind": "edge",
+   "title": "a comma separator keeps empty parts by default",
+   "args": {
+    "input": "t\n\"a,,b\"",
+    "column": "t",
+    "separator": ","
+   },
+   "expect": {
+    "text": "t_1,t_2,t_3\na,,b"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): auto merges runs only for space and tab; Python \"a,,b\".split(\",\")"
   }
  ]
 }

@@ -12,8 +12,8 @@ export const dataExamples: Examples = {
     {
       title: 'semicolons to commas',
       args: { input: 'name;city\nAda;"London, UK"\nAlan;Wilmslow', delimiter: ';', outputDelimiter: ',' },
-      expect: { text: 'name,city\nAda,"London, UK"\nAlan,Wilmslow', data: { rows: 3, columns: 2 } },
-      source: 'Python csv.reader/csv.writer (QUOTE_MINIMAL)',
+      expect: { text: 'name,city\nAda,"London, UK"\nAlan,Wilmslow', data: { rows: 2, columns: 2 } },
+      source: 'Python csv.reader/csv.writer (QUOTE_MINIMAL); rows counts data rows, not the header',
     },
     {
       title: 'quote every field',
@@ -43,7 +43,7 @@ export const dataExamples: Examples = {
     {
       title: 'wrong field count and a blank line',
       args: { input: 'name,age\nAda,36,extra\n\nAlan,41\n' },
-      expect: { text: 'invalid: 1 error, 1 warning\nerror: Row 2 has 3 fields; the header has 2\nwarning: Row 3 is a blank line', data: { valid: false, errors: 1, warnings: 1 } },
+      expect: { text: 'invalid: 1 error, 1 warning\nerror: Line 2 has 3 fields; the header has 2\nwarning: Line 3 is blank', data: { valid: false, errors: 1, warnings: 1 } },
       source: 'counted by hand',
     },
     {
@@ -51,6 +51,11 @@ export const dataExamples: Examples = {
       args: { input: 'name,age\nAlan,"41' },
       expect: { data: { valid: false, errors: 1, issues: [{ severity: 'error', line: 2, column: 6 }] }, contains: ['never closed'] },
       source: 'counted by hand: the quote is the 6th character of line 2',
+    },
+    {
+      title: 'a semicolon file read with commas',
+      args: { input: 'a;b\n1;2' },
+      expect: { text: 'valid: 1 data row, 1 column, 1 warning\nwarning: Only one column found; is the separator semicolon (;)? Set the delimiter to it' },
     },
   ],
   'csv-analyzer': [
@@ -67,6 +72,12 @@ export const dataExamples: Examples = {
         },
       },
       source: 'by hand: mean of 36, 41, 36 = 113/3',
+    },
+    {
+      title: 'names the value that keeps a column of numbers from being numeric',
+      args: { input: 'item,price\npen,"1,250.00"\nink,n/a\npad,3.5' },
+      expect: { contains: ['price: text, though most values are numbers; 1 value is not, such as "n/a" (row 3)'] },
+      source: 'by hand: 1,250.00 is a number with a grouping comma',
     },
   ],
   'csv-cleaner': [
@@ -91,6 +102,12 @@ export const dataExamples: Examples = {
       source: 'by hand',
     },
     {
+      title: 'spaces around values are ignored when comparing',
+      args: { input: 'id,email\n1,ann@x.org \n2,ann@x.org', columns: 'email' },
+      expect: { text: '1 duplicate row in 1 group (row 1 is the header)\nrows 2, 3: ann@x.org ' },
+      source: 'by hand',
+    },
+    {
       title: 'keep the first of each group',
       args: { input: EMAILS, columns: 'email', output: 'unique' },
       expect: { text: 'id,email\n1,a@x.org\n2,B@x.org\n3,b@x.org' },
@@ -104,6 +121,12 @@ export const dataExamples: Examples = {
       args: { input: 'name,age\nAda Lovelace,36\nAlan Mathison Turing,41\nPlato,80', column: 'name', maxParts: 2, names: 'first,last' },
       expect: { text: 'first,last,age\nAda,Lovelace,36\nAlan,Mathison Turing,41\nPlato,,80' },
       source: 'by hand',
+    },
+    {
+      title: 'doubled spaces count as one',
+      args: { input: 'name\nAda  Lovelace', column: 'name' },
+      expect: { text: 'name_1,name_2\nAda,Lovelace' },
+      source: 'Python "Ada  Lovelace".split()',
     },
     {
       title: 'on a hyphen, keeping the original',
@@ -144,6 +167,12 @@ export const dataExamples: Examples = {
       args: { input: 'n,v\na,3\nb,\nc,10\nd,-1', sortBy: 'v', order: 'desc' },
       expect: { text: 'n,v\nc,10\na,3\nd,-1\nb,' },
       source: 'by hand',
+    },
+    {
+      title: 'numbers with grouping commas sort as numbers',
+      args: { input: 'item,price\npen,"1,250.00"\nink,99\npad,3.5', sortBy: 'price', order: 'desc' },
+      expect: { text: 'item,price\npen,"1,250.00"\nink,99\npad,3.5', data: { sortedAs: 'number' } },
+      source: 'by hand: 1250 > 99 > 3.5',
     },
   ],
 
@@ -398,7 +427,9 @@ export const dataExamples: Examples = {
       source: 'sqlite3 (64-bit integers); data gives integers beyond 2^53 as strings',
     },
     { title: 'an endless query stops counting', args: { query: 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT x FROM c', maxRows: 2 }, expect: { text: 'x\n-\n1\n2\n(2 of more than 1,000,000 rows shown; counting stopped there)', data: { results: [{ rowCount: 1000000, truncated: true, rowCountIsLowerBound: true }] } } },
-    { title: 'statements that return no rows', args: { query: 'UPDATE data SET n = n + 1', data: 'n\n1\n2' }, expect: { text: 'Done. 2 rows changed by the last statement; no statement returned rows.' } },
+    { title: 'statements that return no rows', args: { query: 'UPDATE data SET n = n + 1', data: 'n\n1\n2' }, expect: { text: 'Done. 2 rows changed; no statement returned rows.' } },
+    { title: 'a SELECT that matches nothing shows its header', args: { query: 'SELECT * FROM data WHERE a > 5', data: 'a,b\n1,2' }, expect: { text: 'a  b\n-  -\n(0 rows)' } },
+    { title: 'numbers written with grouping commas are summed as numbers', args: { query: 'SELECT sum(amount) AS total FROM data', data: 'amount\n"1,234.50"\n99\n-12.5', output: 'csv' }, expect: { text: 'total\n1321' }, source: '1234.50 + 99 - 12.5 = 1321' },
     { args: { query: 'SELEC 1' }, expect: { error: 'near "SELEC": syntax error' } },
   ],
   'csv-to-sql': [
@@ -483,11 +514,12 @@ export const dataExamples: Examples = {
       expect: { data: { count: 1, mean: 42, mode: [], sampleVariance: null }, contains: ['sampleVariance: undefined'] },
     },
     { title: 'a non-number is an error', args: { input: '1 2 x' }, expect: { error: '"x" is not a number' } },
+    { title: 'a comma inside a number in a space-separated list is asked about, not guessed', args: { input: '1.234,5 2.000,1' }, expect: { error: '"1.234,5" has a comma between digits' } },
   ],
   'percentile-calculator': [
     { args: { input: '15 20 35 40 50', percentile: 40 }, expect: { text: '29' }, source: 'Python statistics.quantiles(n=5, method="inclusive")' },
     { title: 'exclusive (PERCENTILE.EXC)', args: { input: '15 20 35 40 50', percentile: 40, method: 'exclusive' }, expect: { text: '26' }, source: 'Python statistics.quantiles(n=5, method="exclusive")' },
     { title: 'nearest rank', args: { input: '15 20 35 40 50', percentile: 40, method: 'nearest-rank' }, expect: { text: '20' }, source: 'Wikipedia "Percentile", nearest-rank worked example' },
-    { title: 'exclusive cannot reach the extremes', args: { input: '15 20 35 40 50', percentile: 5, method: 'exclusive' }, expect: { error: 'exclusive method needs a percentile between' } },
+    { title: 'exclusive cannot reach the extremes', args: { input: '15 20 35 40 50', percentile: 5, method: 'exclusive' }, expect: { error: 'exclusive method needs a percentile from 16.67 to 83.33' } },
   ],
 };

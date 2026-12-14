@@ -179,6 +179,54 @@
      "valid": false
     }
    }
+  },
+  {
+   "id": "b-duplicate-keys",
+   "kind": "breaking",
+   "title": "repeated keys are valid but warned about",
+   "args": {
+    "input": "{\"a\":1,\n\"a\":2}"
+   },
+   "expect": {
+    "contains": [
+     "repeated",
+     "\"a\"",
+     "lines 1, 2"
+    ],
+    "data": {
+     "valid": true,
+     "duplicateKeys": [
+      {
+       "key": "a",
+       "lines": [
+        1,
+        2
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): json-validate said plain \"valid\" while the other tools dropped a value; RFC 8259 4: names SHOULD be unique"
+  },
+  {
+   "id": "n-trailing-comma-wording",
+   "kind": "normal",
+   "title": "a trailing comma is named as such",
+   "args": {
+    "input": "[1,2,]"
+   },
+   "expect": {
+    "contains": [
+     "line 1, column 6",
+     "trailing comma"
+    ],
+    "data": {
+     "valid": false,
+     "line": 1,
+     "column": 6
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the raw browser message called it a missing property name; by hand: the ] is the 6th character"
   }
  ]
 }

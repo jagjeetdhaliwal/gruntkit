@@ -106,6 +106,23 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-semicolon-file",
+   "kind": "breaking",
+   "title": "a semicolon-separated export is flagged",
+   "args": {
+    "input": "a;b\n1;2"
+   },
+   "expect": {
+    "text": "a;b\n1;2",
+    "data": {
+     "rows": 1,
+     "columns": 1,
+     "likelySeparator": ";"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): it came back unchanged as one column marked Done; Python csv.reader gives one field per row, and the result now names the likely separator"
   }
  ]
 }

@@ -36,18 +36,18 @@
      "issues": [
       {
        "severity": "error",
-       "row": 3,
-       "message": "Row 3 has 1 fields; the header has 2"
+       "line": 3,
+       "message": "Line 3 has 1 field; the header has 2"
       },
       {
        "severity": "error",
-       "row": 4,
-       "message": "Row 4 has 3 fields; the header has 2"
+       "line": 4,
+       "message": "Line 4 has 3 fields; the header has 2"
       }
      ]
     }
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): messages give line numbers (as the quote errors do) and say \"1 field\""
   },
   {
    "id": "n-quote-errors",
@@ -98,13 +98,13 @@
      "issues": [
       {
        "severity": "warning",
-       "row": 3,
-       "message": "Row 3 is a blank line"
+       "line": 3,
+       "message": "Line 3 is blank"
       }
      ]
     }
    },
-   "source": "description"
+   "source": "description. Changed after the by-hand review (2026-12-14): messages give line numbers, as the quote errors do"
   },
   {
    "id": "e-crlf-bom",
@@ -210,6 +210,47 @@
     ]
    },
    "source": "description: each issue; capped listing"
+  },
+  {
+   "id": "b-quote-spans-lines",
+   "kind": "breaking",
+   "title": "a quote left open on line 2 closes on line 4",
+   "args": {
+    "input": "id,name\n1,\"Ann\n2,Bob\n3,\"Cy\"\n"
+   },
+   "expect": {
+    "text": "invalid: 2 errors\nerror: Line 2, column 3: the quote opened here is not closed until line 4, column 3, and text follows it there; a closing quote is probably missing on line 2\nerror: Line 4, column 6: a quote inside an unquoted field; quote the whole field and double the inner quote"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): errors pointed only at line 4, never at line 2 where the stray quote is; by hand: the quote at line 2 column 3 swallows two line breaks"
+  },
+  {
+   "id": "e-semicolon-one-column",
+   "kind": "edge",
+   "title": "a semicolon file read with commas warns",
+   "args": {
+    "input": "a;b\n1;2"
+   },
+   "expect": {
+    "text": "valid: 1 data row, 1 column, 1 warning\nwarning: Only one column found; is the separator semicolon (;)? Set the delimiter to it",
+    "data": {
+     "valid": true,
+     "rows": 1,
+     "columns": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): it said \"valid: 1 data rows, 1 columns\" with no hint; singular for 1"
+  },
+  {
+   "id": "e-file-order",
+   "kind": "edge",
+   "title": "issues in file order with line numbers",
+   "args": {
+    "input": "a,b,b,\n1\n\"x\"y,2,3,4"
+   },
+   "expect": {
+    "text": "invalid: 2 errors, 2 warnings\nwarning: Line 1: header name \"b\" is repeated in column 3\nwarning: Line 1: header column 4 has no name\nerror: Line 2 has 1 field; the header has 4\nerror: Line 3, column 4: text after a closing quote; a quoted field must end at the separator"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): quote errors came first, then header warnings, then row errors; by hand"
   }
  ]
 }

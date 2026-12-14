@@ -7,27 +7,253 @@
   "example-again-1": "one value: the sample variance is reported as 'undefined (needs 2 or more values)' on purpose, with null in data; that is the correct mathematical statement, not a leaked JavaScript undefined"
  },
  "cases": [
-  { "id": "n-wiki-sd", "kind": "normal", "title": "the Wikipedia standard-deviation example", "args": { "input": "2 4 4 4 5 5 7 9" },
-    "expect": { "data": { "count": 8, "sum": 40, "mean": 5, "median": 4.5, "mode": [4], "min": 2, "max": 9, "range": 7, "q1": 4, "q3": 5.5, "iqr": 1.5, "lowerFence": 1.75, "upperFence": 7.75, "outliers": [9], "populationVariance": 4, "populationStdDev": 2, "sampleVariance": 4.57142857143, "sampleStdDev": 2.1380899353 } },
-    "source": "Wikipedia 'Standard deviation' (population sd 2); Python statistics; numpy.percentile" },
-  { "id": "n-outlier", "kind": "normal", "title": "one far outlier", "args": { "input": "1,2,3,4,5,6,7,8,9,100" },
-    "expect": { "data": { "mean": 14.5, "median": 5.5, "mode": [], "q1": 3.25, "q3": 7.75, "outliers": [100], "sampleVariance": 909.166666667, "sampleStdDev": 30.1523907289, "populationStdDev": 28.6050694808 } },
-    "source": "Python statistics; numpy.percentile" },
-  { "id": "n-two-modes", "kind": "normal", "title": "negatives and two modes", "args": { "input": "-5; -1.5; 3; 3; -1.5" },
-    "expect": { "data": { "mean": -0.4, "median": -1.5, "mode": [-1.5, 3], "q1": -1.5, "q3": 3, "populationVariance": 9.34, "sampleVariance": 11.675, "sampleStdDev": 3.41686991265 } },
-    "source": "Python statistics.multimode, pvariance, variance" },
-  { "id": "e-two", "kind": "edge", "title": "two values", "args": { "input": "3 7" },
-    "expect": { "data": { "count": 2, "mean": 5, "median": 5, "q1": 4, "q3": 6, "populationVariance": 4, "sampleVariance": 8, "mode": [] } }, "source": "by hand; numpy.percentile" },
-  { "id": "e-big-close", "kind": "edge", "title": "large values close together keep their spread", "args": { "input": "1000000000000001 1000000000000002 1000000000000003" },
-    "expect": { "data": { "populationVariance": 0.666666666667, "sampleVariance": 1, "sampleStdDev": 1, "range": 2 } }, "source": "Python statistics.variance = 1" },
-  { "id": "e-decimals", "kind": "edge", "title": "0.1 + 0.2 + 0.3 rounding", "args": { "input": "0.1 0.2 0.3" },
-    "expect": { "data": { "sum": 0.6, "mean": 0.2, "sampleVariance": 0.01, "sampleStdDev": 0.1 } }, "source": "exact decimals" },
-  { "id": "e-newlines-tabs", "kind": "edge", "title": "numbers on lines with tabs and CRLF", "args": { "input": "1\r\n2\t3\r\n+4\r\n.5" },
-    "expect": { "data": { "count": 5, "sum": 10.5, "median": 2 } }, "source": "by hand" },
-  { "id": "b-empty", "kind": "breaking", "title": "no numbers", "args": { "input": "   " }, "outcome": "refused" },
-  { "id": "b-text", "kind": "breaking", "title": "a word in the list", "args": { "input": "1 2 three" }, "outcome": "refused" },
-  { "id": "b-overflow-square", "kind": "breaking", "title": "squares overflow a double", "args": { "input": "1e200 -1e200" }, "outcome": "either" },
-  { "id": "b-overflow-sum", "kind": "breaking", "title": "the sum overflows a double", "args": { "input": "1e308 1e308" }, "outcome": "either" },
-  { "id": "b-many", "kind": "breaking", "title": "100,000 numbers", "args": { "input": { "repeat": "1 2 3 4 5 6 7 8 9 10\n", "times": 10000 } }, "expect": { "data": { "count": 100000, "mean": 5.5, "median": 5.5 } }, "source": "by construction" }
+  {
+   "id": "n-wiki-sd",
+   "kind": "normal",
+   "title": "the Wikipedia standard-deviation example",
+   "args": {
+    "input": "2 4 4 4 5 5 7 9"
+   },
+   "expect": {
+    "data": {
+     "count": 8,
+     "sum": 40,
+     "mean": 5,
+     "median": 4.5,
+     "mode": [
+      4
+     ],
+     "min": 2,
+     "max": 9,
+     "range": 7,
+     "q1": 4,
+     "q3": 5.5,
+     "iqr": 1.5,
+     "lowerFence": 1.75,
+     "upperFence": 7.75,
+     "outliers": [
+      9
+     ],
+     "populationVariance": 4,
+     "populationStdDev": 2,
+     "sampleVariance": 4.57142857143,
+     "sampleStdDev": 2.1380899353
+    }
+   },
+   "source": "Wikipedia 'Standard deviation' (population sd 2); Python statistics; numpy.percentile"
+  },
+  {
+   "id": "n-outlier",
+   "kind": "normal",
+   "title": "one far outlier",
+   "args": {
+    "input": "1,2,3,4,5,6,7,8,9,100"
+   },
+   "expect": {
+    "data": {
+     "mean": 14.5,
+     "median": 5.5,
+     "mode": [],
+     "q1": 3.25,
+     "q3": 7.75,
+     "outliers": [
+      100
+     ],
+     "sampleVariance": 909.166666667,
+     "sampleStdDev": 30.1523907289,
+     "populationStdDev": 28.6050694808
+    }
+   },
+   "source": "Python statistics; numpy.percentile"
+  },
+  {
+   "id": "n-two-modes",
+   "kind": "normal",
+   "title": "negatives and two modes",
+   "args": {
+    "input": "-5; -1.5; 3; 3; -1.5"
+   },
+   "expect": {
+    "data": {
+     "mean": -0.4,
+     "median": -1.5,
+     "mode": [
+      -1.5,
+      3
+     ],
+     "q1": -1.5,
+     "q3": 3,
+     "populationVariance": 9.34,
+     "sampleVariance": 11.675,
+     "sampleStdDev": 3.41686991265
+    }
+   },
+   "source": "Python statistics.multimode, pvariance, variance"
+  },
+  {
+   "id": "e-two",
+   "kind": "edge",
+   "title": "two values",
+   "args": {
+    "input": "3 7"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "mean": 5,
+     "median": 5,
+     "q1": 4,
+     "q3": 6,
+     "populationVariance": 4,
+     "sampleVariance": 8,
+     "mode": []
+    }
+   },
+   "source": "by hand; numpy.percentile"
+  },
+  {
+   "id": "e-big-close",
+   "kind": "edge",
+   "title": "large values close together keep their spread",
+   "args": {
+    "input": "1000000000000001 1000000000000002 1000000000000003"
+   },
+   "expect": {
+    "data": {
+     "populationVariance": 0.666666666667,
+     "sampleVariance": 1,
+     "sampleStdDev": 1,
+     "range": 2
+    }
+   },
+   "source": "Python statistics.variance = 1"
+  },
+  {
+   "id": "e-decimals",
+   "kind": "edge",
+   "title": "0.1 + 0.2 + 0.3 rounding",
+   "args": {
+    "input": "0.1 0.2 0.3"
+   },
+   "expect": {
+    "data": {
+     "sum": 0.6,
+     "mean": 0.2,
+     "sampleVariance": 0.01,
+     "sampleStdDev": 0.1
+    }
+   },
+   "source": "exact decimals"
+  },
+  {
+   "id": "e-newlines-tabs",
+   "kind": "edge",
+   "title": "numbers on lines with tabs and CRLF",
+   "args": {
+    "input": "1\r\n2\t3\r\n+4\r\n.5"
+   },
+   "expect": {
+    "data": {
+     "count": 5,
+     "sum": 10.5,
+     "median": 2
+    }
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "no numbers",
+   "args": {
+    "input": "   "
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "a word in the list",
+   "args": {
+    "input": "1 2 three"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-overflow-square",
+   "kind": "breaking",
+   "title": "squares overflow a double",
+   "args": {
+    "input": "1e200 -1e200"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-overflow-sum",
+   "kind": "breaking",
+   "title": "the sum overflows a double",
+   "args": {
+    "input": "1e308 1e308"
+   },
+   "outcome": "either"
+  },
+  {
+   "id": "b-many",
+   "kind": "breaking",
+   "title": "100,000 numbers",
+   "args": {
+    "input": {
+     "repeat": "1 2 3 4 5 6 7 8 9 10\n",
+     "times": 10000
+    }
+   },
+   "expect": {
+    "data": {
+     "count": 100000,
+     "mean": 5.5,
+     "median": 5.5
+    }
+   },
+   "source": "by construction"
+  },
+  {
+   "id": "b-european-numbers",
+   "kind": "breaking",
+   "title": "European numbers \"1.234,5 2.000,1\" are not split at the comma",
+   "args": {
+    "input": "1.234,5 2.000,1"
+   },
+   "expect": {
+    "error": "has a comma between digits"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): they were read as four numbers 1.234, 5, 2, 1 (count 4, mean 2.3085) with no warning; the comma role is ambiguous, so the tool asks"
+  },
+  {
+   "id": "b-grouped-thousands",
+   "kind": "breaking",
+   "title": "\"1,200 950\" is not read as 1, 200 and 950",
+   "args": {
+    "input": "1,200 950"
+   },
+   "expect": {
+    "error": "\"1,200\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): silently became three numbers"
+  },
+  {
+   "id": "e-comma-list-lines",
+   "kind": "edge",
+   "title": "comma lists on several lines are still a plain list",
+   "args": {
+    "input": "1,2,3\n4,5,6"
+   },
+   "expect": {
+    "data": {
+     "count": 6,
+     "sum": 21
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): guards the new check against refusing plain comma lists; 1+...+6 = 21"
+  }
  ]
 }

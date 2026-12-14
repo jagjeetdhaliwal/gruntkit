@@ -250,11 +250,13 @@
    "kind": "breaking",
    "title": "an unknown table",
    "args": {
-    "query": "SELECT * FROM nope"
+    "query": "SELECT * FROM nope",
+    "data": "a,b\n1,2"
    },
    "expect": {
-    "error": "no such table"
-   }
+    "error": "Tables: data (1 row; a, b)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error now lists the loaded tables, since a file's table is named after the file"
   },
   {
    "id": "b-attach",
@@ -294,6 +296,104 @@
     "maxRows": 5
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-empty-select",
+   "kind": "breaking",
+   "title": "a SELECT that matches no rows",
+   "args": {
+    "query": "SELECT * FROM data WHERE a > 5",
+    "data": "a,b\n1,2"
+   },
+   "expect": {
+    "text": "a  b\n-  -\n(0 rows)",
+    "data": {
+     "results": [
+      {
+       "columns": [
+        "a",
+        "b"
+       ],
+       "rows": [],
+       "rowCount": 0
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): it said \"1 row changed\", left over from loading the CSV; sqlite3 .mode column prints the header for no rows too"
+  },
+  {
+   "id": "b-grouped-numbers",
+   "kind": "breaking",
+   "title": "amounts written 1,234.50 are summed as numbers",
+   "args": {
+    "query": "SELECT name, sum(amount) AS total FROM data GROUP BY name ORDER BY name",
+    "data": "name,amount\nZürich,\"1,234.50\"\nAnn,99\nZürich,-12.5\nAnn,7",
+    "output": "json"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "rows": [
+        [
+         "Ann",
+         106
+        ],
+        [
+         "Zürich",
+         1222
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): sum() read \"1,234.50\" as 1, so Zürich totalled -11.5; Python sqlite3 over the same values as numbers gives 106 and 1222"
+  },
+  {
+   "id": "b-decimal-comma",
+   "kind": "breaking",
+   "title": "a semicolon file with decimal commas",
+   "args": {
+    "query": "SELECT a + 1 AS b FROM data",
+    "data": "a;n\n1,5;x\n1.234,5;y",
+    "output": "csv"
+   },
+   "expect": {
+    "text": "b\n2.5\n1235.5"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a + 1 gave 2 for \"1,5\"; in a ;-separated export the comma is the decimal mark (Python sqlite3: 1.5+1, 1234.5+1)"
+  },
+  {
+   "id": "b-text-number-warning",
+   "kind": "breaking",
+   "title": "a column kept as text because of 007 warns about 1,234.50",
+   "args": {
+    "query": "SELECT sum(amount) FROM data",
+    "data": "amount\n\"1,234.50\"\n007\n99"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "the pasted data: column amount is kept as text (because of \"007\", row 3), so a number written like \"1,234.50\" (row 2) is not read as 1234.50 by sum() or comparisons; use CAST(replace(\"amount\", ',', '') AS REAL)"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the wrong total was given with no warning; the leading zero keeps the column as text, so the result must say so"
+  },
+  {
+   "id": "e-wide-and-multiline",
+   "kind": "edge",
+   "title": "CJK, emoji and a line break in a cell keep the table aligned",
+   "args": {
+    "query": "SELECT * FROM data",
+    "data": "name,n\n北京,1\n\"a\nb\",22\n😀x,3"
+   },
+   "expect": {
+    "text": "name   n\n----  --\n北京   1\na\\nb  22\n😀x    3\n(3 rows)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CJK was counted one column per character and a line break split the row; by hand with East Asian Width (北京 and 😀 are two columns each)"
   }
  ]
 }

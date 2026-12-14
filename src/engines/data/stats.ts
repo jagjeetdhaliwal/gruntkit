@@ -3,6 +3,16 @@ import { round12 } from './csv.ts';
 import { maxOf } from '../extremes.ts';
 
 function parseNumbers(input: string): number[] {
+  // "1.234,5 2.000,1" or "1,200 950": a comma inside a number while spaces or semicolons separate numbers on
+  // the same line, or one "1,5" per line (a column of decimal commas). Reading the comma as a separator would
+  // silently give other numbers, so ask instead. "1,2,3" on one or more lines is a plain list.
+  const lines = input.split(/\r\n|\r|\n/).map((line) => line.trim().split(/[\s;]+/).filter(Boolean)).filter((line) => line.length);
+  const mixed = lines.flatMap((line) => (line.length > 1 ? line.filter((chunk) => /\d,\d/.test(chunk)) : []));
+  const perLine = lines.length > 1 && lines.every((line) => line.length === 1 && /^[+-]?\d+,\d+$/.test(line[0]!)) ? [lines[0]![0]!] : [];
+  const joined = [...mixed, ...perLine][0];
+  if (joined !== undefined) {
+    throw new ToolError(`"${joined}" has a comma between digits, while spaces, semicolons or line breaks separate the numbers, so it is unclear whether the comma separates two numbers or is part of one (a decimal comma or a thousands separator). Write each number with a dot for decimals and no thousands separators (1234.5), or put ", " between numbers`);
+  }
   const tokens = input.split(/[\s,;]+/).filter(Boolean);
   if (tokens.length === 0) throw new ToolError('Give at least one number, separated by spaces, commas or new lines');
   return tokens.map((token) => {
@@ -99,7 +109,7 @@ export const percentile: Engine = {
     percentile: { type: 'number', description: 'The percentile to find, from 0 to 100.', required: true },
     method: {
       type: 'enum', values: ['inclusive', 'exclusive', 'nearest-rank'], default: 'inclusive',
-      description: 'inclusive interpolates at rank (n-1)p+1 (Excel PERCENTILE.INC, R type 7); exclusive interpolates at rank (n+1)p (Excel PERCENTILE.EXC, R type 6); nearest-rank returns the value at rank ceil(n*p) with no interpolation.',
+      description: 'inclusive: the same as Excel PERCENTILE and PERCENTILE.INC and the NumPy default; use this if unsure. exclusive: Excel PERCENTILE.EXC, which needs more values for percentiles near 0 or 100. nearest-rank: always one of the values, with no interpolation. (Ranks: inclusive (n-1)p+1, R type 7; exclusive (n+1)p, R type 6; nearest-rank ceil(n*p).)',
     },
   },
   run({ input, percentile: percent, method }) {
@@ -113,13 +123,21 @@ export const percentile: Engine = {
     else {
       const rank = (n + 1) * p;
       if (rank < 1 || rank > n) {
-        throw new ToolError(`The exclusive method needs a percentile between ${round12(100 / (n + 1))} and ${round12((100 * n) / (n + 1))} for ${n} values; use the inclusive method outside that range`);
+        // Bounds rounded inward to two decimals, so both shown values are accepted.
+        const low = Math.ceil(round12((100 / (n + 1)) * 100)) / 100, high = Math.floor(round12(((100 * n) / (n + 1)) * 100)) / 100;
+        throw new ToolError(`The exclusive method needs a percentile from ${low} to ${high} for ${n} values; use the inclusive method outside that range`);
       }
       const low = Math.floor(rank);
       const a = sorted[low - 1]!;
       value = a + (rank - low) * ((sorted[Math.min(low, n - 1)]!) - a);
     }
     const result = round12(value);
-    return { text: String(result), data: { percentile: percent, value: result, method, count: n } };
+    const whole = Math.abs(percent % 100);
+    const suffix = !Number.isInteger(percent) || (whole >= 11 && whole <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][percent % 10] ?? 'th';
+    return {
+      text: String(result),
+      data: { percentile: percent, value: result, method, count: n },
+      note: `The ${percent}${suffix} percentile of ${n} value${n === 1 ? '' : 's'} (${method} method).`,
+    };
   },
 };

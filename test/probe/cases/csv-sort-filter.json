@@ -176,6 +176,72 @@
     "sortBy": "zz"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-grouped-sort",
+   "kind": "breaking",
+   "title": "amounts with grouping commas sort as numbers",
+   "args": {
+    "input": "amount\n99\n-12.5\n007\n\"1,234.50\"\n99",
+    "sortBy": "amount",
+    "order": "desc"
+   },
+   "expect": {
+    "text": "amount\n\"1,234.50\"\n99\n99\n007\n-12.5",
+    "data": {
+     "sortedAs": "number"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): one \"1,234.50\" made the sort fall back to text order silently; numerically 1234.5 > 99 = 99 > 7 > -12.5 (stable)"
+  },
+  {
+   "id": "b-grouped-filter",
+   "kind": "breaking",
+   "title": "gt 50 keeps 1,234.50",
+   "args": {
+    "input": "amount\n99\n-12.5\n\"1,234.50\"",
+    "filterColumn": "amount",
+    "filterOp": "gt",
+    "filterValue": "50"
+   },
+   "expect": {
+    "text": "amount\n99\n\"1,234.50\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the largest amount was dropped by the numeric filter"
+  },
+  {
+   "id": "e-text-fallback-note",
+   "kind": "edge",
+   "title": "a sort that falls back to text says why",
+   "args": {
+    "input": "v\n10\n9\nabc\n100",
+    "sortBy": "v"
+   },
+   "expect": {
+    "text": "v\n10\n100\n9\nabc",
+    "data": {
+     "sortedAs": "text",
+     "notes": [
+      "Sorted \"v\" as text because 1 cell is not a number, such as \"abc\" (row 4)"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the fall-back to text order was silent; Python sorted([\"10\",\"9\",\"abc\",\"100\"])"
+  },
+  {
+   "id": "b-gt-empty-value",
+   "kind": "breaking",
+   "title": "gt with no value is refused",
+   "args": {
+    "input": "a\n1\n2",
+    "filterColumn": "a",
+    "filterOp": "gt",
+    "filterValue": ""
+   },
+   "expect": {
+    "error": "Enter a value to compare with"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): it returned every row as if filtered"
   }
  ]
 }

@@ -26,22 +26,23 @@
   {
    "id": "n-union-nested",
    "kind": "normal",
-   "title": "union of keys, nested values, null and true",
+   "title": "union of keys, nested objects as dotted columns, arrays as JSON, null and true",
    "args": {
     "input": "[{\"a\":1,\"b\":{\"c\":2}},{\"b\":[1,2],\"d\":null,\"e\":true}]"
    },
    "expect": {
-    "text": "a,b,d,e\n1,\"{\"\"c\"\":2}\",,\n,\"[1,2]\",,true",
+    "text": "a,b.c,b,d,e\n1,2,,,\n,,\"[1,2]\",,true",
     "data": {
      "columns": [
       "a",
+      "b.c",
       "b",
       "d",
       "e"
      ]
     }
    },
-   "source": "Python csv.writer; json.dumps compact"
+   "source": "Python csv.writer; json.dumps compact. Changed after the by-hand review (2026-12-14): the page promises to flatten, so a nested object now becomes dotted columns (b.c); expected text from Python csv.writer over a recursive flatten"
   },
   {
    "id": "n-quotes-newline",
@@ -154,14 +155,18 @@
   },
   {
    "id": "b-object",
-   "kind": "breaking",
-   "title": "an object instead of an array",
+   "kind": "edge",
+   "title": "a single object is one row",
    "args": {
     "input": "{\"a\":1}"
    },
    "expect": {
-    "error": "array of objects"
-   }
+    "text": "a\n1",
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a single object is now written as one row instead of refused (Python csv.writer)"
   },
   {
    "id": "b-scalars",
@@ -171,8 +176,9 @@
     "input": "[1,2]"
    },
    "expect": {
-    "error": "array of objects"
-   }
+    "error": "item 1 is a number"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error now says what was found"
   },
   {
    "id": "b-invalid",
@@ -191,6 +197,54 @@
     "input": "[{\"id\":12345678901234567890}]"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-nested-dotted",
+   "kind": "normal",
+   "title": "a nested object becomes user.name; an array stays as JSON text",
+   "args": {
+    "input": "[{\"user\": {\"name\": \"Zoë\", \"tags\": [\"a\", \"b\"]}, \"id\": 1}]"
+   },
+   "expect": {
+    "text": "user.name,user.tags,id\nZoë,\"[\"\"a\"\",\"\"b\"\"]\",1",
+    "data": {
+     "rows": 1,
+     "columns": [
+      "user.name",
+      "user.tags",
+      "id"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): nested objects were one cell of JSON text; Python csv.writer over a recursive flatten"
+  },
+  {
+   "id": "e-data-wrapper",
+   "kind": "edge",
+   "title": "an API reply {\"data\":[...]} uses the data array",
+   "args": {
+    "input": "{\"data\": [{\"a\": 1, \"b\": \"x\"}, {\"a\": 2, \"b\": \"y\"}], \"total\": 2}"
+   },
+   "expect": {
+    "text": "a,b\n1,x\n2,y",
+    "data": {
+     "rows": 2,
+     "from": "data"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the common wrapper shape was refused; Python csv.writer"
+  },
+  {
+   "id": "b-two-arrays",
+   "kind": "breaking",
+   "title": "an object with two arrays of objects names both",
+   "args": {
+    "input": "{\"a\":[{\"x\":1}],\"b\":[{\"y\":2}]}"
+   },
+   "expect": {
+    "error": "\"a\", \"b\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): which array to use is ambiguous"
   }
  ]
 }

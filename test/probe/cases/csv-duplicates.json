@@ -13,7 +13,7 @@
     "columns": "email"
    },
    "expect": {
-    "text": "1 duplicate rows in 1 groups (row 1 is the header)\nrows 2, 5: A@x.com",
+    "text": "1 duplicate row in 1 group (row 1 is the header)\nrows 2, 5: A@x.com",
     "data": {
      "duplicateGroups": 1,
      "duplicateRows": 1,
@@ -30,7 +30,7 @@
      ]
     }
    },
-   "source": "by hand"
+   "source": "by hand. Changed after the by-hand review (2026-12-14): singular for 1"
   },
   {
    "id": "n-unique-ignore-case",
@@ -183,6 +183,38 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-trailing-space",
+   "kind": "breaking",
+   "title": "a trailing space does not hide a duplicate",
+   "args": {
+    "input": "id,email\n1,a@x.com \n2,A@x.com\n3,b@x.com",
+    "columns": "email",
+    "ignoreCase": true,
+    "output": "unique"
+   },
+   "expect": {
+    "text": "id,email\n1,a@x.com \n3,b@x.com",
+    "data": {
+     "duplicateRows": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): \"a@x.com \" (pasted from a spreadsheet) was not matched with \"A@x.com\"; values are now trimmed before comparing (trim on by default), rows written unchanged"
+  },
+  {
+   "id": "e-trim-off",
+   "kind": "edge",
+   "title": "trim off compares spaces too",
+   "args": {
+    "input": "id,email\n1,a@x.com \n2,a@x.com",
+    "columns": "email",
+    "trim": false
+   },
+   "expect": {
+    "text": "no duplicates in 2 rows"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the old behaviour stays available"
   }
  ]
 }

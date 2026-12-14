@@ -60,7 +60,7 @@ test('csv-cleaner trims and drops', async () => {
 
 test('csv-duplicates finds and removes repeats', async () => {
   const input = 'id,email\n1,a@x.io\n2,b@x.io\n3,A@x.io\n1,a@x.io';
-  assert.equal(await text('csv-duplicates', { input }), '1 duplicate rows in 1 groups (row 1 is the header)\nrows 2, 5: 1,a@x.io');
+  assert.equal(await text('csv-duplicates', { input }), '1 duplicate row in 1 group (row 1 is the header)\nrows 2, 5: 1,a@x.io');
   assert.equal(await text('csv-duplicates', { input, output: 'unique' }), 'id,email\n1,a@x.io\n2,b@x.io\n3,A@x.io');
   assert.equal(await text('csv-duplicates', { input, columns: 'email', ignoreCase: true, output: 'unique' }), 'id,email\n1,a@x.io\n2,b@x.io');
   assert.equal(await text('csv-duplicates', { input, columns: 'email', ignoreCase: true, output: 'duplicates' }), 'id,email\n1,a@x.io\n3,A@x.io\n1,a@x.io');
