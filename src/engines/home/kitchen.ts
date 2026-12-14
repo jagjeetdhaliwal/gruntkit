@@ -1,7 +1,8 @@
 // Kitchen numbers: oven temperatures and gas marks, swapping baking tins, roasting times,
 // baker's percentages, pizza dough and coffee brew ratios.
-import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
+import { ToolError, type Engine, type ToolResult, parseDecimal } from '../../registry.ts';
 import { finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { readAmount } from '../money/fixed.ts';
 
 // ----- oven temperature and gas marks -----
 
@@ -49,22 +50,23 @@ export const ovenTemperature: Engine = {
 
 // ----- baking tin sizes -----
 
-function panArea(shape: string, a: number | undefined, b: number | undefined, which: string): number {
-  need(a !== undefined, `Give the ${which} tin's size`);
+function panArea(shape: string, a: number | undefined, b: number | undefined, which: 'from' | 'to'): number {
+  const whose = which === 'from' ? 'The recipe\'s' : 'Your';
+  need(a !== undefined, `Give ${whose.toLowerCase()} tin's size`);
   positive(`${which}Size`, a);
   if (shape === 'round') return Math.PI * (a / 2) ** 2;
   if (shape === 'square') return a * a;
-  need(b !== undefined, `A rectangular ${which} tin needs both sides: "${which}Size" and "${which}Size2"`);
+  need(b !== undefined, `${whose} rectangular tin needs both sides: "${which}Size" and "${which}Size2"`);
   positive(`${which}Size2`, b);
   return a * b;
 }
 
-const shapeParam = (which: string) => ({ type: 'enum' as const, values: ['round', 'square', 'rectangle'], default: 'round', description: `Shape of the ${which} tin.` });
+const shapeParam = (whose: string) => ({ type: 'enum' as const, values: ['round', 'square', 'rectangle'], default: 'round', description: `Shape of ${whose} tin.` });
 
 export const bakingPan: Engine = {
   id: 'home-baking-pan',
   params: {
-    fromShape: shapeParam('recipe\'s'),
+    fromShape: shapeParam('the recipe\'s'),
     fromSize: num('The recipe tin\'s diameter (round) or side (square or rectangle).'),
     fromSize2: optNum('The recipe tin\'s other side, for a rectangle.'),
     toShape: shapeParam('your'),
@@ -74,14 +76,12 @@ export const bakingPan: Engine = {
   },
   run({ fromShape, fromSize, fromSize2, toShape, toSize, toSize2, unit }) {
     const from = panArea(fromShape, fromSize, fromSize2, 'from');
-    const sq = unit === 'in' ? 'in2' : 'cm2';
+    const sq = unit === 'in' ? 'in²' : 'cm²';
     if (toSize === undefined) {
-      const same = {
-        round: `${roundTo(2 * Math.sqrt(from / Math.PI), 2)} ${unit} across`,
-        square: `${roundTo(Math.sqrt(from), 2)} ${unit} a side`,
-      };
       return out({
-        recipeArea: `${roundTo(from, 2)} ${sq}`, sameArea: same,
+        recipeArea: `${roundTo(from, 2)} ${sq}`,
+        sameRound: `${roundTo(2 * Math.sqrt(from / Math.PI), 2)} ${unit} across`,
+        sameSquare: `${roundTo(Math.sqrt(from), 2)} ${unit} a side`,
         note: 'Tins of the same area and depth bake the same amount in about the same time. Give "toSize" to scale the recipe to your tin.',
       });
     }
@@ -166,22 +166,24 @@ export const roastTime: Engine = {
 
 // ----- baker's percentages -----
 
-interface Line { name: string; amount: number; percent: boolean }
+interface Line { name: string; amount: number; percent: boolean; note?: string }
 
 function readIngredients(text: string): Line[] {
   const lines = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   need(lines.length > 0, 'List the ingredients, one per line, such as "flour 500" or "water 70%"');
-  return lines.map((line) => {
-    const m = /^(.*?)[\s:,=]+(\d+(?:\.\d+)?)\s*(%|g|grams?)?$/i.exec(line);
+  return lines.map((line, i) => {
+    // The amount is the last number on the line, read whole: "salt 2,5%" is 2.5 % of salt, never "salt 2" at 5 %.
+    const m = /^(.*?)(?:[\s:=]+|,\s*)([\d.,]*\d)\s*(%|g|grams?)?$/i.exec(line);
     need(m && m[1]!.trim() !== '', `Could not read "${line.slice(0, 40)}"; write a name and an amount, such as "water 350" or "salt 2%"`);
-    return { name: m[1]!.trim(), amount: Number(m[2]), percent: m[3] === '%' };
+    const { value, note } = readAmount(m[2]!, `Line ${i + 1} ("${line.slice(0, 40)}")`);
+    return { name: m[1]!.trim(), amount: value, percent: m[3] === '%', ...(note ? { note } : {}) };
   });
 }
 
 export const bakersPercentage: Engine = {
   id: 'home-bakers-percentage',
   params: {
-    ingredients: { type: 'text', required: true, description: 'One ingredient per line with grams ("water 350") or a baker\'s percentage ("water 70%"). Lines naming flour are the flour; a line naming starter or levain is split into flour and water.' },
+    ingredients: { type: 'text', required: true, description: 'One ingredient per line with grams ("water 350") or a baker\'s percentage ("water 70%"); the amount is the last number on the line, and a decimal comma (2,5%) or a comma between thousands (1,000) is read. Lines naming flour are the flour; a line naming starter or levain is split into flour and water.' },
     flourWeight: optNum('Total flour in grams, when the lines are percentages.'),
     doughWeight: optNum('Or the total dough weight wanted in grams, when the lines are percentages.'),
     starterHydration: num('Water in the starter as a percentage of its flour (100 for equal parts).', 100),
@@ -223,11 +225,19 @@ export const bakersPercentage: Engine = {
       `flour: ${roundTo(flour, 1)} g; dough: ${roundTo(total, 1)} g`,
       `hydration: ${hydration}%${starter > 0 ? `; with the starter's flour and water: ${overall}%` : ''}`,
     ];
-    return { text: text.join('\n'), data: { ingredients: table, flour: roundTo(flour, 1), dough: roundTo(total, 1), hydration, overallHydration: overall } };
+    const notes = lines.flatMap((l) => (l.note ? [l.note] : []));
+    return { text: [...text, ...notes].join('\n'), data: { ingredients: table, flour: roundTo(flour, 1), dough: roundTo(total, 1), hydration, overallHydration: overall, ...(notes.length ? { notes } : {}) } };
   },
 };
 
 // ----- pizza dough -----
+
+/** out(), with the named numbers written with their unit in the text; the data keeps plain numbers. */
+function withUnits(record: Record<string, unknown>, units: Record<string, (v: number) => string>): ToolResult {
+  const result = out(record);
+  const shown = Object.fromEntries(Object.entries(record).map(([key, value]) => [key, typeof value === 'number' && units[key] ? units[key](value) : value]));
+  return { ...result, text: out(shown).text };
+}
 
 // Yeast swaps by weight, taking instant dry yeast as 1.
 const YEAST: Record<string, number> = { instant: 1, 'active-dry': 1.25, fresh: 3 };
@@ -253,12 +263,15 @@ export const pizzaDough: Engine = {
     const total = pizzas * ballWeight;
     const flour = (total * 100) / (100 + hydration + saltPercent + yeastActual + oilPercent + sugarPercent);
     const g = (pct: number) => roundTo((flour * pct) / 100, 1);
-    return out({
+    const grams = (v: number) => `${v} g`;
+    const result = withUnits({
       flour: roundTo(flour, 1), water: g(hydration), salt: g(saltPercent), yeast: g(yeastActual),
       oil: oilPercent > 0 ? g(oilPercent) : undefined, sugar: sugarPercent > 0 ? g(sugarPercent) : undefined,
-      totalDough: total, unit: 'g',
+      totalDough: total,
       note: `Baker's percentages of the flour; ${yeastType === 'instant' ? 'instant yeast' : `${yeastType} yeast (${YEAST[yeastType]} × the instant weight)`}. Warm rooms and long rises need less yeast.`,
-    });
+    }, { flour: grams, water: grams, salt: grams, yeast: grams, oil: grams, sugar: grams, totalDough: grams });
+    // The data keeps its "unit" field; the text writes the unit on every line instead.
+    return { ...result, data: { ...result.data as Record<string, unknown>, unit: 'g' } };
   },
 };
 
@@ -288,7 +301,7 @@ export const coffeeRatio: Engine = {
     // Grounds hold back about twice their weight in water, so at 1:2 or stronger nothing is left to
     // drink by that rule; such ratios are espresso-style, where the water figure is the drink itself.
     const strong = !espresso && r <= 2;
-    return out({
+    return withUnits({
       coffee: roundTo(beans, 1), water: roundTo(liquid, 0), ratio: `1:${r}`,
       tablespoons: roundTo(beans / 5, 1), cups: espresso || strong ? undefined : roundTo((liquid * (1 - 2 / r)) / 240, 1),
       note: strong
@@ -296,6 +309,6 @@ export const coffeeRatio: Engine = {
         : espresso
         ? 'For espresso the water figure is the weight of drink in the cup (a 1:2 "normale"), not the water through the machine.'
         : 'Coffee holds back about twice its weight in water, so you pour a little more than you drink; cups are 240 mL. A level tablespoon of whole beans weighs about 5 g.',
-    });
+    }, { coffee: (v) => `${v} g`, water: (v) => `${v} g (${v} mL)` });
   },
 };

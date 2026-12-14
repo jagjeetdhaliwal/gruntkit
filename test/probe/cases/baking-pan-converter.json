@@ -14,12 +14,12 @@
    },
    "expect": {
     "data": {
-     "recipeArea": "50.27 in2",
-     "yourArea": "63.62 in2",
+     "recipeArea": "50.27 in²",
+     "yourArea": "63.62 in²",
      "scaleRecipeBy": 1.266
     }
    },
-   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area; Changed after the by-hand review (2026-12-14): areas are written in² and cm²."
   },
   {
    "id": "n-rect-to-square",
@@ -34,12 +34,12 @@
    },
    "expect": {
     "data": {
-     "recipeArea": "117 in2",
-     "yourArea": "64 in2",
+     "recipeArea": "117 in²",
+     "yourArea": "64 in²",
      "scaleRecipeBy": 0.547
     }
    },
-   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area; Changed after the by-hand review (2026-12-14): areas are written in² and cm²."
   },
   {
    "id": "n-same-area",
@@ -50,13 +50,11 @@
    },
    "expect": {
     "data": {
-     "sameArea": {
-      "round": "8 in across",
-      "square": "7.09 in a side"
-     }
+     "sameRound": "8 in across",
+     "sameSquare": "7.09 in a side"
     }
    },
-   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area; Changed after the by-hand review (2026-12-14): sameArea is two flat fields, sameRound and sameSquare, not a JSON object."
   },
   {
    "id": "n-cm",
@@ -70,11 +68,11 @@
    },
    "expect": {
     "data": {
-     "recipeArea": "314.16 cm2",
+     "recipeArea": "314.16 cm²",
      "scaleRecipeBy": 1.273
     }
    },
-   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area"
+   "source": "tin area: round pi(d/2)^2, square s^2, rectangle a x b; scale = new area / old area; Changed after the by-hand review (2026-12-14): areas are written in² and cm²."
   },
   {
    "id": "e-same",
@@ -165,6 +163,19 @@
     "toSize": -9
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-rect-one-side-wording",
+   "kind": "breaking",
+   "title": "rectangle recipe tin with one side",
+   "args": {
+    "fromShape": "rectangle",
+    "fromSize": 8
+   },
+   "expect": {
+    "error": "The recipe's rectangular tin needs both sides"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal named the \"from tin\"."
   }
  ]
 }

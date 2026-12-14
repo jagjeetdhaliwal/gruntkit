@@ -73,6 +73,10 @@ const BAND_BACK = {
 };
 type System = keyof typeof BAND;
 const SYSTEMS: System[] = ['uk', 'us', 'eu', 'fr', 'au'];
+// "a UK band size", "an Australian band size".
+const SYSTEM_NAME: Record<System, string> = { uk: 'a UK', us: 'a US', eu: 'an EU', fr: 'a French', au: 'an Australian' };
+// The chart's bands, 26 to 50 inches in steps of 2, written in a country's system.
+const bandsIn = (s: System) => Array.from({ length: 13 }, (_, i) => BAND[s](26 + 2 * i));
 
 function sizesFor(band: number, cup: number) {
   return Object.fromEntries(SYSTEMS.map((s) => [s, `${BAND[s](band)}${CUPS[s]![cup]}`]));
@@ -90,14 +94,16 @@ export const braSize: Engine = {
   run({ underbust, bust, unit, size, from }) {
     let band: number;
     let cup: number;
+    let smallest: string | undefined;
     if (size !== undefined && String(size).trim() !== '') {
       need(underbust === undefined && bust === undefined, 'Give either measurements or a size, not both');
       const m = /^\s*(\d{1,3})\s*([A-Za-z]{1,3})\s*$/.exec(String(size));
       need(m, 'Write the size as a band and a cup, such as 34C or 75B');
       band = BAND_BACK[from as System](Number(m[1]));
-      need(Number.isInteger(band) && band % 2 === 0 && band >= 26 && band <= 50, `${m[1]} is not a ${from.toUpperCase()} band size`);
+      const bands = bandsIn(from as System);
+      need(Number.isInteger(band) && band % 2 === 0 && band >= 26 && band <= 50, `${m[1]} is not ${SYSTEM_NAME[from as System]} band size: they run ${bands[0]} to ${bands.at(-1)} in steps of ${bands[1]! - bands[0]!} (${bands.slice(3, 6).join(', ')} …)`);
       cup = CUPS[from]!.indexOf(m[2]!.toUpperCase());
-      need(cup >= 0, `${m[2]} is not a ${from.toUpperCase()} cup (${CUPS[from]!.join(', ')})`);
+      need(cup >= 0, `${m[2]} is not ${SYSTEM_NAME[from as System]} cup (${CUPS[from]!.join(', ')})`);
     } else {
       need(underbust !== undefined && bust !== undefined, 'Give "underbust" and "bust" measurements, or a "size"');
       const k = unit === 'cm' ? 1 / 2.54 : 1;
@@ -107,11 +113,16 @@ export const braSize: Engine = {
       need(full > under, '"bust" must be larger than "underbust"');
       band = 2 * Math.round(under / 2);
       cup = Math.round(full - band);
-      need(cup >= 0 && cup < 16, 'The difference between bust and band is beyond the cup chart (up to 15 inches)');
+      // The band rounds up by up to an inch, so a bust just above the underbust can come out under the band: that is the smallest cup.
+      if (cup < 0) {
+        cup = 0;
+        smallest = `Your bust (${roundTo(full, 2)} in) is less than the band (${band} in), so the cup is the smallest on the chart, AA${band > 26 ? `; if the band feels loose, try the band below (${sizesFor(band - 2, 1).uk})` : ''}.`;
+      }
+      need(cup < 16, 'The difference between bust and band is beyond the cup chart (up to 15 inches)');
     }
     const sister = [cup + 1 < 16 && band > 26 ? sizesFor(band - 2, cup + 1).uk : undefined, cup > 0 && band < 50 ? sizesFor(band + 2, cup - 1).uk : undefined].filter(Boolean);
     return out({
-      ...sizesFor(band, cup), sisterSizesUk: sister,
+      ...sizesFor(band, cup), sisterSizesUk: sister, smallestCup: smallest,
       note: 'Band from the underbust in inches rounded to an even number; each inch between bust and band is one cup. Brands fit differently, so try sister sizes (band down, cup up, or the reverse) when the band or cup feels wrong.',
     });
   },

@@ -168,6 +168,40 @@
     }
    },
    "source": "EU = 2.5 x 26 - 10 = 55; sister band up, cup down"
+  },
+  {
+   "id": "e-bust-under-band",
+   "kind": "edge",
+   "title": "bust under the rounded-up band",
+   "args": {
+    "underbust": 31,
+    "bust": 31.4
+   },
+   "expect": {
+    "data": {
+     "uk": "32AA",
+     "sisterSizesUk": [
+      "30A"
+     ]
+    },
+    "contains": [
+     "less than the band"
+    ]
+   },
+   "source": "band 2 × round(31/2) = 32; 31.4 − 32 rounds to −1, the smallest cup; Changed after the by-hand review (2026-12-14): this was refused as \"beyond the cup chart (up to 15 inches)\"."
+  },
+  {
+   "id": "b-au-32",
+   "kind": "breaking",
+   "title": "a UK band given as Australian",
+   "args": {
+    "size": "32C",
+    "from": "au"
+   },
+   "expect": {
+    "error": "not an Australian band size: they run 4 to 28"
+   },
+   "source": "AU band = UK band − 22; Changed after the by-hand review (2026-12-14): said \"a AU band size\" with no valid bands."
   }
  ]
 }

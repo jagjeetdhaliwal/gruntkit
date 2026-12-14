@@ -1,0 +1,74 @@
+[
+ {"page": "pool-volume", "status": "pass", "checked": "2026-12-14", "tried": "example (10×5 m, 1.2–2 m, +2 ppm: 80000 L, 1.28 L of 12.5% liquid, checked by hand); oval 8×4×1.5 m = 37699 L (π·4·2·1.5); rectangle with no width (clear refusal); round 24 ft example 51241 L checked; phone dark and desktop light"},
+ {"page": "solar-panel-calculator", "status": "pass", "checked": "2026-12-14", "tried": "example 900 kWh/month at 4.5 h: 7.65 kW → 20 × 400 W, 11300 kWh, savings 1620, net 15400, payback 9.5 y (all checked by hand); monthlyKwh 0 (clear refusal); layouts"},
+ {"page": "tv-size-distance", "status": "issues", "checked": "2026-12-14", "tried": "65 in (width 1.44 m, THX 1.98 m, 4K limit 1.29 m: checked with tan and 1 arcmin); distance 3 m; distance 10 ft with unit cm; neither and both size+distance (refusal); layouts",
+  "issues": [
+   {"severity": "copy", "where": "Unit field hint and Options", "what": "The two unit hints contradict each other: \"Unit\" says it is the unit of “Size” and “Distance”, while \"Distance unit\" says it is the unit of “Distance”. In fact distance is read in Distance unit; Unit applies to the size and to the screen sizes returned (src/engines/home/household.ts tvSize params.unit).", "suggestion": "Unit: \"Unit of the screen size you give and of the screen sizes returned: screens are sold in inches.\"", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "All five Related links are about distances between places or speed (Distance Between Cities, Speed Distance and Time, Distance and Midpoint, Distance Between Coordinates) plus Fair Rent Split; none is about screens. The word \"distance\" drives the match.", "suggestion": "Prefer screen-size-reference, aspect-ratio, dpi-calculator; weigh \"distance\" lightly here."}
+  ]},
+ {"page": "rent-split-by-room", "status": "issues", "checked": "2026-12-14", "tried": "example 2000 / Sam 14, Alex 10, Jo 12 (722.22 / 611.11 / 666.67 checked: 1000/3 + 1000·area/36); Alex x2 shared room; 'Sam 14,5' (decimal comma); 'Sam' with no area and one room only (clear refusals); desktop dark and phone",
+  "issues": [
+   {"severity": "bug", "where": "Rooms box", "what": "A decimal-comma area is misread silently: \"Sam 14,5\" becomes a room named \"Sam 14\" with area 5, so Sam pays 518.52 instead of about 726. The line regex in src/engines/home/household.ts rentSplit allows ',' as the name/area separator ([\\s,:;]+) and the area only as \\d+(\\.\\d+)?, so it backtracks to split at the comma.", "suggestion": "Accept a decimal comma in the area (\\d+(?:[.,]\\d+)?) and require whitespace or ':' before it, or refuse a name that ends in a digit followed by ','.", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "Related shows BTU calculator, TV size, Paint calculator and Watts/Amps converter (all just 'home' tools); only Rent vs Buy is about rent or splitting money.", "suggestion": "Prefer money-splitting kin such as tip-calculator or equity-split over unrelated home calculators."}
+  ]},
+ {"page": "power-converter", "status": "issues", "checked": "2026-12-14", "tried": "3000 W at 230 V = 13.043 A (by hand); 10 kVA three-phase 400 V PF 0.8 = 8000 W, 14.434 A; DC 2000 W at 10 A = 200 V; watts only (clear refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "Related", "what": "Related lists Cycling Power, Fair Rent Split and Dimensional Weight alongside Ohm's Law; the electrical kin that exist (electricity-cost-calculator, voltage-drop, plug-voltage-by-country) are missing.", "suggestion": "Rank electrical tools first for this page."}
+  ]},
+ {"page": "fuel-economy-converter", "status": "issues", "checked": "2026-12-14", "tried": "30 US mpg = 36.03 UK mpg, 7.84 L/100 km (by hand with 1.609344 and 3.785411784); value 0 (clear refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "Related", "what": "After Fuel Cost Calculator, Related lists Shoe Size, Ring Size and Bytes converters (matched on 'converter'), which no one converting mpg wants.", "suggestion": "Prefer fuel-cost-calculator, unit-converter, speed/distance tools; weigh 'converter' lightly."}
+  ]},
+ {"page": "oven-temperature", "status": "pass", "checked": "2026-12-14", "tried": "180 °C = 356 °F, gas 4, fan 160; gas mark '½' = 250 °F / 121 °C; 'hot' (clear refusal); layouts; Related all kitchen tools"},
+ {"page": "baking-pan-converter", "status": "issues", "checked": "2026-12-14", "tried": "8 in round: 50.27 in², equal square 7.09 in (checked); 8 in round to 9×13 = ×2.328; rectangle with one side (refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "result, agent box", "what": "With no 'your tin' size, the result shows a raw JSON object: sameArea: {\"round\":\"8 in across\",\"square\":\"7.09 in a side\"}. The engine returns a nested object (src/engines/home/kitchen.ts bakingPan, `sameArea: same`).", "suggestion": "Return two flat fields, e.g. sameRound: 8 in across, sameSquare: 7.09 in a side.", "fixed": true},
+   {"severity": "copy", "where": "result", "what": "Areas are written \"50.27 in2\" / \"cm2\" instead of in² / cm² (kitchen.ts: `const sq = unit === 'in' ? 'in2' : 'cm2'`).", "suggestion": "Use in² and cm².", "fixed": true},
+   {"severity": "copy", "where": "To shape hint and Options", "what": "\"Shape of the your tin.\" (shapeParam('your') builds 'Shape of the ${which} tin').", "suggestion": "\"Shape of your tin.\"", "fixed": true},
+   {"severity": "copy", "where": "refusal", "what": "A rectangle with one side gives \"A rectangular from tin needs both sides: “From size” and “From size2”\"; 'from tin' is the internal word (panArea's `which`).", "suggestion": "\"The recipe's rectangular tin needs both sides\" / \"Your rectangular tin needs both sides\".", "fixed": true}
+  ]},
+ {"page": "roast-time", "status": "issues", "checked": "2026-12-14", "tried": "6 kg turkey = 13.23 lb → 3 h to 3 h 45 (matches USDA FSIS 12–14 lb unstuffed); 1.5 kg rare beef 65 min; 4 lb chicken 1 h 40; 2 kg turkey (clear refusal with the chart range); layouts",
+  "issues": [
+   {"severity": "ux", "where": "Related", "what": "The first Related link is 'Speed, Distance and Time Calculator' (matched on 'time'), ahead of the kitchen tools.", "suggestion": "Weigh 'time' lightly; meat/oven/kitchen kin first (oven-temperature, a meat or cooking converter)."}
+  ]},
+ {"page": "bakers-percentage", "status": "issues", "checked": "2026-12-14", "tried": "example flour 1000/water 700/salt 20/starter 200: 70% and 72.73% with starter (1100 flour, 800 water: checked); 'salt 2,5'; 'salt 2,5%' with flourWeight 500; 'flour 1,000'; no flour line (clear refusal); layouts",
+  "issues": [
+   {"severity": "bug", "where": "Ingredients box", "what": "Decimal commas and thousands separators are misread silently. \"salt 2,5\" becomes an ingredient named \"salt 2\" weighing 5 g; \"salt 2,5%\" becomes \"salt 2: 25 g (5%)\" (double the salt); \"flour 1,000\" is read as flour 0 g and refused with the misleading “flour” must be greater than 0. Cause: readIngredients in src/engines/home/kitchen.ts allows ',' as the name/amount separator ([\\s:,=]+) and only \\d+(\\.\\d+)? as the amount, so it backtracks to split at the comma.", "suggestion": "Read the amount with the site's decimal parser (accept 2,5 and 1,000 / 1.000 as elsewhere) and do not treat ',' between digits as a separator.", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "Related leads with Percentage Calculator, Percentage Change and CGPA to Percentage (matched on 'percentage'); only two kitchen tools follow.", "suggestion": "Prefer pizza-dough, grams-to-cups, oven-temperature, baking-pan-converter."}
+  ]},
+ {"page": "pizza-dough", "status": "issues", "checked": "2026-12-14", "tried": "default 4 × 250 g at 65%: flour 595.6, water 387.1, salt 14.9, yeast 2.4 (1000/1.679, checked); 2.5 pizzas (clear refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "result", "what": "The amounts are bare numbers (flour: 595.6, water: 387.1 …) with the unit on a separate last line 'unit: g', unlike the sister tool Baker's Percentage which writes '1000 g'. A quick reader sees 595.6 of what.", "suggestion": "Write the grams on each line (flour: 595.6 g) in the text output.", "fixed": true}
+  ]},
+ {"page": "coffee-ratio", "status": "issues", "checked": "2026-12-14", "tried": "30 g pour-over → 480 g water, 1.8 cups ((480−60)/240, checked); French press from 500 g water = 33.3 g; espresso; both coffee and water (clear refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "result", "what": "coffee: 30 and water: 480 are shown with no unit (grams); only the hints say so.", "suggestion": "coffee: 30 g, water: 480 g (480 mL).", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "Related is Ratio Calculator, Aspect Ratio, Waist-to-Hip Ratio and Golden Ratio (matched on 'ratio'), then Pizza Dough; none is about coffee or drinks.", "suggestion": "Weigh 'ratio' lightly; kitchen kin (grams-to-cups, bakers-percentage, oven-temperature)."}
+  ]},
+ {"page": "clothing-size-converter", "status": "pass", "checked": "2026-12-14", "tried": "UK 10 → US 6, EU 36, FR 38, IT 42, JP 9, AU 10 (standard chart); suit 40 → EU 50; collar 41 cm → 16; UK 11 (clear refusal listing sizes); layouts"},
+ {"page": "bra-size-calculator", "status": "issues", "checked": "2026-12-14", "tried": "31/36 in → 32D, EU 70D, FR 85D, AU 10D (checked); EU 75C → UK 34C; 34Z (clear refusal); underbust 31 bust 31.4; AU 32C; layouts",
+  "issues": [
+   {"severity": "bug", "where": "result for close measurements", "what": "Underbust 31 and bust 31.4 in gives 'The difference between bust and band is beyond the cup chart (up to 15 inches)'. The band rounds up to 32, so cup = round(31.4 − 32) = −1 and the cup < 0 case shares the '15 inches' message (src/engines/home/sizes.ts braSize: need(cup >= 0 && cup < 16, …)). The message is wrong: the difference is tiny, not too large.", "suggestion": "Give AA (or the band below) when the cup comes out below 0, or say the bust is under the rounded band and suggest measuring again.", "fixed": true},
+   {"severity": "copy", "where": "refusal", "what": "Converting an AU size written as a UK band ('32C' from au) says '32 is not a AU band size': 'a AU' and no hint of what AU bands look like.", "suggestion": "'32 is not an Australian band size (they run 4 to 28, such as 10 or 12)'.", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "Only two Related links (Clothing Size, Paper Size); shoe-size and ring-size exist and are shown on the clothing page.", "suggestion": "Add shoe-size and ring-size."}
+  ]},
+ {"page": "paper-sizes", "status": "issues", "checked": "2026-12-14", "tried": "A4 (210×297, 595.28×841.89 pt, 2480×3508 px at 300 dpi, checked); all at 96 dpi (C4 229×324, B4 250×353, JIS B4 257×364 checked against ISO 216/269 and JIS P 0138); A11 (clear refusal); phone dark with the long table",
+  "issues": [
+   {"severity": "ux", "where": "Related", "what": "Related lists only Bra Size Calculator and Clothing Size Converter (matched on 'size'); nothing about printing or print resolution, though dpi-calculator, photo-print-layout, poster-tile-print, pdf-poster-print and screen-size-reference exist.", "suggestion": "Rank print and dpi tools for this page; drop the clothing sizes."}
+  ]},
+ {"page": "dog-age", "status": "pass", "checked": "2026-12-14", "tried": "5 y medium = 39 (15+9+3×5), epigenetic 16 ln 5 + 31 = 56.8; 0.5 y large = 7.5, no epigenetic figure below 1; −1 (clear refusal); layouts; Related all pet tools"},
+ {"page": "cat-age", "status": "pass", "checked": "2026-12-14", "tried": "8 y = 48, mature adult (AAHA/AAFP 2021); 0.25 y = 4, kitten; layouts"},
+ {"page": "dog-food-calculator", "status": "pass", "checked": "2026-12-14", "tried": "20 kg neutered: RER 70×20^0.75 = 662, ×1.6 = 1059, 90% from food 953 → 265 g at 3600 kcal/kg, 2.51 cups at 380 (checked); 0.2 kg (clear refusal); layouts"},
+ {"page": "pet-due-date", "status": "issues", "checked": "2026-12-14", "tried": "dog mated 2026-03-01 → due 2026-05-03, window 28 Apr–8 May (63/58/68 days, checked); cat mated in the future (2027-02-01); dog mated 2026-01-01 as of 2026-06-01; '31/12/2025' (clear refusal); layouts",
+  "issues": [
+   {"severity": "ux", "where": "result", "what": "When the mating date is after today, or the birth window is already past, dayOfPregnancy and daysToGo simply vanish with no line saying why (pets.ts petDueDate returns undefined for both). A person who typed the wrong year sees a due date with no hint it is in the past or that the mating date is in the future.", "suggestion": "Add a status line: 'The mating date is in the future' / 'The usual birth window ended on …; see a vet if no birth yet'.", "fixed": true}
+  ]},
+ {"page": "chocolate-toxicity-dog", "status": "pass", "checked": "2026-12-14", "tried": "100 g milk, 10 kg: 226 mg, 22.6 mg/kg, mild to moderate (64 mg/oz × 3.527 oz); 50 g baking, 5 kg: 158.7 mg/kg severe; thresholds match Merck 20/40/60 mg/kg; layouts"},
+ {"page": "love-calculator", "status": "pass", "checked": "2026-12-14", "tried": "Romeo/Juliet 26% and reversed lower case 26%; '!!' and Bob (clear refusal 'Give two names'); layouts"},
+ {"page": "macro-calculator", "status": "issues", "checked": "2026-12-14", "tried": "2000 kcal balanced 20/50/30 → 100/250/66.7 g (Atwater, checked); keto 100/25/166.7 with AMDR warning; custom 30/40/20; layouts",
+  "issues": [
+   {"severity": "ux", "where": "refusal", "what": "A custom split of 30/40/20 is refused with 'The three percentages must add up to 100' without saying they add up to 90 (the baker's percentage tool does say the sum).", "suggestion": "'The three percentages must add up to 100 (they add up to 90)'.", "fixed": true},
+   {"severity": "ux", "where": "Related", "what": "The Calories field says 'the calorie calculator gives your TDEE', but calorie-calculator is not in Related (it shows Protein, Lean Body Mass, Waist-to-Hip, Ideal Weight, Water Intake).", "suggestion": "Put calorie-calculator first in Related, or link it from the hint."}
+  ]},
+ {"page": "protein-calculator", "status": "pass", "checked": "2026-12-14", "tried": "70 kg muscle gain 1.6–2.2 → 112–154 g, 37–51 g a meal; 165 lb older adult → 75–90 g (74.8 kg × 1.0–1.2, checked); layouts; Related health tools"}
+]

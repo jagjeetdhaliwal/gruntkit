@@ -199,6 +199,22 @@
     "fatPercent": 30
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-sum-90",
+   "kind": "breaking",
+   "title": "custom split adding to 90 says so",
+   "args": {
+    "calories": 2000,
+    "split": "custom",
+    "proteinPercent": 30,
+    "carbPercent": 40,
+    "fatPercent": 20
+   },
+   "expect": {
+    "error": "(they add up to 90)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal did not say what the split adds up to."
   }
  ]
 }

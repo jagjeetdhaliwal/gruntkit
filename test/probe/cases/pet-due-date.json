@@ -113,8 +113,12 @@
     "asOf": "2026-04-01"
    },
    "expect": {
-    "matches": "^(?![\\s\\S]*dayOfPregnancy)"
-   }
+    "matches": "^(?![\\s\\S]*dayOfPregnancy)",
+    "contains": [
+     "The usual birth window ended on 2026-03-10"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a status line says why there is no day count."
   },
   {
    "id": "b-bad-date",
@@ -144,6 +148,24 @@
     "asOf": "yesterday"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-future-mating",
+   "kind": "edge",
+   "title": "mating date after asOf",
+   "args": {
+    "matingDate": "2027-01-01",
+    "asOf": "2026-12-14"
+   },
+   "expect": {
+    "data": {
+     "dueDate": "2027-03-05"
+    },
+    "contains": [
+     "The mating date is after 2026-12-14"
+    ]
+   },
+   "source": "2027-01-01 + 63 days (python3 datetime); Changed after the by-hand review (2026-12-14): the day counts vanished with no reason given."
   }
  ]
 }

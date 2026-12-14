@@ -164,6 +164,37 @@
     "rooms": "A 10 x11\nB 10"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "a decimal-comma area is read whole",
+   "args": {
+    "rent": 2000,
+    "rooms": "Sam 14,5\nAlex 10\nJo 12"
+   },
+   "expect": {
+    "contains": [
+     "Sam: 730.59",
+     "Alex: 607.31",
+     "Jo: 662.10",
+     "Read \"14,5\" as 14.5"
+    ]
+   },
+   "source": "2000 × (1/6 + 0.5 × 14.5/36.5); Changed after the by-hand review (2026-12-14): \"Sam 14,5\" was read as room \"Sam 14\" with area 5."
+  },
+  {
+   "id": "b-point-thousands",
+   "kind": "breaking",
+   "title": "1.000 could be 1 or 1000",
+   "args": {
+    "rent": 2000,
+    "rooms": "Sam 1.000\nJo 12"
+   },
+   "expect": {
+    "error": "could mean 1"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ambiguous numbers are refused, not guessed."
   }
  ]
 }

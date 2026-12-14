@@ -178,6 +178,50 @@
     "ingredients": "flour 100%\nwater 65%"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma-pct",
+   "kind": "edge",
+   "title": "salt 2,5% is 2.5% of salt",
+   "args": {
+    "ingredients": "flour 100%\nwater 70%\nsalt 2,5%",
+    "flourWeight": 1000
+   },
+   "expect": {
+    "contains": [
+     "salt: 25 g (2.5%)",
+     "dough: 1725 g",
+     "Read \"2,5\" as 2.5"
+    ]
+   },
+   "source": "1000 × 2.5 / 100; Changed after the by-hand review (2026-12-14): \"salt 2,5%\" was read as \"salt 2\" at 5%."
+  },
+  {
+   "id": "e-thousands-comma",
+   "kind": "edge",
+   "title": "flour 1,000 is 1000 g",
+   "args": {
+    "ingredients": "flour 1,000\nwater 700"
+   },
+   "expect": {
+    "contains": [
+     "flour: 1000 g (100%)",
+     "hydration: 70%"
+    ]
+   },
+   "source": "700 / 1000; Changed after the by-hand review (2026-12-14): \"flour 1,000\" was read as flour 0 g."
+  },
+  {
+   "id": "b-point-thousands",
+   "kind": "breaking",
+   "title": "flour 1.000 could be 1 or 1000",
+   "args": {
+    "ingredients": "flour 1.000\nwater 700"
+   },
+   "expect": {
+    "error": "could mean 1"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ambiguous numbers are refused, not guessed."
   }
  ]
 }

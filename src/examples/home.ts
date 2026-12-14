@@ -82,7 +82,7 @@ export const homeExamples: Examples = {
     { title: 'a fan-oven recipe', args: { value: '160', from: 'fan-C' }, expect: { data: { celsius: 180 } }, source: HAND },
   ],
   'baking-pan-converter': [
-    { title: 'an 8 inch round as a square', args: { fromSize: 8 }, expect: { data: { recipeArea: '50.27 in2', sameArea: { square: '7.09 in a side' } } }, source: '√(16π)' },
+    { title: 'an 8 inch round as a square', args: { fromSize: 8 }, expect: { data: { recipeArea: '50.27 in²', sameSquare: '7.09 in a side' } }, source: '√(16π)' },
     { title: 'an 8 inch round recipe in a 9 × 13 tin', args: { fromSize: 8, toShape: 'rectangle', toSize: 9, toSize2: 13 }, expect: { data: { scaleRecipeBy: 2.328 } }, source: '117 / 50.27' },
   ],
   'roast-time': [

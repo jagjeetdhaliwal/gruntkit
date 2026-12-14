@@ -163,6 +163,22 @@
     "ballWeight": -250
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-units-in-text",
+   "kind": "edge",
+   "title": "every amount carries its unit",
+   "args": {},
+   "expect": {
+    "contains": [
+     "flour: 595.6 g",
+     "water: 387.1 g",
+     "salt: 14.9 g",
+     "yeast: 2.4 g",
+     "totalDough: 1000 g"
+    ]
+   },
+   "source": "1000 / 1.679 g of flour; Changed after the by-hand review (2026-12-14): amounts were bare numbers with \"unit: g\" on a last line."
   }
  ]
 }

@@ -87,7 +87,9 @@ export const macros: Engine = {
     if (split === 'custom') {
       need(proteinPercent !== undefined && carbPercent !== undefined && fatPercent !== undefined, 'A custom split needs "proteinPercent", "carbPercent" and "fatPercent"');
       parts = [proteinPercent, carbPercent, fatPercent];
-      need(parts.every((p) => p >= 0) && Math.abs(parts[0] + parts[1] + parts[2] - 100) < 1e-9, 'The three percentages must add up to 100');
+      need(parts.every((p) => p >= 0), 'The percentages cannot be negative');
+      const sum = parts[0] + parts[1] + parts[2];
+      need(Math.abs(sum - 100) < 1e-9, `The three percentages must add up to 100 (they add up to ${roundTo(sum, 4)})`);
     } else {
       need(proteinPercent === undefined && carbPercent === undefined && fatPercent === undefined, 'Percentages are only for split "custom"');
       parts = SPLITS[split]!;

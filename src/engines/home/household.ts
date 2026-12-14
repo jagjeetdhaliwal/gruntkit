@@ -2,6 +2,7 @@
 // viewing distance, splitting rent between rooms, watts, amps and kVA, and fuel economy.
 import type { Engine } from '../../registry.ts';
 import { need, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
+import { readAmount } from '../money/fixed.ts';
 
 const FT = 0.3048;
 const FT2 = FT * FT;
@@ -159,8 +160,8 @@ export const tvSize: Engine = {
   params: {
     size: optNum('Screen diagonal, to get viewing distances.'),
     distance: optNum('Or the distance from your eyes to the screen, to get screen sizes.'),
-    unit: { type: 'enum', values: ['in', 'cm'], default: 'in', description: 'Unit of "size" and "distance": screens are sold in inches.' },
-    distanceUnit: { type: 'enum', values: ['m', 'ft', 'in', 'cm'], default: 'm', description: 'Unit of "distance" and of the distances returned.' },
+    unit: { type: 'enum', values: ['in', 'cm'], default: 'in', description: 'Unit of the screen size you give and of the screen sizes returned: screens are sold in inches. The distance uses "distanceUnit".' },
+    distanceUnit: { type: 'enum', values: ['m', 'ft', 'in', 'cm'], default: 'm', description: 'Unit of the distance you give and of the distances and screen width and height returned.' },
   },
   run({ size, distance, unit, distanceUnit }) {
     need((size === undefined) !== (distance === undefined), 'Give either "size" or "distance"');
@@ -211,7 +212,7 @@ export const rentSplit: Engine = {
   id: 'home-rent-split',
   params: {
     rent: num('Total rent for the home.'),
-    rooms: { type: 'text', required: true, description: 'One bedroom per line: a name and its floor area (any unit), such as "Sam 14". Add "x2" for a room two people share.' },
+    rooms: { type: 'text', required: true, description: 'One bedroom per line: a name and its floor area (any unit), such as "Sam 14" or "Sam 14.5" (a decimal comma, 14,5, is read too). Add "x2" for a room two people share.' },
     sharedPercent: num('Part of the rent for the shared spaces (kitchen, living room, bathroom), split equally per person; the rest is split by bedroom size.', 50),
   },
   run({ rent, rooms, sharedPercent }) {
@@ -219,13 +220,14 @@ export const rentSplit: Engine = {
     need(Number.isSafeInteger(Math.round(rent * 100)), '"rent" is too large to split to the cent; give at most 90 trillion');
     need(sharedPercent >= 0 && sharedPercent <= 100, '"sharedPercent" must be from 0 to 100');
     const list = String(rooms).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
-      const m = /^(.*?)[\s,:;]+(\d+(?:\.\d+)?)(?:\s*(?:m2|m²|ft2|ft²|sq\s*ft|sqft))?(?:\s*[x×]\s*(\d+))?$/i.exec(line);
+      // The area is the last number before any unit or "x2", read whole: "Sam 14,5" is Sam at 14.5, never "Sam 14" at 5.
+      const m = /^(.*?)(?:[\s:;]+|,\s*)([\d.,]*\d)(?:\s*(?:m2|m²|ft2|ft²|sq\s*ft|sqft))?(?:\s*[x×]\s*(\d+))?$/i.exec(line);
       need(m, `Could not read "${line.slice(0, 40)}"; write a name and an area, such as "Sam 14"`);
-      const area = Number(m[2]);
+      const { value: area, note } = readAmount(m[2]!, `"${line.slice(0, 40)}"`);
       const people = m[3] === undefined ? 1 : Number(m[3]);
       need(area > 0 && Number.isFinite(area), `"${line.slice(0, 40)}": the area must be a number greater than 0`);
       need(people >= 1 && people <= 10, `"${line.slice(0, 40)}": people in a room must be 1 to 10`);
-      return { name: m[1]!.trim() || `Room`, area, people };
+      return { name: m[1]!.trim() || `Room`, area, people, note };
     });
     need(list.length >= 2, 'List at least two rooms');
     const totalArea = list.reduce((a, r) => a + r.area, 0);
@@ -238,7 +240,8 @@ export const rentSplit: Engine = {
       `total: ${(cents.reduce((a, b) => a + b, 0) / 100).toFixed(2)}`,
       `${sharedPercent}% of the rent is split equally per person for the shared spaces; the rest by bedroom area.`,
     ];
-    return { text: text.join('\n'), data: { shares, totalArea, sharedPercent } };
+    const notes = list.flatMap((r) => (r.note ? [r.note] : []));
+    return { text: [...text, ...notes].join('\n'), data: { shares, totalArea, sharedPercent, ...(notes.length ? { notes } : {}) } };
   },
 };
 

@@ -121,10 +121,17 @@ export const petDueDate: Engine = {
     const start = dayNumber(mated);
     const due = start + typical;
     const day = dayNumber(now) - start;
+    const latest = formatDate(fromDayNumber(start + high));
+    const asOfText = String(asOf).trim().toLowerCase() === 'today' ? 'today' : formatDate(now);
+    // Say why the day count is missing rather than dropping it silently.
+    const status = day < 0 ? `The mating date is after ${asOfText}; check the date and year.`
+      : day > high ? `The usual birth window ended on ${latest}; see a vet if there has been no birth.`
+        : day > typical ? `Past the typical due date; the usual birth window ends on ${latest}.`
+          : undefined;
     return out({
-      dueDate: formatDate(fromDayNumber(due)), earliest: formatDate(fromDayNumber(start + low)), latest: formatDate(fromDayNumber(start + high)),
+      dueDate: formatDate(fromDayNumber(due)), earliest: formatDate(fromDayNumber(start + low)), latest,
       gestationDays: typical, dayOfPregnancy: day >= 0 && day <= high ? day : undefined,
-      daysToGo: day >= 0 && due - dayNumber(now) >= 0 ? due - dayNumber(now) : undefined,
+      daysToGo: day >= 0 && due - dayNumber(now) >= 0 ? due - dayNumber(now) : undefined, status,
       note: `A ${species.replace('-', ' ')} carries for about ${typical} days (usually ${low} to ${high}) from mating. Mating is not ovulation, so births vary; your vet can date a pregnancy by scan or hormone tests and should see any animal overdue or in distress.`,
     });
   },
