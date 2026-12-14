@@ -104,7 +104,7 @@
    },
    "expect": {
     "contains": [
-     "हिन्दी שלום 👨\u200d👩\u200d👧 café",
+     "हिन्दी שלום 👨‍👩‍👧 café",
      "coop-x",
      "next line"
     ]
@@ -206,9 +206,9 @@
     }
    },
    "expect": {
-    "error": "not a zip"
+    "error": "not a Word document"
    },
-   "source": "by hand"
+   "source": "by hand Changed after the final run (2026-12-14): the refusal now names what the file is (\"is not a Word document (.docx): it holds plain text\")."
   },
   {
    "id": "b-odt-renamed",

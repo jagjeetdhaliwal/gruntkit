@@ -194,9 +194,9 @@
     }
    },
    "expect": {
-    "error": "content.xml"
+    "error": "not a text document (.odt)"
    },
-   "source": "by hand"
+   "source": "by hand Changed after the final run (2026-12-14): the refusal now names what the file is (\"is not a Word document (.docx): it holds plain text\")."
   },
   {
    "id": "b-huge-repeat",

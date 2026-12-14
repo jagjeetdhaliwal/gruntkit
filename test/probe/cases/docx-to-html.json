@@ -161,7 +161,7 @@
    },
    "expect": {
     "data": {
-     "html": "<p>Title</p>\n<p>Tab after<br>next line</p>\n<p>हिन्दी שלום 👨\u200d👩\u200d👧 café</p>\n<p>coop-x\u00a0nb</p>\n<p><strong>bold</strong> and <em>ital</em> off</p>\n"
+     "html": "<p>Title</p>\n<p>Tab after<br>next line</p>\n<p>हिन्दी שלום 👨‍👩‍👧 café</p>\n<p>coop-x nb</p>\n<p><strong>bold</strong> and <em>ital</em> off</p>\n"
     }
    },
    "source": "python-docx 1.2 Paragraph.text (Heading1 with no styles.xml is a plain paragraph)"
@@ -179,9 +179,9 @@
     }
    },
    "expect": {
-    "error": "not a zip"
+    "error": "not a Word document"
    },
-   "source": "by hand"
+   "source": "by hand Changed after the final run (2026-12-14): the refusal now names what the file is (\"is not a Word document (.docx): it holds plain text\")."
   },
   {
    "id": "b-billion-laughs",

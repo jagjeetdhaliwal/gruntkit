@@ -20,15 +20,22 @@ export const removeLineBreaks: Engine = {
       else paragraphs[paragraphs.length - 1]!.push(line);
     }
     if (paragraphs[paragraphs.length - 1]!.length === 0) paragraphs.pop();
-    const join = (parts: string[]) => parts.reduce((out, line) => {
-      if (out === '') return line;
-      if (/\p{L}-$/u.test(out) && /^\p{Ll}/u.test(line)) {
-        // A word broken over two lines: joined without the hyphen when asked, else kept as a hyphenated word
-        // ("self-" and "service" is "self-service", never "self- service").
-        return joinHyphens ? out.slice(0, -1) + line : out + line;
-      }
-      return `${out} ${line}`;
-    }, '');
+    // Built from pieces, looking only at the previous line's end: testing the whole text built so far on every
+    // line made 200,000 lines take minutes.
+    const join = (parts: string[]) => {
+      const out: string[] = [];
+      parts.forEach((line, i) => {
+        const before = parts[i - 1];
+        if (before === undefined) out.push(line);
+        else if (/\p{L}-$/u.test(before) && /^\p{Ll}/u.test(line)) {
+          // A word broken over two lines: joined without the hyphen when asked, else kept as a hyphenated word
+          // ("self-" and "service" is "self-service", never "self- service").
+          if (joinHyphens) out[out.length - 1] = out[out.length - 1]!.slice(0, -1);
+          out.push(line);
+        } else out.push(' ', line);
+      });
+      return out.join('');
+    };
     // A list item starts its own line (with its wrapped continuation lines joined to it), so a bullet list copied
     // from a PDF is not merged into the paragraph above.
     const items = (lines: string[]) => lines.reduce<string[][]>((runs, line) => {
