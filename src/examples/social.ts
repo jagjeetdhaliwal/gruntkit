@@ -37,16 +37,19 @@ export const socialExamples: Examples = {
     },
     { title: 'rules broken', args: { input: '0:05 Start\n0:10 Too soon' }, expect: { data: { ok: false, problems: ['The first chapter must start at 0:00.', 'YouTube needs at least 3 chapters.', '"Start" lasts 5 s; each chapter must be at least 10 seconds long.'] } } },
     { title: 'over an hour uses h:mm:ss', args: { input: '0:00 A\n30:00 B\n1:02:03 C' }, expect: { contains: ['0:00:00 A\n0:30:00 B\n1:02:03 C'] } },
+    { title: 'times in brackets or after a list marker', args: { input: '(0:00) Intro\n[1:00] Setup\n- 2:00 Wrap up' }, expect: { contains: ['0:00 Intro\n1:00 Setup\n2:00 Wrap up\n'] } },
     { title: 'a line with no time', args: { input: 'Intro' }, expect: { error: 'no time' } },
   ],
   'engagement-rate': [
     { args: { likes: 1200, comments: 80, shares: 15, saves: 5, audience: 40000 }, expect: { text: 'Engagement rate: 3.25% by followers\n1,300 interactions ÷ 40,000 followers × 100', data: { rate: 3.25 } }, source: '1300 / 40000 x 100 = 3.25' },
     { title: 'averaged over posts, by reach', args: { likes: 900, comments: 60, audience: 8000, by: 'reach', posts: 3 }, expect: { data: { rate: 4, perPost: 320 } }, source: '960 / 3 = 320; 320 / 8000 x 100 = 4' },
     { title: 'no audience', args: { likes: 1, audience: 0 }, expect: { error: 'followers must be more than 0' } },
+    { title: 'counts are whole numbers', args: { likes: 2.5, audience: 100 }, expect: { error: 'whole number' } },
   ],
   'quote-card-maker': [
     { args: { quote: '"Simplicity is prerequisite for reliability."', author: 'Edsger Dijkstra' }, expect: { files: { count: 1, type: 'image/png', image: { width: 1080, height: 1080 } }, data: { fontSize: 84 } } },
     { title: 'story size', args: { quote: 'Less, but better.', size: 'story', font: 'helvetica' }, expect: { files: { image: { width: 1080, height: 1920 } } } },
+    { title: 'a word too long for a line sets the type smaller', args: { quote: 'Antidisestablishmentarianismfloccinaucinihilipilification is long', size: 'landscape' }, expect: { data: { fontSize: 42, broken: false } } },
     { title: 'no quote', args: { quote: '""' }, expect: { error: 'Give the quotation' } },
   ],
   'carousel-maker': [

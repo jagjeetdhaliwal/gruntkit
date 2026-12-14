@@ -790,7 +790,7 @@ test('social image presets: every tool makes the size its description states', a
   const expected: Record<string, [number, number]> = {
     'instagram-post-image': [1080, 1080], 'instagram-story-image': [1080, 1920], 'linkedin-banner-image': [1584, 396], 'linkedin-post-image': [1200, 627],
     'og-image-maker': [1200, 630], 'profile-picture-maker': [400, 400], 'x-header-image': [1500, 500], 'x-post-image': [1600, 900],
-    'youtube-banner-image': [2560, 1440], 'youtube-thumbnail-image': [1280, 720],
+    'youtube-banner-image': [2560, 1440], 'youtube-thumbnail-image': [3840, 2160],
   };
   for (const [id, [width, height]] of Object.entries(expected)) {
     const tool = getTool(id)!;
@@ -820,6 +820,24 @@ test('social image presets: every tool makes the size its description states', a
   assert.deepEqual([any.image.width, any.image.height], [1000, 1500]);
   await assert.rejects(call('social-image-resizer', { input, platform: 'myspace' }), ToolError);
   await assert.rejects(call('og-image-maker', { input, width: 9000 }), ToolError);
+});
+
+test('youtube banner: JPEG by default, and a warning when the file is over YouTube\'s 6 MB', async () => {
+  // Noise does not compress: as PNG at 2560x1440 it is about 11 MB, over the cap of YouTube Help's "Manage your channel branding".
+  const noise = await png('noise.png', 2560, 1440, (c) => {
+    const image = c.createImageData(2560, 1440);
+    let seed = 1;
+    for (let i = 0; i < image.data.length; i++) { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; image.data[i] = i % 4 === 3 ? 255 : seed >>> 24; }
+    c.putImageData(image, 0, 0);
+  });
+  const jpeg = await only('youtube-banner-image', { input: noise });
+  assert.equal(jpeg.file.type, 'image/jpeg');
+  const big = await only('youtube-banner-image', { input: noise, format: 'png' });
+  assert.ok(big.file.bytes.length > 6e6, `${big.file.bytes.length}`);
+  assert.match(big.result.text, /over YouTube's 6 MB limit for banners/);
+  assert.equal((big.result.data as { overLimit: boolean }).overLimit, true);
+  // A round banner keeps its transparent corners, so auto stays PNG.
+  assert.equal((await only('youtube-banner-image', { input: noise, shape: 'circle' })).file.type, 'image/png');
 });
 
 /** Draw a QR symbol the way a generator would: square modules with a quiet zone. */

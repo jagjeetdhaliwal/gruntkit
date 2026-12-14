@@ -1,7 +1,7 @@
 {
  "tool": "quote-card-maker",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Pixels read with Pillow. Low: CJK, Hebrew and emoji are refused with a message about 'built-in PDF fonts' although the card is a PNG, and the description does not mention the Latin-only limit (e-non-latin). Low: a 200,000-character quotation runs past the time limit before it is refused as too long (b-huge); 16,000 characters take about 5 s to refuse.",
  "cases": [
   {
@@ -180,6 +180,116 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "a word wider than a line sets the type smaller",
+   "args": {
+    "quote": "Antidisestablishmentarianismfloccinaucinihilipilification is long",
+    "size": "landscape"
+   },
+   "expect": {
+    "data": {
+     "fontSize": 42,
+     "broken": false
+    },
+    "files": {
+     "image": {
+      "width": 1200,
+      "height": 675
+     },
+     "pixels": [
+      {
+       "x": 1150,
+       "y": 372,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      },
+      {
+       "x": 1150,
+       "y": 390,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      },
+      {
+       "x": 1150,
+       "y": 406,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: no ink right of x 1080 (the 10% margin); the word was cut at the edge at 84 px. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-long-link",
+   "kind": "edge",
+   "title": "a link too long even at the smallest size is broken with hyphens",
+   "args": {
+    "quote": "Read https://example.com/verylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpathverylongpath now"
+   },
+   "expect": {
+    "data": {
+     "fontSize": 22,
+     "broken": true
+    },
+    "contains": [
+     "broken with a hyphen"
+    ],
+    "files": {
+     "image": {
+      "width": 1080,
+      "height": 1080
+     },
+     "pixels": [
+      {
+       "x": 1040,
+       "y": 500,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      },
+      {
+       "x": 1040,
+       "y": 540,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      },
+      {
+       "x": 1040,
+       "y": 580,
+       "rgba": [
+        30,
+        41,
+        59,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: rightmost ink at x 966, inside the 108 px margin. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

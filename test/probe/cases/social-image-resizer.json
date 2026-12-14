@@ -15,7 +15,8 @@
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
      }
     },
-    "platform": "youtube-banner"
+    "platform": "youtube-banner",
+    "format": "png"
    },
    "expect": {
     "files": {
@@ -67,7 +68,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow; sizes from the description"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow; sizes from the description Changed after the by-hand review (2026-12-14): the youtube-banner preset is now JPEG by default, so this exact-pixel case asks for PNG"
   },
   {
    "id": "n-preset-x-header",

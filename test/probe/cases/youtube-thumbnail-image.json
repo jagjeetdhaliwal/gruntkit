@@ -1,13 +1,13 @@
 {
  "tool": "youtube-thumbnail-image",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Shared image-fit engine. Test images built with Pillow (two-colour PNGs, an EXIF-rotated JPEG, CMYK JPEG, 16-bit grey PNG, animated GIF, palette PNG, lossless WebP, a 20000x20000 decompression bomb) and read back with Pillow before use; expected pixels worked out from the cover/contain geometry. Open (medium): a PNG cut off after 300 of 742 bytes (no IEND, partial IDAT) is fitted without any warning; the output is red at the top and transparent everywhere else (b-truncated). Pillow refuses the same file with 'image file is truncated'.",
  "cases": [
   {
    "id": "n-cover",
    "kind": "normal",
-   "title": "a 400x200 red|blue image cropped to 1280x720, centred",
+   "title": "a 400x200 red|blue image cropped to 3840x2160, centred",
    "args": {
     "input": {
      "file": {
@@ -20,6 +20,77 @@
     "files": {
      "count": 1,
      "type": "image/png",
+     "image": {
+      "width": 3840,
+      "height": 2160
+     },
+     "pixels": [
+      {
+       "x": 192,
+       "y": 1080,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 960,
+       "y": 1080,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2880,
+       "y": 1080,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3648,
+       "y": 1080,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
+  },
+  {
+   "id": "n-720",
+   "kind": "normal",
+   "title": "the long-standing 1280x720 by width and height",
+   "args": {
+    "input": {
+     "file": {
+      "name": "wide.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 1280,
+    "height": 720
+   },
+   "expect": {
+    "data": {
+     "platform": "custom",
+     "width": 1280,
+     "height": 720
+    },
+    "files": {
      "image": {
       "width": 1280,
       "height": 720
@@ -36,26 +107,6 @@
        ]
       },
       {
-       "x": 320,
-       "y": 360,
-       "rgba": [
-        255,
-        0,
-        0,
-        255
-       ]
-      },
-      {
-       "x": 960,
-       "y": 360,
-       "rgba": [
-        0,
-        0,
-        255,
-        255
-       ]
-      },
-      {
        "x": 1216,
        "y": 360,
        "rgba": [
@@ -68,7 +119,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand. Added after the by-hand review (2026-12-14): the default moved to 3840x2160"
   },
   {
    "id": "n-contain",
@@ -87,24 +138,24 @@
    "expect": {
     "files": {
      "image": {
-      "width": 1280,
-      "height": 720
+      "width": 3840,
+      "height": 2160
      },
      "pixels": [
       {
-       "x": 640,
-       "y": 180,
-       "rgba": [
-        0,
-        255,
-        0,
-        255
-       ]
-      },
-      {
-       "x": 640,
+       "x": 1920,
        "y": 540,
        "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1920,
+       "y": 1620,
+       "rgba": [
         255,
         255,
         0,
@@ -112,8 +163,8 @@
        ]
       },
       {
-       "x": 230,
-       "y": 360,
+       "x": 690,
+       "y": 1080,
        "rgba": [
         255,
         0,
@@ -124,7 +175,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "n-stretch",
@@ -142,13 +193,13 @@
    "expect": {
     "files": {
      "image": {
-      "width": 1280,
-      "height": 720
+      "width": 3840,
+      "height": 2160
      },
      "pixels": [
       {
-       "x": 256,
-       "y": 360,
+       "x": 768,
+       "y": 1080,
        "rgba": [
         255,
         0,
@@ -157,8 +208,8 @@
        ]
       },
       {
-       "x": 1024,
-       "y": 360,
+       "x": 3072,
+       "y": 1080,
        "rgba": [
         0,
         0,
@@ -169,7 +220,7 @@
      ]
     }
    },
-   "source": "stretch maps x linearly"
+   "source": "stretch maps x linearly Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "n-gravity-left",
@@ -188,28 +239,8 @@
     "files": {
      "pixels": [
       {
-       "x": 64,
-       "y": 360,
-       "rgba": [
-        255,
-        0,
-        0,
-        255
-       ]
-      },
-      {
-       "x": 320,
-       "y": 360,
-       "rgba": [
-        255,
-        0,
-        0,
-        255
-       ]
-      },
-      {
-       "x": 640,
-       "y": 360,
+       "x": 192,
+       "y": 1080,
        "rgba": [
         255,
         0,
@@ -219,7 +250,27 @@
       },
       {
        "x": 960,
-       "y": 360,
+       "y": 1080,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1920,
+       "y": 1080,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2880,
+       "y": 1080,
        "rgba": [
         0,
         0,
@@ -228,8 +279,8 @@
        ]
       },
       {
-       "x": 1216,
-       "y": 360,
+       "x": 3648,
+       "y": 1080,
        "rgba": [
         0,
         0,
@@ -240,7 +291,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "e-exif-rotated",
@@ -257,13 +308,13 @@
    "expect": {
     "files": {
      "image": {
-      "width": 1280,
-      "height": 720
+      "width": 3840,
+      "height": 2160
      },
      "pixels": [
       {
-       "x": 640,
-       "y": 72,
+       "x": 1920,
+       "y": 216,
        "rgba": [
         255,
         0,
@@ -273,8 +324,8 @@
        "tolerance": 24
       },
       {
-       "x": 640,
-       "y": 648,
+       "x": 1920,
+       "y": 1944,
        "rgba": [
         0,
         0,
@@ -286,7 +337,7 @@
      ]
     }
    },
-   "source": "EXIF 2.32 Orientation 6 = rotate 90 CW to display; Pillow ImageOps.exif_transpose gives 100x200, top red"
+   "source": "EXIF 2.32 Orientation 6 = rotate 90 CW to display; Pillow ImageOps.exif_transpose gives 100x200, top red Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "e-circle",
@@ -316,8 +367,8 @@
        "tolerance": 2
       },
       {
-       "x": 1278,
-       "y": 718,
+       "x": 3838,
+       "y": 2158,
        "rgba": [
         0,
         0,
@@ -329,7 +380,7 @@
      ]
     }
    },
-   "source": "description: transparent corners in PNG"
+   "source": "description: transparent corners in PNG Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "e-override-size",
@@ -398,12 +449,12 @@
    "expect": {
     "files": {
      "image": {
-      "width": 1280,
-      "height": 720
+      "width": 3840,
+      "height": 2160
      }
     }
    },
-   "source": "Pillow reads the same colour"
+   "source": "Pillow reads the same colour Changed after the by-hand review (2026-12-14): the preset is now 3840x2160, what YouTube Help recommends (https://support.google.com/youtube/answer/72431, read 2026-12-14); coordinates x3, the same geometry"
   },
   {
    "id": "e-transparent-jpeg",

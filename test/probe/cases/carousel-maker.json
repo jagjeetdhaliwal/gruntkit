@@ -1,7 +1,7 @@
 {
  "tool": "carousel-maker",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "PNG pixels read with Pillow; the PDF checked with pdftotext -bbox (all words of a long slide stay above the page bottom). Low: emoji and non-Latin text are refused with a message about built-in PDF fonts even when the output is PNG; the description does not mention the limit.",
  "cases": [
   {
@@ -186,6 +186,64 @@
    "expect": {
     "error": "at most 20"
    }
+  },
+  {
+   "id": "e-long-word",
+   "kind": "edge",
+   "title": "a heading word wider than the slide is shrunk, then broken with a hyphen",
+   "args": {
+    "input": "Supercalifragilisticexpialidociousandmoreletters\nBody with https://example.com/averyveryveryveryveryveryveryveryverylongpathsegmentthatgoesonandon",
+    "format": "png"
+   },
+   "expect": {
+    "data": {
+     "broken": [
+      1
+     ]
+    },
+    "contains": [
+     "broken with a hyphen on slide 1"
+    ],
+    "files": {
+     "image": {
+      "width": 1080,
+      "height": 1350
+     },
+     "pixels": [
+      {
+       "x": 1040,
+       "y": 170,
+       "rgba": [
+        15,
+        23,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 1040,
+       "y": 190,
+       "rgba": [
+        15,
+        23,
+        42,
+        255
+       ]
+      },
+      {
+       "x": 1040,
+       "y": 350,
+       "rgba": [
+        15,
+        23,
+        42,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: rightmost ink at x 983, inside the 96 px margin; the heading was cut at \"Supercalifragilisticexpia\". Added after the by-hand review (2026-12-14)"
   }
  ]
 }

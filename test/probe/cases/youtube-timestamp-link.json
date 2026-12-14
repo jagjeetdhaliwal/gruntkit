@@ -1,7 +1,7 @@
 {
  "tool": "youtube-timestamp-link",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Rules from YouTube Help 'Video chapters': the first timestamp is 0:00, at least three, each at least 10 seconds. Links use youtu.be/ID?t=seconds.",
  "cases": [
   {
@@ -165,6 +165,34 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-bracketed-times",
+   "kind": "edge",
+   "title": "times in brackets lose their brackets",
+   "args": {
+    "input": "(0:00) A\n[1:00] B\n2:00 - C\nD (3:00)\n[ 4:00 ] E"
+   },
+   "expect": {
+    "contains": [
+     "0:00 A\n1:00 B\n2:00 C\n3:00 D\n4:00 E\n"
+    ]
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14): \"(0:00) A\" gave \"0:00 () A\""
+  },
+  {
+   "id": "e-list-markers",
+   "kind": "edge",
+   "title": "list markers before the time are dropped",
+   "args": {
+    "input": "- 0:00 Intro\n1. 0:20 Setup\n• 0:40 Step 1. Done"
+   },
+   "expect": {
+    "contains": [
+     "0:00 Intro\n0:20 Setup\n0:40 Step 1. Done\n"
+    ]
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

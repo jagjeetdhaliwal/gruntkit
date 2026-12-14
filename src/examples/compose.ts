@@ -275,6 +275,12 @@ export const composeExamples: Examples = {
   ],
   'x-header-image': social('x-header', 1500, 500),
   'x-post-image': social('x-post', 1600, 900),
-  'youtube-banner-image': social('youtube-banner', 2560, 1440),
-  'youtube-thumbnail-image': social('youtube-thumbnail', 1280, 720),
+  'youtube-banner-image': [
+    { args: { input: png }, expect: { ...sized(2560, 1440, 'image/jpeg'), data: { platform: 'youtube-banner', format: 'jpeg', overLimit: false } }, source: 'JPEG by default: YouTube Help, Manage your channel branding (support.google.com/youtube/answer/10456525), banners 6 MB or smaller' },
+    { title: 'PNG when asked', args: { input: png, format: 'png' }, expect: { ...sized(2560, 1440), data: { format: 'png' } } },
+  ],
+  'youtube-thumbnail-image': [
+    { args: { input: png }, expect: { ...sized(3840, 2160), data: { platform: 'youtube-thumbnail', width: 3840, height: 2160 }, contains: ['3840x2160 is the size YouTube Help recommends'] }, source: 'YouTube Help, Add video thumbnails (support.google.com/youtube/answer/72431), read 2026-12-14' },
+    { title: 'the long-standing 1280 x 720', args: { input: png, width: 1280, height: 720 }, expect: { ...sized(1280, 720), data: { platform: 'custom' } } },
+  ],
 };

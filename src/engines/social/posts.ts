@@ -96,6 +96,7 @@ export const whatsappFormat: Engine = {
 // ------------------------------------------------------------------ YouTube chapters
 
 const TIME = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})/;
+const BRACKETED = new RegExp(String.raw`\(\s*${TIME.source}\s*\)|\[\s*${TIME.source}\s*\]`);
 
 function videoId(text: string): string {
   const value = text.trim();
@@ -128,7 +129,11 @@ export const youtubeChapters: Engine = {
       if (!match) throw new ToolError(`Line ${index + 1} has no time in m:ss or h:mm:ss form: "${line.trim()}"`);
       const [h, m, s] = [Number(match[1] ?? 0), Number(match[2]), Number(match[3])];
       if (s > 59 || (match[1] !== undefined && m > 59)) throw new ToolError(`Line ${index + 1}: "${match[0]}" is not a valid time`);
-      const title = (line.slice(0, match.index) + line.slice(match.index + match[0].length)).replace(/^[\s\-–—:|.)\]]+|[\s\-–—:|(\[]+$/g, '').trim();
+      // A time in brackets, (0:00) or [0:00], goes with its brackets; a list marker before the time (-, •, 1.) goes too.
+      const bracketed = BRACKETED.exec(line);
+      const [from, to] = bracketed && bracketed.index < match.index && match.index < bracketed.index + bracketed[0].length ? [bracketed.index, bracketed.index + bracketed[0].length] : [match.index, match.index + match[0].length];
+      const before = line.slice(0, from);
+      const title = ((/^\s*(?:[-*•·–—]|\d{1,3}[.)])?\s*$/.test(before) ? '' : before) + line.slice(to)).replace(/^[\s\-–—:|.)\]]+|[\s\-–—:|(\[]+$/g, '').trim();
       if (!title) throw new ToolError(`Line ${index + 1} has a time but no title`);
       chapters.push({ seconds: h * 3600 + m * 60 + s, title });
     });
@@ -169,8 +174,9 @@ export const engagementRate: Engine = {
     posts: { type: 'number', description: 'When the counts are totals over several posts, how many; the rate is then the average per post.', default: 1 },
   },
   run(args) {
-    for (const key of ['likes', 'comments', 'shares', 'saves']) if (!(Number.isFinite(args[key]) && args[key] >= 0)) throw new ToolError(`${key} must be 0 or more`);
-    if (!(args.audience > 0)) throw new ToolError(`${args.by} must be more than 0`);
+    // Counts of people and actions: whole numbers only.
+    for (const key of ['likes', 'comments', 'shares', 'saves']) if (!(Number.isInteger(args[key]) && args[key] >= 0)) throw new ToolError(`${key} must be 0 or more, as a whole number (got ${args[key]})`);
+    if (!(Number.isInteger(args.audience) && args.audience > 0)) throw new ToolError(`${args.by} must be more than 0, as a whole number (got ${args.audience})`);
     if (!(Number.isInteger(args.posts) && args.posts >= 1)) throw new ToolError('posts must be a whole number, 1 or more');
     const interactions = args.likes + args.comments + args.shares + args.saves;
     const perPost = interactions / args.posts;
@@ -179,7 +185,7 @@ export const engagementRate: Engine = {
     const fmt = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 2 });
     const text = [
       `Engagement rate: ${shown}% by ${args.by}`,
-      `${fmt(interactions)} interactions${args.posts > 1 ? ` over ${args.posts} posts (${fmt(perPost)} a post)` : ''} ÷ ${fmt(args.audience)} ${args.by} × 100`,
+      `${fmt(interactions)} interaction${interactions === 1 ? '' : 's'}${args.posts > 1 ? ` over ${args.posts} posts (${fmt(perPost)} a post)` : ''} ÷ ${fmt(args.audience)} ${args.by} × 100`,
     ].join('\n');
     return { text, data: { rate: shown, interactions, perPost: Math.round(perPost * 100) / 100, by: args.by } };
   },

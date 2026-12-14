@@ -368,13 +368,15 @@ test('text-redactor', async () => {
 });
 
 test('social tools', async () => {
-  const counted = await data('social-character-counter', 'Hello 👨‍👩‍👧 https://example.com/very/long/path', { urlLength: 23 });
+  const counted = await data('social-character-counter', 'Hello 👨‍👩‍👧 https://example.com/very/long/path', { method: 'graphemes', urlLength: 23 });
   assert.equal(counted.count, 31);
   assert.equal(counted.remaining, 249);
   assert.equal(counted.codepoints, 46);
   assert.equal(counted.utf16, 49);
-  assert.equal(await text('social-character-counter', 'abc', { limit: 2 }), '3 / 2 (over by 1)');
-  assert.equal(await text('social-character-counter', 'é😀', { method: 'bytes', limit: 10 }), '6 / 10 (fits, 4 left)');
+  // X's weighted count by default: the emoji family is 2 and the link 23.
+  assert.equal((await data('social-character-counter', 'Hello 👨‍👩‍👧 https://example.com/very/long/path')).count, 32);
+  assert.match(await text('social-character-counter', 'abc', { limit: 2 }), /^3 \/ 2 \(over by 1\)\nCounted as X's weighted count/);
+  assert.match(await text('social-character-counter', 'é😀', { method: 'bytes', limit: 10 }), /^6 \/ 10 \(fits, 4 left\)\nCounted as UTF-8 bytes\./);
   await assert.rejects(call('social-character-counter', { input: 'x', limit: 0 }), ToolError);
 
   assert.equal(await text('caption-formatter', 'Line one  \n\n\nLine two\n\n'), 'Line one\n⠀\n⠀\nLine two');
@@ -382,6 +384,10 @@ test('social tools', async () => {
 
   assert.equal(await text('hashtag-formatter', 'travel photography, #sunset, Sunset\n日本 旅行'), '#TravelPhotography #Sunset #日本旅行');
   assert.equal(await text('hashtag-formatter', 'Big Cat, small dog', { style: 'lower', separator: 'newline', max: 1 }), '#bigcat');
+  // Digits alone make no hashtag on X or Instagram: skipped, and said in the note.
+  const digits = await call('hashtag-formatter', { input: '2024, summer 2024' });
+  assert.equal(digits.text, '#Summer2024');
+  assert.match(digits.note!, /^1 hashtag, 11 characters in all\. Skipped #2024/);
 });
 
 test('thread-splitter keeps every post within the limit', async () => {

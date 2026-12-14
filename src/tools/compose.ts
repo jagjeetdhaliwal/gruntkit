@@ -177,6 +177,6 @@ export const composeTools: Tool[] = [
   social('profile-picture-maker', 'Profile Picture', 'profile', 'a square avatar (set shape to circle for a round one with transparent corners)', ['avatar', 'pfp', 'profile photo', 'circle', 'square']),
   social('x-header-image', 'X / Twitter Header Image', 'x-header', 'a 3:1 X (Twitter) profile header', ['twitter', 'x', 'header', 'banner', 'cover']),
   social('x-post-image', 'X / Twitter Post Image', 'x-post', 'a 16:9 X (Twitter) post image', ['twitter', 'x', 'tweet', 'post', '16:9']),
-  social('youtube-banner-image', 'YouTube Banner Image', 'youtube-banner', 'YouTube channel art (keep key content in the central 1546x423 area, which is all that phones show)', ['youtube', 'channel art', 'banner', 'cover']),
-  social('youtube-thumbnail-image', 'YouTube Thumbnail Image', 'youtube-thumbnail', 'a 16:9 YouTube video thumbnail', ['youtube', 'thumbnail', 'video cover', '16:9']),
+  social('youtube-banner-image', 'YouTube Banner Image', 'youtube-banner', 'YouTube channel art (keep key content in the central 1546x423 area, which is all that phones show; saved as JPEG by default, since YouTube takes banners up to 6 MB)', ['youtube', 'channel art', 'banner', 'cover']),
+  social('youtube-thumbnail-image', 'YouTube Thumbnail Image', 'youtube-thumbnail', 'the size YouTube Help now recommends for a 16:9 video thumbnail (up to 50 MB; set 1280x720 for the long-standing smaller size)', ['youtube', 'thumbnail', 'video cover', '16:9']),
 ];

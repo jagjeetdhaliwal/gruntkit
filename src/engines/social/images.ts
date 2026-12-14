@@ -1,7 +1,7 @@
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { blank, checkSize, drawFit, IMAGE_ACCEPT, load, produce, result } from '../compose/util.ts';
-import { drawCanvas, drawPdf, hex, Sheet, start, toSvg, trimmed } from '../design/print.ts';
+import { drawCanvas, drawPdf, hex, Sheet, start, toSvg, trimmed, type Style } from '../design/print.ts';
 import { pdfFile, savePdf, type FontFamily } from '../pdf/util.ts';
 import { escapeXml, inRange } from '../design/util.ts';
 
@@ -14,6 +14,23 @@ const CARD_SIZES: Record<string, [number, number]> = {
   story: [1080, 1920],
   landscape: [1200, 675],
 };
+
+/** Whether a line wider than `room` is left: Sheet.wrap puts a word too long for a line on a line of its own. */
+const tooWide = (s: Sheet, lines: string[], size: number, room: number, style: Style) => lines.some((line) => s.width(line, size, style) > room);
+
+/** Wrap, then break each word still too long for a line, with a hyphen at each break (a last resort, after shrinking). */
+function wrapBreaking(s: Sheet, text: string, size: number, room: number, style: Style): string[] {
+  return s.wrap(text, size, room, style).flatMap((line) => {
+    if (s.width(line, size, style) <= room) return [line];
+    const pieces: string[] = [];
+    let piece = '';
+    for (const ch of line) {
+      if (piece && s.width(`${piece}${ch}-`, size, style) > room) { pieces.push(`${piece}-`); piece = ''; }
+      piece += ch;
+    }
+    return [...pieces, piece];
+  });
+}
 
 // ------------------------------------------------------------------ quote card
 
@@ -47,7 +64,10 @@ export const quoteCard: Engine = {
     const maxHeight = height - 2 * margin - 150 - footRoom;
     let size = 84;
     let lines = s.wrap(quote, size, room, 'italic');
-    while (size > 22 && lines.length * size * 1.3 > maxHeight) { size -= 2; lines = s.wrap(quote, size, room, 'italic'); }
+    // Smaller type while the quotation is too tall or a word is wider than a line.
+    while (size > 22 && (lines.length * size * 1.3 > maxHeight || tooWide(s, lines, size, room, 'italic'))) { size -= 2; lines = s.wrap(quote, size, room, 'italic'); }
+    const broken = tooWide(s, lines, size, room, 'italic');
+    if (broken) lines = wrapBreaking(s, quote, size, room, 'italic');
     if (lines.length * size * 1.3 > maxHeight) throw new ToolError('The quotation is too long for this card; shorten it or choose a taller size');
     const block = 150 + lines.length * size * 1.3 + footRoom;
     let y = (height - block) / 2;
@@ -67,7 +87,7 @@ export const quoteCard: Engine = {
     const surface = blank(graphics, width, height);
     drawCanvas(surface, s);
     const produced = await produce(graphics, surface, 'quote-card', 'png');
-    return result(`Quote card ${width}x${height}, quotation set at ${size} px.`, [produced], { fontSize: size, lines: lines.length, svg });
+    return result(`Quote card ${width}x${height}, quotation set at ${size} px.${broken ? ' A word too long for a line was broken with a hyphen.' : ''}`, [produced], { fontSize: size, lines: lines.length, broken, svg });
   },
 };
 
@@ -99,6 +119,7 @@ export const carousel: Engine = {
     const [bg, fg, accent] = [hex(args.background, 'background'), hex(args.color, 'color'), hex(args.accent, 'accent')];
     const margin = 96;
     const room = width - 2 * margin;
+    const broken: number[] = [];
     const sheets = slides.map(([heading, ...body], index) => {
       const s = new Sheet(fonts, family);
       s.rect(0, 0, width, height, bg);
@@ -109,13 +130,19 @@ export const carousel: Engine = {
       let bodySize = 44;
       let bodyLines = s.wrap(bodyText, bodySize, room);
       const budget = height - 2 * margin - 140;
-      while (headLines.length * headSize * 1.12 + (bodyText ? 40 + bodyLines.length * bodySize * 1.4 : 0) > budget && (headSize > 40 || bodySize > 24)) {
-        if (headSize > 40) headSize -= 4;
-        if (bodySize > 24) bodySize -= 2;
-        headLines = s.wrap(heading!, headSize, room, 'bold');
-        bodyLines = s.wrap(bodyText, bodySize, room);
+      const tall = () => headLines.length * headSize * 1.12 + (bodyText ? 40 + bodyLines.length * bodySize * 1.4 : 0) > budget;
+      // Smaller type while the slide is too tall, or while a word of the heading or body is wider than a line.
+      for (;;) {
+        const over = tall();
+        const shrinkHead = headSize > 40 && (over || tooWide(s, headLines, headSize, room, 'bold'));
+        const shrinkBody = bodySize > 24 && (over || tooWide(s, bodyLines, bodySize, room, 'regular'));
+        if (!shrinkHead && !shrinkBody) break;
+        if (shrinkHead) { headSize -= 4; headLines = s.wrap(heading!, headSize, room, 'bold'); }
+        if (shrinkBody) { bodySize -= 2; bodyLines = s.wrap(bodyText, bodySize, room); }
       }
-      if (headLines.length * headSize * 1.12 + (bodyText ? 40 + bodyLines.length * bodySize * 1.4 : 0) > budget) throw new ToolError(`Slide ${index + 1} has too much text; split it into two slides`);
+      if (tooWide(s, headLines, headSize, room, 'bold')) { headLines = wrapBreaking(s, heading!, headSize, room, 'bold'); broken.push(index + 1); }
+      if (tooWide(s, bodyLines, bodySize, room, 'regular')) { bodyLines = wrapBreaking(s, bodyText, bodySize, room, 'regular'); if (broken.at(-1) !== index + 1) broken.push(index + 1); }
+      if (tall()) throw new ToolError(`Slide ${index + 1} has too much text; split it into two slides`);
       let y = margin + 60 + headSize;
       for (const line of headLines) { s.text(line, margin, y, headSize, fg, 'bold'); y += headSize * 1.12; }
       if (bodyText) {
@@ -127,6 +154,7 @@ export const carousel: Engine = {
       return s;
     });
     const svg = toSvg(sheets[0]!, width, height, `Slide 1: ${slides[0]![0]}`);
+    const brokenNote = broken.length ? ` A word too long for a line was broken with a hyphen on slide${broken.length === 1 ? '' : 's'} ${broken.join(', ')}.` : '';
     if (args.format === 'png') {
       const graphics = need(platform, 'graphics');
       const produced = [];
@@ -135,12 +163,12 @@ export const carousel: Engine = {
         drawCanvas(surface, s);
         produced.push(await produce(graphics, surface, `slide-${String(i + 1).padStart(2, '0')}`, 'png'));
       }
-      return result(`${slides.length} slide${slides.length === 1 ? '' : 's'}, ${width}x${height} each.`, produced, { slides: slides.length, svg });
+      return result(`${slides.length} slide${slides.length === 1 ? '' : 's'}, ${width}x${height} each.${brokenNote}`, produced, { slides: slides.length, broken, svg });
     }
     for (const s of sheets) drawPdf(doc.addPage([width, height]), s, s.ops);
     doc.setTitle(slides[0]![0]!);
     const file = pdfFile('carousel.pdf', await savePdf(doc));
-    return { text: `carousel.pdf: ${slides.length} slide${slides.length === 1 ? '' : 's'} of ${width}x${height}. Upload it to LinkedIn as a document post.`, data: { file: file.name, pages: slides.length, svg }, files: [file] };
+    return { text: `carousel.pdf: ${slides.length} slide${slides.length === 1 ? '' : 's'} of ${width}x${height}. Upload it to LinkedIn as a document post.${brokenNote}`, data: { file: file.name, pages: slides.length, broken, svg }, files: [file] };
   },
 };
 
@@ -205,6 +233,7 @@ export const safeZone: Engine = {
     const safe = { x: left!, y: top!, width: width - left! - right!, height: height - top! - bottom! };
     let check = '';
     let inside: boolean | null = null;
+    let boxRect = '';
     if (String(args.box).trim()) {
       const parts = String(args.box).split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
       if (parts.length !== 4 || parts.some((p) => !Number.isFinite(p)) || parts[2]! <= 0 || parts[3]! <= 0) throw new ToolError('box must be four numbers: x,y,width,height');
@@ -215,11 +244,13 @@ export const safeZone: Engine = {
       if (bx < safe.x) over.push(`left by ${safe.x - bx} px`);
       if (bx + bw > safe.x + safe.width) over.push(`right by ${bx + bw - safe.x - safe.width} px`);
       inside = over.length === 0;
-      check = inside ? 'Your box is inside the safe area.' : `Your box is under the app's buttons or captions: it crosses the ${over.join(', ')}.`;
+      check = inside ? 'Your box is inside the safe area; the overlay draws it in blue.' : `Your box is under the app's buttons or captions: it crosses the ${over.join(', ')}. The overlay draws it in red.`;
+      // The checked box on the overlay: blue when inside the safe area, red when it crosses a covered band.
+      boxRect = `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${inside ? '#2563eb' : '#dc2626'}" stroke-width="${Math.max(3, Math.round(6 * k))}"/>`;
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><title>${escapeXml(zone.label)} safe zone</title>`
       + `<path d="M0 0H${width}V${height}H0Z M${safe.x} ${safe.y}V${safe.y + safe.height}H${safe.x + safe.width}V${safe.y}Z" fill="#ef4444" fill-opacity="0.35" fill-rule="evenodd"/>`
-      + `<rect x="${safe.x}" y="${safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#16a34a" stroke-width="${Math.max(2, Math.round(4 * k))}" stroke-dasharray="${Math.round(24 * k)} ${Math.round(12 * k)}"/></svg>`;
+      + `<rect x="${safe.x}" y="${safe.y}" width="${safe.width}" height="${safe.height}" fill="none" stroke="#16a34a" stroke-width="${Math.max(2, Math.round(4 * k))}" stroke-dasharray="${Math.round(24 * k)} ${Math.round(12 * k)}"/>${boxRect}</svg>`;
     const text = [
       `${zone.label} at ${width}x${height}: keep text and logos inside x ${safe.x}-${safe.x + safe.width}, y ${safe.y}-${safe.y + safe.height}.`,
       `Clear margins: top ${top} px, right ${right} px, bottom ${bottom} px, left ${left} px.`,

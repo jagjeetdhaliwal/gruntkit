@@ -153,13 +153,13 @@ export const textTools: Tool[] = [
 
   // Social
   defineTool(socialCount, { id: 'social-character-counter', name: 'Social Character Counter', category: 'social',
-    description: 'Count the characters of a post against a limit you give (default 280) and report how many are left; counts graphemes, code points, UTF-16 units or bytes, and can count every link as a fixed length.', keywords: ['post length', 'limit', 'tweet', 'caption'] }),
+    description: 'Count the characters of a post against a limit you give (default 280) and report how many are left. By default it counts as X does (CJK characters and emoji 2 each, every link 23); it can also count graphemes, code points, UTF-16 units or bytes, and lists the count for Bluesky, Threads, Instagram and LinkedIn limits too.', keywords: ['post length', 'limit', 'tweet', 'caption'] }),
   defineTool(captionFormat, { id: 'caption-formatter', name: 'Caption Formatter', category: 'social',
     description: 'Make line breaks in a caption survive apps that drop empty lines: trailing spaces are removed and each blank line gets an invisible filler character.', keywords: ['line breaks', 'spacing', 'bio', 'paragraphs'] }),
   defineTool(hashtagFormat, { id: 'hashtag-formatter', name: 'Hashtag Formatter', category: 'social',
-    description: 'Turn a list of words or phrases into hashtags: punctuation and spaces are removed, each phrase becomes one tag, duplicates are dropped; returns the tags and their total length.', keywords: ['tags', 'hashtags', 'camel case'] }),
+    description: 'Turn a list of words or phrases into hashtags: punctuation and spaces are removed, each phrase becomes one tag, duplicates are dropped; returns the tags with their count and total length. Tags of digits alone (#2024) are skipped, since X and Instagram do not link them.', keywords: ['tags', 'hashtags', 'camel case'] }),
   defineTool(threadSplit, { id: 'thread-splitter', name: 'Thread Splitter', category: 'social',
-    description: 'Split a long text into numbered posts that each fit a character limit you give (default 280 code points), breaking between paragraphs and sentences where possible and inside a word only when the word alone is too long.', keywords: ['thread', 'split posts', 'chunks', 'tweetstorm'] }),
+    description: 'Split a long text into numbered posts that each fit a character limit you give (default 280, counted as X counts: CJK characters and emoji 2 each, every link 23), breaking between paragraphs and sentences where possible and inside a word only when the word alone is too long. Links are never cut.', keywords: ['thread', 'split posts', 'chunks', 'tweetstorm'] }),
 
   // Email
   defineTool(emailSignature, { id: 'email-signature-generator', name: 'Email Signature Generator', category: 'business',

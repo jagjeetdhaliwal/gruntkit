@@ -182,9 +182,10 @@ export const textExamples: Examples = {
 
   // Social
   'social-character-counter': [
-    { title: 'an emoji with a skin tone is one character', args: { input: 'Hello \u{1F44B}\u{1F3FD} world' }, expect: { text: '13 / 280 (fits, 267 left)', data: { graphemes: 13, codepoints: 14, utf16: 16, bytes: 20 } }, source: 'Python len and encode' },
-    { title: 'links at a fixed length', args: { input: 'Read https://example.com/a/very/long/path now', limit: 30, urlLength: 23 }, expect: { text: '32 / 30 (over by 2)' }, source: HAND },
-    { title: 'emoji, hashtags and mentions', args: { input: 'Launch day \u{1F389}\u{1F389} with @ada #team #launch! \u{1F1EC}\u{1F1E7}', details: true }, expect: { text: '40 / 280 (fits, 240 left)\nEmoji: 3 (\u{1F389} x2, \u{1F1EC}\u{1F1E7})\nHashtags: 2 (#team, #launch)\nMentions: 1 (@ada)', data: { emoji: 3, hashtags: 2, mentions: 1 } }, source: HAND },
+    { title: 'counted as X counts: CJK characters 2 each, a link 23', args: { input: '日本語のテキスト https://example.com' }, expect: { contains: ['40 / 280 (fits, 240 left)', 'Bluesky post: 28 / 300, characters as seen'], data: { count: 40, links: 1 } }, source: 'by hand from X\'s counting rules (docs.x.com, counting characters): 8 x 2 + 1 + 23' },
+    { title: 'an emoji with a skin tone is one character', args: { input: 'Hello \u{1F44B}\u{1F3FD} world', method: 'graphemes' }, expect: { contains: ['13 / 280 (fits, 267 left)'], data: { graphemes: 13, codepoints: 14, utf16: 16, bytes: 20 } }, source: 'Python len and encode' },
+    { title: 'links at a fixed length', args: { input: 'Read https://example.com/a/very/long/path now', limit: 30, method: 'graphemes', urlLength: 23 }, expect: { contains: ['32 / 30 (over by 2)'] }, source: HAND },
+    { title: 'emoji, hashtags and mentions', args: { input: 'Launch day \u{1F389}\u{1F389} with @ada #team #launch! \u{1F1EC}\u{1F1E7}', details: true }, expect: { contains: ['43 / 280 (fits, 237 left)', 'Emoji: 3 (\u{1F389} x2, \u{1F1EC}\u{1F1E7})\nHashtags: 2 (#team, #launch)\nMentions: 1 (@ada)'], data: { emoji: 3, hashtags: 2, mentions: 1, graphemes: 40 } }, source: 'by hand: 40 characters, each of the 3 emoji 2 for X' },
   ],
   'caption-formatter': [
     { args: { input: 'Line one   \n\nLine two\n\n' }, expect: { text: 'Line one\n⠀\nLine two', data: { blankLinesFilled: 1 } }, source: HAND },
@@ -193,10 +194,12 @@ export const textExamples: Examples = {
   'hashtag-formatter': [
     { args: { input: 'travel photography, #sunset, Travel Photography\nfood' }, expect: { text: '#TravelPhotography #Sunset #Food', data: { count: 3, characters: 32 } }, source: 'by hand; Python len' },
     { title: 'lower case, one per line', args: { input: 'Big Sky, Night', style: 'lower', separator: 'newline' }, expect: { text: '#bigsky\n#night' }, source: HAND },
+    { title: 'digits alone make no hashtag', args: { input: 'summer, 2024' }, expect: { text: '#Summer', data: { skipped: ['#2024'] } }, source: 'twitter-text needs a letter in a hashtag' },
   ],
   'thread-splitter': [
     { args: { input: 'First sentence here. Second one is here. Third.', limit: 30 }, expect: { text: 'First sentence here. 1/2\n\n---\n\nSecond one is here. Third. 2/2', data: { count: 2 } }, source: 'by hand: 26 characters per post leave room for " 1/2"' },
     { title: 'text that fits is not numbered', args: { input: 'Short post.' }, expect: { text: 'Short post.', data: { count: 1 } } },
+    { title: 'a link is kept whole and counts 23 for X', args: { input: 'Read this: https://example.com/a/very/long/path/to/the/article', limit: 30 }, expect: { text: 'Read this: 1/2\n\n---\n\nhttps://example.com/a/very/long/path/to/the/article 2/2' }, source: 'by hand: 11 + 23 = 34 > 26' },
     { title: 'empty input is an error', args: { input: '  ' }, expect: { error: 'empty' } },
   ],
   // Email

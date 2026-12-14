@@ -1,0 +1,322 @@
+[
+ {
+  "page": "social-character-counter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 'Hello 👋🏽 world' -> 13 graphemes (by hand); 'naïve café 👨‍👩‍👧' bytes 31 / utf16 19 (Python len(encode)); '日本語のテキスト https://example.com' url-length 23 -> 32; limit -5 and 0 refused clearly; --details with #café #a_b @user.name a@b.com; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, default settings (limit 280, method graphemes, URL length 0)",
+    "what": "The page defaults to 280 and lists 'tweet' as a keyword, but none of the counting methods matches how X counts a post. X weighs every CJK character and every emoji as 2 and counts every URL as 23 (https://docs.x.com/resources/fundamentals/counting-characters). So '日本語のテキスト https://example.com' shows 32/280 here (with URL length 23) while X counts 40, and a Japanese post of 200 characters shows 'fits, 80 left' although X allows only 140 CJK characters and refuses it. With the defaults, links count at their written length, not 23. Also only http(s) links get the fixed length, so 'www.example.com' and 'example.com/x' count as written, though X shortens bare domains too.",
+    "suggestion": "Add an 'x' method in src/engines/text/social.ts (weight 2 for CJK/emoji per twitter-text's ranges, 23 per URL including bare domains), or say plainly in the description and the limit hint that X counts CJK and emoji double, so the 280 default is not read as an X check.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists PDF Word Count and Letter Frequency Counter, but not Thread Splitter, the next step when a post is over the limit.",
+    "suggestion": "Rank thread-splitter (same section, 'limit' and 'post' in common) above pdf-word-counter.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "caption-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (U+2800 filler checked with od -c); blank line of spaces and tab -> filled; three blank lines in a row -> each filled; zero-width-space filler -> U+200B; empty input -> blank (known); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related shows 'BibTeX Formatter and Reference List' and 'Add Caption' (burned-in video subtitles), matched only on the words 'formatter' and 'caption'. A person formatting an Instagram caption has no use for either. The same generic 'Formatter' match puts BibTeX Formatter and XML Formatter on hashtag-formatter.",
+    "suggestion": "Weigh 'formatter' as a generic word in the related ranking (web/src/related.ts or wherever the weights live), and prefer same-section tools such as thread-splitter or whatsapp-text-formatter.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "hashtag-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (3 tags, 32 chars by hand); 'café crème, São Paulo, 2024 goals, rock & roll, don't stop, ###, iPhone tips, 東京 旅行, new-york' -> sensible tags; 'Sunset, sunset, SUNSET' deduped; max 2; '2024, 100'; '!!!, ...' -> empty (known); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, input made of digits only",
+    "what": "'2024, 100' gives '#2024 #100'. A hashtag made only of digits does not become a hashtag on X or Instagram (twitter-text requires at least one letter; Instagram also leaves #2024 unlinked), so the tool hands out tags that will not work, with no warning.",
+    "suggestion": "In hashtagFormat (src/engines/text/social.ts), drop or warn about all-digit tags (for example 'skipped #2024: hashtags need at least one letter').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description says it 'returns the tags and their total length', but the page shows only the tags; the count and total length (data.count, data.characters) are only in Copy as JSON.",
+    "suggestion": "Show count and characters as result tiles, as caption-formatter does for lines.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists BibTeX Formatter and Reference List and XML Formatter (matched on 'Formatter' only) above the social character counter.",
+    "suggestion": "See caption-formatter: weigh 'formatter' lightly.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "thread-splitter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 5 paragraphs of 247 chars at 280 -> 5 posts of 251, one per paragraph (Python len); 'Dr. Smith ... 3.30 p.m.' at 40 -> not split at abbreviations; 60 words at 20 -> 30 posts, '30/30' still within limit; limit 3 refused clearly; long URL at 30; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, text with a link longer than the space left",
+    "what": "'Look: https://example.com/aaaa…(60 a) ok' at limit 30 cuts the URL across posts 2, 3, 4 and 5 ('https://example.com/aaaaaa 2/5', 'aaaa… 3/5'), so the link is dead in every post. On X a link counts as 23 characters whatever its length (https://docs.x.com/resources/fundamentals/counting-characters), so it never needs splitting there.",
+    "suggestion": "In threadSplit (src/engines/text/social.ts) treat a URL as one unbreakable token: move it whole to the next post, and refuse with a clear message only if the URL alone exceeds the limit (or offer a URL-length option like social-character-counter's).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The posts come as one block separated by '---' lines; Copy result copies the whole thread including the separators, so a person posting the thread must select each post by hand. The posts with their lengths are only in Copy as JSON.",
+    "suggestion": "Show each post as its own block with its length and a Copy button (data.posts already has text and length)."
+   },
+   {
+    "severity": "ux",
+    "where": "limit hint / description",
+    "what": "The limit is in code points with a default of 280, but X counts CJK characters and emoji as 2 each, so a Japanese text split into 280-code-point posts gives posts X refuses (X allows 140 CJK characters). Same cause as on social-character-counter.",
+    "suggestion": "Offer X weighting, or say in the limit hint that for X with CJK or many emoji the limit should be halved.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "social-image-resizer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG with EXIF Orientation=6 -> read as 2000x3000, yellow corner lands top-right (orientation honoured, checked against exiftool); 4000x3000 noisy photo to every platform (sizes checked with magick identify); 300x200 to x-header -> 'enlarged' note; text file renamed .jpg -> clear refusal; custom without height, width 9000, background 'navyy' -> clear refusals; desktop light, phone dark",
+  "note": "File-size limits of the default PNG output are reported on youtube-banner-image and youtube-thumbnail-image."
+ },
+ {
+  "page": "instagram-post-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1080x1080 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings",
+  "note": "Sizes checked: Instagram 1080x1080 / 1080x1920, LinkedIn banner 1584x396 and post 1200x627, OG 1200x630, X 1500x500 header / 1600x900 post, as published by the platforms and common guides."
+ },
+ {
+  "page": "instagram-story-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1080x1920 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "linkedin-banner-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1584x396 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "linkedin-post-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1200x627 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "og-image-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1200x630 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "x-header-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1500x500 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "x-post-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1600x900 PNG (magick identify), filename photo-<platform>.png; preset hidden from form, title/h1/description suit the page; Related lists siblings"
+ },
+ {
+  "page": "profile-picture-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "photo.jpg -> 400x400; shape circle + JPEG in browser (desktop dark, phone light and dark): corners white as the format hint says; 800x800 half-transparent PNG to circle JPEG via CLI -> corners white, centre blended (magick pixel check)"
+ },
+ {
+  "page": "youtube-banner-image",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 2560x1440 PNG; 4000x3000 photo-like JPEG (2.6 MB) -> 2560x1440 PNG of 6.11 MB; same with --format jpeg -> 745 kB",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, default format png",
+    "what": "The page saves channel art as PNG by default. A 4000x3000 photo gave a 6.11 MB PNG at 2560x1440, over YouTube's 6 MB cap for banner images (YouTube Help 'Manage your channel branding', https://support.google.com/youtube/answer/10456525: at least 2048x1152, 16:9, 6 MB or less). YouTube refuses the upload and the page gives no warning; the same image as JPEG is 745 kB.",
+    "suggestion": "Preset format jpeg on youtube-banner-image (src/tools/compose.ts social(), as podcast-cover-image does with format: 'jpeg'), or add a warning in socialImage when the output exceeds the platform's file-size cap.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "youtube-thumbnail-image",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "3000x2000 JPEG -> 1280x720 PNG (28.8 kB); 4000x3000 photo -> 1.53 MB PNG",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description and preset size",
+    "what": "The page fits thumbnails to 1280x720. YouTube Help 'Add video thumbnails' (https://support.google.com/youtube/answer/72431, read 2026-12-14) now recommends 3840x2160 for video thumbnails (minimum width 640), up to 50 MB. Most third-party guides still give 1280x720 with a 2 MB cap, so sources disagree; 1280x720 still uploads, but the page presents it as the size to use.",
+    "suggestion": "Either move the preset to 3840x2160 or say in the description that 1280x720 is the long-standing size and YouTube now recommends up to 3840x2160 (SOCIAL_SIZES in src/engines/compose/social.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "whatsapp-link",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (link and HTML match encodeURIComponent); 'Olá, tudo bem? 😀 #1 & 50%' encoded correctly; QR SVG rendered with magick and read back with qr-scanner -> 'https://wa.me/447911123456?text=Hi%20%26%20bye'; '020 7946 0958' refused with a clear fix; '+1 555 0143' and '+999 1234567' -> link plus a visible warning; '1234' refused; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Markdown Link Extractor and Engagement Rate Calculator; QR Code Generator (for a printed or styled code of the link) is not there.",
+    "suggestion": "Weigh 'link' as a generic word in the related ranking and borrow the QR code generator as close kin.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "whatsapp-text-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; '***both***' -> '*_both_*'; '**bold _it_**', snake_case_name and 2*3*4 left alone; ``` block kept as is; '__under bold__' -> '*under bold*'; plain mode strips markers but not snake_case or 5*3; preview mode in browser (desktop light, phone dark)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, mode preview",
+    "what": "The description promises to 'preview a message as formatted text', but preview mode shows HTML source: '<strong>Sale</strong> today: <em>50% off</em> <s>old price</s><br><blockquote>quoted line</blockquote><br>'. A person checking how a WhatsApp message will look sees tags, not bold and italic text.",
+    "suggestion": "Render the preview as formatted text in the result (sanitised HTML, as markdown-to-html's preview does, if it has one), keeping the HTML for Copy; or reword the description to 'convert WhatsApp markers to HTML'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists BibTeX Formatter and Reference List and XML Formatter, matched only on 'Formatter'.",
+    "suggestion": "As on caption-formatter: weigh 'formatter' lightly.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "youtube-timestamp-link",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (1:05 = 65 s, 12:30 = 750 s by hand); out-of-order lines sorted; '00:00' -> '0:00'; title containing '2:30' kept; youtu.be?si=, /shorts/ links -> correct ID; 'not a video' and '1:75' refused clearly; bracketed times; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, times written in brackets",
+    "what": "'(0:00) A\\n[1:00] B\\n2:00 - C' gives '0:00 () A' and '1:00 [] B': the time is taken out of its brackets and the empty brackets are left in the chapter title. Lists copied from elsewhere often wrap times in () or []; the separator '-' is removed, but brackets are not.",
+    "suggestion": "In youtubeChapters (src/engines/social/posts.ts) accept an optional ( or [ around the time and remove the pair with it, as is done for the ' - ' separator.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "engagement-rate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (1300/40000 = 3.25%); 5160 interactions over 4 posts / 125000 -> 1.03% (Python 1.032); likes -5 and posts 0 refused clearly; likes 1 / audience 3; 2.5 likes; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "With one interaction the working reads '1 interactions ÷ 3 followers × 100'. Fractional counts are also accepted without comment ('2.5 interactions').",
+    "suggestion": "Use 'interaction' for 1, and ask for whole numbers for likes, comments, shares and saves (engagementRate in src/engines/social/posts.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "quote-card-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "long Alan Kay quote, author, source, handle, portrait -> 1080x1350 at 78 px, wraps well (viewed the PNG); 'Antidisestablishmentarianismfloccinaucinihilipilification is long' landscape courier (CLI and browser); Cyrillic refused with a clear message; '\"\"' refused; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "card image, a word wider than the card",
+    "what": "A single word longer than a line runs off the right edge: 'Antidisestablishmentarianismfloccinaucinihilipilification is long' on a landscape card is set at 84 px and the word is cut at 'Antidisestablishmenta…'. The result says 'quotation set at 84 px' with no warning. Long URLs, hashtags or German compounds hit this too.",
+    "suggestion": "In quoteCard (src/engines/social/images.ts line ~50) also shrink while the widest wrapped line exceeds 'room', or break the word as a last resort; the loop only checks height today.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The card is shown twice in the result: one preview above the summary text (from data.svg) and a second below it (the PNG file). On a phone this pushes the download button a full screen down. social-image-resizer shows a single preview.",
+    "suggestion": "Show only one preview when a file preview exists (or drop the svg from the data shown on the page).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Credit Card Payoff Calculator and Bingo Card Generator first, matched only on 'card'.",
+    "suggestion": "Weigh 'card' as a generic word; rank same-section image tools (carousel-maker, social-image-resizer, add-text-to-image if it exists) first.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "carousel-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 PDF (3 pages, handle, numbers); own 4-slide text with list lines -> PDF of 4 pages 1080x1350, title set (pdfinfo, pdftotext, rendered with pdftoppm); PNG square -> slide-01..03.png 1080x1080; long word heading; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "slides, a word wider than the slide",
+    "what": "A heading of one long word ('Supercalifragilisticexpialidociousandmoreletters') runs off the right edge of the slide and is cut at 'Supercalifragilisticexpia'. The size loop only reduces type when the slide is too tall, never when a single word is too wide. Same cause as quote-card-maker.",
+    "suggestion": "In carousel (src/engines/social/images.ts ~line 110) shrink headSize/bodySize while any wrapped line is wider than 'room', or break the word.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "instagram-grid-preview",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "six 1080x1350 images (5 colours + a photo) -> 1086x963 PNG, order kept newest top-left, 3:4 tiles (3x360+2x3 = 1086, 2x480+3 = 963 by hand); Move up / Remove controls shown; 1:1 two columns gap 0 -> 720x360; columns 6 and a text file named .jpg refused clearly; desktop light, phone dark",
+  "note": "Related includes CSS Grid Generator (matched on 'grid'), a small instance of the generic-word ranking reported on caption-formatter."
+ },
+ {
+  "page": "reels-safe-zone",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (bottom 1920-670 = 1250, box crosses by 450 by hand); tiktok 720x1280 margins x2/3; '1,2,3' refused; margins compared with published guides (Reels 14% top / 35% bottom / 6% sides as in https://www.sirency.com/blog/instagram-reels-safe-zone; Meta itself publishes no pixel figures for organic Reels and guides disagree on the bottom, 20-40%); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result preview, desktop and phone",
+    "what": "The overlay preview is drawn at the SVG's full 1080x1920 size and clipped by the result box, so only the top-left corner shows (look.ts reports the img's right edge at 1951px on a 1280px window and 1116px on a 390px phone). The person sees a pink block and part of a dashed line, not the 9:16 frame with its covered bands. The SVG (safe-zone-instagram-reels.svg) has width=1080 height=1920 and viewBox, so the page's img lacks max-width:100%/height:auto for this preview, or the preview box crops to a fixed height.",
+    "suggestion": "Scale SVG file previews to fit the result box (max-width:100%; height:auto; max-height in the 75%-window rule) so the whole frame is visible.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "overlay SVG",
+    "what": "When a box is given, the result says whether it crosses a covered area, but the box itself is not drawn on the overlay, so the person cannot see where it sits relative to the red areas.",
+    "suggestion": "Draw the checked box on the SVG (for example blue outline, red when it crosses) in safeZone, src/engines/social/images.ts.",
+    "fixed": true
+   }
+  ]
+ }
+]

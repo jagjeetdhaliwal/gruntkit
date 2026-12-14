@@ -1,7 +1,7 @@
 {
  "tool": "hashtag-formatter",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Open (low): an apostrophe splits a word in capitalize style, so \"don't stop\" becomes #DonTStop instead of #DontStop (e-apostrophe).",
  "cases": [
   {
@@ -140,6 +140,38 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-digits-only",
+   "kind": "edge",
+   "title": "tags of digits alone are skipped",
+   "args": {
+    "input": "2024, 100, summer 2024"
+   },
+   "expect": {
+    "text": "#Summer2024",
+    "data": {
+     "count": 1,
+     "characters": 11,
+     "skipped": [
+      "#2024",
+      "#100"
+     ]
+    }
+   },
+   "source": "twitter-text and Instagram need a letter in a hashtag. Added after the by-hand review (2026-12-14): #2024 was given with no warning"
+  },
+  {
+   "id": "b-digits-all",
+   "kind": "breaking",
+   "title": "only digit tags is an error",
+   "args": {
+    "input": "2024"
+   },
+   "expect": {
+    "error": "no letter"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

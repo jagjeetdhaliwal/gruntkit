@@ -1,7 +1,7 @@
 {
  "tool": "engagement-rate",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected rates by hand: (likes+comments+shares+saves)/posts/audience*100. Not asserted: likes above the audience (5000 likes, reach 100) gives 5000% without a warning; reach cannot be smaller than the people who liked.",
  "cases": [
   {
@@ -153,6 +153,50 @@
     "posts": 0
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-one-interaction",
+   "kind": "normal",
+   "title": "one interaction is singular",
+   "args": {
+    "likes": 1,
+    "audience": 3
+   },
+   "expect": {
+    "contains": [
+     "1 interaction ÷ 3 followers × 100"
+    ],
+    "data": {
+     "rate": 33.33
+    }
+   },
+   "source": "1 / 3 x 100 = 33.33. Added after the by-hand review (2026-12-14): it read \"1 interactions\""
+  },
+  {
+   "id": "b-fraction",
+   "kind": "breaking",
+   "title": "a fractional count is refused",
+   "args": {
+    "likes": 2.5,
+    "audience": 100
+   },
+   "expect": {
+    "error": "whole number"
+   },
+   "source": "Added after the by-hand review (2026-12-14): 2.5 interactions were accepted"
+  },
+  {
+   "id": "b-fraction-audience",
+   "kind": "breaking",
+   "title": "a fractional audience is refused",
+   "args": {
+    "likes": 2,
+    "audience": 100.5
+   },
+   "expect": {
+    "error": "whole number"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

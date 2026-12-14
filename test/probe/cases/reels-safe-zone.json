@@ -1,7 +1,7 @@
 {
  "tool": "reels-safe-zone",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Margins are the tool's own figures (platform guidance varies); checked here: scaling with the size and the box arithmetic. Not asserted: a landscape 1920x1080 video is accepted without a note though the tool is for vertical video, and a box that runs off the frame is only reported against the safe zone.",
  "cases": [
   {
@@ -43,6 +43,23 @@
     ]
    },
    "source": "150 - 100 = 50"
+  },
+  {
+   "id": "n-box-drawn",
+   "kind": "normal",
+   "title": "the checked box is drawn on the overlay",
+   "args": {
+    "box": "100,1500,400,200"
+   },
+   "expect": {
+    "data": {
+     "inside": false
+    },
+    "contains": [
+     "crosses the bottom by 450 px. The overlay draws it in red."
+    ]
+   },
+   "source": "1700 - 1250 = 450; the SVG ends with <rect x=\"100\" y=\"1500\" width=\"400\" height=\"200\" stroke=\"#dc2626\">, checked by hand. Added after the by-hand review (2026-12-14): the box was not drawn"
   },
   {
    "id": "n-box-inside",

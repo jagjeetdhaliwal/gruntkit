@@ -1,7 +1,7 @@
 {
  "tool": "youtube-banner-image",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Shared image-fit engine. Test images built with Pillow (two-colour PNGs, an EXIF-rotated JPEG, CMYK JPEG, 16-bit grey PNG, animated GIF, palette PNG, lossless WebP, a 20000x20000 decompression bomb) and read back with Pillow before use; expected pixels worked out from the cover/contain geometry. Open (medium): a PNG cut off after 300 of 742 bytes (no IEND, partial IDAT) is fitted without any warning; the output is red at the top and transparent everywhere else (b-truncated). Pillow refuses the same file with 'image file is truncated'.",
  "cases": [
   {
@@ -14,7 +14,8 @@
       "name": "wide.png",
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
      }
-    }
+    },
+    "format": "png"
    },
    "expect": {
     "files": {
@@ -68,7 +69,35 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the banner is now JPEG by default (YouTube caps banners at 6 MB), so this exact-pixel case asks for PNG"
+  },
+  {
+   "id": "n-default-jpeg",
+   "kind": "normal",
+   "title": "saved as JPEG by default",
+   "args": {
+    "input": {
+     "file": {
+      "name": "wide.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "format": "jpeg",
+     "overLimit": false
+    },
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 2560,
+      "height": 1440
+     }
+    }
+   },
+   "source": "YouTube Help, Manage your channel branding (https://support.google.com/youtube/answer/10456525, read 2026-12-14): banner 6 MB or smaller. Added after the by-hand review (2026-12-14): a 4000x3000 photo gave a 6.11 MB PNG"
   },
   {
    "id": "n-contain",
@@ -82,7 +111,8 @@
      }
     },
     "fit": "contain",
-    "background": "#ff00ff"
+    "background": "#ff00ff",
+    "format": "png"
    },
    "expect": {
     "files": {
@@ -124,7 +154,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the banner is now JPEG by default (YouTube caps banners at 6 MB), so this exact-pixel case asks for PNG"
   },
   {
    "id": "n-stretch",
@@ -137,7 +167,8 @@
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
      }
     },
-    "fit": "stretch"
+    "fit": "stretch",
+    "format": "png"
    },
    "expect": {
     "files": {
@@ -169,7 +200,7 @@
      ]
     }
    },
-   "source": "stretch maps x linearly"
+   "source": "stretch maps x linearly Changed after the by-hand review (2026-12-14): the banner is now JPEG by default (YouTube caps banners at 6 MB), so this exact-pixel case asks for PNG"
   },
   {
    "id": "n-gravity-left",
@@ -182,7 +213,8 @@
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
      }
     },
-    "gravity": "left"
+    "gravity": "left",
+    "format": "png"
    },
    "expect": {
     "files": {
@@ -240,7 +272,7 @@
      ]
     }
    },
-   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow"
+   "source": "geometry by hand: cover scales by max(W/w, H/h) and centres; contain by min(); sample pixels chosen at least 4 px from any colour edge; test images built with Pillow and read back with Pillow Changed after the by-hand review (2026-12-14): the banner is now JPEG by default (YouTube caps banners at 6 MB), so this exact-pixel case asks for PNG"
   },
   {
    "id": "e-exif-rotated",

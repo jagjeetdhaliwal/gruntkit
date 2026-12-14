@@ -9,7 +9,8 @@
    "kind": "normal",
    "title": "graphemes",
    "args": {
-    "input": "Hi 👋🏽 family 👨‍👩‍👧 é"
+    "input": "Hi 👋🏽 family 👨‍👩‍👧 é",
+    "method": "graphemes"
    },
    "expect": {
     "data": {
@@ -20,9 +21,12 @@
      "bytes": 40,
      "emoji": 2
     },
-    "text": "15 / 280 (fits, 265 left)"
+    "contains": [
+     "15 / 280 (fits, 265 left)",
+     "Counted as characters as seen (graphemes"
+    ]
    },
-   "source": "Python: len=20, utf-16 units 25, utf-8 bytes 40; UAX 29 graphemes 15"
+   "source": "Python: len=20, utf-16 units 25, utf-8 bytes 40; UAX 29 graphemes 15 Changed after the by-hand review (2026-12-14): the default method is now x, so this case names graphemes; the text now adds the rule and a line per platform"
   },
   {
    "id": "n-codepoints",
@@ -65,7 +69,8 @@
     "input": "see https://example.com/a/very/long/path?x=1 and http://b.co #tag @me #tag 😀😀",
     "urlLength": 23,
     "details": true,
-    "limit": 50
+    "limit": 50,
+    "method": "graphemes"
    },
    "expect": {
     "data": {
@@ -80,7 +85,7 @@
      "72 / 50 (over by 22)"
     ]
    },
-   "source": "Python: re.sub links with 23 chars -> 72"
+   "source": "Python: re.sub links with 23 chars -> 72 Changed after the by-hand review (2026-12-14): the default method is now x (emoji 2 each), so this case names graphemes to keep checking urlLength"
   },
   {
    "id": "e-utf16",
@@ -192,6 +197,63 @@
     }
    },
    "source": "by hand: the family emoji and the flag are one grapheme each. Added after the by-hand review (2026-12-14): repeats were listed once with no count."
+  },
+  {
+   "id": "n-x-cjk-link",
+   "kind": "normal",
+   "title": "X weights CJK 2 and a link 23 by default",
+   "args": {
+    "input": "日本語のテキスト https://example.com"
+   },
+   "expect": {
+    "data": {
+     "count": 40,
+     "x": 40,
+     "graphemes": 28,
+     "links": 1,
+     "method": "x"
+    },
+    "contains": [
+     "40 / 280 (fits, 240 left)",
+     "Counted as X's weighted count",
+     "Bluesky post: 28 / 300, characters as seen"
+    ]
+   },
+   "source": "by hand: 8 CJK x 2 + 1 space + 23 = 40 (X counting rules (https://docs.x.com/resources/fundamentals/counting-characters, twitter-text config v3): CJK and emoji 2, links 23). Added after the by-hand review (2026-12-14): the counter did not count as X does"
+  },
+  {
+   "id": "n-x-bare-domains",
+   "kind": "normal",
+   "title": "X counts bare domains and www links as 23, not an email",
+   "args": {
+    "input": "Hello 👋🏽 world www.example.com example.com/x a@b.com e.g. done."
+   },
+   "expect": {
+    "data": {
+     "count": 81,
+     "links": 2
+    }
+   },
+   "source": "by hand: 6 + emoji 2 + 7 + 23 + 1 + 23 + 19 (\" a@b.com e.g. done.\") = 81; twitter-text does not link a domain after @. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-x-cjk-over",
+   "kind": "edge",
+   "title": "141 CJK characters are over X's limit",
+   "args": {
+    "input": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+   },
+   "expect": {
+    "data": {
+     "count": 282,
+     "fits": false,
+     "graphemes": 141
+    },
+    "contains": [
+     "X post: 282 / 280 (over by 2)"
+    ]
+   },
+   "source": "X allows 140 CJK characters (X counting rules (https://docs.x.com/resources/fundamentals/counting-characters, twitter-text config v3): CJK and emoji 2, links 23). Added after the by-hand review (2026-12-14): 200 CJK characters were shown as fitting"
   }
  ]
 }

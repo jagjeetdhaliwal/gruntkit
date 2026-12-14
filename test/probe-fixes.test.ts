@@ -82,7 +82,9 @@ test('vanity phone numbers, couples, hashtags, WhatsApp, long emoji posts', asyn
   assert.equal(await text('whatsapp-text-formatter', { input: '***both***' }), '*_both_*');
   await assert.rejects(call('whatsapp-link', { phone: '07700 900123' }), /national number/);
   const started = Date.now();
-  assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000) }), /^400000 \//);
+  assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000), method: 'graphemes' }), /^400000 \//);
+  // X's count weighs each emoji 2.
+  assert.match(await text('social-character-counter', { input: 'a😀'.repeat(200_000) }), /^600000 \//);
   assert.ok(Date.now() - started < 10_000);
 });
 
