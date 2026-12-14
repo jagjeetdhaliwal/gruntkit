@@ -47,14 +47,16 @@ const sharesName = (a: string, b: string): boolean => {
   const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
   return b.split('-').some((word) => mine.includes(word));
 };
-const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise', 'finder', 'solver', 'test', 'tester', 'formatter', 'card', 'link', 'grid', 'sign', 'square', 'error', 'volume', 'triangle', 'data', 'cubic', 'distance', 'ratio', 'percentage', 'speed', 'economy', 'room', 'split']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise', 'finder', 'solver', 'test', 'tester', 'formatter', 'card', 'link', 'grid', 'sign', 'square', 'error', 'volume', 'triangle', 'data', 'cubic', 'distance', 'ratio', 'percentage', 'speed', 'economy', 'room', 'split', 'mix']);
+/** Words of search phrases ("how much water a day", "litres of paint") that say nothing about the subject. */
+const FILLER = new Set(['how', 'much', 'many', 'what', 'which', 'when', 'where', 'why', 'do', 'does', 'can', 'need', 'per', 'day', 'daily', 'week', 'litres', 'liters', 'one', 'two', 'three', 'calculate', 'calc', 'find', 'get', 'make', 'best', 'easy', 'quick', 'simple', 'new', 'use', 'using']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
   let words = topicCache.get(id);
   if (!words) {
     const entry = find(id);
     const text = [entry?.name ?? id, ...(entry?.keywords ?? [])].join(' ').toLowerCase();
-    words = new Set(text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !COMMON.has(word)));
+    words = new Set(text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !COMMON.has(word) && !FILLER.has(word)));
     topicCache.set(id, words);
   }
   return words;
