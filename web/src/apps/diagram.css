@@ -4,4 +4,6 @@
 .wa-diagram-wrap { border: 1px solid var(--line); overflow: auto; max-height: 75vh; min-height: 200px; }
 .wa-diagram { padding: 12px; min-height: 200px; background: #ffffff; }
 .wa-diagram svg { display: block; margin: 0 auto; height: auto; }
+.wa-diagram-layout.wide { grid-template-columns: 1fr; }
+.wa-diagram.wide svg { min-width: 860px; }
 @media (max-width: 760px) { .wa-diagram-layout { grid-template-columns: 1fr; } }

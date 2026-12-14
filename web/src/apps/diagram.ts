@@ -95,6 +95,8 @@ const config = (theme: ThemeId): MermaidConfig => ({
   securityLevel: 'strict',
   htmlLabels: false,
   flowchart: { htmlLabels: false },
+  // Mermaid's Gantt text defaults to 11 px on a 1200-wide drawing: readable on screen only at 14.
+  gantt: { fontSize: 14, sectionFontSize: 14, barHeight: 26, barGap: 6, leftPadding: 110, gridLineStartPadding: 40 },
   suppressErrorRendering: true,
   deterministicIds: true,
   deterministicIDSeed: 'gruntkit',
@@ -199,9 +201,15 @@ export const diagramEditor: WebApp = {
         stage.replaceChildren(document.importNode(clean, true));
         stage.style.background = background();
         current = stage.querySelector('svg') ?? undefined;
+        // A wide, short drawing (a Gantt chart, a timeline) shrunk into the side column has 5 px text: it goes
+        // below the text at full width, at least wide enough to read, scrolling sideways on a phone.
+        const box = current?.viewBox.baseVal;
+        const wide = !!box && box.height > 0 && box.width / box.height > 2;
+        stageWrap.parentElement?.classList.toggle('wide', wide);
+        stage.classList.toggle('wide', wide);
         const kind = KINDS[diagramType] ?? diagramType;
         stage.setAttribute('aria-label', `Preview of the ${kind}`);
-        setStatus(status, `Drawn as a ${kind}.`, 'ok');
+        setStatus(status, `Drawn as ${/^[aeiou]|^(er|fsm|xml|html|sql|uml)\b/i.test(kind) ? 'an' : 'a'} ${kind}.`, 'ok');
       } catch (error) {
         if (ticket !== renders || scope.done) return;
         // Keep the last good drawing on screen while the text is being fixed.

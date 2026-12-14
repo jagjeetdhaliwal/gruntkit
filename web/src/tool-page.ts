@@ -461,6 +461,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const showFiles = (files: FileData[]) => {
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls = [];
+    // A drawing format browsers can't show (DXF) beside one they can (its SVG) needs no "no preview" note.
+    const showable = (type: string) => /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/.test(type);
+    const shownElsewhere = files.some((file) => showable(file.type));
     downloads.replaceChildren(...files.map((file) => {
       const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
       objectUrls.push(url);
@@ -468,7 +471,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const n = file.bytes.length;
       const size = n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`;
       return h('li', {},
-        file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
+        file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && (showable(file.type) || !shownElsewhere) && resultPicture(url, file.name, tool.engine.display?.crisp),
         // Browsers can't play MIDI (it is notes, not sound), so it gets no player.
         file.type.startsWith('audio/') && !/midi/.test(file.type) && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),

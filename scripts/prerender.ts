@@ -164,6 +164,9 @@ async function runUnwrittenExamples(): Promise<void> {
       if (text) { ranText.set(example, text); ran += 1; }
     }
     if (ran) continue;
+    // A preset that says what the input is written in (from: latex, syntax: sass) can't be laid over samples
+    // written in something else: the result would be the sample mangled, not an example.
+    if (Object.keys(preset).some((key) => /^(from|syntax|inputFormat|language)$/.test(key))) continue;
     const made: Example[] = [];
     for (const example of list.filter((each) => !each.expect.error && !JSON.stringify(each.args).includes('"fixture"')).slice(0, 4)) {
       const args = { ...example.args, ...preset } as Example['args'];
