@@ -21,6 +21,7 @@ export const numbersExamples: Examples = {
     { title: 'two equations, two unknowns', args: { input: '2x + y = 5, x - y = 1' }, expect: { contains: ['x = 2\ny = 1\n'], data: { kind: 'system', unique: true, solutions: { x: '2', y: '1' } } }, source: HAND },
     { title: 'three equations', args: { input: 'x + y + z = 6\n2y + 5z = -4\n2x + 5y - z = 27' }, expect: { data: { solutions: { x: '5', y: '3', z: '-2' } } }, source: 'substituted back by hand' },
     { title: 'parallel lines have no solution', args: { input: 'x + y = 1; x + y = 2' }, expect: { contains: ['no solution'], data: { consistent: false } }, source: HAND },
+    { title: 'brackets on both sides', args: { input: '3(x - 2) = 2(x + 1)' }, expect: { text: 'x = 8\n\nsteps:\n1. Move every term to the left: x - 8 = 0\n2. Add 8 to both sides: x = 8', data: { kind: 'linear', solutions: { x: '8' } } }, source: 'by hand: 3x - 6 = 2x + 2' },
     { title: 'one equation cannot fix two unknowns', args: { input: 'x + y = 3' }, expect: { error: 'give 2 equations' } },
   ],
   'long-division': [
@@ -118,6 +119,7 @@ export const numbersExamples: Examples = {
     { title: 'a cup of butter in grams', args: { amount: 1, from: 'cup', to: 'g', ingredient: 'butter' }, expect: { data: { result: 227 } }, source: HAND },
     { title: 'sugar in tablespoons', args: { amount: 100, ingredient: 'granulated-sugar', to: 'tbsp' }, expect: { data: { result: 8 } }, source: 'by hand: 100 / 200 × 16' },
     { title: 'weight to weight needs no density', args: { amount: 1, from: 'lb', to: 'g' }, expect: { data: { result: 453.592 } }, source: '1 lb = 453.59237 g' },
+    { title: 'two sticks of butter in grams', args: { amount: 2, from: 'stick', to: 'g', ingredient: 'butter' }, expect: { data: { result: 226.796 } }, source: 'a US stick is 4 oz: 2 × 4 × 28.349523125 g' },
   ],
   'apy-calculator': [
     { title: '5% compounded monthly', args: { ratePercent: 5 }, expect: { contains: ['APY: 5.1162%', '  monthly: 5.1162%'], data: { apyPercent: 5.11618978817, apyByCompounding: { annually: 5, semiannually: 5.0625 } } }, source: 'Python (1 + 0.05/12)**12 - 1' },

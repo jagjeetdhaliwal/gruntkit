@@ -248,6 +248,115 @@
     "error": "YYYY-DDD or YYYYDDD"
    },
    "source": "Changed after the by-hand review (2026-12-14): copy: the error named only YYYY-MM-DD."
+  },
+  {
+   "id": "n-jdn-bare",
+   "kind": "normal",
+   "title": "bare JDN 2461120 is read as a Julian Day Number, with the YYYYDDD reading offered",
+   "args": {
+    "input": "2461120"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-03-20",
+     "julianDayNumber": 2461120
+    },
+    "contains": [
+     "read 2461120 as a Julian Day Number",
+     "day 120 of 2461"
+    ]
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "n-jd-prefix",
+   "kind": "normal",
+   "title": "JD prefix",
+   "args": {
+    "input": "JD 2451545"
+   },
+   "expect": {
+    "data": {
+     "date": "2000-01-01",
+     "julianDayNumber": 2451545
+    }
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "n-jd-fraction",
+   "kind": "normal",
+   "title": "JD 2451544.5 is midnight starting 1 Jan 2000",
+   "args": {
+    "input": "2451544.5"
+   },
+   "expect": {
+    "data": {
+     "date": "2000-01-01",
+     "julianDayNumber": 2451545,
+     "timeUT": "00:00"
+    }
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "n-mjd",
+   "kind": "normal",
+   "title": "MJD 61385 is 2026-12-11",
+   "args": {
+    "input": "MJD 61385"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-11",
+     "modifiedJulianDate": 61385
+    }
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "e-yyyyddd-ambiguous",
+   "kind": "edge",
+   "title": "2026345 stays YYYYDDD and offers the JDN reading",
+   "args": {
+    "input": "2026345"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-11"
+    },
+    "contains": [
+     "read 2026345 as YYYYDDD",
+     "type JD 2026345"
+    ]
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "e-jd-forced",
+   "kind": "edge",
+   "title": "JD 2026345 forces the Julian Day reading",
+   "args": {
+    "input": "JD 2026345"
+   },
+   "expect": {
+    "data": {
+     "date": "0835-11-04"
+    }
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
+  },
+  {
+   "id": "b-jd-before-year-1",
+   "kind": "breaking",
+   "title": "JD before 1 January 1 is refused",
+   "args": {
+    "input": "JD 100"
+   },
+   "expect": {
+    "error": "outside the dates"
+   },
+   "source": "Python date.fromordinal(JDN - 1721425) (J2000: 2000-01-01 is JDN 2451545); JD .5 is 00:00 UT. Changed after the by-hand review (2026-12-14): a Julian Day Number was read as YYYYDDD year 2461 and JD/decimal forms were refused."
   }
  ]
 }

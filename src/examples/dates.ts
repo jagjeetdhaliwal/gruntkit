@@ -47,6 +47,7 @@ export const datesExamples: Examples = {
     },
     { title: 'a day number back to a date', args: { input: '2024-060' }, expect: { data: { date: '2024-02-29', dayOfYear: 60, daysInYear: 366 } }, source: PY },
     { title: 'J2000.0 falls on Julian Day 2451545', args: { input: '2000-01-01' }, expect: { data: { julianDayNumber: 2451545, modifiedJulianDate: 51544 } }, source: 'IAU: J2000.0 = JD 2451545.0' },
+    { title: 'a Julian Day back to a date and time', args: { input: '2461120.75' }, expect: { data: { date: '2026-03-21', julianDayNumber: 2461121, timeUT: '06:00' } }, source: 'Python date.fromordinal(2461121 - 1721425); JD .5 is midnight UT' },
     { args: { input: '2026-366' }, expect: { error: 'has days 1 to 365' } },
   ],
   'leap-year-checker': [

@@ -98,6 +98,21 @@ export const growthPercentile: Engine = {
     }
     result.medianUnits = 'kg, cm and kg/m2';
     result.note = `CDC growth charts (2000), LMS method: z = ((x / M)^L − 1) / (L × S). ${infant ? 'Under 2 years the CDC recommends the WHO standards, which can differ a little. ' : ''}BMI categories are the CDC's for ages 2 to 20; above the 97th percentile the 2000 charts are less precise. A single reading says little: doctors watch the trend. Not medical advice.`;
-    return out(result);
+    const { data } = out(result);
+    // The text reads as sentences; the data keeps the objects for agents.
+    const labels: Record<string, [string, string]> = {
+      weightForAge: ['weight-for-age', 'kg'], lengthForAge: ['length-for-age', 'cm'], heightForAge: ['height-for-age', 'cm'],
+      headForAge: ['head circumference-for-age', 'cm'], bmiForAge: ['BMI-for-age', 'kg/m2'],
+    };
+    const lines: string[] = [];
+    for (const [key, [label, unit]] of Object.entries(labels)) {
+      const entry = result[key] as { percentile: number | string; z: number; median: number } | undefined;
+      if (entry) lines.push(`${label}: percentile ${entry.percentile} (z ${entry.z}; median ${entry.median} ${unit})`);
+    }
+    if (result.bmi !== undefined) lines.push(`BMI: ${result.bmi} kg/m2, ${result.bmiCategory}`);
+    else if (!infant && (kg === undefined) !== (cm === undefined)) lines.push(`Give the ${kg === undefined ? 'weight' : 'height'} too for the BMI-for-age percentile (ages 2 to 20).`);
+    else if (infant && kg !== undefined && cm !== undefined) lines.push('BMI-for-age starts at 2 years (24 months).');
+    lines.push(String(result.note));
+    return { text: lines.join('\n'), data };
   },
 };

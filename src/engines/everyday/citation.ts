@@ -1,6 +1,44 @@
 // Reference-list entries in four common styles, built only from the fields given.
-// Nothing is looked up: titles and names are used as typed (no case changes).
+// Nothing is looked up. Names are used as typed; MLA and Chicago put titles in
+// headline-style title case, while APA and Harvard keep the title as typed.
 import { ToolError, type Engine } from '../../registry.ts';
+
+// Small words kept lower case inside a title. Both styles lowercase articles, prepositions and
+// "to"; MLA 9 (2.90) also coordinating conjunctions (not "so", more often an adverb in titles), Chicago 18 (8.159) and, but, for, or, nor and "as".
+// Words that are often adverbs (up, off, out, over, down) are left out: "Giving Up", "Turn Off".
+const ARTICLES_AND_PREPOSITIONS = 'a an the about above across after against along amid among around at before behind below beneath beside besides between beyond by despite during except for from in into of on onto per through throughout to toward towards under underneath unlike upon via with within without';
+const SMALL: Record<string, Set<string>> = {
+  mla: new Set(`${ARTICLES_AND_PREPOSITIONS} and but nor or yet as`.split(' ')),
+  chicago: new Set(`${ARTICLES_AND_PREPOSITIONS} and but nor or as`.split(' ')),
+};
+
+/**
+ * Headline-style title case: the first and last words, the first word after a colon (a subtitle) and every
+ * principal word capitalised; small words lower case. Words with a capital past the first letter (DNA, iPhone)
+ * or with digits are left as typed.
+ */
+export function titleCase(text: string, style: 'mla' | 'chicago'): string {
+  const small = SMALL[style]!;
+  const tokens = text.split(/(\s+)/);
+  const words = tokens.map((token, index) => ({ token, index })).filter(({ token }) => /[A-Za-z]/.test(token));
+  let subtitle = true;
+  return tokens.map((token, index) => {
+    if (!/[A-Za-z]/.test(token)) return token;
+    const first = subtitle;
+    const last = index === words[words.length - 1]!.index;
+    subtitle = /[:?!—]["'”’)]*$/.test(token);
+    return token.split('-').map((part, at) => {
+      const m = /^([^A-Za-z]*)([A-Za-z][A-Za-z'’]*)(.*)$/.exec(part);
+      if (!m) return part;
+      const [, lead, word, tail] = m as unknown as [string, string, string, string];
+      // Acronyms, brand names and words with digits keep their own capitals.
+      if (/[A-Z]/.test(word.slice(1)) || /\d/.test(part)) return part;
+      const lower = word.toLowerCase();
+      const keepSmall = small.has(lower) && !(first && at === 0) && !last && lead === '';
+      return lead + (keepSmall ? lower : lower[0]!.toUpperCase() + word.slice(1)) + tail;
+    }).join('-');
+  }).join('');
+}
 
 export interface Person { family: string; given: string; org: boolean }
 
@@ -204,7 +242,7 @@ export const citation: Engine = {
     style: { type: 'enum', values: ['apa', 'mla', 'chicago', 'harvard'], description: 'apa: APA 7th edition; mla: MLA 9th edition; chicago: Chicago 18th edition bibliography (notes and bibliography); harvard: Harvard author-date as taught in most UK universities.', default: 'apa' },
     type: { type: 'enum', values: ['book', 'journal', 'website'], description: 'What is being cited: a book, a journal article or a web page.', default: 'book' },
     authors: { type: 'text', description: 'One author per line (or separated by semicolons), written "Family, Given", such as "Le Guin, Ursula K.". A line without a comma is an organisation and is used as it is.', default: '' },
-    title: { type: 'string', description: 'The title of the book, article or page, in the capitalisation you want shown.', required: true },
+    title: { type: 'string', description: 'The title of the book, article or page. APA and Harvard show it as typed (they use sentence case); MLA and Chicago put it and the journal or site name in title case, leaving words such as DNA or iPhone as typed.', required: true },
     container: { type: 'string', description: 'The journal name for an article, or the website name for a page.', default: '' },
     publisher: { type: 'string', description: 'The publisher of a book (or the organisation behind a website, when it differs from its name).', default: '' },
     place: { type: 'string', description: 'Place of publication of a book; used by Harvard and Chicago when given.', default: '' },
@@ -224,9 +262,11 @@ export const citation: Engine = {
     if (!Number.isInteger(args.edition) || args.edition < 0 || args.edition > 200) throw new ToolError('"edition" must be a whole number from 0 to 200');
     const escape = (text: string) => (args.format === 'html' ? text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!) : text);
     const italic: Italic = args.format === 'markdown' ? (t) => (t ? `*${t}*` : '') : args.format === 'html' ? (t) => (t ? `<i>${t}</i>` : '') : (t) => t;
+    // MLA and Chicago titles are in title case; APA and Harvard keep the sentence case typed.
+    const cased = (text: string) => (args.style === 'mla' || args.style === 'chicago' ? titleCase(text, args.style) : text);
     const fields: Fields = {
-      style: args.style, type: args.type, people: readPeople(escape(args.authors)), title: escape(title),
-      container: escape(String(args.container).trim()), publisher: escape(String(args.publisher).trim()), place: escape(String(args.place).trim()),
+      style: args.style, type: args.type, people: readPeople(escape(args.authors)), title: escape(cased(title)),
+      container: escape(cased(String(args.container).trim())), publisher: escape(String(args.publisher).trim()), place: escape(String(args.place).trim()),
       date: readDate(args.date, 'date'), edition: args.edition, volume: escape(String(args.volume).trim()), issue: escape(String(args.issue).trim()),
       pages: escape(String(args.pages).trim()), doi: escape(String(args.doi).trim()), url: escape(String(args.url).trim()), accessed: readDate(args.accessed, 'accessed'),
     };

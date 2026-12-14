@@ -35,11 +35,11 @@
    },
    "expect": {
     "data": {
-     "reference": "Le Guin, Ursula K. The left hand of darkness. Ace Books, 1969.",
+     "reference": "Le Guin, Ursula K. The Left Hand of Darkness. Ace Books, 1969.",
      "inText": "(Le Guin)"
     }
    },
-   "source": "MLA Handbook 9th ed. core elements"
+   "source": "MLA Handbook 9th ed. core elements Changed after the by-hand review (2026-12-14): MLA and Chicago titles are now put in headline-style title case."
   },
   {
    "id": "n-apa-journal",
@@ -78,10 +78,10 @@
    },
    "expect": {
     "data": {
-     "reference": "Smith, John, and Jane Doe. A book. London: Pub, 2001."
+     "reference": "Smith, John, and Jane Doe. A Book. London: Pub, 2001."
     }
    },
-   "source": "Chicago Manual of Style bibliography: second author given name first"
+   "source": "Chicago Manual of Style bibliography: second author given name first Changed after the by-hand review (2026-12-14): MLA and Chicago titles are now put in headline-style title case."
   },
   {
    "id": "n-harvard-web",
@@ -281,6 +281,57 @@
     "date": "2020"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-mla-title-case-subtitle",
+   "kind": "normal",
+   "title": "MLA title case with a subtitle and small words",
+   "args": {
+    "style": "mla",
+    "type": "journal",
+    "authors": "Watson, J. D.\nCrick, F. H. C.",
+    "title": "Molecular structure of nucleic acids: a structure for deoxyribose nucleic acid",
+    "container": "Nature",
+    "volume": "171",
+    "pages": "737-738",
+    "date": "1953"
+   },
+   "expect": {
+    "contains": [
+     "\u201cMolecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid.\u201d Nature"
+    ]
+   },
+   "source": "MLA Handbook 9th ed. 2.90: capitalise principal words and the first word of a subtitle; lowercase articles, prepositions, coordinating conjunctions. Changed after the by-hand review (2026-12-14): MLA and Chicago titles are now put in headline-style title case."
+  },
+  {
+   "id": "e-chicago-title-case-keeps-acronyms",
+   "kind": "edge",
+   "title": "Chicago title case leaves DNA and iPhone, lowercases to in a compound",
+   "args": {
+    "style": "chicago",
+    "title": "up-to-date advice on the iPhone and DNA"
+   },
+   "expect": {
+    "contains": [
+     "Up-to-Date Advice on the iPhone and DNA."
+    ]
+   },
+   "source": "Chicago Manual of Style 18th ed. 8.159-8.161 headline style. Changed after the by-hand review (2026-12-14): MLA and Chicago titles are now put in headline-style title case."
+  },
+  {
+   "id": "e-apa-keeps-sentence-case",
+   "kind": "edge",
+   "title": "APA keeps the title as typed",
+   "args": {
+    "style": "apa",
+    "title": "Sleep and memory in adults"
+   },
+   "expect": {
+    "contains": [
+     "Sleep and memory in adults."
+    ]
+   },
+   "source": "APA 7 uses sentence case for titles in references. Changed after the by-hand review (2026-12-14): MLA and Chicago titles are now put in headline-style title case."
   }
  ]
 }

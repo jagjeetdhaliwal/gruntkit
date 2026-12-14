@@ -247,6 +247,40 @@
     "weight": 300
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-text-readable",
+   "kind": "normal",
+   "title": "percentiles read as text, BMI line",
+   "args": {
+    "sex": "female",
+    "ageYears": 10,
+    "weight": 40,
+    "height": 140
+   },
+   "expect": {
+    "contains": [
+     "BMI-for-age: percentile 87.5 (z 1.15; median 16.84 kg/m2)",
+     "BMI: 20.4 kg/m2, overweight (85th to under 95th)"
+    ]
+   },
+   "source": "CDC bmiagerev.csv LMS at 120 months; 40 / 1.4^2 = 20.41. Changed after the by-hand review (2026-12-14): the text printed raw objects such as bmiForAge: {\"percentile\":...}."
+  },
+  {
+   "id": "e-bmi-needs-height",
+   "kind": "edge",
+   "title": "weight alone says the height is needed for BMI",
+   "args": {
+    "sex": "female",
+    "ageYears": 10,
+    "weight": 40
+   },
+   "expect": {
+    "contains": [
+     "Give the height too for the BMI-for-age percentile"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): without a height the Child BMI page said nothing about BMI."
   }
  ]
 }

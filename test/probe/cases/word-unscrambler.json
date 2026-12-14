@@ -216,6 +216,22 @@
     "letters": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-qi-za-two-letter",
+   "kind": "normal",
+   "title": "QI and ZA are found with two-letter words on",
+   "args": {
+    "letters": "qiaz",
+    "minLength": 2,
+    "length": 2
+   },
+   "expect": {
+    "data": {
+     "count": 3
+    }
+   },
+   "source": "Collins Scrabble Words official two-letter list (QI, ZA, AI; all also in NWL). Changed after the by-hand review (2026-12-14): ENABLE lacks QI and ZA, so a Scrabble rack qi gave No words found."
   }
  ]
 }

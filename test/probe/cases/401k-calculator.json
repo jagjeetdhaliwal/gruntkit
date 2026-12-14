@@ -195,6 +195,28 @@
    "expect": {
     "error": "above \"currentAge\""
    }
+  },
+  {
+   "id": "n-roth-capped-note",
+   "kind": "normal",
+   "title": "a contribution above the limit is capped, and the result says so",
+   "args": {
+    "currentAge": 30,
+    "retirementAge": 33,
+    "annualContribution": 10000,
+    "contributionLimit": 7000,
+    "annualReturnPercent": 6
+   },
+   "expect": {
+    "contains": [
+     "capped at the 7,000.00 contribution limit you gave, in every year"
+    ],
+    "data": {
+     "yourContributions": 21000,
+     "cappedYears": 3
+    }
+   },
+   "source": "by hand: 3 × 7,000. Changed after the by-hand review (2026-12-14): the table quietly showed 7,000 a year with nothing saying the 10,000 was capped."
   }
  ]
 }

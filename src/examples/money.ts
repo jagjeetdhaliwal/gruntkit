@@ -159,6 +159,8 @@ export const moneyExamples: Examples = {
     { title: '10% of 80,000 with a 50% match up to 6%', args: { currentAge: 60, retirementAge: 65, salary: 80000, contributionPercent: 10, employerMatchPercent: 50, matchLimitPercent: 6, annualReturnPercent: 6, currentBalance: 100000, salaryIncreasePercent: 2 },
       expect: { data: { balanceAtRetirement: 197671.07, yourContributions: 41632.32, employerContributions: 12489.7, years: 5 } } },
     { title: 'percent without a salary', args: { currentAge: 30, contributionPercent: 10, annualReturnPercent: 6 }, expect: { error: '"contributionPercent" needs "salary"' } },
+    { title: 'ten years of a Roth IRA, capped at the 2026 limit of 7,500', args: { currentAge: 35, retirementAge: 45, currentBalance: 20000, annualContribution: 8000, contributionLimit: 7500, annualReturnPercent: 7 },
+      expect: { contains: ['capped at the 7,500.00 contribution limit you gave, in every year'], data: { balanceAtRetirement: 148371.23, yourContributions: 75000, employerContributions: 0, cappedYears: 10 } }, source: 'Python decimal: 120 monthly 625 payments at 7%/12 on 20,000; IRS: IRA limit 7,500 for 2026' },
   ],
 
   // Budget and pay

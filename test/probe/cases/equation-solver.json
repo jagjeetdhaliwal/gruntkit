@@ -319,6 +319,34 @@
     "error": "Absolute value"
    },
    "source": "by-hand review 2026-12-14: '|' was an unexpected character"
+  },
+  {
+   "id": "b-word-not-equation",
+   "kind": "breaking",
+   "title": "a word is not an equation",
+   "args": {
+    "input": "hello"
+   },
+   "expect": {
+    "error": "is not an equation: it has no \"=\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): 'hello' was read as h·e·l·l·o and refused for its degree."
+  },
+  {
+   "id": "n-brackets-both-sides",
+   "kind": "normal",
+   "title": "3(x - 2) = 2(x + 1)",
+   "args": {
+    "input": "3(x - 2) = 2(x + 1)"
+   },
+   "expect": {
+    "data": {
+     "solutions": {
+      "x": "8"
+     }
+    }
+   },
+   "source": "by hand: 3x - 6 = 2x + 2"
   }
  ]
 }

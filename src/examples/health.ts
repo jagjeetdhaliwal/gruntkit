@@ -80,11 +80,12 @@ export const healthExamples: Examples = {
     { title: 'last period 1 March', args: { date: '2026-03-01', asOf: '2026-06-15' }, expect: { contains: ['due date: 2026-12-06', 'on 2026-06-15: 15 weeks 1 day (week 16), second trimester; 174 days to the due date', 'likely conception: 2026-03-15'] }, source: '1 March + 280 days' },
     { title: 'a day-5 IVF transfer', args: { from: 'ivf-day-5', date: '2026-03-15', asOf: '2026-06-15' }, expect: { data: { dueDate: '2026-12-01' } }, source: 'transfer + 261 days' },
     { title: 'a 32-day cycle', args: { date: '2026-03-01', cycleLength: 32, asOf: '2026-03-02' }, expect: { data: { dueDate: '2026-12-10' } }, source: '+ 280 + 4 days' },
+    { title: 'back from a due date of 6 December to conception', args: { from: 'due-date', date: '2026-12-06', asOf: '2026-06-15' }, expect: { data: { conception: '2026-03-15', lastPeriod: '2026-03-01', weeks: 15, days: 1 } }, source: 'Python: due date - 266 days (conception) and - 280 days (last period)' },
   ],
   'baby-growth-percentile': [
+    { title: 'BMI for a 10-year-old girl', args: { sex: 'female', ageYears: 10, weight: 40, height: 140 }, expect: { data: { bmi: 20.4, bmiForAge: { percentile: 87.5 }, bmiCategory: 'overweight (85th to under 95th)' } }, source: 'CDC bmiagerev.csv LMS at 120 months' },
     { title: 'the CDC 95th percentile weight at 12.5 months', args: { sex: 'male', ageMonths: 12.5, weight: 12.57340193 }, expect: { data: { weightForAge: { percentile: 95, z: 1.64, median: 10.46 } } }, source: 'CDC wtageinf.csv, boys 12.5 months, P95' },
     { title: 'the CDC 5th percentile head at birth', args: { sex: 'female', ageMonths: 0, head: 32.25089861 }, expect: { data: { headForAge: { percentile: 5 } } }, source: 'CDC hcageinf.csv, girls at birth, P5' },
     { title: 'between table rows', args: { sex: 'male', ageMonths: 121.5, height: 139.2309592 }, expect: { data: { heightForAge: { percentile: 50, z: 0, median: 139.23 } } }, source: 'CDC statage.csv, boys 121.5 months, M' },
-    { title: 'BMI for a 10-year-old girl', args: { sex: 'female', ageYears: 10, weight: 40, height: 140 }, expect: { data: { bmi: 20.4, bmiForAge: { percentile: 87.5 }, bmiCategory: 'overweight (85th to under 95th)' } }, source: 'CDC bmiagerev.csv LMS at 120 months' },
   ],
 };

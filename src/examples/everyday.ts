@@ -50,13 +50,13 @@ export const everydayExamples: Examples = {
     {
       title: 'MLA 9 journal article',
       args: { style: 'mla', type: 'journal', authors: 'Lee, Ann\nKhan, Omar\nBrown, Pat', title: 'Sleep and memory', container: 'Journal of Sleep', volume: '12', issue: '3', pages: '45-67', date: '2021', doi: '10.1000/xyz123' },
-      expect: { text: 'Lee, Ann, et al. “Sleep and memory.” Journal of Sleep, vol. 12, no. 3, 2021, pp. 45-67, https://doi.org/10.1000/xyz123.\n\nIn text: (Lee et al.)' },
-      source: 'MLA Handbook, 9th ed., journal article pattern (three or more authors: et al.)',
+      expect: { text: 'Lee, Ann, et al. “Sleep and Memory.” Journal of Sleep, vol. 12, no. 3, 2021, pp. 45-67, https://doi.org/10.1000/xyz123.\n\nIn text: (Lee et al.)' },
+      source: 'MLA Handbook, 9th ed., journal article pattern (three or more authors: et al.; titles in title case)',
     },
     {
       title: 'Chicago journal article',
       args: { style: 'chicago', type: 'journal', authors: 'Lee, Ann\nKhan, Omar\nBrown, Pat', title: 'Sleep and memory', container: 'Journal of Sleep', volume: '12', issue: '3', pages: '45-67', date: '2021', format: 'html' },
-      expect: { text: 'Lee, Ann, Omar Khan, and Pat Brown. “Sleep and memory.” <i>Journal of Sleep</i> 12, no. 3 (2021): 45–67.\n\nShort note: Lee, Khan, and Brown, “Sleep and memory.”' },
+      expect: { text: 'Lee, Ann, Omar Khan, and Pat Brown. “Sleep and Memory.” <i>Journal of Sleep</i> 12, no. 3 (2021): 45–67.\n\nShort note: Lee, Khan, and Brown, “Sleep and Memory.”' },
       source: 'Chicago Manual of Style, bibliography entry pattern',
     },
     {
@@ -81,7 +81,8 @@ export const everydayExamples: Examples = {
       expect: { text: '3 letters (9): can, car, cat, cab, cap, cam, cad | rarer: caw, cay' },
       source: 'ENABLE word list',
     },
-    { title: 'two-letter words too', args: { letters: 'tea', minLength: 2 }, expect: { text: '3 letters (5): eat, tea, ate, tae, eta\n2 letters (4): at, et, ae, ta' }, source: 'ENABLE word list' },
+    { title: 'two-letter words too', args: { letters: 'tea', minLength: 2 }, expect: { text: '3 letters (5): eat, tea, ate, tae, eta\n2 letters (5): at, et, ae, te, ta' }, source: 'ENABLE word list, with TE from the Collins and NWL two-letter lists' },
+    { title: 'QI and ZA, the most played two-letter words', args: { letters: 'qiaz', minLength: 2, length: 2 }, expect: { data: { count: 3 } }, source: 'Collins Scrabble Words two-letter list (also in NWL)' },
     { title: 'only letters and ?', args: { letters: 'ab1' }, expect: { error: '"letters"' } },
   ],
   'wordle-helper': [

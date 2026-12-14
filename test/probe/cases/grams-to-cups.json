@@ -198,6 +198,52 @@
     "to": "tsp"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-half-cup-singular",
+   "kind": "normal",
+   "title": "113 g butter is about 1/2 cup, singular",
+   "args": {
+    "amount": 113,
+    "ingredient": "butter"
+   },
+   "expect": {
+    "data": {
+     "kitchenMeasure": "about 1/2 cup"
+    }
+   },
+   "source": "113 / 227 = 0.498 cup. Changed after the by-hand review (2026-12-14): amounts up to one cup were pluralised (about 1/2 cups)."
+  },
+  {
+   "id": "n-stick-butter",
+   "kind": "normal",
+   "title": "a US stick of butter is 1/2 cup and 113.4 g",
+   "args": {
+    "amount": 1,
+    "from": "stick",
+    "ingredient": "butter"
+   },
+   "expect": {
+    "data": {
+     "result": 0.5,
+     "kitchenMeasure": "about 1/2 cup",
+     "grams": 113.4
+    }
+   },
+   "source": "US stick = 4 oz = 113.398 g; 113.398 / 227 = 0.4996 cup. Changed after the by-hand review (2026-12-14): the butter page promised sticks but had no stick unit."
+  },
+  {
+   "id": "b-stick-not-butter",
+   "kind": "breaking",
+   "title": "a stick of flour is refused",
+   "args": {
+    "amount": 1,
+    "from": "stick"
+   },
+   "expect": {
+    "error": "measure of butter"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): stick unit added for butter only."
   }
  ]
 }

@@ -12,6 +12,7 @@ export const homeExamples: Examples = {
   'mulch-calculator': [
     { title: 'a 10 × 2 m bed, 7.5 cm deep', args: { length: 10, width: 2, depth: 7.5 }, expect: { contains: ['cubicMetres: 1.5', 'cubicYards: 1.962', 'bags: 30'], data: { tonnes: 0.6 } }, source: '1.5 m³ / 0.764555 m³ a yard; 1500 L / 50 L' },
     { title: 'imperial, 2 ft³ bags', args: { units: 'imperial', length: 20, width: 10, depth: 3 }, expect: { data: { cubicFeet: 50, cubicYards: 1.852, bags: 25 } }, source: '200 ft² × 0.25 ft; / 27' },
+    { title: 'cubic yards of fill for a 12 × 10 ft area, 4 in deep', args: { units: 'imperial', material: 'none', length: 12, width: 10, depth: 4 }, expect: { data: { cubicFeet: 40, cubicYards: 1.481 } }, source: '120 ft² × 1/3 ft = 40 ft³; / 27' },
   ],
   'roofing-calculator': [
     { title: 'a 40 × 30 ft footprint at 6/12', args: { units: 'imperial', length: 40, width: 30 }, expect: { data: { roofArea: 1341.64, withWaste: 1475.8, squares: 14.76, bundles: 45 } }, source: '1200 × √1.25 × 1.1; × 3 bundles a square' },

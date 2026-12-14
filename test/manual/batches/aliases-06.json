@@ -1,0 +1,863 @@
+[
+ {
+  "page": "midi-player",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample scale.mid -> scale.wav played in an inline audio player with download (title/intro fit 'player'); own 4-note C-major MIDI via CLI -> WAV 44.1 kHz stereo, 3.0 s (2 s music + 1 s ring-out) checked with ffprobe; text file renamed .mid -> 'This is not a MIDI file: it should start with \"MThd\"'. Related: midi-to-wav first, MIDI kin. Agent box shows a real midi-to-wav run."
+ },
+ {
+  "page": "guitar-chord-finder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Instrument=guitar visible; Cmaj7 -> x32000/x32003/x32400 and G7 -> 320001 (shapes checked by hand against the strings E A D G B E); D/F# example fits; H7 -> clear 'not a chord name' refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Duplicate Word Finder, Repeated Phrase Finder and BPM Detector after Chord Finder and Guitar Tuner, matched only on the word 'finder' in the alias id. The same pattern shows on many alias pages in this batch (fertile-window-calculator -> macOS/Windows Window Frame; golden-hour -> Golden Ratio; gas-mark-converter -> Ideal Gas Law; heart-symbols -> Heart Rate Zones; check-mark-symbol -> TypeScript Type Checker, VIN check; gift-exchange-generator -> Historical Exchange Rates; line-break-remover -> Break-even Calculator; cubic-yard/cubic-meter -> Cubic Equation Solver, Cubic Bezier; zone-2-heart-rate -> Reels & TikTok Safe Zones; wake-up-calculator -> N-up PDF; cps-test -> Test Grade Calculator; anagram-solver/wordle-solver -> equation solvers).",
+    "suggestion": "Cause: web/src/related.ts ranks an alias page by its own id (closeness(pageId, …)), so any word in the alias id that is not in COMMON/WEAK counts as a shared name word (×2) and, via sharesName, also borrows tools from other sections. Rank alias pages by the target tool's id/keywords, and add generic words such as finder, solver, test, symbol(s) to COMMON.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ukulele-chord-finder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Instrument=ukulele visible, agent box runs with --instrument ukulele; F -> 2010, Am -> 2000 (correct G C E A shapes); empty chord/notes covered by tool",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Duplicate Word Finder, Repeated Phrase Finder, BPM Detector and Song Key Detector (no Ukulele Tuner/Guitar Tuner), matched only on 'finder'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-bitrate-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2:00 at 25 MB (agent box) -> 1666.67 kbit/s total (= 200 Mbit / 120 s, checked by hand); 3:30 at 50 MB -> 1904.76 total / 1776.76 video; duration 'abc' -> clear refusal. Related: bitrate-calculator first, then video-compress-to-size. Duplicate of bitrate-calculator with solve=bitrate default (adds nothing, not an issue)"
+ },
+ {
+  "page": "function-grapher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens the Graphing Calculator with y1 = x^2 - 2 and y2 = sin(x) drawn; '2 functions drawn.'; no console errors. Related: graphing-calculator first, function-table, equation-solver"
+ },
+ {
+  "page": "algebra-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "5x - 7 = 3x + 9 -> x = 8 with steps; x^2 = -4 -> ±2i (checked by hand); systems work; 'hello' as input",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, bad input",
+    "what": "Typing a non-equation such as 'hello' gives 'Only linear and quadratic equations are supported (no term may have a degree above 2)': the word is read as the product h·e·l·l·o, so the message talks about degree instead of saying there is no '=' / no equation.",
+    "suggestion": "When the input has no '=' (or no x/y/z), say 'Type an equation with an = sign, such as 2x + 3 = 7'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "linear-equation-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "3(x - 2) = 2(x + 1) (the blurb's own example) -> x = 8 (checked by hand); fractions stay exact",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "More examples",
+    "what": "Third worked example is 'A quadratic with whole roots' (x^2 - 5x + 6 = 0) on a page named Linear Equation Solver; the blurb's own example 3(x - 2) = 2(x + 1) is not used.",
+    "suggestion": "Pick linear examples for this alias (e.g. the blurb's equation) instead of the main tool's first three.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "system-of-equations-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2x + 3y = 13 / x - y = -1 -> x = 2, y = 3; x + y = 10; x - y = 2 -> 6, 4; x+y=1, 2x+2y=2 -> 'infinitely many solutions' (all checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box and More examples",
+    "what": "The agent box and both examples show single equations ('2x + 3 = 7', 'x/2 + 1/3 = 1', a quadratic). Nothing on the page shows how to enter a system (separate equations with commas, semicolons or new lines), though src/examples/numbers.ts has 'two equations, two unknowns', 'three equations' and 'parallel lines have no solution'.",
+    "suggestion": "For non-preset aliases, choose the main tool's examples that fit the alias (here the system ones) and say in the Input hint how to separate equations.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "current-date",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "opens with Date=today, Time zone=local; 2026-07-04 -> Saturday, ISO week 27, day 185 (checked with Python datetime); 2026-02-30 -> clear refusal. Duplicate of todays-date (adds nothing, not an issue)"
+ },
+ {
+  "page": "cooking-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2 cup granulated sugar -> 400 g (200 g/cup); 250 g flour -> 2.083 cups; -5 -> clear refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Resolution Calculator, Shoe Size Converter, DPI and Print Size Calculator and Ring Size Converter (same on cups-to-grams and butter-converter), matched only on the generic 'converter' or nothing at all; kitchen kin such as volume-converter, baking-pan-converter, oven-temperature are missing; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cups-to-grams",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset From=cup, To=g visible, agent box uses them; 1.5 cup flour -> 180 g (120 g/cup); 1 cup sugar -> 200 g. Related: grams-to-cups, volume-converter, then unrelated converters (reported on cooking-converter)"
+ },
+ {
+  "page": "butter-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Ingredient=butter visible; 113 g -> 0.498 cup; 1 cup -> 227 g (the usual 227 g/cup)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "113 g butter shows 'kitchenMeasure: about 1/2 cups'; any amount under one cup (1/4, 1/2, 3/4) is pluralised.",
+    "suggestion": "In kitchenMeasure (src/engines/calc/life.ts:128) use the singular for any value up to 1, not only for exactly '1'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "From/To units",
+    "what": "The page's keywords promise 'sticks of butter' but there is no stick unit; --from stick is refused. Butter is most often measured in sticks in US recipes.",
+    "suggestion": "Add a 'stick' unit (113 g / 1/2 cup) for butter, or drop the keyword.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "apr-to-apy",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "5% monthly (agent box) -> 5.1162%; 6% daily -> 6.1831% (checked with Python (1+.06/365)^365-1); 'abc' -> refusal. Related: apy-calculator, apr-calculator. Duplicate of apy-calculator default direction (adds nothing, not an issue)"
+ },
+ {
+  "page": "percentage-to-cgpa",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Direction=to-cgpa visible; 76 -> 8, 85.5 -> 9 (÷9.5 CBSE, checked by hand); 120 -> clear refusal"
+ },
+ {
+  "page": "bedtime-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "wake at 06:30 -> bed 21:15/22:45/00:15/01:45 (6..3 cycles + 15 min, checked by hand); 25:99 refused clearly",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Electricity Cost, Fuel Cost and Running Pace Calculator, matched only on the generic word 'calculator'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "wake-up-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Mode=bedtime visible; bed at 23:00 -> 03:45/05:15/06:45/08:15 (checked by hand); 'now' as time",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "intro vs Time field",
+    "what": "The blurb says 'Going to bed now or at a set time?', but the Time field starts empty and 'now' is refused ('must be a clock time such as 07:00…'), so going to bed now means typing the clock time yourself.",
+    "suggestion": "Accept 'now' (and default Time to it on this page), or drop 'now' from the blurb.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Alarm Clock (good) and then N-up PDF, Electricity Cost and Fuel Cost, matched only on the word 'up' in wake-up and 'calculator'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "period-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "LMP 2026-12-01, 30-day cycle -> ovulation 12-17, next period 12-31 (checked by hand: +30, -14). Related: ovulation-calculator, due-date-calculator"
+ },
+ {
+  "page": "pregnancy-week",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "LMP 2026-09-01 -> due 2027-06-08, 14 weeks 6 days on 2026-12-14 (LMP+280 and 104 days, checked with Python); LMP in the future -> clear refusal mentioning asOf. Related ok"
+ },
+ {
+  "page": "conception-date",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset From=due-date visible; due 2027-06-01 -> conception 2026-09-08 (due - 266, checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box and More examples",
+    "what": "The examples made from the preset reuse the main tool's dates as a due date: '--date 2026-03-01 --as-of 2026-06-15 --from due-date' gives 'past 43 weeks; 106 days past the due date', and the second one '92 days past'. Both describe a pregnancy months overdue, and the second example has no caption line.",
+    "suggestion": "Give this alias its own example (a due date some months after as-of) with a caption.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pregnancy-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "LMP 2026-08-10 -> due 2027-05-17, 18 weeks 0 days; conception 2026-10-01 -> due 2027-06-24 (+266) (checked by hand). Duplicate of due-date-calculator (adds nothing, not an issue)"
+ },
+ {
+  "page": "name-popularity",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Emma -> peak 2003 (22,719), rank 3 in 2025; 'Xqzzy' -> clear 'No record' line",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box and More examples",
+    "what": "The page is about checking one name, but the agent box and both examples list top names of a year and rising Z names; none shows --name.",
+    "suggestion": "Use an example with a name (e.g. --name Emma) on this alias.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Random Name, Fantasy Name Generator, Git Branch Name and Name Splitter, matched only on the word 'name'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "popular-baby-names",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "1990 top 5 -> Jessica, Ashley, Brittany, Amanda, Samantha (order matches SSA 1990); year 1870 -> clear refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists CSS Named Colours (and child-growth / due-date tools), matched only on the word 'names'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rising-baby-names",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Trend=rising visible; boys, 5 -> Liam +13%, Theodore +221% ...; agent box uses --trend rising. Related: baby-name-explorer, then CSS Named Colours (as on popular-baby-names)"
+ },
+ {
+  "page": "bmi-child",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "girl 10 y, 35 kg, 140 cm -> BMI 17.9 (35/1.4², checked), 65.7th percentile, healthy weight; 30 y -> clear 'charts cover birth to 20 years'; 8 y with weight only",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box and More examples",
+    "what": "Agent box shows 'gruntkit baby-growth-percentile --sex male' answered by the refusal 'Give the age as either …', and the two examples are 'head at birth' and 'height between table rows': nothing shows a BMI-for-age run, though that is this page's whole job.",
+    "suggestion": "Give this alias a BMI example (age, weight and height, age 2-20).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Without a height the page (titled Child BMI Percentile) answers only weightForAge, with no word that BMI needs the height. Results also show raw objects such as 'bmiForAge: {\"percentile\":65.7,\"z\":0.4,\"median\":16.84}'.",
+    "suggestion": "Add a line 'Give the height for BMI-for-age'; print the percentile lines as text (e.g. 'BMI-for-age: 65.7th percentile (z 0.40, median 16.84)').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "calorie-deficit",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Goal -0.5 kg/week visible; male 90 kg 180 cm 40 y moderate -> BMR 1830, TDEE 2837, target 2287 (Mifflin-St Jeor and 550 kcal = 0.5×7700/7, checked by hand); -1.5 -> clear refusal"
+ },
+ {
+  "page": "cubic-yard-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Units=imperial, Material=none visible; 12 ft × 10 ft × 4 in -> 40 ft³, 1.481 yd³ (checked by hand); depth 0 refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Cubic and Polynomial Equation Solver and Cubic Bezier Easing Checker (also on cubic-meter-calculator), matched only on the word 'cubic'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "More examples",
+    "what": "The example made from the preset has no caption line (just the command), as on conception-date.",
+    "suggestion": "Give preset-made examples a caption.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "whelping-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Species=dog visible; mating 2026-11-01 -> due 2027-01-03 (+63, window 58-68, checked by hand). Related: pet-due-date, dog tools"
+ },
+ {
+  "page": "wilks-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "female 63 kg / 450 kg -> Wilks 483.28, DOTS 483.98; male 93/700 -> 439.73 / 445.38 (both checked in Python with the published coefficients). Duplicate of powerlifting-score (adds nothing, not an issue)"
+ },
+ {
+  "page": "zone-2-heart-rate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "age 45 -> max 177 (Tanaka), zone 2 106-124 bpm; with resting 55 -> Karvonen 128-140 (checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box, before a run",
+    "what": "The agent box shows 'npx -y gruntkit heart-rate-zones' answered by the refusal 'Give “Age” or “Max hr”'. The same happens on heart-rate-zones, baby-growth-percentile, bmi-child, present-value and future-value-calculator ('Give “Rate percent” to find “Future value”'): when no example fits, the box runs the tool with no input and shows the error as if it were the answer.",
+    "suggestion": "Use the first worked example (here 'Karvonen with a resting rate of 60') or a describe line instead of a run that fails.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Reels & TikTok Safe Zones, matched only on the word 'zone'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gas-mark-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Value=4, From=gas-mark visible -> 177 °C / 350 °F / fan 157; mark 7 -> 425 °F (250+25n, checked); 12 -> clear refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Ideal Gas Law Calculator, matched only on the word 'gas'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "fertile-window-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "LMP 2026-12-01 -> fertile 12-10 to 12-16, ovulation 12-15 (28-14, checked by hand). Duplicate of ovulation-calculator (not an issue)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Window Frame (macOS Style) and Window Frame (Windows Style) in 2nd and 3rd place, matched only on the word 'window'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "adult-height-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "mother 160 / father 175, girl -> 161 cm ((160+175-13)/2, checked), range ±8.5; 1.6 m typed -> clear 'between 100 and 250 cm' refusal"
+ },
+ {
+  "page": "shoe-size-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "EU 38 women -> US 7, UK 5; EU 60 -> clear 'outside the range'. Duplicate of shoe-size (adds nothing, not an issue)"
+ },
+ {
+  "page": "ring-size-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "UK L -> US 5.75, 16.31 mm; US 7 -> N½, 17.32 mm (matches standard charts); 'Z9' -> clear refusal. Duplicate of ring-size (not an issue)"
+ },
+ {
+  "page": "grout-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "4×3 m, 60×30 tiles, 2 mm joint, 10 mm thick -> 1.92 kg ((L+W)/(L·W)·joint·depth·1.6·area, checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Roast and Turkey Cooking Time, Dog Food and TV Size and Viewing Distance calculators after Tile and Paint, matched only on nothing but 'calculator'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "volumetric-weight-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "50×40×30 cm -> 12 kg at /5000; 60×40×40, 5 kg -> 19.2 kg volumetric, billed 19.5 (checked by hand); length 0 refused. Related: dimensional-weight, cbm"
+ },
+ {
+  "page": "cubic-meter-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "120×80×100 cm × 30 cartons -> 28.8 m³, 20ft 86.7% (checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Cubic Equation Solver, Cubic Bezier and Sound Level Meter, matched only on the words 'cubic' and 'meter'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "golden-hour",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Focus=photo visible; London 2026-06-21 -> sunrise 04:43, sunset 21:22 (matches published times), golden hour 20:27-21:50; unknown city -> clear refusal with list",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Golden Ratio Calculator, matched only on the word 'golden'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "full-moon-calendar",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset List=full-moons visible; 2027 in UTC -> 01-22 12:17, 02-20 23:23, 03-22 10:44 ... (match published full-moon times). Related: moon-phase, sunrise-sunset"
+ },
+ {
+  "page": "days-until-christmas",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Target=christmas visible; from today -> 11 days; from 2026-12-26 -> 364 days to 25 Dec 2027; on the day -> 'today'"
+ },
+ {
+  "page": "julian-date-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2026-03-15 -> 26074 / 2026074 and JDN 2461115 (checked with Python: date.toordinal()+1721425); 26074 back -> 15 March 2026; JDN 2461120",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The page says it handles the 'astronomical Julian Day Number', but typing a JDN such as 2461120 is silently read as YYYYDDD: 'Saturday, 30 April 2461 is the 120th day of 2461'. 'JD 2461120' or '2461120.5' are refused. So a JDN can never be turned back into a date, and the common case gives a wrong date without a warning.",
+    "suggestion": "Accept 'JD …'/'JDN …' and decimals, and treat 7-digit numbers from 1721426 up whose YYYY would be far from now (e.g. 24xxxxx) as JDN, or at least warn that it was read as year 2461.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "what-day-was-i-born",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1990-07-15 -> Sunday with doomsday steps (checked with Python), repeats 2001/2007/2012; 1985-13-01 and 15/07/1990 -> clear refusals"
+ },
+ {
+  "page": "tabata-timer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens with Work 20, Rest 10, Rounds 8 filled, 'Round 1 of 8 · 04:00 left'; Start counts down (10 s get ready); no console errors. Related: interval-timer, other timers"
+ },
+ {
+  "page": "mirror-text",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Mode=mirror visible; 'Hello World' -> 'blɿoW ollɘH'; agent box uses --mode mirror"
+ },
+ {
+  "page": "haiku-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Pattern 5,7,5 visible; Bashō's frog -> 5/7/5 'Fits'; Buson's 'light of a candle' -> 6/9/3 (counted by hand, correct) with a clear mismatch line; one line -> '1 line, expected 3'"
+ },
+ {
+  "page": "zalgo-text",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'Hello' -> marks above and below; Generate again changes it; seeded example reproducible. Duplicate of glitch-text (not an issue)"
+ },
+ {
+  "page": "star-symbols",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens with Group=Stars, 27 symbols incl. ★ ☆ ✦ ✧ ✪ from the blurb; clicking one adds it to Your symbols; no errors"
+ },
+ {
+  "page": "heart-symbols",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Group=Hearts, 16 symbols incl. ♥ ♡ ❤ ❥ ❦; click adds ♥",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Heart Rate Zone Calculator, matched only on the word 'heart'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "arrow-symbols",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Group=Arrows, 36 symbols incl. → ← ↑ ↓ ⇒ ➜; click adds ←"
+ },
+ {
+  "page": "check-mark-symbol",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Group=Ticks and crosses, 13 symbols incl. ✓ ✔ ☑ ✗ ✘; click adds ✓",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists TypeScript Type Checker and VIN Decoder and Check Digit Validator, matched only on the word 'check'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "currency-symbols",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Group=Currency, 25 symbols incl. € £ ¥ ₹ ₿; click adds $. Related: currency-converter and currency-chart fit"
+ },
+ {
+  "page": "math-symbols",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Group=Maths, 75 symbols incl. ± × ÷ ≠ ≤ ∞ √ ∑; click adds ±. Related: math-worksheet is a loose fit"
+ },
+ {
+  "page": "line-break-remover",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "PDF-style wrapped text -> joined, paragraph kept; hyphen join works when ticked",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Break-even Calculator in 5th place, matched only on the word 'break'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "comma-separator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "apple/banana/cherry -> 'apple, banana, cherry'; double quotes and blank lines dropped. Duplicate of list-to-comma (not an issue)"
+ },
+ {
+  "page": "apa-citation-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Style=apa visible; Watson & Crick 1953 Nature article -> 'Watson, J. D., & Crick, F. H. C. (1953). … Nature, 171(4356), 737–738. https://doi.org/…' and (Watson & Crick, 1953), matches APA 7; title empty -> refusal. Related: citation-generator, bibtex-formatter, then Flashcards/Typing test/Word Unscrambler fillers"
+ },
+ {
+  "page": "mla-citation-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Style=mla visible; Orwell book -> 'Orwell, George. Nineteen Eighty-Four. Secker and Warburg, 1949.'; journal article with a sentence-case title",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "MLA (and Chicago) require headline-style title case, but titles are printed as typed: 'Molecular structure of nucleic acids: A structure for …' stays in sentence case, so a title copied from an APA list or a database comes out wrong for MLA.",
+    "suggestion": "Title-case the title and container for MLA and Chicago (keeping small words lower), or say in the Title hint to type it in title case.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Flashcards, Typing Speed Test, Word Unscrambler and Wordle Helper (also on chicago and harvard), matched only on same section only; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "chicago-citation-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Style=chicago visible; Orwell book with place -> 'Orwell, George. Nineteen Eighty-Four. London: Secker and Warburg, 1949.' and short note (matches CMOS 17). Title case as reported on mla-citation-generator"
+ },
+ {
+  "page": "harvard-referencing-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Style=harvard visible; Orwell -> 'Orwell, G. (1949) Nineteen Eighty-Four. London: Secker and Warburg.'; journal -> 'pp. 737–738. Available at: https://doi.org/…' (Cite Them Right style)"
+ },
+ {
+  "page": "gift-exchange-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "6 names with 'Ann: Ben' -> valid derangement, Ann and Ben not paired either way; one name",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, bad input",
+    "what": "One name gives 'Secret Santa needs at least 2 names' on the Gift Exchange page.",
+    "suggestion": "Say 'A gift exchange needs at least 2 names' (or neutral wording).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Historical Exchange Rates and Love Calculator, matched only on the word 'exchange'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-group-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "8 names into 4 teams -> 4 pairs; 7 names, size 3 -> 3/2/2",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists MAC Address Generator (after random-number/picker/name), matched only on the word 'random'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "round-robin-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Type=round-robin visible; 5 teams -> 5 rounds with one rest each, every pair once; 4 teams -> 3 rounds; 1 team -> clear refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Click Speed Test in 3rd place, matched only on nothing shared with round robins; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "anagram-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Use all=true visible; listen -> silent, enlist, tinsel, inlets; xyzq -> 'No words found.'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Quadratic Equation Solver and Equation Solver, matched only on the word 'solver'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "scrabble-word-finder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Min length 2 visible; aeinrst -> 9 seven-letter words (retains, nastier, …), 'retains?' blank works; qi and za",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The word list is ENABLE (src/data/words.txt), which lacks the most-played Scrabble words QI and ZA (letters 'qi' or 'za' -> 'No words found.'), and other OSPD/NWL additions. A Scrabble helper that misses QI gives wrong advice.",
+    "suggestion": "Add the official two-letter words (qi, za, ok, ew…) from NWL, or say which dictionary is used.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "wordle-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "crane bbybb + sloth bgbbb -> 17 candidates (album, alibi …) consistent with the marks; bad marks -> clear refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Quadratic Equation Solver and Equation Solver, matched only on the word 'solver'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "wpm-test",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens Typing Speed Test with a passage; no console errors. Related: typing-test, click-speed, reaction-time"
+ },
+ {
+  "page": "cps-test",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "app opens Click Speed Test, Length 10 seconds (5/10/30 offered), 'Click here to start'; no console errors",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Test Grade Calculator in 2nd place, matched only on the word 'test'; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "flashcard-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "app opens with a French deck, card 'bonjour', Turn over / I knew it / Not yet; no errors",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Citation Generator, Word Unscrambler, Wordle Helper, matched only on nothing (same section filler); no study kin; unrelated to the page's job.",
+    "suggestion": "See guitar-chord-finder: rank alias pages on the target tool's words, not the alias id's.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "fire-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "35 y, 100k, 2000/month, 50k spend, 6% -> target 1,250,000 (50k/4%), FI at 55 after 240 months, 2,611,287.61 at 65 (checked with a Python loop)"
+ },
+ {
+  "page": "roth-ira-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Employer match 0 visible; 30 y, 7000/yr, 7% -> 1,050,615 at 65 (Python: 1,050,615.18); 10,000 with limit 7,000",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The example made from the preset is a 401(k) case: '--current-age 60 --salary 80000 --contribution-percent 10 --employer-match-percent 0 --match-limit-percent 6', i.e. a salary percentage and a match limit, where a Roth IRA has a yearly contribution and no employer.",
+    "suggestion": "Give the alias its own example with --annual-contribution and --contribution-limit.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "With Annual contribution 10,000 and Contribution limit 7,000 the table quietly shows 7,000 a year; nothing says the contribution was capped.",
+    "suggestion": "Add a note 'capped at the 7,000 limit'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "future-value-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "preset Solve for=futureValue visible; -1000 at 5% for 10 -> 1,628.89; -200/month at 0.5% for 120 -> 32,775.87 (both checked with Python, Excel FV sign convention)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The agent box shows 'gruntkit present-value --solve-for futureValue' answered by the refusal 'Give “Rate percent” to find “Future value”' (see zone-2-heart-rate).",
+    "suggestion": "Make the preset example with a rate, periods and present value.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "irr-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "-5000, 1200, 1500, 1800, 2000 -> IRR 10.4146%, payback 3.25 (bisection in Python); two sign changes -> both IRRs; all-positive flows -> note 'needs at least one negative'"
+ },
+ {
+  "page": "ytm-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "6% coupon, 7 years, price 1050, semiannual -> YTM 5.140468% (bisection in Python), premium; par -> yield = coupon"
+ },
+ {
+  "page": "drip-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "price 100, dividend 4, 10,000, 2 years -> 104.0604 shares after year 1 (100×1.01^4, checked) and 108.2856 after 2. Related: dividend-yield, stock tools"
+ },
+ {
+  "page": "dti-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "5000 income, 800 debts, 1200 housing -> 40%, 24% front-end (checked by hand); income 0 refused",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro",
+    "what": "The blurb 'Work out your debt-to-income ratio' turns the words 'debt-to-income' into a link to /debt-to-income, because the intro linker (lede in web/src/tool-page.ts) links any tool id found in prose; the sentence then has a link mid-phrase and the page links the main tool twice.",
+    "suggestion": "Only link ids written in code style or followed by 'tool', or skip the id that is the page's own target.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "debt-snowball-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Strategy=snowball visible; 3 debts, 700 budget -> 16 months, interest 1,316.97 (reproduced exactly by a Python month-by-month simulation); 100 budget -> clear refusal"
+ },
+ {
+  "page": "debt-avalanche-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Strategy=avalanche visible; same debts -> 16 months, interest 1,125.96 (Python simulation matches)"
+ },
+ {
+  "page": "mortgage-payoff-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "250,000 at 5% over 25 y, extra 5000/yr -> payment 1,461.48 (annuity formula, checked), 102 months saved. Duplicate of extra-mortgage-payment (not an issue)"
+ },
+ {
+  "page": "payback-period",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "-1000, 400×3 at 8% -> payback 2.5, discounted payback 2.9029, NPV 30.84 (checked by hand); never-recovered flows -> 'never'. Related: npv-irr, present-value"
+ },
+ {
+  "page": "contribution-margin",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "cost 30 (variable), revenue 50 -> 20 and 40% (CM and CM ratio as the intro explains); cost above revenue -> -20%. Duplicate of profit-margin with explanatory intro (not an issue)"
+ }
+]

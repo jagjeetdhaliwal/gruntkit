@@ -195,18 +195,70 @@ export const dayOfWeek: Engine = {
 
 // ----- day of the year and Julian Day -----
 
+// Julian Day Numbers of 1 January 0001 and 31 December 9999, the dates this tool reads.
+const JDN_FIRST = 1721426;
+const JDN_LAST = 5373484;
+const JDN_UNIX = 2440588;
+
+/** The UT date (and, with `withTime`, the time) of a Julian Day; JD 2451545.0 is noon on 1 January 2000. */
+function fromJulianDay(jd: number, typed: string, withTime: boolean): { date: CalendarDate; time?: string } {
+  const jdn = Math.floor(jd + 0.5);
+  if (jdn < JDN_FIRST || jdn > JDN_LAST) throw new ToolError(`${typed} is outside the dates this tool reads: Julian Day ${JDN_FIRST} (1 January 1) to ${JDN_LAST} (31 December 9999)`);
+  const date = fromDayNumber(jdn - JDN_UNIX);
+  if (!withTime) return { date };
+  const minutes = Math.round((jd + 0.5 - jdn) * 1440);
+  // A fraction that rounds up to 24:00 is midnight of the next day.
+  if (minutes === 1440) return { date: fromDayNumber(jdn + 1 - JDN_UNIX), time: '00:00' };
+  return { date, time: `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}` };
+}
+
 export const dayOfYear: Engine = {
   id: 'day-of-year',
   params: {
-    input: { type: 'string', description: 'A date YYYY-MM-DD, an ordinal date YYYY-DDD or YYYYDDD (such as 2026-345), a YYDDD "Julian" date (26345; 00-68 are 2000-2068, 69-99 are 1969-1999), or "today".', default: 'today' },
+    input: { type: 'string', description: 'A date YYYY-MM-DD, an ordinal date YYYY-DDD or YYYYDDD (such as 2026-345), a YYDDD "Julian" date (26345; 00-68 are 2000-2068, 69-99 are 1969-1999), a Julian Day such as JD 2461386, 2461385.5 or MJD 61385, or "today". A bare 7-digit number is read as YYYYDDD up to year 2199 and as a Julian Day Number above that.', default: 'today' },
     timeZone: { type: 'string', description: 'Time zone that decides what "today" is: "local" (this device), UTC, or an IANA name.', default: 'local' },
   },
   run({ input, timeZone }) {
     const text = String(input).trim();
-    let date: CalendarDate;
+    let date: CalendarDate | undefined;
     let readAs: string | undefined;
-    const ordinalMatch = /^(\d{4})-?(\d{3})$/.exec(text) ?? /^(\d{2})(\d{3})$/.exec(text);
-    if (ordinalMatch) {
+    let timeUT: string | undefined;
+    // "JD 2461386", "JDN 2461386", "MJD 61385", or a number with a decimal point (a JD such as 2461385.5).
+    const jdMatch = /^(m?jdn?)\s*:?\s*(\d+(?:\.\d+)?)$/i.exec(text) ?? /^()(\d{5,}\.\d+)$/.exec(text);
+    // A bare 7-digit number: YYYYDDD or a Julian Day Number.
+    const seven = /^(\d{4})(\d{3})$/.exec(text);
+    const ordinalOk = (year: number, n: number) => year >= 1 && n >= 1 && n <= (isLeapYear(year) ? 366 : 365);
+    if (jdMatch) {
+      const mjd = jdMatch[1]!.toLowerCase() === 'mjd';
+      const value = Number(jdMatch[2]);
+      // MJD = JD - 2400000.5, so MJD 0 is midnight starting 17 November 1858.
+      // A whole JD names a day (its noon); a fraction or an MJD names a moment, so its UT time is shown.
+      ({ date, time: timeUT } = fromJulianDay(mjd ? value + 2400000.5 : value, text, mjd || jdMatch[2]!.includes('.')));
+      readAs = `read ${text} as ${mjd ? 'a Modified Julian Date' : 'a Julian Day'}${timeUT ? `: ${timeUT} UT on ${formatDate(date)}` : ''}`;
+    } else if (seven) {
+      const year = Number(seven[1]);
+      const n = Number(seven[2]);
+      const jdn = Number(text);
+      const asJdn = jdn >= JDN_FIRST && jdn <= JDN_LAST ? fromDayNumber(jdn - JDN_UNIX) : undefined;
+      // Up to year 2199 with a day of 366 or less it is YYYYDDD; JDNs of the last two centuries start with 24.
+      if (asJdn && (year >= 2200 || n > 366)) {
+        date = asJdn;
+        readAs = `read ${text} as a Julian Day Number${ordinalOk(year, n) ? `; as YYYYDDD it would be day ${n} of ${year} (type ${seven[1]}-${seven[2]} for that)` : ''}`;
+      } else {
+        const length = isLeapYear(year) ? 366 : 365;
+        if (!ordinalOk(year, n)) {
+          throw new ToolError(asJdn
+            ? `read ${text} as YYYYDDD, but ${year} has days 1 to ${length}, not ${n}; for a Julian Day Number type JD ${text}`
+            : `${text} is neither a YYYYDDD date (${year} has days 1 to ${length}, not ${n}) nor a Julian Day Number from ${JDN_FIRST} (1 January 1)`);
+        }
+        date = fromDayNumber(dayNumber({ year, month: 1, day: 1 }) + n - 1);
+        readAs = `read ${text} as YYYYDDD: day ${n} of ${year}${asJdn ? `; as a Julian Day Number it is ${longDate(asJdn, weekdayName(asJdn))} (type JD ${text} for that)` : ''}`;
+      }
+    }
+    const ordinalMatch = /^(\d{4})-(\d{3})$/.exec(text) ?? /^(\d{2})(\d{3})$/.exec(text);
+    if (date) {
+      // already read as a Julian Day or a 7-digit number
+    } else if (ordinalMatch) {
       // YYDDD: a two-digit year is placed in 1969-2068, as POSIX strptime's %y does.
       const yy = ordinalMatch[1]!.length === 2 ? Number(ordinalMatch[1]) : undefined;
       const year = yy === undefined ? Number(ordinalMatch[1]) : yy + (yy < 69 ? 2000 : 1900);
@@ -218,7 +270,7 @@ export const dayOfYear: Engine = {
       date = fromDayNumber(dayNumber({ year, month: 1, day: 1 }) + n - 1);
     } else {
       if (text.toLowerCase() !== 'today' && !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-        throw new ToolError(`input must be a date: YYYY-MM-DD (2026-12-11), an ordinal date YYYY-DDD or YYYYDDD (2026-345), a YYDDD "Julian" date (26345), or "today" (got "${text.slice(0, 40)}")`);
+        throw new ToolError(`input must be a date: YYYY-MM-DD (2026-12-11), an ordinal date YYYY-DDD or YYYYDDD (2026-345), a YYDDD "Julian" date (26345), a Julian Day (JD 2461386 or 2461385.5), or "today" (got "${text.slice(0, 40)}")`);
       }
       date = readDay(text, 'input', resolveZone(timeZone));
     }
@@ -232,6 +284,7 @@ export const dayOfYear: Engine = {
       julianDateYYDDD: `${pad(date.year % 100)}${pad(day, 3)}`,
       julianDateYYYYDDD: `${pad(date.year, 4)}${pad(day, 3)}`,
       julianDayNumber: jdn, julianDateMidnight: jdn - 0.5, modifiedJulianDate: jdn - 2400001,
+      ...(timeUT ? { timeUT } : {}),
     };
     return {
       text: [

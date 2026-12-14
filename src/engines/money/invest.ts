@@ -857,10 +857,12 @@ export const retirementAccount: Engine = {
     let theirs: Cents = 0n;
     const rows: (string | number)[][] = [];
     const byYear: { age: number; salary?: number; yourContribution: number; employerContribution: number; balance: number }[] = [];
+    let capped = 0;
+    let wanted: Cents = 0n;
     for (let age = currentAge; age < retirementAge; age++) {
       if (age > currentAge) salary = centsTimes(salary, ONE + pct(salaryIncreasePercent));
       let own = contributionPercent !== undefined ? centsTimes(salary, pct(contributionPercent)) : cents(annualContribution, 'annualContribution');
-      if (limit !== undefined && own > limit) own = limit;
+      if (limit !== undefined && own > limit) { capped += 1; if (own > wanted) wanted = own; own = limit; }
       const matchable = matchLimitPercent === undefined ? own : (() => { const cap = centsTimes(salary, pct(matchLimitPercent)); return own < cap ? own : cap; })();
       const match = centsTimes(matchable, pct(employerMatchPercent));
       // Paid in twelve equal monthly parts (to the cent), each at the end of its month.
@@ -881,7 +883,9 @@ export const retirementAccount: Engine = {
       investmentGrowth: final - start - yours - theirs,
       years: retirementAge - currentAge,
       byYear,
-      note: 'Amounts are not adjusted for inflation; tax, fees and catch-up contributions are left out, and returns are not guaranteed. A calculator, not financial advice.',
+      // Say when the limit cut a contribution: the table alone shows the limit with no word why.
+      cappedYears: limit === undefined ? undefined : capped,
+      note: `${capped ? `Your contribution of up to ${money(wanted)} a year is capped at the ${money(limit!)} contribution limit you gave, in ${capped === retirementAge - currentAge ? 'every year' : `${capped} of ${retirementAge - currentAge} years`}; the IRS limits for 2026 are 7,500 for an IRA and 24,500 for a 401(k), before catch-up contributions. ` : ''}Amounts are not adjusted for inflation; tax, fees and catch-up contributions are left out, and returns are not guaranteed. A calculator, not financial advice.`,
     });
     return { text: `${base.text.split('\n').filter((line) => !line.startsWith('byYear')).join('\n')}\n\n${table(['age', 'you', 'employer', 'balance'], rows)}`, data: base.data };
   },

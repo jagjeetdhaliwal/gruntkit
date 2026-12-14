@@ -2,6 +2,8 @@
 
 `words.txt` holds the 172,823 words of the ENABLE word list (`enable1.txt`), used by the
 `word-unscrambler` and `wordle-helper` tools.
+The unscrambler also lists 11 later two-letter words ENABLE lacks (DA, EW, FE, GI, KI, OI, OK, PO, QI,
+TE, ZA, from the Collins and NWL two-letter lists); they live in `src/engines/everyday/words.ts`.
 
 - Source: https://raw.githubusercontent.com/dolph/dictionary/master/enable1.txt
   (SHA-256 of the downloaded file: `3f16130220645692ed49c7134e24a18504c2ca55b3c012f7290e3e77c63b1a89`).

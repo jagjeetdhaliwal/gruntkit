@@ -72,6 +72,13 @@ export function line(label: string, words: { common: string[]; rarer: string[] }
   return `${label} (${all.length}): ${common.join(', ')}${common.length && rarer.length ? ' | ' : ''}${rarer.length ? `rarer: ${rarer.join(', ')}` : ''}${more}`;
 }
 
+/**
+ * Two-letter words ENABLE (1997) lacks that are valid in today's tournament lists. Each is on the official
+ * Collins Scrabble Words two-letter list (scrabble.collinsdictionary.com, checked 2026-12-14) and in the
+ * North American NWL as well; Collins-only words such as ZO, CH and ZE are left out.
+ */
+const LATER_TWO_LETTER = ['da', 'ew', 'fe', 'gi', 'ki', 'oi', 'ok', 'po', 'qi', 'te', 'za'];
+
 export const wordUnscramble: Engine = {
   id: 'word-unscramble',
   params: {
@@ -111,7 +118,8 @@ export const wordUnscramble: Engine = {
       }
       return true;
     };
-    const [words, rank] = await Promise.all([loadWords(platform), loadRanks()]);
+    const [enable, rank] = await Promise.all([loadWords(platform), loadRanks()]);
+    const words = minLength <= 2 ? [...enable, ...LATER_TWO_LETTER] : enable;
     const found = words.filter((w) => w.length <= raw.length && w.length >= minLength
       && (!useAll || w.length === raw.length) && (length === 0 || w.length === length)
       && w.startsWith(starts) && w.endsWith(ends) && w.includes(inside) && (!pattern || pattern(w)) && fits(w));

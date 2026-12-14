@@ -77,7 +77,8 @@ export const todaysDate: Engine = {
 
 const US_CUP_ML = 236.5882365; // 8 US fluid ounces, exact by definition
 const VOLUME_ML: Record<string, number> = { cup: US_CUP_ML, 'metric-cup': 250, tbsp: US_CUP_ML / 16, tsp: US_CUP_ML / 48, ml: 1, l: 1000, floz: US_CUP_ML / 8 };
-const MASS_G: Record<string, number> = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+// A US stick of butter is sold by weight: 4 oz (113.4 g), which is 1/2 cup or 8 tbsp.
+const MASS_G: Record<string, number> = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237, stick: 113.3980925 };
 
 // Grams in one level US cup (236.6 mL), spooned and levelled; packed where the name says so.
 // Typical kitchen figures: real ingredients vary with brand, grind, moisture and how they are scooped.
@@ -125,7 +126,9 @@ function kitchenMeasure(ml: number, unit: string): string {
   const ladder = [unit, ...['tbsp', 'tsp'].filter((u) => VOLUME_ML[u]! < VOLUME_ML[unit]!)];
   for (const u of ladder) {
     const shown = eighths(ml / VOLUME_ML[u]!);
-    if (shown !== '0') return `about ${shown} ${shown === '1' ? u.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[u] ?? u}`;
+    // "1/2 cup" and "1 cup" are singular; "1 1/4 cups" and "2 cups" plural.
+    const single = shown === '1' || (!shown.includes(' ') && shown.includes('/'));
+    if (shown !== '0') return `about ${shown} ${single ? u.replace('metric-cup', 'metric cup') : ({ cup: 'cups', 'metric-cup': 'metric cups' } as Record<string, string>)[u] ?? u}`;
   }
   return 'a pinch (less than 1/8 tsp)';
 }
@@ -134,12 +137,13 @@ export const kitchen: Engine = {
   id: 'calc-kitchen',
   params: {
     amount: num('How much you have, in "from" units.'),
-    from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).' },
+    from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight), stick (a US stick of butter, 4 oz) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).' },
     to: { type: 'enum', values: KITCHEN_UNITS, default: 'cup', description: 'Unit to convert to.' },
     ingredient: { type: 'enum', values: Object.keys(GRAMS_PER_CUP), default: 'all-purpose-flour', description: 'What is being measured; sets how many grams fill a cup.' },
   },
   run({ amount, from, to, ingredient }) {
     positive('amount', amount);
+    need((from !== 'stick' && to !== 'stick') || ingredient === 'butter', 'A stick is a measure of butter: set "ingredient" to butter');
     const density = GRAMS_PER_CUP[ingredient]! / US_CUP_ML; // grams per mL
     const grams = from in MASS_G ? amount * MASS_G[from]! : amount * VOLUME_ML[from]! * density;
     const result = to in MASS_G ? grams / MASS_G[to]! : grams / density / VOLUME_ML[to]!;
@@ -243,7 +247,7 @@ function parseClock(text: string): number {
   const value = text.trim().toLowerCase().replace(/\s+/g, '');
   // 7:30, 7.30 (British) and 7h30 (French) all separate hours from minutes.
   const match = /^(\d{1,2})(?:[:.h](\d{2}))?(am|pm)?$/.exec(value);
-  if (!match) throw new ToolError(`"time" must be a clock time such as 07:00, 7.30, 6:30am or 22:45 (got "${text.trim().slice(0, 20)}")`);
+  if (!match) throw new ToolError(`"time" must be a clock time such as 07:00, 7.30, 6:30am or 22:45, or "now" (got "${text.trim().slice(0, 20)}")`);
   let hour = Number(match[1]);
   const minute = Number(match[2] ?? 0);
   const half = match[3];
@@ -266,13 +270,16 @@ const span = (minutes: number) => `${Math.floor(minutes / 60)} h${minutes % 60 ?
 export const sleep: Engine = {
   id: 'calc-sleep',
   params: {
-    time: { type: 'string', required: true, description: 'The time you want to wake up (or, with mode bedtime, the time you go to bed), such as 07:00, 7.30 or 6:30am.' },
+    time: { type: 'string', required: true, description: 'The time you want to wake up (or, with mode bedtime, the time you go to bed), such as 07:00, 7.30 or 6:30am, or "now" for this device\'s clock.' },
     mode: { type: 'enum', values: ['wake-up', 'bedtime'], default: 'wake-up', description: 'wake-up: when to go to bed to wake at "time"; bedtime: when to wake if you go to bed at "time".' },
     fallAsleepMinutes: num('Minutes it takes you to fall asleep.', 15),
     cycleMinutes: num('Length of one sleep cycle in minutes; 90 is the usual average.', 90),
   },
   run({ time, mode, fallAsleepMinutes, cycleMinutes }) {
-    const at = parseClock(String(time));
+    // "now" reads the local clock of the device running the tool.
+    const isNow = String(time).trim().toLowerCase() === 'now';
+    const clock = new Date();
+    const at = isNow ? clock.getHours() * 60 + clock.getMinutes() : parseClock(String(time));
     need(fallAsleepMinutes >= 0 && fallAsleepMinutes <= 120, '"fallAsleepMinutes" must be between 0 and 120');
     need(cycleMinutes >= 60 && cycleMinutes <= 120, '"cycleMinutes" must be between 60 and 120');
     const counts = mode === 'wake-up' ? [6, 5, 4, 3] : [3, 4, 5, 6];
@@ -282,8 +289,8 @@ export const sleep: Engine = {
       return { time: clockText(minutes).slice(0, 5), cycles, sleep: span(sleepMinutes), recommended: cycles >= 5, display: clockText(minutes) };
     });
     const head = mode === 'wake-up'
-      ? `To wake at ${clockText(at)}, go to bed at one of these times:`
-      : `Going to bed at ${clockText(at)}, wake at one of these times:`;
+      ? `To wake at ${clockText(at)}${isNow ? ' (now)' : ''}, go to bed at one of these times:`
+      : `Going to bed ${isNow ? 'now, ' : ''}at ${clockText(at)}, wake at one of these times:`;
     const lines = options.map((o) => `${o.display}: ${o.cycles} cycles, ${o.sleep} asleep${o.recommended ? ' (recommended)' : ''}`);
     const note = `Allows ${fallAsleepMinutes} minutes to fall asleep and ${cycleMinutes}-minute cycles. Real cycles run from about 70 to 120 minutes and change through the night, so this is a rule of thumb; most adults need 7 to 9 hours.`;
     return {

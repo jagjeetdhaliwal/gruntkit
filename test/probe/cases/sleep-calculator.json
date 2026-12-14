@@ -31,6 +31,7 @@
    "expect": {"data": {"options": [{"time": "22:15", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:45", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "01:15", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:45", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}},
    "source": "by-hand review 2026-12-14: 7.30 was refused. 07:30 - 15 min - 540/450/360/270 min, by hand"},
   {"id": "e-h-separator", "kind": "edge", "title": "7h30, as written in French", "args": {"time": "7h30"},
-   "expect": {"data": {"options": [{"time": "22:15", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:45", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "01:15", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:45", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}}, "source": "same as 07:30, by hand"}
+   "expect": {"data": {"options": [{"time": "22:15", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:45", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "01:15", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:45", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}}, "source": "same as 07:30, by hand"},
+  {"id": "n-bedtime-now", "kind": "normal", "title": "going to bed now reads the device clock", "args": {"time": "now", "mode": "bedtime"}, "expect": {"matches": "^Going to bed now, at \\d{2}:\\d{2} \\(\\d{1,2}:\\d{2} [ap]m\\), wake at one of these times:\\n"}, "source": "shape only: the clock moves. Changed after the by-hand review (2026-12-14): the wake-up page says going to bed now, but \"now\" was refused."}
  ]
 }

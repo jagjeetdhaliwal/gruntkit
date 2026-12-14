@@ -127,8 +127,8 @@ export const secretSanta: Engine = {
   },
   run({ names: input, exclusions, mutual, oneCircle, seed }) {
     const names = readNames(input);
-    if (names.length < 2) throw new ToolError('Secret Santa needs at least 2 names');
-    if (names.length > 500) throw new ToolError('Secret Santa takes at most 500 names');
+    if (names.length < 2) throw new ToolError('A gift draw needs at least 2 names');
+    if (names.length > 500) throw new ToolError('A gift draw takes at most 500 names');
     const index = new Map(names.map((name, i) => [name.toLowerCase(), i]));
     const find = (name: string, line: string) => {
       const i = index.get(name.trim().toLowerCase());
