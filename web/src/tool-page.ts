@@ -432,7 +432,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     downloads.replaceChildren(...files.map((file) => {
       const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
       objectUrls.push(url);
-      const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
+      // Decimal units, as the tools' own results give sizes (735.1 kB is 735,100 bytes).
+      const n = file.bytes.length;
+      const size = n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`;
       return h('li', {},
         file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
         // Browsers can't play MIDI (it is notes, not sound), so it gets no player.
