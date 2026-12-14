@@ -9,7 +9,18 @@ import { charCodes } from '../extremes.ts';
 const fail = (why: string): never => { throw new ToolError(`This PSD cannot be read: ${why}`); };
 
 export interface PsdLayer { name: string; top: number; left: number; width: number; height: number; hidden: boolean; opacity: number; blend: string; raster?: Raster; kind: 'pixels' | 'group' | 'group end' | 'empty' }
-export interface Psd { width: number; height: number; depth: number; mode: string; channels: number; composite?: Raster; layers: PsdLayer[]; psb: boolean }
+export interface Psd { width: number; height: number; depth: number; mode: string; channels: number; composite?: Raster; layers: PsdLayer[]; psb: boolean; /** Layer records in the file, groups included, whether or not they were read. */ layerCount: number }
+
+/** Photoshop's names for its four-letter blend mode keys. */
+const BLEND_NAMES: Record<string, string> = {
+  pass: 'Pass Through', norm: 'Normal', diss: 'Dissolve', dark: 'Darken', 'mul ': 'Multiply', idiv: 'Color Burn', lbrn: 'Linear Burn', dkCl: 'Darker Color',
+  lite: 'Lighten', scrn: 'Screen', 'div ': 'Color Dodge', lddg: 'Linear Dodge (Add)', lgCl: 'Lighter Color', over: 'Overlay', sLit: 'Soft Light', hLit: 'Hard Light',
+  vLit: 'Vivid Light', lLit: 'Linear Light', pLit: 'Pin Light', hMix: 'Hard Mix', diff: 'Difference', smud: 'Exclusion', fsub: 'Subtract', fdiv: 'Divide',
+  'hue ': 'Hue', 'sat ': 'Saturation', colr: 'Color', 'lum ': 'Luminosity',
+};
+
+/** The blend mode's name as Photoshop shows it. Some writers store the key byte-reversed ("mron"), so that is tried too. */
+export const blendName = (key: string): string => BLEND_NAMES[key] ?? BLEND_NAMES[[...key].reverse().join('')] ?? key.trim();
 
 const MODES: Record<number, string> = { 0: 'bitmap', 1: 'greyscale', 2: 'indexed', 3: 'RGB', 4: 'CMYK', 7: 'multichannel', 8: 'duotone', 9: 'Lab' };
 
@@ -157,12 +168,14 @@ export function readPsd(bytes: Uint8Array, options: { layers: boolean }): Psd {
   const sectionEnd = r.at + sectionLength;
   // A negative layer count says the merged image's first extra channel is its transparency.
   let mergedAlpha = false;
+  let layerCount = 0;
   if (sectionLength > 0) {
     const infoLength = r.len();
     const infoEnd = r.at + infoLength;
     if (infoLength > 0) {
       const signed = r.i16();
       mergedAlpha = signed < 0;
+      layerCount = Math.abs(signed);
       const count = options.layers ? Math.abs(signed) : 0;
       const records: { layer: PsdLayer; channels: { id: number; length: number }[] }[] = [];
       for (let n = 0; n < count; n++) {
@@ -247,5 +260,5 @@ export function readPsd(bytes: Uint8Array, options: { layers: boolean }): Psd {
     composite = toRaster(planes.slice(0, colorChannels), mergedAlpha ? planes[colorChannels] : undefined, width, height, depth, modeNumber, palette);
   }
   // Photoshop lists layers bottom first; show them top first, as its Layers panel does.
-  return { width, height, depth, mode, channels, ...(composite ? { composite } : {}), layers: layers.reverse(), psb: version === 2 };
+  return { width, height, depth, mode, channels, ...(composite ? { composite } : {}), layers: layers.reverse(), psb: version === 2, layerCount };
 }

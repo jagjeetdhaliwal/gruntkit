@@ -557,6 +557,43 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-plain-words",
+   "kind": "edge",
+   "title": "the result describes the texture in words",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.dds",
+      "base64": "RERTIHwAAAAHEAgACAAAAAgAAAAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAEAAAARFhUMSAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAA+AD4AAAAAAD4APgAAAAAHwAfAAAAAADgB+AHAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "DDS, DXT1 (BC1), no mipmaps"
+    ],
+    "matches": "^(?![\\s\\S]*cubemap false)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the line read \"format DXT1 (BC1), mipmaps 1, cubemap false\". The header's fourCC is DXT1 and its mipmap count field is 0"
+  },
+  {
+   "id": "b-png-named",
+   "kind": "breaking",
+   "title": "a PNG chosen by mistake is named as a PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "photo.png is a PNG image, not a DDS texture"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the error quoted the missing \"DDS \" signature instead of saying what the file is"
   }
  ]
 }

@@ -3459,6 +3459,30 @@
    "expect": {
     "error": "At most 500"
    }
+  },
+  {
+   "id": "e-one-image",
+   "kind": "edge",
+   "title": "one image: the result says it is a still PNG and that more images animate it",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "f0.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIUlEQVR4nGP8z0AaYCJRPcOoBmIAE1GqkMCoBmIAyaEEAEAuAR9UPEsJAAAAAElFTkSuQmCC"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "frames": 1
+    },
+    "contains": [
+     "Only one image was given, so this is a still PNG; add more images to animate"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: a single image gave \"1 frame, 100 ms each, still\" with no hint that an animation needs two or more images"
   }
  ]
 }

@@ -588,6 +588,29 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-already-transparent",
+   "kind": "edge",
+   "title": "a PNG that is already mostly transparent: the line says so instead of only \"0 made transparent\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ink.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAECAYAAAC3OK7NAAAAJklEQVR4nGP8//8/AzGAiShVDAwMLMgcRkZGFOP////PCJcj1moAOqEKAxPkI64AAAAASUVORK5CYII="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "clearedPixels": 0,
+     "alreadyTransparent": 36
+    },
+    "contains": [
+     "0 of 40 pixels (0%) made fully transparent; 36 more were already transparent"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the result read \"0 of 240000 pixels (0%) made fully transparent\" for a transparent PNG, as if nothing had worked. Made with Pillow: 10 x 4, clear except 4 black pixels on row 2, so 36 pixels were clear before the tool ran and none were cleared by it"
   }
  ]
 }

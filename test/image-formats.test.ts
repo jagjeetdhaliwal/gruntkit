@@ -3,12 +3,13 @@ import { test } from 'node:test';
 import { nodePlatform } from '../src/node/platform.ts';
 import { newRaster, type Raster } from '../src/engines/images/pixels.ts';
 import { decodeNetpbm, decodeTga, encodeBmp, encodeTga } from '../src/engines/images/legacy.ts';
-import { decodeGif, decodePngAnimation, encodeApng, encodeGifAnimation, type Frame } from '../src/engines/images/animation.ts';
+import { decodeGif, decodePngAnimation, encodeApng, encodeGifAnimation, setGifDelays, type Frame } from '../src/engines/images/animation.ts';
+import { carryRound, imageExport } from '../src/engines/images/convert-formats.ts';
 import { exifDate, parseShift } from '../src/engines/images/exif-edit.ts';
 import { parsePrintSize } from '../src/engines/images/print.ts';
 import { parsePath, parseTransform, parseXml } from '../src/engines/images/svg-pdf.ts';
 import { decodeExr } from '../src/engines/images/exr.ts';
-import { inspect } from '../src/engines/images/formats.ts';
+import { describeKind, inspect } from '../src/engines/images/formats.ts';
 import { readPsd } from '../src/engines/images/psd.ts';
 
 const graphics = (await nodePlatform()).graphics!;
@@ -75,6 +76,39 @@ test('print sizes', () => {
   // In points: 4 x 6 in, and 35 x 45 mm.
   assert.deepEqual(parsePrintSize('4x6in'), [288, 432]);
   assert.deepEqual(parsePrintSize('passport').map((v) => Math.round(v * 100) / 100), [99.21, 127.56]);
+  // Without a unit, photo sizes are inches; larger bare numbers need a unit.
+  assert.deepEqual(parsePrintSize('4x6'), [288, 432]);
+  assert.deepEqual(parsePrintSize('8 x 10'), [576, 720]);
+  assert.throws(() => parsePrintSize('20x30'), /Say which unit/);
+});
+
+test('delays are rounded with the error carried, so the total stays right', () => {
+  assert.deepEqual(carryRound(Array(6).fill(1000 / 15), 10), [70, 60, 70, 70, 60, 70]);
+  assert.deepEqual(carryRound(Array(6).fill(100 / 3), 10, 20), [30, 40, 30, 30, 40, 30]);
+  // A frame under the minimum is lengthened and the next ones make up for it.
+  assert.deepEqual(carryRound([5, 30, 30], 10, 20), [20, 20, 30]);
+});
+
+test('GIF delays are rewritten in place, every other byte kept', () => {
+  const bytes = encodeGifAnimation(4, 4, frames(), 0).bytes;
+  const patched = setGifDelays(bytes, [3, 7])!;
+  assert.deepEqual(decodeGif(patched).frames.map((f) => f.delay), [30, 70]);
+  assert.equal(patched.length, bytes.length);
+  assert.equal(patched.filter((b, i) => b !== bytes[i]).length, 2);
+  assert.equal(setGifDelays(bytes, [3]), undefined);
+});
+
+test('wrong files are named by what they are', () => {
+  assert.equal(describeKind(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])), 'a JPEG image');
+  assert.equal(describeKind(new TextEncoder().encode('%PDF-1.7')), 'a PDF document');
+  assert.equal(describeKind(new TextEncoder().encode('just some notes\n')), 'a text file');
+  assert.equal(describeKind(Uint8Array.from([0, 1, 2, 3, 0xfe])), undefined);
+});
+
+test('a TGA result says browsers cannot preview it', async () => {
+  const png = await graphics.encode(graphics.create(2, 2), 'png');
+  const result = await imageExport.run({ input: { name: 'a.png', type: 'image/png', bytes: png }, format: 'tga', bits: 'auto', rle: false }, { graphics });
+  assert.match(result.note ?? '', /cannot display TGA/);
 });
 
 test('SVG paths, arcs and transforms', () => {

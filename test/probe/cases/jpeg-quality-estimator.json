@@ -191,8 +191,9 @@
     }
    },
    "expect": {
-    "error": "not a JPEG"
-   }
+    "error": "is a PNG image, not a JPEG"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error names the PNG instead of quoting the missing FF D8 bytes"
   },
   {
    "id": "b-soi-only",
@@ -236,7 +237,11 @@
      }
     }
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "is empty"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the shared empty-file message"
   },
   {
    "id": "b-text",
@@ -250,7 +255,11 @@
      }
     }
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "is a text file, not a JPEG"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error says what the file is"
   }
  ]
 }

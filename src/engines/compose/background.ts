@@ -27,8 +27,13 @@ async function finish(graphics: Graphics, image: ImageData, name: string, trim: 
   const { surface, box } = trim ? trimmed(graphics, image) : { surface: fromPixels(graphics, image), box: null };
   const produced = await produce(graphics, surface, `${stem(name)}-transparent`, 'png');
   const percent = Math.round((cleared / total) * 10000) / 100;
+  // Pixels that were clear in the input are not counted as cleared, so say how many there were.
+  let clear = 0;
+  for (let i = 3; i < image.data.length; i += 4) if (image.data[i] === 0) clear++;
+  const already = clear - cleared;
+  const alreadyNote = already > 0 ? `; ${already} more ${already === 1 ? 'was' : 'were'} already transparent` : '';
   const trimNote = trim ? (box ? ` Trimmed to the remaining content at ${box.x},${box.y}.` : ' Nothing was left to trim to.') : '';
-  return result(`${headline} ${cleared} of ${total} pixels (${percent}%) made fully transparent.${trimNote}`, [produced], { ...extra, clearedPixels: cleared, clearedPercent: percent, trimmedTo: box });
+  return result(`${headline} ${cleared} of ${total} pixels (${percent}%) made fully transparent${alreadyNote}.${trimNote}`, [produced], { ...extra, clearedPixels: cleared, clearedPercent: percent, alreadyTransparent: already, trimmedTo: box });
 }
 
 function removeColor(id: string, defaults: { scope: 'connected' | 'everywhere'; tolerance: number }): Engine {

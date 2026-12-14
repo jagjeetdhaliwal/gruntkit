@@ -6,9 +6,10 @@ import { ToolError, type Engine, type FileData, type Param } from '../../registr
 import { pdfToImages } from '../pdf/render.ts';
 import { readAnimation, encodeApng, encodeGifAnimation, encodeWebpAnimation, type Frame } from './animation.ts';
 import { encode, FORMAT_LABEL, loadImage, outputName, rasterOf, surfaceOf, checkSize } from './io.ts';
-import { decodeDds, decodeIcoBitmap, decodeNetpbm, decodeTga, encodeBmp, encodeTga, readIco } from './legacy.ts';
+import { describeKind, KIND_LABEL } from './formats.ts';
+import { decodeDds, decodeIcoBitmap, decodeNetpbm, decodeTga, encodeBmp, encodeTga, looksLikeTga, readIco, type Decoded } from './legacy.ts';
 import { newRaster, type Raster } from './pixels.ts';
-import { readPsd } from './psd.ts';
+import { blendName, readPsd, type Psd } from './psd.ts';
 
 const MIME: Record<ImageFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
 
@@ -23,10 +24,19 @@ async function writeRaster(graphics: Graphics, raster: Raster, source: string, s
   return { name: outputName(source, suffix, format), type: MIME[format], bytes };
 }
 
-const describe = (details: Record<string, unknown>) => Object.entries(details).map(([key, value]) => `${key} ${value}`).join(', ');
+/**
+ * The decoder's own error, or, when the file does not start like `noun` and is recognisably something
+ * else, an error that names what it is ("photo.jpg is a JPEG image, not a TGA file").
+ */
+function wrongFile(file: FileData, noun: string, error: unknown, looksRight: (bytes: Uint8Array) => boolean): unknown {
+  const actual = error instanceof ToolError && !looksRight(file.bytes) ? describeKind(file.bytes) : undefined;
+  return actual ? new ToolError(`${file.name} is ${actual}, not ${noun}`) : error;
+}
 
-/** An engine that decodes one format with `decode` and writes PNG, WebP or JPEG. */
-function decoderEngine(id: string, accept: string[], what: string, decode: (bytes: Uint8Array) => { raster: Raster; details: Record<string, unknown> }): Engine {
+const startsWith = (bytes: Uint8Array, text: string) => String.fromCharCode(...bytes.subarray(0, text.length)) === text;
+
+/** An engine that decodes one format with `decode` and writes PNG, WebP or JPEG. `noun` names the format in errors ("a TGA file"). */
+function decoderEngine(id: string, accept: string[], what: string, noun: string, looksRight: (bytes: Uint8Array) => boolean, decode: (bytes: Uint8Array) => Decoded): Engine {
   return {
     id,
     outputsFiles: true,
@@ -35,10 +45,12 @@ function decoderEngine(id: string, accept: string[], what: string, decode: (byte
       const graphics = need(platform, 'graphics');
       const file = args.input as FileData;
       if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
-      const { raster, details } = decode(file.bytes);
+      let decoded: Decoded;
+      try { decoded = decode(file.bytes); } catch (error) { throw wrongFile(file, noun, error, looksRight); }
+      const { raster, details, summary } = decoded;
       const out = await writeRaster(graphics, raster, file.name, '', args.format, args.quality);
       return {
-        text: `${out.name}: ${raster.width} x ${raster.height} ${FORMAT_LABEL[args.format as ImageFormat]}, ${out.bytes.length} bytes (from ${file.name}: ${what}, ${describe(details)})`,
+        text: `${out.name}: ${raster.width} x ${raster.height} ${FORMAT_LABEL[args.format as ImageFormat]}, ${out.bytes.length} bytes (from ${file.name}: ${what}, ${summary})`,
         data: { name: out.name, width: raster.width, height: raster.height, format: args.format, bytes: out.bytes.length, source: details },
         files: [out],
       };
@@ -46,9 +58,9 @@ function decoderEngine(id: string, accept: string[], what: string, decode: (byte
   };
 }
 
-export const tgaToPng = decoderEngine('tga-decode', ['.tga', '.icb', '.vda', '.vst', 'image/x-tga'], 'TGA', decodeTga);
-export const ddsToPng = decoderEngine('dds-decode', ['.dds', 'image/vnd.ms-dds'], 'DDS', decodeDds);
-export const netpbmToPng = decoderEngine('netpbm-decode', ['.pbm', '.pgm', '.ppm', '.pnm', '.pam'], 'Netpbm', decodeNetpbm);
+export const tgaToPng = decoderEngine('tga-decode', ['.tga', '.icb', '.vda', '.vst', 'image/x-tga'], 'TGA', 'a TGA file', looksLikeTga, decodeTga);
+export const ddsToPng = decoderEngine('dds-decode', ['.dds', 'image/vnd.ms-dds'], 'DDS', 'a DDS texture', (bytes) => startsWith(bytes, 'DDS '), decodeDds);
+export const netpbmToPng = decoderEngine('netpbm-decode', ['.pbm', '.pgm', '.ppm', '.pnm', '.pam'], 'Netpbm', 'a Netpbm image', (bytes) => bytes[0] === 0x50 && bytes[1]! >= 0x31 && bytes[1]! <= 0x37, decodeNetpbm);
 
 // ------------------------------------------------------------------- ICO
 
@@ -124,6 +136,8 @@ export const imageExport: Engine = {
       text: `${name}: ${raster.width} x ${raster.height} ${args.format.toUpperCase()} (${detail}), ${bytes.length} bytes (from ${args.input.name}: ${image.surface.width} x ${image.surface.height})${note}`,
       data: { name, width: raster.width, height: raster.height, format: args.format, detail, bytes: bytes.length },
       files: [{ name, type: args.format === 'bmp' ? 'image/bmp' : 'image/x-tga', bytes }],
+      // Browsers cannot draw TGA, so a preview of the result would show a broken image.
+      ...(args.format === 'tga' ? { note: 'Browsers cannot display TGA images, so the result cannot be previewed here: download it to open it in an image editor or game engine.' } : {}),
     };
   },
 };
@@ -141,7 +155,9 @@ export const psdToPng: Engine = {
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
     const file = args.input as FileData;
-    const psd = readPsd(file.bytes, { layers: args.layers !== 'none' });
+    if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
+    let psd: Psd;
+    try { psd = readPsd(file.bytes, { layers: args.layers !== 'none' }); } catch (error) { throw wrongFile(file, 'a Photoshop file', error, (bytes) => startsWith(bytes, '8BPS')); }
     const files: FileData[] = [];
     const notes: string[] = [];
     if (psd.composite) files.push(await writeRaster(graphics, psd.composite, file.name, '', args.format, args.quality));
@@ -156,12 +172,16 @@ export const psdToPng: Engine = {
       files.push(await writeRaster(graphics, layer.raster!, file.name, `layer-${safe}${count > 1 ? `-${count}` : ''}`, args.format, args.quality));
     }
     if (args.layers !== 'none' && psd.depth !== 8 && pixelLayers.length === 0) notes.push(`Layers of ${psd.depth}-bit documents are stored where this reader does not look; only the merged image was written`);
-    const layerRows = psd.layers.filter((layer) => layer.kind !== 'group end').map((layer) => ({ name: layer.name, kind: layer.kind, hidden: layer.hidden, opacity: layer.opacity, blend: layer.blend.trim(), left: layer.left, top: layer.top, width: layer.width, height: layer.height }));
+    const layerRows = psd.layers.filter((layer) => layer.kind !== 'group end').map((layer) => ({ name: layer.name, kind: layer.kind, hidden: layer.hidden, opacity: layer.opacity, blend: layer.blend.trim(), blendMode: blendName(layer.blend), left: layer.left, top: layer.top, width: layer.width, height: layer.height }));
+    const pixelCount = psd.layers.filter((layer) => layer.kind === 'pixels').length;
+    const layerText = psd.layerCount === 0 ? 'no layers (a flattened file)'
+      : args.layers === 'none' ? 'layers not extracted (choose visible or all to save them as PNGs too)'
+        : `${pixelCount || 'no'} pixel layer${pixelCount === 1 ? '' : 's'}`;
     return {
       text: [
-        `${file.name}: ${psd.psb ? 'PSB' : 'PSD'}, ${psd.width} x ${psd.height}, ${psd.mode}, ${psd.depth}-bit, ${psd.layers.filter((layer) => layer.kind === 'pixels').length || 'no'} pixel layers${args.layers === 'none' ? ' (not read)' : ''}`,
+        `${file.name}: ${psd.psb ? 'PSB' : 'PSD'}, ${psd.width} x ${psd.height}, ${psd.mode}, ${psd.depth}-bit, ${layerText}`,
         ...files.map((out) => `  ${out.name}: ${out.bytes.length} bytes`),
-        ...(args.layers !== 'none' ? layerRows.map((row) => `  layer "${row.name}": ${row.kind}${row.hidden ? ', hidden' : ''}, ${row.width} x ${row.height} at (${row.left}, ${row.top}), opacity ${row.opacity}%, blend ${row.blend}`) : []),
+        ...(args.layers !== 'none' ? layerRows.map((row) => `  layer "${row.name}": ${row.kind}${row.hidden ? ', hidden' : ''}, ${row.width} x ${row.height} at (${row.left}, ${row.top}), opacity ${row.opacity}%, ${row.blendMode} blending`) : []),
         ...notes,
       ].join('\n'),
       data: { width: psd.width, height: psd.height, mode: psd.mode, depth: psd.depth, psb: psd.psb, composite: Boolean(psd.composite), layers: args.layers === 'none' ? undefined : layerRows, files: files.map((out) => out.name) },
@@ -184,11 +204,14 @@ export const aiConvert: Engine = {
   },
   async run(args, platform) {
     const file = args.input as FileData;
+    if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
     const head = new TextDecoder('latin1').decode(file.bytes.subarray(0, 1024));
     if (!head.includes('%PDF-')) {
+      const actual = describeKind(file.bytes);
       throw new ToolError(head.startsWith('%!PS-Adobe')
         ? `${file.name} is an older PostScript-only Illustrator file (from Illustrator 8 or earlier, or saved without PDF content), which cannot be drawn here; open it in Illustrator or Inkscape and save it again with "Create PDF Compatible File" on`
-        : `${file.name} is not an Illustrator file with PDF content (no %PDF- header)`);
+        : actual ? `${file.name} is ${actual}, not an Illustrator file`
+          : `${file.name} is not an Illustrator file that can be read here (only files saved with PDF content, as Illustrator does by default, can be)`);
     }
     // Illustrator writes this placeholder page when "Create PDF Compatible File" was off.
     const tail = new TextDecoder('latin1').decode(file.bytes.subarray(0, Math.min(file.bytes.length, 200_000)));
@@ -204,7 +227,20 @@ export const aiConvert: Engine = {
     }
     const transparent = String(args.background).trim().toLowerCase() === 'transparent';
     const result = await pdfToImages.run({ input: { ...file, name: `${base}.pdf` }, format: args.format, pages: args.pages, dpi: args.dpi, quality: 90, background: transparent && args.format === 'jpeg' ? '#ffffff' : args.background }, platform);
-    return placeholder ? { ...result, text: `${result.text}\nWARNING: this file was saved without PDF content, so what is drawn is Illustrator's placeholder message, not the artwork.` } : result;
+    // The renderer speaks of pages of a PDF: here they are artboards of the .ai, and one artboard needs no number.
+    const data = result.data as { pageCount: number; images: { page: number; file: string; width: number; height: number; bytes: number }[]; missingFonts: string[] };
+    const single = data.pageCount === 1;
+    const rename = (name: string) => (single ? name.replace(/-p1(\.[a-z]+)$/, '$1') : name);
+    const images = data.images.map((row) => ({ ...row, artboard: row.page, file: rename(row.file) }));
+    const files = (result.files ?? []).map((out) => ({ ...out, name: rename(out.name) }));
+    const fonts = result.text.split('\n').slice(1 + images.length);
+    const text = [
+      `${images.length} artboard${images.length === 1 ? '' : 's'} of ${file.name} rendered at ${args.dpi} DPI:`,
+      ...images.map((row) => `  ${row.file} (${single ? '' : `artboard ${row.artboard}, `}${row.width} x ${row.height} pixels, ${row.bytes} bytes)`),
+      ...fonts,
+      ...(placeholder ? ['WARNING: this file was saved without PDF content, so what is drawn is Illustrator\'s placeholder message, not the artwork.'] : []),
+    ].join('\n');
+    return { text, data: { ...data, file: file.name, artboards: data.pageCount, images }, files };
   },
 };
 
@@ -212,14 +248,41 @@ export const aiConvert: Engine = {
 
 const ANIMATION_MIME: Record<string, string> = { gif: 'image/gif', webp: 'image/webp', apng: 'image/png' };
 const EXT: Record<string, string> = { gif: 'gif', webp: 'webp', apng: 'png' };
+const ANIMATION_LABEL: Record<string, string> = { gif: 'GIF', webp: 'WebP', apng: 'APNG', png: 'PNG' };
 
 /** The longest delay each format can store for a frame, in milliseconds. */
 const MAX_DELAY: Record<string, number> = { gif: 655350, apng: 65535000, webp: 0xffffff };
 
-/** Write an animation. `frames` comes back with the delays as written (a delay too long for the format is shortened). */
+/**
+ * Delays rounded to whole `step`s of a millisecond, the rounding error carried from frame to frame so that
+ * the running total stays within half a step of the exact one (1/15 s frames become 70, 60, 70 ms, not
+ * 70, 70, 70). No delay comes out under `min`; the frames after a lengthened one make up for it.
+ */
+export function carryRound(delays: readonly number[], step: number, min = 0): number[] {
+  let exact = 0;
+  let written = 0;
+  return delays.map((delay) => {
+    exact += delay;
+    // Rounded to a millionth first, so 3 x 33.333... counts as 100, not 99.99999.
+    const end = Math.round(Math.round(exact * 1e6) / 1e6 / step) * step;
+    const out = Math.max(min, end - written);
+    written += out;
+    return out;
+  });
+}
+
+/** Shortest GIF delay browsers honour: under 20 ms they show 100 ms instead. */
+export const GIF_MIN_DELAY = 20;
+
+/**
+ * Write an animation. `frames` comes back with the delays as written: in whole milliseconds (hundredths
+ * of a second for GIF), rounded with the error carried on, and a delay too long for the format shortened.
+ */
 export async function writeAnimation(graphics: Graphics, format: string, width: number, height: number, input: Frame[], loops: number, quality: number): Promise<{ bytes: Uint8Array; notes: string[]; frames: Frame[] }> {
   const limit = MAX_DELAY[format] ?? Infinity;
-  const frames = input.map((frame) => (frame.delay > limit ? { ...frame, delay: limit } : frame));
+  const clamped = input.map((frame) => Math.min(frame.delay, limit));
+  const delays = format === 'gif' ? carryRound(clamped, 10, GIF_MIN_DELAY) : carryRound(clamped, 1);
+  const frames = input.map((frame, n) => ({ raster: frame.raster, delay: delays[n]! }));
   const shortened = input.filter((frame) => frame.delay > limit).length;
   const longNote = shortened ? [`${format === 'gif' ? 'GIF' : format === 'apng' ? 'APNG' : 'WebP'} can show a frame for at most ${limit / 1000} s, so ${shortened} longer delay${shortened === 1 ? ' was' : 's were'} shortened to that`] : [];
   if (format === 'gif') {
@@ -228,7 +291,8 @@ export async function writeAnimation(graphics: Graphics, format: string, width: 
     const semi = frames.some((frame) => { const d = frame.raster.data; for (let i = 3; i < d.length; i += 4) if (d[i] !== 0 && d[i] !== 255) return true; return false; });
     const notes = [reduced ? `${reduced} frame${reduced === 1 ? ' was' : 's were'} reduced to 256 colours (median cut, no dithering), and GIF pixels are either fully clear or fully opaque`
       : semi ? 'Colours were kept, but GIF pixels are either fully clear or fully opaque, so semi-transparent pixels became clear or opaque' : 'All colours were kept exactly'];
-    if (frames.some((frame) => frame.delay % 10 !== 0)) notes.push('GIF stores delays in hundredths of a second, so they were rounded to 10 ms');
+    if (clamped.some((delay) => delay < GIF_MIN_DELAY)) notes.push(`Browsers show GIF frames shorter than ${GIF_MIN_DELAY} ms for 100 ms, so shorter ones were given ${GIF_MIN_DELAY} ms`);
+    if (clamped.some((delay) => delay % 10 !== 0)) notes.push('GIF stores delays in hundredths of a second, so they were rounded to 10 ms, each frame making up for the rounding of the one before so the total stays the same');
     return { bytes, notes: [...notes, ...longNote], frames };
   }
   if (format === 'apng') return { bytes: encodeApng(width, height, frames, loops), notes: ['APNG is lossless: every pixel and level of transparency is kept', ...longNote], frames };
@@ -253,22 +317,37 @@ export const animationConvert: Engine = {
     const graphics = need(platform, 'graphics');
     const file = args.input as FileData;
     if (!(args.quality >= 1 && args.quality <= 100)) throw new ToolError('"quality" must be between 1 and 100');
-    const animation = await readAnimation(file.bytes, graphics);
+    const animation = await readAnimation(file.bytes, graphics, file.name);
     // Browsers show a GIF delay of 0 or 10 ms as 100 ms; keep that timing.
     const shown = animation.frames.map((frame) => ({ ...frame, delay: animation.format === 'gif' && frame.delay <= 10 ? 100 : frame.delay || 100 }));
     const loops = args.loop === 'forever' ? 0 : args.loop === 'once' ? 1 : animation.loops;
+    const still = animation.frames.length === 1;
     const written = await writeAnimation(graphics, args.format, animation.width, animation.height, shown, loops, args.quality);
     const { bytes, frames } = written;
-    const notes = [...(animation.truncated ? [cutNote(animation)] : []), ...written.notes];
+    const label = ANIMATION_LABEL[args.format]!;
+    const notes = [
+      ...(still ? [`${file.name} has only one frame, so the ${label} is a still image${args.format === 'webp' ? ' (Image to WebP is the tool for still images)' : ''}`] : []),
+      ...(animation.truncated ? [cutNote(animation)] : []), ...written.notes];
     const base = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation';
     const name = `${base}${EXT[args.format] === 'png' && file.name.toLowerCase().endsWith('.png') ? '-apng' : ''}.${EXT[args.format]}`;
     const total = frames.reduce((sum, frame) => sum + frame.delay, 0);
+    const source = animation.kind ? KIND_LABEL[animation.kind] : ANIMATION_LABEL[animation.format]!;
+    const timing = still ? 'one frame' : `${frames.length} frames, ${total} ms in all, ${loopText(loops)}`;
     return {
-      text: `${name}: ${animation.width} x ${animation.height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${total} ms in all, ${loopText(loops)}, ${bytes.length} bytes (from ${file.name}: ${animation.format.toUpperCase()}, ${file.bytes.length} bytes). ${notes.join('. ')}.`,
-      data: { name, format: args.format, width: animation.width, height: animation.height, frames: frames.length, delays: frames.map((frame) => frame.delay), durationMs: total, loops, bytes: bytes.length, source: { format: animation.format, bytes: file.bytes.length } },
+      text: `${name}: ${animation.width} x ${animation.height}, ${timing}, ${bytes.length} bytes (from ${file.name}: ${source}, ${file.bytes.length} bytes). ${notes.join('. ')}.`,
+      data: { name, format: args.format, width: animation.width, height: animation.height, frames: frames.length, delays: frames.map((frame) => frame.delay), durationMs: total, loops, bytes: bytes.length, source: { format: animation.kind ?? animation.format, bytes: file.bytes.length } },
       files: [{ name, type: ANIMATION_MIME[args.format]!, bytes }],
     };
   },
+};
+
+/**
+ * animationConvert for tools whose output is GIF or APNG, which have no quality setting: the website leaves
+ * the field out, while calls that pass it (it was offered before) still work.
+ */
+export const animationConvertLossless: Engine = {
+  ...animationConvert,
+  params: { ...animationConvert.params, quality: { ...animationConvert.params.quality!, agentOnly: true, description: 'Not used: GIF and APNG output have no quality setting (accepted so that calls passing it still work)' } },
 };
 
 /** Animated PNG or animated WebP from still frames. */
@@ -318,15 +397,17 @@ function animationMaker(id: string, format: 'apng' | 'webp'): Engine {
       const bytes = format === 'webp' ? await encodeWebpAnimation(width, height, frames, loops, args.quality / 100, graphics) : encodeApng(width, height, frames, loops);
       const base = (files[0]!.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'animation');
       const name = `${base}-animated.${format === 'webp' ? 'webp' : 'png'}`;
+      const still = files.length === 1 ? ` Only one image was given, so this is a still ${format === 'webp' ? 'WebP' : 'PNG'}; add more images to animate.` : '';
+      const timing = files.length === 1 ? 'one frame' : `${frames.length} frames, ${args.delay} ms each, ${loopText(loops)}`;
       if (format === 'webp') {
         return {
-          text: `${name}: animated WebP, ${width} x ${height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${args.delay} ms each, ${files.length > 1 ? loopText(loops) : 'still'}, ${bytes.length} bytes. Each frame was encoded at quality ${args.quality}, with full transparency; usually much smaller than a GIF of the same frames.`,
+          text: `${name}: ${files.length === 1 ? 'WebP' : 'animated WebP'}, ${width} x ${height}, ${timing}, ${bytes.length} bytes.${still} Each frame was encoded at quality ${args.quality}, with full transparency; usually much smaller than a GIF of the same frames.`,
           data: { name, width, height, frames: frames.length, delayMs: args.delay, loops, quality: args.quality, bytes: bytes.length },
           files: [{ name, type: 'image/webp', bytes }],
         };
       }
       return {
-        text: `${name}: APNG, ${width} x ${height}, ${frames.length} frame${frames.length === 1 ? '' : 's'}, ${args.delay} ms each, ${files.length > 1 ? loopText(loops) : 'still'}, ${bytes.length} bytes. Lossless, with full transparency; programs that do not know APNG show the first frame.`,
+        text: `${name}: APNG, ${width} x ${height}, ${timing}, ${bytes.length} bytes.${still} Lossless, with full transparency; programs that do not know APNG show the first frame.`,
         data: { name, width, height, frames: frames.length, delayMs: args.delay, loops, bytes: bytes.length },
         files: [{ name, type: 'image/png', bytes }],
       };

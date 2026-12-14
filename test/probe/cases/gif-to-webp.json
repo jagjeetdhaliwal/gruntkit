@@ -317,6 +317,56 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-jpeg-source",
+   "kind": "edge",
+   "title": "a JPEG is named as a JPEG source, and the result says it is a still image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCt58FpfyQYWGBl326iJG+UMMEk7ip3DO4bgCT9wkmtTUyxiuI7JDsDSED5VWU/wx4IwqneSEPJPZss1VZlna7uGSEWcblYGiXewYfOzopz82G3rz8uSxIXFOdbiOa2mn8yKwtgJUjmkeLzQJDjJw5VCTtGW6Atxnhcnu81vm+rff0fTW2plNKdoyeqvd337aeu1t7WvpolkHKXcNrJEbj7NJJFcnZI0u4ldqnn5QS3UEtk8jHzFUfPkEQiltlNtZnIeU7ZFDL5jkqxxghyuOOCcMzLlSrWJq0pN005J9tbevb009Bc1Ki3Gum2+3Lt3fM079+3nu//2Q=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/webp",
+     "image": {
+      "width": 24,
+      "height": 16
+     }
+    },
+    "data": {
+     "frames": 1,
+     "source": {
+      "format": "jpeg"
+     }
+    },
+    "contains": [
+     "photo.jpg: JPEG",
+     "only one frame"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added for the bug where a JPEG source was reported as PNG; the file starts FF D8 FF and Pillow opens it as a 24 x 16 JPEG"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.gif",
+      "base64": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty.gif is empty"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the shared empty-file message, naming the file"
   }
  ]
 }

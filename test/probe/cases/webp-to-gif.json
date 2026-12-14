@@ -42,16 +42,17 @@
      "format": "gif",
      "frames": 3,
      "delays": [
-      105,
+      110,
       250,
       300
      ],
      "loops": 0,
      "width": 20,
-     "height": 10
+     "height": 10,
+     "durationMs": 660
     }
    },
-   "source": "input made by Pillow with these durations and loop=0; output re-read with Pillow offline (frame count, durations, loop)"
+   "source": "input made by Pillow with these durations and loop=0; output re-read with Pillow offline (frame count, durations, loop) Changed after the by-hand review (2026-12-14): data.delays now reports the delays actually written. 105, 250, 300 ms end at 105, 355, 655 ms = 10.5, 35.5, 65.5 hundredths, rounded 11, 36, 66, so the GIF holds 11, 25, 30 (read back from its graphic control blocks and with Pillow: 110, 250, 300); before, the data said 105 while the file held 110"
   },
   {
    "id": "n-delays-rounded",

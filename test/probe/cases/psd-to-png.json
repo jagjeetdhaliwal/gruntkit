@@ -358,7 +358,11 @@
      "fixture": "png"
     }
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "is a PNG image, not a Photoshop file"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error names the PNG instead of quoting the missing \"8BPS\""
   }
  ]
 }

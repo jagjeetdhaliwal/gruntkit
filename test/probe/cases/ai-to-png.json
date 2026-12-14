@@ -290,6 +290,54 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-artboard-words",
+   "kind": "edge",
+   "title": "a one-artboard .ai: the result speaks of artboards of the .ai, and the image has no page number",
+   "args": {
+    "input": {
+     "fixture": "ai"
+    },
+    "dpi": 72
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png"
+    },
+    "data": {
+     "artboards": 1,
+     "images": [
+      {
+       "file": "logo.png",
+       "artboard": 1
+      }
+     ]
+    },
+    "contains": [
+     "1 artboard of logo.ai rendered at 72 DPI"
+    ],
+    "matches": "^(?![\\s\\S]*logo\\.pdf)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the line read \"1 page of logo.pdf rendered at 150 DPI\", naming a file the user never gave, and the image was logo-p1.png. The fixture is a one-page PDF saved as logo.ai"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.ai",
+      "base64": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty.ai is empty"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the error said \"is not an Illustrator file with PDF content (no %PDF- header)\""
   }
  ]
 }

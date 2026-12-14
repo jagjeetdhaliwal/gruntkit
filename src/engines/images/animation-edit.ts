@@ -5,8 +5,8 @@
 import { need, type Graphics } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type Param, type ToolResult } from '../../registry.ts';
 import { color, wrapText } from '../compose/util.ts';
-import { readAnimation, type Animation, type Frame } from './animation.ts';
-import { cutNote, loopText, writeAnimation } from './convert-formats.ts';
+import { readAnimation, setGifDelays, type Animation, type Frame } from './animation.ts';
+import { carryRound, cutNote, GIF_MIN_DELAY, loopText, writeAnimation } from './convert-formats.ts';
 import { checkSize, rasterOf, resample, surfaceOf } from './io.ts';
 import { cropRaster } from './pixels.ts';
 
@@ -17,10 +17,14 @@ const EXT: Record<string, string> = { gif: 'gif', webp: 'webp', apng: 'png' };
 const inputParam: Param = { type: 'file', required: true, accept: ACCEPT, description: 'Animated GIF (or animated WebP or APNG)' };
 const formatParam: Param = { type: 'enum', values: ['same', 'gif', 'webp', 'apng'], default: 'same', description: 'Output: same as the input, gif, webp (smaller, full alpha) or apng (lossless)' };
 
-interface Edited { frames: Frame[]; width: number; height: number; did: string; extra?: Record<string, unknown> }
+interface Edited {
+  frames: Frame[]; width: number; height: number; did: string; extra?: Record<string, unknown>;
+  /** The finished file, when the edit was made on the bytes themselves; `frames` then hold the delays as written. */
+  bytes?: Uint8Array; notes?: string[];
+}
 
 async function load(file: FileData, graphics: Graphics): Promise<Animation> {
-  const animation = await readAnimation(file.bytes, graphics);
+  const animation = await readAnimation(file.bytes, graphics, file.name);
   // Browsers show a GIF delay of 0 or 10 ms as 100 ms; keep that timing.
   const frames = animation.frames.map((frame) => ({ ...frame, delay: animation.format === 'gif' && frame.delay <= 10 ? 100 : frame.delay || 100 }));
   return { ...animation, frames };
@@ -29,7 +33,7 @@ async function load(file: FileData, graphics: Graphics): Promise<Animation> {
 async function finish(file: FileData, animation: Animation, edited: Edited, format: string, suffix: string, graphics: Graphics): Promise<ToolResult> {
   const out = format === 'same' ? (animation.format === 'png' ? 'apng' : animation.format) : format;
   checkSize(edited.width, edited.height);
-  const written = await writeAnimation(graphics, out, edited.width, edited.height, edited.frames, animation.loops, 90);
+  const written = edited.bytes ? { bytes: edited.bytes, notes: edited.notes ?? [], frames: edited.frames } : await writeAnimation(graphics, out, edited.width, edited.height, edited.frames, animation.loops, 90);
   const { bytes } = written;
   const notes = [...(animation.truncated ? [cutNote(animation)] : []), ...written.notes];
   edited = { ...edited, frames: written.frames };
@@ -101,6 +105,11 @@ export const animationCrop: Engine = {
     if (x >= animation.width || y >= animation.height) throw new ToolError(`The area starts outside the ${animation.width} x ${animation.height} animation`);
     w = w === 0 ? animation.width - x : Math.min(w, animation.width - x);
     h = h === 0 ? animation.height - y : Math.min(h, animation.height - y);
+    if (w === animation.width && h === animation.height) {
+      throw new ToolError(args.square
+        ? `The ${animation.width} x ${animation.height} animation is already square, so there is nothing to crop`
+        : `Nothing to crop: the area is the whole ${animation.width} x ${animation.height} animation. Set the area to keep (x, y, width, height), or choose square`);
+    }
     const frames = animation.frames.map((frame) => ({ raster: cropRaster(frame.raster, x, y, w, h), delay: frame.delay }));
     return finish(file, animation, { frames, width: w, height: h, did: `cropped to ${w} x ${h} at (${x}, ${y}) from ${animation.width} x ${animation.height}`, extra: { crop: { x, y, width: w, height: h } } }, args.format, 'cropped', graphics);
   },
@@ -109,7 +118,10 @@ export const animationCrop: Engine = {
 // ---------------------------------------------------------------- speed
 
 /** Shortest delay browsers honour: GIF delays under 20 ms are shown as 100 ms. */
-const MIN_DELAY = 20;
+const MIN_DELAY = GIF_MIN_DELAY;
+
+/** "2", "0.5", "3.33": a factor without trailing zeros. */
+const factor = (n: number) => String(Math.round(n * 100) / 100);
 
 export const animationSpeed: Engine = {
   id: 'animation-speed',
@@ -136,11 +148,19 @@ export const animationSpeed: Engine = {
       pending = { raster: frame.raster, delay };
     }
     if (pending) frames.push({ raster: pending.raster, delay: pending.delay });
-    // GIF counts time in hundredths of a second.
-    const rounded = frames.map((f) => ({ raster: f.raster, delay: Math.max(MIN_DELAY, Math.round(f.delay / 10) * 10) }));
+    // Delays are rounded to 10 ms (GIF counts hundredths of a second) with the error carried from frame to
+    // frame, so the whole animation takes its length divided by the speed, not a little more or less.
+    const delays = carryRound(frames.map((f) => f.delay), 10, MIN_DELAY);
+    const rounded = frames.map((f, n) => ({ raster: f.raster, delay: delays[n]! }));
     const before = animation.frames.reduce((sum, f) => sum + f.delay, 0);
-    const did = `played ${speed}x ${speed >= 1 ? 'faster' : 'slower'} (${(before / 1000).toFixed(2)} s before)${dropped ? `; ${dropped} frame${dropped === 1 ? ' was' : 's were'} dropped because browsers do not show frames shorter than ${MIN_DELAY} ms` : ''}`;
-    return finish(file, animation, { frames: rounded, width: animation.width, height: animation.height, did, extra: { speed, droppedFrames: dropped } }, args.format, `${speed}x`, graphics);
+    const how = speed === 1 ? 'played at the same speed' : speed > 1 ? `played ${factor(speed)}x faster` : `played at ${factor(speed)}x speed, ${factor(1 / speed)}x slower`;
+    const did = `${how} (${(before / 1000).toFixed(2)} s before)${dropped ? `; ${dropped} frame${dropped === 1 ? ' was' : 's were'} dropped because browsers do not show frames shorter than ${MIN_DELAY} ms` : ''}`;
+    // GIF to GIF with every frame kept: only the delay fields change, so the frames are copied as they are
+    // instead of being re-encoded (which would make the file bigger and could change colours).
+    const out = args.format === 'same' ? animation.format : args.format;
+    const patched = animation.format === 'gif' && out === 'gif' && dropped === 0 && !animation.truncated ? setGifDelays(file.bytes, delays.map((d) => d / 10)) : undefined;
+    const inPlace = patched ? { bytes: patched, notes: ['Only the frame delays were changed; every frame\'s pixels were copied unchanged'] } : {};
+    return finish(file, animation, { frames: rounded, width: animation.width, height: animation.height, did, extra: { speed, droppedFrames: dropped }, ...inPlace }, args.format, `${speed}x`, graphics);
   },
 };
 

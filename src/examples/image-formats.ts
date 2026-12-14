@@ -144,7 +144,7 @@ void fixtures;
 export const imageFormatsExamples: Examples = {
   'tga-to-png': [
     { args: { input: { fixture: 'tga' } }, expect: { files: { count: 1, type: 'image/png', image: { width: 8, height: 6 } }, data: { name: 'texture.png', width: 8, height: 6, source: { type: 'true colour', rle: true, bitsPerPixel: 32, origin: 'bottom-left' } } } },
-    { title: 'a file that is not TGA', args: { input: { fixture: 'txt' } }, expect: { error: 'cannot be read' } },
+    { title: 'a file that is not TGA', args: { input: { fixture: 'txt' } }, expect: { error: 'notes.txt is a text file, not a TGA file' } },
   ],
   'png-to-tga': [
     { args: { input: png }, expect: { files: { count: 1, type: 'image/x-tga' }, data: { name: 'sample.tga', width: 64, height: 48, bytes: 12332 } }, source: '18-byte header + 64 x 48 x 4 bytes + 26-byte TGA 2 footer = 12332' },
@@ -169,7 +169,7 @@ export const imageFormatsExamples: Examples = {
   'ai-to-png': [
     { args: { input: { fixture: 'ai' }, dpi: 72 }, expect: { files: { count: 1, type: 'image/png', image: { width: 200, height: 100 } } }, source: 'a 200 x 100 point artboard at 72 DPI' },
     { title: 'the PDF inside', args: { input: { fixture: 'ai' }, format: 'pdf' }, expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1 }, data: { name: 'logo.pdf', placeholder: false } } },
-    { title: 'not an Illustrator file', args: { input: { fixture: 'txt' } }, expect: { error: 'not an Illustrator file with PDF content' } },
+    { title: 'not an Illustrator file', args: { input: { fixture: 'txt' } }, expect: { error: 'is a text file, not an Illustrator file' } },
   ],
   'svg-to-pdf': [
     { args: { input: { fixture: 'svg-art' } }, expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Gruntkit'] }, data: { file: 'badge.pdf', widthMm: 120, heightMm: 60, shapes: 4 } }, source: '120 mm = 340.16 pt; the rectangle, circle, path and text' },
@@ -186,8 +186,9 @@ export const imageFormatsExamples: Examples = {
   'photo-print-layout': [
     { title: '4 x 6 in on A4', args: { inputs: [png] }, expect: { files: { count: 1, type: 'application/pdf', pdfPages: 1 }, data: { copies: 2, perPage: 2, columns: 1, rows: 2, slotMm: { width: 152.4, height: 101.6 } }, contains: ['prints at only 11 DPI'] },
       source: 'A4 inside 6 mm margins is 198 x 285 mm: one 152.4 mm print across and two 101.6 mm prints down, with 2 mm gaps' },
-    { title: 'a sheet of passport photos on Letter', args: { inputs: [png], size: 'passport', paper: 'letter' }, expect: { data: { copies: 28, perPage: 28, columns: 4, rows: 7, slotMm: { width: 45, height: 35 } } },
-      source: 'Letter inside 6 mm margins is 203.9 x 267.4 mm; turned to 45 x 35 mm with 2 mm gaps, 4 fit across and 7 down (28), against 5 x 5 = 25 upright' },
+    { title: 'a sheet of passport photos on Letter', args: { inputs: [png], size: 'passport', paper: 'letter' }, expect: { data: { copies: 25, perPage: 25, columns: 5, rows: 5, slotMm: { width: 35, height: 45 } }, contains: ['on 1 Letter sheet', 'passport photos must be upright'] },
+      source: 'Letter inside 6 mm margins is 203.9 x 267.4 mm; passport photos stay upright at 35 x 45 mm, and with 2 mm gaps 5 fit across ((203.9 + 2) / 37) and 5 down ((267.4 + 2) / 47). The 64 x 48 sample is landscape, so its centre is cut out' },
+    { title: '4x6 without a unit', args: { inputs: [png], size: '4x6' }, expect: { data: { copies: 2, slotMm: { width: 152.4, height: 101.6 } }, contains: ['read as inches'] } },
     { title: 'an unreadable size', args: { inputs: [png], size: 'huge' }, expect: { error: 'Cannot read print size' } },
   ],
   'poster-tile-print': [

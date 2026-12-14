@@ -18,14 +18,19 @@ const SIZES: Record<string, [number, number]> = {
   'us-passport': [2 * 72, 2 * 72],
 };
 
-/** "4x6in", "10x15cm", "35x45mm", "wallet", "passport" or "us-passport" as points, portrait. */
+/** Sizes that are ID photos: they stay upright, never turned to suit the photo or the sheet. */
+const UPRIGHT = new Set(['passport', 'us-passport']);
+
+/** "4x6in", "10x15cm", "35x45mm", "wallet", "passport" or "us-passport" as points, portrait. A size without a unit is in inches when both sides are 10 or less ("4x6", "8x10"). */
 export function parsePrintSize(text: string): [number, number] {
   const key = text.trim().toLowerCase();
   const named = SIZES[key];
   if (named) return named;
-  const match = /^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(in|mm|cm)$/.exec(key.replace(/\s+/g, ''));
+  const match = /^(\d+(?:\.\d+)?)[x×](\d+(?:\.\d+)?)(in|"|inch|inches|mm|cm)?$/.exec(key.replace(/\s+/g, ''));
   if (!match) throw new ToolError(`Cannot read print size "${text}"; use a size such as 4x6in, 10x15cm or 35x45mm, or wallet, passport or us-passport`);
-  const unit = match[3] === 'in' ? 72 : match[3] === 'cm' ? 10 * MM : MM;
+  // Photo prints written without a unit (4x6, 5x7, 8x10) are in inches; larger bare numbers could be cm or mm.
+  if (!match[3] && !(Number(match[1]) <= 10 && Number(match[2]) <= 10)) throw new ToolError(`Say which unit "${text}" is in, such as ${match[1]}x${match[2]}cm or ${match[1]}x${match[2]}mm`);
+  const unit = !match[3] || match[3] === 'in' || match[3] === '"' || match[3].startsWith('inch') ? 72 : match[3] === 'cm' ? 10 * MM : MM;
   const [a, b] = [Number(match[1]) * unit, Number(match[2]) * unit];
   if (!(a >= 0.5 * MM && b >= 0.5 * MM)) throw new ToolError('Each side of the print size must be at least 0.5 mm');
   return [Math.min(a, b), Math.max(a, b)];
@@ -35,11 +40,13 @@ export function parsePrintSize(text: string): [number, number] {
 const fitCount = (room: number, slot: number, gap: number) => Math.max(0, Math.floor((room + gap) / (slot + gap)));
 
 /** A photo cut (or fitted) to a slot's aspect ratio, turned to match it, ready to embed. */
-async function preparePhoto(graphics: Graphics, doc: PDFDocument, file: FileData, slot: [number, number], fill: boolean): Promise<{ image: PDFImage; rotated: boolean; pixels: [number, number]; draw: [number, number] }> {
+async function preparePhoto(graphics: Graphics, doc: PDFDocument, file: FileData, slot: [number, number], fill: boolean, upright: boolean): Promise<{ image: PDFImage; rotated: boolean; pixels: [number, number]; draw: [number, number]; shape: [number, number] }> {
   const loaded = await loadImage(file, graphics);
   let raster = rasterOf(loaded.surface);
+  const shape: [number, number] = [raster.width, raster.height];
   const slotLandscape = slot[0] > slot[1];
-  const rotated = raster.width !== raster.height && (raster.width > raster.height) !== slotLandscape;
+  // A photo is turned only to match a slot of the other shape, and never for an ID photo or a square slot.
+  const rotated = !upright && slot[0] !== slot[1] && raster.width !== raster.height && (raster.width > raster.height) !== slotLandscape;
   if (rotated) raster = reorient(raster, 6);
   const target = slot[0] / slot[1];
   let draw: [number, number] = [slot[0], slot[1]];
@@ -63,7 +70,7 @@ async function preparePhoto(graphics: Graphics, doc: PDFDocument, file: FileData
   const png = loaded.kind !== 'jpeg';
   const bytes = await encode(graphics, surface, png ? 'png' : 'jpeg', 95, '#ffffff');
   const image = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-  return { image, rotated, pixels: [surface.width, surface.height], draw };
+  return { image, rotated, pixels: [surface.width, surface.height], draw, shape };
 }
 
 export const photoPrintLayout: Engine = {
@@ -71,7 +78,7 @@ export const photoPrintLayout: Engine = {
   outputsFiles: true,
   params: {
     inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'One or more photos; each gets its own set of copies' },
-    size: { type: 'string', default: '4x6in', description: 'Print size of each copy: width x height with in, cm or mm (4x6in, 10x15cm, 35x45mm), or wallet (2.5 x 3.5 in), passport (35 x 45 mm) or us-passport (2 x 2 in). Turned to suit each photo' },
+    size: { type: 'string', default: '4x6in', description: 'Print size of each copy: width x height with in, cm or mm (4x6in, 10x15cm, 35x45mm), or wallet (2.5 x 3.5 in), passport (35 x 45 mm) or us-passport (2 x 2 in); 4x6 without a unit means inches. Turned to suit each photo, except passport sizes, which stay upright' },
     paper: { type: 'enum', values: PAPER_NAMES, default: 'a4', description: 'Sheet size, portrait' },
     copies: { type: 'number', default: 0, description: 'Copies of each photo, 1-500; 0 fills one sheet with a single photo, or gives one copy each of several' },
     fit: { type: 'enum', values: ['fill', 'whole'], default: 'fill', description: 'fill crops each photo from the centre to the exact print shape; whole shows the whole photo, leaving blank bands' },
@@ -83,6 +90,9 @@ export const photoPrintLayout: Engine = {
     const graphics = need(platform, 'graphics');
     const files = args.inputs as FileData[];
     const [short, long] = parsePrintSize(args.size);
+    const sizeKey = String(args.size).trim().toLowerCase();
+    const upright = UPRIGHT.has(sizeKey);
+    const paper = paperName(args.paper);
     const gap = inRangeMm(args.gap, 'gap');
     const margin = inRangeMm(args.margin, 'margin');
     if (!Number.isInteger(args.copies) || args.copies < 0 || args.copies > 500) throw new ToolError('"copies" must be a whole number from 0 to 500');
@@ -92,11 +102,11 @@ export const photoPrintLayout: Engine = {
     // Choose the slot orientation that fits more copies on the sheet (portrait on a tie).
     const portrait = fitCount(roomW, short, gap) * fitCount(roomH, long, gap);
     const landscape = fitCount(roomW, long, gap) * fitCount(roomH, short, gap);
-    const slot: [number, number] = landscape > portrait ? [long, short] : [short, long];
+    const slot: [number, number] = landscape > portrait && !upright ? [long, short] : [short, long];
     const columns = fitCount(roomW, slot[0], gap);
     const rows = fitCount(roomH, slot[1], gap);
     const perPage = columns * rows;
-    if (perPage === 0) throw new ToolError(`A ${mm(short)} x ${mm(long)} mm print does not fit on ${args.paper.toUpperCase()} inside ${mm(margin)} mm margins`);
+    if (perPage === 0) throw new ToolError(`A ${mm(short)} x ${mm(long)} mm print does not fit on ${paper} paper inside ${mm(margin)} mm margins`);
     const copies = args.copies || (files.length === 1 ? perPage : 1);
     const doc = await newPdf();
     const gridW = columns * slot[0] + (columns - 1) * gap;
@@ -108,10 +118,13 @@ export const photoPrintLayout: Engine = {
     const photos: Record<string, unknown>[] = [];
     const notes: string[] = [];
     for (const file of files) {
-      const prepared = await preparePhoto(graphics, doc, file, slot, args.fit === 'fill');
+      const prepared = await preparePhoto(graphics, doc, file, slot, args.fit === 'fill', upright);
       const dpi = Math.round(prepared.pixels[0] / (prepared.draw[0] / 72));
       photos.push({ name: file.name, copies, rotated: prepared.rotated, dpi });
       if (dpi < 150) notes.push(`${file.name} prints at only ${dpi} DPI at this size and may look soft (300 is ideal)`);
+      if (upright && prepared.shape[0] > prepared.shape[1] && slot[0] < slot[1]) {
+        notes.push(`${file.name} is a landscape photo; passport photos must be upright, so ${args.fit === 'fill' ? 'its centre was cut out' : 'it is shown whole with blank bands above and below'}. A portrait photo of the head and shoulders works best`);
+      }
       for (let n = 0; n < copies; n++) {
         if (placed % perPage === 0) page = doc.addPage([pageW, pageH]);
         const cell = placed % perPage;
@@ -123,12 +136,16 @@ export const photoPrintLayout: Engine = {
       }
     }
     const pages = doc.getPageCount();
-    const line = `${placed} cop${placed === 1 ? 'y' : 'ies'} of ${mm(slot[0])} x ${mm(slot[1])} mm on ${pages} ${args.paper.toUpperCase()} sheet${pages === 1 ? '' : 's'} (${columns} across, ${rows} down, ${perPage} per sheet). Print at 100% ("actual size"), not "fit to page".`;
+    const assumed = /^\d+(\.\d+)?\s*[x×]\s*\d+(\.\d+)?$/.test(sizeKey) ? [`The size "${args.size}" was read as inches`] : [];
+    const line = `${placed} cop${placed === 1 ? 'y' : 'ies'} of ${mm(slot[0])} x ${mm(slot[1])} mm on ${pages} ${paper} sheet${pages === 1 ? '' : 's'} (${columns} across, ${rows} down, ${perPage} per sheet). Print at 100% ("actual size"), not "fit to page".`;
     return pdfResult(doc, `${(files[0]!.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'photos')}-print.pdf`,
       { copies: placed, perPage, columns, rows, slotMm: { width: mm(slot[0]), height: mm(slot[1]) }, paper: args.paper, photos },
-      [line, ...photos.map((photo) => `  ${photo.name}: ${photo.copies} cop${photo.copies === 1 ? 'y' : 'ies'}, ${photo.dpi} DPI${photo.rotated ? ', turned 90 degrees to fit' : ''}`), ...notes].join('\n'));
+      [line, ...photos.map((photo) => `  ${photo.name}: ${photo.copies} cop${photo.copies === 1 ? 'y' : 'ies'}, ${photo.dpi} DPI${photo.rotated ? ', turned 90 degrees to fit' : ''}`), ...assumed, ...notes].join('\n'));
   },
 };
+
+/** Paper names as people write them: A4, Letter, Tabloid. */
+const paperName = (paper: string) => (/^a\d$/.test(paper) ? paper.toUpperCase() : paper.charAt(0).toUpperCase() + paper.slice(1));
 
 function inRangeMm(value: number, name: string): number {
   if (!(value >= 0 && value <= 50)) throw new ToolError(`"${name}" must be a number of millimetres from 0 to 50`);
@@ -195,6 +212,6 @@ export const posterTilePrint: Engine = {
     if (dpi < 72) notes.push(`At ${dpi} DPI the picture will look blocky up close; a larger picture or fewer sheets gives a sharper poster`);
     return pdfResult(doc, `${(file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'poster')}-poster.pdf`,
       { across: args.across, down, sheets: args.across * down, posterCm: { width: cm(posterW), height: cm(posterH) }, dpi },
-      `${args.across} x ${down} = ${args.across * down} ${args.paper.toUpperCase()} sheets. ${notes.join(' ')}`);
+      `${args.across} x ${down} = ${args.across * down} ${paperName(args.paper)} sheet${args.across * down === 1 ? '' : 's'}. ${notes.join(' ')}`);
   },
 };

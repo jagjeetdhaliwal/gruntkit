@@ -273,6 +273,23 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "the defaults (x 0, y 0, width 0, height 0) keep the whole animation: say there is nothing to crop",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.gif",
+      "base64": "R0lGODlhFAAKAIEAAAD/AP8AAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAFAAKAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBFAACACwAAAAAFAAKAIEA/wAAAP8AAAAAAAAILQABCBxIMIDBgwgJKgSAsGGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAAh+QQBHgACACwAAAAAFAAKAIH/AAAAAP8AAAAAAAAILQADCBxIEIDBgwgJKgyAsCGAhQUdHoQ4UOJEigwtPsSocSPFjhgzWgwJkqPGgAA7"
+     }
+    }
+   },
+   "expect": {
+    "error": "Nothing to crop"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the defaults re-encoded the whole GIF and reported \"cropped to 20 x 10 at (0, 0) from 20 x 10\" as a success"
   }
  ]
 }

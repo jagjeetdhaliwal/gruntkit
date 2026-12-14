@@ -21,7 +21,7 @@ export const imageLabTools: Tool[] = [
     description: 'Caption a reaction GIF: bold outlined text at the top, middle or bottom of every frame, wrapped to fit, keeping the animation intact.',
     keywords: ['caption gif', 'add text to gif', 'gif text', 'gif caption maker', 'reaction gif text', 'meme gif'] }),
   defineTool(webpMaker, { id: 'animated-webp-maker', name: 'Animated WebP Maker', category: 'images',
-    description: 'Make an animated WebP from still images: full transparency, a delay per frame and a loop setting, usually far smaller than the same GIF.',
+    description: 'Make an animated WebP from still images: full transparency, one delay for every frame and a loop setting, usually far smaller than the same GIF.',
     keywords: ['animated webp', 'webp animation maker', 'images to webp', 'gif alternative', 'webp from frames'] }),
 
   defineTool(jpegQuality, { id: 'jpeg-quality-estimator', name: 'JPEG Quality Estimator', category: 'images',

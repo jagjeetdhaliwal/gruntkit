@@ -8,6 +8,9 @@ import { charCodes } from '../extremes.ts';
 
 const fail = (what: string, why: string): never => { throw new ToolError(`This ${what} file cannot be read: ${why}`); };
 
+/** A decoded image, a plain-words description of how it was stored, and the same facts as fields. */
+export interface Decoded { raster: Raster; summary: string; details: Record<string, unknown> }
+
 // ------------------------------------------------------------------- TGA
 
 const TGA_TYPES = new Set([1, 2, 3, 9, 10, 11]);
@@ -25,7 +28,7 @@ export function looksLikeTga(bytes: Uint8Array): boolean {
 }
 
 /** Decode a TGA: colour-mapped, true-colour or greyscale, raw or run-length encoded, any origin corner. */
-export function decodeTga(bytes: Uint8Array): { raster: Raster; details: Record<string, unknown> } {
+export function decodeTga(bytes: Uint8Array): Decoded {
   if (!looksLikeTga(bytes)) fail('TGA', 'its header does not describe a TGA image');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const idLength = bytes[0]!;
@@ -115,7 +118,10 @@ export function decodeTga(bytes: Uint8Array): { raster: Raster; details: Record<
     if (allZero || alphaBits === 0) for (let i = 3; i < raster.data.length; i += 4) raster.data[i] = 255;
   }
   const kind = type === 1 || type === 9 ? 'colour-mapped' : type === 3 || type === 11 ? 'greyscale' : 'true colour';
-  return { raster, details: { type: kind, rle: type >= 9, bitsPerPixel: depth, origin: `${topDown ? 'top' : 'bottom'}-${rightToLeft ? 'right' : 'left'}` } };
+  let alpha = false;
+  for (let i = 3; i < raster.data.length; i += 4) if (raster.data[i] !== 255) { alpha = true; break; }
+  const summary = `${depth}-bit ${kind}${alpha ? ' with alpha' : ''}, ${type >= 9 ? 'run-length encoded' : 'uncompressed'}, stored ${topDown ? 'top-down' : 'bottom-up'}${rightToLeft ? ', right to left' : ''}`;
+  return { raster, summary, details: { type: kind, rle: type >= 9, bitsPerPixel: depth, origin: `${topDown ? 'top' : 'bottom'}-${rightToLeft ? 'right' : 'left'}` } };
 }
 
 /** Encode a 32-bit BGRA TGA (version 2, top-left origin), optionally run-length encoded. */
@@ -297,7 +303,7 @@ export const decodeIcoBitmap = decodeIcoDib;
 // ---------------------------------------------------------------- Netpbm
 
 /** Decode PBM, PGM or PPM (plain or raw, P1-P6) or PAM (P7), scaling samples to 8 bits. */
-export function decodeNetpbm(bytes: Uint8Array): { raster: Raster; details: Record<string, unknown> } {
+export function decodeNetpbm(bytes: Uint8Array): Decoded {
   if (bytes[0] !== 0x50 || !(bytes[1]! >= 0x31 && bytes[1]! <= 0x37)) fail('Netpbm', 'it does not start with P1 to P7');
   const magic = bytes[1]! - 0x30;
   let at = 2;
@@ -376,7 +382,10 @@ export function decodeNetpbm(bytes: Uint8Array): { raster: Raster; details: Reco
     raster.data.set(px, n * 4);
   }
   const names = ['', 'PBM (plain)', 'PGM (plain)', 'PPM (plain)', 'PBM', 'PGM', 'PPM', 'PAM'];
-  return { raster, details: { format: names[magic], maxval, channels: depth, ...(tupleType ? { tupleType } : {}) } };
+  const colours = magic === 1 || magic === 4 ? 'black and white' : ['', 'greyscale', 'greyscale with alpha', 'colour', 'colour with alpha'][depth];
+  const sampleSize = magic === 1 || magic === 4 ? '' : maxval === 255 ? ', 8 bits per sample' : maxval === 65535 ? ', 16 bits per sample' : `, sample values up to ${maxval}`;
+  const summary = `${names[magic]}, ${colours}${sampleSize}`;
+  return { raster, summary, details: { format: names[magic], maxval, channels: depth, ...(tupleType ? { tupleType } : {}) } };
 }
 
 // ------------------------------------------------------------------- DDS
@@ -503,7 +512,7 @@ const DXGI: Record<number, { format: BlockFormat | 'RGBA8' | 'BGRA8' | 'BGRX8'; 
 };
 
 /** Decode the first (largest) image of a DDS texture. */
-export function decodeDds(bytes: Uint8Array): { raster: Raster; details: Record<string, unknown> } {
+export function decodeDds(bytes: Uint8Array): Decoded {
   if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'DDS ') fail('DDS', 'it does not start with "DDS "');
   if (bytes.length < 128) fail('DDS', 'its header is cut short');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -548,5 +557,8 @@ export function decodeDds(bytes: Uint8Array): { raster: Raster; details: Record<
   } else {
     return fail('DDS', 'its pixel format flags name no known layout');
   }
-  return { raster: raster!, details: { format: format!, mipmaps, cubemap: (caps2 & 0x200) !== 0, ...(caps2 & 0x200 ? { note: 'only the first face is shown' } : {}) } };
+  const cubemap = (caps2 & 0x200) !== 0;
+  const levels = mipmaps > 1 ? `${mipmaps} mipmap levels; only the full-size image was converted` : 'no mipmaps';
+  const summary = `${format!}, ${levels}${cubemap ? '; a cube map, of which only the first face was converted' : ''}`;
+  return { raster: raster!, summary, details: { format: format!, mipmaps, cubemap, ...(cubemap ? { note: 'only the first face is shown' } : {}) } };
 }

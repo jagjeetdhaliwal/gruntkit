@@ -472,8 +472,9 @@
     }
    },
    "expect": {
-    "error": "cannot be read"
-   }
+    "error": "notes.txt is a text file, not a TGA file"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a file that is plainly something else is now named as such instead of being called an unreadable TGA"
   },
   {
    "id": "b-header-bomb",
@@ -517,6 +518,60 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-jpeg-not-tga",
+   "kind": "breaking",
+   "title": "a JPEG chosen by mistake",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.jpg",
+      "base64": "/9j/4AAQSkZJRgAAAAAAAAAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "error": "photo.jpg is a JPEG image, not a TGA file"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the error names the format the file really has (FF D8 FF starts a JPEG)"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.tga",
+      "base64": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "empty.tga is empty"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the shared empty-file message"
+  },
+  {
+   "id": "e-plain-words",
+   "kind": "edge",
+   "title": "the result describes the file in words, not field names",
+   "args": {
+    "input": {
+     "file": {
+      "name": "a.tga",
+      "base64": "AAACAAAAAAAAAAAABgAEACAI////gP///4D///+A////gP///4D///+A/wAA//8AAP//AAD//wAA//8AAP//AAD/AP8A/wD/AP8A/wD/AP8A/wD/AP8eFAr/AAD//wAA//8AAP//AAD//wAA//8AAP//"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "TGA, 32-bit true colour with alpha, uncompressed, stored bottom-up"
+    ],
+    "matches": "^(?![\\s\\S]*bitsPerPixel)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the line read \"type true colour, rle true, bitsPerPixel 32, origin bottom-left\". Header bytes: image type 2 (uncompressed true colour), depth 32, descriptor 8 (8 alpha bits, bottom-left origin); Pillow reads alpha values 128 and 255"
   }
  ]
 }

@@ -1,5 +1,5 @@
 import { defineTool, type Tool } from '../registry.ts';
-import { aiConvert, animationConvert, apngMaker, ddsToPng, icoToPng, imageExport, netpbmToPng, psdToPng, tgaToPng } from '../engines/images/convert-formats.ts';
+import { aiConvert, animationConvert, animationConvertLossless, apngMaker, ddsToPng, icoToPng, imageExport, netpbmToPng, psdToPng, tgaToPng } from '../engines/images/convert-formats.ts';
 import { photoPrintLayout, posterTilePrint } from '../engines/images/print.ts';
 import { svgToPdf } from '../engines/images/svg-pdf.ts';
 
@@ -9,6 +9,7 @@ export const imageFormatsTools: Tool[] = [
     description: 'Convert a Truevision TGA image (colour-mapped, true colour or greyscale, raw or run-length encoded, any origin corner) to PNG, keeping its alpha channel, or to WebP or JPEG.',
     keywords: ['tga', 'targa', 'game texture', 'tga converter', 'open tga'] }),
   defineTool(imageExport, { id: 'png-to-tga', name: 'PNG to TGA', category: 'images', preset: { format: 'tga', bits: 'auto' },
+    paramDescriptions: { rle: 'Run-length encode the pixels: smaller for flat colours, but a few old readers cannot open it' },
     description: 'Convert a PNG, JPEG, WebP or other image to a 32-bit TGA with alpha (version 2, top-left origin), raw or run-length encoded, for game engines and texture tools.',
     keywords: ['png to tga', 'jpg to tga', 'targa', 'game texture', 'tga export'] }),
   defineTool(ddsToPng, { id: 'dds-to-png', name: 'DDS to PNG', category: 'images',
@@ -18,7 +19,7 @@ export const imageFormatsTools: Tool[] = [
     description: 'Get the images out of a Windows .ico or .cur file as PNG: the largest one or all of them. PNG images inside are copied unchanged; bitmaps are decoded with their transparency mask.',
     keywords: ['ico to png', 'favicon to png', 'extract icon', 'cur to png', 'icon converter'] }),
   defineTool(imageExport, { id: 'image-to-bmp', name: 'Image to BMP', category: 'images', preset: { format: 'bmp', rle: false },
-    description: 'Convert a PNG, JPEG, WebP or other image to a Windows BMP: 24-bit when it is fully opaque (the form every old device reads), or 32-bit with alpha when it has transparency or you ask. A 24-bit BMP of a transparent image has its transparent pixels placed on white, as image-to-jpg does.',
+    description: 'Convert a PNG, JPEG, WebP or other image to a Windows BMP: 24-bit when it is fully opaque (the form every old device reads), or 32-bit with alpha when it has transparency or you ask. A 24-bit BMP of a transparent image has its transparent pixels placed on white, as when converting to JPG.',
     keywords: ['png to bmp', 'jpg to bmp', 'bitmap', 'convert to bmp', '24-bit bmp'] }),
   defineTool(netpbmToPng, { id: 'netpbm-to-png', name: 'PPM, PGM or PBM to PNG', category: 'images',
     description: 'Convert Netpbm images (PBM, PGM, PPM, plain or raw, and PAM) to PNG, scaling samples up to 16 bits deep down to 8 bits by round(v x 255 / maxval).',
@@ -36,13 +37,13 @@ export const imageFormatsTools: Tool[] = [
   defineTool(animationConvert, { id: 'gif-to-webp', name: 'Animated GIF to WebP', category: 'images', preset: { format: 'webp' },
     description: 'Convert an animated GIF to an animated WebP, usually much smaller: every frame is rebuilt with the GIF\'s disposal rules and encoded at a chosen quality, keeping each frame\'s delay and the loop count.',
     keywords: ['gif to webp', 'animated webp', 'convert gif', 'smaller gif', 'gif compressor'] }),
-  defineTool(animationConvert, { id: 'webp-to-gif', name: 'Animated WebP to GIF', category: 'images', preset: { format: 'gif' },
-    description: 'Convert an animated WebP to an animated GIF that plays everywhere: frames are composited, reduced to 256 colours each, and keep their delays (rounded to 10 ms) and the loop count.',
+  defineTool(animationConvertLossless, { id: 'webp-to-gif', name: 'Animated WebP to GIF', category: 'images', preset: { format: 'gif' },
+    description: 'Convert an animated WebP to an animated GIF that plays everywhere: frames are composited, reduced to 256 colours each, and keep their timing (delays rounded to 10 ms, the total kept) and the loop count.',
     keywords: ['webp to gif', 'animated webp to gif', 'convert webp', 'webp animation'] }),
-  defineTool(animationConvert, { id: 'apng-to-gif', name: 'APNG to GIF', category: 'images', preset: { format: 'gif' },
+  defineTool(animationConvertLossless, { id: 'apng-to-gif', name: 'APNG to GIF', category: 'images', preset: { format: 'gif' },
     description: 'Convert an animated PNG (APNG) to an animated GIF: frames are composited with APNG\'s blend and dispose rules, reduced to 256 colours each, and keep their delays and the loop count.',
     keywords: ['apng to gif', 'animated png', 'apng converter'] }),
-  defineTool(animationConvert, { id: 'gif-to-apng', name: 'GIF to APNG', category: 'images', preset: { format: 'apng' },
+  defineTool(animationConvertLossless, { id: 'gif-to-apng', name: 'GIF to APNG', category: 'images', preset: { format: 'apng' },
     description: 'Convert an animated GIF (or WebP) to an animated PNG, which is lossless and allows soft transparency; each frame after the first stores only the rectangle that changed.',
     keywords: ['gif to apng', 'animated png', 'webp to apng', 'lossless animation'] }),
   defineTool(apngMaker, { id: 'apng-maker', name: 'APNG Maker', category: 'images',

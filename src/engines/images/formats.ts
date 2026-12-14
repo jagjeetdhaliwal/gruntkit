@@ -52,6 +52,33 @@ export function sniff(bytes: Uint8Array): Kind {
   return 'unknown';
 }
 
+const KIND_NOUN: Partial<Record<Kind, string>> = {
+  png: 'a PNG image', jpeg: 'a JPEG image', webp: 'a WebP image', avif: 'an AVIF image', heic: 'a HEIC photo', gif: 'a GIF image',
+  bmp: 'a BMP image', tiff: 'a TIFF image', ico: 'an ICO icon', svg: 'an SVG image',
+};
+
+/**
+ * What a file is, from its first bytes, for telling someone they chose the wrong file ("a PNG image",
+ * "a PDF document", "a text file"); undefined when it is not recognised. Call it once the expected
+ * format has been refused: a few signatures here (ICO, text) are loose enough to match other formats.
+ */
+export function describeKind(bytes: Uint8Array): string | undefined {
+  if (startsWith(bytes, 0, '%PDF-')) return 'a PDF document';
+  if (startsWith(bytes, 0, '8BPS')) return 'a Photoshop document';
+  if (startsWith(bytes, 0, 'DDS ')) return 'a DDS texture';
+  if (startsWith(bytes, 0, 'PK\x03\x04')) return 'a ZIP archive';
+  const noun = KIND_NOUN[sniff(bytes)];
+  if (noun) return noun;
+  if (bytes.length >= 3 && bytes[0] === 0x50 && bytes[1]! >= 0x31 && bytes[1]! <= 0x37 && /\s/.test(String.fromCharCode(bytes[2]!))) return 'a Netpbm image';
+  // Text: no control bytes other than tabs and line breaks, and valid UTF-8, in the first 1024 bytes.
+  const head = bytes.subarray(0, 1024);
+  if (head.length > 0 && head.every((b) => b >= 0x20 || b === 9 || b === 10 || b === 13)) {
+    // Streaming, so a character cut at the 1024th byte is not counted as invalid.
+    try { new TextDecoder('utf-8', { fatal: true }).decode(head, { stream: head.length < bytes.length }); return 'a text file'; } catch { /* binary */ }
+  }
+  return undefined;
+}
+
 // ---------------------------------------------------------------- EXIF / TIFF
 
 export interface Gps { latitude: number; longitude: number; altitude?: number; timestamp?: string }

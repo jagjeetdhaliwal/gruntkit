@@ -240,6 +240,40 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-fifteenths",
+   "kind": "edge",
+   "title": "six frames of 1/15 s: GIF delays 7, 6, 7, 7, 6, 7 cs keep the 400 ms total",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fifteen.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAACGFjVEwAAAAGAAAAAAYNNbAAAAAaZmNUTAAAAAAAAAAIAAAABgAAAAAAAAAAAAEADwAAGfZg/AAAABJJREFUeJxj+M/AgBVhF6WTBAAzKC/R7MEF+QAAABpmY1RMAAAAAQAAAAgAAAAGAAAAAAAAAAAAAQAPAACChYooAAAAFGZkQVQAAAACeJxjYPjPgB0NpAQAA1gv0Z7xeAAAAAAaZmNUTAAAAAMAAAAIAAAABgAAAAAAAAAAAAEADwAAbxNZwQAAABRmZEFUAAAABHicY2Bg+I8DDaAEANN5L9Es2hZGAAAAGmZjVEwAAAAFAAAACAAAAAYAAAAAAAAAAAABAA8AAILZK7sAAAAWZmRBVAAAAAZ4nGP4/58BK8IuSicJADXqX6EKqyTDAAAAGmZjVEwAAAAHAAAACAAAAAYAAAAAAAAAAAABAA8AAG9P+FIAAAAUZmRBVAAAAAh4nGNg+P8fOxpICQDWO1+hbz0XnwAAABpmY1RMAAAACQAAAAgAAAAGAAAAAAAAAAAAAQAPAACCPMkOAAAAFWZkQVQAAAAKeJxj+M/wHytiGEgJAAYaX6HMxAh3AAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "type": "image/gif"
+    },
+    "data": {
+     "frames": 6,
+     "delays": [
+      70,
+      60,
+      70,
+      70,
+      60,
+      70
+     ],
+     "durationMs": 400
+    },
+    "contains": [
+     "400 ms in all"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added for the rounding bug: every 1/15 s frame became 70 ms (420 ms, and the result line reported 67 ms frames). APNG built by hand with fcTL delay 1/15; Pillow reads 66.67 ms frames. Frames end at 66.7, 133.3, 200, 266.7, 333.3, 400 ms, rounded to hundredths 7, 13, 20, 27, 33, 40; the GIF re-read with Pillow gives 70, 60, 70, 70, 60, 70"
   }
  ]
 }

@@ -15,7 +15,8 @@
     "severity": "copy",
     "where": "result line, transparent PNG input",
     "what": "A PNG that is already mostly transparent reports '0 of 240000 pixels (0%) made fully transparent', which reads as if nothing worked, even though the output is right.",
-    "suggestion": "Count pixels that end up transparent, or say how many were already transparent."
+    "suggestion": "Count pixels that end up transparent, or say how many were already transparent.",
+    "fixed": true
    }
   ]
  },
@@ -35,13 +36,15 @@
     "severity": "copy",
     "where": "result line",
     "what": "The result line dumps the internal fields: 'type true colour, rle true, bitsPerPixel 32, origin bottom-left'. 'rle true' and 'bitsPerPixel' mean nothing to most people. The same raw style is used on dds-to-png ('mipmaps 1, cubemap false'), netpbm-to-png ('maxval 255, channels 3, tupleType RGB_ALPHA') and psd-to-png ('blend norm').",
-    "suggestion": "Write it as prose, e.g. '32-bit true colour with alpha, run-length encoded, stored bottom-up'."
+    "suggestion": "Write it as prose, e.g. '32-bit true colour with alpha, run-length encoded, stored bottom-up'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error, wrong file type",
     "what": "A JPEG or PNG given to the tool gets 'This TGA file cannot be read: its header does not describe a TGA image', which calls the user's JPEG a TGA file and doesn't say what it really is.",
-    "suggestion": "Sniff common signatures and say 'photo.jpg is a JPEG, not a TGA file'."
+    "suggestion": "Sniff common signatures and say 'photo.jpg is a JPEG, not a TGA file'.",
+    "fixed": true
    }
   ]
  },
@@ -55,13 +58,15 @@
     "severity": "bug",
     "where": "result preview",
     "what": "The result shows a broken-image icon with the alt text 'Preview of sample.tga', because browsers can't display TGA. This happens on every run.",
-    "suggestion": "Preview the source image (or a PNG rendered from the same pixels) labelled as a preview, or leave out the <img> for formats the browser can't show."
+    "suggestion": "Preview the source image (or a PNG rendered from the same pixels) labelled as a preview, or leave out the <img> for formats the browser can't show.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Rle option hint",
     "what": "The hint begins 'TGA only:', but on this page the output is always TGA (the hint comes from the shared image-export engine), so it reads as if there were other formats to choose from. The label 'Rle' is also unexplained.",
-    "suggestion": "On this page say 'Run-length encode (smaller for flat colours; a few old readers can't open it)'."
+    "suggestion": "On this page say 'Run-length encode (smaller for flat colours; a few old readers can't open it)'.",
+    "fixed": true
    }
   ]
  },
@@ -75,7 +80,8 @@
     "severity": "copy",
     "where": "result line and errors",
     "what": "The result reads 'format DXT1 (BC1), mipmaps 6, cubemap false', and a non-DDS file gets 'it does not start with \"DDS \"'. A PNG chosen by mistake isn't named as a PNG.",
-    "suggestion": "Write 'DXT1 (BC1), 6 mipmap levels; only the full-size image was converted', and for a wrong file say 'photo.png is a PNG image, not a DDS texture'."
+    "suggestion": "Write 'DXT1 (BC1), 6 mipmap levels; only the full-size image was converted', and for a wrong file say 'photo.png is a PNG image, not a DDS texture'.",
+    "fixed": true
    }
   ]
  },
@@ -102,8 +108,9 @@
    {
     "severity": "copy",
     "where": "description / meta description",
-    "what": "The description ends '\u2026placed on white, as image-to-jpg does': it names an internal tool id, which means nothing to a visitor.",
-    "suggestion": "Say 'as when converting to JPG', or link to the Image to JPG page."
+    "what": "The description ends '…placed on white, as image-to-jpg does': it names an internal tool id, which means nothing to a visitor.",
+    "suggestion": "Say 'as when converting to JPG', or link to the Image to JPG page.",
+    "fixed": true
    }
   ]
  },
@@ -123,13 +130,15 @@
     "severity": "copy",
     "where": "result, layer list",
     "what": "Layers are listed with the raw four-letter blend key ('blend norm'; one ImageMagick file showed 'blend mron'), and a flat PSD says 'no pixel layers (not read)', which sounds like a failure.",
-    "suggestion": "Map blend keys to Photoshop's names (Normal, Multiply\u2026), and say 'no layers (flattened file)'."
+    "suggestion": "Map blend keys to Photoshop's names (Normal, Multiply…), and say 'no layers (flattened file)'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error, wrong file",
     "what": "A PNG or text file gets 'This PSD cannot be read: it does not start with \"8BPS\"'.",
-    "suggestion": "Say 'trans.png is a PNG image, not a Photoshop file'."
+    "suggestion": "Say 'trans.png is a PNG image, not a Photoshop file'.",
+    "fixed": true
    }
   ]
  },
@@ -143,13 +152,280 @@
     "severity": "copy",
     "where": "result line",
     "what": "Converting logo.ai to PNG reports '1 page of logo.pdf rendered at 150 DPI', which names a file the user never gave. The output name logo-p1.png also carries a page suffix when the file has only one artboard.",
-    "suggestion": "Say '1 artboard of logo.ai rendered\u2026' and drop -p1 when there is a single artboard."
+    "suggestion": "Say '1 artboard of logo.ai rendered…' and drop -p1 when there is a single artboard.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error, empty file",
     "what": "An empty file gets 'empty.png is not an Illustrator file with PDF content (no %PDF- header)', where the other converters say 'empty.png is empty'. '%PDF- header' is jargon.",
-    "suggestion": "Use the shared 'is empty' message, and for other files say 'this isn't an Illustrator file'."
+    "suggestion": "Use the shared 'is empty' message, and for other files say 'this isn't an Illustrator file'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gif-to-webp",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 4-frame 800x800 photo GIF (534 kB to 191 kB); 90-frame 480x270 GIF (frames and 7/6/7 cs delays kept); APNG input; still GIF; 6016x6016 JPEG; quality 150; loop once; text file renamed .gif; empty file",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result line, JPEG input",
+    "what": "photo.jpg is reported as '(from photo.jpg: PNG, 3479271 bytes)': the source format is wrong for a JPEG.",
+    "suggestion": "Report the sniffed format (JPEG) instead of falling back to PNG for still images.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, still image",
+    "what": "A non-animated GIF or JPEG converts without comment into '1 frame, 100 ms in all, plays once', which hints that the tool invented a timing. The person may have picked the wrong file, or wanted Image to WebP.",
+    "suggestion": "Add 'This image has only one frame, so the WebP is a still image', with a link to Image to WebP.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "empty file",
+    "what": "An empty file gets 'This file is not a GIF, PNG or WebP animation, nor an image that can be read here' instead of the usual 'empty.png is empty'. The message also doesn't name the file.",
+    "suggestion": "Use the shared empty-file check and name the file in the message.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "webp-to-gif",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 4-frame 800x800 photo WebP; 2-frame WebP with semi-transparency (40% layer becomes fully clear, as the result line warns); animated GIF in; text file renamed .jpg",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Quality",
+    "what": "The form shows a Quality field (default 90) whose own hint says 'ignored for GIF and APNG', and this page only makes GIFs. The same dead field is on apng-to-gif and gif-to-apng.",
+    "suggestion": "Hide Quality on the presets whose output is GIF or APNG.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "apng-to-gif",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 90-frame 480x270 APNG at 1/15 s per frame; 4-frame APNG; still transparent PNG; text file renamed .jpg",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result timing",
+    "what": "An APNG with 90 frames of 1/15 s (6.0 s) becomes a GIF where every frame is 7 cs, so it plays in 6.3 s (5% slow). The result line says '6030 ms in all', which matches neither the source nor the file.",
+    "suggestion": "Round delays with error carry (7,7,6…) so the total stays 6.0 s, and report the total of the delays actually written.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Quality",
+    "what": "Quality field shown although ignored for GIF output (see webp-to-gif).",
+    "suggestion": "Hide it here.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gif-to-apng",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (loop once); 90-frame GIF (966 kB to 1.8 MB, lossless, timing 6000 ms kept); 4-frame animated WebP; text file renamed .gif",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Quality",
+    "what": "Quality field shown although ignored for APNG output (see webp-to-gif).",
+    "suggestion": "Hide it here.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "apng-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 4 frames (2 portrait JPEGs, transparent 600x400 PNG fitted and centred with alpha kept, 6016x6016 JPEG) checked with ffprobe; 3 large photos at width 2000 (4.7 s); single frame; delay 5; width 5000; one unreadable file among frames",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Loop hint",
+    "what": "The Loop checkbox hint says 'when false the animation plays once'. People see a checkbox, not 'false'.",
+    "suggestion": "'Untick to play once.' The same wording is on animated-webp-maker."
+   },
+   {
+    "severity": "copy",
+    "where": "result, one frame",
+    "what": "A single image gives '1 frame, 100 ms each, still' with no hint that an animation needs at least two images.",
+    "suggestion": "Say 'Only one image was given, so this is a still PNG; add more images to animate.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "animated-webp-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 3 portrait JPEG frames + transparent PNG (alpha kept, fitted 600x800); 4000x3000 noisy + 6016x6016 photo at width 4000 (3.7 s); quality 0; text file renamed .jpg; empty file",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description",
+    "what": "The description promises 'a delay per frame', but the form has one Delay used for every frame.",
+    "suggestion": "'one delay for all frames', or add per-frame delays.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "photo-print-layout",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1-2; portrait photo as passport on A4 (30 upright copies, 35 mm wide, rendered and checked); 10x15cm; 2x2 in; '4×6 in' and '4 x 6 in'; '4x6'; 30x40cm on A4; copies 0; 3 photos fit=whole on A5 (3 pages); text file renamed .jpg",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Size field",
+    "what": "Typing '4x6', the most common way to write the usual photo size, is refused: 'Cannot read print size \"4x6\"'. '4×6 in' and '4 x 6 in' work. A bare pair of numbers that clearly means inches for photo prints has no unit to fall back on.",
+    "suggestion": "Accept unit-less sizes: inches when both numbers are 10 or under (4x6, 5x7, 8x10), else ask; or default to inches with a note in the result.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "passport size with a landscape photo",
+    "what": "'Turned to suit each photo' also turns the passport slot: a landscape picture gives '28 copies of 45 x 35 mm', i.e. landscape passport photos, which no passport office accepts (worked example 2 shows this).",
+    "suggestion": "Keep passport and us-passport upright, cropping landscape photos from the centre (fill) or warning that the photo must be portrait.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "There is no preview of the sheet, only a PDF download, so you can't check the crop, the turning or the count before printing. The same is true of poster-tile-print.",
+    "suggestion": "Render page 1 of the PDF (or a canvas mock-up of the sheet) as the result preview."
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "'on 1 LETTER sheet' prints the paper id in capitals.",
+    "suggestion": "'1 Letter sheet'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "poster-tile-print",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; portrait photo 2 and 3 across on A4 (rendered page 1: crop marks and 'Row 1 of 2, column 1 of 2' label, sizes check out); 6016x6016 photo 4 across on landscape Letter (24 pages, 104 cm, arithmetic checked); across 0 and 50; overlap 100; text file renamed .jpg",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "There is only a PDF download, with no picture of how the image falls across the sheets. With 24 sheets you can't see the grid or which sheet holds what without opening the PDF.",
+    "suggestion": "Show the picture with the sheet grid drawn over it, labelled with the row and column numbers used in the PDF."
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "'4 x 6 = 24 LETTER sheets' prints the paper id in capitals.",
+    "suggestion": "'24 Letter sheets'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gif-resize",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; 90-frame 480x270 GIF to width 128 (6.00 s kept, 966 kB to 304 kB); 800x800 photo GIF to 300x100 (stretches, as the Height hint says); animated WebP to height 64; no size (clear 'Give a width, a height or both'); width 5000; text file renamed .gif"
+ },
+ {
+  "page": "gif-crop",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples; 90-frame 480x270 GIF square (270x270 at 105,0) and area 200x150 at 100,50 (frame 45 pixel-exact vs ImageMagick, delays kept); x 600 (clear error); defaults; text file renamed .gif",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, default values",
+    "what": "Running with the defaults (x 0, y 0, width 0, height 0, square off) re-encodes the whole GIF and reports 'cropped to 320 x 240 at (0, 0) from 320 x 240' as a success. Nothing was cropped, and the person gets no hint to set an area or tick Square.",
+    "suggestion": "When the area is the whole frame, say 'Nothing to crop: set an area or tick Square' instead of producing a file.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gif-speed",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1-2; 90-frame GIF (6.00 s, delays 7/6/7 cs) at 0.5x, 1.5x, 3x; animated WebP 2x; speed 0 and 20; checked delays with ImageMagick",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "output timing",
+    "what": "Frame delays are rounded one by one with no carry-over, so the speed isn't the one asked for. At 3x every frame becomes 2 cs (1.80 s instead of 2.00 s, really 3.33x); at 1.5x it gives 4.20 s instead of 4.00 s. The result line reports these totals as if they were right.",
+    "suggestion": "Carry the rounding remainder from frame to frame (as ffmpeg does) so the total is duration / speed, to within 10 ms.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "Speed 0.5 is described as 'played 0.5x slower', which reads as if it were 1.5 times as fast or 'half as slow'.",
+    "suggestion": "'played at half speed (2x slower)' or 'played at 0.5x speed'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "output size",
+    "what": "Changing only the timing re-encodes every frame: the 966 kB GIF grows to 1.24 MB (+28%) at any speed, even though only the delay fields change.",
+    "suggestion": "For GIF to GIF with no merged frames, copy the frames' image data and rewrite just the delays.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gif-reverse",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked examples; 90-frame GIF reversed (first frame = last original frame, frame 60 = original 29, pixel-exact) and boomerang (178 frames, ends not doubled); APNG; still GIF; text file renamed .gif"
+ },
+ {
+  "page": "gif-add-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 800x800 photo GIF with a long caption (wraps to 5 lines, outlined, legible); accented, emoji and CJK text, top, uppercase (all drawn correctly); colour 'red'; empty text; 120-word caption at size 40 (clear error); size 80; text file renamed .gif",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input panel header",
+    "what": "The input panel has 'Open file' and 'Clear' links above the GIF picker. On this page 'Open file' reads as the way to choose the GIF, but it belongs to the caption text box (it is the text-tool header).",
+    "suggestion": "Drop Open file on this page, or move it next to the Text box and label it 'Load caption from a text file'."
+   }
+  ]
+ },
+ {
+  "page": "jpeg-quality-estimator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (desktop/phone dark); ImageMagick JPEGs at q30, q92, progressive q85 4:4:4, greyscale q70 (all exact); macOS sips JPEG (about 77, non-standard); 6016x6016 photo (about 95); PNG; text file renamed .jpg; empty file",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "An exact match says the libjpeg tables are 'used by most cameras' software, browsers, GIMP and many apps', while a non-match says custom tables are 'often a camera, Photoshop or another encoder'. The two lines contradict each other about cameras.",
+    "suggestion": "Drop 'cameras' from the libjpeg line: '(the tables used by browsers, GIMP, ImageMagick and many apps)'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error, wrong or empty file",
+    "what": "A PNG, a text file and an empty file all get 'This is not a JPEG file (it does not start with FF D8)'. The hex bytes mean nothing to most people, the file isn't named, an empty file isn't called empty, and a PNG isn't named as a PNG.",
+    "suggestion": "'trans.png is a PNG image, not a JPEG: this tool reads only JPEG compression settings', and use the shared 'is empty' message.",
+    "fixed": true
    }
   ]
  }

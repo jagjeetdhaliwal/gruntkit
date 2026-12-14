@@ -245,6 +245,119 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-carry-1.5x",
+   "kind": "edge",
+   "title": "speed 1.5 on six 100 ms frames: rounding carried, so the total is 400 ms",
+   "args": {
+    "input": {
+     "file": {
+      "name": "six.gif",
+      "base64": "R0lGODlhCAAGAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAACAAGAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD/AAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCBAAD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBCgABACwAAAAACAAGAIH//wAAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD//wAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCB/wD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAA7"
+     }
+    },
+    "speed": 1.5
+   },
+   "expect": {
+    "data": {
+     "frames": 6,
+     "delays": [
+      70,
+      60,
+      70,
+      70,
+      60,
+      70
+     ],
+     "durationMs": 400
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added for the per-frame rounding bug (each 66.7 ms frame became 70 ms, 420 ms in all). Frames end at 66.7, 133.3, 200, 266.7, 333.3, 400 ms, rounded to 70, 130, 200, 270, 330, 400; the output re-read with Pillow gives 70, 60, 70, 70, 60, 70. Input made with Pillow (six 8 x 6 colours, duration 100)"
+  },
+  {
+   "id": "e-carry-3x",
+   "kind": "edge",
+   "title": "speed 3 on six 100 ms frames: 200 ms in all, not 180",
+   "args": {
+    "input": {
+     "file": {
+      "name": "six.gif",
+      "base64": "R0lGODlhCAAGAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAACAAGAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD/AAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCBAAD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBCgABACwAAAAACAAGAIH//wAAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD//wAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCB/wD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAA7"
+     }
+    },
+    "speed": 3
+   },
+   "expect": {
+    "data": {
+     "frames": 6,
+     "delays": [
+      30,
+      40,
+      30,
+      30,
+      40,
+      30
+     ],
+     "durationMs": 200
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added for the per-frame rounding bug (every frame became 30 ms, 180 ms in all, really 3.33x). Ends at 33.3, 66.7, 100, 133.3, 166.7, 200 ms round to 30, 70, 100, 130, 170, 200; re-read with Pillow: 30, 40, 30, 30, 40, 30"
+  },
+  {
+   "id": "e-in-place",
+   "kind": "edge",
+   "title": "GIF to GIF with no frame merged: only the delay bytes change, so the size stays 315 bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "six.gif",
+      "base64": "R0lGODlhCAAGAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAACAAGAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD/AAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCBAAD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBCgABACwAAAAACAAGAIH//wAAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD//wAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCB/wD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAA7"
+     }
+    },
+    "speed": 3
+   },
+   "expect": {
+    "data": {
+     "bytes": 315
+    },
+    "contains": [
+     "copied unchanged"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: changing only the timing no longer re-encodes the frames; compared byte by byte, the output differs from the 315-byte input only at the six delay fields"
+  },
+  {
+   "id": "e-half-wording",
+   "kind": "edge",
+   "title": "speed 0.5 is described as half speed, not \"0.5x slower\"",
+   "args": {
+    "input": {
+     "file": {
+      "name": "six.gif",
+      "base64": "R0lGODlhCAAGAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAACAAGAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD/AAAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCBAAD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAAh+QQBCgABACwAAAAACAAGAIH//wAAAAAAAAAAAAAIDgABCBxIsKDBgwgTDgwIACH5BAEKAAEALAAAAAAIAAYAgQD//wAAAAAAAAAAAAgOAAEIHEiwoMGDCBMODAgAIfkEAQoAAQAsAAAAAAgABgCB/wD/AAAAAAAAAAAACA4AAQgcSLCgwYMIEw4MCAA7"
+     }
+    },
+    "speed": 0.5
+   },
+   "expect": {
+    "data": {
+     "delays": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+     ],
+     "durationMs": 1200
+    },
+    "contains": [
+     "0.5x speed, 2x slower"
+    ],
+    "matches": "^(?![\\s\\S]*0\\.5x slower)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): added: the result line said \"played 0.5x slower\""
   }
  ]
 }

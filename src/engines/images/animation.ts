@@ -5,7 +5,7 @@ import { zlibSync } from 'fflate';
 import type { Graphics } from '../../platform.ts';
 import { ToolError } from '../../registry.ts';
 import { buildGif, indexFrame } from '../compose/gif.ts';
-import { pngChunk, pngChunks, webpChunk, webpChunks } from './formats.ts';
+import { describeKind, pngChunk, pngChunks, sniff, webpChunk, webpChunks, type Kind } from './formats.ts';
 import { rasterOf, surfaceOf } from './io.ts';
 import { cropRaster, newRaster, type Raster } from './pixels.ts';
 
@@ -14,6 +14,8 @@ export interface Animation {
   width: number; height: number; frames: Frame[]; loops: number; format: 'gif' | 'apng' | 'webp' | 'png';
   /** The file ends before its end marker, so frames after the cut are missing. */
   truncated?: boolean;
+  /** What the file really is, for a still image read as one frame (a JPEG is not a PNG). */
+  kind?: Kind;
 }
 
 /** Largest total pixel count (frames x width x height) read or written at once. */
@@ -265,7 +267,7 @@ export async function decodePngAnimation(bytes: Uint8Array, graphics: Graphics):
       const v = view(data);
       const num = v.getUint16(20);
       const den = v.getUint16(22) || 100;
-      current = { w: v.getUint32(4), h: v.getUint32(8), x: v.getUint32(12), y: v.getUint32(16), delay: Math.round((num / den) * 1000), dispose: data[24]!, blend: data[25]!, data: [] };
+      current = { w: v.getUint32(4), h: v.getUint32(8), x: v.getUint32(12), y: v.getUint32(16), delay: (num / den) * 1000, dispose: data[24]!, blend: data[25]!, data: [] };
       pending.push(current);
     } else if (chunk.type === 'IDAT' && current) current.data.push(data);
     else if (chunk.type === 'fdAT' && current) current.data.push(data.subarray(4));
@@ -471,11 +473,49 @@ export function encodeGifAnimation(width: number, height: number, frames: readon
 
 // ------------------------------------------------------------------- reading any
 
-export async function readAnimation(bytes: Uint8Array, graphics: Graphics): Promise<Animation> {
+/** Read an animation, or a still image as one frame. `name` is the file's name, for errors. */
+export async function readAnimation(bytes: Uint8Array, graphics: Graphics, name = 'The file'): Promise<Animation> {
+  if (bytes.length === 0) throw new ToolError(`${name} is empty`);
   const head = String.fromCharCode(...bytes.subarray(0, 16));
   if (head.startsWith('GIF8')) return decodeGif(bytes);
   if (head.startsWith('\x89PNG')) return decodePngAnimation(bytes, graphics);
   if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return decodeWebpAnimation(bytes, graphics);
-  const surface = await graphics.decode(bytes).catch(() => { throw new ToolError('This file is not a GIF, PNG or WebP animation, nor an image that can be read here'); });
-  return { width: surface.width, height: surface.height, frames: [{ raster: rasterOf(surface), delay: 0 }], loops: 1, format: 'png' };
+  const surface = await graphics.decode(bytes).catch(() => {
+    const actual = describeKind(bytes);
+    throw new ToolError(`${name} is ${actual ? `${actual}, ` : ''}not a GIF, PNG or WebP animation${actual ? '' : ' or an image that can be read here'}`);
+  });
+  return { width: surface.width, height: surface.height, frames: [{ raster: rasterOf(surface), delay: 0 }], loops: 1, format: 'png', kind: sniff(bytes) };
+}
+
+/**
+ * A copy of a GIF with each image's delay replaced by `delays` (hundredths of a second), every other byte
+ * kept; undefined when the GIF cannot be patched like that (an image with no graphic control block to hold
+ * a delay, a different number of images, or a file cut short).
+ */
+export function setGifDelays(bytes: Uint8Array, delays: readonly number[]): Uint8Array | undefined {
+  const out = bytes.slice();
+  const tableSize = (flags: number) => (flags & 0x80 ? 3 * (1 << ((flags & 7) + 1)) : 0);
+  let at = 13 + tableSize(out[10]!);
+  const skipSubBlocks = () => { while (at < out.length) { const size = out[at++]!; if (size === 0) return; at += size; } };
+  let control = -1; // where the delay of the graphic control block waiting for the next image is
+  let image = 0;
+  while (at < out.length) {
+    const block = out[at++]!;
+    if (block === 0x3b) return image === delays.length ? out : undefined;
+    if (block === 0x21) {
+      const label = out[at++]!;
+      if (label === 0xf9 && out[at]! >= 4) control = at + 2; // block size, packed fields, then the delay
+      skipSubBlocks();
+    } else if (block === 0x2c) {
+      const flags = out[at + 8]!;
+      at += 9 + tableSize(flags) + 1; // descriptor, local colour table, LZW code size
+      skipSubBlocks();
+      if (control < 0 || image >= delays.length) return undefined;
+      const value = Math.min(65535, Math.max(0, Math.round(delays[image++]!)));
+      out[control] = value & 0xff;
+      out[control + 1] = value >> 8;
+      control = -1;
+    } else return undefined;
+  }
+  return undefined;
 }

@@ -5,6 +5,7 @@ import { need, type Graphics } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeStl } from '../cad/mesh.ts';
 import { graphemes } from '../text/shared.ts';
+import { describeKind } from './formats.ts';
 import { encode, loadImage, rasterOf, surfaceOf, checkSize } from './io.ts';
 import { newRaster, type Raster } from './pixels.ts';
 import { encodeComponent } from '../uri.ts';
@@ -133,6 +134,11 @@ export const jpegQuality: Engine = {
   },
   run(args) {
     const file = args.input as FileData;
+    if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty`);
+    if (file.bytes[0] !== 0xff || file.bytes[1] !== 0xd8) {
+      const actual = describeKind(file.bytes);
+      throw new ToolError(`${file.name} is ${actual ? `${actual}, ` : ''}not a JPEG: this tool reads only JPEG compression settings`);
+    }
     const info = readJpegHeader(file.bytes);
     const luma = info.tables.get(info.components[0]?.table ?? 0) ?? info.tables.values().next().value!;
     const chromaId = info.components[1]?.table;
@@ -147,7 +153,7 @@ export const jpegQuality: Engine = {
     const meanLuma = Math.round((luma.reduce((a, b) => a + b, 0) / 64) * 100) / 100;
     const sub = subsampling(info);
     const verdict = exact
-      ? `Quality ${best.quality}: the tables are exactly libjpeg's for quality ${best.quality} (used by most cameras' software, browsers, GIMP and many apps).`
+      ? `Quality ${best.quality}: the tables are exactly libjpeg's for quality ${best.quality} (the tables used by browsers, GIMP, ImageMagick and many apps).`
       : `About quality ${best.quality}: the tables are not libjpeg's standard ones (often a camera, Photoshop or another encoder), so this is the nearest libjpeg setting, off by ${Math.round((best.error / (chroma ? 128 : 64)) * 100) / 100} per entry on average.`;
     const lines = [
       verdict,
