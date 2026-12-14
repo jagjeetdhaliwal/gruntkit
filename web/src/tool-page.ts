@@ -1,6 +1,7 @@
 // A tool's page: its form and result side by side, the same call for an AI agent,
 // related tools, and the worked examples built into the page ahead of time.
 // Quick text tools run as you type; the others keep a Run button.
+import { relatedTools } from './related.ts';
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldLabel, forPeople, humanName } from './labels.ts';
@@ -260,16 +261,16 @@ function header(pageId: string, name: string, blurb: string, note: Child): HTMLE
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
 }
 
-/** Other tools from the same job group, then the whole section. */
+/** Other tools from the same job group, then the whole section (see related.ts). */
 function related(pageId: string, targetId: string): HTMLElement | '' {
-  const place = placeOf(targetId);
-  if (!place) return '';
-  const others = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId).slice(0, 5);
+  const picked = relatedTools(pageId, targetId, lookup);
+  if (!picked) return '';
+  const { items: others, section } = picked;
   return h('div', { className: 'related' },
     h('h2', { textContent: 'Related' }),
     h('ul', { className: 'related-list' }, ...others.map((item) => h('li', {}, h('a', { href: `/${item.id}` },
       h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), h('span', { className: 'tid dim', textContent: item.id }))))),
-    h('a', { href: `/${place.section.slug}`, className: 'small-link', textContent: `All ${place.section.title.toLowerCase()} tools →` }));
+    h('a', { href: `/${section.slug}`, className: 'small-link', textContent: `All ${section.title.toLowerCase()} tools →` }));
 }
 
 /** A flat record of numbers (word counts, sizes) shown as large figures beside the text. */
@@ -347,6 +348,19 @@ function svgPicture(url: string, file: FileData): HTMLElement {
  * lines scroll sideways instead. Minified code is one long line, so minifiers still wrap.
  */
 const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
+/**
+ * Text laid out in lines and columns (generated CSS, an aligned table, a diff) also keeps its lines: wrapped,
+ * its indentation and columns fall apart. Prose and one-line minified code still wrap.
+ */
+function laidOut(text: string): boolean {
+  const lines = text.split('\n').filter((line) => line.trim());
+  if (lines.length < 3) return false;
+  const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
+  const columns = lines.filter((line) => /\S {2,}\S/.test(line.trim())).length;
+  const diff = lines.some((line) => /^@@ -\d/.test(line)); // a unified diff's hunk header, not a bulleted list
+  return indented >= 2 || columns >= lines.length / 2 || diff;
+}
+
 const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
 
 export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
@@ -458,6 +472,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data, input: args.input };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
+      outputText.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(result.text));
       tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), result.files?.some((f) => /\.svg$/i.test(f.name)) ? '' : diagram(result.data, result.text));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
