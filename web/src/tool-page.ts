@@ -316,6 +316,12 @@ async function readText(file: Blob): Promise<{ text: string; legacy: boolean }> 
   }
 }
 
+/** Text tools whose files go to a sibling tool: where Open file sends someone who picked a binary file. */
+const FILE_TOOLS: Record<string, { id: string; name: string }> = {
+  'hash-generator': { id: 'file-hash', name: 'File Hash' },
+  'base64-encode': { id: 'file-to-base64', name: 'File to Base64' },
+};
+
 /** A picture of a result; formats the browser cannot show (TGA, DDS, PSD) get a note instead of a broken icon. */
 function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement {
   const img = h('img', { src: url, alt: `Preview of ${name}`, className: crisp ? 'crisp' : '' });
@@ -500,7 +506,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     // What happened to the opened file, said beside the field it went to rather than in the result's status.
     const note = h('p', { className: 'hint open-note', hidden: true, attrs: { role: 'status' } });
     field.el.append(note);
-    const tell = (text: string) => { note.textContent = text; note.hidden = false; };
+    const tell = (...parts: (string | Node)[]) => { note.replaceChildren(...parts); note.hidden = false; };
     picker.addEventListener('change', async () => {
       note.hidden = true;
       const file = picker.files?.[0];
@@ -518,7 +524,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
           tell(`${file.name} is not plain text, so it was put in the file field instead.`);
           fileInput.focus();
         } else {
-          tell(`${file.name} is not a text file, so it was not opened. Choose a text file such as TXT, CSV or Markdown.`);
+          const other = FILE_TOOLS[tool.id];
+          if (other) tell(`${file.name} is not a text file, so it was not opened; the result shown is still for the text box. To work on the file itself, use `, h('a', { href: `/${other.id}`, textContent: other.name }), '.');
+          else tell(`${file.name} is not a text file, so it was not opened. Choose a text file such as TXT, CSV or Markdown.`);
         }
         picker.value = '';
         return;

@@ -182,10 +182,34 @@ const trailFor = (targetId: string, name: string): [string, string?][] => {
 };
 
 /** Other tools from the same job group, then the whole section (as tool-page.ts draws it). */
+const OPPOSITES: [string, string][] = [['encode', 'decode'], ['encoder', 'decoder'], ['escape', 'unescape'], ['flatten', 'unflatten'],
+  ['minify', 'beautify'], ['minifier', 'beautifier'], ['encrypt', 'decrypt'], ['compress', 'decompress'], ['merge', 'split'], ['zip', 'unzip']];
+
+/** How near two tool ids are: their counterpart scores highest, then each word they share. */
+function closeness(a: string, b: string): number {
+  const words = (id: string) => id.split('-');
+  const [x, y] = [words(a), words(b)];
+  const to = (list: string[]) => list.indexOf('to');
+  const swapped = to(x) > 0 && to(y) > 0 && x.slice(0, to(x)).join('-') === y.slice(to(y) + 1).join('-') && x.slice(to(x) + 1).join('-') === y.slice(0, to(y)).join('-');
+  const opposite = OPPOSITES.some(([one, two]) => [[one, two], [two, one]].some(([p, q]) => {
+    const i = x.indexOf(p!);
+    return i >= 0 && y.join('-') === [...x.slice(0, i), q!, ...x.slice(i + 1)].join('-');
+  }));
+  const shared = x.filter((word) => word !== 'to' && y.includes(word)).length;
+  return (swapped || opposite ? 10 : 0) + shared;
+}
+
 function related(pageId: string, targetId: string): string {
   const place = placeOf(targetId);
   if (!place) return '';
-  const others = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId).slice(0, 5);
+  const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId);
+  // A tool's counterpart (encode and decode, a-to-b and b-to-a) and its closest names come first; the
+  // group's own order breaks ties.
+  const others = candidates
+    .map((item, index) => ({ item, index, score: closeness(targetId, item.id) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 5)
+    .map(({ item }) => item);
   return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${place.section.slug}" class="small-link">All ${esc(place.section.title.toLowerCase())} tools →</a></div>`;
 }
 

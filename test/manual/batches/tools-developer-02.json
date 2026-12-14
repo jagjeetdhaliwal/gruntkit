@@ -1,0 +1,354 @@
+[
+ {
+  "page": "yaml-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; GitHub Actions workflow with flow lists, | block, unicode, tabs-in-quotes, CRLF (checked against PyYAML); OpenAPI-style responses map; anchors/merge keys; multi-document; tab indentation; duplicate key; unclosed flow list; empty; 3.8 MB round trip",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, any mapping with number-like keys",
+    "what": "Keys that look like whole numbers are moved to the front and sorted: 'responses:\\n  default: x\\n  \"404\": y\\n  200: z' comes out as {\"200\",\"404\",\"default\"}. OpenAPI responses, HTTP-status maps and ID-keyed maps lose their order. Cause: the parser builds plain JS objects, which always list integer-like keys first in ascending order.",
+    "suggestion": "Keep insertion order (e.g. a Map or an ordered key list in parseYaml) and serialise from that."
+   },
+   {
+    "severity": "copy",
+    "where": "input hint and Options section",
+    "what": "The input hint reads 'The YAML document (or the JSON document, for json-to-yaml).' on the YAML to JSON page, naming another tool's id. The shared param description lives in src/engines/data/yaml.ts line 553.",
+    "suggestion": "Give each tool its own description: 'The YAML document to convert.'"
+   },
+   {
+    "severity": "ux",
+    "where": "real config files",
+    "what": "Common real YAML is refused: Kubernetes files with several '---' documents, docker-compose / GitLab CI files using anchors and '<<: *defaults', and long plain values wrapped onto a second line ('unexpected indentation'). The messages are clear, but a developer pasting a typical compose or k8s file hits one of these first.",
+    "suggestion": "At least support multiple documents (output a JSON array) and anchors/merge keys; or name these limits in the input hint, not only in the description."
+   }
+  ]
+ },
+ {
+  "page": "json-to-yaml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Kubernetes Deployment JSON with on/~/1e3/'- item'/'*ref'/'a #b'/emoji/leading spaces (round-tripped through PyYAML and yaml-to-json: equal); OpenAPI responses map; duplicate key; trailing comma; single quotes; empty; 20-digit integer; 3.8 MB array (70 ms)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, objects with number-like keys",
+    "what": "{\"responses\":{\"default\":…,\"404\":…,\"200\":…}} is written with \"200\" and \"404\" first, then default: key order changes because JSON.parse puts integer-like keys first. Reordering an OpenAPI spec or a config the user is converting is unexpected.",
+    "suggestion": "Parse with an order-preserving parser (parseJson in src/engines/data/json-tools.ts) and emit keys in source order."
+   },
+   {
+    "severity": "ux",
+    "where": "result, duplicate keys",
+    "what": "{\"a\":1,\"a\":2} silently gives 'a: 2' while YAML to JSON refuses a duplicate key. The first value is lost without warning.",
+    "suggestion": "Refuse or warn on duplicate keys, as yaml-to-json does."
+   },
+   {
+    "severity": "copy",
+    "where": "input hint and Options",
+    "what": "Hint says 'The YAML document (or the JSON document, for json-to-yaml).' on the JSON to YAML page: the input is JSON, and the hint names a tool id.",
+    "suggestion": "'The JSON document to convert.'"
+   }
+  ]
+ },
+ {
+  "page": "yaml-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; GitHub Actions workflow (comments, run: | scripts, flow lists, unicode); key order; 1.10 numbers; > folded block",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, block scalars",
+    "what": "Literal and folded blocks are rewritten as one-line double-quoted strings with \\n escapes: a CI step 'run: |\\n  npm ci\\n  npm test' becomes run: \"npm ci\\nnpm test -- --coverage\\n\". For a formatter, multi-line shell scripts and descriptions become much harder to read and edit than the input.",
+    "suggestion": "Emit strings that contain newlines as | (or |- / |+ by trailing newline) block scalars."
+   },
+   {
+    "severity": "bug",
+    "where": "result, number-like keys",
+    "what": "Same key reordering as yaml-to-json: integer-like keys (\"200\", \"404\") are moved to the top of their mapping, so formatting an OpenAPI file reorders it.",
+    "suggestion": "Keep source key order (shared parser in src/engines/data/yaml.ts)."
+   }
+  ]
+ },
+ {
+  "page": "xml-formatter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; Maven POM on one line with XML declaration, comment, namespaces, CDATA with tabs, processing instruction, xml:space=preserve, single-quoted attrs, Unicode/emoji (checked against xmllint --format); already-indented with tabs; BOM; DOCTYPE; SOAP namespaces; empty; mismatched tags; HTML with <br>; two roots; &nbsp;; plain text; indent 0, 11, 2.5; phone layout with long xmlns lines"
+ },
+ {
+  "page": "xml-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; POM document; CRLF mismatch (line numbers right); empty; duplicate attribute; bare < in text; unquoted attribute; internal DTD subset; name starting with digit; control character; XML declaration after a space",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, bare < or & in text",
+    "what": "'<limit>a < b</limit>' reports 'line 2, column 13: expected an element name after <'. The most common real cause (an unescaped < in text) is not named, so a person is not told the fix.",
+    "suggestion": "When the character after < cannot start a name, say: 'a < in text must be written &lt;'."
+   },
+   {
+    "severity": "ux",
+    "where": "Related links",
+    "what": "Related lists CSS Format, CSS Minify, HTML Format, HTML Minify, SQL Format; XML Formatter (and XML to JSON) are not linked from the validator, and xml-formatter does not link back.",
+    "suggestion": "Link the XML tools to each other."
+   }
+  ]
+ },
+ {
+  "page": "csv-to-sql",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; orders CSV with BOM, CRLF, quoted commas and newlines, header with spaces and a quote, Unicode/emoji, 1e5/007/-0.5, backslash (standard and mysql; output loaded fine); empty; header only; ragged row; table name with ';'; empty table; tab delimiter; duplicate and empty column; unclosed quote; quoteIdentifiers off with 'Order ID'; SQL Server ] escaping"
+ },
+ {
+  "page": "json-to-sql",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; array of user objects with nested array/object, booleans, null, newline/quote in text, missing keys (output executed in SQLite, values match); 64-bit IDs; single object; array of numbers; []; [{}]; unquoted keys; NDJSON; mysql and sqlserver booleans",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "refusal, 64-bit integer IDs",
+    "what": "[{\"id\":1180123456789012345}] (a Snowflake/Discord/Twitter-style BIGINT ID, inside the SQL BIGINT range) is refused: 'cannot be represented exactly … Put it in quotes'. SQL output could carry the digits through exactly as written; exporting rows with BIGINT ids is a core use. yaml-to-json / json-to-yaml refuse the same way.",
+    "suggestion": "Keep the source text of integer literals from the JSON parser and write it verbatim into VALUES."
+   },
+   {
+    "severity": "bug",
+    "where": "column order",
+    "what": "Column list is the union of keys, but integer-like keys jump ahead: with a second row {\"extra\":…,\"10\":…}, \"10\" is placed before \"extra\". Same JS-object key-ordering cause as the YAML tools.",
+    "suggestion": "Collect columns with an ordered parser / Map."
+   }
+  ]
+ },
+ {
+  "page": "sql-in-clause",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; emails with spaces, CRLF, tab, apostrophe, Unicode, duplicate; UUIDs; '1,2,3,4'; type number with text; leading zeros; empty; negatives and 1e3; mysql backslash; sqlserver N''; 'NULL'; 5000 ids",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input, comma-separated list",
+    "what": "Pasting '1,2,3,4' (a comma list, as copied from a log or spreadsheet row) gives IN ('1,2,3,4'): one quoted string, silently. The hint says one per line, but the result looks valid and would match nothing.",
+    "suggestion": "Also split on commas (or tabs) when the input is a single line, or warn when a value contains a comma."
+   }
+  ]
+ },
+ {
+  "page": "mock-data-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; every type (uuid, names, username, street, city, zip, phone, float with decimals, boolean, date, datetime, word, sentence, enum) in JSON and CSV; empty; unknown type; min>max; count 0 and 1001; duplicate name; missing type; decimals 20; 2024-02-30; huge int; empty enum; spaced name",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "enum values containing commas",
+    "what": "enum(free,pro,\"team, big\") produces values '\"team' and 'big\"' with stray quote marks (and CSV then escapes them as \"\"\"team\"). There is no way to have a comma in an enum option, and quotes are not treated as quoting.",
+    "suggestion": "Support quoted options, or refuse quotes in enum options and say commas are not allowed."
+   }
+  ]
+ },
+ {
+  "page": "hex-encoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; café/☕/日本/🚀 with tab and CRLF (matches xxd -p); empty"
+ },
+ {
+  "page": "hex-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; spaced, colon, comma, dash, 0x and \\x forms; odd digit count; 'zz'; invalid UTF-8 (ff fe, DE AD BE EF, lone c3); xxd output '4869 0d0a' and a full xxd line; empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "refusal, grouped hex",
+    "what": "Hex grouped in 2-byte words as xxd and hexdump print it ('4869 210a') is refused with '\"4869\" is not a hex byte value (0-255)'. The '(0-255)' range is decimal and confusing for hex, and grouped hex is the commonest thing pasted. Cause: parseBytes in src/engines/developer/codec.ts only splits a single unseparated run into pairs.",
+    "suggestion": "Split any even-length hex group into byte pairs; word the error as '00-ff'."
+   },
+   {
+    "severity": "ux",
+    "where": "refusal, binary bytes",
+    "what": "Bytes that are not UTF-8 text (DE AD BE EF, ff fe) give only 'The decoded hex bytes are not valid UTF-8 text', with no way to see them.",
+    "suggestion": "Suggest a next step (e.g. a hex viewer or Latin-1 view) in the message."
+   }
+  ]
+ },
+ {
+  "page": "binary-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Zoë 🚀 (matches Python); decode spaced, unspaced, 7-bit groups, one 7-bit group, 0b-prefixed, letters",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, 0b prefix",
+    "what": "'0b01001000 0b01101001' (how code writes binary literals) is refused as 'not a binary byte value', while the hex tool accepts 0x prefixes.",
+    "suggestion": "Strip 0b prefixes as parseBytes already strips 0x for hex."
+   }
+  ]
+ },
+ {
+  "page": "ascii-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Zoë 🚀 (matches Python); decode comma list; run-together digits; 256; 233",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, codes above 127",
+    "what": "Decoding '233' (é as an extended-ASCII / Latin-1 / Alt-code number, what most people mean by an ASCII code for é) fails with 'The decoded decimal bytes are not valid UTF-8 text'. The description mentions UTF-8, but the refusal does not explain that é must be given as 195 169.",
+    "suggestion": "Explain in the error that values above 127 are UTF-8 bytes (é = 195 169), or offer a Latin-1 / code-point reading."
+   }
+  ]
+ },
+ {
+  "page": "octal-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 'Hi é' (matches Python); decode spaced, unspaced, \\110\\151, 0110 0151",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, backslash escapes",
+    "what": "'\\110\\151' (octal escapes as in C, shell printf and od -b output) is refused with 'Unseparated octal input must have a length that is a multiple of 3; got 8 digits', counting the backslashes as digits. The hex tool accepts \\x escapes.",
+    "suggestion": "Treat a leading backslash (and 0o / leading 0) as a separator, as parseBytes does for \\x in hex."
+   },
+   {
+    "severity": "copy",
+    "where": "error message",
+    "what": "'\"0110\" is not a octal byte value (0-255)': 'a octal' should be 'an octal'. Template in parseBytes, src/engines/developer/codec.ts line 20.",
+    "suggestion": "Use 'an' before vowel names, or rephrase ('is not a valid octal byte')."
+   }
+  ]
+ },
+ {
+  "page": "unicode-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; text with quote, tab, emoji, backslash, newline (encode matches JSON escaping of the same); decode a JSON object with \\u00eb, surrogate pair, \\\\, \\n, \\\"; \\u{1F680}, \\U0001F680, \\x41; lone surrogate; truncated \\u00",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, other escapes",
+    "what": "Decode turns \\\\ into \\ but leaves \\n, \\t, \\\" and \\/ as they are, so a pasted JSON or JS string such as \"C:\\\\Users\\\\x\\nnext \\\"q\\\"\" comes out half-decoded: C:\\Users\\x\\nnext \\\"q\\\" (neither the original nor valid escaped text). Encode writes tab and newline as \\u0009/\\u000a, so its own output round-trips, but any real source string does not.",
+    "suggestion": "Decode the standard JS/JSON escapes (\\n \\r \\t \\b \\f \\\" \\' \\/) too, or decode nothing but \\u and leave \\\\ alone."
+   }
+  ]
+ },
+ {
+  "page": "code-point-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; é 🚀 ZWSP 👍🏽 (skin-tone modifier listed separately, correct); decode U+, u+, 0x, bare 1F600 (clear refusal), surrogate, above U+10FFFF, &#128640;"
+ },
+ {
+  "page": "base32-encoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 'Another example'; 'Zoë 🚀 foobar' (matches Python base64.b32encode); lowercase with spaces; unpadded; 0 instead of O; dashed groups; the standard TOTP secret JBSWY3DPEHPK3PXP; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "decode, TOTP secrets",
+    "what": "The page's keywords include 'totp secret', but decoding any authenticator secret (e.g. JBSWY3DPEHPK3PXP) fails with 'The decoded Base32 bytes are not valid UTF-8 text', because TOTP secrets are random bytes. A person who arrives searching for a TOTP secret decoder can never get a result.",
+    "suggestion": "When the bytes are not UTF-8, show them as hex instead of failing (or drop the keyword)."
+   },
+   {
+    "severity": "ux",
+    "where": "decode, dashed / grouped secrets",
+    "what": "Secrets shown in groups with dashes (JBSW-Y3DP-EHPK-3PXP) are refused ('may only contain A-Z, 2-7'), although spaces are accepted.",
+    "suggestion": "Ignore '-' as a separator like whitespace."
+   }
+  ]
+ },
+ {
+  "page": "rot13",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; mixed sentence with Zoë and digits (round trips; non-ASCII untouched); empty"
+ },
+ {
+  "page": "morse-code",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; 'SOS Help me! 73' (clear refusal for !); Zoë; two lines; decode with / words; unspaced '...---...' (clear refusal); bullets and minus signs with double spaces"
+ },
+ {
+  "page": "unicode-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "'Zoë' + ZWSP + space + 👍🏽 + é + NBSP + x + tab + 🇬🇧; desktop and phone",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result layout",
+    "what": "Each character is a tab-separated line; in the narrow result pane the lines wrap at different places (e.g. 'U+200B  Cf Format  UTF-8: e2 / 80 8b  UTF-16: 200b'), so columns never line up and rows are hard to tell apart. The agent box repeats it the same way.",
+    "suggestion": "Show the characters as a table (columns: char, code point, category, UTF-8, UTF-16)."
+   },
+   {
+    "severity": "ux",
+    "where": "result, invisible characters",
+    "what": "For the tool's stated use (finding invisible characters) there are no character names: space, NO-BREAK SPACE and ZERO WIDTH SPACE all show a blank cell and differ only by code point and 'Zs'/'Cf'. The HTML numeric reference promised in the description is also only in the JSON data, not on screen.",
+    "suggestion": "Add the Unicode name (at least for format/space/control characters) and the &#x…; column the description promises."
+   }
+  ]
+ },
+ {
+  "page": "html-entities",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; anchor tag with &, quotes, apostrophe, Unicode/emoji; nonAscii named and numeric; already-escaped &amp;",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "input hint",
+    "what": "Hint reads 'Text to escape, or HTML text whose character references should be decoded.' on the HTML Encode page (shared with HTML Decode; src/engines/developer/html-entities.ts line 48).",
+    "suggestion": "Per-page hint: 'Text to escape for HTML.'"
+   }
+  ]
+ },
+ {
+  "page": "html-decode",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 'Another example'; mixed named/decimal/hex refs, &amp;amp;, &copy without ;, &bogus;, &#0;, surrogate, >10FFFF; HTML5 names &check; &NotANamedEntity;",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, unknown names",
+    "what": "Description and the 'Another example' caption say unknown names are 'left as they are and listed', but the page shows no list: 'Caf&eacute; &bogus;' shows only 'Café &bogus;'. The list exists only as unknownReferences in the JSON data.",
+    "suggestion": "Show a line under the result such as 'Not decoded: &bogus;, &check;'."
+   },
+   {
+    "severity": "ux",
+    "where": "result, HTML5 names",
+    "what": "Only the 253 HTML 4 names decode, so common HTML5 references in current pages (&check;, &lbrace;, &nbsp is fine, &NewLine;) are left as text. Disclosed, but browsers decode all 2,231 names.",
+    "suggestion": "Use the HTML5 named-reference table."
+   },
+   {
+    "severity": "copy",
+    "where": "input hint",
+    "what": "Hint reads 'Text to escape, or HTML text whose character references should be decoded.' on the decode page.",
+    "suggestion": "'HTML text whose character references should be decoded.'"
+   }
+  ]
+ },
+ {
+  "page": "hash-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Zoë 🚀 with tab and CRLF (MD5/SHA-256/SHA-512 match openssl/shasum; SHA3-256 and RIPEMD-160 match Python; Keccak-256 of '' and 'abc' match known vectors); empty; Open file with a CRLF .txt (bytes kept, hash matches shasum); Open file with a binary file",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Open file with a non-text file",
+    "what": "Opening a binary file (the usual 'check my download' case) shows a small grey note 'bin.dat is not a text file, so it was not opened…' while the result pane still shows a SHA-256 marked Done: e3b0c442…b855, the hash of the empty input. A person can easily take it as the file's hash.",
+    "suggestion": "Do not show a result for an empty input here, and point the refusal to the File Hash tool (file-hash) by name and link."
+   }
+  ]
+ }
+]
