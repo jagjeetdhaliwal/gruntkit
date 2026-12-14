@@ -152,7 +152,7 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
   if (param.type === 'boolean') {
     const input = h('input', { type: 'checkbox', id, checked: param.default === true });
     input.setAttribute('aria-describedby', hint.id);
-    return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: humanName(key) }), hint)), read: () => input.checked };
+    return { key, param, control: input, el: h('div', { className: 'field check' }, input, h('div', {}, h('label', { htmlFor: id, textContent: param.label ?? humanName(key) }), hint)), read: () => input.checked };
   }
   if (param.secret) {
     // A secret is typed into a masked box, never saved, and only shown on request. A multi-line secret (a private
@@ -562,7 +562,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   let random: boolean | undefined;
   const again = h('button', { type: 'button', className: 'btn-fill', textContent: 'Generate again', hidden: true });
   again.addEventListener('click', () => void run());
-  const agentText = (args: Args, text: string) => random || /PRIVATE KEY( BLOCK)?-----/.test(text)
+  // A seed given makes a random tool repeatable (the same worksheet each time): no "new value" note, no Generate again.
+  const seeded = (args: Args) => Object.entries(args).some(([key, value]) => /^seed$/i.test(key) && value !== undefined && value !== '');
+  const agentText = (args: Args, text: string) => (random && !seeded(args)) || /PRIVATE KEY( BLOCK)?-----/.test(text)
     ? `$ ${cliCommand(tool, args)}\n${random ? '(prints a new random value each time it runs)' : '(prints a new key pair)'}`
     : `$ ${cliCommand(tool, args)}\n${shortened(text, AGENT_TEXT)}`;
   const checkRandom = async (args: Args, text: string) => {
@@ -582,7 +584,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       try { return (await runTool(tool, args, browserPlatform)).text; } finally { globalThis.Date = Real; }
     };
     try { random = text !== undefined && (await still()) !== (await still()); } catch { random = false; }
-    again.hidden = !random;
+    again.hidden = !random || seeded(args);
     if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout(); }
   };
   // A TOTP code for "now" changes every period: it is worked out again each second while it is on screen.
@@ -617,6 +619,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
+      again.hidden = !random || seeded(args);
       agentCode.textContent = agentText(args, result.text);
       sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
       void checkRandom(args, result.text);

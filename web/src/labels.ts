@@ -31,10 +31,10 @@ export const fieldLabel = (key: string, param: Param): string => {
  * `Give "customDelimiter"`, `when false`. On the page each quoted name becomes the field's visible label, and
  * true/false become ticked/unticked for checkboxes.
  */
-export function forPeople(text: string, params: Record<string, { type: string }>, checkbox = false): string {
-  let out = text.replace(/"([A-Za-z][A-Za-z0-9]*)"/g, (whole, key: string) => (key in params ? `“${humanName(key)}”` : whole));
+export function forPeople(text: string, params: Record<string, { type: string; label?: string }>, checkbox = false): string {
+  let out = text.replace(/"([A-Za-z][A-Za-z0-9]*)"/g, (whole, key: string) => (key in params ? `“${params[key]?.label ?? humanName(key)}”` : whole));
   // Unquoted camelCase names ("accentColor must be…") too; single plain words are left, as they read as English.
-  out = out.replace(/(?<![\p{L}\p{N}“"])([a-z]+[A-Z][A-Za-z0-9]*)(?![\p{L}\p{N}"”])/gu, (whole, key: string) => (key in params ? `“${humanName(key)}”` : whole));
+  out = out.replace(/(?<![\p{L}\p{N}“"])([a-z]+[A-Z][A-Za-z0-9]*)(?![\p{L}\p{N}"”])/gu, (whole, key: string) => (key in params ? `“${params[key]?.label ?? humanName(key)}”` : whole));
   if (checkbox) out = out.replace(/\b(when|if) (true|false)\b/gi, (_, word: string, value: string) => `${word} ${value.toLowerCase() === 'true' ? 'ticked' : 'unticked'}`);
   return out;
 }

@@ -251,10 +251,10 @@ const show = (p: Q) => {
 export const probabilityCalculator: Engine = {
   id: 'calc-probability',
   params: {
-    pA: { type: 'string', required: true, description: 'P(A), as a fraction, decimal or percentage: 1/6, 0.5 or 30%.' },
-    pB: { type: 'string', default: '', description: 'P(B), written the same way.' },
+    pA: { label: 'P(A)', type: 'string', required: true, description: 'P(A), as a fraction, decimal or percentage: 1/6, 0.5 or 30%.' },
+    pB: { label: 'P(B)', type: 'string', default: '', description: 'P(B), written the same way.' },
     relation: { type: 'enum', values: ['independent', 'mutually-exclusive', 'given'], default: 'independent', description: 'How A and B relate: independent (P(A and B) = P(A)P(B)), mutually exclusive (they never happen together), or given (use pAandB).' },
-    pAandB: { type: 'string', default: '', description: 'P(A and B), when relation is given.' },
+    pAandB: { label: 'P(A and B)', type: 'string', default: '', description: 'P(A and B), when relation is given.' },
     trials: { type: 'number', default: 0, description: 'Repeat A this many independent times to get the chance it happens at least once (0 to skip).' },
   },
   run({ pA: aText, pB: bText, relation, pAandB, trials }) {
