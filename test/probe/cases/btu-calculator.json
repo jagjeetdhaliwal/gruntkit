@@ -118,11 +118,20 @@
   {
    "id": "e-too-small",
    "kind": "edge",
-   "title": "9 m2 (96.9 ft2) is under the chart",
+   "title": "a room under 100 ft² takes the smallest unit",
    "args": {
     "area": 9
    },
-   "outcome": "refused"
+   "outcome": "ok",
+   "expect": {
+    "data": {
+     "btuPerHour": 5000
+    },
+    "contains": [
+     "The chart starts at 100 ft²"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a room under the chart start gets the first row, 5,000 BTU/h, with a note, not a refusal."
   },
   {
    "id": "b-negative",

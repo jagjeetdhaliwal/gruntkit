@@ -9,7 +9,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Ideal Weight Calculator (a body-weight tool from another section) is listed first, ahead of Molarity, Molar Mass and Dilution, only because both ids contain the word 'ideal'.",
-    "suggestion": "In web/src/related.ts closeness(), a shared id word is counted twice: once as `shared * 2` and again in `topical`, because topicWords() includes the tool's name, which repeats the id words. One shared word therefore always reaches the score of 3 needed to borrow 'kin' from another section. Exclude id words already counted in `shared` from `topical`, or require a shared name word plus at least one other topical word for cross-section kin."
+    "suggestion": "In web/src/related.ts closeness(), a shared id word is counted twice: once as `shared * 2` and again in `topical`, because topicWords() includes the tool's name, which repeats the id words. One shared word therefore always reaches the score of 3 needed to borrow 'kin' from another section. Exclude id words already counted in `shared` from `topical`, or require a shared name word plus at least one other topical word for cross-section kin.",
+    "fixed": true
    }
   ]
  },
@@ -23,7 +24,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related lists Battery Life Calculator first and 'Split PDF Pages in Half' second: they share only the words 'life' and 'half' with half-life-calculator. Molar Mass, Ideal Gas and Molarity follow; nothing about decay or exponential growth.",
-    "suggestion": "Same cause as on ideal-gas-calculator: web/src/related.ts closeness() counts a shared id word twice (shared*2 plus topical, since the name repeats it), so one coincidental word scores 3 and pulls in cross-section kin (pdf-split-in-half). Stop the double count, or add 'half' and 'life' to WEAK."
+    "suggestion": "Same cause as on ideal-gas-calculator: web/src/related.ts closeness() counts a shared id word twice (shared*2 plus topical, since the name repeats it), so one coincidental word scores 3 and pulls in cross-section kin (pdf-split-in-half). Stop the double count, or add 'half' and 'life' to WEAK.",
+    "fixed": true
    }
   ]
  },
@@ -37,7 +39,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Keyword Density Checker (an SEO text tool) is listed first under Related, because both ids contain 'density'.",
-    "suggestion": "Same root cause as ideal-gas-calculator (web/src/related.ts closeness() double-counts a shared id word, so one coincidental word reaches the cross-section kin threshold of 3). Molar mass, molarity or a unit converter for density would fit better."
+    "suggestion": "Same root cause as ideal-gas-calculator (web/src/related.ts closeness() double-counts a shared id word, so one coincidental word reaches the cross-section kin threshold of 3). Molar mass, molarity or a unit converter for density would fit better.",
+    "fixed": true
    }
   ]
  },
@@ -57,7 +60,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related shows 'TV Size and Viewing Distance Calculator' and 'Change GIF Speed' (shared words 'distance' and 'speed' only), while the site's own pace-calculator, the obvious neighbour for a page that prints pace per km and mile, is not listed.",
-    "suggestion": "Same double-count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; fixing it should let pace-calculator (shares 'pace', 'km', 'mile', 'running' topics) rank above gif-speed and tv-size."
+    "suggestion": "Same double-count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; fixing it should let pace-calculator (shares 'pace', 'km', 'mile', 'running' topics) rank above gif-speed and tv-size.",
+    "fixed": true
    }
   ]
  },
@@ -99,7 +103,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related lists Random Color, Image Colour Picker and Colour-Blindness Check (design and image tools) because they share the word 'color'; Ohm's Law and Voltage Drop rank below them or are pushed out.",
-    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() (shared*2 plus topical) letting one word reach the cross-section threshold of 3; 'color' is a generic word here and could go in WEAK."
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() (shared*2 plus topical) letting one word reach the cross-section threshold of 3; 'color' is a generic word here and could go in WEAK.",
+    "fixed": true
    }
   ]
  },
@@ -142,7 +147,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related shows 'Plug Type and Voltage by Country', 'Drop Chance Calculator' and 'Add Drop Shadow' (shared words 'voltage' and 'drop') above LED Resistor and Ohm's Law; Ohm's Law is fifth.",
-    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator."
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator.",
+    "fixed": true
    }
   ]
  },
@@ -163,7 +169,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related starts with Annuity Payout Calculator and Half-Life Calculator, which share only the word 'life'; there is no link to power or watt-hour tools beyond the electronics trio at the end.",
-    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness(); 'life' could also go in WEAK."
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness(); 'life' could also go in WEAK.",
+    "fixed": true
    }
   ]
  },
@@ -220,7 +227,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related lists 'Audio Pitch Shifter' (an audio tool) fourth, sharing only the word 'pitch'.",
-    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator."
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator.",
+    "fixed": true
    }
   ]
  },
@@ -295,7 +303,8 @@
     "severity": "ux",
     "where": "Related list",
     "what": "Related lists 'Kanban Board' (a task board app) second, sharing only the word 'board'.",
-    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; 'board' could go in WEAK."
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; 'board' could go in WEAK.",
+    "fixed": true
    },
    {
     "severity": "ux",
@@ -316,13 +325,15 @@
     "severity": "ux",
     "where": "small rooms",
     "what": "A room under 100 ft² (9.3 m², a common UK box room or study) is refused as an error: 'The chart starts at 100 ft² (9.3 m²); the smallest units (5,000 BTU/h) suit anything smaller'. The error already contains the answer, but the person gets no result, and sun, people and kitchen adjustments are not applied.",
-    "suggestion": "In src/engines/home/household.ts btu, treat areas below 100 ft² as the 5,000 BTU/h row with a note, instead of need(...)."
+    "suggestion": "In src/engines/home/household.ts btu, treat areas below 100 ft² as the 5,000 BTU/h row with a note, instead of need(...).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Related list",
     "what": "Related shows Fair Rent Split, Paint, TV Size, Tile and Pool Volume calculators: nothing about cooling or energy, while power-converter (BTU/h to watts) and electricity-cost-calculator exist.",
-    "suggestion": "Add keywords such as 'watts', 'kw', 'air conditioner power' to btu-calculator, or let topical matches borrow power-converter and electricity-cost-calculator."
+    "suggestion": "Add keywords such as 'watts', 'kw', 'air conditioner power' to btu-calculator, or let topical matches borrow power-converter and electricity-cost-calculator.",
+    "fixed": true
    }
   ]
  }

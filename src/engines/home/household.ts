@@ -32,7 +32,8 @@ export const btu: Engine = {
     positive('area', area);
     need(Number.isInteger(people) && people >= 1, '"people" must be a whole number, 1 or more');
     const ft2 = unit === 'm2' ? area / FT2 : area;
-    need(ft2 >= 100, 'The chart starts at 100 ft² (9.3 m²); the smallest units (5,000 BTU/h) suit anything smaller');
+    // The chart starts at 100 ft²; a smaller room still takes the smallest unit made.
+    const small = ft2 < 100;
     const row = BTU_CHART.find(([upTo]) => ft2 < upTo);
     need(row, 'Above 2,500 ft² (232 m²) a room unit is the wrong tool: ask for a whole-house load calculation (ACCA Manual J)');
     const base = row[1];
@@ -41,7 +42,7 @@ export const btu: Engine = {
     return out({
       btuPerHour: Math.round(total), baseFromChart: base, kilowatts: roundTo(total * 0.00029307107, 2), tons: roundTo(total / 12000, 2),
       areaFt2: roundTo(ft2, 1),
-      note: 'From the ENERGY STAR room air conditioner sizing chart and its adjustments. High ceilings, poor insulation and hot climates need more; a unit far too big cools in short bursts and leaves the air damp.',
+      note: (small ? 'The chart starts at 100 ft² (9.3 m²); a smaller room takes its first row, the smallest units made (5,000 BTU/h). ' : '') + 'From the ENERGY STAR room air conditioner sizing chart and its adjustments. High ceilings, poor insulation and hot climates need more; a unit far too big cools in short bursts and leaves the air damp.',
     });
   },
 };
