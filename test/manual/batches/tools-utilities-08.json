@@ -155,7 +155,8 @@
     "severity": "ux",
     "where": "desktop 1280px, result panel",
     "what": "The result panel is about 350px wide, so the sheet's own lines (428px for the default 2 columns) run past it; with the worked example's 3 columns the whole third column (questions 3 and 6) and 'Score: ___ / 6' are hidden, and the sheet looks as if questions are missing until you scroll the box sideways.",
-    "suggestion": "Give text results that are wider than the panel a full-width layout (or wrap the sheet to fewer columns on screen), or at least show a sideways-scroll hint."
+    "suggestion": "Give text results that are wider than the panel a full-width layout (or wrap the sheet to fewer columns on screen), or at least show a sideways-scroll hint.",
+    "fixed": true
    }
   ]
  },
