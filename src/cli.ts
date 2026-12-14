@@ -93,10 +93,10 @@ function describe(tool: Tool, preset: Record<string, unknown> = {}): string {
   const entries = Object.entries(tool.params);
   if (entries.length === 0) lines.push('  (no parameters)');
   for (const [key, param] of entries) {
-    const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+    const flag = `--${key.replace(/(?<=.)[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
     const type = param.type === 'enum' ? param.values!.join('|') : param.type === 'file' ? (param.multiple ? 'file path (repeatable)' : 'file path') : param.type;
     // Under an alias with options set, those values are what a run gets.
-    const note = key in preset ? `set by this name: ${JSON.stringify(preset[key])}` : param.required ? 'required' : `default: ${JSON.stringify(param.default)}`;
+    const note = key in preset ? `set by this name: ${JSON.stringify(preset[key])}` : param.required ? 'required' : param.default === undefined ? 'optional' : `default: ${JSON.stringify(param.default)}`;
     lines.push(`  ${flag.padEnd(14)} ${type}  (${note})  ${param.description}`);
   }
   if (tool.engine.outputsFiles) lines.push(`  ${'--output-dir'.padEnd(14)} directory  (default: beside the input)  Where to save output files; never overwrites.`);

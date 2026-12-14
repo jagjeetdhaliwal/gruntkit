@@ -36,7 +36,7 @@ try {
   await server.close();
 }
 
-const flag = (key: string) => `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+const flag = (key: string) => `--${key.replace(/(?<=.)[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 // Every page the site can show, for names in lists and links.

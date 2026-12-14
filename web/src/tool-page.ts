@@ -213,9 +213,13 @@ const SHOWN_TEXT = 50_000;
 /** The agent box shows what a command prints, so a few lines are enough: a whole Base64 photo made the page 17,000 px long. */
 const AGENT_TEXT = 1_500;
 function shortened(text: string, limit = SHOWN_TEXT): string {
-  if (text.length <= limit) return text;
+  // A little over is shown whole: hiding the last 36 characters saves nothing and cuts a row in half.
+  if (text.length <= limit * 1.1) return text;
   let cut = limit;
-  if (/[\uDC00-\uDFFF]/.test(text[cut] ?? '')) cut--; // Never split a surrogate pair.
+  // Cut at the end of a line when one is near, so a table loses whole rows.
+  const lineEnd = text.lastIndexOf('\n', limit);
+  if (lineEnd > limit * 0.6) cut = lineEnd;
+  else if (/[\uDC00-\uDFFF]/.test(text[cut] ?? '')) cut--; // Never split a surrogate pair.
   return `${text.slice(0, cut)}\n\n… and ${(text.length - cut).toLocaleString('en')} more characters, not shown here: Copy result copies all ${text.length.toLocaleString('en')}.`;
 }
 function showText(element: HTMLElement, text: string, empty?: string): void {
@@ -233,7 +237,7 @@ const LONG_ARGUMENT = 500;
 export function cliCommand(tool: Tool, args: Args): string {
   const parts = ['npx -y gruntkit', tool.id];
   for (const [key, value] of Object.entries(args)) {
-    const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+    const flag = `--${key.replace(/(?<=.)[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
     if (tool.params[key]?.secret) parts.push(flag, tool.params[key]?.type === 'file' ? "'<your file>'" : `'<your ${humanName(key).toLowerCase()}>'`);
     else if (tool.params[key]?.type === 'file') { for (const file of [value].flat() as FileData[]) parts.push(flag, shellQuote(file.name)); }
     else if (typeof value === 'boolean') { if (value !== (tool.params[key]?.default ?? false)) parts.push(value ? flag : flag.replace('--', '--no-')); }
