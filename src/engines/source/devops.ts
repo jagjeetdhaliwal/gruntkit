@@ -7,20 +7,84 @@ import { parseYaml, toYaml } from '../data/yaml.ts';
 // and the mistakes that most often break a deploy (wrong types, dangling
 // references, bad formats); they are not the full published schemas.
 
-export interface Finding { level: 'error' | 'warning'; path: string; message: string }
+/** `line`: the 1-based line of the input where the path's deepest key that could be found is written. */
+export interface Finding { level: 'error' | 'warning'; path: string; message: string; line?: number }
 
 class Report {
   findings: Finding[] = [];
   error(path: string, message: string) { this.findings.push({ level: 'error', path, message }); }
   warn(path: string, message: string) { this.findings.push({ level: 'warning', path, message }); }
+  /** Give each finding the line its path points at, by `locate` (a path in, a line or undefined out). */
+  locate(locate: (path: string) => number | undefined) {
+    for (const f of this.findings) { const line = locate(f.path); if (line !== undefined) f.line = line; }
+  }
   result(what: string, extra: Record<string, unknown> = {}) {
     const errors = this.findings.filter((f) => f.level === 'error');
     const warnings = this.findings.filter((f) => f.level === 'warning');
     const head = errors.length ? `invalid: ${errors.length} error${errors.length === 1 ? '' : 's'}` : 'valid';
     const tail = warnings.length ? `${errors.length ? ', ' : ' with '}${warnings.length} warning${warnings.length === 1 ? '' : 's'}` : '';
-    const lines = this.findings.map((f) => `${f.level === 'error' ? 'error  ' : 'warning'} ${f.path}: ${f.message}`);
+    const lines = this.findings.map((f) => `${f.level === 'error' ? 'error  ' : 'warning'} ${f.path}: ${f.message}${f.line ? ` (line ${f.line})` : ''}`);
     return { text: `${head}${tail} (${what})${lines.length ? `\n${lines.join('\n')}` : ''}`, data: { valid: errors.length === 0, errors: errors.length, warnings: warnings.length, findings: this.findings, ...extra } };
   }
+}
+
+/**
+ * The 1-based line in block-style YAML where a finding's path (services.web.ports[0],
+ * jobs.test.steps[6].run) is written, found by reading keys and "- " items by their indentation.
+ * `first` is the index of the document's first line in `lines`. Each step takes the longest key
+ * the rest of the path starts with, so keys holding dots still match. Where a step cannot be
+ * found (a flow-style [a, b] list, a key brought in by an alias) the line of the last step found
+ * is given; with no step found, undefined.
+ */
+function lineOfPath(lines: readonly string[], path: string, first = 0, last = lines.length): number | undefined {
+  const text = lines.slice(0, last);
+  const indent = (line: string) => /^ */.exec(line)![0].length;
+  const content = (line: string) => line.trim() !== '' && !line.trim().startsWith('#');
+  let from = first;
+  let to = last;
+  let found: number | undefined;
+  let rest = path;
+  while (rest) {
+    // The children of the block from..to sit at the indent of its first content line.
+    let start = from;
+    while (start < to && !content(text[start]!)) start++;
+    if (start >= to) break;
+    const childIndent = indent(text[start]!);
+    const index = /^\[(\d+)\]/.exec(rest);
+    let at = -1;
+    let step = '';
+    if (index) {
+      let n = Number(index[1]);
+      for (let i = start; i < to; i++) {
+        if (!content(text[i]!) || indent(text[i]!) !== childIndent) continue;
+        if (!/^ *-( |$)/.test(text[i]!)) break;
+        if (n-- === 0) { at = i; break; }
+      }
+      step = index[0];
+    } else {
+      for (let i = start; i < to; i++) {
+        if (!content(text[i]!) || indent(text[i]!) !== childIndent) continue;
+        const key = /^ *(?:"([^"]*)"|'([^']*)'|([^\s#'"][^:#]*?))[ \t]*:(?:[ \t]|$)/.exec(text[i]!);
+        const name = key ? (key[1] ?? key[2] ?? key[3])! : undefined;
+        if (name !== undefined && (rest === name || rest.startsWith(`${name}.`) || rest.startsWith(`${name}[`)) && name.length > step.length) { at = i; step = name; }
+      }
+    }
+    if (at < 0) break;
+    found = at;
+    rest = rest.slice(step.length).replace(/^\./, '');
+    // The value's block: the lines after it that are indented deeper (or, for a list written at
+    // the key's own indent, its "- " lines). A "- key: value" item opens a mapping on its own line.
+    const own = indent(text[at]!);
+    let end = at + 1;
+    const sameIndentList = !index && (() => { let j = at + 1; while (j < to && !content(text[j]!)) j++; return j < to && indent(text[j]!) === own && /^ *-( |$)/.test(text[j]!); })();
+    while (end < to && (!content(text[end]!) || indent(text[end]!) > own || (sameIndentList && indent(text[end]!) === own && /^ *-( |$)/.test(text[end]!)))) end++;
+    if (index) {
+      text[at] = text[at]!.replace(/^( *)-( |$)/, '$1 $2');
+      from = at;
+    } else from = at + 1;
+    to = end;
+  }
+  return found === undefined ? undefined : found + 1;
 }
 
 /** Read one or more YAML documents separated by --- lines. */
@@ -44,11 +108,43 @@ export function yamlDocuments(input: string): unknown[] {
 const typeName = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'a list' : typeof v === 'object' ? 'a mapping' : typeof v === 'string' ? 'text' : `a ${typeof v}`);
 const join = (path: string, key: string | number) => (typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key);
 
+/** Damerau-Levenshtein distance (optimal string alignment): edits, counting a swap of two neighbours as one. */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
+    }
+  }
+  return d[a.length]![b.length]!;
+}
+
+/**
+ * The allowed key a mistyped one most likely meant: the same key written with other case or
+ * separators, or else the one closest keys within 1 edit (keys of 5 letters or fewer) or 2 (longer).
+ */
+function nearestKey(key: string, allowed: readonly string[]): string | undefined {
+  const bare = (s: string) => s.toLowerCase().replace(/[-_]/g, '');
+  const same = allowed.find((a) => bare(a) === bare(key));
+  if (same) return same;
+  const limit = bare(key).length <= 3 ? 0 : bare(key).length <= 5 ? 1 : 2;
+  let best: string[] = [];
+  let bestDistance = limit + 1;
+  for (const a of allowed) {
+    const distance = editDistance(bare(key), bare(a));
+    if (distance < bestDistance) { best = [a]; bestDistance = distance; } else if (distance === bestDistance) best.push(a);
+  }
+  // Two keys equally close: no single guess to offer.
+  return best.length === 1 ? best[0] : undefined;
+}
+
 function unknownKeys(r: Report, value: Record<string, unknown>, path: string, allowed: readonly string[], what: string) {
   for (const key of Object.keys(value)) {
     if (key.startsWith('x-')) continue;
     if (!allowed.includes(key)) {
-      const near = allowed.find((a) => a.replace(/[-_]/g, '') === key.toLowerCase().replace(/[-_]/g, ''));
+      const near = nearestKey(key, allowed);
       r.error(join(path, key), `"${key}" is not a ${what} key${near ? `; did you mean "${near}"?` : ''}`);
     }
   }
@@ -173,7 +269,10 @@ export const composeValidate: Engine = {
     if (docs.length !== 1) throw new ToolError(docs.length ? 'A Compose file holds one YAML document; remove the extra --- sections' : '"input" is empty');
     const doc = docs[0];
     const services = isObject(doc) && isObject(doc.services) ? Object.keys(doc.services) : [];
-    return checkCompose(doc).result(`${services.length} service${services.length === 1 ? '' : 's'}`, { services });
+    const r = checkCompose(doc);
+    const lines = input.replace(/\r\n?/g, '\n').split('\n');
+    r.locate((path) => lineOfPath(lines, path));
+    return r.result(`${services.length} service${services.length === 1 ? '' : 's'}`, { services });
   },
 };
 
@@ -214,7 +313,8 @@ function checkLabels(r: Report, labels: unknown, path: string) {
   }
 }
 
-function checkPodSpec(r: Report, spec: unknown, path: string) {
+/** `batch`: the pods of a Job or CronJob, which run to completion and so need no probes. */
+function checkPodSpec(r: Report, spec: unknown, path: string, batch = false) {
   if (!isObject(spec)) { r.error(path, 'must be a mapping'); return; }
   const containers = spec.containers;
   if (!Array.isArray(containers) || containers.length === 0) { r.error(`${path}.containers`, 'needs at least one container'); return; }
@@ -257,7 +357,7 @@ function checkPodSpec(r: Report, spec: unknown, path: string) {
         }
         if (!isObject(res.limits) || res.limits.memory === undefined) r.warn(`${p}.resources`, 'has no memory limit');
       } else r.warn(p, 'sets no resources (requests and limits)');
-      if (list === 'containers' && !c.readinessProbe && !c.livenessProbe) r.warn(p, 'has no readiness or liveness probe');
+      if (list === 'containers' && !batch && !c.readinessProbe && !c.livenessProbe) r.warn(p, 'has no readiness or liveness probe');
     });
   }
   if (spec.restartPolicy !== undefined && !['Always', 'OnFailure', 'Never'].includes(String(spec.restartPolicy))) r.error(`${path}.restartPolicy`, 'must be Always, OnFailure or Never');
@@ -306,8 +406,9 @@ export function checkManifest(r: Report, doc: unknown, at: string): void {
     const tpl = isObject(jobSpec) && isObject(jobSpec.template) ? jobSpec.template : undefined;
     if (!tpl) { r.error(`${p}.spec${kind === 'CronJob' ? '.jobTemplate.spec' : ''}.template`, 'is required'); return; }
     const podSpec = tpl.spec;
-    if (isObject(podSpec) && !['OnFailure', 'Never'].includes(String(podSpec.restartPolicy))) r.error(`${p}.template.spec.restartPolicy`, 'a Job\'s pods need restartPolicy OnFailure or Never');
-    checkPodSpec(r, podSpec, `${p}.template.spec`);
+    const podPath = `${p}.spec${kind === 'CronJob' ? '.jobTemplate.spec' : ''}.template.spec`;
+    if (isObject(podSpec) && !['OnFailure', 'Never'].includes(String(podSpec.restartPolicy))) r.error(`${podPath}.restartPolicy`, 'a Job\'s pods need restartPolicy OnFailure or Never');
+    checkPodSpec(r, podSpec, podPath, true);
   } else if (kind === 'Service') {
     if (!isObject(spec)) { r.error(`${p}.spec`, 'is required'); return; }
     if (spec.type !== undefined && !['ClusterIP', 'NodePort', 'LoadBalancer', 'ExternalName'].includes(String(spec.type))) r.error(`${p}.spec.type`, 'must be ClusterIP, NodePort, LoadBalancer or ExternalName');
@@ -357,6 +458,29 @@ export const k8sValidate: Engine = {
     if (!docs.length) throw new ToolError('"input" is empty');
     const r = new Report();
     docs.forEach((doc, i) => checkManifest(r, doc, `doc ${i + 1}`));
+    // Each document's lines, to find a path such as "doc 2 Service web.spec.ports[0]" in its own part of the input.
+    const lines: string[] = input.replace(/\r\n?/g, '\n').split('\n');
+    const ranges: [number, number][] = [];
+    let begin = 0;
+    lines.forEach((line, i) => {
+      const separator = /^---[ \t]*(?:#.*)?$/.test(line);
+      const end = separator ? i : i === lines.length - 1 ? i + 1 : -1;
+      if (end < 0) return;
+      if (lines.slice(begin, end).join('\n').replace(/#.*$/gm, '').trim()) ranges.push([begin, end]);
+      begin = i + 1;
+    });
+    r.locate((path) => {
+      const m = /^doc (\d+)/.exec(path);
+      const doc = m ? docs[Number(m[1]) - 1] : undefined;
+      const range = m ? ranges[Number(m[1]) - 1] : undefined;
+      if (!range || !isObject(doc)) return undefined;
+      let rest = path.slice(m![0].length);
+      const name = isObject(doc.metadata) && typeof doc.metadata.name === 'string' ? ` ${doc.metadata.name}` : '';
+      const label = ` ${String(doc.kind)}${name}`;
+      if (rest.startsWith(label)) rest = rest.slice(label.length);
+      if (!rest.startsWith('.')) return undefined;
+      return lineOfPath(lines, rest.slice(1), range[0], range[1]);
+    });
     const named = (v: unknown) => (typeof v === 'string' && v ? v : '?');
     const kinds = docs.map((d) => (isObject(d) ? `${named(d.kind)}/${isObject(d.metadata) ? named(d.metadata.name) : '?'}` : '?'));
     return r.result(`${docs.length} document${docs.length === 1 ? '' : 's'}: ${kinds.join(', ')}`, { documents: kinds });
@@ -395,7 +519,9 @@ export const k8sGenerate: Engine = {
     const envList = String(env).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l, i) => {
       const eq = l.indexOf('=');
       if (eq <= 0 || !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(l.slice(0, eq))) throw new ToolError(`env line ${i + 1}: write NAME=value`);
-      return { name: l.slice(0, eq), value: l.slice(eq + 1) };
+      // As in a .env file, one pair of matching quotes around the value only delimits it.
+      const value = l.slice(eq + 1);
+      return { name: l.slice(0, eq), value: /^(["']).*\1$/s.test(value) && value.length >= 2 ? value.slice(1, -1) : value };
     });
     const metadata = (extra: Record<string, unknown> = {}) => ({ name: app, ...(namespace ? { namespace } : {}), labels: { app }, ...extra });
     const container: Record<string, unknown> = { name: app, image: image.trim() };
@@ -426,7 +552,12 @@ export const k8sGenerate: Engine = {
     docs.forEach((d, i) => checkManifest(r, d, `doc ${i + 1}`));
     const errors = r.findings.filter((f) => f.level === 'error');
     if (errors.length) throw new ToolError(`Internal check failed: ${errors[0]!.message}`);
-    return { text, data: { documents: docs.length } };
+    const last = image.trim().split('/').at(-1)!;
+    const untagged = !/[:@]/.test(last) || last.endsWith(':latest');
+    return {
+      text, data: { documents: docs.length },
+      ...(untagged ? { note: `The image ${image.trim()} uses :latest (or no tag); pin a version, such as ${last.replace(/:latest$/, '')}:1.2.3, so every node runs the same image.` } : {}),
+    };
   },
 };
 
@@ -556,6 +687,9 @@ export const actionsValidate: Engine = {
     if (docs.length !== 1) throw new ToolError(docs.length ? 'A workflow file holds one YAML document' : '"input" is empty');
     const doc = docs[0];
     const jobs = isObject(doc) && isObject(doc.jobs) ? Object.keys(doc.jobs) : [];
-    return checkWorkflow(doc).result(`${jobs.length} job${jobs.length === 1 ? '' : 's'}`, { jobs });
+    const r = checkWorkflow(doc);
+    const lines = input.replace(/\r\n?/g, '\n').split('\n');
+    r.locate((path) => lineOfPath(lines, path));
+    return r.result(`${jobs.length} job${jobs.length === 1 ? '' : 's'}`, { jobs });
   },
 };

@@ -7303,13 +7303,15 @@
     "severity": "bug",
     "where": "Alphabet with an emoji that has a skin-tone modifier",
     "what": "Alphabet 'é👍🏽' (two characters as a person sees them) is split into three code points, so IDs contain bare skin-tone swatches and lone 👍: '👍🏽👍é🏽🏽👍…'. Each output 'character' is not one of the characters typed.",
-    "suggestion": "Split the alphabet into grapheme clusters (Intl.Segmenter) in src/engines/developer/crypto.ts nanoid(), or refuse combining marks and modifiers with a message, instead of Array.from(alphabet)."
+    "suggestion": "Split the alphabet into grapheme clusters (Intl.Segmenter) in src/engines/developer/crypto.ts nanoid(), or refuse combining marks and modifiers with a message, instead of Array.from(alphabet).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Related section",
     "what": "Related shows Mock Data Generator, CSV to SQL INSERT, JSON to SQL INSERT, SQL IN Clause and Hash Generator: nothing about IDs. web/src/tool-page.ts related() takes the first five items of the taxonomy group ('generate' in src/taxonomy.ts), so every tool late in a long group gets the same unrelated first five (also jwt-generator and docker-run-to-compose; url-cleaner, utm-builder etc. in 'web' all show http-client, curl-converter, curl-generator...).",
-    "suggestion": "Pick neighbours of the tool within the group (or tools sharing keywords), e.g. UUID / random string / password generators for Nano ID."
+    "suggestion": "Pick neighbours of the tool within the group (or tools sharing keywords), e.g. UUID / random string / password generators for Nano ID.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7324,7 +7326,8 @@
     "severity": "copy",
     "where": "Empty payload box, or a JWT pasted as the payload",
     "what": "An empty payload gives 'input is not valid JSON: Unexpected end of JSON input', and pasting an existing token gives 'Unexpected token 'e', \"eyJhbGciOi\"... is not valid JSON'. Neither tells the person what to put there; a token pasted by someone who wants to decode or re-sign it is a likely mistake.",
-    "suggestion": "For empty input say 'Enter the claims as a JSON object, such as {\"sub\":\"123\"}'; when the text looks like a.b.c Base64URL, say it is already a JWT and point to the JWT decoder."
+    "suggestion": "For empty input say 'Enter the claims as a JSON object, such as {\"sub\":\"123\"}'; when the text looks like a.b.c Base64URL, say it is already a JWT and point to the JWT decoder.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7339,25 +7342,29 @@
     "severity": "copy",
     "where": "Empty Input box",
     "what": "An empty expression gives 'A cron expression has 5 fields (...); got 1. Six- and seven-field Quartz expressions are not supported' - 'got 1' for an empty box, and the Quartz sentence is irrelevant.",
-    "suggestion": "In src/engines/developer/cron.ts check raw === '' first: 'Enter a cron expression, such as 0 9 * * 1-5'. ''.split(/\\s+/) gives one field."
+    "suggestion": "In src/engines/developer/cron.ts check raw === '' first: 'Enter a cron expression, such as 0 9 * * 1-5'. ''.split(/\\s+/) gives one field.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Day-of-week 'MON#2' (Quartz nth weekday)",
     "what": "'0 0 * * MON#2' says '\"MON#2\" is not a number or a three-letter name' while 'L' gets the helpful 'Quartz characters ? L W # are not part of standard five-field cron'. The Quartz check in parseField skips any part that starts with three letters (meant for names like wed/jul), so MON#2, FRIL etc. get the vaguer message.",
-    "suggestion": "Test for '#', '?' or a trailing L/W after stripping a leading name, e.g. /#|\\?/.test(part) || /^\\d*[LW]$/i.test(part)."
+    "suggestion": "Test for '#', '?' or a trailing L/W after stripping a leading name, e.g. /#|\\?/.test(part) || /^\\d*[LW]$/i.test(part).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "From = 14/12/2026",
     "what": "A European day/month date gives 'from: \"14/12/2026\" has no month 14', which implies the format was understood as month/day and only the month was wrong; 12/14/2026 instead gets the proper 'from must be an ISO 8601 date (2025-01-31)...' message.",
-    "suggestion": "Run the ISO-shape check before assertRealDate (cron.ts line 112-115) so any non-ISO date gets the ISO hint."
+    "suggestion": "Run the ISO-shape check before assertRealDate (cron.ts line 112-115) so any non-ISO date gets the ISO hint.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result vs description",
     "what": "The description promises to 'expand every field', but the visible result only has the sentence and the run times; the per-field lists (minute: 0,15,30,45 ...) are only in Copy as JSON.",
-    "suggestion": "Add the five expanded fields as lines in the text result, or drop 'expand every field' from the description."
+    "suggestion": "Add the five expanded fields as lines in the text result, or drop 'expand every field' from the description.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7372,13 +7379,15 @@
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Input: words in another order, or a status line",
     "what": "Search is one substring, so 'permanent redirect' finds 308 but 'redirect permanent' finds nothing, and a status line copied from curl -i ('HTTP/1.1 503 Service Unavailable') is refused instead of finding 503.",
-    "suggestion": "Pick out a three-digit code in the input when present, and for words use the all-words matching git-commands already has (reference.ts search(), words only built for set === 'git')."
+    "suggestion": "Pick out a three-digit code in the input when present, and for words use the all-words matching git-commands already has (reference.ts search(), words only built for set === 'git').",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7393,19 +7402,22 @@
     "severity": "bug",
     "where": "Extensions not in the table",
     "what": "An extension the table lacks falls through to the substring tier and returns wrong types as if they were answers: 'ts' gives tsv text/tab-separated-values, docx and xlsx (because 'ts' occurs in 'spreadsheetml.sheet' etc.); 'jsonl' gives jsonld application/ld+json (JSON Lines is not JSON-LD).",
-    "suggestion": "In reference.ts search(), for set 'mime' with an extension query match the extension column exactly only, and report 'no entry for .ts' otherwise."
+    "suggestion": "In reference.ts search(), for set 'mime' with an extension query match the extension column exactly only, and report 'no entry for .ts' otherwise.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Common types are missing: .ogg (only .oga/.ogv), .mkv (video/x-matroska), .opus, .ts/.m2ts (video/mp2t), .jsonl/.ndjson, .heif, .xz, .exe, .dmg, .iso. 'mkv' and 'opus' are refused outright.",
-    "suggestion": "Add these rows to the MIME table."
+    "suggestion": "Add these rows to the MIME table.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7420,19 +7432,22 @@
     "severity": "ux",
     "where": "Input: a whole header line",
     "what": "Pasting a header line as copied from devtools or curl -v ('Cache-Control: no-cache') finds nothing; only the bare name works.",
-    "suggestion": "For set 'http-headers' drop everything from the first ':' before searching."
+    "suggestion": "For set 'http-headers' drop everything from the first ':' before searching.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Modern security headers are missing, so 'cross-origin' and 'Sec-Fetch-Site' find nothing: Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy, Cross-Origin-Resource-Policy, Sec-Fetch-Site/Mode/Dest, Content-Security-Policy-Report-Only, Alt-Svc, Keep-Alive.",
-    "suggestion": "Add them to HTTP_HEADERS in src/engines/developer/reference.ts."
+    "suggestion": "Add them to HTTP_HEADERS in src/engines/developer/reference.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7447,19 +7462,22 @@
     "severity": "ux",
     "where": "Search by task",
     "what": "Every word must appear in a row, so one extra or different word loses rows that exist: 'discard local changes' finds nothing although 'Discard unstaged changes to a file' and 'Discard all uncommitted changes...' exist; 'undo git add' finds nothing although 'Unstage a file' is the answer.",
-    "suggestion": "Rank rows by how many query words they share (and add synonyms such as 'undo add' to the Unstage row) instead of requiring all words."
+    "suggestion": "Rank rows by how many query words they share (and add synonyms such as 'undo add' to the Unstage row) instead of requiring all words.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Everyday tasks are missing: squash commits (git rebase -i), change a remote's URL (git remote set-url), delete a tag locally and remotely, rename a remote branch, revert a merge (git revert -m 1), undo a pushed commit, submodules.",
-    "suggestion": "Add rows to GIT in reference.ts."
+    "suggestion": "Add rows to GIT in reference.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7474,19 +7492,22 @@
     "severity": "ux",
     "where": "Input '65'",
     "what": "Typing 65 returns two rows, A (decimal 65) and e (hex 65), with nothing saying which column matched; someone looking up a decimal code sees an unexplained 'e'. The worked example 'A number matches both the dec and hex columns' explains it only in the example section.",
-    "suggestion": "Prefer the decimal reading for plain digits (hex already has 0x / \\x / U+ forms), or label each row with the column that matched."
+    "suggestion": "Prefer the decimal reading for plain digits (hex already has 0x / \\x / U+ forms), or label each row with the column that matched.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Common names and escapes",
     "what": "'newline' and '\\n' (typed as backslash-n) find nothing, though \\x41 works; LF is only found as 'LF' or 'line feed'. Same for '\\t' and '\\r'.",
-    "suggestion": "Accept the C escapes \\n \\t \\r \\0 \\e and add 'newline' to the LF description."
+    "suggestion": "Accept the C escapes \\n \\t \\r \\0 \\e and add 'newline' to the LF description.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7501,19 +7522,22 @@
     "severity": "ux",
     "where": "Search",
     "what": "Search is one case-insensitive substring, so rows that exist are missed: 'color' (US spelling) and 'ip address' (row is 'IPv4 address') return 'Nothing in the regex table matches'. 'whitespace' also returns the URL row because its note mentions whitespace.",
-    "suggestion": "Add keywords/synonyms per row (color, ip, ip address, zip, postcode) and match words, as git-commands does."
+    "suggestion": "Add keywords/synonyms per row (color, ip, ip address, zip, postcode) and match words, as git-commands does.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result",
     "what": "The pattern is one cell of a wrapped tab-separated line (e.g. '^[^\\s@]+@[^\\s@]+\\.' then '[^\\s@]+$' on the next line), and Copy result copies the whole row with name, example and note; there is no way to copy just the regex, which is what the person came for.",
-    "suggestion": "Show each pattern in its own code block with its own copy button."
+    "suggestion": "Show each pattern in its own code block with its own copy button.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "No IPv6, hostname/domain, credit-card number or postcode patterns; 'ipv6' returns nothing although IPv4 is there.",
-    "suggestion": "Add the common ones, with notes on what they do not check."
+    "suggestion": "Add the common ones, with notes on what they do not check.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7528,19 +7552,22 @@
     "severity": "bug",
     "where": "Smart TV and game console UAs",
     "what": "A Samsung TV UA ('SMART-TV; Linux; Tizen 6.0 ... TV Safari') gives browser Safari 6.0, os Linux, device desktop; an Xbox UA gives device desktop; PlayStation 5 gives device unknown. Device type is the field these strings most clearly claim.",
-    "suggestion": "In src/engines/developer/user-agent.ts add a 'tv' / 'console' device for SMART-TV, SmartTV, Tizen, Web0S, HbbTV, AFT (Fire TV), CrKey, Xbox, PlayStation, Nintendo before the desktop fallback, and recognise Tizen/webOS as the OS."
+    "suggestion": "In src/engines/developer/user-agent.ts add a 'tv' / 'console' device for SMART-TV, SmartTV, Tizen, Web0S, HbbTV, AFT (Fire TV), CrKey, Xbox, PlayStation, Nintendo before the desktop fallback, and recognise Tizen/webOS as the OS.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Android in-app browsers",
     "what": "'Mozilla/5.0 (Linux; Android 13; Pixel 7 ...; wv) ... Version/4.0 Chrome/116 ... Instagram 300.0.0.0' is reported as browser Chrome 116. The '; wv)' token and 'Version/4.0' say it is an Android WebView inside the Instagram app, not Chrome; analytics users paste such strings precisely to tell them apart.",
-    "suggestion": "Report 'Android WebView' (and the app name when Instagram/FBAN/FBAV/Line/etc. is present) when '; wv)' is in the string."
+    "suggestion": "Report 'Android WebView' (and the app name when Instagram/FBAN/FBAV/Line/etc. is present) when '; wv)' is in the string.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Another example heading",
     "what": "The second worked example is titled 'IPhone Safari.' - the page capitalises the first letter of the example title (src/examples/developer.ts has 'iPhone Safari').",
-    "suggestion": "Do not upper-case example titles whose first word starts lower-case followed by a capital (iPhone, iPad, macOS, npm), or keep titles as written."
+    "suggestion": "Do not upper-case example titles whose first word starts lower-case followed by a capital (iPhone, iPad, macOS, npm), or keep titles as written.",
+    "fixed": true
    },
    {
     "severity": "ux",
@@ -7561,19 +7588,22 @@
     "severity": "bug",
     "where": "Input without a scheme but with a port: localhost:3000/api/v1/users?id=7",
     "what": "Instead of the 'include the scheme' error, it is parsed as protocol 'localhost:', empty host, pathname '3000/api/v1/users', pathSegments [\"3000\",\"api\",...]. A developer pasting a dev-server address gets a wrong breakdown with no warning (same for example.com:8080/x).",
-    "suggestion": "In url-tools.ts parseUrl() refuse (or prefix with http://) when the text matches ^[\\w.-]+:\\d+ i.e. the 'scheme' is followed by digits and no '//', with the existing 'include the scheme' message."
+    "suggestion": "In url-tools.ts parseUrl() refuse (or prefix with http://) when the text matches ^[\\w.-]+:\\d+ i.e. the 'scheme' is followed by digits and no '//', with the existing 'include the scheme' message.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result for internationalised URLs",
     "what": "Host, username and path are shown only in encoded form: hostname 'xn--mnchen-3ya.de', username 'M%C3%BCller', pathSegments [\"stra%C3%9Fe\",\"%C3%A4%20b;x=1\"], while query values are decoded. A person cannot read the parts they typed.",
-    "suggestion": "Add decoded lines next to the encoded ones (hostname (Unicode): münchen.de; path segments decoded with decodeURIComponent)."
+    "suggestion": "Add decoded lines next to the encoded ones (hostname (Unicode): münchen.de; path segments decoded with decodeURIComponent).",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Malformed percent escape in the query",
     "what": "x=%E0%A4%A is shown as 'x = �%A' with no note that the escape is broken (URLSearchParams replaces invalid UTF-8 silently). Same on query-string-parser.",
-    "suggestion": "Detect U+FFFD in a decoded value whose raw form has no literal U+FFFD and add a note naming the bad escape."
+    "suggestion": "Detect U+FFFD in a decoded value whose raw form has no literal U+FFFD and add a note naming the bad escape.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7588,19 +7618,22 @@
     "severity": "bug",
     "where": "Value containing an encoded newline",
     "what": "msg=line1%0Aline2&b=2 is printed as 'msg = line1' then a bare 'line2' line, which reads as a separate (malformed) parameter. The text output has no way to show control characters.",
-    "suggestion": "Escape \\n, \\r and \\t in the text lines (or quote values containing them), keeping the raw value in data."
+    "suggestion": "Escape \\n, \\r and \\t in the text lines (or quote values containing them), keeping the raw value in data.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Text with no query",
     "what": "'no query here' is accepted and shown as a parameter named 'no query here' with an empty value, instead of the existing 'No query parameters found' message; a sentence or a plain path is treated as a key.",
-    "suggestion": "When the input has no '=', '&' or '?', give the 'No query parameters found' error."
+    "suggestion": "When the input has no '=', '&' or '?', give the 'No query parameters found' error.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Malformed percent escape",
     "what": "q=%E0%A4%A shows 'q = �%A' with no warning (see url-parser).",
-    "suggestion": "Flag values whose escapes are not valid UTF-8."
+    "suggestion": "Flag values whose escapes are not valid UTF-8.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7622,19 +7655,22 @@
     "severity": "ux",
     "where": "Result",
     "what": "The description promises to 'list what was removed', but the page shows only the cleaned URL; the removed names (e.g. utm_source, fbclid, gclid) are only inside Copy as JSON. With nothing removed (an Amazon or YouTube link) the URL comes back unchanged with no word saying nothing was found.",
-    "suggestion": "Add a line under the URL: 'Removed: utm_source, fbclid, gclid' or 'No tracking parameters found'."
+    "suggestion": "Add a line under the URL: 'Removed: utm_source, fbclid, gclid' or 'No tracking parameters found'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Very common share-tracking parameters are kept: YouTube and Spotify 'si', Instagram 'igsh' (successor of igshid), X/Twitter 'ref_src'/'s'/'t' on status links, Klaviyo '_kx'. The YouTube share link watch?v=...&si=AbCdEf123&feature=share comes back untouched.",
-    "suggestion": "Add si (at least for youtube.com/youtu.be/spotify.com hosts), igsh, ref_src, _kx to TRACKING in src/engines/developer/url-tools.ts."
+    "suggestion": "Add si (at least for youtube.com/youtu.be/spotify.com hosts), igsh, ref_src, _kx to TRACKING in src/engines/developer/url-tools.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "International URLs",
     "what": "'Leaving every other parameter untouched' is not what happens to the rest of the URL: https://münchen.de/straße?utm_source=x&q=café comes back as https://xn--mnchen-3ya.de/stra%C3%9Fe?q=caf%C3%A9 - punycode host and percent-encoded path and value, which is ugly to paste into a chat.",
-    "suggestion": "Rebuild the result from the input text by removing only the dropped pairs (string surgery on the original), instead of returning url.href."
+    "suggestion": "Rebuild the result from the input text by removing only the dropped pairs (string surgery on the original), instead of returning url.href.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7649,7 +7685,8 @@
     "severity": "ux",
     "where": "Result",
     "what": "Same as url-cleaner: what was removed is not shown on the page, and the host/path/values are re-encoded (punycode, %C3%A9) rather than left as typed.",
-    "suggestion": "See url-cleaner."
+    "suggestion": "See url-cleaner.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7664,13 +7701,15 @@
     "severity": "copy",
     "where": "Field hints",
     "what": "Each hint only restates the name ('Value for utm_term.', 'Value for utm_content.', 'Value for utm_id.'). A marketer new to UTM cannot tell what term vs content vs id are for, or what to type.",
-    "suggestion": "Explain with examples: source = who sends the traffic (google, newsletter); medium = the channel (email, cpc, social); campaign = the promotion (winter_sale); term = paid search keyword; content = which link or ad variant (hero_button); id = your campaign ID."
+    "suggestion": "Explain with examples: source = who sends the traffic (google, newsletter); medium = the channel (email, cpc, social); campaign = the promotion (winter_sale); term = paid search keyword; content = which link or ad variant (hero_button); id = your campaign ID.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Existing upper-case UTM key",
     "what": "https://example.com/?UTM_SOURCE=old with source 'new' gives ?UTM_SOURCE=old&utm_source=new - two sources - while utm-cleaner on the same site treats UTM_SOURCE as a UTM parameter and removes it. 'Replacing any existing values' is then not true.",
-    "suggestion": "Compare keys case-insensitively in utmBuild's dropPairs call (url-tools.ts line 148), as urlClean does."
+    "suggestion": "Compare keys case-insensitively in utmBuild's dropPairs call (url-tools.ts line 148), as urlClean does.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7685,13 +7724,15 @@
     "severity": "bug",
     "where": "Windows bind mounts (-v C:\\Users\\me\\app:/app)",
     "what": "Unquoted, the backslashes are eaten as POSIX escapes, giving the volume \"C:Usersmeapp:/app\"; quoted or not, the drive letter is also taken as a named volume, so a top-level 'volumes: C: external: true' is added, and docker compose up would fail looking for an external volume called C. Windows users paste exactly this form from Docker Desktop docs.",
-    "suggestion": "In src/engines/developer/docker.ts treat ^[A-Za-z]:[\\\\/] as a host path (bind mount, never a named volume), and when the command contains such paths keep backslashes literal (or refuse with 'quote Windows paths')."
+    "suggestion": "In src/engines/developer/docker.ts treat ^[A-Za-z]:[\\\\/] as a host path (bind mount, never a named volume), and when the command contains such paths keep backslashes literal (or refuse with 'quote Windows paths').",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Windows cmd line continuations (^)",
     "what": "'docker run -d ^ / -p 80:80 ^ / nginx' (cmd.exe style) gives a service with image \"^\" and command ['-p','80:80','^','nginx'] - a wrong file with no warning. PowerShell backtick continuations get 'The command uses a backtick substitution, which only a shell can resolve', which misnames the problem.",
-    "suggestion": "Detect a trailing ^ or ` at line ends and either join the lines or say 'this is a Windows cmd/PowerShell line continuation; put the command on one line or use \\ continuations'. The same shellWords() is used by curl-converter."
+    "suggestion": "Detect a trailing ^ or ` at line ends and either join the lines or say 'this is a Windows cmd/PowerShell line continuation; put the command on one line or use \\ continuations'. The same shellWords() is used by curl-converter.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7706,31 +7747,36 @@
     "severity": "bug",
     "where": "To = curl (normalised curl command)",
     "what": "curl -sSL -k https://example.com/install.sh -o install.sh becomes plain 'curl https://example.com/install.sh' with a comment that -s, -S, -L, -k and -o 'have no equivalent here'. They all have an equivalent in curl itself: the normalised command no longer follows redirects (-L), fails on self-signed TLS (-k) and prints to the terminal instead of a file.",
-    "suggestion": "In http-snippets.ts toCurl(), re-emit the skipped options (keep them in Request) instead of dropping them; only fetch/axios/httpie need the 'dropped' note."
+    "suggestion": "In http-snippets.ts toCurl(), re-emit the skipped options (keep them in Request) instead of dropping them; only fetch/axios/httpie need the 'dropped' note.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Chrome DevTools 'Copy as cURL (cmd)' input",
     "what": "The Windows cmd form (lines ending in ^, quotes written ^\") fails with 'The curl command has 4 URLs (https://api.example.com/v1/items, ^, ^, ^); pass one request at a time', which does not tell the person what is wrong. Windows users get this form from Chrome and Edge by default.",
-    "suggestion": "Recognise ^ line endings and ^-escapes (or say 'this is the Windows cmd form; use Copy as cURL (bash)')."
+    "suggestion": "Recognise ^ line endings and ^-escapes (or say 'this is the Windows cmd form; use Copy as cURL (bash)').",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "A pipe after the command ('... -d '{\"a\":1}' | jq .')",
     "what": "The error says 'The command uses the shell operator \"|\" outside quotes, which only a shell can resolve; replace it with its literal value' - there is no literal value of a pipe.",
-    "suggestion": "For | ; & > < say 'remove everything after the curl command (| jq ., > out.json ...)'."
+    "suggestion": "For | ; & > < say 'remove everything after the curl command (| jq ., > out.json ...)'.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "-F name=value",
     "what": "Any -F is refused with 'multipart forms, uploads and config files need local files', but -F 'name=value' (no @) has no local file; the real reason is that multipart bodies are not supported.",
-    "suggestion": "Say 'multipart form fields (-F) are not supported yet' for -F without @."
+    "suggestion": "Say 'multipart form fields (-F) are not supported yet' for -F without @.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Common options refused",
     "what": "--no-progress-meter and --http3 (no effect on the request) and --oauth2-bearer (an Authorization: Bearer header) and --url-query (query parameters) are rejected as unsupported, so the whole conversion fails.",
-    "suggestion": "Add --no-progress-meter, --http3, --http2-prior-knowledge, --tlsv1.2 to the 'skip' list; map --oauth2-bearer to a header and --url-query like -G --data-urlencode."
+    "suggestion": "Add --no-progress-meter, --http3, --http2-prior-knowledge, --tlsv1.2 to the 'skip' list; map --oauth2-bearer to a header and --url-query like -G --data-urlencode.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7745,13 +7791,15 @@
     "severity": "ux",
     "where": "Body a=1&b=2 with no Content-Type",
     "what": "A form-encoded body gets 'Content-Type: text/plain', which most servers (PHP, Express urlencoded, Rails) will not parse as a form. It is documented in the hint, but a key=value&key=value body is almost always meant as a form (same on fetch, axios, httpie generators).",
-    "suggestion": "Use application/x-www-form-urlencoded when the body matches ^[^=&\\s]+=[^&\\s]*(&[^=&\\s]+=[^&\\s]*)*$, or mention the choice in a comment line of the output."
+    "suggestion": "Use application/x-www-form-urlencoded when the body matches ^[^=&\\s]+=[^&\\s]*(&[^=&\\s]+=[^&\\s]*)*$, or mention the choice in a comment line of the output.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7766,7 +7814,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7781,7 +7830,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7796,7 +7846,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7811,13 +7862,15 @@
     "severity": "ux",
     "where": "Result",
     "what": "The description promises named groups, but the text result lists groups positionally only ('groups: [\"zoë\",\"example.com\"]'); the names user/domain appear only in Copy as JSON. There is also no highlighting of the matches in the text, so with a log of many lines the person must count characters from '[39-59]'.",
-    "suggestion": "Print named groups as 'user=zoë, domain=example.com' and highlight matches in a copy of the input."
+    "suggestion": "Print named groups as 'user=zoë, domain=example.com' and highlight matches in a copy of the input.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Pattern pasted with slashes and flags (/\\d+/g)",
     "what": "A pattern copied from JavaScript source as /\\d+/g is taken literally (/\\/\\d+\\/g/g) and reports '0 matches' with no hint, though the hint below the field says 'without the surrounding slashes'.",
-    "suggestion": "When the pattern matches ^/(.+)/([dgimsuvy]*)$, use the inner source and flags (with a note), or warn that the slashes are being matched literally."
+    "suggestion": "When the pattern matches ^/(.+)/([dgimsuvy]*)$, use the inner source and flags (with a note), or warn that the slashes are being matched literally.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-03"
@@ -7866,13 +7919,15 @@
     "severity": "ux",
     "where": "Related section",
     "what": "Related lists Mock Data Generator, CSV to SQL INSERT, JSON to SQL INSERT, SQL IN Clause and Hash Generator: nothing to do with git. The git siblings (Conventional Commit Build, Git Branch Name, Git Command Reference) are not offered.",
-    "suggestion": "src/taxonomy.ts:129 puts gitignore-generator in the 'generate' group with the SQL/mock-data tools; move it to the group holding conventional-commit and git-branch-name."
+    "suggestion": "src/taxonomy.ts:129 puts gitignore-generator in the 'generate' group with the SQL/mock-data tools; move it to the group holding conventional-commit and git-branch-name.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, several templates",
     "what": "Combining templates repeats rules: node + python prints build/, dist/ and .env twice (lines 10/11/16 and 25/26/36). Harmless to git but looks sloppy in a file people commit.",
-    "suggestion": "In gitignore() (src/engines/developer/git-tools.ts) skip a rule already emitted by an earlier template."
+    "suggestion": "In gitignore() (src/engines/developer/git-tools.ts) skip a rule already emitted by an earlier template.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -7887,13 +7942,15 @@
     "severity": "ux",
     "where": "Input field",
     "what": "The one-line description is a tall multi-line textarea with an Open file link. Pressing Enter (natural in a textarea) adds a line break and the run then fails with 'input is the one-line description of the change'.",
-    "suggestion": "Render input as a single-line text field for this tool (params.input type 'string' rather than 'text')."
+    "suggestion": "Render input as a single-line text field for this tool (params.input type 'string' rather than 'text').",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "footers containing BREAKING CHANGE / BREAKING-CHANGE",
     "what": "A footer typed as 'BREAKING-CHANGE: y' (or 'BREAKING CHANGE: y') in Footers is accepted, but the header gets no '!' and the JSON says breaking: false, though the spec treats that footer as a breaking change.",
-    "suggestion": "In commit() set breaking when any footer token is BREAKING CHANGE or BREAKING-CHANGE."
+    "suggestion": "In commit() set breaking when any footer token is BREAKING CHANGE or BREAKING-CHANGE.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -7908,7 +7965,8 @@
     "severity": "copy",
     "where": "error for non-Latin title",
     "what": "A Japanese title (日本語のタイトル) is refused with 'input has no letters or digits to build a branch name from', which is untrue: it is all letters. The slug keeps only a-z and 0-9.",
-    "suggestion": "Say 'has no Latin letters (a-z) or digits; branch names here use ASCII only, so add an issue id or an English title'."
+    "suggestion": "Say 'has no Latin letters (a-z) or digits; branch names here use ASCII only, so add an issue id or an English title'.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -7944,7 +8002,8 @@
     "severity": "ux",
     "where": "result",
     "what": "A leading 'v' is silently dropped: sorting git tags 'v2.10.0', 'v2.9.0' returns '2.10.0', '2.9.0', so the output can no longer be pasted back as tag names. Build metadata is kept, so only the v is lost.",
-    "suggestion": "In semverSort keep each line's original text (trimmed) for output and only use the parsed version for ordering."
+    "suggestion": "In semverSort keep each line's original text (trimmed) for output and only use the parsed version for ordering.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -7973,7 +8032,8 @@
     "severity": "ux",
     "where": "desktop 1280px, result tiles",
     "what": "With a 1 MB stylesheet the 'Bytes after' tile breaks the number across lines as '1,080,00' / '0' while 'Bytes before' (1,080,001) fits beside it: the two tiles share the 370px result column and a 7-digit number in the large tile font does not fit.",
-    "suggestion": "Let the tiles wrap to one per row (or shrink the figure font) when the value is long, and never break inside a number (white-space: nowrap on the figure)."
+    "suggestion": "Let the tiles wrap to one per row (or shrink the figure font) when the value is long, and never break inside a number (white-space: nowrap on the figure).",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -7988,7 +8048,8 @@
     "severity": "ux",
     "where": "result, default settings",
     "what": "With default options the output is barely smaller than the input: all indentation and newlines between tags stay, even inside <head> and between </head> and <body> where whitespace is never rendered, and a removed comment leaves its indented blank line behind. The worked example's own result starts with an empty line. A person pressing Minify on a page sees almost no change.",
-    "suggestion": "Even without collapseWhitespace, drop whitespace-only text in <head>, before <head>/<body> and around the removed comment (always insignificant by the HTML parsing rules), or make the page say plainly that the default only strips comments and inside-tag spaces and point at the collapse option."
+    "suggestion": "Even without collapseWhitespace, drop whitespace-only text in <head>, before <head>/<body> and around the removed comment (always insignificant by the HTML parsing rules), or make the page say plainly that the default only strips comments and inside-tag spaces and point at the collapse option.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -8039,19 +8100,22 @@
     "severity": "ux",
     "where": "input, addresses copied from logs with a port",
     "what": "'8.8.8.8:53' is refused with '\"53\" is not an IPv4 address; expected four numbers', and '[2001:4860:4860::8888]:443' with '\"[2001\" is not a group of 1-4 hex digits'. Both name a fragment rather than the line and do not say the port is the problem; ip:port is how addresses appear in access logs and netstat output.",
-    "suggestion": "In parseAddress (src/engines/developer/ip-geo.ts) strip a :port after a dotted IPv4 or after ]: in bracketed IPv6, or at least refuse with 'remove the port (:53)' naming the whole line."
+    "suggestion": "In parseAddress (src/engines/developer/ip-geo.ts) strip a :port after a dotted IPv4 or after ]: in bracketed IPv6, or at least refuse with 'remove the port (:53)' naming the whole line.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "'Use it from an AI agent' box when the run fails",
     "what": "Under 'Same tool, same answer', the box prints the command followed by the page's download error ('This tool needs the DB-IP Lite 2026-12 table … a web page came back instead of the file') as if that were what the command line prints. The CLI does answer; the failure is the page's download.",
-    "suggestion": "Show the worked example's stored answer in the agent box, or hide the output part when the page's own run failed."
+    "suggestion": "Show the worked example's stored answer in the agent box, or hide the output part when the page's own run failed.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error when the table cannot be fetched",
     "what": "The message nests parentheses: '…could not be downloaded from this site (this server does not have it (a web page came back instead of the file))' and gives no next step.",
-    "suggestion": "'Could not download the DB-IP table (country.bin.gz): the server sent a web page instead. Reload the page and try again.'"
+    "suggestion": "'Could not download the DB-IP table (country.bin.gz): the server sent a web page instead. Reload the page and try again.'",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -8066,7 +8130,8 @@
     "severity": "ux",
     "where": "input pasted from ls -l",
     "what": "The hint invites a pasted ls-style string, but the macOS form with an extended-attribute marker ('-rw-r--r--@'), the ACL form ('-rw-r--r--+') and SELinux's ('-rw-r--r--.') are refused with the generic 'must be 3 or 4 octal digits … or 9 permission characters'. Those are exactly what ls -l prints on a Mac, on files with ACLs and on Fedora/RHEL.",
-    "suggestion": "In the chmod engine accept and ignore one trailing @, + or . after the 9 (or 10) characters."
+    "suggestion": "In the chmod engine accept and ignore one trailing @, + or . after the 9 (or 10) characters.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -8081,7 +8146,8 @@
     "severity": "a11y",
     "where": "the generated image: title and line numbers",
     "what": "The panel title (e.g. the file name) and the line numbers are drawn in theme.muted, which is faint: title on the header strip is 2.99:1 (dark, #6b7390 on #272b3d) and 2.34:1 (light, #9aa1ab on #f1f3f5); line numbers 3.4:1 and 2.6:1. In the rendered PNG the file name 'greet.py' is hard to read, and these images are made to be shared.",
-    "suggestion": "In src/engines/compose/text.ts (themes at lines 293-294) use a stronger colour for the title, e.g. #9aa3bd on the dark bar and #57606a on the light bar (both above 4.5:1)."
+    "suggestion": "In src/engines/compose/text.ts (themes at lines 293-294) use a stronger colour for the title, e.g. #9aa3bd on the dark bar and #57606a on the light bar (both above 4.5:1).",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14",
@@ -8097,7 +8163,8 @@
     "severity": "copy",
     "where": "description under the h1",
     "what": "The description reads like a spec: '...using a lexer for the chosen dialect; guarantee: only whitespace between tokens ... changes, ... and the output is re-lexed to prove it.' 'Lexer' and 're-lexed' are unexplained jargon and the 'guarantee:' clause is a semicolon-joined fragment; the meta description is cut from it.",
-    "suggestion": "Lead with a plain sentence ('Lay out SQL so each clause, join and condition sits on its own indented line.') and say the guarantee plainly ('Only spacing and, if you ask, keyword case change; strings, names and comments are never touched.')."
+    "suggestion": "Lead with a plain sentence ('Lay out SQL so each clause, join and condition sits on its own indented line.') and say the guarantee plainly ('Only spacing and, if you ask, keyword case change; strings, names and comments are never touched.').",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8119,7 +8186,8 @@
     "severity": "ux",
     "where": "result, HTML with omitted end tags",
     "what": "Valid HTML that leaves out optional end tags is not laid out: '<ul><li>a<li>b</ul>' gives '<ul>\\n  <li>a\\n  <li>b</ul>' (the </ul> stays on the last item's line) and '<select><option>a<option selected>b</select><img ...>' stays on one line, while the same markup with </li> / </option> written out is indented one item per line. Hand-written and older pages commonly omit these.",
-    "suggestion": "Close li, option, p, td/tr, dt/dd implicitly (HTML's optional end-tag rules) before deciding where block edges are, so the parent's end tag gets its own line."
+    "suggestion": "Close li, option, p, td/tr, dt/dd implicitly (HTML's optional end-tag rules) before deciding where block edges are, so the parent's end tag gets its own line.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8141,7 +8209,8 @@
     "severity": "copy",
     "where": "error for a character outside the Ascii85 range (e.g. decode 'vwxyz{')",
     "what": "Message reads '\"v\" is not a Ascii85 character' ('a Ascii85'); it also does not say what the valid range is, unlike the Base58/Base45 errors which list the alphabet.",
-    "suggestion": "'\"v\" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)'."
+    "suggestion": "'\"v\" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)'.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8156,7 +8225,8 @@
     "severity": "copy",
     "where": "error for a wrong length (decode 'a')",
     "what": "'Base45 text cannot be 1 characters long (a length of 3n+1 is never valid)': '1 characters' and the 3n+1 formula are not helpful to a person; it does not hint that a character was probably lost in copying.",
-    "suggestion": "'Base45 text is 1 character long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying.'"
+    "suggestion": "'Base45 text is 1 character long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying.'",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8178,19 +8248,22 @@
     "severity": "bug",
     "where": "to-ascii with a full URL, e.g. https://www.Bücher.de/pfad?q=ü",
     "what": "Gives 'https://www.xn--bcher-kva.xn--de/pfad?q=-jeb': the input is split only at dots, so the last 'label' 'de/pfad?q=ü' is Punycode-encoded into garbage. Pasting a URL is a common way to bring a domain. The reverse (to-unicode on https://xn--bcher-kva.de/x) silently returns the input unchanged because 'https://xn--bcher-kva' does not start with xn--.",
-    "suggestion": "In src/engines/developer/punycode.ts, when a line contains '://' (or '/', '?', '#'), convert only the host (new URL(line).hostname for to-ascii gives https://www.xn--bcher-kva.de/pfad?q=%C3%BC) or refuse with 'give a domain name, not a URL'."
+    "suggestion": "In src/engines/developer/punycode.ts, when a line contains '://' (or '/', '?', '#'), convert only the host (new URL(line).hostname for to-ascii gives https://www.xn--bcher-kva.de/pfad?q=%C3%BC) or refuse with 'give a domain name, not a URL'.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "to-ascii, compatibility characters such as ﬁnance.com",
     "what": "'ﬁnance.com' (with the ﬁ ligature, as pasted from PDFs) becomes 'xn--nance-td82a.com'; browsers and Node (new URL('https://ﬁnance.com').hostname) map it to 'finance.com' under UTS #46. The page produces a domain that no browser would ever visit, and to-unicode then accepts xn--nance-td82a back as ﬁnance.",
-    "suggestion": "Use UTS #46 mapping (NFKC case-fold, as URL/domainToASCII does) instead of NFC + toLowerCase at punycode.ts line ~107, or refuse labels that change under NFKC."
+    "suggestion": "Use UTS #46 mapping (NFKC case-fold, as URL/domainToASCII does) instead of NFC + toLowerCase at punycode.ts line ~107, or refuse labels that change under NFKC.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "to-ascii with an already-encoded invalid label, e.g. xn--zz.com",
     "what": "to-ascii passes 'xn--zz.com' through unchanged with no warning, while to-unicode refuses the same text ('ends in the middle of a number'). A person checking a domain gets a clean answer for an invalid name.",
-    "suggestion": "Validate existing xn-- labels in to-ascii the same way to-unicode does."
+    "suggestion": "Validate existing xn-- labels in to-ascii the same way to-unicode does.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8205,7 +8278,8 @@
     "severity": "bug",
     "where": "Python, unescape",
     "what": "Python's named escapes are left as written: 'caf\\N{LATIN SMALL LETTER E WITH ACUTE}' comes back unchanged instead of 'café', with no warning (other unknown sequences such as \\q are correctly kept, as Python does, but \\N{...} is a real escape).",
-    "suggestion": "Decode \\N{name} in the Python reader (a Unicode name table is large; at least refuse it with 'named escapes are not supported' rather than returning it unchanged)."
+    "suggestion": "Decode \\N{name} in the Python reader (a Unicode name table is large; at least refuse it with 'named escapes are not supported' rather than returning it unchanged).",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8234,13 +8308,15 @@
     "severity": "ux",
     "where": "result, a file that is not a script or stylesheet (x.png)",
     "what": "A PNG is given '<script src=\"x.png\" integrity=... crossorigin=\"anonymous\"></script>' with no note. Anything not ending in .css gets a <script> tag, so a person who picks the wrong file gets a ready-to-paste tag that will break the page.",
-    "suggestion": "Make the tag only for .js/.mjs/.css (and say so for other files: 'SRI applies to scripts and stylesheets; here is the hash only')."
+    "suggestion": "Make the tag only for .js/.mjs/.css (and say so for other files: 'SRI applies to scripts and stylesheets; here is the hash only').",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "URL box with two or more files",
     "what": "Choosing two files and typing a base URL such as https://cdn.example.com/lib/ fails with 'url can only be given for a single file'; the whole run is refused, so a person hashing a script and its stylesheet for the same CDN has to do them one at a time.",
-    "suggestion": "Treat a URL ending in '/' as a folder and append each file name, or ignore the URL for batches with a note."
+    "suggestion": "Treat a URL ending in '/' as a folder and append each file name, or ignore the URL for batches with a note.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8255,13 +8331,15 @@
     "severity": "a11y",
     "where": "form, the two 'Show' checkboxes",
     "what": "The password and the secret each have a checkbox whose accessible name is just 'Show', so a screen-reader user tabbing through hears 'Show, checkbox' twice and cannot tell which field each reveals.",
-    "suggestion": "Name them 'Show password' and 'Show secret' (aria-label or visible text)."
+    "suggestion": "Name them 'Show password' and 'Show secret' (aria-label or visible text).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "verify mode, encoded hash whose hash part is shorter than 4 bytes",
     "what": "Verifying against '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$Zm9v' fails with 'length must be a whole number of bytes from 4 to 1024', about the Length option the person did not touch in verify mode.",
-    "suggestion": "Say 'the hash part of the encoded string is 3 bytes; Argon2 hashes are 4 to 1024 bytes, so the string is cut short or not Argon2'."
+    "suggestion": "Say 'the hash part of the encoded string is 3 bytes; Argon2 hashes are 4 to 1024 bytes, so the string is cut short or not Argon2'.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8276,7 +8354,8 @@
     "severity": "bug",
     "where": "result with the Salt box left empty",
     "what": "The salt hint says 'Leave empty for 16 random bytes, which are reported so the result can be reproduced', but the result shows only the derived key; the random salt is only inside 'Copy as JSON'. A person copying the result has a key they can never derive again.",
-    "suggestion": "In src/engines/hashing/kdf.ts result(), when the salt was random add it to the text (e.g. 'key\\nsalt (hex): …'), or show key and salt as two labelled result lines."
+    "suggestion": "In src/engines/hashing/kdf.ts result(), when the salt was random add it to the text (e.g. 'key\\nsalt (hex): …'), or show key and salt as two labelled result lines.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8291,7 +8370,8 @@
     "severity": "bug",
     "where": "result with the Salt box left empty",
     "what": "Same as scrypt (shared code in src/engines/hashing/kdf.ts result()): with no salt a random 16-byte salt is used and promised to be 'reported', but the visible result is only the key; the salt is only in Copy as JSON, so the key cannot be reproduced or checked.",
-    "suggestion": "Show the random salt next to the key in the text result."
+    "suggestion": "Show the random salt next to the key in the text result.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8306,7 +8386,8 @@
     "severity": "bug",
     "where": "bcrypt, passwords longer than 72 bytes",
     "what": "bcrypt only uses the first 72 bytes. A line made for 72 'a's + 'SECRET1' then verifies 'match: the password is correct' for 72 'a's + 'different'. The page gives no warning, so a long passphrase (or a short one in a non-Latin script: 72 bytes is 18 emoji or 24 CJK characters) is silently weaker than the person thinks. Recent Apache htpasswd refuses such passwords for -B.",
-    "suggestion": "In bcrypt mode, refuse or warn when the UTF-8 password is over 72 bytes: 'bcrypt ignores everything after the first 72 bytes; use a shorter password'."
+    "suggestion": "In bcrypt mode, refuse or warn when the UTF-8 password is over 72 bytes: 'bcrypt ignores everything after the first 72 bytes; use a shorter password'.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8321,19 +8402,22 @@
     "severity": "ux",
     "where": "Token box, common paste shapes",
     "what": "A token copied with surrounding JSON quotes (\"eyJ...\") fails with 'The token's header is not Base64URL', and one broken over two lines (as copied from a log or narrow terminal) fails with 'The token's payload is not Base64URL'. Neither message says the quotes or the line break are the problem.",
-    "suggestion": "In src/engines/auth/jwt-verify.ts run(), strip whitespace inside the token and one pair of surrounding quotes before splitting (Base64URL has no whitespace or quotes), as 'Bearer ' is already stripped."
+    "suggestion": "In src/engines/auth/jwt-verify.ts run(), strip whitespace inside the token and one pair of surrounding quotes before splitting (Base64URL has no whitespace or quotes), as 'Bearer ' is already stripped.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Algorithm box",
     "what": "Typing 'es384' for a token whose header says ES384 is rejected with 'The token says alg \"ES384\" but es384 was expected; it is rejected', which reads like a security failure rather than a typing-case slip.",
-    "suggestion": "Compare case-insensitively (JOSE names are fixed upper case), or say 'algorithm names are upper case: ES384'."
+    "suggestion": "Compare case-insensitively (JOSE names are fixed upper case), or say 'algorithm names are upper case: ES384'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Key box",
     "what": "The key box is masked as a password, so a pasted PEM public key or JWKS shows only rows of dots and the person cannot check they pasted the right key; public keys are not secret. The agent box also shows it as --key '<your password>'.",
-    "suggestion": "Mask only when the key looks like an HMAC secret (no -----BEGIN and not JSON), or leave the box unmasked with the Show toggle defaulting on for multi-line input; label the placeholder '<your key>'."
+    "suggestion": "Mask only when the key looks like an HMAC secret (no -----BEGIN and not JSON), or leave the box unmasked with the Show toggle defaulting on for multi-line input; label the placeholder '<your key>'.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8348,13 +8432,15 @@
     "severity": "ux",
     "where": "errors for OpenSSH keys",
     "what": "An OpenSSH public key (ssh-ed25519 AAAA...) gives 'No PEM block found; paste a key that starts with -----BEGIN' and an OpenSSH private key gives 'The OPENSSH PRIVATE KEY is not valid DER: ASN.1 element runs past the end of its container'. People often bring SSH keys here; neither message says the format is not supported or how to convert it.",
-    "suggestion": "Recognise 'ssh-' lines and 'BEGIN OPENSSH PRIVATE KEY' and say 'OpenSSH keys are not supported; convert with ssh-keygen -e -m PKCS8 -f key.pub' (and point to the SSH fingerprint tool)."
+    "suggestion": "Recognise 'ssh-' lines and 'BEGIN OPENSSH PRIVATE KEY' and say 'OpenSSH keys are not supported; convert with ssh-keygen -e -m PKCS8 -f key.pub' (and point to the SSH fingerprint tool).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error for an incomplete JWK, e.g. {\"kty\":\"RSA\",\"n\":\"abc\"}",
     "what": "Message is 'The RSA JWK could not be loaded: Invalid keyData', Web Crypto's internal text; it does not say the required member e is missing.",
-    "suggestion": "Check required members per kty (RSA: n, e; EC: crv, x, y; OKP: crv, x) before import and name the missing one."
+    "suggestion": "Check required members per kty (RSA: n, e; EC: crv, x, y; OKP: crv, x) before import and name the missing one.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8376,19 +8462,22 @@
     "severity": "bug",
     "where": "Common name that is an internationalised host name, e.g. shop.Bücher.de",
     "what": "The CN help says it 'is also added to the alternative names when it looks like a host name', but shop.Bücher.de is silently left out: the CSR has only the CN and the SANs typed, so a CA issuing from it gives a certificate browsers reject for that host. The same name typed in Alt names is refused with a helpful 'write non-ASCII domains in their xn-- form'.",
-    "suggestion": "In src/engines/auth/x509.ts, convert a Unicode host CN to its xn-- form for the SAN (punycode engine exists), or refuse it with the same message as alt names."
+    "suggestion": "In src/engines/auth/x509.ts, convert a Unicode host CN to its xn-- form for the SAN (punycode engine exists), or refuse it with the same message as alt names.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Country box",
     "what": "'de' is refused ('country must be a two-letter ISO 3166 code in capitals, such as GB') instead of being upper-cased.",
-    "suggestion": "Upper-case a two-letter country code before checking it."
+    "suggestion": "Upper-case a two-letter country code before checking it.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "desktop result",
     "what": "The CSR and the new private key come as one text in a result box capped at 460px; with RSA keys the private key (the part that must be saved now, as it is never shown again) is entirely below the internal scroll while the panel shows ~700px of empty space below the box. Nothing says a private key follows the CSR.",
-    "suggestion": "Show the CSR and the private key as two labelled blocks, each with its own copy button, and a line saying 'save the private key now'."
+    "suggestion": "Show the CSR and the private key as two labelled blocks, each with its own copy button, and a line saying 'save the private key now'.",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8403,13 +8492,15 @@
     "severity": "bug",
     "where": "Common name café.local (non-ASCII host), alt names empty",
     "what": "The certificate is made with no subjectAltName extension at all (openssl: 'No extensions in certificate' for -ext subjectAltName), so browsers will reject it for café.local, with no warning. Same cause as the CSR generator: a Unicode host CN is not added to the SANs.",
-    "suggestion": "Punycode the CN into a DNS SAN (or refuse), as for csr-generator."
+    "suggestion": "Punycode the CN into a DNS SAN (or refuse), as for csr-generator.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error for a bad 'Not before' value",
     "what": "Not before 'yesterday' gives 'at \"yesterday\" is not a date; use ISO 8601 ...': the message names 'at', a field that is not on this page.",
-    "suggestion": "Pass the field's own label to the shared time parser ('Not before \"yesterday\" is not a date ...')."
+    "suggestion": "Pass the field's own label to the shared time parser ('Not before \"yesterday\" is not a date ...').",
+    "fixed": true
    }
   ],
   "batch": "tools-developer-05"
@@ -8427,6 +8518,1212 @@
   "checked": "2026-12-14",
   "tried": "example (RFC 7636 appendix B vector); random verifier (challenge checked with Python sha256 + base64url); length 128 and 42; verifier too short, too long, with spaces, with trailing newline",
   "batch": "tools-developer-05"
+ },
+ "oauth-url-builder": {
+  "page": "oauth-url-builder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; Google endpoint with existing ?hd= query, Unicode/+ in state, extra lines with spaces and @; Microsoft inspect URL with fragment in redirect_uri and id_token without nonce; relative URL; missing client id; short code challenge; empty URL",
+  "batch": "tools-developer-06"
+ },
+ "saml-decoder": {
+  "page": "saml-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; real-shaped signed Azure-style SAMLResponse with Unicode NameID, multi-valued attributes and two audiences (plain Base64, 76-column CRLF-wrapped, and as a urlencoded form body); HTTP-Redirect LogoutRequest URL with SigAlg/Signature; zlib-wrapped redirect value; 'hello world'; Base64 of non-XML; broken XML; empty. Summary fields checked against the XML built in Python",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "HTTP-Redirect values with a zlib header",
+    "what": "A SAMLRequest that was compressed with a zlib header (zlib.compress / Deflater with default settings, which several SP libraries send by mistake and most SAML decoders accept) is refused with 'The decoded bytes are neither XML nor DEFLATE-compressed XML; this is not a SAML message'. src/engines/auth/saml.ts toXml only tries raw inflateSync.",
+    "suggestion": "Fall back to fflate unzlibSync (and say 'zlib-wrapped DEFLATE' in the binding line) before refusing.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "basic-auth-header": {
+  "page": "basic-auth-header",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; UTF-8 user jörg@acme.io and password with colons and €, cross-checked with base64 and decoded back; Latin-1 encoded credentials (falls back correctly); 'Authorization: Bearer <JWT>'; Base64 with no colon; username with colon; empty fields",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, Bearer header",
+    "what": "Pasting 'Authorization: Bearer eyJ…' (the most common Authorization header) in decode says 'The credentials are not valid Base64', which does not tell the person that this is a different scheme.",
+    "suggestion": "In src/engines/auth/headers.ts basicAuth decode, detect a leading non-Basic scheme (Bearer, Digest, Negotiate) and say 'This is a Bearer token, not Basic credentials; use JWT Decoder'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "cookie-parser": {
+  "page": "cookie-parser",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; Cookie header from a real site (_ga, csrftoken with ==, quoted %20 value, emoji name, session-id, path-hint); four Set-Cookie lines (AWSALB with Expires, Max-Age 99999999 + Partitioned, __Host- with Path=/app and empty Domain, no-name cookie with 2-digit-year Expires and unknown attribute) at a fixed time, expiries checked by hand (400-day cap → 2028-01-18); empty; at=yesterday; at as Unix seconds",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto kind, Cookie header without the 'Cookie:' prefix",
+    "what": "'_ga=GA1.2.1; csrftoken=Xy9==; path-hint=/app; lang=en' is read as ONE Set-Cookie: only _ga is listed as a cookie and every other cookie is shown as 'warning: \"csrftoken\" is not a cookie attribute browsers know'. Any cookie whose name starts with path, domain, secure, expires, max-age, httponly, samesite or partitioned followed by '-' or '.' (path-hint, secure.flag, domain-id) triggers it, because the auto test in cookieParse uses /;\\s*(expires|…|partitioned)\\b/ and \\b matches before '-'.",
+    "suggestion": "Require the attribute name to be followed by optional spaces and '=' , ';' or end of line (/;\\s*(expires|max-age|path|domain|samesite)\\s*=|;\\s*(secure|httponly|partitioned)\\s*(;|$)/i).",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "csp-builder": {
+  "page": "csp-builder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; nonce + strict-dynamic policy; two comma-joined policies; <meta> tag with frame-ancestors and unquoted self; build from JSON with hash, sandbox, upgrade-insecure-requests, report-uri with &; build from lines with 'directive:' colons, CRLF and a repeated img-src (merged); bad JSON; header with no value",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "parse, policies joined by a comma",
+    "what": "For \"default-src 'self'; script-src 'self' 'nonce-abc' 'strict-dynamic' https:; object-src 'none'; base-uri 'none', frame-ancestors 'none'; script-src 'unsafe-eval' *\" the tool says 'there are 2 policies' but lists and audits only the first: the second policy's directives are not shown, its 'unsafe-eval' and * are not flagged, and it then warns 'no frame-ancestors' although the second policy sets it. src/engines/auth/headers.ts csp.run parses only policies[0].",
+    "suggestion": "Parse and list every policy (headed 'policy 1', 'policy 2'), audit each, and only warn about a missing directive when no policy has it.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "build, meta tag line",
+    "what": "With frame-ancestors (or sandbox, report-uri) in the input the meta tag silently leaves it out, so the header and meta tag differ with no explanation; a person copying the meta tag loses clickjacking protection without knowing.",
+    "suggestion": "Add a line such as 'note: frame-ancestors is left out of the meta tag because browsers ignore it there; send it as a header'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "toml-to-json": {
+  "page": "toml-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; a pyproject.toml with inline-table arrays, trailing commas, quoted dotted key, hex/octal/binary, 1_000_000, int64 max, local/offset date-times, multi-line basic string with line-ending backslash, literal strings, \\U escapes, [[bin]] with sub-table (all values compared with Python tomllib: identical); signed hex, inf (clear refusals); duplicate key and table; JSON pasted; empty; CRLF file",
+  "batch": "tools-developer-06"
+ },
+ "json-to-toml": {
+  "page": "json-to-toml",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; object with mixed arrays, nested arrays of tables, empty table/array, key with space, Unicode key, escapes, 1e300, -0.0 (round-tripped through Python tomllib: equal); 20-digit integer (clear refusal); null; top-level array; trailing-comma JSON",
+  "batch": "tools-developer-06"
+ },
+ "yaml-to-toml": {
+  "page": "yaml-to-toml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a GitHub Actions workflow with anchors/aliases, flow lists, yes/on, 0o17, date and time, ${{ }} values, | and > blocks (checked with tomllib); two documents; null; broken flow list",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / meta description",
+    "what": "'reading YAML with the same rules as yaml-to-json' names another tool by its id; a visitor does not know what those rules are.",
+    "suggestion": "Say the rule itself, e.g. 'YAML 1.2 rules: yes/no and on/off stay text, anchors are expanded'. (src/tools/config-formats.ts)",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "toml-to-yaml": {
+  "page": "toml-to-yaml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 20 strings that YAML would misread unquoted (yes, on, 1.0, null, ~, '- dash', 'key: value', #hash, leading spaces, 0x1F, @at, *star, .inf, 0o17…) all correctly quoted; dates, empty key, nested empty arrays/tables",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, float values",
+    "what": "A TOML float with no fraction (f = 3.0, version = 1.0, timeout = 30.0) comes out as YAML 'f: 3', which YAML readers load as an integer, so the type changes on the way through even though YAML can write 3.0. toml-to-json does the same (\"pi\": 3). Unlike json-to-toml, the page does not mention it.",
+    "suggestion": "Keep TOML floats as floats when writing YAML (write 3.0); or at least state it in the description.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "ini-to-json": {
+  "page": "ini-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; php.ini excerpt (On, 128M, E_ALL & ~E_DEPRECATED, quoted value with inline comment, #fff, Windows path with inline comment, URL with = and ?, empty value, Unicode key, 0042) with and without types; setup.cfg with an indented multi-line install_requires; plain text; []",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "quoted value followed by an inline comment",
+    "what": "date.timezone = \"Europe/Berlin\" ; comment (the php.ini style) gives \"date.timezone\": \"\\\"Europe/Berlin\\\"\" — the quotes are kept, although the description promises quoted values are unquoted. iniScalar in src/engines/config/formats.ts tests for quotes before stripping the inline comment, and the quote test needs the quote to be the last character.",
+    "suggestion": "Strip a trailing ' ;…' / ' #…' that follows a closing quote first (or match /^\"(.*)\"\\s*([;#].*)?$/) and then unquote.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "indented continuation lines (setup.cfg, tox.ini, Python configparser style)",
+    "what": "'[options]\\ninstall_requires =\\n    requests>=2\\npython_requires = >=3.8' converts without any error to {\"install_requires\": \"\", \"requests>\": \"2\", …}: the continuation line becomes a made-up key. With a second continuation line ('    click') it fails with 'expected key = value or [section], found \"click\"', which does not explain that continuation lines are the problem.",
+    "suggestion": "Treat an indented line after a key as a continuation of that key's value (joined with \\n), as configparser does; or refuse it with 'line 5 is indented: multi-line values are not supported'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "The hint under the box reads 'The INI file (or JSON, when converting the other way)', but this page has no way to convert the other way.",
+    "suggestion": "Give ini-to-json a paramDescriptions.input of 'The INI file.' in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "json-to-ini": {
+  "page": "json-to-ini",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; top-level scalars, value with ; and #, spaces at the ends, empty and null, key with =, section name with ], Unicode section (output read back by ini-to-json: identical apart from types); value with both ' and \"; 3-level nesting; array",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'The INI file (or JSON, when converting the other way).' on the page whose input is JSON.",
+    "suggestion": "paramDescriptions: { input: 'A JSON object: plain values at the top, one nested object per [section].' } for json-to-ini in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "properties-to-yaml": {
+  "page": "properties-to-yaml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Spring application.properties with = : and space separators, escaped = and :, \\u escapes, backslash continuation, list and list-of-object indexes, ! comment, escaped spaces in key, empty value, Unicode key, tab escape (values checked against java.util.Properties: identical); key that is both a value and a parent (clear refusal); gap in list index; duplicate key; empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The hint reads 'The .properties file (or YAML / JSON, when converting the other way)', but the page only converts one way; the same text appears on yaml-to-properties, where the input is YAML.",
+    "suggestion": "Per-page paramDescriptions.input in src/tools/config-formats.ts ('The .properties file.' here).",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "yaml-to-properties": {
+  "page": "yaml-to-properties",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Spring application.yml with URL, password with = : # !, dotted YAML key, emoji (surrogate-pair \\u escapes), | block, leading spaces, flow list, list of objects with nested list, empty string, null, empty list/map, keys with spaces and = : (output loaded with java.util.Properties: every value correct)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'The .properties file (or YAML / JSON, when converting the other way)' on the page whose input is YAML or JSON.",
+    "suggestion": "paramDescriptions: { input: 'The YAML or JSON to flatten.' } for yaml-to-properties in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "plist-to-json": {
+  "page": "plist-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; an Info.plist made by plutil from JSON plus a <date> and <data> (Unicode, emoji, &lt;&amp;, nested ATS dicts, empty array/dict, 2^53-1) compared with Python plistlib: all 18 keys equal; binary plist header; bare <dict> without <plist>; 17-digit integer; plain text",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related (all config converter pages)",
+    "what": "Related is the first five tools of the job group (src: web/src/tool-page.ts related(), place.group.items.slice(0, 5)), so every page in this group shows the same TOML/INI links and none links to its own reverse: plist-to-json does not offer JSON to Plist, env-to-json not JSON to .env, properties-to-yaml not YAML to .properties, json5/hcl pages only TOML/INI tools.",
+    "suggestion": "Put a tool's reverse (same engine, swapped preset) first in Related, then fill from the group.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "json-to-plist": {
+  "page": "json-to-plist",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 18-key Info.plist-style JSON (Unicode, emoji, <&>, nested dicts, empty array/dict, 2^53-1, newline and tab): plutil -lint OK and plutil back to JSON equal to the input; 1e21, 1.0, -0.5; top-level string; null",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'An XML property list (or JSON, when converting the other way)' on the page whose input is JSON.",
+    "suggestion": "paramDescriptions: { input: 'The JSON to convert.' } for json-to-plist in src/tools/config-formats.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, result",
+    "what": "The plist is indented with tabs and the result box shows tabs 8 columns wide, so at 390px a third-level <key> starts a third of the way across and most lines wrap.",
+    "suggestion": "Set tab-size: 2 (or 4) on the result <pre>, or indent plists with the indent setting the other writers use.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "json5-to-json": {
+  "page": "json5-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; a tsconfig-style JSON5 with line and block comments, trailing commas, single quotes with escaped quote, bare key with $, hex 0x1F and 0xFFFFFFFFFFFFFFFF (kept exact), -.5, +1, 5., line continuation in a string, // inside a URL string, \\u and \\x escapes; Infinity; unclosed object; only a comment; two values",
+  "batch": "tools-developer-06"
+ },
+ "env-to-json": {
+  "page": "env-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a real .env (export prefix, URL with # and @ in double quotes, single-quoted $VAR and #, \\n in double quotes, empty value, spaces around = with trailing comment, abc#def, ${VAR}, multi-line PEM, backtick quotes, duplicate key) to json, yaml, compose, docker-run and env",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "to = compose",
+    "what": "Values are copied into the compose environment: block unchanged, but Compose interpolates $ in compose files. SECRET='single $NOT_EXPANDED' (single quotes in .env mean literal) becomes SECRET: \"single $NOT_EXPANDED # not comment\", which Compose replaces with an empty variable and a warning; the value the app gets changes.",
+    "suggestion": "In the compose writer (src/engines/config/engines.ts envConvert), write $ as $$ for values that were literal (single-quoted) in the .env, or for all values with a note that ${VAR} references are kept for Compose to fill in.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result when a name is repeated",
+    "what": "The note 'Note: set more than once, the last value kept: DUP' is appended to the JSON/YAML/compose text itself, so Copy result gives a file that no longer parses (JSON followed by a sentence).",
+    "suggestion": "Show the note outside the copied text (data.duplicates already holds it), or as a YAML/.env # comment for those formats.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The hint says 'A .env file (or a JSON object of names and values, with from set to json)', but the page has no 'from' control.",
+    "suggestion": "paramDescriptions: { input: 'The .env file.' } for env-to-json in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "json-to-env": {
+  "page": "json-to-env",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; numbers, true, value with space, value with $ \" and ' together, newline, empty, null, #x, Unicode, 1e21 (read back by env-to-json: equal); key with space; nested object; array",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "values holding a single quote together with a double quote or backslash",
+    "what": "PASS = p$ss\"w'rd is written PASS=\"p$ss\\\"w'rd\". The tool's own reader undoes \\\" and \\\\, but the Node dotenv package only expands \\n and \\r inside double quotes, so it loads p$ss\\\"w'rd (backslash kept), and Docker Compose expands $ss inside double quotes. envLine in src/engines/config/formats.ts escapes \" and \\ with backslashes.",
+    "suggestion": "For such values use backtick quotes (dotenv reads `…` literally) when the value has no backtick, and mention that $ in double quotes is expanded by Compose and dotenv-expand.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "hcl-to-json": {
+  "page": "hcl-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a real main.tf (terraform block with required_providers and backend, comments of all three kinds, variable, locals with template, object with quoted key, trailing comma, 1.5e2, null, for expression, arithmetic, <<-EOT heredoc with Unicode, conditional, resource with count, file() with nested template, merge(), repeated nested blocks, lifecycle); provider and depends_on; unclosed string and block; duplicate attribute; JSON input; .tfvars; 20-digit number",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta-arguments: provider, depends_on, lifecycle ignore_changes",
+    "what": "provider = aws.west becomes \"provider\": \"${aws.west}\", depends_on = [aws_s3_bucket.b] becomes [\"${aws_s3_bucket.b}\"] and ignore_changes = [tags] becomes [\"${tags}\"]. Terraform's JSON syntax reads these meta-arguments as bare references (\"aws.west\", [\"aws_s3_bucket.b\"], [\"tags\"]), not as templates, so the converted file is rejected by terraform validate even though the description promises Terraform's JSON syntax.",
+    "suggestion": "In src/engines/config/hcl.ts, write references without ${ } for provider, depends_on, ignore_changes, replace_triggered_by (and providers in module blocks).",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "robots-txt-generator": {
+  "page": "robots-txt-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; disallow with wildcards and $, an allow exception, two sitemaps (one IDN, punycoded), AI crawlers blocked, crawl delay 2.5; path with a space; path without /; nothing at all; block-all with an allow; crawl delay 100; relative sitemap",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop, result box",
+    "what": "With AI crawlers blocked the result is about 30 lines, but the result <pre> is capped at 460px (src/style.css .output-text max-height: 460px) and scrolls inside itself. The visible part ends at the AI group's 'Disallow: /'; the person's own rules (User-agent: *, /admin/, /tmp/) and the Sitemap line are hidden below a faint scroll edge, while the result panel beside the tall form has some 400px of empty space. The same cap hides most of the meta-tag-generator output.",
+    "suggestion": "Let .output-text grow to the panel's height (or drop the max-height for text results under a few hundred lines) so the result fills the space the form makes.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "robots-txt-tester": {
+  "page": "robots-txt-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; a robots.txt with *, a two-agent group (Googlebot+Bingbot) and GPTBot: Allow inside Disallow, *.pdf$ with and without a query, /search vs /search/about, /fish*.php, café as raw and percent-encoded, $-anchored allow, case-insensitive agent, GPTBot/1.1, /robots.txt itself (all decided as RFC 9309 says); a full browser User-Agent string; empty robots.txt; ftp:// URL",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "User agent field",
+    "what": "Pasting the user-agent string from a server log ('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)') answers 'ALLOWED … Using the group for all crawlers (*)' although the robots.txt has a Googlebot group that blocks other paths: the tool takes 'mozilla' as the product token with no warning.",
+    "suggestion": "When the value contains spaces or parentheses, pick a known token from it (Googlebot, Bingbot, GPTBot…) or say 'give the product token, such as Googlebot, not the whole User-Agent string'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "sitemap-generator": {
+  "page": "sitemap-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; URLs with Unicode path and & query (escaped correctly), per-line date and date-time with offset, default lastmod/changefreq/priority, a duplicate written without the trailing slash, a URL on another host, a #fragment; 2024-02-30; relative URL; priority 0.75; empty; 50,001 URLs in the page (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The warnings the tool works out are never shown: 'https://example.com/' and 'https://example.com' produce one <url> with no note that a line was dropped, and a URL on other.com is written into example.com's sitemap with no warning, though src/engines/site/files.ts sitemapGenerate collects both messages in data.warnings. The text result is only the XML.",
+    "suggestion": "Show data.warnings under the result (as other tools do with 'warning:' lines), outside the XML that Copy result copies.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "URL with #fragment",
+    "what": "https://example.com/a#frag is written as its own <loc> next to https://example.com/a; search engines ignore fragments, so the sitemap lists the same page twice.",
+    "suggestion": "Drop the fragment (and then de-duplicate), or warn about it.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Options, changefreq",
+    "what": "The options list reads 'One of: , always, hourly…' — the empty choice shows as a stray comma, and the select's first option is blank with no label.",
+    "suggestion": "Label the empty value 'leave out' in the select and the options list."
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "meta-tag-generator": {
+  "page": "meta-tag-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; an 87-character title with & \" < > ’ and Unicode, a 200+ character description with tab and newline, canonical URL with é and &, image URL with a space, alt text with &, article type, @handle, en_GB, #0F172A, noindex (all escaped correctly); title only",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The description promises it 'warns when the title or description is longer than search results show', but no warning ever appears: an 87-character title and a 216-character description give only the tags. metaTags in src/engines/site/files.ts puts the warnings (and 'no description', 'no image') only in data.warnings, which the page does not show.",
+    "suggestion": "Append the warnings to the result as lines after the tags (or show data.warnings under the result, outside the copied HTML).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop, result box",
+    "what": "The result is cut off at 460px inside the box (scrolling inside it) while the panel beside the 11-field form has ~500px of empty space below, so the Open Graph and Twitter tags are hidden; see robots-txt-generator for the cause.",
+    "suggestion": "Let the result fill the panel height.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-06"
+ },
+ "og-preview": {
+  "page": "og-preview",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; full page head with entities, reversed attribute order, single quotes, commented-out tag, relative 1200x1200 image, script containing a meta string; a bare URL; plain text; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, og:description",
+    "what": "A <meta> written inside a <script> (e.g. document.write('<meta property=\"og:description\" content=\"from script\">')) is read as a real tag: the card shows 'from script' as the description and the 'no og:description' warning is suppressed. Crawlers read the raw HTML and never treat script text as tags. Cause: startTags() in src/engines/site/files.ts skips <!-- --> comments but not the contents of <script>, <style>, <template> or <noscript>.",
+    "suggestion": "In startTags(), skip from <script|style|template ...> to its closing tag the same way comments are skipped.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, input that is not HTML",
+    "what": "Pasting a page address (https://www.bbc.co.uk/news), which is what most people bring to a 'link preview' tool, gives an empty card and five warnings as if the page had no tags at all. Nothing says the tool needs the HTML, not the URL, and it reads as if the site is badly tagged. The same for any text with no tags, and for an empty box (marked Done).",
+    "suggestion": "When the input has no '<', refuse with: 'Paste the page's HTML (View source, then copy the <head>), not its address; this tool cannot fetch pages.'",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "schema-markup-generator": {
+  "page": "schema-markup-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; product with Unicode name, Cloudinary image URL, lower-case currency, \"</script>\" in text; price '£19.99' and '1,299.00'; article with 'last tuesday' date and non-URL image; breadcrumb with relative paths; FAQ with an unanswered question; FAQ without Q:/A:; unknown organisation field",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, product/article image",
+    "what": "Image values are split on every comma, so a real CDN URL such as https://res.cloudinary.com/acme/image/upload/w_800,h_800,c_fill/espresso.jpg becomes three 'images': 'https://…/w_800', 'h_800' and 'c_fill/espresso.jpg'. Cause: many() in schemaMarkup (src/engines/site/files.ts) splits on /\\s*,\\s*/ for image and sameas.",
+    "suggestion": "Split several URLs only on ', ' followed by http(s):// (or on whitespace), so commas inside a URL are kept.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "article, product",
+    "what": "Values Google rejects pass silently: 'datePublished: last tuesday' and 'image: notaurl' are copied into the JSON-LD with no warning, while the breadcrumb type does refuse a non-URL. The result looks ready to paste but fails the Rich Results test.",
+    "suggestion": "Check dates are ISO 8601 (2026-12-14 or with time) and image/url/logo are full https URLs, as breadcrumb already does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input hint, types other than faq/breadcrumb",
+    "what": "The only way to learn which fields an article, product, organisation or local business takes is to cause an error ('the error lists the fields each type takes'). Choosing 'product' leaves an FAQ in the box and no list of fields.",
+    "suggestion": "Show the fields for the chosen type in the hint (or fill a template such as 'name: \\nprice: \\ncurrency: ' when the type changes).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error, product price",
+    "what": "'price: 1,299.00' is refused with 'no currency sign', which is not the problem (it is the thousands comma).",
+    "suggestion": "Say 'a plain number such as 1299.00 (no currency sign or thousands separators)'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "web-manifest-generator": {
+  "page": "web-manifest-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; Unicode name with no short name, only a 192 icon plus a maskable webp, start URL outside the scope, lang de-CH; theme colour rgb(15,23,42) and 'notacolour'; svg icon 'any'; '192X192'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "None of the warnings the tool computes are shown on the page. With name 'Zürich Transit Planner — Offline', no short name, only a 192x192 icon and start URL /index.html with scope /app/, the result shows the bare JSON and 'Done'; the three warnings (no 512 icon so not installable, long name will be cut off, start_url outside scope so browsers ignore it) exist only in data.warnings, seen through Copy as JSON. The description promises 'warns when the 192 and 512 pixel icons are missing'. Cause: webManifest in src/engines/site/files.ts returns the warnings in data, not in text. The CLI prints none either.",
+    "suggestion": "Show data.warnings under the JSON (as og-preview does with a 'Warnings:' list), or have the page render data.warnings for every tool that returns them (security-txt-generator has the same pattern).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Theme color / Background color",
+    "what": "The colour check accepts any word ('notacolour' goes into theme_color unchanged) but refuses valid CSS such as rgb(15,23,42) or hsl(), saying 'must be a hex colour … or a CSS colour name'. Cause: COLOUR = /^(#…|[a-z]+)$/i in src/engines/site/files.ts.",
+    "suggestion": "Accept #rgb/#rrggbb/#rrggbbaa, rgb()/hsl() and the real named-colour list; refuse other words.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "security-txt-generator": {
+  "page": "security-txt-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; three contacts (bare email with Unicode domain, HackerOne URL, tel:) with expiry 2028-06-30, PGP key, de-AT; http contact; 31/12/2027; 2027-02-30; time with +02:00 offset; expiry in 2020",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The expiry warnings never appear. Expires 2028-06-30 (over 18 months ahead) and Expires 2020-01-01 (already past) both give a clean file marked Done; the description promises 'warns when it expires over a year ahead'. Same cause as web-manifest-generator: securityTxt in src/engines/site/files.ts puts the warnings only in data.warnings, which the page and CLI do not show.",
+    "suggestion": "Append the warnings to the result text (as a comment line is not allowed in the file itself, show them under it on the page), or render data.warnings generally.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Today",
+    "what": "A 'Today' field ('The date to measure the expiry against; empty uses today') sits among the file's fields. It is a testing aid with no effect on the file, and a visitor may think it is a field of security.txt.",
+    "suggestion": "Hide it on the page (keep it for the CLI/tests), or move it under an 'Advanced' fold.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "htaccess-redirects": {
+  "page": "htaccess-redirects",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "all three worked examples; Apache chain /a→/b→/c, self-redirect /loop→/loop, Unicode path /café/menü.html, /Old%20Page.html; nginx /a↔/b loop; vercel with full old URL and 'a,b' line; header row 'Old URL,New URL'; duplicate identical lines",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, all servers",
+    "what": "Redirect loops are written out silently: '/loop /loop' gives 'RedirectMatch 301 ^/loop$ /loop', and '/a /b' + '/b /a' (nginx) gives two location blocks that bounce forever (ERR_TOO_MANY_REDIRECTS once deployed). Chains (/a→/b→/c) are not mentioned either. The engine already finds them (data.chains in redirects, src/engines/site/files.ts) but neither the page nor the CLI shows it.",
+    "suggestion": "Refuse a path redirected to itself or a cycle ('/a and /b redirect to each other'); list chains as a warning under the rules, suggesting /a → /c directly.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, apache",
+    "what": "An old path with percent-encoding, e.g. '/Old%20Page.html /new', becomes 'RedirectMatch 301 ^/Old%20Page\\.html$ /new'. Apache matches RedirectMatch against the decoded URL path (/Old Page.html), so this rule never fires. A literal space cannot be entered either ('expected an old path and a new one').",
+    "suggestion": "For apache, decode the old path and write spaces as '\\s' (or '\\ '), e.g. ^/Old\\sPage\\.html$; or warn that encoded paths need the decoded form.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "A pasted spreadsheet export starting with a header row ('Old URL,New URL') fails on line 1 with 'expected an old path and a new one, found \"Old URL,New URL\"', which does not suggest the fix.",
+    "suggestion": "Skip a first line where neither value starts with / or http, or say 'Line 1 looks like a header row; remove it'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "json-schema-to-typescript": {
+  "page": "json-schema-to-typescript",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 2020-12 order schema with $defs, $ref '#', nullable enum, type array with null, prefixItems tuple, additionalProperties map, hyphenated key, const, oneOf, '*/' in description, odd $defs name (output compiled with tsc --strict); draft-07 definitions; YAML; broken JSON and YAML; empty; unknown type; title starting with a digit; external and #/properties $ref; allOf",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, allOf",
+    "what": "allOf output is mis-indented and gains a needless '& Record<string, unknown>': {\"title\":\"class\",\"type\":\"object\",\"allOf\":[{properties a},{properties b, required b}]} gives 'export type Class = {\\n    a?: string;\\n  } & {\\n    b: number;\\n  } & Record<string, unknown>;' (members at 4 spaces, closing braces at 2). It compiles, but needs reformatting before pasting into a codebase, and the Record part loosens the type.",
+    "suggestion": "Indent intersection members from column 0 like interfaces; drop the Record<string, unknown> part when type: object has no properties of its own but allOf supplies them.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "html-to-jsx": {
+  "page": "html-to-jsx",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; a tab-indented form with entities, Unicode, inline handlers, value/checked/selected, textarea with {braces}, style with url() quotes, custom property and -ms- prefix, void tags, table, svg xlink:href, script and style (result parsed with tsc --jsx); several roots; unclosed span; full document; plain text with braces; unquoted attributes; component names 'my card' and 'card'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, tables",
+    "what": "<table><tr><td>…</td></tr></table> is copied as is. In HTML the browser inserts <tbody>, but React renders exactly what JSX says and logs 'validateDOMNesting: <tr> cannot appear as a child of <table>' (and server-rendered pages get a hydration mismatch). Pasted table markup from older sites nearly always omits <tbody>.",
+    "suggestion": "Wrap <tr> children of <table> in <tbody> (as the HTML parser would), or add a note like the existing <option selected> one.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "svg-to-jsx": {
+  "page": "svg-to-jsx",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; Inkscape SVG with XML prolog, DOCTYPE, sodipodi/inkscape metadata, mm sizes, <style>, gradient stops, text with {braces} and xml:space, xlink:href, Unicode title (TypeScript + remove size); non-SVG input; unclosed path; component names 'arrow-left icon' and '123'",
+  "batch": "tools-developer-07"
+ },
+ "css-to-js-object": {
+  "page": "css-to-js-object",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; rules with a selector list, data: URL with quotes and <svg>, quoted font family, custom property and var(), !important, unitless numbers, negative margin, -ms-/-moz- prefixes, content escape, calc(), @media block; unclosed rule; 'color red' line; repeated property (JSON); a style=\"…\" attribute and a <div style> tag",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, HTML style attribute",
+    "what": "Pasting an inline style attribute as copied from HTML, style=\"color: red; margin: 0 auto\", gives the object { 'style=\"color': 'red; margin: 0 auto\"' } with no warning; '<div style=\"color:red\">' does the same. Copying a style attribute out of markup is the main way people arrive at this tool.",
+    "suggestion": "Strip a surrounding style=\"…\" (or the style attribute of a single tag) before parsing, or refuse with 'Paste the CSS inside the style attribute, without style=\"…\"'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "js-beautifier": {
+  "page": "js-beautifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; pako_inflate.min.js (22 KB, one line) with tab indent, in the page and the CLI (formatted copy still inflates correctly in node); hand-written ES2022 module with private fields, async generators, regex with '/' in a class, nested template literals, ASI '++' line, labels, switch, object with methods, do-while, a 300-character line; unclosed '(' and unterminated string",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result pane (desktop and phone)",
+    "what": "Formatted code is soft-wrapped in the result pane, so a long line continues at column 0 underneath deeply indented code. With Indent = tab the tabs are 8 columns wide, so in pako_inflate.min.js most statements wrap and the indentation the tool just produced can't be read (e.g. 'if (!o[t])' followed by '{' on its own line at the left edge). Likely applies to every code-output tool.",
+    "suggestion": "For code results use white-space: pre with horizontal scrolling inside the result pane (and tab-size: 4), instead of pre-wrap.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, switch and object literals",
+    "what": "Case bodies are not laid out: 'switch(k){case 1:case 2:doIt();break;default:{nope()}}' becomes 'case 1: case 2: doIt();' with 'break;' on the next line at the same depth as 'case', and an object with methods stays on one line around a broken-out getter ('const o = {\\n  'a-b': 1, [k]: 2, f() {}, get g() {\\n    return 1\\n  }, async * h() {}\\n};'). The tokens are unchanged, but the result is not the 'blocks indented, one statement per line' layout promised.",
+    "suggestion": "Put each case label on its own line with its statements indented one level, and break object literals that contain a multi-line member one property per line."
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "typescript-formatter": {
+  "page": "typescript-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; Angular component with decorators, parameter properties, generic calls, enum, mapped/conditional type, generic arrow <T,>, Map<string,Array<Promise<number>>>, type guard, satisfies, non-null + as, declare module, variance annotations (output parsed by tsc with no syntax errors); comparisons a<b ... c>d; a JSX line",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, comparisons",
+    "what": "In TypeScript mode a '<' followed later by '>' is taken for type arguments, so ordinary comparisons are laid out as generics: 'const s=a<b?-1:a>b?1:0' becomes 'const s = a<b ? -1 : a> b ? 1 : 0' and 'const ok=x<y,z=p>q' becomes 'const ok = x<y, z = p> q'. The tokens are the same, but the result reads as a generic and hides the comparison. The JavaScript formatter gets the same line right. Cause: the 'keep type arguments tight' rule in src/engines/source/js-format.ts (typescript option) pairs < with any later >.",
+    "suggestion": "Treat '<' as a type-argument opener only when what lies between is a type (identifiers, dots, commas, [], nested <>, |, &) and the '>' is followed by '(', '.', ',', ')', ';' or '>' etc., the way TypeScript's parser does when trying type arguments.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, mapped types",
+    "what": "'{[K in keyof T]?:T[K]}' becomes '{ [K in keyof T] ? : T[K] … }': the optional marker is split from the colon and spaced like a conditional.",
+    "suggestion": "Keep ']?:' and ']-?:' together, as with property 'age?: number'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error, JSX input",
+    "what": "'const el=<div className=\"x\">hi</div>' fails with 'Line 1: a regular expression is never closed'. The description does say JSX is not supported, but the error points the user at a regex that isn't there.",
+    "suggestion": "When the failing '/' follows '<Tag …>', say 'JSX/TSX is not supported by this formatter'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "syntax-highlighter": {
+  "page": "syntax-highlighter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; ES2022 module (regex with '/' in class, nested templates, emoji) dark with line numbers in the page; Python with f-string, docstring holding <b>&, decorator (dark, numbered); SQL with '' escape and <>; shell with $VAR and ${VAR}; JSON with escaped quote",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, Copy result",
+    "what": "The tool's stated purpose is code that 'keeps its look when pasted into an email, a blog editor or slides', but the page only shows and copies the HTML source. Pasting Copy result into Gmail, Google Docs, Word or Keynote pastes a wall of '<pre style=…><span style=…>' text, not coloured code. There is also no rendered preview, so the visitor never sees the colours or whether light/dark and line numbers look right. The email-signature tool already solves this (web/src/signature-preview.ts: shadow-root preview plus ClipboardItem 'text/html' copy, wired in web/src/tool-page.ts).",
+    "suggestion": "Reuse the signature preview for syntax-highlighter: show the rendered block and add 'Copy as formatted text' (text/html + text/plain), keeping 'Copy HTML' for blog editors' source mode.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "regex-visualizer": {
+  "page": "regex-visualizer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page script); email-or-code pattern with a named group, non-capturing group, lazy repeat, lookahead/negative lookahead, \\b, negated class and \\p{Lu} without the u flag; /foo\\/bar/gi form; '(a'; flag 'z'; lookbehind with \\k<x>; v-flag class subtraction",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, \\p{…} without the u flag",
+    "what": "'^\\p{Lu}$' with no flags is explained as 'Unicode Lu' and drawn as a Unicode-category box, but a JavaScript regex without the u (or v) flag reads \\p as a plain 'p': /^\\p{Lu}$/.test('A') is false and .test('p{Lu}') is true (checked in node). The explanation describes a different regex from the one the user will run.",
+    "suggestion": "Without u/v, explain \\p{…}/\\P{…} as the literal text (and \\k<…> without named groups likewise), and add a note: 'add the u flag for Unicode properties'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, diagram",
+    "what": "The railroad diagram is shown twice: once at the top of the result (img.result-diagram from diagram() in web/src/tool-page.ts, because data.svg is set) and again as the file preview above 'Download regex-diagram.svg'. Both are squeezed to the pane width (351 x 68 px at desktop, 320 x 62 on a phone), so for any real pattern the box labels are unreadable and cannot be enlarged on the page; the alt text is just 'Diagram'.",
+    "suggestion": "Show one copy; let it scroll sideways at natural size (or open full size on click), and give it an alt such as 'Railroad diagram of /…/'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "graphql-to-typescript": {
+  "page": "graphql-to-typescript",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; federation-style schema with block-string description, interfaces, directives, @deprecated, custom scalar, field arguments with defaults, nested lists [[Float!]]!, union, input with default, schema block, extend type (output compiled with tsc --strict); unclosed type; a query instead of a schema; undefined type",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, extend type",
+    "what": "'extend type Query { … }' placed before 'type Query { … }' fails with 'GraphQL line 2: the type Query is defined twice'. The same two blocks in the other order work. Schemas assembled from several .graphql files (concatenated alphabetically or by a loader) routinely have the extension first, and graphql-js accepts any order. The message is also wrong: nothing is defined twice.",
+    "suggestion": "Collect extensions separately in src/engines/source/graphql.ts and merge them after all definitions are read; only report 'defined twice' for two non-extend definitions.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "graphql-formatter": {
+  "page": "graphql-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; one-line document with query variables and defaults, directives, fragment spread, inline fragment, nested input objects with Unicode, block string, alias, comment, mutation with escaped string, subscription; a full SDL schema with 4-space indent; unclosed '{'; comments only",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists five JavaScript/TypeScript tools (JavaScript Formatter, TypeScript Formatter, JavaScript Minifier, TypeScript to JavaScript, TypeScript Type Checker) but not GraphQL to TypeScript, the one sibling a GraphQL user is most likely to want next. graphql-to-typescript's Related likewise omits this formatter.",
+    "suggestion": "Rank tools sharing the 'graphql' keyword/name first in Related for these two pages."
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "compose-validator": {
+  "page": "compose-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a production-style file with name:, x- anchor and <<: merge, build args, long-form ports, ${VAR:?} interpolation, depends_on conditions, healthchecks, deploy limits, profiles, networks, secrets, a port range, and extends (docker-compose config -q also accepts it; the tool's port-80 clash between web and worker is right); a file with typos, bad ports, self-dependency, undefined network and volume; tab indentation; JSON; plain text",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, unknown keys",
+    "what": "The description promises 'unknown keys (with spelling hints)', but real typos get no hint: the worked example's own 'restat' (restart), 'enviroment' (environment) and 'helthcheck' (healthcheck) are all reported as bare 'is not a service key'. Only differences in case or separators are caught ('dependson' → depends_on). Cause: unknownKeys() in src/engines/source/devops.ts compares keys with - and _ removed instead of using an edit distance. The k8s and Actions validators share the function.",
+    "suggestion": "Suggest the allowed key within Damerau-Levenshtein distance 2 (or ≤ a third of the length), keeping the current separator match.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "k8s-yaml-validator": {
+  "page": "k8s-yaml-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a 6-document Helm render (Deployment with initContainer, digest image, flow-style maps, unquoted env number, envFrom, probes by port name; Service; Ingress with TLS; HPA v2; Secret with non-Base64 data; CronJob with bad name, restartPolicy Always and cpu '2000mm'); ConfigMap with number/boolean values; missing apiVersion; bad indentation",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, CronJob paths",
+    "what": "For a CronJob the paths skip 'spec.jobTemplate.spec': errors read 'CronJob Nightly_Report.template.spec.restartPolicy' and '….template.spec.containers[0].resources.limits.cpu', but the field is at spec.jobTemplate.spec.template.spec…. Someone following the path to find the line looks in the wrong place (a CronJob has no top-level template). Cause: lines ~309-310 of src/engines/source/devops.ts build the path as `${p}.template.spec` instead of the real prefix (line 307 already gets it right for the 'is required' case).",
+    "suggestion": "Use `${p}.spec${kind === 'CronJob' ? '.jobTemplate.spec' : ''}.template.spec` (as on line 307) for the Job/CronJob pod-spec checks.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, Jobs and CronJobs",
+    "what": "Every Job/CronJob container gets 'warning … has no readiness or liveness probe'. Probes are for long-running pods; batch containers normally have none, so this warning is noise on every CronJob and teaches people to ignore warnings.",
+    "suggestion": "Skip the probe warning for Job and CronJob pod templates.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "k8s-manifest-generator": {
+  "page": "k8s-manifest-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; private registry with port and sha256 digest, port 8443, 1 replica, namespace, LoadBalancer, Ingress host, probe path with query, env with URL, ': ', empty value, 0042, a variable named YES, a quoted .env value and Unicode (output parsed with PyYAML and passed k8s-yaml-validator); name 'Payments_API'; image 'nginx' with no tag; env line without '='; cpu 'lots'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, env",
+    "what": "An env line written as in a .env file, MULTI=\"quoted value\", keeps the quotes: the manifest gets value: \"\\\"quoted value\\\"\" so the app sees the quote characters. Env lists are usually pasted from .env files, where the quotes only delimit the value.",
+    "suggestion": "Strip one pair of matching surrounding quotes (\"…\" or '…') from the value, as dotenv and docker compose do.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Image",
+    "what": "The hint says 'Container image with a tag, such as nginx:1.27', and the description says the output passes k8s-yaml-validator, but image 'nginx' is accepted silently; the validator then warns 'uses :latest (or no tag); pin a version'.",
+    "suggestion": "Refuse or warn on an image with neither a tag nor a digest, with the same wording as the validator.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "github-actions-validator": {
+  "page": "github-actions-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a release workflow with push/tags, pull_request_target, workflow_dispatch choice input, schedule, concurrency, matrix with include, local and docker:// actions, multi-line run, reusable-workflow job with secrets: inherit, a branch-pinned action, a PR title in run, an unclosed ${{ } (compared with actionlint: same three findings); typo keys runs_on/step, a needs loop, uses without @ref, event typo, missing on:",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, step paths",
+    "what": "Problems are located only by zero-based paths such as 'jobs.test.steps[6].run', with no line number and without the step's own name. In the test workflow the unclosed expression is in the seventh step, named 'Broken expr', on line 45; a reader counting steps from 1 lands on the wrong one. actionlint reports ci.yml:45:47 for the same problem. The compose and Kubernetes validators use the same path style.",
+    "suggestion": "Add the line number to each finding (the YAML parser already knows it, as the 'YAML line 5' errors show), and show the step's name when it has one: 'jobs.test step 7 \"Broken expr\" (line 45)'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "openapi-viewer": {
+  "page": "openapi-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; an OpenAPI 3.1 spec with server variables, path-level $ref parameter, tags, a misspelt $ref, a duplicate operationId, an undeclared path parameter, an empty responses map, a deprecated untagged-operationId endpoint, webhooks, security; Swagger 2.0 JSON; empty paths; a non-OpenAPI YAML",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, verdict (phone especially)",
+    "what": "The verdict 'invalid: 5 errors' and the error list come after the endpoint list and schema names. On a phone the result pane ends at the admin endpoint, so the visitor sees 'Done' and a tidy list of endpoints and may never scroll inside the pane to learn the spec is broken. The other validators in this batch put the verdict on the first line.",
+    "suggestion": "Put the 'valid' / 'invalid: N errors, M warnings' line (and the problems) first, then the endpoint listing.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, summary line",
+    "what": "The summary says 'invalid: 5 errors' while a warning follows ('has no operationId'); the compose, Kubernetes and Actions validators say 'invalid: 1 error, 2 warnings'.",
+    "suggestion": "Count warnings in the summary as the sibling validators do.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "js-minifier": {
+  "page": "js-minifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a file of ASI and lexing traps (licence comment, 'use strict', regex-vs-division on a new line, '++' on a new line, regex with \\/\\* inside, template literal with spaces and //, string with /* */, return followed by a value on the next line, a- -b, a+ +b, 1..toString(), labels, async arrow): node prints the same output before and after; pako_inflate (already minified, same size) and its formatted copy re-minified (still inflates correctly); unterminated string; JSX; a TypeScript annotation",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The page never says how much smaller the code got. The engine works it out (data.bytesBefore, bytesAfter and saved in src/engines/source/js-minify.ts), but the result shows only the code; for pako_inflate.min.js (already minified) the output is identical and nothing tells the visitor it saved 0%.",
+    "suggestion": "Show a line such as '532 → 413 bytes (22.4% smaller)' above the code, as other tools show summary tiles.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "ts-to-js": {
+  "page": "ts-to-js",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1-2 in the page; an Angular-style file (class and parameter decorators, parameter properties, generic calls, string enum, mapped/conditional types, generic arrow <T,>, type guard, satisfies, non-null + as, declare module, abstract class with variance) with jsx none, the result checked with node --check; the same without the parameter decorator; a syntax error",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, decorators",
+    "what": "Class decorators are passed through unchanged, so the 'JavaScript' output does not run: '@Component({selector:…}) export class AppComponent …' stays at the top of the result and node --check fails with 'SyntaxError: Invalid or unexpected token' (decorators are not yet valid JavaScript in Node or most browsers). TypeScript with experimentalDecorators would emit __decorate(...) calls. Nothing on the page warns about it.",
+    "suggestion": "Either compile legacy decorators (Sucrase alone cannot; a small __decorate transform or refusing is needed), or add a note to the result when decorators are present: 'Decorators were left as written; they need a decorator-aware build (tsc or Babel) to run'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, parameter decorators",
+    "what": "A constructor parameter decorator, as in every Angular service ('constructor(@Inject(TOKEN) private x: number)'), fails with only 'Line 1, column 24: Unexpected token.' The user is not told the cause is the decorator, which Sucrase does not support.",
+    "suggestion": "Detect '@' before a parameter and say 'Parameter decorators (@Inject …) are not supported here; use tsc'.",
+    "fixed": true
+   }
+  ],
+  "batch": "tools-developer-07"
+ },
+ "typescript-check": {
+  "page": "typescript-check",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; strict errors with Unicode identifiers, tabs, missing module, null to string; syntax garbage; empty; jsx react-jsx; lib es2022 using document; lib 'es2099, foo'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, bad Lib value",
+    "what": "Lib 'es2099, foo' gives 'TypeScript 5.9.3 refused the options: Argument for '--lib' option must be: ...' followed by a 3,000-character list of every lib name, and never says which of the given values was wrong.",
+    "suggestion": "Check each comma-separated lib name before calling TypeScript and say e.g. '\"es2099\" and \"foo\" are not TypeScript lib names; common ones: es2022, esnext, dom, dom.iterable, webworker'."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "uuid-decoder": {
+  "page": "uuid-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (v7); v1 in braces, v6 urn:uuid:, ULID, KSUID, nil, max, v4, v5, unhyphenated with trailing space (checked v1/v7 times and clock sequence with Python uuid); one bad line among 10; blank",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, several IDs with one bad line",
+    "what": "Pasting 10 valid IDs plus one typo ('not-a-uuid') gives only the error '\"not-a-uuid\" is not a UUID...'; the 10 valid ones are not decoded at all, and the message does not give the line number.",
+    "suggestion": "Decode the valid lines and report the bad one in place (line N: not a UUID, ULID or KSUID)."
+   },
+   {
+    "severity": "ux",
+    "where": "desktop, result column",
+    "what": "In the narrow result column long values are wrapped at hyphens mid-ID, e.g. 'canonical: 1ec9414c-232a-6b00-b3c8-' / '9f6bdeced846' and 'as a UUID: 01563e3a-b5d3-d676-4c61-' / 'efb99302bd5b', so a UUID reads as two lines and is awkward to select.",
+    "suggestion": "Keep IDs unbroken (white-space: pre with sideways scroll, or overflow-wrap only at spaces) for this text result."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "ulid-generator": {
+  "page": "ulid-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; uuidv7 at 2024-02-29T23:59:59.999+05:30 with seed (time checked in Python); KSUID at Unix ms 1700000000000 (decoded with Python, 1700000000 s); date-only time; ULID before 1970; KSUID before 2014; 'next tuesday'; count 5000 (refusals all clear)",
+  "batch": "tools-developer-08"
+ },
+ "snowflake-decoder": {
+  "page": "snowflake-decoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (Discord); X id, Mastodon id, Instagram id, custom epoch 0 (all fields checked with Python bit shifts); padded and blank lines; 22-digit number; 'abc-123'; '-5' (refusals clear)",
+  "batch": "tools-developer-08"
+ },
+ "objectid-to-date": {
+  "page": "objectid-to-date",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; ObjectId(\"...\"), extended JSON {$oid}, upper case with spaces; from-date with -08:00 offset and date-only (hex checked in Python); 23 hex digits; 1969 date; ObjectId given in from-date mode (refusals clear)",
+  "batch": "tools-developer-08"
+ },
+ "random-mac-address": {
+  "page": "random-mac-address",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; explain six MACs in hyphen, Cisco dot, bare hex, broadcast, IPv4 multicast, Docker 02:42 with dot + uppercase (EUI-64 and link-local checked by hand); generate with OUI prefix + seed; prefix 01:00; 7-byte prefix; 5-byte MAC; non-hex MAC",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "generate with a prefix",
+    "what": "Prefix '01:00' silently produces multicast addresses (01:00:8f:67:a6:0a ...), which a network card cannot use, though the page says generated addresses are unicast except with kind 'any'. Nothing warns that the prefix's first byte has the multicast bit set.",
+    "suggestion": "Add a note under the result when the prefix's first byte is odd: 'Your prefix sets the multicast bit (first byte odd); these are not usable as interface addresses.'"
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "random-ip-address": {
+  "page": "random-ip-address",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; IPv6 public with seed (all in 2000::/3); IPv4 documentation x10 (all in the three TEST-NETs); range 10.20.30.0/30 x5; /32 x5; IPv6 range with version 4; /33; 10.0.0.7/24",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, small CIDR range",
+    "what": "Range 10.20.30.0/30 with count 5 gives '10.20.30.1, 10.20.30.1, 10.20.30.3, 10.20.30.0, 10.20.30.2' and 192.168.1.5/32 x5 gives the same address five times, with no note. The list has repeats and includes the network (.0) and broadcast (.3) addresses, which are not usable host addresses, so 'test data' from it can break a test that expects unique hosts.",
+    "suggestion": "Draw without repeats while the block is large enough and say 'only N addresses in this block' when count exceeds it; mention whether network/broadcast addresses are included."
+   },
+   {
+    "severity": "ux",
+    "where": "error, IPv6 range while version is 4",
+    "what": "Range '2001:db8::/32' with the default version 4 fails with '\"2001:db8::\" is not an IPv4 address', which reads as if the range were malformed.",
+    "suggestion": "Take the version from the range when one is given, or say 'This is an IPv6 range: set version to 6.'"
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "port-reference": {
+  "page": "port-reference",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 5432; 443 udp; 'postgres'; 'dns'; 51820; range 8000-8100; 70000; reversed range 9100-9000; 'zzzqqq'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, reversed range",
+    "what": "'9100-9000' (low and high swapped) is refused with 'Ports run from 0 to 65535; give a number or a range low-high', which blames the numbers' size rather than the order; both numbers are valid ports.",
+    "suggestion": "Accept a reversed range by swapping, or say 'The range starts at 9100 but ends at 9000; put the lower number first.'"
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "umask-calculator": {
+  "page": "umask-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (022); 0027; u=rwx,g=rx,o=; 7; 1022 (sticky digit dropped to 0022, as the kernel does); 0002 with trailing space; 088; u=rwx,g=rwz (refusal clear). Values match bash umask.",
+  "batch": "tools-developer-08"
+ },
+ "protobuf-decoder": {
+  "page": "protobuf-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; hand-built message (Python) with int32 -1 as 10-byte varint, UTF-8 string with emoji, double, packed repeated, nested message, float, raw bytes, field 536870911, as spaced hex and as URL-safe Base64 unpadded with json output (all values match what was encoded); per-byte 0x hex; '0x089601'; '08:96:01'; 'hello world'; '0f'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto encoding, hex with 0x on every byte",
+    "what": "'0x08 0x96 0x01' (hex as copied from a C array or debugger; the hint says '0x allowed') is read as Base64 in auto mode and fails with 'Not a valid protobuf message: an end-group tag for field 7 has no matching start'. With encoding hex it decodes to '1: 150'. Cause: src/engines/payloads/bytes.ts HEX_ONLY = /^(?:0x)?[0-9a-fA-F\\s:,-]*$/ allows 0x only once at the start, so any later 0x makes auto choose Base64. The same helper serves msgpack-decoder, where it silently returns wrong numbers.",
+    "suggestion": "Use /^(?:0x|[0-9a-fA-F\\s:,-])*$/i for HEX_ONLY (matching what decodeHex strips)."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "msgpack-decoder": {
+  "page": "msgpack-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; hand-built MessagePack map as Base64 (UTF-8 with emoji, -1, uint64 max, float64, bin, nil/true) decodes exactly; CBOR with tag 1 date, int key and half float; same CBOR forced as msgpack; truncated BSON; 'not base64 at all!'; truncated msgpack; per-byte 0x hex",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto encoding, hex with 0x on every byte",
+    "what": "The msgpack.org example written as '0x82 0xa7 0x63 0x6f ... 0x00' (hex with 0x per byte, which the hint says is allowed) is silently read as Base64 and shown as a 'successful' array of six huge integers [2249217158512058039, ...] instead of {\"compact\": true, \"schema\": 0}. Same cause as protobuf-decoder: HEX_ONLY in src/engines/payloads/bytes.ts allows 0x only at the very start.",
+    "suggestion": "Fix HEX_ONLY to /^(?:0x|[0-9a-fA-F\\s:,-])*$/i; it may also help to show 'read as: hex/Base64, N bytes' above the JSON so a wrong guess is visible."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "base64-to-image": {
+  "page": "base64-to-image",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; real 120x120 JPEG as a data URI wrongly labelled image/png with 76-column MIME line breaks and filename avatar.png; PNG Base64 wrapped in JSON quotes and a comma; truncated PNG data URI (header only)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, truncated image",
+    "what": "'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA' (a PNG cut off after 18 bytes, as happens when a long data URI is copied incompletely) is reported as 'type: PNG image (image/png)' with a 'Download image.png' button and status Done. No pixel size is shown and nothing says the image is incomplete; the downloaded file will not open.",
+    "suggestion": "When the size cannot be read from the header (or the preview fails to load), say 'The data ends early: this PNG is incomplete (18 bytes); check the whole Base64 text was copied.'"
+   },
+   {
+    "severity": "ux",
+    "where": "result, filename with wrong extension",
+    "what": "JPEG bytes with filename 'avatar.png' are saved as avatar.png (image/jpeg). The note mentions the data URI's wrong type but not that the chosen file name's extension does not match the image, so the user ends up with a JPEG named .png.",
+    "suggestion": "Replace a mismatching image extension with the detected one (avatar.jpg), or add a note: 'avatar.png holds a JPEG; consider .jpg'."
+   },
+   {
+    "severity": "ux",
+    "where": "error, quoted Base64",
+    "what": "Base64 copied with its JSON quotes and trailing comma (\"iVBOR...\",) is refused with '\"\"\" at character 1 is not a Base64 character'. The message is accurate but quotes around pasted strings are very common and easy to strip.",
+    "suggestion": "Trim surrounding quotes, commas and whitespace before decoding, or say 'remove the quotes around the Base64'."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "base64-to-file": {
+  "page": "base64-to-file",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; URL-safe unpadded Base64 of a ZIP holding a UTF-8 CRLF CSV (file checked with unzip: bytes intact); percent-encoded data:text/csv URI; data:application/octet-stream of 256 bytes; data:application/json; data:text/calendar (CLI); truncated ZIP 'UEsDBBQAAAAIAA'; 'abc$'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, text data URIs",
+    "what": "A data URI that declares a specific text type loses it: 'data:text/csv;charset=utf-8,name%2Ccity...' with filename 'people' is saved as people.txt (text/plain) with the note 'the data URI says text/csv, but the bytes are text/plain'; data:text/calendar becomes invite.txt the same way. CSV and iCalendar are plain text, so the bytes do not contradict the declared type; content sniffing can only say 'text', and the more specific declared type should win.",
+    "suggestion": "When sniffing finds only generic text (text/plain) and the data URI declares a text/* (or other textual) type, keep the declared type and its extension (.csv, .ics) and drop the note."
+   },
+   {
+    "severity": "ux",
+    "where": "result, truncated data",
+    "what": "'UEsDBBQAAAAIAA' (the first 10 bytes of a ZIP, as from an incomplete copy) is accepted as 'ZIP archive (application/zip), 10 bytes' and offered as file.zip with no warning; the file will not open.",
+    "suggestion": "For formats with a checkable structure (ZIP end record, PDF %%EOF, PNG IEND) add a note when it is missing: 'this ZIP looks incomplete; check all of the Base64 was copied'."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "har-viewer": {
+  "page": "har-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; hand-built Chrome-style HAR (6 entries: JWT in query and Authorization header, cookies, Set-Cookie, JSON login body and token response, 1.5 MB script served from cache with _transferSize 0, blocked request status 0, 30 s 503, 301 with secret in Location/redirectURL, Unicode URL) as summary, redacted (checked with grep and Python: every secret replaced, user name kept) and csv; total duration checked by hand",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, summary result",
+    "what": "The summary is a column-aligned table, but on a 390px phone the result text wraps, so each request row breaks across 2-3 lines and the size unit lands on its own line ('47.1' / 'KB', '120' / 'B'), making the Requests and Slowest lists hard to read.",
+    "suggestion": "Show this tool's text result unwrapped with sideways scrolling (as code results now do), or put the URL on its own line under the aligned columns."
+   },
+   {
+    "severity": "ux",
+    "where": "summary, cached requests",
+    "what": "A 1.5 MB script served from the browser cache (content size 1520334, _transferSize 0) is listed as 'script 0 B' in both By type and Requests, with nothing saying it came from cache, so the page weight looks 1.5 MB lighter than it is.",
+    "suggestion": "Show '(cache)' or the content size next to 0 B transfers, e.g. '0 B (1.5 MB, cache)'."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "log-parser": {
+  "page": "log-parser",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 9 nginx lines: percent-encoded Unicode path, IPv6 client, authenticated user, 404 probe, '-' bytes, query variants, a TLS handshake sent to the HTTP port ('\\x16\\x03\\x01...' 400), extra timing fields after the agent, a tab in the path, and one non-log line; top 5; csv; json (CLI); only junk text. Counts checked by hand.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "summary, Methods and Top paths",
+    "what": "A garbage request line, very common in real nginx logs (TLS or scanner bytes sent to port 80: \"\\x16\\x03\\x01\\x00\\xa5\" 400), is counted as an HTTP method '\\x16\\x03\\x01\\x00\\xa5' under Methods and as an empty path under Top paths (a row reading '1' followed by nothing). It looks like a parsing fault rather than a bad request.",
+    "suggestion": "When the request field is not 'METHOD path PROTOCOL', count it under a label such as '(malformed request)' in Methods and Top paths."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "xpath-tester": {
+  "page": "xpath-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Atom feed with default xmlns, media: prefix, tabs, Unicode/emoji, &amp;, CDATA and a comment: prefixed query with a namespace and $variable; sum() (19.5, same as xmllint); attribute with show=paths; unprefixed //entry; union of comment() and text() as text; unclosed predicate; mismatched tags",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "show = paths, document with a default namespace",
+    "what": "'//media:thumbnail/@url' on an Atom feed (xmlns=\"http://www.w3.org/2005/Atom\") gives the path '/feed/entry[1]/media:thumbnail/@url'. The feed and entry steps carry no prefix, so under the tool's own XPath 1.0 rules that path matches nothing when pasted back in; the 'path to each node' is not a working XPath.",
+    "suggestion": "Write default-namespace steps as *[local-name()='feed'] (or with a generated prefix that is listed, e.g. 'a = http://www.w3.org/2005/Atom') so each path re-selects its node."
+   },
+   {
+    "severity": "ux",
+    "where": "result, 0 matches under a default namespace",
+    "what": "'//entry' on the Atom feed says only '0 nodes matched'. The page description explains the default-namespace rule, but the result gives no hint, and this is the most common reason an XPath finds nothing.",
+    "suggestion": "When nothing matches and the document has a default xmlns, add: 'The document's elements are in namespace http://www.w3.org/2005/Atom; add a prefix for it under Namespaces (a=...) and write //a:entry, or use *[local-name()=\"entry\"].'"
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "xslt-transformer": {
+  "page": "xslt-transformer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Atom feed (default xmlns, emoji, CDATA) with an HTML-output stylesheet using xsl:key, xsl:param, xsl:sort numeric descending, xsl:number format i, format-number and exclude-result-prefixes: output identical to xsltproc; bad XPath in select; plain HTML as stylesheet; version 2.0 stylesheet using upper-case()",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, XSLT 2.0 stylesheet",
+    "what": "A stylesheet with version=\"2.0\" calling upper-case() fails with 'XPath: unknown function upper-case()'; it does not say that XSLT/XPath 2.0 is not supported, so the user may think they mistyped.",
+    "suggestion": "When the stylesheet's version is 2.0 or 3.0 (or a known 2.0 function is called), say 'This tool runs XSLT 1.0; upper-case() is an XPath 2.0 function (use translate() in 1.0).'"
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'mailto: Link Builder', which has nothing to do with transforming XML.",
+    "suggestion": "Prefer XML tools (XML formatter, XML to JSON, XML validator) in this page's related list."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "git-diff-viewer": {
+  "page": "git-diff-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; real 'git diff --cached' from a scratch repo (CRLF file with Unicode and tab, binary file, deletion, 3,000-character line, file without final newline, add) as text, summary and html split (counts match git --stat: +4 -3); HTML output with <script> in a changed line (escaped correctly); text that is not a diff",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop and phone, text result",
+    "what": "A long changed line (a 3,000-character minified string) is wrapped in the result, filling about 30 rows of 'aaaa...' with no line number or +/- marker on the continuation rows, so it is hard to tell where the next diff line starts. Diff text should keep one row per line like other code results.",
+    "suggestion": "Render this result as code (no wrap, sideways scroll), as the site now does for code results."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "license-generator": {
+  "page": "license-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (MIT); BSD-3-Clause with Unicode holder, ampersand and email, year range; Apache-2.0 header with # comments; MPL-2.0 header as HTML comment and // ; MIT and 0BSD headers; compare; year '24'; reversed range; MIT with no holder (CLI); Apache LICENSE file (CLI). Licence texts match the SPDX texts.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "header output for Apache-2.0 and MPL-2.0",
+    "what": "The page promises 'a per-file header with an SPDX tag', and MIT/0BSD headers do include 'SPDX-License-Identifier: MIT', but the Apache-2.0 and MPL-2.0 headers are only the long standard notices with no SPDX-License-Identifier line, so tools such as REUSE or license scanners that look for the tag will not find one.",
+    "suggestion": "Add 'SPDX-License-Identifier: Apache-2.0' / 'MPL-2.0' to those headers too, or reword the description."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "badge-generator": {
+  "page": "badge-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; for-the-badge with Unicode/emoji label and message, hex colours #e05d44 and 555, link with query and quotes; one-part badge with <script> message (escaped correctly in SVG, title and aria-label); colour 'notacolour'; empty message; CLI run",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The page promises 'the Markdown and HTML to show it' and the Link field says it is what 'the Markdown and HTML snippets link to', but the result shows only the raw SVG source, the preview and Download badge.svg. The Markdown and HTML are built (src/engines/webdev/project.ts returns them in data.markdown / data.html) but only appear if the user clicks 'Copy as JSON' and digs them out, so the Link field appears to do nothing.",
+    "suggestion": "Put the Markdown and HTML snippets in the text result (above or instead of the SVG source), e.g. 'Markdown: [![build: passing](badge.svg)](https://...)' and 'HTML: <a href=...><img ...></a>'."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "semver-range-checker": {
+  "page": "semver-range-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; '^0.2.3 || >=1.2.0-beta.1 <1.3.0' against comma/space/newline-separated versions with prereleases, v prefix and build metadata; '~1.2 || 1.x || 1.2.3 - 2.3' with includePrerelease; '=1.2.4', '1.0', 'banana'; broken range '^1.2.3 <<'. Every yes/no and the expanded comparators match npm's semver module (strict mode).",
+  "batch": "tools-developer-08"
+ },
+ "html-table-generator": {
+  "page": "html-table-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; tab-separated paste with Unicode, CJK, comma inside a number, a | in a cell, a quoted cell containing a tab, and <b> markup, with align left,center,right and a caption containing < & (escaped correctly); a spreadsheet paste with a multi-line quoted cell (CLI); CSV with a quoted comma; blank 2x2; rows 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, cells pasted from a spreadsheet",
+    "what": "Excel and Google Sheets copy a cell that contains a line break or tab as a double-quoted field (Deploy<TAB>\"line one<LF>line two\"). The tool splits the input into lines first and does not read quotes in tab-separated text, so that row becomes two rows ('\"line one' and 'line two\"' in different rows), and a quoted tab adds a phantom extra column with an empty header. Cause: src/engines/webdev/markup.ts tableGenerate splits on newlines (line 51) before splitCells, and splitCells only honours quotes for commas (tab branch at line 34 is a plain split).",
+    "suggestion": "Parse the whole input as delimited text with quote handling (RFC 4180 style) for tab and comma, so quoted fields may hold tabs, commas and newlines; render embedded newlines as <br>."
+   }
+  ],
+  "batch": "tools-developer-08"
+ },
+ "markdown-table-generator": {
+  "page": "markdown-table-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; tab-separated paste with Unicode, CJK, a | (escaped as \\| correctly), a quoted cell containing a tab, inline HTML, align left,center,right; a spreadsheet paste with a multi-line quoted cell (CLI); CSV with a quoted comma; blank 2x2; rows 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, cells pasted from a spreadsheet",
+    "what": "A cell with a line break copied from Excel/Google Sheets (Deploy<TAB>\"line one<LF>line two\"<TAB>Zoë) gives a broken table: '| Deploy | \"line one | |' then '| line two\" | Zoë | |', i.e. the row is split in two and later cells shift columns. A quoted tab likewise adds an extra empty column. Same cause as html-table-generator: src/engines/webdev/markup.ts splits lines before parsing and ignores quotes in tab-separated input.",
+    "suggestion": "Parse quoted fields across tabs and newlines; write an embedded newline as <br> in the Markdown cell."
+   },
+   {
+    "severity": "ux",
+    "where": "result, CJK text",
+    "what": "Columns are padded by character count, so a row with full-width characters ('| 山田 太郎 | 東京         |') is visibly out of line with the others in the source, though the page promises lined-up columns.",
+    "suggestion": "Pad by display width (East Asian Wide/Fullwidth characters and emoji count as 2)."
+   }
+  ],
+  "batch": "tools-developer-08"
  },
  "placeholder-image": {
   "page": "placeholder-image",

@@ -229,6 +229,7 @@ export function parseSdl(source: string): Def[] {
     return { name, type, description: desc, args: [], deprecated };
   };
   const defs: Def[] = [];
+  const extensions: Def[] = [];
   while (i < toks.length) {
     const desc = description();
     let kw = next().text;
@@ -269,10 +270,16 @@ export function parseSdl(source: string): Def[] {
       }
       expect('}');
     }
-    const existing = defs.find((d) => d.name === name);
-    if (existing && extend) { pushAll(existing.fields, def.fields); pushAll(existing.values, def.values); pushAll(existing.members, def.members); pushAll(existing.interfaces, def.interfaces); }
-    else if (existing) fail(`the type ${name} is defined twice`);
-    else defs.push(def);
+    if (extend) { extensions.push(def); continue; }
+    if (defs.some((d) => d.name === name)) fail(`the type ${name} is defined twice`);
+    defs.push(def);
+  }
+  // Extensions are merged once every definition is read: schemas put together from several
+  // files often have "extend type Query" before "type Query". One with no definition stands in for it.
+  for (const ext of extensions) {
+    const base = defs.find((d) => d.name === ext.name);
+    if (base) { pushAll(base.fields, ext.fields); pushAll(base.values, ext.values); pushAll(base.members, ext.members); pushAll(base.interfaces, ext.interfaces); }
+    else defs.push(ext);
   }
   return defs;
 }

@@ -8,96 +8,182 @@
    "id": "n-object-args-deprecated",
    "kind": "normal",
    "title": "object type, nullable fields, arguments and @deprecated",
-   "args": { "input": "\"A user\"\ntype User { id: ID! name: String friends(first: Int = 10, after: String): [User!]! role: Role @deprecated(reason: \"use roles\") }\nenum Role { ADMIN USER }" },
-   "expect": { "text": "/** A user */\nexport interface User {\n  __typename?: 'User';\n  id: string;\n  name: string | null;\n  friends: Array<User>;\n  /** @deprecated use roles */\n  role: Role | null;\n}\n\nexport interface UserFriendsArgs {\n  first?: number | null;\n  after?: string | null;\n}\n\nexport type Role = 'ADMIN' | 'USER';" },
+   "args": {
+    "input": "\"A user\"\ntype User { id: ID! name: String friends(first: Int = 10, after: String): [User!]! role: Role @deprecated(reason: \"use roles\") }\nenum Role { ADMIN USER }"
+   },
+   "expect": {
+    "text": "/** A user */\nexport interface User {\n  __typename?: 'User';\n  id: string;\n  name: string | null;\n  friends: Array<User>;\n  /** @deprecated use roles */\n  role: Role | null;\n}\n\nexport interface UserFriendsArgs {\n  first?: number | null;\n  after?: string | null;\n}\n\nexport type Role = 'ADMIN' | 'USER';"
+   },
    "source": "GraphQL spec 3.12 non-null; ID serialises as a string (3.5.5); TypeScript 5.9 compiles the output"
   },
   {
    "id": "n-union-input-scalar",
    "kind": "normal",
    "title": "union, input and custom scalar",
-   "args": { "input": "union R = A | B\ntype A { a: Int } type B { b: Float! }\ninput NewUser { name: String! tags: [String] }\nscalar Date" },
-   "expect": { "contains": ["export type R = A | B;", "b: number;", "export interface NewUser {\n  name: string;\n  tags?: Array<string | null> | null;\n}", "export type Date = unknown;"] }
+   "args": {
+    "input": "union R = A | B\ntype A { a: Int } type B { b: Float! }\ninput NewUser { name: String! tags: [String] }\nscalar Date"
+   },
+   "expect": {
+    "contains": [
+     "export type R = A | B;",
+     "b: number;",
+     "export interface NewUser {\n  name: string;\n  tags?: Array<string | null> | null;\n}",
+     "export type Date = unknown;"
+    ]
+   }
   },
   {
    "id": "n-enum-enum",
    "kind": "normal",
    "title": "TypeScript enums",
-   "args": { "input": "enum Role { ADMIN USER }", "enums": "enum" },
-   "expect": { "text": "export enum Role {\n  ADMIN = 'ADMIN',\n  USER = 'USER',\n}" }
+   "args": {
+    "input": "enum Role { ADMIN USER }",
+    "enums": "enum"
+   },
+   "expect": {
+    "text": "export enum Role {\n  ADMIN = 'ADMIN',\n  USER = 'USER',\n}"
+   }
   },
   {
    "id": "n-interfaces",
    "kind": "normal",
    "title": "implements becomes extends",
-   "args": { "input": "type T implements Node & Named { id: ID! name: String! } interface Named { name: String! } interface Node { id: ID! }" },
-   "expect": { "contains": ["export interface T extends Node, Named {"] }
+   "args": {
+    "input": "type T implements Node & Named { id: ID! name: String! } interface Named { name: String! } interface Node { id: ID! }"
+   },
+   "expect": {
+    "contains": [
+     "export interface T extends Node, Named {"
+    ]
+   }
   },
   {
    "id": "e-optional-nullable",
    "kind": "edge",
    "title": "nullable output fields optional",
-   "args": { "input": "type A { b: String c: [Int]! }", "optionalNullable": true },
-   "expect": { "text": "export interface A {\n  __typename?: 'A';\n  b?: string | null;\n  c: Array<number | null>;\n}" }
+   "args": {
+    "input": "type A { b: String c: [Int]! }",
+    "optionalNullable": true
+   },
+   "expect": {
+    "text": "export interface A {\n  __typename?: 'A';\n  b?: string | null;\n  c: Array<number | null>;\n}"
+   }
   },
   {
    "id": "e-nested-lists",
    "kind": "edge",
    "title": "[[Int!]]!",
-   "args": { "input": "type X { a: [[Int!]]! }" },
-   "expect": { "contains": ["a: Array<Array<number> | null>;"] },
+   "args": {
+    "input": "type X { a: [[Int!]]! }"
+   },
+   "expect": {
+    "contains": [
+     "a: Array<Array<number> | null>;"
+    ]
+   },
    "source": "outer list non-null, inner lists nullable, items non-null"
   },
   {
    "id": "e-extend",
    "kind": "edge",
    "title": "extend type merges fields",
-   "args": { "input": "type Query { a: Int } extend type Query { b: Int }" },
-   "expect": { "text": "export interface Query {\n  __typename?: 'Query';\n  a: number | null;\n  b: number | null;\n}" }
+   "args": {
+    "input": "type Query { a: Int } extend type Query { b: Int }"
+   },
+   "expect": {
+    "text": "export interface Query {\n  __typename?: 'Query';\n  a: number | null;\n  b: number | null;\n}"
+   }
   },
   {
    "id": "e-comment-breakout",
    "kind": "edge",
    "title": "*/ in a description cannot close the doc comment",
-   "args": { "input": "\"\"\"Ends with */ alert(1) /*\"\"\" type X { a: Int }" },
-   "expect": { "matches": "^/\\*\\* Ends with \\*\\\\/ alert\\(1\\) /\\* \\*/\\n" }
+   "args": {
+    "input": "\"\"\"Ends with */ alert(1) /*\"\"\" type X { a: Int }"
+   },
+   "expect": {
+    "matches": "^/\\*\\* Ends with \\*\\\\/ alert\\(1\\) /\\* \\*/\\n"
+   }
   },
   {
    "id": "e-reserved-type-name",
    "kind": "edge",
    "title": "a type name that is a TypeScript reserved word",
-   "args": { "input": "type delete { a: Int }" },
-   "expect": { "matches": "^(?![\\s\\S]*interface delete )" },
+   "args": {
+    "input": "type delete { a: Int }"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*interface delete )"
+   },
    "source": "TypeScript 5.9: TS2427 Interface name cannot be 'delete'; the output must compile (renamed) or be refused"
   },
   {
    "id": "b-operation",
    "kind": "breaking",
    "title": "an operation instead of a schema",
-   "args": { "input": "query { a }" },
-   "expect": { "error": "looks like an operation" }
+   "args": {
+    "input": "query { a }"
+   },
+   "expect": {
+    "error": "looks like an operation"
+   }
   },
   {
    "id": "b-undefined-type",
    "kind": "breaking",
    "title": "an undefined type",
-   "args": { "input": "type X { u: Undefined }" },
-   "expect": { "error": "Undefined is used but never defined" }
+   "args": {
+    "input": "type X { u: Undefined }"
+   },
+   "expect": {
+    "error": "Undefined is used but never defined"
+   }
   },
   {
    "id": "b-truncated",
    "kind": "breaking",
    "title": "truncated schema",
-   "args": { "input": "type X { a( x: In" },
+   "args": {
+    "input": "type X { a( x: In"
+   },
    "outcome": "refused"
   },
   {
    "id": "b-large",
    "kind": "breaking",
    "title": "5,000 types",
-   "args": { "input": { "repeat": "type T { a: Int b(x: String): [T!]! }\n", "times": 5000 } },
+   "args": {
+    "input": {
+     "repeat": "type T { a: Int b(x: String): [T!]! }\n",
+     "times": 5000
+    }
+   },
    "outcome": "either",
    "timeoutMs": 30000
+  },
+  {
+   "id": "e-extend-before-type",
+   "kind": "edge",
+   "title": "extend type before its type is merged in, as graphql-js does",
+   "args": {
+    "input": "extend type Query {\n  b: Int\n}\ntype Query {\n  a: String!\n}"
+   },
+   "expect": {
+    "text": "export interface Query {\n  __typename?: 'Query';\n  a: string;\n  b: number | null;\n}"
+   },
+   "source": "GraphQL spec (October 2021) 3.6.3 Object Extensions; graphql-js buildSchema applies extensions after collecting all definitions, whatever their order. By-hand review 2026-12-14: 'the type Query is defined twice'"
+  },
+  {
+   "id": "b-type-twice",
+   "kind": "breaking",
+   "title": "Two plain definitions of one type are still refused",
+   "args": {
+    "input": "type A { x: Int }\ntype A { y: Int }"
+   },
+   "expect": {
+    "error": "defined twice"
+   },
+   "source": "GraphQL spec 3.3: each type name is unique"
   }
  ]
 }

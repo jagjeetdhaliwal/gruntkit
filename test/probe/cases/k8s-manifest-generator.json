@@ -206,6 +206,25 @@
    "expect": {
     "error": "host name"
    }
+  },
+  {
+   "id": "e-env-quotes-stripped",
+   "kind": "edge",
+   "title": "One pair of matching quotes around an env value is removed, as in a .env file",
+   "args": {
+    "name": "web",
+    "image": "nginx:1.27",
+    "env": "MULTI=\"quoted value\"\nS='single'\nODD=\"a'\nINNER=\"say \"hi\"\""
+   },
+   "expect": {
+    "contains": [
+     "- name: MULTI\n              value: quoted value",
+     "- name: S\n              value: single",
+     "- name: ODD\n              value: \"\\\"a'\"",
+     "- name: INNER\n              value: \"say \\\"hi\\\"\""
+    ]
+   },
+   "source": "dotenv / docker compose env_file: surrounding quotes delimit the value. By-hand review 2026-12-14: the quotes were kept"
   }
  ]
 }

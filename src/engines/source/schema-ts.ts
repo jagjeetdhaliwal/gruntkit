@@ -63,11 +63,17 @@ export function schemaToTs(root: Record<string, unknown>, rootName: string): str
     return body.length === 1 ? `${pad}/** ${body[0]} */\n` : `${pad}/**\n${body.map((l) => `${pad} * ${l}`).join('\n')}\n${pad} */\n`;
   };
 
+  // anyOf, oneOf and allOf members are laid out at their parent's depth, so the nesting is counted apart.
+  let nesting = 0;
   const type = (s: unknown, depth: number): string => {
     if (s === true || s === undefined) return 'unknown';
     if (s === false) return 'never';
     if (!isObject(s)) throw new ToolError('Every schema in the document must be an object or a boolean');
-    if (depth > 50) throw new ToolError('The schema nests too deeply');
+    if (depth > 50 || nesting > 200) throw new ToolError('The schema nests too deeply');
+    nesting++;
+    try { return typeOf(s, depth); } finally { nesting--; }
+  };
+  const typeOf = (s: Record<string, unknown>, depth: number): string => {
     if (typeof s.$ref === 'string') {
       const name = names.get(s.$ref.replace(/^[^#]*(?=#)/, ''));
       if (!name) throw new ToolError(`$ref "${s.$ref}" is not "#" or a $defs entry in this schema`);
@@ -77,9 +83,9 @@ export function schemaToTs(root: Record<string, unknown>, rootName: string): str
     if (Array.isArray(s.enum)) return s.enum.map(literal).join(' | ') || 'never';
     const parts: string[] = [];
     for (const key of ['anyOf', 'oneOf'] as const) {
-      if (Array.isArray(s[key])) parts.push(`(${(s[key] as unknown[]).map((x) => type(x, depth + 1)).join(' | ')})`);
+      if (Array.isArray(s[key])) parts.push(`(${(s[key] as unknown[]).map((x) => type(x, depth)).join(' | ')})`);
     }
-    if (Array.isArray(s.allOf)) parts.push((s.allOf as unknown[]).map((x) => type(x, depth + 1)).join(' & '));
+    if (Array.isArray(s.allOf)) parts.push((s.allOf as unknown[]).map((x) => type(x, depth)).join(' & '));
     const types = s.type === undefined ? [] : Array.isArray(s.type) ? (s.type as string[]) : [s.type as string];
     const shaped = types.length > 0 || isObject(s.properties) || s.items !== undefined || s.prefixItems !== undefined;
     if (shaped) {
@@ -102,7 +108,8 @@ export function schemaToTs(root: Record<string, unknown>, rootName: string): str
           default: throw new ToolError(`"${k}" is not a JSON Schema type`);
         }
       });
-      parts.push(each.length > 1 ? each.map(wrap).join(' | ') : each[0]!);
+      // type: object with nothing of its own adds nothing to what anyOf, oneOf or allOf describe.
+      if (!(parts.length && each.length === 1 && each[0] === 'Record<string, unknown>')) parts.push(each.length > 1 ? each.map(wrap).join(' | ') : each[0]!);
     }
     if (parts.length === 0) return 'unknown';
     return parts.join(' & ');

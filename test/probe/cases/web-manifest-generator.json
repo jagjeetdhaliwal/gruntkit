@@ -149,6 +149,36 @@
     "icons": "/a.png big"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-rgb-hsl-colours",
+   "kind": "edge",
+   "title": "rgb() and hsl() colours are accepted",
+   "args": {
+    "name": "X",
+    "themeColor": "rgb(15,23,42)",
+    "backgroundColor": "hsl(210 40% 98%)"
+   },
+   "expect": {
+    "contains": [
+     "\"theme_color\": \"rgb(15,23,42)\"",
+     "\"background_color\": \"hsl(210 40% 98%)\""
+    ]
+   },
+   "source": "Web App Manifest spec: theme_color and background_color take any CSS <color>. By-hand review 2026-12-14: rgb() was refused"
+  },
+  {
+   "id": "b-unknown-colour-word",
+   "kind": "breaking",
+   "title": "A word that is not a CSS colour is refused",
+   "args": {
+    "name": "X",
+    "themeColor": "notacolour"
+   },
+   "expect": {
+    "error": "themeColor"
+   },
+   "source": "CSS Color 4 named colours. By-hand review 2026-12-14: 'notacolour' went into theme_color unchanged"
   }
  ]
 }

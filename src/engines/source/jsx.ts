@@ -294,6 +294,32 @@ const componentName = (name: string) => {
   return clean;
 };
 
+/**
+ * Put <tr> rows written straight inside <table> into a <tbody>, as the HTML parser does when it
+ * reads the page; React renders exactly what JSX says and warns about a <tr> in a <table>.
+ */
+function addTbody(nodes: Node[], notes: string[]): void {
+  for (const node of nodes) {
+    if (node.type !== 'el') continue;
+    if (node.key === 'table') {
+      const out: Node[] = [];
+      let body: El | undefined;
+      for (const child of node.children) {
+        if (child.type === 'el' && child.key === 'tr') {
+          if (!body) { body = { type: 'el', name: 'tbody', key: 'tbody', attrs: [], children: [] }; out.push(body); }
+          body.children.push(child);
+        } else if (body && (child.type !== 'el')) body.children.push(child);
+        else { body = undefined; out.push(child); }
+      }
+      if (out.length !== node.children.length || out.some((c, i) => c !== node.children[i])) {
+        node.children = out;
+        notes.push('<table>: rows written straight inside the table were put in a <tbody>, as browsers do; React warns about a <tr> in a <table>');
+      }
+    }
+    addTbody(node.children, notes);
+  }
+}
+
 const wrapComponent = (jsx: string, name: string, params: string) =>
   `export function ${name}(${params}) {\n  return (\n${jsx.split('\n').map((l) => `    ${l}`).join('\n')}\n  );\n}`;
 
@@ -306,7 +332,9 @@ export const htmlToJsx: Engine = {
   run({ input, component }) {
     if (!input.trim()) throw new ToolError('"input" is empty');
     const notes: string[] = [];
-    let jsx = toJsx(parseFragment(input, false), { svg: false, notes, indent: 2, rootProps: '' });
+    const nodes = parseFragment(input, false);
+    addTbody(nodes, notes);
+    let jsx = toJsx(nodes, { svg: false, notes, indent: 2, rootProps: '' });
     if (component.trim()) jsx = wrapComponent(jsx, componentName(component), '');
     return { text: jsx + (notes.length ? `\n\n// Notes:\n${[...new Set(notes)].map((n) => `// - ${n}`).join('\n')}` : ''), data: { notes: [...new Set(notes)] } };
   },
@@ -352,9 +380,14 @@ export const cssToJs: Engine = {
     format: { type: 'enum', values: ['object', 'json'], default: 'object', description: 'object: a JavaScript object literal for React style props or CSS-in-JS. json: the same as JSON.' },
   },
   run({ input, format }) {
-    const css = input.replace(/\/\*[\s\S]*?\*\//g, '');
-    if (!css.trim()) throw new ToolError('"input" is empty');
     const notes: string[] = [];
+    // A style attribute copied out of HTML (style="..." or a whole tag): read the CSS inside it.
+    const attribute = /^\s*(?:<[A-Za-z][^>]*?\s)?style\s*=\s*(?:"([^"]*)"|'([^']*)')[^<]*?(?:\/?>)?\s*$/i.exec(input)
+      ?? /^\s*<[A-Za-z][^>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/i.exec(input);
+    if (attribute) notes.push('read the CSS inside the style attribute');
+    const source = attribute ? (attribute[1] ?? attribute[2]!).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&') : input;
+    const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    if (!css.trim()) throw new ToolError('"input" is empty');
     const block = (text: string): Record<string, string | number> => {
       const { entries, dropped } = styleEntries(text);
       notes.push(...dropped.map((d) => `dropped ${d}`));

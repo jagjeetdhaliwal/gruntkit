@@ -8,99 +8,184 @@
    "id": "n-form",
    "kind": "normal",
    "title": "class, for, style, void tags, defaults and a comment",
-   "args": { "input": "<div class=\"a b\" style=\"color: red; background-color: #fff; --x: 1\"><label for=\"n\">Name</label><input id=\"n\" value=\"v\" checked disabled><br><img src=\"x.png\" alt=\"\"><!-- note --></div>" },
-   "expect": { "text": "<div className=\"a b\" style={{ color: 'red', backgroundColor: '#fff', '--x': '1' }}>\n  <label htmlFor=\"n\">Name</label>\n  <input id=\"n\" defaultValue=\"v\" defaultChecked disabled />\n  <br />\n  <img src=\"x.png\" alt=\"\" />\n  {/* note */}\n</div>" },
+   "args": {
+    "input": "<div class=\"a b\" style=\"color: red; background-color: #fff; --x: 1\"><label for=\"n\">Name</label><input id=\"n\" value=\"v\" checked disabled><br><img src=\"x.png\" alt=\"\"><!-- note --></div>"
+   },
+   "expect": {
+    "text": "<div className=\"a b\" style={{ color: 'red', backgroundColor: '#fff', '--x': '1' }}>\n  <label htmlFor=\"n\">Name</label>\n  <input id=\"n\" defaultValue=\"v\" defaultChecked disabled />\n  <br />\n  <img src=\"x.png\" alt=\"\" />\n  {/* note */}\n</div>"
+   },
    "source": "React docs: DOM components (className, htmlFor, style), uncontrolled inputs (defaultValue, defaultChecked)"
   },
   {
    "id": "n-component-handler",
    "kind": "normal",
    "title": "a component with an inline handler dropped",
-   "args": { "input": "<button onclick=\"go()\" tabindex=\"1\" aria-label=\"Go\" data-x=\"1\">Go</button>", "component": "MyButton" },
-   "expect": { "contains": ["export function MyButton() {", "<button tabIndex={1} aria-label=\"Go\" data-x=\"1\">Go</button>", "onclick"] },
+   "args": {
+    "input": "<button onclick=\"go()\" tabindex=\"1\" aria-label=\"Go\" data-x=\"1\">Go</button>",
+    "component": "MyButton"
+   },
+   "expect": {
+    "contains": [
+     "export function MyButton() {",
+     "<button tabIndex={1} aria-label=\"Go\" data-x=\"1\">Go</button>",
+     "onclick"
+    ]
+   },
    "source": "React: aria-* and data-* keep their dashes"
   },
   {
    "id": "n-svg-attrs",
    "kind": "normal",
    "title": "SVG attributes camelCased",
-   "args": { "input": "<svg viewBox=\"0 0 1 1\"><path stroke-width=\"2\" fill-rule=\"evenodd\" xlink:href=\"#a\"/></svg>" },
-   "expect": { "text": "<svg viewBox=\"0 0 1 1\">\n  <path strokeWidth=\"2\" fillRule=\"evenodd\" xlinkHref=\"#a\" />\n</svg>" }
+   "args": {
+    "input": "<svg viewBox=\"0 0 1 1\"><path stroke-width=\"2\" fill-rule=\"evenodd\" xlink:href=\"#a\"/></svg>"
+   },
+   "expect": {
+    "text": "<svg viewBox=\"0 0 1 1\">\n  <path strokeWidth=\"2\" fillRule=\"evenodd\" xlinkHref=\"#a\" />\n</svg>"
+   }
   },
   {
    "id": "n-fragment",
    "kind": "normal",
    "title": "several roots get a fragment",
-   "args": { "input": "<p>one</p><p>two</p>" },
-   "expect": { "text": "<>\n  <p>one</p>\n  <p>two</p>\n</>" }
+   "args": {
+    "input": "<p>one</p><p>two</p>"
+   },
+   "expect": {
+    "text": "<>\n  <p>one</p>\n  <p>two</p>\n</>"
+   }
   },
   {
    "id": "e-braces-text",
    "kind": "edge",
    "title": "braces and > in text are escaped",
-   "args": { "input": "<p>Use {curly} and a > b</p>" },
-   "expect": { "text": "<p>Use &#123;curly&#125; and a &gt; b</p>" },
+   "args": {
+    "input": "<p>Use {curly} and a > b</p>"
+   },
+   "expect": {
+    "text": "<p>Use &#123;curly&#125; and a &gt; b</p>"
+   },
    "source": "JSX spec: { and } open expressions in text; > is a syntax error in JSX text under TypeScript"
   },
   {
    "id": "e-script-template",
    "kind": "edge",
    "title": "backticks and ${ inside a script stay literal",
-   "args": { "input": "<script>var a = `x${1}`; var b = '\\u0041';</script>" },
-   "expect": { "text": "<script>{`var a = \\`x\\${1}\\`; var b = '\\\\u0041';`}</script>" },
+   "args": {
+    "input": "<script>var a = `x${1}`; var b = '\\u0041';</script>"
+   },
+   "expect": {
+    "text": "<script>{`var a = \\`x\\${1}\\`; var b = '\\\\u0041';`}</script>"
+   },
    "source": "ECMAScript template literals: \\` and \\${ are literal; \\\\u keeps the backslash"
   },
   {
    "id": "e-comment-close",
    "kind": "edge",
    "title": "*/ in an HTML comment cannot end the JSX comment",
-   "args": { "input": "<!-- a */ b --><div>x</div>" },
-   "expect": { "matches": "^<>\\n  \\{/\\* a \\* ?/ b \\*/\\}" }
+   "args": {
+    "input": "<!-- a */ b --><div>x</div>"
+   },
+   "expect": {
+    "matches": "^<>\\n  \\{/\\* a \\* ?/ b \\*/\\}"
+   }
   },
   {
    "id": "e-pre-whitespace",
    "kind": "edge",
    "title": "whitespace inside <pre> is kept",
-   "args": { "input": "<pre>  line1\n    line2</pre>" },
-   "expect": { "contains": ["  line1\\n    line2"] },
+   "args": {
+    "input": "<pre>  line1\n    line2</pre>"
+   },
+   "expect": {
+    "contains": [
+     "  line1\\n    line2"
+    ]
+   },
    "source": "HTML: pre keeps white space; JSX collapses lines in text, so it must become {'  line1\\n    line2'} or similar"
   },
   {
    "id": "e-checked-value",
    "kind": "edge",
    "title": "checked=\"checked\" becomes a boolean",
-   "args": { "input": "<input type=\"checkbox\" checked=\"checked\">" },
-   "expect": { "text": "<input type=\"checkbox\" defaultChecked />" },
+   "args": {
+    "input": "<input type=\"checkbox\" checked=\"checked\">"
+   },
+   "expect": {
+    "text": "<input type=\"checkbox\" defaultChecked />"
+   },
    "source": "HTML boolean attribute; React's defaultChecked is boolean"
   },
   {
    "id": "e-textarea",
    "kind": "edge",
    "title": "textarea content becomes defaultValue with quotes escaped",
-   "args": { "input": "<textarea>it's {x} `y` ${z}</textarea>" },
-   "expect": { "text": "<textarea defaultValue={'it\\'s {x} `y` ${z}'} />" }
+   "args": {
+    "input": "<textarea>it's {x} `y` ${z}</textarea>"
+   },
+   "expect": {
+    "text": "<textarea defaultValue={'it\\'s {x} `y` ${z}'} />"
+   }
   },
   {
    "id": "b-mismatched",
    "kind": "breaking",
    "title": "a tag closed out of order",
-   "args": { "input": "<div><span>unclosed</div>" },
+   "args": {
+    "input": "<div><span>unclosed</div>"
+   },
    "outcome": "either"
   },
   {
    "id": "b-component-name",
    "kind": "breaking",
    "title": "a component name with code in it",
-   "args": { "input": "<div>x</div>", "component": "my-comp; alert(1)//" },
-   "expect": { "matches": "^export function [A-Za-z0-9]+\\(\\) \\{" }
+   "args": {
+    "input": "<div>x</div>",
+    "component": "my-comp; alert(1)//"
+   },
+   "expect": {
+    "matches": "^export function [A-Za-z0-9]+\\(\\) \\{"
+   }
   },
   {
    "id": "b-deep",
    "kind": "breaking",
    "title": "5,000 nested divs",
-   "args": { "input": { "repeat": "<div>", "times": 5000 } },
+   "args": {
+    "input": {
+     "repeat": "<div>",
+     "times": 5000
+    }
+   },
    "outcome": "either",
    "timeoutMs": 30000
+  },
+  {
+   "id": "b-tr-in-table",
+   "kind": "breaking",
+   "title": "<tr> straight inside <table> is put in a <tbody>, as the HTML parser does",
+   "args": {
+    "input": "<table><tr><td>a</td></tr><tr><td>b</td></tr></table>"
+   },
+   "expect": {
+    "text": "<table>\n  <tbody>\n    <tr>\n      <td>a</td>\n    </tr>\n    <tr>\n      <td>b</td>\n    </tr>\n  </tbody>\n</table>\n\n// Notes:\n// - <table>: rows written straight inside the table were put in a <tbody>, as browsers do; React warns about a <tr> in a <table>"
+   },
+   "source": "WHATWG HTML 'in table' insertion mode: a tr start tag inserts an implied tbody (document.querySelector('table').innerHTML in a browser shows <tbody>). By-hand review 2026-12-14"
+  },
+  {
+   "id": "e-thead-tr-tfoot",
+   "kind": "edge",
+   "title": "Only the loose rows between thead and tfoot get a tbody",
+   "args": {
+    "input": "<table><thead><tr><th>h</th></tr></thead><tr><td>x</td></tr><tfoot><tr><td>f</td></tr></tfoot></table>"
+   },
+   "expect": {
+    "contains": [
+     "</thead>\n  <tbody>\n    <tr>\n      <td>x</td>\n    </tr>\n  </tbody>\n  <tfoot>"
+    ]
+   },
+   "source": "WHATWG HTML 'in table' insertion mode"
   }
  ]
 }

@@ -130,6 +130,49 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-meta-in-script",
+   "kind": "breaking",
+   "title": "A meta tag written inside a script is text, not a tag",
+   "args": {
+    "html": "<head><meta property=\"og:title\" content=\"T\"><script>document.write('<meta property=\"og:description\" content=\"from script\">')</script><style>/* <meta property=\"og:image\" content=\"https://e.com/s.png\"> */</style></head>"
+   },
+   "expect": {
+    "contains": [
+     "title: T",
+     "description: -",
+     "image: -",
+     "no description at all"
+    ]
+   },
+   "source": "WHATWG HTML tokenizer: script and style content is raw text up to the end tag. By-hand review 2026-12-14: 'from script' was shown as the description"
+  },
+  {
+   "id": "e-title-after-script",
+   "kind": "edge",
+   "title": "Tags after a closed script are still read",
+   "args": {
+    "html": "<script>var a = '<title>x</title>';</script><title>Real</title><meta property=\"og:title\" content=\"After\">"
+   },
+   "expect": {
+    "contains": [
+     "title: After"
+    ]
+   },
+   "source": "WHATWG HTML tokenizer"
+  },
+  {
+   "id": "b-url-not-html",
+   "kind": "breaking",
+   "title": "A page address instead of HTML is refused with a hint",
+   "args": {
+    "html": "https://www.bbc.co.uk/news"
+   },
+   "expect": {
+    "error": "Paste the page's HTML"
+   },
+   "source": "By-hand review 2026-12-14: an address gave an empty card and five warnings"
   }
  ]
 }

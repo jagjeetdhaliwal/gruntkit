@@ -128,6 +128,21 @@
    },
    "outcome": "refused",
    "source": "W3C Datetime / sitemaps.org: lastmod must be a valid date"
+  },
+  {
+   "id": "e-fragment-dropped",
+   "kind": "edge",
+   "title": "A #fragment is dropped, so the page is listed once",
+   "args": {
+    "urls": "https://example.com/a#frag\nhttps://example.com/a"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>https://example.com/a</loc>\n  </url>\n</urlset>\n",
+    "data": {
+     "urls": 1
+    }
+   },
+   "source": "Google Search Central: fragments are ignored when crawling. By-hand review 2026-12-14"
   }
  ]
 }

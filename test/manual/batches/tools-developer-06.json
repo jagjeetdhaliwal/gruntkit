@@ -315,7 +315,8 @@
     "severity": "ux",
     "where": "User agent field",
     "what": "Pasting the user-agent string from a server log ('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)') answers 'ALLOWED … Using the group for all crawlers (*)' although the robots.txt has a Googlebot group that blocks other paths: the tool takes 'mozilla' as the product token with no warning.",
-    "suggestion": "When the value contains spaces or parentheses, pick a known token from it (Googlebot, Bingbot, GPTBot…) or say 'give the product token, such as Googlebot, not the whole User-Agent string'."
+    "suggestion": "When the value contains spaces or parentheses, pick a known token from it (Googlebot, Bingbot, GPTBot…) or say 'give the product token, such as Googlebot, not the whole User-Agent string'.",
+    "fixed": true
    }
   ]
  },
@@ -329,13 +330,15 @@
     "severity": "bug",
     "where": "result",
     "what": "The warnings the tool works out are never shown: 'https://example.com/' and 'https://example.com' produce one <url> with no note that a line was dropped, and a URL on other.com is written into example.com's sitemap with no warning, though src/engines/site/files.ts sitemapGenerate collects both messages in data.warnings. The text result is only the XML.",
-    "suggestion": "Show data.warnings under the result (as other tools do with 'warning:' lines), outside the XML that Copy result copies."
+    "suggestion": "Show data.warnings under the result (as other tools do with 'warning:' lines), outside the XML that Copy result copies.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "URL with #fragment",
     "what": "https://example.com/a#frag is written as its own <loc> next to https://example.com/a; search engines ignore fragments, so the sitemap lists the same page twice.",
-    "suggestion": "Drop the fragment (and then de-duplicate), or warn about it."
+    "suggestion": "Drop the fragment (and then de-duplicate), or warn about it.",
+    "fixed": true
    },
    {
     "severity": "copy",
@@ -355,7 +358,8 @@
     "severity": "bug",
     "where": "result",
     "what": "The description promises it 'warns when the title or description is longer than search results show', but no warning ever appears: an 87-character title and a 216-character description give only the tags. metaTags in src/engines/site/files.ts puts the warnings (and 'no description', 'no image') only in data.warnings, which the page does not show.",
-    "suggestion": "Append the warnings to the result as lines after the tags (or show data.warnings under the result, outside the copied HTML)."
+    "suggestion": "Append the warnings to the result as lines after the tags (or show data.warnings under the result, outside the copied HTML).",
+    "fixed": true
    },
    {
     "severity": "ux",

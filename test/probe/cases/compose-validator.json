@@ -146,6 +146,23 @@
      "services.__proto__: a service name may hold only"
     ]
    }
+  },
+  {
+   "id": "e-typo-hints",
+   "kind": "edge",
+   "title": "Real typos get a spelling hint: restat, enviroment, helthcheck",
+   "args": {
+    "input": "services:\n  web:\n    image: nginx:1.27\n    restat: always\n    enviroment:\n      A: b\n    helthcheck:\n      test: [\"CMD\", \"true\"]\n    foo: 1\n"
+   },
+   "expect": {
+    "contains": [
+     "\"restat\" is not a service key; did you mean \"restart\"? (line 4)",
+     "\"enviroment\" is not a service key; did you mean \"environment\"? (line 5)",
+     "\"helthcheck\" is not a service key; did you mean \"healthcheck\"? (line 7)",
+     "\"foo\" is not a service key (line 9)"
+    ]
+   },
+   "source": "Each typo is one edit from the Compose key (Damerau-Levenshtein); line numbers counted by hand. By-hand review 2026-12-14: no hints for these"
   }
  ]
 }

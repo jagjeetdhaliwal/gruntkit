@@ -44,6 +44,10 @@ export function parseRegex(source: string, flags: string): Node {
   // Without the u flag, \N is a back reference only when the pattern has N groups; otherwise it is a
   // legacy octal escape (\1 is U+0001) or, for \8 and \9, the digit itself (ECMAScript Annex B.1.2).
   const totalGroups = countGroups(source);
+  // Without u or v, \p{Lu} is the text p{Lu}, \u{41} is u repeated 41 times, and \k<x> is the
+  // text k<x> unless the pattern names a group (Annex B.1.2), as engines read them.
+  const unicode = flags.includes('u') || flags.includes('v');
+  const named = /\(\?<[A-Za-z_$]/.test(source);
   const alternation = (): Node => {
     const options: Node[] = [sequence()];
     while (source[pos] === '|') { pos++; options.push(sequence()); }
@@ -106,9 +110,9 @@ export function parseRegex(source: string, flags: string): Node {
         const code = parseInt(octal, 8);
         return { t: 'escape', label: `character U+${code.toString(16).toUpperCase().padStart(4, '0')} (octal escape \\${octal})` };
       }
-      if (e === 'k') { const m = /^k<([^>]+)>/.exec(source.slice(pos + 1)); if (m) { pos += 1 + m[0].length; return { t: 'backref', label: `same as "${m[1]}"` }; } }
+      if (e === 'k' && (unicode || named)) { const m = /^k<([^>]+)>/.exec(source.slice(pos + 1)); if (m) { pos += 1 + m[0].length; return { t: 'backref', label: `same as "${m[1]}"` }; } }
       if (e in ESCAPES && e !== '0') { pos += 2; return { t: 'escape', label: ESCAPES[e]! }; }
-      const special = /^(x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|u[\da-fA-F]{4}|c[A-Za-z]|[pP]\{[^}]+\}|0)/.exec(source.slice(pos + 1));
+      const special = (unicode ? /^(x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|u[\da-fA-F]{4}|c[A-Za-z]|[pP]\{[^}]+\}|0)/ : /^(x[\da-fA-F]{2}|u[\da-fA-F]{4}|c[A-Za-z]|0)/).exec(source.slice(pos + 1));
       if (special) {
         pos += 1 + special[0].length;
         const s = special[0];
@@ -284,9 +288,11 @@ export const regexDiagram: Engine = {
     const lines: string[] = [];
     outline(tree, 0, lines);
     const svg = regexSvg(tree, `/${source}/${f}`);
+    const property = !/[uv]/.test(f) && /\\[pP]\{/.test(source.replace(/\\\\/g, ''));
     return {
       text: `/${source}/${f} matches, in order:\n${lines.join('\n')}`,
       data: { svg },
+      ...(property ? { note: 'Without the u flag, \\p{...} is the plain text p{...}; add the u flag for Unicode properties such as \\p{Lu}.' } : {}),
       files: [{ name: 'regex-diagram.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
     };
   },

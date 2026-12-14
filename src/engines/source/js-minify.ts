@@ -72,6 +72,8 @@ export const jsMinify: Engine = {
     const text = minifyJs(input, keepLicense);
     const before = new TextEncoder().encode(input).length;
     const after = new TextEncoder().encode(text).length;
-    return { text, data: { bytesBefore: before, bytesAfter: after, saved: before ? `${(100 - (after / before) * 100).toFixed(1)}%` : '0%' } };
+    const saved = before ? `${(100 - (after / before) * 100).toFixed(1)}%` : '0%';
+    const note = `${before.toLocaleString('en-US')} → ${after.toLocaleString('en-US')} bytes (${after < before ? `${saved} smaller` : 'no smaller: there was nothing to remove'}).`;
+    return { text, data: { bytesBefore: before, bytesAfter: after, saved }, note };
   },
 };

@@ -134,6 +134,18 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-line-numbers",
+   "kind": "edge",
+   "title": "Findings give the 1-based line of the step",
+   "args": {
+    "input": "on: push\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Fine\n        run: echo ok\n      - name: Broken expr\n        run: echo ${{ github.sha\n"
+   },
+   "expect": {
+    "text": "invalid: 1 error (1 job)\nerror   jobs.test.steps[2].run: a ${{ expression is never closed with }} (line 12)"
+   },
+   "source": "Line counted by hand. By-hand review 2026-12-14: only zero-based paths were given"
   }
  ]
 }

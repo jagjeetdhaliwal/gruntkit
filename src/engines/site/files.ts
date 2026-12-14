@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { parseDate, parseDateTime, utcMs } from '../convert/time-core.ts';
+import { readCssColor } from '../design/util.ts';
 
 // Files a website serves for crawlers, browsers and security researchers:
 // robots.txt, sitemap.xml, head tags, JSON-LD, site.webmanifest, security.txt
@@ -9,6 +10,8 @@ import { parseDate, parseDateTime, utcMs } from '../convert/time-core.ts';
 const list = (text: string) => String(text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 const htmlAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xmlText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+/** The warnings as the one line the page shows above the result, or nothing when there are none. */
+const warningNote = (warnings: string[]) => (warnings.length ? { note: `${warnings.length === 1 ? 'Warning' : 'Warnings'}: ${warnings.join('; ')}.` } : {});
 
 function absoluteUrl(value: string, what: string): URL {
   let url: URL;
@@ -145,8 +148,19 @@ export const robotsTest: Engine = {
     const agent = String(userAgent).trim().toLowerCase();
     if (!agent) throw new ToolError('userAgent is empty; give a crawler name such as Googlebot');
     const groups = parseRobots(robots);
-    // The group naming this crawler wins over *; several groups for the same name are merged.
-    const token = agent.split('/')[0]!;
+    // The group naming this crawler wins over *; several groups for the same name are merged. A
+    // whole User-Agent header ("Mozilla/5.0 (compatible; Googlebot/2.1; ...)") is read as the
+    // longest group name that appears in it as a word, as crawlers find their own token.
+    let token = agent.split('/')[0]!;
+    let note: string | undefined;
+    if (/[\s();]/.test(agent)) {
+      const names = [...new Set(groups.flatMap((g) => g.agents))].filter((a) => a !== '*' && a !== '');
+      const within = names.filter((a) => new RegExp(`(^|[^a-z0-9_-])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9_-]|$)`).test(agent));
+      token = within.sort((a, b) => b.length - a.length)[0] ?? '*';
+      note = token === '*'
+        ? `This is a whole User-Agent string and no group in the robots.txt names a crawler in it, so the group for all crawlers (*) applies; the usual input is the product token, such as Googlebot.`
+        : `Read the User-Agent string as the product token ${token}.`;
+    } else if (token !== agent) note = `Read ${String(userAgent).trim()} as the product token ${token}.`;
     let chosen = groups.filter((g) => g.agents.includes(token));
     let matchedAgent = token;
     if (chosen.length === 0) { chosen = groups.filter((g) => g.agents.includes('*')); matchedAgent = '*'; }
@@ -165,7 +179,8 @@ export const robotsTest: Engine = {
         : 'no rule matches this path';
     return {
       text: `${allowed ? 'ALLOWED' : 'BLOCKED'}: ${path} for ${userAgent}\nUsing ${group}; ${reason}.`,
-      data: { allowed, path, group: chosen.length ? matchedAgent : null, rule: best ? { line: best.line, type: best.allow ? 'allow' : 'disallow', path: best.path } : null },
+      data: { allowed, path, group: chosen.length ? matchedAgent : null, token, rule: best ? { line: best.line, type: best.allow ? 'allow' : 'disallow', path: best.path } : null },
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -197,6 +212,8 @@ export const sitemapGenerate: Engine = {
       const [raw, own, ...rest] = line.split(/\s+/);
       if (rest.length) throw new ToolError(`Line ${i + 1} has more than a URL and a date: "${line}"`);
       const url = absoluteUrl(raw!, `Line ${i + 1}:`);
+      // Search engines ignore the #fragment, so /a#x is the page /a.
+      if (url.hash) { warnings.push(`${raw} has a #fragment, which search engines ignore; it is written as ${url.href.replace(/#.*$/, '')}`); url.hash = ''; }
       hosts.add(url.host);
       const lastmod = own ? date(own, `line ${i + 1}`) : fallback;
       if (seen.has(url.href)) {
@@ -218,7 +235,7 @@ export const sitemapGenerate: Engine = {
       '  </url>',
     ].join('\n'));
     const text = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body.join('\n')}\n</urlset>\n`;
-    return { text, data: { urls: entries.length, warnings } };
+    return { text, data: { urls: entries.length, warnings }, ...warningNote(warnings) };
   },
 };
 
@@ -268,7 +285,7 @@ export const metaTags: Engine = {
     if (!d) warnings.push('there is no description; search engines will pick text from the page');
     else if ([...d].length > 160) warnings.push(`the description is ${[...d].length} characters; results usually show about 155-160`);
     if (!img) warnings.push('there is no image, so shared links show a small card without a picture');
-    return { text: out.join('\n'), data: { warnings, titleLength: [...t].length, descriptionLength: [...d].length } };
+    return { text: out.join('\n'), data: { warnings, titleLength: [...t].length, descriptionLength: [...d].length }, ...warningNote(warnings) };
   },
 };
 
@@ -281,10 +298,15 @@ const decodeEntities = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|qu
   return ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[lower]!;
 });
 
+/** Elements whose content the HTML tokenizer reads as text up to the matching end tag, never as tags. */
+const RAW_TEXT = /<(script|style|textarea|title|xmp|iframe|noembed|noframes|template)(?=[\s/>])/iy;
+
 /**
  * The start tags named `name` in HTML, each with its attributes, read as the HTML tokenizer reads
  * them: a > or other markup inside a quoted value is part of the value, not the end of the tag.
- * Comments are skipped. Gives each tag's attributes and the index just after its >.
+ * Comments are skipped, and so is the content of script, style, title and the other raw-text
+ * elements (a <meta> written inside a script is text, not a tag). Gives each tag's attributes and
+ * the index just after its >.
  */
 export function startTags(html: string, name: string): { attrs: Map<string, string>; end: number }[] {
   const out: { attrs: Map<string, string>; end: number }[] = [];
@@ -298,9 +320,12 @@ export function startTags(html: string, name: string): { attrs: Map<string, stri
       i = close < 0 ? html.length : close + 3;
       continue;
     }
+    RAW_TEXT.lastIndex = lt;
+    const raw = RAW_TEXT.exec(html)?.[1]?.toLowerCase();
     open.lastIndex = lt;
-    if (!open.test(html)) { i = lt + 1; continue; }
-    let p = lt + 1 + name.length;
+    const wanted = open.test(html);
+    if (!wanted && !raw) { i = lt + 1; continue; }
+    let p = lt + 1 + (raw ?? name).length;
     const attrs = new Map<string, string>();
     while (p < html.length && html[p] !== '>') {
       if (/[\s/]/.test(html[p]!)) { p++; continue; }
@@ -323,8 +348,14 @@ export function startTags(html: string, name: string): { attrs: Map<string, stri
       const lower = key.toLowerCase();
       if (lower && !attrs.has(lower)) attrs.set(lower, decodeEntities(value));
     }
-    out.push({ attrs, end: Math.min(p + 1, html.length) });
+    const end = Math.min(p + 1, html.length);
+    if (wanted) out.push({ attrs, end });
     i = p + 1;
+    if (raw) {
+      // Jump past the content to the end tag; with none, the rest of the page is its text.
+      const close = html.slice(end).search(new RegExp(`</${raw}(?=[\\s/>])`, 'i'));
+      i = close < 0 ? html.length : end + close;
+    }
   }
   return out;
 }
@@ -352,6 +383,10 @@ export const sharePreview: Engine = {
     html: { type: 'text', description: 'The page\'s HTML, or just its <head> with the meta tags.', required: true },
   },
   run({ html }) {
+    // An address or plain text has no tags to read; say so rather than list every tag as missing.
+    if (String(html).trim() && !String(html).includes('<')) {
+      throw new ToolError(`${/^\s*(https?:\/\/|www\.)\S*\s*$/i.test(html) ? 'This is an address, not HTML' : 'There is no HTML here'}. Paste the page's HTML (View source, then copy the <head>); this tool cannot fetch pages.`);
+    }
     const { meta, title, canonical } = readHead(html);
     const get = (...keys: string[]) => keys.map((k) => meta.get(k)).find((v) => v) ?? '';
     const card = {
@@ -413,7 +448,7 @@ export const schemaMarkup: Engine = {
     type: { type: 'enum', values: ['faq', 'breadcrumb', 'article', 'product', 'organization', 'local-business'], default: 'faq', description: 'The schema.org type to describe.' },
     input: {
       type: 'text', required: true,
-      description: 'faq: "Q: question" and "A: answer" lines. breadcrumb: "Name | URL" lines, top level first. Others: "field: value" lines; the error lists the fields each type takes.',
+      description: 'faq: "Q: question" and "A: answer" lines. breadcrumb: "Name | URL" lines, top level first. Others: "field: value" lines. article: headline, author, datePublished, dateModified, image, publisher, url, description. product: name, description, image, brand, sku, gtin, price, currency, availability, url, rating, reviewCount. organization: name, url, logo, email, telephone, sameAs, description. local-business: name, url, telephone, street, city, region, postcode, country, opening, image, priceRange. Several image or sameAs links are separated by ", ".',
     },
   },
   run({ type, input }) {
@@ -444,26 +479,38 @@ export const schemaMarkup: Engine = {
       const fields = KEY_VALUE(input);
       const allowed = SCHEMA_FIELDS[type]!;
       for (const key of fields.keys()) if (!allowed.includes(key)) throw new ToolError(`"${key}" is not a field for ${type}; use: ${allowed.join(', ')}`);
+      // Google's rich results refuse relative links and dates it cannot read, so those are checked here.
+      for (const key of ['url', 'logo']) if (fields.get(key)) absoluteUrl(fields.get(key)!, key);
+      for (const key of ['datepublished', 'datemodified']) {
+        const value = fields.get(key);
+        if (!value) continue;
+        const bad = () => new ToolError(`${key} "${value}" is not an ISO 8601 date such as 2024-05-01 or 2024-05-01T09:30:00+01:00`);
+        if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) throw bad();
+        try { parseDateTime(value, key); } catch { throw bad(); }
+      }
       const f = (key: string) => fields.get(key) || undefined;
       const need = (key: string) => f(key) ?? (() => { throw new ToolError(`${type} needs "${key}: ..."`); })();
       const many = (key: string) => f(key)?.split(/\s*,\s*/).filter(Boolean);
+      // Several links are split at a comma only before the next http(s)://; a comma inside a
+      // URL (an image CDN's w_800,h_800) stays part of it.
+      const urls = (key: string) => f(key)?.split(/\s*,\s+(?=https?:\/\/)/i).filter(Boolean).map((url) => { absoluteUrl(url, key); return url; });
       if (type === 'article') {
         doc = {
           '@context': 'https://schema.org', '@type': 'Article', headline: need('headline'), description: f('description'),
-          image: many('image'), author: f('author') ? { '@type': 'Person', name: f('author') } : undefined,
+          image: urls('image'), author: f('author') ? { '@type': 'Person', name: f('author') } : undefined,
           publisher: f('publisher') ? { '@type': 'Organization', name: f('publisher') } : undefined,
           datePublished: f('datepublished'), dateModified: f('datemodified'), url: f('url'),
         };
       } else if (type === 'product') {
         const price = f('price');
-        if (price !== undefined && !/^\d+(\.\d+)?$/.test(price)) throw new ToolError('price must be a plain number such as 19.99 (no currency sign)');
+        if (price !== undefined && !/^\d+(\.\d+)?$/.test(price)) throw new ToolError(`price "${price}" must be a plain number such as 1299.00 (no currency sign or thousands separators)`);
         if (price !== undefined && !f('currency')) throw new ToolError('a price needs "currency: GBP" (an ISO 4217 code)');
         const availability = f('availability');
         const stock = availability ? ({ 'in stock': 'InStock', instock: 'InStock', 'out of stock': 'OutOfStock', outofstock: 'OutOfStock', preorder: 'PreOrder', discontinued: 'Discontinued' } as Record<string, string>)[availability.toLowerCase()] : undefined;
         if (availability && !stock) throw new ToolError('availability must be in stock, out of stock, preorder or discontinued');
         const rating = f('rating');
         doc = {
-          '@context': 'https://schema.org', '@type': 'Product', name: need('name'), description: f('description'), image: many('image'),
+          '@context': 'https://schema.org', '@type': 'Product', name: need('name'), description: f('description'), image: urls('image'),
           brand: f('brand') ? { '@type': 'Brand', name: f('brand') } : undefined, sku: f('sku'), gtin: f('gtin'),
           offers: price !== undefined ? { '@type': 'Offer', price, priceCurrency: f('currency')!.toUpperCase(), availability: stock ? `https://schema.org/${stock}` : undefined, url: f('url') } : undefined,
           aggregateRating: rating ? { '@type': 'AggregateRating', ratingValue: rating, reviewCount: need('reviewcount') } : undefined,
@@ -471,11 +518,11 @@ export const schemaMarkup: Engine = {
       } else if (type === 'organization') {
         doc = {
           '@context': 'https://schema.org', '@type': 'Organization', name: need('name'), url: f('url'), logo: f('logo'),
-          description: f('description'), email: f('email'), telephone: f('telephone'), sameAs: many('sameas'),
+          description: f('description'), email: f('email'), telephone: f('telephone'), sameAs: urls('sameas'),
         };
       } else {
         doc = {
-          '@context': 'https://schema.org', '@type': 'LocalBusiness', name: need('name'), url: f('url'), image: f('image'), telephone: f('telephone'),
+          '@context': 'https://schema.org', '@type': 'LocalBusiness', name: need('name'), url: f('url'), image: urls('image'), telephone: f('telephone'),
           priceRange: f('pricerange'),
           address: f('street') || f('city') ? { '@type': 'PostalAddress', streetAddress: f('street'), addressLocality: f('city'), addressRegion: f('region'), postalCode: f('postcode'), addressCountry: f('country') } : undefined,
           openingHours: many('opening'),
@@ -491,7 +538,7 @@ export const schemaMarkup: Engine = {
 // ------------------------------------------------------------------ site.webmanifest
 
 const ICON_TYPES: Record<string, string> = { png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', ico: 'image/x-icon', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
-const COLOUR = /^(#([0-9a-f]{3}|[0-9a-f]{6})|[a-z]+)$/i;
+
 
 export const webManifest: Engine = {
   id: 'web-manifest',
@@ -510,9 +557,10 @@ export const webManifest: Engine = {
   },
   run({ name, shortName, description, startUrl, scope, display, orientation, themeColor, backgroundColor, icons, lang }) {
     if (!String(name).trim()) throw new ToolError('name is empty');
-    for (const [key, value] of [['themeColor', themeColor], ['backgroundColor', backgroundColor]] as const) {
-      if (value && !COLOUR.test(value.trim())) throw new ToolError(`${key} must be a hex colour such as #0f172a or a CSS colour name`);
-    }
+    // Any colour CSS reads (hex, a colour name, rgb(), hsl() and the rest); unknown words are refused.
+    const colour = (value: string, key: string) => (value.trim() ? readCssColor(value, key).css : undefined);
+    const theme = colour(themeColor, 'themeColor');
+    const background = colour(backgroundColor, 'backgroundColor');
     const iconList = list(icons).map((line, i) => {
       const [src, sizes, ...flags] = line.split(/\s+/);
       if (!src || !sizes || !/^(\d+x\d+|any)( \d+x\d+)*$/.test(sizes)) throw new ToolError(`Icon line ${i + 1}: write "path WIDTHxHEIGHT", such as /icon-192.png 192x192`);
@@ -537,7 +585,7 @@ export const webManifest: Engine = {
     const manifest = {
       name: name.trim(), short_name: shortName.trim() || undefined, description: description.trim() || undefined,
       start_url: start, scope: scope.trim() || undefined, display, orientation: orientation || undefined,
-      theme_color: themeColor.trim() || undefined, background_color: backgroundColor.trim() || undefined,
+      theme_color: theme, background_color: background,
       lang: lang.trim() || undefined, icons: iconList,
     };
     const warnings: string[] = [];
@@ -549,7 +597,7 @@ export const webManifest: Engine = {
       warnings.push(`start_url ${start} is outside the scope ${scope.trim()}; browsers then ignore the scope`);
     }
     const text = JSON.stringify(manifest, null, 2);
-    return { text, data: { warnings, link: '<link rel="manifest" href="/site.webmanifest">' } };
+    return { text, data: { warnings, link: '<link rel="manifest" href="/site.webmanifest">' }, ...warningNote(warnings) };
   },
 };
 
@@ -566,7 +614,7 @@ export const securityTxt: Engine = {
     preferredLanguages: { type: 'string', description: 'Languages for reports, comma-separated, such as en, de.', default: '' },
     canonical: { type: 'string', description: 'Full URL where this file lives, such as https://example.com/.well-known/security.txt.', default: '' },
     hiring: { type: 'string', description: 'Full URL of security job openings.', default: '' },
-    today: { type: 'string', description: 'The date to measure the expiry against (YYYY-MM-DD); empty uses today.', default: '' },
+    today: { type: 'string', description: 'The date to measure the expiry against (YYYY-MM-DD); empty uses today.', default: '', agentOnly: true },
   },
   run({ contact, expires, encryption, policy, acknowledgments, preferredLanguages, canonical, hiring, today }) {
     const contacts = list(contact).map((value) => {
@@ -609,13 +657,38 @@ export const securityTxt: Engine = {
       ['Canonical', https(canonical, 'canonical')], ['Policy', https(policy, 'policy')], ['Hiring', https(hiring, 'hiring')],
     ];
     for (const [key, value] of optional) if (value) lines.push(`${key}: ${value}`);
-    return { text: `${lines.join('\n')}\n`, data: { warnings, path: '/.well-known/security.txt' } };
+    return { text: `${lines.join('\n')}\n`, data: { warnings, path: '/.well-known/security.txt' }, ...warningNote(warnings) };
   },
 };
 
 // ------------------------------------------------------------------ redirects
 
 const regexEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A path's bytes once %XX escapes are decoded, as Apache and nginx decode the request path before matching. %2F stays as typed. */
+function decodedBytes(path: string): number[] {
+  const bytes: number[] = [];
+  for (let i = 0; i < path.length; i++) {
+    const m = /^%([0-9a-f]{2})/i.exec(path.slice(i, i + 3));
+    if (m && m[1]!.toUpperCase() !== '2F') { bytes.push(parseInt(m[1]!, 16)); i += 2; continue; }
+    const c = String.fromCodePoint(path.codePointAt(i)!);
+    if (c.length === 2) i++;
+    bytes.push(...new TextEncoder().encode(c));
+  }
+  return bytes;
+}
+
+/** The decoded path as text, or undefined when its bytes are not UTF-8. */
+function decodedPath(path: string): string | undefined {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(decodedBytes(path))); } catch { return undefined; }
+}
+
+/**
+ * The anchored RedirectMatch pattern for a path. mod_alias matches against the decoded path, so
+ * "/Old%20Page.html" must be written as its bytes: printable ASCII as itself (escaped for the
+ * regex), and spaces, controls and non-ASCII bytes as \xHH, which also keeps the argument one word.
+ */
+const apachePattern = (path: string) => `^${decodedBytes(path).map((b) => (b > 0x20 && b < 0x7f ? regexEscape(String.fromCharCode(b)) : `\\x${b.toString(16).toUpperCase().padStart(2, '0')}`)).join('')}$`;
 
 export const redirects: Engine = {
   id: 'redirects',
@@ -625,7 +698,14 @@ export const redirects: Engine = {
     status: { type: 'enum', values: ['301', '302', '307', '308'], default: '301', description: '301 or 308 for a permanent move, 302 or 307 for a temporary one.' },
   },
   run({ input, server, status }) {
-    const pairs = list(input).filter((line) => !line.startsWith('#')).map((line, i) => {
+    const notes: string[] = [];
+    let lines = list(input).filter((line) => !line.startsWith('#'));
+    // A spreadsheet export often starts with a header row such as "Old URL,New URL".
+    if (lines.length && !lines[0]!.split(/\s*->\s*|\s*,\s*|\s+/).some((part) => /^(\/|https?:\/\/)/i.test(part))) {
+      notes.push(`Skipped the first line "${lines[0]}", which looks like a header row`);
+      lines = lines.slice(1);
+    }
+    const pairs = lines.map((line, i) => {
       const parts = line.split(/\s*->\s*|\s*,\s*|\s+/).filter(Boolean);
       if (parts.length !== 2) throw new ToolError(`Line ${i + 1}: expected an old path and a new one, found "${line}"`);
       let [from, to] = parts as [string, string];
@@ -645,11 +725,35 @@ export const redirects: Engine = {
       if (seen.has(from) && seen.get(from) !== to) throw new ToolError(`${from} is redirected twice, to different places`);
       seen.set(from, to);
     }
-    const loops = pairs.filter(({ from, to }) => seen.get(to) !== undefined || to === from).map(({ from }) => from);
+    // Follow each rule through the others, comparing decoded paths (/a%20b and "/a b" are one
+    // page). A path that comes back to itself loops forever, so it is refused; a longer chain works
+    // but costs a round trip per hop, so it is reported.
+    const key = (path: string) => decodedPath(path) ?? path;
+    const rule = new Map(pairs.map(({ from, to }) => [key(from), to]));
+    const chains: string[] = [];
+    for (const { from } of pairs) {
+      const hops = [key(from)];
+      for (let to = rule.get(hops[0]!)!; ;) {
+        const at = to.startsWith('/') ? key(to) : undefined;
+        if (at !== undefined && hops.includes(at)) {
+          if (at !== hops[0]) break; // a loop further on, reported from its own start
+          throw new ToolError(hops.length === 1
+            ? `${from} redirects to itself, which loops forever`
+            : `${[...hops, at].join(' → ')} is a redirect loop; browsers stop with "too many redirects"`);
+        }
+        hops.push(at ?? to);
+        if (at === undefined || !rule.has(at)) break;
+        to = rule.get(at)!;
+      }
+      if (hops.length > 2) {
+        chains.push(from);
+        notes.push(`${hops.join(' → ')} is a chain; point ${from} straight at ${hops.at(-1)}`);
+      }
+    }
     let text: string;
     if (server === 'apache') {
       // RedirectMatch with anchors: plain Redirect would also catch /old-page/anything.
-      text = pairs.map(({ from, to }) => `RedirectMatch ${status} ^${regexEscape(from)}$ ${to.replace(/\$/g, '\\$')}`).join('\n');
+      text = pairs.map(({ from, to }) => `RedirectMatch ${status} ${apachePattern(from)} ${to.replace(/\$/g, '\\$')}`).join('\n');
     } else if (server === 'nginx') {
       // The new location is written unquoted after return: ; { } would end the directive or the
       // block and start new ones, and $ expands a variable. Quotes and backslashes would break the
@@ -660,10 +764,17 @@ export const redirects: Engine = {
           if (bad) throw new ToolError(`"${value}" contains ${bad}, which nginx would read as configuration; percent-encode it as %${bad.charCodeAt(0).toString(16).toUpperCase()}`);
         }
       }
-      text = pairs.map(({ from, to }) => `location = ${/[\s;{}]/.test(from) ? `"${from}"` : from} {\n    return ${status} ${to};\n}`).join('\n');
+      // location = compares the decoded path, so /Old%20Page.html is written as "/Old Page.html".
+      const located = pairs.map(({ from, to }) => {
+        const path = decodedPath(from);
+        if (path === undefined) throw new ToolError(`"${from}" does not decode to UTF-8 text, so it cannot be written as an nginx location`);
+        if (/[\x00-\x1f\x7f$"'\\]/.test(path)) throw new ToolError(`"${from}" decodes to a path with a control character, quote, backslash or $, which this tool cannot write as an nginx location`);
+        return { from: path, to };
+      });
+      text = located.map(({ from, to }) => `location = ${/[\s;{}#]/.test(from) ? `"${from}"` : from} {\n    return ${status} ${to};\n}`).join('\n');
     } else if (server === 'vercel') {
       text = JSON.stringify({ redirects: pairs.map(({ from, to }) => ({ source: from.replace(/[:()*+?{}]/g, '\\$&'), destination: to, statusCode: Number(status) })) }, null, 2);
     } else text = pairs.map(({ from, to }) => `${from} ${to} ${status}`).join('\n');
-    return { text, data: { redirects: pairs.length, chains: loops } };
+    return { text, data: { redirects: pairs.length, chains }, ...(notes.length ? { note: `${notes.join('. ')}.` } : {}) };
   },
 };

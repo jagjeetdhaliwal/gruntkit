@@ -8,99 +8,202 @@
    "id": "n-enum-types",
    "kind": "normal",
    "title": "interfaces and types go, enums become objects",
-   "args": { "input": "interface P{a:number}\nconst f=(p:P):number=>p.a*2;\nenum E{A,B=5,C}\nexport type T=string;\nconsole.log(f({a:2}),E.C,E[6]);" },
-   "expect": { "contains": ["const f=(p) =>p.a*2;", "const C = B + 1;", "console.log(f({a:2}),E.C,E[6]);"], "matches": "^(?![\\s\\S]*interface)(?![\\s\\S]*type T)" },
+   "args": {
+    "input": "interface P{a:number}\nconst f=(p:P):number=>p.a*2;\nenum E{A,B=5,C}\nexport type T=string;\nconsole.log(f({a:2}),E.C,E[6]);"
+   },
+   "expect": {
+    "contains": [
+     "const f=(p) =>p.a*2;",
+     "const C = B + 1;",
+     "console.log(f({a:2}),E.C,E[6]);"
+    ],
+    "matches": "^(?![\\s\\S]*interface)(?![\\s\\S]*type T)"
+   },
    "source": "TypeScript handbook, enums: C = B + 1 = 6 with reverse mapping; Node prints 4 6 C for the output"
   },
   {
    "id": "n-import-elision",
    "kind": "normal",
    "title": "unused and type-only imports are removed",
-   "args": { "input": "import {X} from './x';\nimport type {Y} from './y';\nimport {Z} from './z';\nconsole.log(Z as unknown as Y);" },
-   "expect": { "matches": "^import \\{Z\\} from './z';\\nconsole\\.log\\(Z ?\\);$" },
+   "args": {
+    "input": "import {X} from './x';\nimport type {Y} from './y';\nimport {Z} from './z';\nconsole.log(Z as unknown as Y);"
+   },
+   "expect": {
+    "matches": "^import \\{Z\\} from './z';\\nconsole\\.log\\(Z ?\\);$"
+   },
    "source": "TypeScript import elision (verbatimModuleSyntax off)"
   },
   {
    "id": "n-keep-imports",
    "kind": "normal",
    "title": "keep unused imports",
-   "args": { "input": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);", "keepUnusedImports": true },
-   "expect": { "text": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);" }
+   "args": {
+    "input": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);",
+    "keepUnusedImports": true
+   },
+   "expect": {
+    "text": "import {X} from './x';\nimport {Z} from './z';\nconsole.log(Z);"
+   }
   },
   {
    "id": "n-jsx-automatic",
    "kind": "normal",
    "title": "JSX with the automatic runtime",
-   "args": { "input": "const App=()=> <div className=\"a\">{1+1}</div>;" },
-   "expect": { "contains": ["from \"react/jsx-runtime\"", "('div', { className: \"a\", children: 1+1})"] },
+   "args": {
+    "input": "const App=()=> <div className=\"a\">{1+1}</div>;"
+   },
+   "expect": {
+    "contains": [
+     "from \"react/jsx-runtime\"",
+     "('div', { className: \"a\", children: 1+1})"
+    ]
+   },
    "source": "React 17 new JSX transform: jsx(type, { ...props, children })"
   },
   {
    "id": "n-jsx-classic",
    "kind": "normal",
    "title": "JSX with React.createElement",
-   "args": { "input": "const App=()=> <div className=\"a\">{1+1}</div>;", "jsx": "classic" },
-   "expect": { "matches": "React\\.createElement\\('div', \\{ className: \"a\",? ?\\}, 1\\+1\\)" },
+   "args": {
+    "input": "const App=()=> <div className=\"a\">{1+1}</div>;",
+    "jsx": "classic"
+   },
+   "expect": {
+    "matches": "React\\.createElement\\('div', \\{ className: \"a\",? ?\\}, 1\\+1\\)"
+   },
    "source": "classic JSX transform"
   },
   {
    "id": "e-param-properties",
    "kind": "edge",
    "title": "constructor parameter properties",
-   "args": { "input": "class A{constructor(private x:number,public readonly y=2){}}\nconsole.log(new A(1).y)" },
-   "expect": { "contains": ["this.x = x;", "this.y = y;"] },
+   "args": {
+    "input": "class A{constructor(private x:number,public readonly y=2){}}\nconsole.log(new A(1).y)"
+   },
+   "expect": {
+    "contains": [
+     "this.x = x;",
+     "this.y = y;"
+    ]
+   },
    "source": "TypeScript handbook parameter properties; Node prints 2"
   },
   {
    "id": "e-angle-cast",
    "kind": "edge",
    "title": "old-style cast with jsx none",
-   "args": { "input": "let v=<string>someValue;", "jsx": "none" },
-   "expect": { "text": "let v=someValue;" }
+   "args": {
+    "input": "let v=<string>someValue;",
+    "jsx": "none"
+   },
+   "expect": {
+    "text": "let v=someValue;"
+   }
   },
   {
    "id": "e-preserve",
    "kind": "edge",
    "title": "JSX preserved, fragments too",
-   "args": { "input": "const App=()=> <><b>x</b></>;", "jsx": "preserve" },
-   "expect": { "text": "const App=()=> <><b>x</b></>;" }
+   "args": {
+    "input": "const App=()=> <><b>x</b></>;",
+    "jsx": "preserve"
+   },
+   "expect": {
+    "text": "const App=()=> <><b>x</b></>;"
+   }
   },
   {
    "id": "e-type-errors-ignored",
    "kind": "edge",
    "title": "a type error still converts",
-   "args": { "input": "let x: number = 'a';" },
-   "expect": { "text": "let x = 'a';" },
+   "args": {
+    "input": "let x: number = 'a';"
+   },
+   "expect": {
+    "text": "let x = 'a';"
+   },
    "source": "the description: it does not type-check"
   },
   {
    "id": "e-decorator",
    "kind": "edge",
    "title": "a decorator",
-   "args": { "input": "class A { @dec m() {} }" },
+   "args": {
+    "input": "class A { @dec m() {} }"
+   },
    "outcome": "either"
   },
   {
    "id": "b-namespace",
    "kind": "breaking",
    "title": "a namespace holding values",
-   "args": { "input": "namespace N{export const v=1} console.log(N.v)" },
-   "expect": { "error": "namespace" }
+   "args": {
+    "input": "namespace N{export const v=1} console.log(N.v)"
+   },
+   "expect": {
+    "error": "namespace"
+   }
   },
   {
    "id": "b-unclosed-jsx",
    "kind": "breaking",
    "title": "an unclosed JSX tag",
-   "args": { "input": "let a = <div>" },
-   "expect": { "error": "Unexpected token" }
+   "args": {
+    "input": "let a = <div>"
+   },
+   "expect": {
+    "error": "Unexpected token"
+   }
   },
   {
    "id": "b-large",
    "kind": "breaking",
    "title": "100,000 typed declarations",
-   "args": { "input": { "repeat": "let a: number = 1;\n", "times": 100000 } },
+   "args": {
+    "input": {
+     "repeat": "let a: number = 1;\n",
+     "times": 100000
+    }
+   },
    "outcome": "either",
    "timeoutMs": 60000
+  },
+  {
+   "id": "b-class-decorator",
+   "kind": "breaking",
+   "title": "Class and member decorators are refused instead of left in the JavaScript",
+   "args": {
+    "input": "@Component({ selector: 'app-root' })\nexport class AppComponent {\n  @Input() name: string = '';\n}"
+   },
+   "expect": {
+    "error": "Decorators"
+   },
+   "source": "node --check on the kept decorator fails with SyntaxError: Invalid or unexpected token (Node 24). By-hand review 2026-12-14"
+  },
+  {
+   "id": "b-parameter-decorator",
+   "kind": "breaking",
+   "title": "A parameter decorator names decorators and tsc instead of 'Unexpected token'",
+   "args": {
+    "input": "class S {\n  constructor(@Inject(TOKEN) private x: number) {}\n}"
+   },
+   "expect": {
+    "error": "Line 2: Decorators"
+   },
+   "source": "By-hand review 2026-12-14: only 'Unexpected token' was given"
+  },
+  {
+   "id": "e-at-in-strings-and-jsx",
+   "kind": "edge",
+   "title": "An @ in strings, comments and preserved JSX text is not a decorator",
+   "args": {
+    "input": "const mail: string = 'a@b.com'; // @todo\nconst el = <p>Mail @team</p>;",
+    "jsx": "preserve"
+   },
+   "expect": {
+    "text": "const mail = 'a@b.com'; // @todo\nconst el = <p>Mail @team</p>;"
+   },
+   "source": "Sucrase 3.35.1 typescript transform keeps JSX with jsxRuntime preserve"
   }
  ]
 }

@@ -8,76 +8,166 @@
    "id": "n-generics",
    "kind": "normal",
    "title": "nested generics with >>> kept tight",
-   "args": { "input": "async function get<T>(url:string):Promise<Array<Array<T>>>{const r=await fetch(url);return (await r.json()) as Array<Array<T>>}" },
-   "expect": { "text": "async function get<T>(url: string): Promise<Array<Array<T>>> {\n  const r = await fetch(url);\n  return (await r.json()) as Array<Array<T>>\n}" },
+   "args": {
+    "input": "async function get<T>(url:string):Promise<Array<Array<T>>>{const r=await fetch(url);return (await r.json()) as Array<Array<T>>}"
+   },
+   "expect": {
+    "text": "async function get<T>(url: string): Promise<Array<Array<T>>> {\n  const r = await fetch(url);\n  return (await r.json()) as Array<Array<T>>\n}"
+   },
    "source": "TypeScript 5.9 parse of input and output gives the same AST"
   },
   {
    "id": "n-shifts-tuples",
    "kind": "normal",
    "title": "shift operators and tuple types",
-   "args": { "input": "let a=1,b=2;a>>=1;b>>>=2;let c=a>b?a:b;let t:[string,number?,...boolean[]]=['x'];" },
-   "expect": { "text": "let a = 1, b = 2;\na >>= 1;\nb >>>= 2;\nlet c = a > b ? a : b;\nlet t: [string, number?, ...boolean[]] = ['x'];" },
+   "args": {
+    "input": "let a=1,b=2;a>>=1;b>>>=2;let c=a>b?a:b;let t:[string,number?,...boolean[]]=['x'];"
+   },
+   "expect": {
+    "text": "let a = 1, b = 2;\na >>= 1;\nb >>>= 2;\nlet c = a > b ? a : b;\nlet t: [string, number?, ...boolean[]] = ['x'];"
+   },
    "source": "TypeScript 5.9: same AST"
   },
   {
    "id": "n-satisfies",
    "kind": "normal",
    "title": "as const satisfies",
-   "args": { "input": "const cfg={a:1}as const satisfies Record<string,number>;" },
-   "expect": { "text": "const cfg = { a: 1 } as const satisfies Record<string, number>;" },
+   "args": {
+    "input": "const cfg={a:1}as const satisfies Record<string,number>;"
+   },
+   "expect": {
+    "text": "const cfg = { a: 1 } as const satisfies Record<string, number>;"
+   },
    "source": "TypeScript 4.9 satisfies"
   },
   {
    "id": "n-class-params",
    "kind": "normal",
    "title": "class with a constraint default and parameter properties",
-   "args": { "input": "class K<T extends object=object> implements I{constructor(private readonly a:T,public b?:number){}}", "indent": "4" },
-   "expect": { "text": "class K<T extends object = object> implements I {\n    constructor(private readonly a: T, public b?: number) {}\n}" }
+   "args": {
+    "input": "class K<T extends object=object> implements I{constructor(private readonly a:T,public b?:number){}}",
+    "indent": "4"
+   },
+   "expect": {
+    "text": "class K<T extends object = object> implements I {\n    constructor(private readonly a: T, public b?: number) {}\n}"
+   }
   },
   {
    "id": "e-generic-before-equals",
    "kind": "edge",
    "title": "a type parameter list followed by =",
-   "args": { "input": "type C<T>=T extends string?'s':never;let x:Map<string,Set<number>>=new Map();" },
-   "expect": { "contains": ["type C<T> = T extends string ? 's' : never;", "let x: Map<string, Set<number>> = new Map();"] },
+   "args": {
+    "input": "type C<T>=T extends string?'s':never;let x:Map<string,Set<number>>=new Map();"
+   },
+   "expect": {
+    "contains": [
+     "type C<T> = T extends string ? 's' : never;",
+     "let x: Map<string, Set<number>> = new Map();"
+    ]
+   },
    "source": "the description: type arguments such as Promise<string> kept tight"
   },
   {
    "id": "e-optional-chaining",
    "kind": "edge",
    "title": "optional chaining and nullish coalescing",
-   "args": { "input": "let v=obj?.a?.[0]?.(1)??def" },
-   "expect": { "text": "let v = obj?.a?.[0]?.(1) ?? def" }
+   "args": {
+    "input": "let v=obj?.a?.[0]?.(1)??def"
+   },
+   "expect": {
+    "text": "let v = obj?.a?.[0]?.(1) ?? def"
+   }
   },
   {
    "id": "e-template-type",
    "kind": "edge",
    "title": "template literal type and keyof typeof",
-   "args": { "input": "let k:keyof typeof u;let g:`a${string}`;" },
-   "expect": { "text": "let k: keyof typeof u;\nlet g: `a${string}`;" }
+   "args": {
+    "input": "let k:keyof typeof u;let g:`a${string}`;"
+   },
+   "expect": {
+    "text": "let k: keyof typeof u;\nlet g: `a${string}`;"
+   }
   },
   {
    "id": "b-regex-after-if",
    "kind": "breaking",
    "title": "a regex after if (...) keeps its text",
-   "args": { "input": "if(x)/re/.test(s)" },
-   "expect": { "contains": ["/re/.test(s)"] },
+   "args": {
+    "input": "if(x)/re/.test(s)"
+   },
+   "expect": {
+    "contains": [
+     "/re/.test(s)"
+    ]
+   },
    "source": "TypeScript 5.9 parses /re/ as a regex; the output's / re / is a different regex"
   },
   {
    "id": "b-jsx",
    "kind": "breaking",
    "title": "JSX, which the description says is not supported",
-   "args": { "input": "const a = <div className=\"x\">hi</div>;" },
+   "args": {
+    "input": "const a = <div className=\"x\">hi</div>;"
+   },
    "outcome": "either"
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "an unclosed template",
-   "args": { "input": "let g = `a${" },
+   "args": {
+    "input": "let g = `a${"
+   },
    "outcome": "refused"
+  },
+  {
+   "id": "b-comparisons-not-generics",
+   "kind": "breaking",
+   "title": "a<b ... a>b comparisons are spaced as comparisons, not type arguments",
+   "args": {
+    "input": "const s=a<b?-1:a>b?1:0\nconst ok=x<y,z=p>q"
+   },
+   "expect": {
+    "text": "const s = a < b ? -1 : a > b ? 1 : 0\nconst ok = x < y, z = p > q"
+   },
+   "source": "tsc 7.0.2 --strict accepts both lines with a, b, x, y, p, q declared as numbers, so they parse as comparisons (TypeScript: type arguments are not followed by an operand). By-hand review 2026-12-14"
+  },
+  {
+   "id": "e-generics-kept",
+   "kind": "edge",
+   "title": "Type arguments stay tight in calls, annotations and heritage clauses",
+   "args": {
+    "input": "const m=new Map<string,number>()\nlet a:Array<string>[]=[]\nclass A<T> extends B<T> implements C<T> {x:Map<K,V>}"
+   },
+   "expect": {
+    "text": "const m = new Map<string, number>()\nlet a: Array<string>[] = []\nclass A<T> extends B<T> implements C<T> {\n  x: Map<K, V>\n}"
+   },
+   "source": "Prettier-style TypeScript layout"
+  },
+  {
+   "id": "e-mapped-optional",
+   "kind": "edge",
+   "title": "Mapped type ]?: and ]-?: stay together",
+   "args": {
+    "input": "type M<T>={[K in keyof T]?:T[K]}\ntype R<T>={-readonly [K in keyof T]-?:T[K]}"
+   },
+   "expect": {
+    "text": "type M<T> = { [K in keyof T]?: T[K] }\ntype R<T> = { -readonly [K in keyof T]-?: T[K] }"
+   },
+   "source": "TypeScript handbook, Mapped Types; tsc 7.0.2 accepts both. By-hand review 2026-12-14"
+  },
+  {
+   "id": "b-jsx-named",
+   "kind": "breaking",
+   "title": "JSX is named in the error instead of a regular expression",
+   "args": {
+    "input": "const el=<div className=\"x\">hi</div>"
+   },
+   "expect": {
+    "error": "JSX and TSX are not supported"
+   },
+   "source": "By-hand review 2026-12-14: the error spoke of a regular expression"
   }
  ]
 }

@@ -217,6 +217,45 @@
     ]
    },
    "source": "no b in the path, so the rule cannot match"
+  },
+  {
+   "id": "e-full-user-agent-string",
+   "kind": "edge",
+   "title": "A whole User-Agent header is read as the group name it contains",
+   "args": {
+    "robots": "User-agent: Googlebot\nDisallow: /private\n\nUser-agent: *\nDisallow: /x\n",
+    "url": "/private/a",
+    "userAgent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+   },
+   "expect": {
+    "contains": [
+     "BLOCKED: /private/a",
+     "Using the group for googlebot"
+    ],
+    "data": {
+     "allowed": false,
+     "group": "googlebot",
+     "token": "googlebot"
+    }
+   },
+   "source": "RFC 9309 2.2.1: crawlers match their product token case-insensitively; Google documents Googlebot matching its group. By-hand review 2026-12-14: the * group was used"
+  },
+  {
+   "id": "e-browser-user-agent",
+   "kind": "edge",
+   "title": "A User-Agent naming no group falls back to *",
+   "args": {
+    "robots": "User-agent: Googlebot\nDisallow: /private\n\nUser-agent: *\nDisallow: /x\n",
+    "url": "/private/a",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0)"
+   },
+   "expect": {
+    "data": {
+     "allowed": true,
+     "group": "*"
+    }
+   },
+   "source": "RFC 9309 2.2.1"
   }
  ]
 }

@@ -117,7 +117,12 @@ export const openapiView: Engine = {
       byTag.set(tag, [...(byTag.get(tag) ?? []), e]);
     }
     const width = maxOf(r.endpoints.map((e) => e.method.length), 0);
+    // The verdict and its problems come first, so a broken spec is seen before the endpoint list.
+    const warnings = r.issues.length - errors.length;
     const lines = [
+      `${errors.length ? `invalid: ${errors.length} error${errors.length === 1 ? '' : 's'}` : 'valid'}${warnings ? `${errors.length ? ', ' : ' with '}${warnings} warning${warnings === 1 ? '' : 's'}` : ''}`,
+      ...r.issues.map((i) => `${i.level === 'error' ? 'error  ' : 'warning'} ${i.path}: ${i.message}`),
+      '',
       `${r.title || '(untitled)'} ${r.apiVersion} · ${r.version.startsWith('2') ? 'Swagger' : 'OpenAPI'} ${r.version}`,
       ...(r.servers.length ? [`Servers: ${r.servers.join(', ')}`] : []),
       `${r.endpoints.length} operation${r.endpoints.length === 1 ? '' : 's'}, ${r.schemas.length} schema${r.schemas.length === 1 ? '' : 's'}`,
@@ -127,8 +132,6 @@ export const openapiView: Engine = {
       for (const e of list) lines.push(`  ${e.method.padEnd(width)} ${e.path}${e.summary ? `  ${e.summary}` : ''}${e.operationId ? ` [${e.operationId}]` : ''}${e.deprecated ? ' (deprecated)' : ''}`);
     }
     if (r.schemas.length) lines.push('', `Schemas: ${r.schemas.join(', ')}`);
-    lines.push('', errors.length ? `invalid: ${errors.length} error${errors.length === 1 ? '' : 's'}` : 'valid');
-    for (const i of r.issues) lines.push(`${i.level === 'error' ? 'error  ' : 'warning'} ${i.path}: ${i.message}`);
     return { text: lines.join('\n'), data: { ...r, valid: errors.length === 0 } };
   },
 };

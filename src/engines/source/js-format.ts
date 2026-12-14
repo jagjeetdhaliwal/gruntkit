@@ -37,12 +37,13 @@ function markGenerics(tokens: JsToken[], splits: Set<number> = new Set()): Set<n
     let depth = 1;
     const brackets: string[] = [];
     const inside: number[] = [i];
+    let split = -1;
     let j = i + 1;
     for (; j < tokens.length && depth > 0; j++) {
       const u = tokens[j]!;
       if (u.type === 'punct') {
         if ((u.text === '>=' || u.text === '>>=' || u.text === '>>>=') && !brackets.length && depth === u.text.length - 1) {
-          splits.add(j);
+          split = j;
           inside.push(j);
           depth = 0;
           j++;
@@ -60,9 +61,23 @@ function markGenerics(tokens: JsToken[], splits: Set<number> = new Set()): Set<n
         if (u.text === '<' || u.text.startsWith('>')) inside.push(j);
       } else if (u.type === 'line-comment' || u.type === 'block-comment' || u.type === 'regex' || u.type === 'template') break;
     }
-    if (depth === 0) for (const k of inside) marked.add(k);
+    if (depth !== 0) continue;
+    // As TypeScript decides: type arguments are never followed on the same line by an operand
+    // (a<b ? -1 : a>b ? 1 : 0, or x<y, z = p>q, are comparisons). A type list may be followed by
+    // ( . , ; = | & { [ ) ] } > and keywords such as extends; a line break also ends it.
+    const next = tokens[j];
+    if (split < 0 && next && !next.newline && startsOperand(next)) continue;
+    if (split >= 0) splits.add(split);
+    for (const k of inside) marked.add(k);
   }
   return marked;
+}
+
+/** A token that starts an operand, so cannot follow a type argument list on its line. */
+function startsOperand(t: JsToken): boolean {
+  if (t.type === 'name' || t.type === 'number' || t.type === 'string' || t.type === 'regex') return true;
+  if (t.type === 'keyword') return VALUE_WORDS.has(t.text) || ['typeof', 'new', 'void', 'delete', 'await', 'function'].includes(t.text);
+  return t.type === 'punct' && ['!', '~', '++', '--', '+', '-', '<'].includes(t.text);
 }
 
 export function formatJs(source: string, { indent, typescript, check = true }: { indent: string; typescript: boolean; check?: boolean }): string {
@@ -187,8 +202,15 @@ function startsStatement(t: JsToken): boolean {
 
 function isOptionalMarker(tokens: JsToken[], i: number): boolean {
   const next = tokens[i + 1];
-  return !!next && next.type === 'punct' && [':', ')', ',', '=', ';'].includes(next.text) && tokens[i - 1]?.type === 'name';
+  if (!next || next.type !== 'punct') return false;
+  // ?: straight after ] (a mapped type's [K in keyof T]?: or its -?: and +?:) is never a conditional, which needs an operand between.
+  if (next.text === ':' && (tokens[i - 1]?.text === ']' || isMappedModifier(tokens, i - 1))) return true;
+  return [':', ')', ',', '=', ';'].includes(next.text) && tokens[i - 1]?.type === 'name';
 }
+
+/** The - or + of a mapped type's -?: or +?: (and -readonly / +readonly are left as they are). */
+const isMappedModifier = (tokens: JsToken[], i: number) =>
+  (tokens[i]?.text === '-' || tokens[i]?.text === '+') && tokens[i]?.type === 'punct' && tokens[i - 1]?.text === ']' && tokens[i + 1]?.text === '?' && tokens[i + 2]?.text === ':';
 
 const JOINABLE = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '**', '//', '/*'];
 
@@ -211,6 +233,7 @@ function layoutSpace(tokens: JsToken[], i: number, generic: Set<number>, stack: 
   const before = tokens[i - 2];
   if (isComment(t) || isComment(prev)) return true;
   if (generic.has(i)) return false;
+  if (isMappedModifier(tokens, i) || isMappedModifier(tokens, i - 1)) return false;
   if (generic.has(i - 1)) return prev.text === '<' ? false : !(t.text === '(' || t.text === '[' || NO_SPACE_BEFORE.has(t.text) || t.text === '>' || generic.has(i));
   if (prev.type === 'punct') {
     if (NO_SPACE_AFTER.has(prev.text)) return false;
@@ -242,7 +265,16 @@ export const jsFormat: Engine = {
   },
   run({ input, indent, language }) {
     if (!input.trim()) throw new ToolError('"input" is empty');
-    const text = formatJs(input, { indent: indent === 'tab' ? '\t' : ' '.repeat(Number(indent)), typescript: language === 'typescript' });
+    let text: string;
+    try {
+      text = formatJs(input, { indent: indent === 'tab' ? '\t' : ' '.repeat(Number(indent)), typescript: language === 'typescript' });
+    } catch (error) {
+      // The / of a JSX end tag (</div>) reads as an unclosed regular expression; name the real cause.
+      if (error instanceof ToolError && /regular expression is never closed|would change how this code reads/.test(error.message) && /<([A-Za-z][\w.-]*)(\s[^<>]*)?\/?>[\s\S]*?(<\/\1\s*>|\/>)|<\/?>/.test(input)) {
+        throw new ToolError('JSX and TSX are not supported by this formatter: the code holds <Tag>...</Tag> markup, which is not JavaScript or TypeScript syntax');
+      }
+      throw error;
+    }
     return { text: text.replace(/\n$/, ''), data: { lines: text.split('\n').length - 1 } };
   },
 };

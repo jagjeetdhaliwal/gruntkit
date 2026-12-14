@@ -138,6 +138,18 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-verdict-first",
+   "kind": "edge",
+   "title": "The verdict, with errors and warnings counted, comes before the endpoint list",
+   "args": {
+    "input": "openapi: 3.0.3\ninfo:\n  title: T\n  version: \"1\"\npaths:\n  /a/{id}:\n    get:\n      responses:\n        \"200\":\n          description: ok\n"
+   },
+   "expect": {
+    "text": "invalid: 1 error, 1 warning\nerror   paths./a/{id}.get: the path parameter {id} is not declared in parameters\nwarning paths./a/{id}.get: has no operationId; generated clients will make up a method name\n\nT 1 · OpenAPI 3.0.3\n1 operation, 0 schemas\n\n(no tag):\n  GET /a/{id}"
+   },
+   "source": "OpenAPI 3.0.3: path templates must be declared as required path parameters. By-hand review 2026-12-14: the verdict came last and did not count warnings"
   }
  ]
 }

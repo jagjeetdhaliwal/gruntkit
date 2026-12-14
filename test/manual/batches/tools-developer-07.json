@@ -1,0 +1,433 @@
+[
+ {
+  "page": "og-preview",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; full page head with entities, reversed attribute order, single quotes, commented-out tag, relative 1200x1200 image, script containing a meta string; a bare URL; plain text; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, og:description",
+    "what": "A <meta> written inside a <script> (e.g. document.write('<meta property=\"og:description\" content=\"from script\">')) is read as a real tag: the card shows 'from script' as the description and the 'no og:description' warning is suppressed. Crawlers read the raw HTML and never treat script text as tags. Cause: startTags() in src/engines/site/files.ts skips <!-- --> comments but not the contents of <script>, <style>, <template> or <noscript>.",
+    "suggestion": "In startTags(), skip from <script|style|template ...> to its closing tag the same way comments are skipped.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, input that is not HTML",
+    "what": "Pasting a page address (https://www.bbc.co.uk/news), which is what most people bring to a 'link preview' tool, gives an empty card and five warnings as if the page had no tags at all. Nothing says the tool needs the HTML, not the URL, and it reads as if the site is badly tagged. The same for any text with no tags, and for an empty box (marked Done).",
+    "suggestion": "When the input has no '<', refuse with: 'Paste the page's HTML (View source, then copy the <head>), not its address; this tool cannot fetch pages.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "schema-markup-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; product with Unicode name, Cloudinary image URL, lower-case currency, \"</script>\" in text; price '£19.99' and '1,299.00'; article with 'last tuesday' date and non-URL image; breadcrumb with relative paths; FAQ with an unanswered question; FAQ without Q:/A:; unknown organisation field",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, product/article image",
+    "what": "Image values are split on every comma, so a real CDN URL such as https://res.cloudinary.com/acme/image/upload/w_800,h_800,c_fill/espresso.jpg becomes three 'images': 'https://…/w_800', 'h_800' and 'c_fill/espresso.jpg'. Cause: many() in schemaMarkup (src/engines/site/files.ts) splits on /\\s*,\\s*/ for image and sameas.",
+    "suggestion": "Split several URLs only on ', ' followed by http(s):// (or on whitespace), so commas inside a URL are kept.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "article, product",
+    "what": "Values Google rejects pass silently: 'datePublished: last tuesday' and 'image: notaurl' are copied into the JSON-LD with no warning, while the breadcrumb type does refuse a non-URL. The result looks ready to paste but fails the Rich Results test.",
+    "suggestion": "Check dates are ISO 8601 (2026-12-14 or with time) and image/url/logo are full https URLs, as breadcrumb already does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input hint, types other than faq/breadcrumb",
+    "what": "The only way to learn which fields an article, product, organisation or local business takes is to cause an error ('the error lists the fields each type takes'). Choosing 'product' leaves an FAQ in the box and no list of fields.",
+    "suggestion": "Show the fields for the chosen type in the hint (or fill a template such as 'name: \\nprice: \\ncurrency: ' when the type changes).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error, product price",
+    "what": "'price: 1,299.00' is refused with 'no currency sign', which is not the problem (it is the thousands comma).",
+    "suggestion": "Say 'a plain number such as 1299.00 (no currency sign or thousands separators)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "web-manifest-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; Unicode name with no short name, only a 192 icon plus a maskable webp, start URL outside the scope, lang de-CH; theme colour rgb(15,23,42) and 'notacolour'; svg icon 'any'; '192X192'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "None of the warnings the tool computes are shown on the page. With name 'Zürich Transit Planner — Offline', no short name, only a 192x192 icon and start URL /index.html with scope /app/, the result shows the bare JSON and 'Done'; the three warnings (no 512 icon so not installable, long name will be cut off, start_url outside scope so browsers ignore it) exist only in data.warnings, seen through Copy as JSON. The description promises 'warns when the 192 and 512 pixel icons are missing'. Cause: webManifest in src/engines/site/files.ts returns the warnings in data, not in text. The CLI prints none either.",
+    "suggestion": "Show data.warnings under the JSON (as og-preview does with a 'Warnings:' list), or have the page render data.warnings for every tool that returns them (security-txt-generator has the same pattern).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Theme color / Background color",
+    "what": "The colour check accepts any word ('notacolour' goes into theme_color unchanged) but refuses valid CSS such as rgb(15,23,42) or hsl(), saying 'must be a hex colour … or a CSS colour name'. Cause: COLOUR = /^(#…|[a-z]+)$/i in src/engines/site/files.ts.",
+    "suggestion": "Accept #rgb/#rrggbb/#rrggbbaa, rgb()/hsl() and the real named-colour list; refuse other words.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "security-txt-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; three contacts (bare email with Unicode domain, HackerOne URL, tel:) with expiry 2028-06-30, PGP key, de-AT; http contact; 31/12/2027; 2027-02-30; time with +02:00 offset; expiry in 2020",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The expiry warnings never appear. Expires 2028-06-30 (over 18 months ahead) and Expires 2020-01-01 (already past) both give a clean file marked Done; the description promises 'warns when it expires over a year ahead'. Same cause as web-manifest-generator: securityTxt in src/engines/site/files.ts puts the warnings only in data.warnings, which the page and CLI do not show.",
+    "suggestion": "Append the warnings to the result text (as a comment line is not allowed in the file itself, show them under it on the page), or render data.warnings generally.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Today",
+    "what": "A 'Today' field ('The date to measure the expiry against; empty uses today') sits among the file's fields. It is a testing aid with no effect on the file, and a visitor may think it is a field of security.txt.",
+    "suggestion": "Hide it on the page (keep it for the CLI/tests), or move it under an 'Advanced' fold.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "htaccess-redirects",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "all three worked examples; Apache chain /a→/b→/c, self-redirect /loop→/loop, Unicode path /café/menü.html, /Old%20Page.html; nginx /a↔/b loop; vercel with full old URL and 'a,b' line; header row 'Old URL,New URL'; duplicate identical lines",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, all servers",
+    "what": "Redirect loops are written out silently: '/loop /loop' gives 'RedirectMatch 301 ^/loop$ /loop', and '/a /b' + '/b /a' (nginx) gives two location blocks that bounce forever (ERR_TOO_MANY_REDIRECTS once deployed). Chains (/a→/b→/c) are not mentioned either. The engine already finds them (data.chains in redirects, src/engines/site/files.ts) but neither the page nor the CLI shows it.",
+    "suggestion": "Refuse a path redirected to itself or a cycle ('/a and /b redirect to each other'); list chains as a warning under the rules, suggesting /a → /c directly.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, apache",
+    "what": "An old path with percent-encoding, e.g. '/Old%20Page.html /new', becomes 'RedirectMatch 301 ^/Old%20Page\\.html$ /new'. Apache matches RedirectMatch against the decoded URL path (/Old Page.html), so this rule never fires. A literal space cannot be entered either ('expected an old path and a new one').",
+    "suggestion": "For apache, decode the old path and write spaces as '\\s' (or '\\ '), e.g. ^/Old\\sPage\\.html$; or warn that encoded paths need the decoded form.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "A pasted spreadsheet export starting with a header row ('Old URL,New URL') fails on line 1 with 'expected an old path and a new one, found \"Old URL,New URL\"', which does not suggest the fix.",
+    "suggestion": "Skip a first line where neither value starts with / or http, or say 'Line 1 looks like a header row; remove it'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-schema-to-typescript",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 2020-12 order schema with $defs, $ref '#', nullable enum, type array with null, prefixItems tuple, additionalProperties map, hyphenated key, const, oneOf, '*/' in description, odd $defs name (output compiled with tsc --strict); draft-07 definitions; YAML; broken JSON and YAML; empty; unknown type; title starting with a digit; external and #/properties $ref; allOf",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, allOf",
+    "what": "allOf output is mis-indented and gains a needless '& Record<string, unknown>': {\"title\":\"class\",\"type\":\"object\",\"allOf\":[{properties a},{properties b, required b}]} gives 'export type Class = {\\n    a?: string;\\n  } & {\\n    b: number;\\n  } & Record<string, unknown>;' (members at 4 spaces, closing braces at 2). It compiles, but needs reformatting before pasting into a codebase, and the Record part loosens the type.",
+    "suggestion": "Indent intersection members from column 0 like interfaces; drop the Record<string, unknown> part when type: object has no properties of its own but allOf supplies them.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "html-to-jsx",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; a tab-indented form with entities, Unicode, inline handlers, value/checked/selected, textarea with {braces}, style with url() quotes, custom property and -ms- prefix, void tags, table, svg xlink:href, script and style (result parsed with tsc --jsx); several roots; unclosed span; full document; plain text with braces; unquoted attributes; component names 'my card' and 'card'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, tables",
+    "what": "<table><tr><td>…</td></tr></table> is copied as is. In HTML the browser inserts <tbody>, but React renders exactly what JSX says and logs 'validateDOMNesting: <tr> cannot appear as a child of <table>' (and server-rendered pages get a hydration mismatch). Pasted table markup from older sites nearly always omits <tbody>.",
+    "suggestion": "Wrap <tr> children of <table> in <tbody> (as the HTML parser would), or add a note like the existing <option selected> one.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "svg-to-jsx",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; Inkscape SVG with XML prolog, DOCTYPE, sodipodi/inkscape metadata, mm sizes, <style>, gradient stops, text with {braces} and xml:space, xlink:href, Unicode title (TypeScript + remove size); non-SVG input; unclosed path; component names 'arrow-left icon' and '123'"
+ },
+ {
+  "page": "css-to-js-object",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; rules with a selector list, data: URL with quotes and <svg>, quoted font family, custom property and var(), !important, unitless numbers, negative margin, -ms-/-moz- prefixes, content escape, calc(), @media block; unclosed rule; 'color red' line; repeated property (JSON); a style=\"…\" attribute and a <div style> tag",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, HTML style attribute",
+    "what": "Pasting an inline style attribute as copied from HTML, style=\"color: red; margin: 0 auto\", gives the object { 'style=\"color': 'red; margin: 0 auto\"' } with no warning; '<div style=\"color:red\">' does the same. Copying a style attribute out of markup is the main way people arrive at this tool.",
+    "suggestion": "Strip a surrounding style=\"…\" (or the style attribute of a single tag) before parsing, or refuse with 'Paste the CSS inside the style attribute, without style=\"…\"'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "js-beautifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; pako_inflate.min.js (22 KB, one line) with tab indent, in the page and the CLI (formatted copy still inflates correctly in node); hand-written ES2022 module with private fields, async generators, regex with '/' in a class, nested template literals, ASI '++' line, labels, switch, object with methods, do-while, a 300-character line; unclosed '(' and unterminated string",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result pane (desktop and phone)",
+    "what": "Formatted code is soft-wrapped in the result pane, so a long line continues at column 0 underneath deeply indented code. With Indent = tab the tabs are 8 columns wide, so in pako_inflate.min.js most statements wrap and the indentation the tool just produced can't be read (e.g. 'if (!o[t])' followed by '{' on its own line at the left edge). Likely applies to every code-output tool.",
+    "suggestion": "For code results use white-space: pre with horizontal scrolling inside the result pane (and tab-size: 4), instead of pre-wrap.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, switch and object literals",
+    "what": "Case bodies are not laid out: 'switch(k){case 1:case 2:doIt();break;default:{nope()}}' becomes 'case 1: case 2: doIt();' with 'break;' on the next line at the same depth as 'case', and an object with methods stays on one line around a broken-out getter ('const o = {\\n  'a-b': 1, [k]: 2, f() {}, get g() {\\n    return 1\\n  }, async * h() {}\\n};'). The tokens are unchanged, but the result is not the 'blocks indented, one statement per line' layout promised.",
+    "suggestion": "Put each case label on its own line with its statements indented one level, and break object literals that contain a multi-line member one property per line."
+   }
+  ]
+ },
+ {
+  "page": "typescript-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; Angular component with decorators, parameter properties, generic calls, enum, mapped/conditional type, generic arrow <T,>, Map<string,Array<Promise<number>>>, type guard, satisfies, non-null + as, declare module, variance annotations (output parsed by tsc with no syntax errors); comparisons a<b ... c>d; a JSX line",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, comparisons",
+    "what": "In TypeScript mode a '<' followed later by '>' is taken for type arguments, so ordinary comparisons are laid out as generics: 'const s=a<b?-1:a>b?1:0' becomes 'const s = a<b ? -1 : a> b ? 1 : 0' and 'const ok=x<y,z=p>q' becomes 'const ok = x<y, z = p> q'. The tokens are the same, but the result reads as a generic and hides the comparison. The JavaScript formatter gets the same line right. Cause: the 'keep type arguments tight' rule in src/engines/source/js-format.ts (typescript option) pairs < with any later >.",
+    "suggestion": "Treat '<' as a type-argument opener only when what lies between is a type (identifiers, dots, commas, [], nested <>, |, &) and the '>' is followed by '(', '.', ',', ')', ';' or '>' etc., the way TypeScript's parser does when trying type arguments.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, mapped types",
+    "what": "'{[K in keyof T]?:T[K]}' becomes '{ [K in keyof T] ? : T[K] … }': the optional marker is split from the colon and spaced like a conditional.",
+    "suggestion": "Keep ']?:' and ']-?:' together, as with property 'age?: number'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error, JSX input",
+    "what": "'const el=<div className=\"x\">hi</div>' fails with 'Line 1: a regular expression is never closed'. The description does say JSX is not supported, but the error points the user at a regex that isn't there.",
+    "suggestion": "When the failing '/' follows '<Tag …>', say 'JSX/TSX is not supported by this formatter'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "syntax-highlighter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; ES2022 module (regex with '/' in class, nested templates, emoji) dark with line numbers in the page; Python with f-string, docstring holding <b>&, decorator (dark, numbered); SQL with '' escape and <>; shell with $VAR and ${VAR}; JSON with escaped quote",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, Copy result",
+    "what": "The tool's stated purpose is code that 'keeps its look when pasted into an email, a blog editor or slides', but the page only shows and copies the HTML source. Pasting Copy result into Gmail, Google Docs, Word or Keynote pastes a wall of '<pre style=…><span style=…>' text, not coloured code. There is also no rendered preview, so the visitor never sees the colours or whether light/dark and line numbers look right. The email-signature tool already solves this (web/src/signature-preview.ts: shadow-root preview plus ClipboardItem 'text/html' copy, wired in web/src/tool-page.ts).",
+    "suggestion": "Reuse the signature preview for syntax-highlighter: show the rendered block and add 'Copy as formatted text' (text/html + text/plain), keeping 'Copy HTML' for blog editors' source mode.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "regex-visualizer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page script); email-or-code pattern with a named group, non-capturing group, lazy repeat, lookahead/negative lookahead, \\b, negated class and \\p{Lu} without the u flag; /foo\\/bar/gi form; '(a'; flag 'z'; lookbehind with \\k<x>; v-flag class subtraction",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, \\p{…} without the u flag",
+    "what": "'^\\p{Lu}$' with no flags is explained as 'Unicode Lu' and drawn as a Unicode-category box, but a JavaScript regex without the u (or v) flag reads \\p as a plain 'p': /^\\p{Lu}$/.test('A') is false and .test('p{Lu}') is true (checked in node). The explanation describes a different regex from the one the user will run.",
+    "suggestion": "Without u/v, explain \\p{…}/\\P{…} as the literal text (and \\k<…> without named groups likewise), and add a note: 'add the u flag for Unicode properties'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, diagram",
+    "what": "The railroad diagram is shown twice: once at the top of the result (img.result-diagram from diagram() in web/src/tool-page.ts, because data.svg is set) and again as the file preview above 'Download regex-diagram.svg'. Both are squeezed to the pane width (351 x 68 px at desktop, 320 x 62 on a phone), so for any real pattern the box labels are unreadable and cannot be enlarged on the page; the alt text is just 'Diagram'.",
+    "suggestion": "Show one copy; let it scroll sideways at natural size (or open full size on click), and give it an alt such as 'Railroad diagram of /…/'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "graphql-to-typescript",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; federation-style schema with block-string description, interfaces, directives, @deprecated, custom scalar, field arguments with defaults, nested lists [[Float!]]!, union, input with default, schema block, extend type (output compiled with tsc --strict); unclosed type; a query instead of a schema; undefined type",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, extend type",
+    "what": "'extend type Query { … }' placed before 'type Query { … }' fails with 'GraphQL line 2: the type Query is defined twice'. The same two blocks in the other order work. Schemas assembled from several .graphql files (concatenated alphabetically or by a loader) routinely have the extension first, and graphql-js accepts any order. The message is also wrong: nothing is defined twice.",
+    "suggestion": "Collect extensions separately in src/engines/source/graphql.ts and merge them after all definitions are read; only report 'defined twice' for two non-extend definitions.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "graphql-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; one-line document with query variables and defaults, directives, fragment spread, inline fragment, nested input objects with Unicode, block string, alias, comment, mutation with escaped string, subscription; a full SDL schema with 4-space indent; unclosed '{'; comments only",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists five JavaScript/TypeScript tools (JavaScript Formatter, TypeScript Formatter, JavaScript Minifier, TypeScript to JavaScript, TypeScript Type Checker) but not GraphQL to TypeScript, the one sibling a GraphQL user is most likely to want next. graphql-to-typescript's Related likewise omits this formatter.",
+    "suggestion": "Rank tools sharing the 'graphql' keyword/name first in Related for these two pages."
+   }
+  ]
+ },
+ {
+  "page": "compose-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a production-style file with name:, x- anchor and <<: merge, build args, long-form ports, ${VAR:?} interpolation, depends_on conditions, healthchecks, deploy limits, profiles, networks, secrets, a port range, and extends (docker-compose config -q also accepts it; the tool's port-80 clash between web and worker is right); a file with typos, bad ports, self-dependency, undefined network and volume; tab indentation; JSON; plain text",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, unknown keys",
+    "what": "The description promises 'unknown keys (with spelling hints)', but real typos get no hint: the worked example's own 'restat' (restart), 'enviroment' (environment) and 'helthcheck' (healthcheck) are all reported as bare 'is not a service key'. Only differences in case or separators are caught ('dependson' → depends_on). Cause: unknownKeys() in src/engines/source/devops.ts compares keys with - and _ removed instead of using an edit distance. The k8s and Actions validators share the function.",
+    "suggestion": "Suggest the allowed key within Damerau-Levenshtein distance 2 (or ≤ a third of the length), keeping the current separator match.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "k8s-yaml-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a 6-document Helm render (Deployment with initContainer, digest image, flow-style maps, unquoted env number, envFrom, probes by port name; Service; Ingress with TLS; HPA v2; Secret with non-Base64 data; CronJob with bad name, restartPolicy Always and cpu '2000mm'); ConfigMap with number/boolean values; missing apiVersion; bad indentation",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, CronJob paths",
+    "what": "For a CronJob the paths skip 'spec.jobTemplate.spec': errors read 'CronJob Nightly_Report.template.spec.restartPolicy' and '….template.spec.containers[0].resources.limits.cpu', but the field is at spec.jobTemplate.spec.template.spec…. Someone following the path to find the line looks in the wrong place (a CronJob has no top-level template). Cause: lines ~309-310 of src/engines/source/devops.ts build the path as `${p}.template.spec` instead of the real prefix (line 307 already gets it right for the 'is required' case).",
+    "suggestion": "Use `${p}.spec${kind === 'CronJob' ? '.jobTemplate.spec' : ''}.template.spec` (as on line 307) for the Job/CronJob pod-spec checks.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, Jobs and CronJobs",
+    "what": "Every Job/CronJob container gets 'warning … has no readiness or liveness probe'. Probes are for long-running pods; batch containers normally have none, so this warning is noise on every CronJob and teaches people to ignore warnings.",
+    "suggestion": "Skip the probe warning for Job and CronJob pod templates.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "k8s-manifest-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; private registry with port and sha256 digest, port 8443, 1 replica, namespace, LoadBalancer, Ingress host, probe path with query, env with URL, ': ', empty value, 0042, a variable named YES, a quoted .env value and Unicode (output parsed with PyYAML and passed k8s-yaml-validator); name 'Payments_API'; image 'nginx' with no tag; env line without '='; cpu 'lots'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, env",
+    "what": "An env line written as in a .env file, MULTI=\"quoted value\", keeps the quotes: the manifest gets value: \"\\\"quoted value\\\"\" so the app sees the quote characters. Env lists are usually pasted from .env files, where the quotes only delimit the value.",
+    "suggestion": "Strip one pair of matching surrounding quotes (\"…\" or '…') from the value, as dotenv and docker compose do.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Image",
+    "what": "The hint says 'Container image with a tag, such as nginx:1.27', and the description says the output passes k8s-yaml-validator, but image 'nginx' is accepted silently; the validator then warns 'uses :latest (or no tag); pin a version'.",
+    "suggestion": "Refuse or warn on an image with neither a tag nor a digest, with the same wording as the validator.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "github-actions-validator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a release workflow with push/tags, pull_request_target, workflow_dispatch choice input, schedule, concurrency, matrix with include, local and docker:// actions, multi-line run, reusable-workflow job with secrets: inherit, a branch-pinned action, a PR title in run, an unclosed ${{ } (compared with actionlint: same three findings); typo keys runs_on/step, a needs loop, uses without @ref, event typo, missing on:",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, step paths",
+    "what": "Problems are located only by zero-based paths such as 'jobs.test.steps[6].run', with no line number and without the step's own name. In the test workflow the unclosed expression is in the seventh step, named 'Broken expr', on line 45; a reader counting steps from 1 lands on the wrong one. actionlint reports ci.yml:45:47 for the same problem. The compose and Kubernetes validators use the same path style.",
+    "suggestion": "Add the line number to each finding (the YAML parser already knows it, as the 'YAML line 5' errors show), and show the step's name when it has one: 'jobs.test step 7 \"Broken expr\" (line 45)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "openapi-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; an OpenAPI 3.1 spec with server variables, path-level $ref parameter, tags, a misspelt $ref, a duplicate operationId, an undeclared path parameter, an empty responses map, a deprecated untagged-operationId endpoint, webhooks, security; Swagger 2.0 JSON; empty paths; a non-OpenAPI YAML",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, verdict (phone especially)",
+    "what": "The verdict 'invalid: 5 errors' and the error list come after the endpoint list and schema names. On a phone the result pane ends at the admin endpoint, so the visitor sees 'Done' and a tidy list of endpoints and may never scroll inside the pane to learn the spec is broken. The other validators in this batch put the verdict on the first line.",
+    "suggestion": "Put the 'valid' / 'invalid: N errors, M warnings' line (and the problems) first, then the endpoint listing.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, summary line",
+    "what": "The summary says 'invalid: 5 errors' while a warning follows ('has no operationId'); the compose, Kubernetes and Actions validators say 'invalid: 1 error, 2 warnings'.",
+    "suggestion": "Count warnings in the summary as the sibling validators do.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "js-minifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "both worked examples; a file of ASI and lexing traps (licence comment, 'use strict', regex-vs-division on a new line, '++' on a new line, regex with \\/\\* inside, template literal with spaces and //, string with /* */, return followed by a value on the next line, a- -b, a+ +b, 1..toString(), labels, async arrow): node prints the same output before and after; pako_inflate (already minified, same size) and its formatted copy re-minified (still inflates correctly); unterminated string; JSX; a TypeScript annotation",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The page never says how much smaller the code got. The engine works it out (data.bytesBefore, bytesAfter and saved in src/engines/source/js-minify.ts), but the result shows only the code; for pako_inflate.min.js (already minified) the output is identical and nothing tells the visitor it saved 0%.",
+    "suggestion": "Show a line such as '532 → 413 bytes (22.4% smaller)' above the code, as other tools show summary tiles.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ts-to-js",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1-2 in the page; an Angular-style file (class and parameter decorators, parameter properties, generic calls, string enum, mapped/conditional types, generic arrow <T,>, type guard, satisfies, non-null + as, declare module, abstract class with variance) with jsx none, the result checked with node --check; the same without the parameter decorator; a syntax error",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, decorators",
+    "what": "Class decorators are passed through unchanged, so the 'JavaScript' output does not run: '@Component({selector:…}) export class AppComponent …' stays at the top of the result and node --check fails with 'SyntaxError: Invalid or unexpected token' (decorators are not yet valid JavaScript in Node or most browsers). TypeScript with experimentalDecorators would emit __decorate(...) calls. Nothing on the page warns about it.",
+    "suggestion": "Either compile legacy decorators (Sucrase alone cannot; a small __decorate transform or refusing is needed), or add a note to the result when decorators are present: 'Decorators were left as written; they need a decorator-aware build (tsc or Babel) to run'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, parameter decorators",
+    "what": "A constructor parameter decorator, as in every Angular service ('constructor(@Inject(TOKEN) private x: number)'), fails with only 'Line 1, column 24: Unexpected token.' The user is not told the cause is the decorator, which Sucrase does not support.",
+    "suggestion": "Detect '@' before a parameter and say 'Parameter decorators (@Inject …) are not supported here; use tsc'.",
+    "fixed": true
+   }
+  ]
+ }
+]

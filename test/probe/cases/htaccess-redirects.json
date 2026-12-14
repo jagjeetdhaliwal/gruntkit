@@ -120,18 +120,14 @@
   {
    "id": "e-loop-reported",
    "kind": "edge",
-   "title": "a redirect loop is reported",
+   "title": "Two paths redirecting to each other are refused as a loop",
    "args": {
     "input": "/a /b\n/b /a"
    },
    "expect": {
-    "data": {
-     "chains": [
-      "/a",
-      "/b"
-     ]
-    }
-   }
+    "error": "/a → /b → /a is a redirect loop"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a loop is now refused instead of written out (the review found loops written silently)"
   },
   {
    "id": "b-twice",
@@ -196,6 +192,84 @@
    },
    "outcome": "refused",
    "source": "nginx docs: return URL may contain variables"
+  },
+  {
+   "id": "b-self-redirect",
+   "kind": "breaking",
+   "title": "A path redirected to itself is refused",
+   "args": {
+    "input": "/loop /loop"
+   },
+   "expect": {
+    "error": "redirects to itself"
+   },
+   "source": "By-hand review 2026-12-14: '/loop /loop' gave RedirectMatch 301 ^/loop$ /loop, which loops forever"
+  },
+  {
+   "id": "b-self-redirect-encoded",
+   "kind": "breaking",
+   "title": "Encoded and plain forms of one path are the same page",
+   "args": {
+    "input": "/a%20b /a%20b"
+   },
+   "expect": {
+    "error": "redirects to itself"
+   },
+   "source": "By-hand review 2026-12-14"
+  },
+  {
+   "id": "e-chain-note",
+   "kind": "edge",
+   "title": "A chain /a -> /b -> /c is written and reported in the note",
+   "args": {
+    "input": "/a /b\n/b /c"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/a$ /b\nRedirectMatch 301 ^/b$ /c",
+    "data": {
+     "chains": [
+      "/a"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: chains were not mentioned on the page"
+  },
+  {
+   "id": "e-apache-decoded",
+   "kind": "edge",
+   "title": "Apache matches the decoded path: %20 becomes \\x20, UTF-8 escapes become their bytes",
+   "args": {
+    "input": "/Old%20Page.html /new\n/%C3%BCber /u"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/Old\\x20Page\\.html$ /new\nRedirectMatch 301 ^/\\xC3\\xBCber$ /u"
+   },
+   "source": "httpd mod_alias docs: Redirect/RedirectMatch compare the %-decoded URL-path; PCRE without UTF mode matches \\xHH as bytes (checked with Python re on bytes). By-hand review 2026-12-14: ^/Old%20Page\\.html$ never fired"
+  },
+  {
+   "id": "e-nginx-decoded",
+   "kind": "edge",
+   "title": "nginx location = compares the decoded path, quoted when it has a space or #",
+   "args": {
+    "input": "/Old%20Page.html /new\n/a#b /c",
+    "server": "nginx"
+   },
+   "expect": {
+    "text": "location = \"/Old Page.html\" {\n    return 301 /new;\n}\nlocation = \"/a#b\" {\n    return 301 /c;\n}"
+   },
+   "source": "nginx docs for location: matching is against the normalized URI after decoding %XX; # unquoted starts a comment. By-hand review 2026-12-14"
+  },
+  {
+   "id": "e-header-row",
+   "kind": "edge",
+   "title": "A spreadsheet header row is skipped",
+   "args": {
+    "input": "Old URL,New URL\n/a /b"
+   },
+   "expect": {
+    "text": "RedirectMatch 301 ^/a$ /b"
+   },
+   "source": "By-hand review 2026-12-14: the header row failed with 'expected an old path and a new one'"
   }
  ]
 }

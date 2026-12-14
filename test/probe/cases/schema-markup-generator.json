@@ -185,6 +185,81 @@
     "input": "name: Acme\n__proto__: x\nconstructor: y"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-image-url-with-commas",
+   "kind": "edge",
+   "title": "Commas inside an image URL are kept; ', https://' separates images",
+   "args": {
+    "type": "product",
+    "input": "name: Espresso\nimage: https://res.cloudinary.com/acme/image/upload/w_800,h_800,c_fill/espresso.jpg, https://example.com/b.jpg"
+   },
+   "expect": {
+    "data": {
+     "image": [
+      "https://res.cloudinary.com/acme/image/upload/w_800,h_800,c_fill/espresso.jpg",
+      "https://example.com/b.jpg"
+     ]
+    }
+   },
+   "source": "By-hand review 2026-12-14: the Cloudinary URL was split into three images"
+  },
+  {
+   "id": "e-opening-hours-split",
+   "kind": "edge",
+   "title": "Opening hours still split on commas",
+   "args": {
+    "type": "local-business",
+    "input": "name: Cafe\nopening: Mo-Fr 09:00-17:00, Sa 10:00-14:00"
+   },
+   "expect": {
+    "data": {
+     "openingHours": [
+      "Mo-Fr 09:00-17:00",
+      "Sa 10:00-14:00"
+     ]
+    }
+   },
+   "source": "schema.org openingHours takes several values"
+  },
+  {
+   "id": "b-thousands-price",
+   "kind": "breaking",
+   "title": "A thousands separator in the price is named in the error",
+   "args": {
+    "type": "product",
+    "input": "name: Laptop\nprice: 1,299.00\ncurrency: USD"
+   },
+   "expect": {
+    "error": "thousands separators"
+   },
+   "source": "By-hand review 2026-12-14: the error blamed a currency sign"
+  },
+  {
+   "id": "b-date-not-iso",
+   "kind": "breaking",
+   "title": "A date that is not ISO 8601 is refused",
+   "args": {
+    "type": "article",
+    "input": "headline: Hi\ndatePublished: last tuesday"
+   },
+   "expect": {
+    "error": "ISO 8601"
+   },
+   "source": "Google Article structured data asks for ISO 8601 dates. By-hand review 2026-12-14"
+  },
+  {
+   "id": "b-image-not-url",
+   "kind": "breaking",
+   "title": "An image that is not a full URL is refused",
+   "args": {
+    "type": "article",
+    "input": "headline: Hi\nimage: notaurl"
+   },
+   "expect": {
+    "error": "not a full URL"
+   },
+   "source": "By-hand review 2026-12-14"
   }
  ]
 }
