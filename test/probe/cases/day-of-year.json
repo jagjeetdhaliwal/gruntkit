@@ -218,6 +218,36 @@
    "expect": {
     "error": "no day 30"
    }
+  },
+  {
+   "id": "e-yyddd",
+   "kind": "edge",
+   "title": "26345 read as a YYDDD date",
+   "args": {
+    "input": "26345"
+   },
+   "expect": {
+    "data": {
+     "date": "2026-12-11",
+     "dayOfYear": 345
+    },
+    "contains": [
+     "read 26345 as YYDDD"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ux: was refused. Python date(2026,1,1) + 344 days = 2026-12-11."
+  },
+  {
+   "id": "b-bad-form-lists-forms",
+   "kind": "breaking",
+   "title": "12/11/2026 refused with every accepted form listed",
+   "args": {
+    "input": "12/11/2026"
+   },
+   "expect": {
+    "error": "YYYY-DDD or YYYYDDD"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy: the error named only YYYY-MM-DD."
   }
  ]
 }

@@ -198,6 +198,18 @@
    },
    "outcome": "refused",
    "source": "a number beyond the double range must not print Infinity:NaN (fuzz F0160)"
+  },
+  {
+   "id": "e-one-hour-singular",
+   "kind": "edge",
+   "title": "1h is 1 hour, not 1 hours",
+   "args": {
+    "input": "1h"
+   },
+   "expect": {
+    "text": "1h = 1 hour"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy: plural after 1."
   }
  ]
 }

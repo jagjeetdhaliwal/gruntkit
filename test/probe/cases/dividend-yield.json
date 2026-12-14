@@ -75,36 +75,37 @@
        "year": 1,
        "shares": 130.09275,
        "dividends": 407.42,
-       "value": 10407.42
+       "value": 10823.72
       },
       {
        "year": 2,
        "shares": 135.496716,
        "dividends": 449.61,
-       "value": 11273.33
+       "value": 11724.26
       },
       {
        "year": 3,
        "shares": 141.235552,
        "dividends": 496.57,
-       "value": 12220.83
+       "value": 12709.66
       },
       {
        "year": 4,
        "shares": 147.334734,
        "dividends": 548.86,
-       "value": 13258.52
+       "value": 13788.86
       },
       {
        "year": 5,
        "shares": 153.822057,
        "dividends": 607.14,
-       "value": 14396
+       "value": 14971.84
       }
-     ]
+     ],
+     "finalValue": 14971.84
     }
    },
-   "source": "python decimal: dividends per payment = shares x yearly dividend / payments, rounded to the cent, reinvested at that year's price (as the tool states)"
+   "source": "python decimal: dividends per payment = shares x yearly dividend / payments, rounded to the cent, reinvested at that year's price (as the tool states) Changed after the by-hand review (2026-12-14): bug fix: each year's value now uses the price after that year's growth (80 x 1.04^year), not the year's starting price; Python Decimal re-run of the same DRIP."
   },
   {
    "id": "e-no-reinvest",
@@ -199,6 +200,59 @@
    "expect": {
     "error": "greater than 0"
    }
+  },
+  {
+   "id": "e-price-growth-year",
+   "kind": "edge",
+   "title": "1,000 in a 100 share, no dividend, price +10% a year for 2 years: 1,100 then 1,210",
+   "args": {
+    "sharePrice": 100,
+    "annualDividend": 0,
+    "investment": 1000,
+    "years": 2,
+    "priceGrowthPercent": 10
+   },
+   "expect": {
+    "data": {
+     "finalValue": 1210,
+     "byYear": [
+      {
+       "year": 1,
+       "shares": 10,
+       "dividends": 0,
+       "value": 1100
+      },
+      {
+       "year": 2,
+       "shares": 10,
+       "dividends": 0,
+       "value": 1210
+      }
+     ]
+    },
+    "contains": [
+     "finalValue: 1,210.00"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: growth was applied one year late (1,000 then 1,100). 1000 x 1.1 = 1100, x 1.1 = 1210 (by hand)."
+  },
+  {
+   "id": "e-one-share-note",
+   "kind": "edge",
+   "title": "no holding given: income per share, said so",
+   "args": {
+    "sharePrice": 80,
+    "annualDividend": 3.2
+   },
+   "expect": {
+    "data": {
+     "annualIncome": 3.2
+    },
+    "contains": [
+     "income is for one share"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ux: one share was assumed silently."
   }
  ]
 }

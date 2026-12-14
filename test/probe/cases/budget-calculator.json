@@ -226,6 +226,27 @@
     "savingsPercent": -20
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma-expenses",
+   "kind": "edge",
+   "title": "Miete 1.250,00 needs and Coffee 12,50 wants",
+   "args": {
+    "monthlyIncome": 4000,
+    "expenses": "Miete 1.250,00 needs\nCoffee 12,50 wants"
+   },
+   "expect": {
+    "data": {
+     "actual": {
+      "needs": 1250,
+      "wants": 12.5,
+      "savings": 0
+     },
+     "leftOver": 2737.5
+    },
+    "exact": true
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: these were read as 0.00 and 50.00. 4000 - 1250 - 12.50 = 2737.50 by hand."
   }
  ]
 }

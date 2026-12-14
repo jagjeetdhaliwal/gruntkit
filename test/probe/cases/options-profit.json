@@ -188,6 +188,28 @@
    "expect": {
     "error": "plain numbers"
    }
+  },
+  {
+   "id": "e-decimal-comma-premium",
+   "kind": "edge",
+   "title": "bull call spread with the premium written 1,5",
+   "args": {
+    "legs": "long call 100 4\nshort call 110 1,5"
+   },
+   "expect": {
+    "data": {
+     "maxProfit": 750,
+     "maxLoss": -250,
+     "breakevens": [
+      102.5
+     ],
+     "netCashAtOpen": -250
+    },
+    "contains": [
+     "maxProfit: 750.00"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: '1,5' was read as premium 1 and 5 contracts (maxLoss unlimited). Debit (4 - 1.5) x 100 = 250; max profit (10 - 2.5) x 100 = 750; break-even 100 + 2.5 (by hand)."
   }
  ]
 }

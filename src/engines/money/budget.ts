@@ -1,8 +1,8 @@
 // Budgets, net worth, savings buffers and pay, in exact cents.
 import type { Engine } from '../../registry.ts';
-import { clean, need, num as numParam, optNum, out } from '../calc/util.ts';
+import { clean, need, num as numParam, optNum } from '../calc/util.ts';
 import {
-  ONE, cents, centsTimes, div, fromCents, fx, labelledAmounts, money, mul, num, pct, perPeriod, round, share, span, table, toCents, type Cents,
+  ONE, cents, centsTimes, div, fromCents, fx, labelledAmount, labelledAmounts, money, moneyOut, mul, num, pct, perPeriod, round, share, span, table, toCents, toNumber, type Cents,
 } from './fixed.ts';
 
 // ----- 50/30/20 budget -----
@@ -39,23 +39,26 @@ export const budgetCalculator: Engine = {
     const lines = BUCKETS.map((bucket, k) => `${bucket} (${clean([needsPercent, wantsPercent, savingsPercent][k]!)}%): ${money(plan[k]!)}`);
     if (expenses && expenses.trim()) {
       const actual: Record<Bucket, Cents> = { needs: 0n, wants: 0n, savings: 0n };
-      const rows: string[][] = [];
+      const notes: string[] = [];
       expenses.split(/\r?\n/).forEach((raw: string, index: number) => {
         const line = raw.trim();
         if (!line || line.startsWith('#')) return;
         const match = /^(.*?)[\s,;:|]+(needs?|wants?|savings?|save|essentials?|lifestyle|debt|invest(?:ing)?)$/i.exec(line);
         need(match, `Expense line ${index + 1} ("${line.slice(0, 40)}") must end with needs, wants or savings, such as "Rent, 1200, needs"`);
         const bucket = BUCKET_WORDS[match[2]!.toLowerCase()]!;
-        const [item] = labelledAmounts(match[1]!, `Expense line ${index + 1}:`);
-        need(item, `Expense line ${index + 1} has no amount`);
+        const item = labelledAmount(match[1]!, `Expense line ${index + 1}`);
+        if (item.note) notes.push(item.note);
         actual[bucket] += item.amount;
-        rows.push([item.label, money(item.amount), bucket]);
       });
       const spent = actual.needs + actual.wants + actual.savings;
       data.actual = { needs: num(actual.needs), wants: num(actual.wants), savings: num(actual.savings) };
       data.leftOver = num(income - spent);
       lines.push('', table(['bucket', 'plan', 'actual', 'difference'], BUCKETS.map((bucket, k) => [bucket, money(plan[k]!), money(actual[bucket]), money(plan[k]! - actual[bucket])])));
       lines.push('', `${income - spent >= 0n ? 'not yet assigned' : 'over income by'}: ${money(income - spent >= 0n ? income - spent : spent - income)}`);
+      if (notes.length) {
+        data.notes = notes;
+        return { text: lines.join('\n'), data, note: notes.join(' ') };
+      }
     }
     return { text: lines.join('\n'), data };
   },
@@ -76,16 +79,19 @@ export const netWorth: Engine = {
     const totalAssets = owned.reduce((sum, item) => sum + item.amount, 0n);
     const totalLiabilities = owed.reduce((sum, item) => sum + item.amount, 0n);
     const worth = totalAssets - totalLiabilities;
-    const base = out({
-      netWorth: num(worth),
-      totalAssets: num(totalAssets),
-      totalLiabilities: num(totalLiabilities),
+    const base = moneyOut({
+      netWorth: worth,
+      totalAssets,
+      totalLiabilities,
       debtToAssetPercent: totalAssets > 0n ? round(div(fromCents(totalLiabilities) * 100n, fromCents(totalAssets)), 2) : undefined,
     });
     const rows = [...owned.map((item) => [item.label, money(item.amount)]), ...owed.map((item) => [item.label, `-${money(item.amount)}`])];
+    // How a European-style amount was read (1.250,00 or 12,50), so a misreading cannot pass unseen.
+    const notes = [...owned, ...owed].flatMap((item) => (item.note ? [item.note] : []));
     return {
       text: `${base.text}\n\n${table(['item', 'amount'], rows)}`,
-      data: { ...(base.data as object), assets: owned.map((item) => ({ label: item.label, amount: num(item.amount) })), liabilities: owed.map((item) => ({ label: item.label, amount: num(item.amount) })) },
+      data: { ...(base.data as object), assets: owned.map((item) => ({ label: item.label, amount: num(item.amount) })), liabilities: owed.map((item) => ({ label: item.label, amount: num(item.amount) })), ...(notes.length ? { notes } : {}) },
+      ...(notes.length ? { note: notes.join(' ') } : {}),
     };
   },
 };
@@ -109,9 +115,9 @@ export const emergencyFund: Engine = {
     const target = toCents(mul(fromCents(expenses), fx(months)));
     const saved = cents(currentSavings, 'currentSavings');
     const result: Record<string, unknown> = {
-      target: num(target),
+      target,
       monthsCoveredNow: round(div(fromCents(saved), fromCents(expenses)), 1),
-      stillToSave: num(target > saved ? target - saved : 0n),
+      stillToSave: target > saved ? target - saved : 0n,
       funded: saved >= target,
     };
     if (monthlySaving !== undefined && saved < target) {
@@ -127,7 +133,7 @@ export const emergencyFund: Engine = {
       }
       Object.assign(result, { monthsToTarget: m, timeToTarget: span(m) });
     }
-    return out(result);
+    return moneyOut(result);
   },
 };
 
@@ -161,22 +167,29 @@ export const payRaise: Engine = {
       hourly: mul(fx(hoursPerWeek), fx(weeksPerYear)), weekly: fx(weeksPerYear), monthly: 12n * ONE, annual: ONE,
     };
     const annualOf = (c: Cents) => mul(fromCents(c), perYear[period]!);
-    const inPeriod = (c: Cents) => Object.fromEntries(PAY_PERIODS.map((p) => [p, round(div(annualOf(c), perYear[p]!), 2)]));
+    const inPeriodCents = (c: Cents) => PAY_PERIODS.map((p) => toCents(div(annualOf(c), perYear[p]!)));
+    const inPeriod = (c: Cents) => Object.fromEntries(PAY_PERIODS.map((p, k) => [p, num(inPeriodCents(c)[k]!)]));
     const raise = div(fromCents(next - old) * 100n, fromCents(old));
     const result: Record<string, unknown> = {
-      newPay: num(next),
-      increase: num(next - old),
+      newPay: next,
+      increase: next - old,
       raisePercent: round(raise, 4),
-      annualIncrease: round(annualOf(next - old), 2),
-      before: inPeriod(old),
-      after: inPeriod(next),
+      annualIncrease: toCents(annualOf(next - old)),
     };
     if (inflationPercent !== undefined) {
       need(inflationPercent > -100 && inflationPercent <= 1000, '"inflationPercent" must be above -100 and at most 1000');
       result.realRaisePercent = round(div(ONE + div(raise, 100n * ONE), ONE + pct(inflationPercent)) * 100n - 100n * ONE, 4);
       result.realRaiseFormula = '(1 + raise) / (1 + inflation) - 1';
     }
-    return out(result);
+    const base = moneyOut(result);
+    // Before and after for every period as a table; the data keeps them as objects.
+    const [was, now] = [inPeriodCents(old), inPeriodCents(next)];
+    const rows = PAY_PERIODS.map((p, k) => [p, money(was[k]!), money(now[k]!), money(now[k]! - was[k]!)]);
+    const hours = `${clean(hoursPerWeek)} hours a week × ${clean(weeksPerYear)} weeks = ${toNumber(perYear.hourly!).toLocaleString('en-US', { maximumFractionDigits: 6 })} hours a year`;
+    return {
+      text: `${base.text}\n\n${table(['period', 'before', 'after', 'change'], rows)}\n\nhourly and weekly pay assume ${hours} (change hoursPerWeek and weeksPerYear to match yours)`,
+      data: { ...(base.data as object), before: inPeriod(old), after: inPeriod(next), hoursPerYear: toNumber(perYear.hourly!) },
+    };
   },
 };
 
@@ -212,13 +225,13 @@ export const overtime: Engine = {
     const overtimePay = toCents(mul(over, otRate));
     const doublePay = toCents(mul(double, dtRate));
     const total = regularPay + overtimePay + doublePay;
-    return out({
-      totalPay: num(total),
-      regularHours: clean(Number(regular) / Number(ONE)), regularPay: num(regularPay),
-      overtimeHours: clean(Number(over) / Number(ONE)), overtimeRate: round(otRate, 4), overtimePay: num(overtimePay),
+    return moneyOut({
+      totalPay: total,
+      regularHours: clean(Number(regular) / Number(ONE)), regularPay,
+      overtimeHours: clean(Number(over) / Number(ONE)), overtimeRate: round(otRate, 4), overtimePay,
       doubleTimeHours: dtStart === undefined ? undefined : clean(Number(double) / Number(ONE)),
       doubleTimeRate: dtStart === undefined ? undefined : round(dtRate, 4),
-      doubleTimePay: dtStart === undefined ? undefined : num(doublePay),
+      doubleTimePay: dtStart === undefined ? undefined : doublePay,
       averageHourly: hours > 0n ? round(div(fromCents(total), hours), 4) : undefined,
       note: 'Who gets overtime, and at what rate, depends on the law where you work and your contract.',
     });

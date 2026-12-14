@@ -17,11 +17,12 @@
      "payment": 2922.95,
      "balance": 500000,
      "payments": 300,
-     "totalPaidOut": 876885,
-     "interestEarned": 376885
+     "totalPaidOut": 876884.94,
+     "interestEarned": 376884.94,
+     "lastPayment": 2922.89
     }
    },
-   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree Changed after the by-hand review (2026-12-14): totals now come from paying the balance out in whole cents (interest rounded to the cent each period, the last payment taking what is left) instead of payment x n; checked with a Python Decimal run-down (half-up)."
   },
   {
    "id": "n-balance-start",
@@ -78,11 +79,12 @@
      "payment": 6348.36,
      "balance": 250000,
      "payments": 60,
-     "totalPaidOut": 380901.6,
-     "interestEarned": 130901.6
+     "totalPaidOut": 380901.24,
+     "interestEarned": 130901.24,
+     "lastPayment": 6348
     }
    },
-   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree Changed after the by-hand review (2026-12-14): totals now come from paying the balance out in whole cents (interest rounded to the cent each period, the last payment taking what is left) instead of payment x n; checked with a Python Decimal run-down (half-up)."
   },
   {
    "id": "e-zero-rate",
@@ -139,11 +141,12 @@
      "payment": 1881.62,
      "balance": 10000,
      "payments": 5,
-     "totalPaidOut": 9408.1,
-     "interestEarned": -591.9
+     "totalPaidOut": 9408.08,
+     "interestEarned": -591.92,
+     "lastPayment": 1881.6
     }
    },
-   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree"
+   "source": "annuity factor (1-(1+i)^-n)/i (x (1+i) at the start), python decimal half-up; numpy_financial.pmt / pv agree Changed after the by-hand review (2026-12-14): totals now come from paying the balance out in whole cents (interest rounded to the cent each period, the last payment taking what is left) instead of payment x n; checked with a Python Decimal run-down (half-up)."
   },
   {
    "id": "b-forever",
@@ -184,6 +187,30 @@
    "expect": {
     "error": "whole number of payments"
    }
+  },
+  {
+   "id": "e-zero-rate-uneven",
+   "kind": "edge",
+   "title": "100,000 over 10 years monthly at 0%: the last payment takes the rounding",
+   "args": {
+    "balance": 100000,
+    "years": 10,
+    "annualRatePercent": 0
+   },
+   "expect": {
+    "data": {
+     "payment": 833.33,
+     "lastPayment": 833.73,
+     "totalPaidOut": 100000,
+     "interestEarned": 0
+    },
+    "contains": [
+     "payment: 833.33",
+     "totalPaidOut: 100,000.00"
+    ],
+    "exact": true
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: paid out 99,999.60 with interestEarned -0.40. 100000 - 119 x 833.33 = 833.73 (by hand)."
   }
  ]
 }

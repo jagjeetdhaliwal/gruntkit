@@ -1,0 +1,462 @@
+[
+ {
+  "page": "present-value",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (PV of 1000 in 5 at 5% = -783.53, checked in Python); mortgage payment 200000 at 0.5%/360 (-1199.10, Python 1199.101); periods for -10000/-200/+50000 at 0.4% (127.96, Python NPER); rate with both values positive; rate 0; only rate and periods; 5,5 rate; switching Solve for to a field that is filled; rate -100",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts are printed as plain numbers (payment: -1199.1, futureValue: 1000) while the other money tools print money as -1,199.10. timeValue in src/engines/money/invest.ts returns out({...}) instead of moneyOut with Cents, so the site-wide two-decimals-with-commas format does not reach this tool. The same holds for every money engine in this batch except the tables: npvIrr, annuityCalculator, bondYield, dividendYield, stockReturn, averageCost, positionSize, optionsProfit, retirement, retirementAccount (invest.ts) and budgetCalculator, netWorth, emergencyFund, payRaise, overtime (budget.ts); only loans.ts and cd/investment use moneyOut.",
+    "suggestion": "Return presentValue/futureValue/payment through moneyOut (as cents) so the text reads -1,199.10 and 1,000.00.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Solve for",
+    "what": "The worked example fills Future value = 1000 with Solve for = presentValue. Switching Solve for to futureValue (the obvious next try) and running gives the error 'Leave \"Future value\" out: it is the value being found': the field being solved stays editable and filled.",
+    "suggestion": "Ignore (or disable and grey out) the field that matches Solve for instead of refusing.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, missing values",
+    "what": "With only rate and periods filled (no payment, PV or FV) the tool answers presentValue: 0 with Done, rather than saying it needs at least one of payment / present value / future value.",
+    "suggestion": "Refuse when payment, present value and future value are all empty or zero.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "npv-irr-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (NPV 1307.29, IRR 16.3406%, MIRR 15.147%: all checked in Python); same flows with thousands commas '-10,000, 3,000' (clear refusal); two-IRR flows -100 230 -132; 'abc' and '$-10000' (clear refusals); only positive flows",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, paybackPeriods",
+    "what": "Payback stops at the first period where the running total turns non-negative and ignores later negative flows. For -100 230 -132 (the page's own second example) it reports paybackPeriods: 0.4348 although the cumulative total ends at -2, so the money is never paid back. payback() in src/engines/money/invest.ts (npvIrr) returns on the first crossing.",
+    "suggestion": "Report payback only if the running total stays non-negative afterwards (or use the last crossing), and say so in a note when it dips again.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, formula line",
+    "what": "The formula line always explains MIRR, even when no finance/reinvest rate was given and no MIRR is shown.",
+    "suggestion": "Only include the MIRR part when mirrPercent is in the result.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "annuity-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (250,000 over 25 y at 5% = 1,461.48/month, Python); how long 1,500/month lasts (286 payments, Python 285.14); balance for 2,000/month 30 y at 4% paid at the start (420,318.89, Python); payment covered by interest (clear refusal); 2.5 years paid annually (refused); 0% rate",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (e.g. 438444, 1461.48) instead of the 438,444.00 money format the loan tools use; annuityCalculator in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, 0% rate",
+    "what": "At 0% interest, 100,000 over 10 years monthly gives payment 833.33, totalPaidOut 99999.6 and interestEarned: -0.4: the rounding of the level payment shows up as negative interest and 40 cents of the balance are never paid out.",
+    "suggestion": "Make the last payment absorb the rounding (833.73) or round the payment up, and never show a negative interestEarned from rounding.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "bond-yield",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (price 925.61 at 6%, Python); yield from price 950 (5.661689%, Python bisection); 4.25% coupon 7.5 y at 1012.50 semiannual; zero-coupon at 600 (5.174%, checked (1000/600)^(1/20)); price 2000 (negative yield); neither / both price and yield (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (e.g. 438444, 1461.48) instead of the 438,444.00 money format the loan tools use; bondYield in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "dividend-yield",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (4% yield on 80/3.20, by hand); DRIP 10,000 at 50/2.00 with 5% growth 3 y; 25,000 in a 182.50 share at 0.96 with 6% dividend and 8% price growth for 20 y; price 0 (refused); no shares or investment",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, DRIP table",
+    "what": "Price growth is applied one year late: 1,000 in a 100 share with 0 dividend and priceGrowthPercent 10 over 2 years shows value 1,000.00 after year 1 and 1,100.00 after year 2 (should be 1,100 and 1,210). Over N years the price grows only N-1 times, so long projections understate the end value (e.g. 20 years at 8% loses a whole year of growth).",
+    "suggestion": "Value each year-end row at the price after that year's growth (price0 × (1+g)^year) in dividendYield, src/engines/money/invest.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result summary",
+    "what": "The DRIP summary gives finalShares and totalDividends but not the final value of the holding, the figure most people want; it only appears in the last table row.",
+    "suggestion": "Add finalValue to the summary lines.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, no shares given",
+    "what": "With neither shares nor investment, the tool silently assumes 1 share (shares: 1, annualIncome: 3.2).",
+    "suggestion": "Say in a note that income is per share when no holding is given.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (e.g. 438444, 1461.48) instead of the 438,444.00 money format the loan tools use; dividendYield in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "stock-return",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (gain 1,490, annualised 10.9928% over 912 days: Python); a loss 187.44 -> 162.10 x35 with 12.60 dividends (break-even 187.08, by hand); dates as 15/01/2023 (refused, says YYYY-MM-DD); sell before buy (clear); held 5 days; 0 shares (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, annualised return",
+    "what": "A 30% gain held 5 days shows annualisedReturnPercent: 20790489578.8448, a meaningless figure presented as fact.",
+    "suggestion": "For holdings under a year, either skip the annualised figure or add a note that annualising a short holding exaggerates it.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (e.g. 438444, 1461.48) instead of the 438,444.00 money format the loan tools use; stockReturn in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "stock-average-cost",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (avg 130, buy 30 at 100 to reach 115: by hand); '15, 172.30, 4.95' with fees; '15 @ 172.30 fee 4.95' and '15 @ 172.30 + 4.95' (refused); '8 @ 158,40'; '1,000 @ 12.50'; 'ten @ 150' (refused); target out of reach (clear refusal); target 115.5 (28.06 shares, 29 whole)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, purchases with a comma inside a number",
+    "what": "A decimal comma or thousands separator is silently taken as a field separator. '8 @ 158,40' becomes 8 shares at 158 with 40 in fees (averageCost 163 instead of 158.40); '1,000 @ 12.50' becomes 1 share at 0 with 12.50 fees (totalShares 501 with a 500 @ 11 line, average 11.003 instead of 12.00). parseLots in src/engines/money/invest.ts splits on [,;\\t|]|@|at|space and accepts 2-3 parts, so no error is raised.",
+    "suggestion": "When '@' or 'at' is used, do not treat a comma between digits as a separator; refuse (or read with the site-wide decimal-comma rules) a comma between digits, as the NPV tool already does.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "purchases hint / error",
+    "what": "The hint and error say fees are optional but only show '10 @ 152.30'; the natural '15 @ 172.30 fee 4.95' or '+ 4.95' is refused. Only '15 @ 172.30, 4.95' or '5, 140, 1.50' work.",
+    "suggestion": "Show the fee form in the error message too (e.g. '10 @ 152.30, 4.95').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Summary amounts print as plain numbers (e.g. 3900, 12489.7) instead of the 1,234.50 money format the loan tools use (the table in this tool is formatted, the summary is not); averageCost in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "position-size",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (100 units, risk 250, R:R 3: by hand); short 2% of 10,000 (66 units); EUR/USD 1.0845/1.0815 fractional units (66,666.67, leverage warning shown); 1,000 account with a 5000/4990 trade; risk below one unit (clear refusal); stop = entry (clear); target on the wrong side (clear)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Summary amounts print as plain numbers (e.g. 3900, 12489.7) instead of the 1,234.50 money format the loan tools use (the table in this tool is formatted, the summary is not); positionSize in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "options-profit",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples (long call +700 at 112, bull spread, covered call max loss -9,600, short straddle: by hand); long strangle 2 contracts each (breakevens 89/111, max loss -1,200: by hand); short put; 'buy call' wording (accepted); 'short call 110 1,5'; leg missing the premium (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, decimal comma in a leg",
+    "what": "'short call 110 1,5' (premium 1.50 written with a decimal comma) is read as premium 1 with 5 contracts, with no warning: the bull call spread 'long call 100 4 / short call 110 1,5' comes out as maxProfit 1100, maxLoss unlimited, breakeven 112.75 instead of 750 / -250 / 102.5.",
+    "suggestion": "Refuse a comma between digits in a leg (or read it as a decimal comma when it is followed by 1-2 digits and no other field), as the NPV tool's parser does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Summary amounts print as plain numbers (e.g. 3900, 12489.7) instead of the 1,234.50 money format the loan tools use (the table in this tool is formatted, the summary is not); optionsProfit in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "retirement-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (projected 857,998.20 at a 3.88% real monthly rate: Python); 45 to 67 with 3.5% withdrawal; already over target at 40 (on track, 0 months); real return negative (2% return, 3% inflation); retirement age below current (clear refusal)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, note",
+    "what": "The note always says 'The 4% rule is a rule of thumb…' even when the withdrawal rate was set to 3.5% (the formula line correctly says / 3.5%).",
+    "suggestion": "Word the note around the chosen withdrawal rate (e.g. 'A 3.5% withdrawal rate is a rule of thumb…').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, never reaching the target",
+    "what": "When savings never reach the nest egg (e.g. 2% return with 3% inflation, 100 a month toward 2,500,000) financialIndependenceAge and yearsToFinancialIndependence just vanish, with no line saying the target is never reached at these figures.",
+    "suggestion": "Show 'yearsToFinancialIndependence: never at these figures' (or a note) instead of dropping the lines.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, financialIndependenceAge",
+    "what": "The age prints as 62.9166666667 (and 89.25) next to the readable '32 years 11 months'.",
+    "suggestion": "Round to one decimal or print as '62 years 11 months'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Summary amounts print as plain numbers (e.g. 3900, 12489.7) instead of the 1,234.50 money format the loan tools use (the table in this tool is formatted, the summary is not); retirement in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "401k-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (197,671.07 with 2% raises and 50% match to 6%: Python month by month); 300,000 salary at 15% with a 23,500 limit and 100% match to 4%; whole table on desktop and phone",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Summary amounts print as plain numbers (e.g. 3900, 12489.7) instead of the 1,234.50 money format the loan tools use (the table in this tool is formatted, the summary is not); retirementAccount in src/engines/money returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "budget-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples (4,321.01 split to the cent; with spending, 1,634.51 left: by hand); spending over income (shows 'over income by 500.00'); shares adding to 110 (clear refusal); a line with an unknown bucket 'fun' (clear refusal); German-style 'Miete 1.250,00 needs' and 'Café 12,50 wants'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, spending lines with a decimal comma or dot thousands",
+    "what": "Amounts written the European way are silently misread: 'Miete 1.250,00 needs' counts as 0.00 and 'Coffee 12,50 wants' as 50.00 (the table shows needs actual 0.00, wants 50.00, 'not yet assigned: 2,950.00'). Cause: labelledAmounts in src/engines/money/fixed.ts: the AMOUNT regex /^(.*?)[\\s,:=;|]*[$£€₹¥]?\\s*(-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|-?\\.\\d+)\\s*$/ takes only the last digit run that fits, and the lazy label swallows the rest, so no error is raised.",
+    "suggestion": "Refuse (or read with the site-wide decimal-comma rules) a label that ends in digits followed by , or . before the matched amount, e.g. require the label not to end in [\\d.,].",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "net-worth-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (net worth 159,299.50, debt-to-asset 57%: by hand); more debt than assets (negative net worth, 141.18%); 'Haus 420.000', 'Konto 3.456,78'; 'Car eight thousand' (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, amounts with dot thousands or a decimal comma",
+    "what": "'Haus 420.000' is read as 420.00 and 'Konto 3.456,78' as an item named 'Konto 3.456' worth 78.00, with no warning: net worth comes out -214,502 instead of 208,456.78. The table makes the mangled label visible but nothing flags it. Cause: labelledAmounts in src/engines/money/fixed.ts: the AMOUNT regex /^(.*?)[\\s,:=;|]*[$£€₹¥]?\\s*(-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|-?\\.\\d+)\\s*$/ takes only the last digit run that fits, and the lazy label swallows the rest, so no error is raised (shared with the budget tool).",
+    "suggestion": "Refuse a line whose label ends in digits plus . or , (ambiguous number), or parse 1.234,56 / 420.000 with the site's careful number reader.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (netWorth: 159299.5, totalLiabilities: 211200.5) instead of the 1,234.50 money format the loan tools (and this tool's own table, where it has one) use; netWorth in src/engines/money/budget.ts returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "emergency-fund",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (15,000 target, 22 months: by hand); 3 months of 3,150.75 with 12,000 saved (funded); 6 months of 2,800 saving 350 at 4.5% (39 months: Python loop); saving 1 a month (refused: not within 100 years); expenses 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (target: 15000, stillToSave: 11000, target: 9452.25) instead of the 1,234.50 money format the loan tools (and this tool's own table, where it has one) use; emergencyFund in src/engines/money/budget.ts returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pay-raise-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (4% on 60,000 with 3% inflation, real 0.9709%: by hand); new hourly 25 -> 27 (8%, 4,160 a year); 4,500 monthly +3.5% with 4% inflation (real -0.48%); a 5% pay cut; neither raise nor new pay (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "The before/after figures print as raw JSON: 'before: {\"hourly\":28.85,\"weekly\":1153.85,\"monthly\":5000,\"annual\":60000}' and the same for after, the part of the answer a person most wants to read.",
+    "suggestion": "Print a small table (period | before | after | change) in the text, keeping the objects in the JSON data only.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "The hourly figures assume 40 hours x 52 weeks (2,080 hours) but the result never says so, so 'hourly 28.85' from a 60,000 salary looks unexplained.",
+    "suggestion": "Add a line such as 'based on 40 hours a week, 52 weeks a year'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (newPay: 62400, increase: 2400) instead of the 1,234.50 money format the loan tools (and this tool's own table, where it has one) use; payRaise in src/engines/money/budget.ts returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "overtime-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples (48 h at 20 = 1,040; 62 h at 22.50 with double time after 60 = 1,665: by hand); 45.5 h at 18.75 (904.69, by hand 904.6875); 30 h (no overtime); 800 h (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text",
+    "what": "Amounts print as plain numbers (totalPay: 1040, overtimePay: 240) instead of the 1,234.50 money format the loan tools (and this tool's own table, where it has one) use; overtime in src/engines/money/budget.ts returns out() rather than moneyOut().",
+    "suggestion": "Pass amounts as Cents through moneyOut, as loans.ts does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "days-until",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Christmas from 2026-12-11: 14 days, 10 weekdays, checked with cal); today (11 days); Ramadan 2027 (8 Feb, Umm al-Qura), Eid al-Fitr (9 Mar 2027), Rosh Hashanah (2 Oct 2027), Nowruz, Thanksgiving, 'new year', 'mothers day'; \"mother's day\", \"valentine's day\"; 'Dec 25', '25/12/2026', 'diwali' (refused with the list); target = from (today); time zone Pacific/Kiritimati (counts from 15 Dec, right); 'Mars/Base' (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Target field",
+    "what": "Holiday names typed with an apostrophe are refused: \"Mother's Day\" and \"Valentine's Day\" give 'target must be a date YYYY-MM-DD or one of …', although the tool's own answer is titled \"Mother's Day (US)\" and 'mothers day' / 'Valentines Day' work. In daysUntil (src/engines/dates/days.ts) the key is built with .replace(/[\\s_']+/g, '-') so the apostrophe becomes a hyphen ('mother-s-day'), which matches nothing.",
+    "suggestion": "Drop apostrophes (replace(/['’]/g, '')) before turning spaces into hyphens; include the curly ’ that phones type.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Target field",
+    "what": "The hint lists event names in their hyphenated code form (mothers-day, eid-al-fitr) and 'Mother's Day' is US-only (second Sunday of May) with no UK Mothering Sunday option, which a UK visitor would expect from a 'Mother's Day' entry.",
+    "suggestion": "Say '(US)' next to mothers-day / fathers-day / thanksgiving / independence-day in the hint, or add the UK dates.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "day-of-week",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1990-07-15 (Sunday, cal agrees; Doomsday steps checked by hand); 2000-02-29 with 2 later years (2028, 2056); today; 2026-02-30 (clear refusal); 15.07.1990 (refused, asks YYYY-MM-DD); 1582-10-04; 1752-09-14; 0001-01-01",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, dates before the Gregorian calendar",
+    "what": "Dates before 15 October 1582 are given in the Gregorian calendar extended backwards with no note: 4 October 1582 shows as Monday, though that day was a Thursday in the Julian calendar then in use (the next day was 15 October). The sister Leap Year Checker does add a 'before 1582 this uses the Gregorian rule extended backwards' note.",
+    "suggestion": "Add the same note for dates before 1582-10-15 (and mention that Britain and its colonies switched in 1752).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, year 1",
+    "what": "For 0001-01-01 the steps read 'the 000s anchor day' and 'a Monday again in: 0007, 0018, 0024' with zero-padded years.",
+    "suggestion": "Print years without padding (7, 18, 24) and the century as '0s' or 'years 1-99'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "day-of-year",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2026-12-11 (day 345, JDN 2461386: Python toordinal()+1721425); 2024-060 (29 Feb); 2026345 (YYYYDDD, works); 26345 (YYDDD); 2026-366 (clear refusal); 2000-01-01 (JD 2451545); today; 'JD 2461386'; 2026-W51-1",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input field / error",
+    "what": "The page presents the YYDDD 'Julian' date (26345) but will not read one back: entering 26345 gives 'input must be a date written YYYY-MM-DD', which also fails to mention the ordinal form 2026-345 the field does accept. Someone decoding a mainframe/logistics date (the main reason to type YYDDD) is stuck.",
+    "suggestion": "Accept 5-digit YYDDD (with a 19xx/20xx window, stated in the result) and make the error list every accepted form: YYYY-MM-DD, YYYY-DDD, YYYYDDD, today.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "leap-year-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 2100 (not leap); 2024; 1900; 2026; 2000; 1500 (adds a pre-1582 Julian note); 0, -44, 2024.5, 99999 (clear refusal 'whole number from 1 to 9999')"
+ },
+ {
+  "page": "fiscal-quarter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (US federal Q1 FY2027, day 72 of 365: by hand); India Q3 FY2026-27; Australia; Japan 2026-02-28 (Q4 FY2025); Canada; UK government 2027-04-05; custom start month 3 on 2024-02-29 (day 366 of 366); start month 13 (clear refusal); 11/12/2026 (refused, asks YYYY-MM-DD)"
+ },
+ {
+  "page": "military-time",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 7pm, 0730, 12:00 am; noon, midnight, 2400, 0005, 1430, 1:05 p.m., 7.30pm, 19h30, 1900 hrs; 23:59:30; 13pm, 7:60, empty, 午後7時 (clear refusals)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, times with seconds",
+    "what": "'23:59:30' gives 'military: 235930 (twenty-three fifty-nine hours)': the six-digit figure is not military time and the spoken form silently drops the 30 seconds, so the two halves of the line disagree.",
+    "suggestion": "Give military time as 2359 with a note that seconds are not used in military time (or say 'and thirty seconds').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "hours-to-decimal",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 7:45 and the mixed timesheet (total 23.43: by hand); 8:30/7:15/1,5 (decimal comma read as 1.5); 7,75; -1:30; 25:00; 45 min; 1h; 8.333333 (8:20); 9:00-17:30 (refused clearly); 7:75 (clear refusal)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "'1h' gives '1h = 1 hours' (plural after 1).",
+    "suggestion": "Use 'hour' for exactly 1.",
+    "fixed": true
+   }
+  ]
+ }
+]

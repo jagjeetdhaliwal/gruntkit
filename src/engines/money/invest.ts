@@ -2,10 +2,10 @@
 // found from prices or payments (an IRR, a yield) is solved numerically in floating point.
 import type { Engine } from '../../registry.ts';
 import { dayNumber, parseDate } from '../convert/time-core.ts';
-import { clean, need, num as numParam, optNum, out, parseNumbers, roundTo } from '../calc/util.ts';
+import { clean, need, num as numParam, optNum, parseNumbers, roundTo } from '../calc/util.ts';
 import {
   ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, moneyOut, mul, num, pct, perPeriod, pow, powReal,
-  rateFx, round, roots, share, span, table, times, toCents, toNumber, toPercent, type Cents, type Fx,
+  rateFx, readAmount, round, roots, share, span, table, times, toCents, toNumber, toPercent, type Cents, type Fx,
 } from './fixed.ts';
 
 const FREQUENCY: Record<string, number> = { annually: 1, semiannually: 2, quarterly: 4, monthly: 12, weekly: 52, daily: 365 };
@@ -142,7 +142,11 @@ export const timeValue: Engine = {
     const solveFor = args.solveFor as (typeof SOLVE)[number];
     const given = Object.fromEntries(SOLVE.filter((key) => key !== solveFor).map((key) => [key, args[key] ?? (key === 'payment' || key === 'futureValue' || key === 'presentValue' ? 0 : undefined)]));
     for (const key of ['ratePercent', 'periods'] as const) if (key !== solveFor) need(given[key] !== undefined, `Give "${key}" to find ${solveFor}`);
-    need(args[solveFor] === undefined, `Leave "${solveFor}" out: it is the value being found`);
+    // With nothing to grow or discount, every answer would be 0.
+    const amounts = (['payment', 'presentValue', 'futureValue'] as const).filter((key) => key !== solveFor);
+    need(amounts.some((key) => given[key] !== 0), `Give ${amounts.map((key) => `"${key}"`).join(' or ')} (not 0) to find ${solveFor}`);
+    // A value typed in the field being found (left from the last run) is ignored, and said so.
+    const ignored = args[solveFor] !== undefined ? `The ${solveFor} typed in was ignored: it is the value being found.` : undefined;
     const due = args.timing === 'start' ? 1 : 0;
     const values: Record<string, number> = {};
     if (solveFor === 'ratePercent' || solveFor === 'periods') {
@@ -193,12 +197,16 @@ export const timeValue: Engine = {
       values[solveFor] = round(result, 2);
     }
     const all = { ...given, ...values } as Record<string, number>;
-    return out({
-      [solveFor]: values[solveFor],
-      presentValue: all.presentValue, futureValue: all.futureValue, payment: all.payment, periods: all.periods, ratePercent: all.ratePercent,
+    // Money as 1,234.50 in the text; an amount typed with more than two decimals stays as typed.
+    const asMoney = (value: number | undefined) => (value !== undefined && round(fx(value), 2) === value ? toCents(fx(value)) : value);
+    const isMoney = (key: string) => key === 'presentValue' || key === 'futureValue' || key === 'payment';
+    const result = moneyOut({
+      [solveFor]: isMoney(solveFor) ? asMoney(values[solveFor]) : values[solveFor],
+      presentValue: asMoney(all.presentValue), futureValue: asMoney(all.futureValue), payment: asMoney(all.payment), periods: all.periods, ratePercent: all.ratePercent,
       timing: args.timing,
       convention: 'pv × (1 + r)^n + pmt × (1 + r × [1 if payments are at the start]) × ((1 + r)^n - 1) / r + fv = 0, as in spreadsheet PV and FV: money paid out is negative, money received positive',
     });
+    return ignored ? { ...result, note: ignored } : result;
   },
 };
 
@@ -227,15 +235,19 @@ export const npvIrr: Engine = {
       result.irrPercent = irrs.map((r) => clean(Number((r * 100).toPrecision(10))));
       result.irrNote = 'The cash flows change sign more than once, so there is more than one IRR; use NPV or MIRR to decide.';
     } else result.irrNote = hasIn && hasOut ? 'No IRR between -99% and 1000%' : 'An IRR needs at least one negative and one positive cash flow';
-    // Payback: the period in which the running total turns non-negative, interpolated within it.
-    const payback = (list: Fx[]): number | undefined => {
+    // Payback: the period in which the running total last turns non-negative (a later outflow can
+    // push it back below zero), interpolated within it; "never" when the total ends negative.
+    let dipped = false;
+    const payback = (list: Fx[]): number | 'never' | undefined => {
       let running = 0n;
+      let found: number | undefined;
       for (let t = 0; t < list.length; t++) {
         const before = running;
         running += list[t]!;
-        if (t > 0 && running >= 0n && before < 0n) return Number((t - 1 + toNumber(div(-before, list[t]!))).toFixed(4));
+        if (found !== undefined && running < 0n) dipped = true;
+        if (t > 0 && running >= 0n && before < 0n) found = Number((t - 1 + toNumber(div(-before, list[t]!))).toFixed(4));
       }
-      return undefined;
+      return running < 0n ? 'never' : found;
     };
     result.paybackPeriods = payback(exact);
     if (discountRatePercent !== undefined) {
@@ -243,7 +255,7 @@ export const npvIrr: Engine = {
       const growth = ONE + pct(discountRatePercent);
       const discounted = exact.map((cf, t) => div(cf, pow(growth, t)));
       const npv = discounted.reduce((a, b) => a + b, 0n);
-      result.npv = round(npv, 2);
+      result.npv = toCents(npv);
       result.discountedPaybackPeriods = payback(discounted);
       if (exact[0]! < 0n) result.profitabilityIndex = Number(toNumber(div(npv - discounted[0]!, -discounted[0]!)).toFixed(4));
     }
@@ -259,8 +271,9 @@ export const npvIrr: Engine = {
       need(negatives < 0n && positives > 0n, 'MIRR needs at least one negative and one positive cash flow');
       result.mirrPercent = clean(Number(((Math.pow(toNumber(div(positives, -negatives)), 1 / n) - 1) * 100).toPrecision(10)));
     }
-    result.formula = 'NPV = Σ CF_t / (1 + r)^t from t = 0; IRR is the r that makes NPV zero (solved numerically); MIRR = (FV of inflows at the reinvestment rate / PV of outflows at the finance rate)^(1/n) - 1';
-    return out(result);
+    if (dipped) result.paybackNote = 'The running total turns negative again after first reaching zero; payback is counted to when it last becomes non-negative.';
+    result.formula = `NPV = Σ CF_t / (1 + r)^t from t = 0; IRR is the r that makes NPV zero (solved numerically)${result.mirrPercent === undefined ? '' : '; MIRR = (FV of inflows at the reinvestment rate / PV of outflows at the finance rate)^(1/n) - 1'}`;
+    return moneyOut(result);
   },
 };
 
@@ -289,10 +302,31 @@ export const annuityCalculator: Engine = {
       need(Number.isInteger(n) && n >= 1 && n <= 12000, '"years" must give a whole number of payments');
       return n;
     };
+    // Pay the balance out in whole cents, interest added each period; the payment in period `term`
+    // (or the first one the balance cannot cover) takes whatever is left, so the rounding of a level
+    // payment never strands or overdraws a few cents.
+    const runDown = (start: Cents, each: Cents, term?: number) => {
+      let left = start;
+      let paid = 0n;
+      let last = 0n;
+      let k = 0;
+      const take = () => {
+        last = k === term || left < each ? left : each;
+        left -= last;
+        paid += last;
+      };
+      while (left > 0n && k !== term) {
+        k++;
+        need(k <= 12000, 'The balance lasts more than 1000 years');
+        if (timing === 'start') take();
+        left += centsTimes(left, i);
+        if (timing === 'end') take();
+      }
+      return { paid, last, periods: k };
+    };
     let start: Cents;
     let each: Cents;
     let n: number;
-    let totalPaid: Cents | undefined;
     if (solveFor === 'payment') {
       need(balance !== undefined && years !== undefined, 'Give "balance" and "years" to find the payment');
       start = cents(balance, 'balance');
@@ -308,28 +342,19 @@ export const annuityCalculator: Engine = {
       start = cents(balance, 'balance');
       each = cents(payment, 'payment');
       need(each > 0n, '"payment" must be greater than 0');
-      // Run it down payment by payment; interest is added each period.
       const firstInterest = centsTimes(timing === 'start' ? (start > each ? start - each : 0n) : start, i);
       need(firstInterest < each, 'The interest covers every payment, so the balance never runs out');
-      let left = start;
-      let paid = 0n;
       n = 0;
-      while (left > 0n) {
-        n++;
-        need(n <= 12000, 'The balance lasts more than 1000 years');
-        if (timing === 'start') { const take = left < each ? left : each; left -= take; paid += take; }
-        left += centsTimes(left, i);
-        if (timing === 'end') { const take = left < each ? left : each; left -= take; paid += take; }
-      }
-      totalPaid = paid;
     }
-    const total = totalPaid ?? each * BigInt(n);
-    return out({
-      payment: num(each), balance: num(start), payments: n, years: clean(n / f),
+    const run = runDown(start, each, solveFor === 'years' ? undefined : n);
+    n = run.periods;
+    return moneyOut({
+      payment: each, balance: start, payments: n, years: clean(n / f),
       duration: span(Math.round((n * 12) / f)),
-      totalPaidOut: num(total), interestEarned: num(total - start),
+      lastPayment: run.last !== each ? run.last : undefined,
+      totalPaidOut: run.paid, interestEarned: run.paid - start,
       formula: `balance = payment × (1 - (1 + i)^-n) / i${timing === 'start' ? ' × (1 + i)' : ''}, with i = annual rate / ${f}`,
-      note: solveFor === 'years' ? 'The last payment may be smaller than the others.' : 'Before tax and fees; an insurer\'s annuity rates also price in life expectancy.',
+      note: `${run.last !== each ? 'The last payment differs from the others so that the balance is paid out exactly. ' : ''}${solveFor === 'years' ? '' : 'Before tax and fees; an insurer\'s annuity rates also price in life expectancy.'}`.trim(),
     });
   },
 };
@@ -391,12 +416,12 @@ export const bondYield: Engine = {
     }
     const macaulay = weighted / pvSum / f;
     const annualCoupon = coupon * BigInt(f);
-    return out({
-      price: round(value, 2),
+    return moneyOut({
+      price: toCents(value),
       yieldToMaturityPercent: Number((toNumber(j * BigInt(f)) * 100).toFixed(6)),
       currentYieldPercent: Number((toNumber(div(annualCoupon, value)) * 100).toFixed(6)),
-      couponPayment: round(coupon, 2),
-      annualCoupon: round(annualCoupon, 2),
+      couponPayment: toCents(coupon),
+      annualCoupon: toCents(annualCoupon),
       payments: n,
       // Compared at the cent the price is shown to, so a price that rounds to the face value is at par.
       tradesAt: toCents(value) > toCents(face) ? 'premium' : toCents(value) < toCents(face) ? 'discount' : 'par',
@@ -438,16 +463,20 @@ export const dividendYield: Engine = {
     const result: Record<string, unknown> = {
       dividendYieldPercent: Number((toNumber(yieldFraction) * 100).toFixed(4)),
       shares: Number(toNumber(held).toFixed(6)),
-      annualIncome: round(mul(held, dividend0), 2),
-      incomePerPayment: round(mul(held, dividend0) / BigInt(paymentsPerYear), 2),
+      annualIncome: toCents(mul(held, dividend0)),
+      incomePerPayment: toCents(mul(held, dividend0) / BigInt(paymentsPerYear)),
     };
+    if (shares === undefined && investment === undefined) result.note = 'No holding given, so the income is for one share; give "shares" or "investment" for yours.';
     let text = '';
     if (years > 0) {
       const rows: (string | number)[][] = [];
       const byYear: { year: number; shares: number; dividends: number; value: number }[] = [];
       let total: Cents = 0n;
+      let value: Cents = 0n;
       for (let year = 1; year <= years; year++) {
+        // Dividends are reinvested at the price during the year; the year ends at the price after that year's growth.
         const price = mul(price0, pow(ONE + pct(priceGrowthPercent), year - 1));
+        const priceAtEnd = mul(price0, pow(ONE + pct(priceGrowthPercent), year));
         const perPayment = mul(dividend0, pow(ONE + pct(dividendGrowthPercent), year - 1)) / BigInt(paymentsPerYear);
         let paid: Cents = 0n;
         for (let k = 0; k < paymentsPerYear; k++) {
@@ -456,17 +485,17 @@ export const dividendYield: Engine = {
           if (reinvest) held += div(fromCents(amount), price);
         }
         total += paid;
-        const value = toCents(mul(held, price));
+        value = toCents(mul(held, priceAtEnd));
         byYear.push({ year, shares: Number(toNumber(held).toFixed(6)), dividends: num(paid), value: num(value) });
         rows.push([year, toNumber(held).toFixed(4), money(paid), money(value)]);
       }
       Object.assign(result, {
-        finalShares: Number(toNumber(held).toFixed(6)), totalDividends: num(total), byYear,
-        assumption: `Dividends paid ${paymentsPerYear} times a year${reinvest ? ' and reinvested at that year\'s price' : ''}; the price and dividend change once a year; before tax and fees.`,
+        finalShares: Number(toNumber(held).toFixed(6)), finalValue: value, totalDividends: total, byYear,
+        assumption: `Dividends paid ${paymentsPerYear} times a year${reinvest ? ' and reinvested at that year\'s price' : ''}; the price and dividend change once a year, and each year's value is at the price after that year's change; before tax and fees.`,
       });
       text = `\n\n${table(['year', 'shares', 'dividends', 'value'], rows)}`;
     }
-    const base = out(result);
+    const base = moneyOut(result);
     return { text: base.text.split('\n').filter((line) => !line.startsWith('byYear')).join('\n') + text, data: base.data };
   },
 };
@@ -496,6 +525,7 @@ export const stockReturn: Engine = {
     const gain = proceeds + income - cost;
     let held: number | undefined = years;
     need(!(years !== undefined && (buyDate || sellDate)), 'Give "years" or the two dates, not both');
+    need(years === undefined || years > 0, '"years" must be greater than 0');
     if (buyDate || sellDate) {
       need(buyDate && sellDate, 'Give both "buyDate" and "sellDate"');
       const days = dayNumber(parseDate(sellDate, 'sellDate')) - dayNumber(parseDate(buyDate, 'buyDate'));
@@ -503,13 +533,16 @@ export const stockReturn: Engine = {
       held = days / 365;
     }
     const ratio = toNumber(div(fromCents(proceeds + income), fromCents(cost)));
-    return out({
-      gain: num(gain),
+    // Compounding a few days' gain over a whole year gives absurd figures (30% in 5 days is 2 x 10^10 %).
+    const short = held !== undefined && held * 365 < 30;
+    return moneyOut({
+      gain,
       returnPercent: round(div(fromCents(gain) * 100n, fromCents(cost)), 4),
-      annualisedReturnPercent: held !== undefined && held > 0 && ratio > 0 ? Number(((Math.pow(ratio, 1 / held) - 1) * 100).toFixed(4)) : undefined,
-      costBasis: num(cost),
-      proceeds: num(proceeds),
-      dividends: income > 0n ? num(income) : undefined,
+      annualisedReturnPercent: held !== undefined && !short && ratio > 0 ? Number(((Math.pow(ratio, 1 / held) - 1) * 100).toFixed(4)) : undefined,
+      annualisedNote: short ? 'Not annualised: the holding is under 30 days, and compounding so short a return over a year would be meaningless.' : undefined,
+      costBasis: cost,
+      proceeds,
+      dividends: income > 0n ? income : undefined,
       breakEvenSellPrice: round(div(fromCents(cost + cents(sellFees, 'sellFees') - income), qty), 4),
       holdingYears: held !== undefined ? clean(held) : undefined,
       formula: 'gain = (sell price × shares - sell fees) + dividends - (buy price × shares + buy fees); annualised = (1 + return)^(1 / years) - 1, with years = days / 365',
@@ -520,15 +553,24 @@ export const stockReturn: Engine = {
 
 // ----- average cost and averaging down -----
 
-function parseLots(input: string): { shares: Fx; price: Fx; fees: Cents }[] {
+function parseLots(input: string, notes: string[]): { shares: Fx; price: Fx; fees: Cents }[] {
   const lots: { shares: Fx; price: Fx; fees: Cents }[] = [];
   input.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
     if (!line || line.startsWith('#')) return;
-    const parts = line.replace(/[$£€₹¥]/g, '').split(/\s*(?:[,;\t|]|@|\bat\b|\s)\s*/i).filter(Boolean).map(Number);
-    need(parts.length >= 2 && parts.length <= 3 && parts.every(Number.isFinite), `Purchase line ${index + 1} ("${line.slice(0, 40)}") must be "shares, price" with optional fees, such as "10 @ 152.30"`);
-    need(parts[0]! > 0 && parts[1]! >= 0, `Purchase line ${index + 1}: shares must be above 0 and the price 0 or more`);
-    lots.push({ shares: fx(parts[0]!), price: fx(parts[1]!), fees: cents(parts[2] ?? 0, `fees on line ${index + 1}`) });
+    const where = `Purchase line ${index + 1} ("${line.slice(0, 40)}")`;
+    // Fields split at @ or "at", at ; tab or |, at a comma followed by a space, or at spaces ("fee" and
+    // "+" may introduce the fees). A comma between digits stays in its number: "1,000" or "158,40".
+    const fields = line.replace(/[$£€₹¥]/g, '').replace(/\b(?:fees?|commission)\b|\+/gi, ' ')
+      .split(/\s*(?:@|\bat\b|[;\t|])\s*|,\s+|\s+/i).map((field) => field.replace(/,$/, '')).filter(Boolean);
+    need(fields.length >= 2 && fields.length <= 3 && fields.every((field) => /\d/.test(field)), `${where} must be "shares, price" with optional fees, such as "10 @ 152.30" or "10 @ 152.30, 4.95" (between fields, put @, spaces, or a comma and a space)`);
+    const [shares, price, fees = 0] = fields.map((field) => {
+      const { value, note } = readAmount(field, where);
+      if (note) notes.push(note);
+      return value;
+    });
+    need(shares! > 0 && price! >= 0, `Purchase line ${index + 1}: shares must be above 0 and the price 0 or more`);
+    lots.push({ shares: fx(shares!), price: fx(price!), fees: cents(fees, `fees on line ${index + 1}`) });
   });
   need(lots.length > 0, 'List at least one purchase, one per line: shares, price');
   return lots;
@@ -537,18 +579,19 @@ function parseLots(input: string): { shares: Fx; price: Fx; fees: Cents }[] {
 export const averageCost: Engine = {
   id: 'money-average-cost',
   params: {
-    purchases: { type: 'text', required: true, description: 'One purchase per line: shares, price, and optionally fees, such as "10 @ 152.30" or "5, 140, 1.50".' },
+    purchases: { type: 'text', required: true, description: 'One purchase per line: shares, price, and optionally fees, such as "10 @ 152.30", "10 @ 152.30, 4.95" or "5, 140, 1.50". A comma between digits belongs to the number (1,000 or a decimal comma, 158,40).' },
     nextPrice: optNum('Price of a planned purchase, to see how many shares bring the average to targetAverage.'),
     targetAverage: optNum('The average cost you want after the planned purchase.'),
   },
   run({ purchases, nextPrice, targetAverage }) {
-    const lots = parseLots(purchases);
+    const notes: string[] = [];
+    const lots = parseLots(purchases, notes);
     const totalShares = lots.reduce((sum, lot) => sum + lot.shares, 0n);
     const totalCost = lots.reduce((sum, lot) => sum + mul(lot.shares, lot.price) + fromCents(lot.fees), 0n);
     const average = div(totalCost, totalShares);
     const result: Record<string, unknown> = {
       totalShares: clean(toNumber(totalShares)),
-      totalCost: round(totalCost, 2),
+      totalCost: toCents(totalCost),
       averageCost: round(average, 4),
       formula: 'average = (Σ shares × price + fees) / Σ shares',
     };
@@ -564,11 +607,12 @@ export const averageCost: Engine = {
       Object.assign(result, {
         sharesToBuy: Number(toNumber(exact).toFixed(6)),
         wholeSharesToBuy: Number(whole),
-        costOfPurchase: round(mul(fxInt(whole), next), 2),
+        costOfPurchase: toCents(mul(fxInt(whole), next)),
         newAverage: round(div(totalCost + mul(fxInt(whole), next), totalShares + fxInt(whole)), 4),
       });
     }
-    return out(result);
+    const base = moneyOut(result);
+    return notes.length ? { ...base, data: { ...(base.data as object), notes }, note: notes.join(' ') } : base;
   },
 };
 
@@ -602,10 +646,10 @@ export const positionSize: Engine = {
     const result: Record<string, unknown> = {
       direction: long ? 'long' : 'short',
       units: wholeUnits ? Number(size / ONE) : Number(toNumber(size).toFixed(6)),
-      riskAmount: num(risk),
+      riskAmount: risk,
       riskPerUnit: round(perUnit, 4),
-      actualRisk: round(mul(size, perUnit), 2),
-      positionValue: round(position, 2),
+      actualRisk: toCents(mul(size, perUnit)),
+      positionValue: toCents(position),
       positionPercentOfAccount: round(div(position * 100n, fromCents(account)), 2),
     };
     if (targetPrice !== undefined) {
@@ -613,12 +657,12 @@ export const positionSize: Engine = {
       const reward = long ? target - entry : entry - target;
       need(reward > 0n, `"targetPrice" must be ${long ? 'above' : 'below'} the entry for a ${long ? 'long' : 'short'} trade`);
       result.rewardToRisk = round(div(reward, perUnit), 2);
-      result.potentialProfit = round(mul(size, reward), 2);
+      result.potentialProfit = toCents(mul(size, reward));
     }
     if (toNumber(position) > toNumber(fromCents(account))) result.warning = 'The position is bigger than the account, so it needs leverage or margin.';
     result.formula = 'units = account × risk% / |entry - stop|';
     result.note = 'Leaves out fees, slippage and price gaps past the stop. A calculator, not trading advice.';
-    return out(result);
+    return moneyOut(result);
   },
 };
 
@@ -626,20 +670,26 @@ export const positionSize: Engine = {
 
 interface Leg { side: 1n | -1n; kind: 'call' | 'put' | 'stock'; strike: Fx; premium: Fx; qty: Fx; text: string }
 
-function parseLegs(input: string, multiplier: Fx): Leg[] {
+function parseLegs(input: string, multiplier: Fx, notes: string[]): Leg[] {
   const legs: Leg[] = [];
   input.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim().toLowerCase();
     if (!line || line.startsWith('#')) return;
-    const words = line.replace(/[$,@]/g, ' ').split(/\s+/).filter(Boolean);
+    // A comma ending a word separates; one between digits belongs to the number ("1,5" is 1.5, read with a note).
+    const words = line.replace(/[$@]/g, ' ').split(/\s+/).map((word) => word.replace(/,$/, '')).filter(Boolean);
     const where = `Leg ${index + 1} ("${raw.trim().slice(0, 40)}")`;
     need(words.length >= 3, `${where} must be like "long call 100 2.50" or "short put 95 1.20 2" (side, type, strike, premium, contracts) or "long stock 98 100" (price, shares)`);
     const side = ['long', 'buy', 'bought'].includes(words[0]!) ? 1n : ['short', 'sell', 'sold', 'write', 'wrote'].includes(words[0]!) ? -1n : undefined;
     need(side, `${where}: start with long or short (buy or sell)`);
     const kind = words[1]!.replace(/s$/, '');
     need(kind === 'call' || kind === 'put' || kind === 'stock' || kind === 'share', `${where}: the second word must be call, put or stock`);
-    const numbers = words.slice(2).map(Number);
-    need(numbers.every((n) => Number.isFinite(n) && n >= 0), `${where}: strike, premium and quantity must be plain numbers`);
+    const numbers = words.slice(2).map((word) => {
+      need(/^[+-]?[\d.,]+$/.test(word), `${where}: strike, premium and quantity must be plain numbers`);
+      const { value, note } = readAmount(word, where);
+      if (note) notes.push(note);
+      return value;
+    });
+    need(numbers.every((n) => n >= 0), `${where}: strike, premium and quantity must be plain numbers`);
     if (kind === 'stock' || kind === 'share') {
       need(numbers.length >= 1 && numbers.length <= 2, `${where}: a stock leg is "long stock <price> [shares]"`);
       legs.push({ side, kind: 'stock', strike: fx(numbers[0]!), premium: 0n, qty: fx(numbers[1] ?? 100), text: raw.trim() });
@@ -672,7 +722,8 @@ export const optionsProfit: Engine = {
   },
   run({ legs: input, priceAtExpiry, multiplier }) {
     need(multiplier > 0, '"multiplier" must be greater than 0');
-    const legs = parseLegs(input, fx(multiplier));
+    const notes: string[] = [];
+    const legs = parseLegs(input, fx(multiplier), notes);
     const strikes = [...new Set(legs.map((leg) => leg.strike))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     // The payoff is a straight line between strikes; its slope above the top strike decides "unlimited".
     const top = strikes.at(-1)!;
@@ -692,11 +743,11 @@ export const optionsProfit: Engine = {
     else if (upSlope !== 0n && (last < 0n) === (upSlope > 0n)) breakevens.push(round(top + div(-last, upSlope), 4));
     const net = legs.reduce((sum, leg) => sum + (leg.kind === 'stock' ? -leg.side * mul(leg.strike, leg.qty) : -leg.side * mul(leg.premium, leg.qty)), 0n);
     const result: Record<string, unknown> = {
-      profitAtExpiry: priceAtExpiry === undefined ? undefined : round(payoff(legs, fx(priceAtExpiry)), 2),
-      maxProfit: upSlope > 0n ? 'unlimited' : round(maxAt > last ? maxAt : last, 2),
-      maxLoss: upSlope < 0n ? 'unlimited' : round(minAt < last ? minAt : last, 2),
+      profitAtExpiry: priceAtExpiry === undefined ? undefined : toCents(payoff(legs, fx(priceAtExpiry))),
+      maxProfit: upSlope > 0n ? 'unlimited' : toCents(maxAt > last ? maxAt : last),
+      maxLoss: upSlope < 0n ? 'unlimited' : toCents(minAt < last ? minAt : last),
       breakevens: [...new Set(breakevens)],
-      netCashAtOpen: round(net, 2),
+      netCashAtOpen: toCents(net),
       opening: net < 0n ? 'debit (you pay)' : net > 0n ? 'credit (you receive)' : 'even',
     };
     // A small table: zero, each strike, the break-evens, and 20% either side.
@@ -705,8 +756,8 @@ export const optionsProfit: Engine = {
     const rows = points2.map((row) => [row.price.toFixed(2), row.profit.toFixed(2)]);
     result.formula = 'at expiry: call = max(S - K, 0), put = max(K - S, 0); profit = side × (value - premium) × contracts × multiplier, summed over legs';
     result.note = 'At expiry only, before fees; early exercise and the value of time before expiry are not modelled. A calculator, not trading advice.';
-    const base = out(result);
-    return { text: `${base.text}\n\n${table(['price', 'profit'], rows)}`, data: { ...base.data as object, table: points2 } };
+    const base = moneyOut(result);
+    return { text: `${base.text}\n\n${table(['price', 'profit'], rows)}`, data: { ...base.data as object, table: points2, ...(notes.length ? { notes } : {}) }, ...(notes.length ? { note: notes.join(' ') } : {}) };
   },
 };
 
@@ -751,18 +802,22 @@ export const retirement: Engine = {
     const gap = fromCents(target) - mul(fromCents(saved), growth);
     const needed = gap <= 0n ? 0n : ceilCents(real === 0n ? gap / BigInt(months) : div(mul(gap, real), growth - ONE));
     const projected = toCents(atRetirement);
-    return out({
-      targetNestEgg: num(target),
-      projectedAtRetirement: num(projected),
+    const horizon = Math.max(months, 1200) / 12;
+    const result = moneyOut({
+      targetNestEgg: target,
+      projectedAtRetirement: projected,
       onTrack: projected >= target,
-      surplusOrShortfall: num(projected - target),
-      monthlyContributionNeeded: num(needed),
+      surplusOrShortfall: projected - target,
+      monthlyContributionNeeded: needed,
       financialIndependenceAge: fiMonth === undefined ? undefined : clean(currentAge + fiMonth / 12),
-      yearsToFinancialIndependence: fiMonth === undefined ? undefined : span(fiMonth),
-      sustainableAnnualSpending: num(centsTimes(projected, pct(withdrawalRatePercent))),
+      yearsToFinancialIndependence: fiMonth === undefined ? `never: the target is not reached within ${horizon} years at these figures` : span(fiMonth),
+      sustainableAnnualSpending: centsTimes(projected, pct(withdrawalRatePercent)),
       formula: `target = yearly spending / ${withdrawalRatePercent}%; savings grow at the real rate (1 + ${annualReturnPercent}%/12) / (1 + ${inflationPercent}%/12) - 1 a month with contributions at each month's end`,
-      note: 'The 4% rule is a rule of thumb from past US market returns, not a promise. Tax, fees and pensions are left out. A calculator, not financial advice.',
+      note: `${withdrawalRatePercent === 4 ? 'The 4% rule is a rule of thumb' : `A ${withdrawalRatePercent}% withdrawal rate is a rule of thumb (the "4% rule" comes`} from past US market returns${withdrawalRatePercent === 4 ? '' : ')'}, not a promise. Tax, fees and pensions are left out. A calculator, not financial advice.`,
     });
+    // The age reads as years and months in the text (62 years 11 months), not 62.9166666667.
+    const age = fiMonth === undefined ? undefined : span(currentAge * 12 + fiMonth);
+    return { ...result, text: result.text.replace(/^financialIndependenceAge: .*$/m, `financialIndependenceAge: ${age}`) };
   },
 };
 
@@ -819,11 +874,11 @@ export const retirementAccount: Engine = {
     }
     const final = toCents(balance);
     const start = cents(args.currentBalance, 'currentBalance');
-    const base = out({
-      balanceAtRetirement: num(final),
-      yourContributions: num(yours),
-      employerContributions: num(theirs),
-      investmentGrowth: num(final - start - yours - theirs),
+    const base = moneyOut({
+      balanceAtRetirement: final,
+      yourContributions: yours,
+      employerContributions: theirs,
+      investmentGrowth: final - start - yours - theirs,
       years: retirementAge - currentAge,
       byYear,
       note: 'Amounts are not adjusted for inflation; tax, fees and catch-up contributions are left out, and returns are not guaranteed. A calculator, not financial advice.',

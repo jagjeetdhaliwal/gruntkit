@@ -149,6 +149,68 @@
    "expect": {
     "error": "Give both"
    }
+  },
+  {
+   "id": "e-decimal-comma-price",
+   "kind": "edge",
+   "title": "8 @ 158,40 is 8 shares at 158.40, not 158 plus 40 fees",
+   "args": {
+    "purchases": "8 @ 158,40"
+   },
+   "expect": {
+    "data": {
+     "totalShares": 8,
+     "totalCost": 1267.2,
+     "averageCost": 158.4
+    },
+    "contains": [
+     "totalCost: 1,267.20"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: the comma split the price into price 158 and fees 40 (average 163). 8 x 158.40 = 1267.20 (by hand)."
+  },
+  {
+   "id": "e-thousands-shares",
+   "kind": "edge",
+   "title": "1,000 @ 12.50 with 500 @ 11",
+   "args": {
+    "purchases": "1,000 @ 12.50\n500 @ 11"
+   },
+   "expect": {
+    "data": {
+     "totalShares": 1500,
+     "totalCost": 18000,
+     "averageCost": 12
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: '1,000' became 1 share at 0 with 12.50 fees. (1000 x 12.50 + 500 x 11) / 1500 = 18000 / 1500 = 12 (by hand)."
+  },
+  {
+   "id": "e-fee-word",
+   "kind": "edge",
+   "title": "fees written with 'fee' or '+'",
+   "args": {
+    "purchases": "15 @ 172.30 fee 4.95\n10 @ 100 + 5"
+   },
+   "expect": {
+    "data": {
+     "totalShares": 25,
+     "totalCost": 3594.45
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy/ux: the natural fee forms were refused. 15 x 172.30 + 4.95 + 1000 + 5 = 3594.45 (by hand)."
+  },
+  {
+   "id": "b-dot-thousands-shares",
+   "kind": "breaking",
+   "title": "1.000 @ 12 is ambiguous (1 or 1000 shares)",
+   "args": {
+    "purchases": "1.000 @ 12"
+   },
+   "expect": {
+    "error": "could mean 1 (a decimal point) or 1000"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a point before exactly three digits is refused naming the line."
   }
  ]
 }

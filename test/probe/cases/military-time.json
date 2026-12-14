@@ -185,6 +185,21 @@
     "input": "2401"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-seconds-spoken",
+   "kind": "edge",
+   "title": "23:59:30 keeps the seconds in the spoken form",
+   "args": {
+    "input": "23:59:30"
+   },
+   "expect": {
+    "data": {
+     "military": "235930",
+     "spoken": "twenty-three fifty-nine hours and thirty seconds"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy: the spoken form dropped the 30 seconds."
   }
  ]
 }

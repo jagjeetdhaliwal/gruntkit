@@ -124,10 +124,10 @@
    },
    "expect": {
     "contains": [
-     "19999999999999.98"
+     "19,999,999,999,999.98"
     ]
    },
-   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up"
+   "source": "net worth = assets - liabilities; debt-to-asset = liabilities / assets x 100; python3.12 decimal, cents rounded half up Changed after the by-hand review (2026-12-14): money figures now print as 1,234.50 (moneyOut), so the total reads with thousands commas."
   },
   {
    "id": "b-nothing",
@@ -164,6 +164,48 @@
     "assets": "a, 10000000000000"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-dot-thousands-ambiguous",
+   "kind": "breaking",
+   "title": "Haus 420.000 is refused: 420 or 420000",
+   "args": {
+    "assets": "Haus 420.000\nKonto 3.456,78"
+   },
+   "expect": {
+    "error": "could mean 420 (a decimal point) or 420000"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: was silently read as 420.00. Rule: a point before exactly three digits (no comma) is ambiguous, so it is refused naming the line."
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "Konto 3.456,78 and Haus 420000 with a decimal-comma note",
+   "args": {
+    "assets": "Haus 420000\nKonto 3.456,78",
+    "liabilities": "Kredit 211.543,22"
+   },
+   "expect": {
+    "data": {
+     "totalAssets": 423456.78,
+     "totalLiabilities": 211543.22,
+     "netWorth": 211913.56
+    },
+    "exact": true
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: 'Konto 3.456,78' was an item 'Konto 3.456' worth 78. 420000 + 3456.78 = 423456.78; minus 211543.22 = 211913.56 (by hand, Python Decimal)."
+  },
+  {
+   "id": "b-space-thousands",
+   "kind": "breaking",
+   "title": "Miete 1 250,00 is refused, not split into label 'Miete 1' and 250",
+   "args": {
+    "assets": "Miete 1 250,00"
+   },
+   "expect": {
+    "error": "space between the thousands"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): never split one number into label and amount."
   }
  ]
 }

@@ -46,7 +46,8 @@ export const militaryTime: Engine = {
     const h12 = hour % 12 === 0 ? 12 : hour % 12;
     const meridiem = hour < 12 ? 'AM' : 'PM';
     const military = `${pad(hour)}${pad(minute)}${second ? pad(second) : ''}`;
-    const spoken = minute === 0 ? `${hour === 0 ? 'zero' : pair(hour)} hundred hours` : `${pair(hour)} ${pair(minute)} hours`;
+    // Seconds are said after the hours, so the spoken form matches the six-digit figure.
+    const spoken = `${minute === 0 ? `${hour === 0 ? 'zero' : pair(hour)} hundred hours` : `${pair(hour)} ${pair(minute)} hours`}${second ? ` and ${words(second)} second${second === 1 ? '' : 's'}` : ''}`;
     const twelve = `${h12}:${pad(minute)}${seconds} ${meridiem}`;
     const note = hour === 0 && minute === 0 && !second ? (nextDay ? '24:00 is the end of a day: 00:00 the next day' : '12:00 AM is midnight, the start of the day') : hour === 12 && minute === 0 && !second ? '12:00 PM is noon' : '';
     const data = { twentyFourHour: `${pad(hour)}:${pad(minute)}${seconds}`, military, spoken, twelveHour: twelve, nextDay };
@@ -110,9 +111,10 @@ export const hoursDecimal: Engine = {
       const hours = roundTo(seconds / 3600, decimals);
       return { input: line, direction, hours, clock: clockText(seconds), minutes: seconds / 60 };
     });
-    const text = rows.map((row) => (row.direction === 'to-decimal' ? `${row.input} = ${row.hours} hours` : `${row.input} hours = ${row.clock}`));
+    const hoursWord = (n: number) => (Math.abs(n) === 1 ? 'hour' : 'hours');
+    const text = rows.map((row) => (row.direction === 'to-decimal' ? `${row.input} = ${row.hours} ${hoursWord(row.hours)}` : `${row.input} ${hoursWord(Number(row.input.replace(',', '.')))} = ${row.clock}`));
     const totalHours = roundTo(total / 3600, decimals);
-    if (rows.length > 1) text.push(`total: ${clockText(total)} = ${totalHours} hours`);
+    if (rows.length > 1) text.push(`total: ${clockText(total)} = ${totalHours} ${hoursWord(totalHours)}`);
     return { text: text.join('\n'), data: { rows, totalHours, totalClock: clockText(total), totalMinutes: total / 60 } };
   },
 };

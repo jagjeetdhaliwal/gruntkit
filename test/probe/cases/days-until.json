@@ -255,6 +255,38 @@
     "timeZone": "Moon/Base"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-apostrophe-mothers-day",
+   "kind": "edge",
+   "title": "Mother's Day typed with an apostrophe",
+   "args": {
+    "target": "Mother's Day",
+    "from": "2026-12-14"
+   },
+   "expect": {
+    "data": {
+     "date": "2027-05-09",
+     "days": 146
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: was refused. Second Sunday of May 2027 is 9 May (cal 5 2027); Python date difference 146 days."
+  },
+  {
+   "id": "e-curly-apostrophe-valentines",
+   "kind": "edge",
+   "title": "Valentine’s Day with a curly apostrophe",
+   "args": {
+    "target": "Valentine’s Day",
+    "from": "2026-12-14"
+   },
+   "expect": {
+    "data": {
+     "date": "2027-02-14",
+     "days": 62
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): bug fix: was refused. Python: date(2027,2,14) - date(2026,12,14) = 62 days."
   }
  ]
 }

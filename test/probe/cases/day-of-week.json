@@ -181,6 +181,43 @@
     "date": "Tuesday"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-julian-note",
+   "kind": "edge",
+   "title": "4 October 1582: Gregorian Monday, Julian Thursday, said so",
+   "args": {
+    "date": "1582-10-04"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Monday",
+     "julianCalendarWeekday": "Thursday"
+    },
+    "contains": [
+     "Julian calendar then in use"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ux: no note before the reform. 4 October 1582 (Julian) was a Thursday, the day before 15 October 1582 (Friday); proleptic Gregorian Monday per Python date(1582,10,4).weekday()."
+  },
+  {
+   "id": "e-year-one-unpadded",
+   "kind": "edge",
+   "title": "0001-01-01: years printed without zero padding",
+   "args": {
+    "date": "0001-01-01"
+   },
+   "expect": {
+    "data": {
+     "weekday": "Monday",
+     "julianCalendarWeekday": "Saturday"
+    },
+    "contains": [
+     "again in: 7, 18, 24",
+     "anchor day of years 1 to 99"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy: printed '000s' and '0007'. Python date(1,1,1).weekday() = 0 (Monday); years 7, 18, 24 per Python; 1 January AD 1 (Julian) was a Saturday."
   }
  ]
 }

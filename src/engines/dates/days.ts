@@ -69,23 +69,37 @@ function islamicIn(year: number, month: number, day: number): CalendarDate {
 
 export const HOLIDAY_IDS = Object.keys(HOLIDAYS);
 
+// Other ways people write a holiday's name, after apostrophes are dropped and spaces become hyphens.
+const HOLIDAY_ALIASES: Record<string, string> = {
+  valentine: 'valentines-day', valentines: 'valentines-day', 'valentine-day': 'valentines-day',
+  'new-years': 'new-year', 'new-years-day': 'new-year', 'new-year-day': 'new-year', 'christmas-day': 'christmas', 'easter-sunday': 'easter',
+};
+
+/** The holiday ids for a hint, with where a holiday is kept when it is not everywhere: "mothers-day (US)". */
+const holidayList = () => HOLIDAY_IDS.map((id) => {
+  const where = /\(US[^)]*\)$/.exec(HOLIDAYS[id]!.name)?.[0];
+  return where ? `${id} ${where}` : id;
+}).join(', ');
+
 export const daysUntil: Engine = {
   id: 'days-until',
   params: {
-    target: { type: 'string', description: `A date YYYY-MM-DD, or an event: ${HOLIDAY_IDS.join(', ')} (its next date).`, required: true },
+    target: { type: 'string', description: `A date YYYY-MM-DD, or an event (its next date): ${holidayList()}. Names may be typed as words, such as "Mother's Day".`, required: true },
     from: { type: 'string', description: 'The day to count from, YYYY-MM-DD, or "today".', default: 'today' },
     timeZone: { type: 'string', description: 'Time zone that decides what "today" is: "local" (this device), UTC, or an IANA name.', default: 'local' },
   },
   run({ target, from, timeZone }) {
     const start = readDay(from, 'from', resolveZone(timeZone));
-    const key = String(target).trim().toLowerCase().replace(/[\s_']+/g, '-').replace(/^valentines?$/, 'valentines-day');
+    // "Mother's Day" or "Mother’s Day" (a phone's curly apostrophe) is mothers-day.
+    const typed = String(target).trim().toLowerCase().replace(/['’‘`]/g, '').replace(/[\s_]+/g, '-');
+    const key = HOLIDAY_ALIASES[typed] ?? typed;
     const holiday = Object.hasOwn(HOLIDAYS, key) ? HOLIDAYS[key] : undefined;
     let end: CalendarDate;
     if (holiday) {
       end = holiday.on(start.year);
       if (dayNumber(end) < dayNumber(start)) end = holiday.on(start.year + 1);
     } else {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(target).trim())) throw new ToolError(`target must be a date YYYY-MM-DD or one of: ${HOLIDAY_IDS.join(', ')}`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(target).trim())) throw new ToolError(`target must be a date YYYY-MM-DD or one of: ${holidayList()}`);
       end = parseDate(String(target), 'target');
     }
     const days = dayNumber(end) - dayNumber(start);
@@ -117,6 +131,15 @@ export const daysUntil: Engine = {
 const DOOMSDAYS = [3, 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12];
 const SUNDAY_FIRST = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** The weekday of a date read in the Julian calendar, from its Julian Day Number. */
+function julianWeekday({ year, month, day }: CalendarDate): string {
+  const a = Math.floor((14 - month) / 12);
+  const y = year + 4800 - a;
+  const m = month + 12 * a - 3;
+  const jdn = day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+  return SUNDAY_FIRST[(jdn + 1) % 7]!;
+}
+
 export const dayOfWeek: Engine = {
   id: 'day-of-week',
   params: {
@@ -139,7 +162,7 @@ export const dayOfWeek: Engine = {
     const monthDoomsday = date.month <= 2 && leap ? DOOMSDAYS[date.month - 1]! + 1 : DOOMSDAYS[date.month - 1]!;
     const offset = date.day - monthDoomsday;
     const steps = [
-      `the ${century}00s anchor day is ${SUNDAY_FIRST[anchor]}`,
+      `${century ? `the ${century}00s anchor day` : 'the anchor day of years 1 to 99'} is ${SUNDAY_FIRST[anchor]}`,
       `${pad(yy)}: ${yy} ÷ 12 = ${a} remainder ${b}, ${b} ÷ 4 = ${c}; ${SUNDAY_FIRST[anchor]} + ${a} + ${b} + ${c} = ${SUNDAY_FIRST[doomsday]}, the doomsday of ${date.year}`,
       `${monthDoomsday} ${MONTHS[date.month - 1]} is a doomsday${date.month <= 2 ? (leap ? ' (leap year)' : ' (common year)') : ''}; ${date.day} ${MONTHS[date.month - 1]} is ${Math.abs(offset)} day${Math.abs(offset) === 1 ? '' : 's'} ${offset >= 0 ? 'later' : 'earlier'}, so it is a ${weekday}`,
     ];
@@ -149,14 +172,21 @@ export const dayOfWeek: Engine = {
       const again = { year, month: date.month, day: date.day };
       if (weekdayName(again) === weekday) same.push(formatDate(again));
     }
-    const data = { date: formatDate(date), weekday, isoWeekday: isoWeekday(date), long: longDate(date, weekday), doomsday: SUNDAY_FIRST[doomsday], sameWeekdayLater: same };
+    // Before the Gregorian reform (15 October 1582) the Julian calendar was in use, so an old record's date can name another weekday.
+    const beforeReform = dayNumber(date) < dayNumber({ year: 1582, month: 10, day: 15 });
+    const julian = beforeReform ? julianWeekday(date) : undefined;
+    const data = {
+      date: formatDate(date), weekday, isoWeekday: isoWeekday(date), long: longDate(date, weekday), doomsday: SUNDAY_FIRST[doomsday], sameWeekdayLater: same,
+      ...(julian ? { julianCalendarWeekday: julian } : {}),
+    };
     return {
       text: [
         `${data.long}`,
         `ISO weekday ${data.isoWeekday} (Monday = 1)`,
         'Doomsday rule:',
         ...steps.map((step, i) => `${i + 1}. ${step}`),
-        ...(same.length ? [`${date.day} ${MONTHS[date.month - 1]} is a ${weekday} again in: ${same.map((d) => d.slice(0, 4)).join(', ')}`] : []),
+        ...(same.length ? [`${date.day} ${MONTHS[date.month - 1]} is a ${weekday} again in: ${same.map((d) => String(Number(d.slice(0, 4)))).join(', ')}`] : []),
+        ...(julian ? [`before 15 October 1582 this uses the Gregorian calendar extended backwards; in the Julian calendar then in use, ${date.day} ${MONTHS[date.month - 1]} ${date.year} was a ${julian} (Britain and its colonies kept the Julian calendar until 1752)`] : []),
       ].join('\n'),
       data,
     };
@@ -168,21 +198,30 @@ export const dayOfWeek: Engine = {
 export const dayOfYear: Engine = {
   id: 'day-of-year',
   params: {
-    input: { type: 'string', description: 'A date YYYY-MM-DD, an ordinal date YYYY-DDD (such as 2026-345), or "today".', default: 'today' },
+    input: { type: 'string', description: 'A date YYYY-MM-DD, an ordinal date YYYY-DDD or YYYYDDD (such as 2026-345), a YYDDD "Julian" date (26345; 00-68 are 2000-2068, 69-99 are 1969-1999), or "today".', default: 'today' },
     timeZone: { type: 'string', description: 'Time zone that decides what "today" is: "local" (this device), UTC, or an IANA name.', default: 'local' },
   },
   run({ input, timeZone }) {
     const text = String(input).trim();
     let date: CalendarDate;
-    const ordinalMatch = /^(\d{4})-?(\d{3})$/.exec(text);
+    let readAs: string | undefined;
+    const ordinalMatch = /^(\d{4})-?(\d{3})$/.exec(text) ?? /^(\d{2})(\d{3})$/.exec(text);
     if (ordinalMatch) {
-      const year = Number(ordinalMatch[1]);
+      // YYDDD: a two-digit year is placed in 1969-2068, as POSIX strptime's %y does.
+      const yy = ordinalMatch[1]!.length === 2 ? Number(ordinalMatch[1]) : undefined;
+      const year = yy === undefined ? Number(ordinalMatch[1]) : yy + (yy < 69 ? 2000 : 1900);
+      if (yy !== undefined) readAs = `read ${text} as YYDDD: year ${year} (00-68 are 2000-2068, 69-99 are 1969-1999), day ${Number(ordinalMatch[2])}`;
       const n = Number(ordinalMatch[2]);
       const length = isLeapYear(year) ? 366 : 365;
       if (year < 1) throw new ToolError('the year must be 0001 or later');
       if (n < 1 || n > length) throw new ToolError(`${year} has days 1 to ${length}, not ${n}`);
       date = fromDayNumber(dayNumber({ year, month: 1, day: 1 }) + n - 1);
-    } else date = readDay(text, 'input', resolveZone(timeZone));
+    } else {
+      if (text.toLowerCase() !== 'today' && !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        throw new ToolError(`input must be a date: YYYY-MM-DD (2026-12-11), an ordinal date YYYY-DDD or YYYYDDD (2026-345), a YYDDD "Julian" date (26345), or "today" (got "${text.slice(0, 40)}")`);
+      }
+      date = readDay(text, 'input', resolveZone(timeZone));
+    }
     const day = dayNumber(date) - dayNumber({ year: date.year, month: 1, day: 1 }) + 1;
     const length = isLeapYear(date.year) ? 366 : 365;
     const jdn = dayNumber(date) + 2440588;
@@ -201,6 +240,7 @@ export const dayOfYear: Engine = {
         `ordinal date (ISO 8601): ${data.ordinalDate}`,
         `"Julian" date as used in logistics and mainframes: ${data.julianDateYYDDD} (YYDDD) or ${data.julianDateYYYYDDD} (YYYYDDD)`,
         `Julian Day Number: ${jdn} (noon UT); JD ${data.julianDateMidnight} at 00:00 UT; Modified Julian Date ${data.modifiedJulianDate}`,
+        ...(readAs ? [readAs] : []),
       ].join('\n'),
       data,
     };

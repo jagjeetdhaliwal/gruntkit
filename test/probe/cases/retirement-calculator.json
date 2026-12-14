@@ -178,6 +178,47 @@
    "expect": {
     "error": "withdrawalRatePercent"
    }
+  },
+  {
+   "id": "e-rate-in-note",
+   "kind": "edge",
+   "title": "3.5% withdrawal rate: the note names 3.5%, the age reads in years and months",
+   "args": {
+    "currentAge": 30,
+    "annualSpending": 40000,
+    "annualReturnPercent": 7,
+    "monthlyContribution": 1000,
+    "withdrawalRatePercent": 3.5
+   },
+   "expect": {
+    "data": {
+     "targetNestEgg": 1142857.14
+    },
+    "contains": [
+     "A 3.5% withdrawal rate is a rule of thumb",
+     "targetNestEgg: 1,142,857.14"
+    ],
+    "matches": "financialIndependenceAge: \\d+ years( \\d+ months?)?\\n"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): copy: the note always said 4%; the age printed as 62.9166666667. 40000 / 0.035 = 1142857.14 (Python)."
+  },
+  {
+   "id": "e-never-reached",
+   "kind": "edge",
+   "title": "2% return, 3% inflation, 100 a month toward 2,500,000: never reached, said so",
+   "args": {
+    "currentAge": 30,
+    "annualSpending": 100000,
+    "annualReturnPercent": 2,
+    "inflationPercent": 3,
+    "monthlyContribution": 100
+   },
+   "expect": {
+    "data": {
+     "yearsToFinancialIndependence": "never: the target is not reached within 100 years at these figures"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ux: the lines vanished; with a negative real return and 100 a month the pot never reaches 2,500,000 (100000 / 4%)."
   }
  ]
 }

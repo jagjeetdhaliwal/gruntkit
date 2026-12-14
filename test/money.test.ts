@@ -58,7 +58,8 @@ test('money tools refuse impossible inputs', async () => {
   await fails('credit-card-payoff', { balance: 1000, aprPercent: 20, monthlyPayment: 50, months: 12 }, /exactly one/);
   await fails('car-lease-calculator', { price: 30000, residualPercent: 50, moneyFactor: 0.001, aprPercent: 3 }, /exactly one of "moneyFactor"/);
   await fails('house-affordability', { grossAnnualIncome: 20000, monthlyDebts: 2000, annualRatePercent: 6 }, /nothing left/);
-  await fails('present-value', { solveFor: 'presentValue', presentValue: 100, ratePercent: 5, periods: 2 }, /Leave "presentValue" out/);
+  // The field being solved for is ignored (the page leaves it filled); with nothing else to discount, it is refused.
+  await fails('present-value', { solveFor: 'presentValue', presentValue: 100, ratePercent: 5, periods: 2 }, /\(not 0\) to find presentValue/);
   await fails('npv-irr-calculator', { cashFlows: '-100' }, /from 2 to 1000/);
   await fails('position-size', { accountSize: 1000, entryPrice: 10, stopPrice: 10 }, /must differ/);
   await fails('options-profit', { legs: 'long banana 100 5' }, /call, put or stock/);

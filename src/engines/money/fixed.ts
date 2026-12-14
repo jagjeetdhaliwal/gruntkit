@@ -1,8 +1,9 @@
 // Exact decimal arithmetic for the money calculators. Amounts that change hands are whole
 // cents (BigInt). Rates and growth factors are fixed-point decimals with 30 places, rounded
 // half away from zero at each step, so a cent is never lost to binary floating point.
-import type { ToolResult } from '../../registry.ts';
+import { ToolError, type ToolResult } from '../../registry.ts';
 import { need, out } from '../calc/util.ts';
+import { readNumber } from '../convert/numbers.ts';
 import { maxOf } from '../extremes.ts';
 
 /** A fixed-point decimal: value * 10^30. */
@@ -371,23 +372,65 @@ export function roots(f: (x: number) => number, lo: number, hi: number, steps: n
   return found;
 }
 
-const AMOUNT = /^(.*?)[\s,:=;|]*[$£€₹¥]?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|-?\.\d+)\s*$/;
+/**
+ * One typed number, read whole as amount-in-words reads it (readNumber): commas only between groups of
+ * three digits, a decimal comma (12,50 or 1.234,56) read with a note, anything else refused. A point
+ * before exactly three digits (420.000) is refused too: it is a thousands point to some readers and
+ * three decimals to others, and guessing wrong is off by a factor of 1000. `where` names the line.
+ */
+export function readAmount(text: string, where: string): { value: number; note?: string } {
+  const body = text.trim();
+  if (/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(body)) {
+    const thousands = body.replace('.', '');
+    throw new ToolError(`${where}: "${body}" could mean ${Number(body)} (a decimal point) or ${Number(thousands)} (a point between thousands); write ${thousands} for the thousands, or ${body}0 to keep three decimals`);
+  }
+  // "1,000" is read as 1000 (the comma between thousands), as readNumber does; its hint to write 1.000
+  // for a decimal comma does not apply here, where 1.000 is refused above.
+  if (/^[+-]?\d{1,3},\d{3}$/.test(body)) return { value: Number(body.replace(',', '')), note: `${where}: Read "${body}" as ${body.replace(/^\+/, '').replace(',', '')}, the comma separating thousands.` };
+  try {
+    const { negative, whole, fraction, note } = readNumber(body, 'the number');
+    return { value: Number(`${negative ? '-' : ''}${whole}.${fraction || '0'}`), ...(note ? { note: `${where}: ${note}` } : {}) };
+  } catch (error) {
+    if (error instanceof ToolError) throw new ToolError(`${where}: ${error.message}`);
+    throw error;
+  }
+}
+
+// The last number on a line, written with digits, points and commas.
+const AMOUNT = /^(.*?)([+-]?[\d.,]*\d[\d.,]*)$/;
+
+export interface Labelled { label: string; amount: Cents; note?: string }
 
 /**
- * Lines of "label, amount" (or "label: amount", "label 1,250.50"): the amount is the last number
- * on the line and may have thousands commas and a currency sign. Blank lines and # comments are skipped.
+ * Lines of "label, amount" (or "label: amount", "label 1,250.50", "Miete 1.250,00"): the amount is the
+ * last number on the line, read whole with readAmount, after an optional currency sign. Blank lines
+ * and # comments are skipped.
  */
-export function labelledAmounts(input: string, what: string, options: { allowNegative?: boolean } = {}): { label: string; amount: Cents }[] {
-  const items: { label: string; amount: Cents }[] = [];
+export function labelledAmounts(input: string, what: string, options: { allowNegative?: boolean } = {}): Labelled[] {
+  const items: Labelled[] = [];
   input.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
     if (!line || line.startsWith('#')) return;
-    const match = AMOUNT.exec(line);
-    need(match, `${what} line ${index + 1} ("${line.slice(0, 40)}") does not end with an amount such as 1200 or 1,200.50`);
-    const value = Number(match[2]!.replace(/,/g, ''));
-    items.push({ label: match[1]!.trim() || `item ${items.length + 1}`, amount: cents(value, `${what} line ${index + 1}`, options) });
+    const item = labelledAmount(line, `${what} line ${index + 1}`, options);
+    items.push({ ...item, label: item.label || `item ${items.length + 1}` });
   });
   return items;
+}
+
+/** One "label amount" line (see labelledAmounts); the label may be empty. `name` is like "Asset line 2". */
+export function labelledAmount(line: string, name: string, options: { allowNegative?: boolean } = {}): Labelled {
+  const where = `${name} ("${line.slice(0, 40)}")`;
+  const match = AMOUNT.exec(line.trim());
+  need(match, `${where} does not end with an amount such as 1200 or 1,200.50`);
+  let [, before, token] = match as unknown as [string, string, string];
+  // "Rent,1200": a comma straight after the label separates it from the amount.
+  if (token.startsWith(',')) { before += ','; token = token.slice(1); }
+  // "Miete 1 250,00" may be one number with a space between the thousands: refuse rather than split it.
+  const group = /(?:^|\s)(\d{1,3})\s+$/.exec(before);
+  need(!(group && /^\d{3}(?:[.,]\d+)?$/.test(token)), `${where}: "${group?.[1]} ${token}" may be one number with a space between the thousands; write it without the space, or put a comma or colon after the label`);
+  const { value, note } = readAmount(token, where);
+  const label = before.replace(/[\s,:=;|$£€₹¥]+$/, '').trim();
+  return { label, amount: cents(value, name, options), ...(note ? { note } : {}) };
 }
 
 export const NOT_ADVICE = 'A calculator, not financial advice: check the figures with your lender or adviser before you decide.';

@@ -178,6 +178,29 @@
     "sellDate": "2022-01-01"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-short-hold",
+   "kind": "edge",
+   "title": "30% in 5 days is not annualised",
+   "args": {
+    "buyPrice": 100,
+    "sellPrice": 130,
+    "shares": 10,
+    "buyDate": "2026-01-01",
+    "sellDate": "2026-01-06"
+   },
+   "expect": {
+    "data": {
+     "gain": 300,
+     "returnPercent": 30,
+     "annualisedNote": "Not annualised: the holding is under 30 days, and compounding so short a return over a year would be meaningless."
+    },
+    "contains": [
+     "gain: 300.00"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): ux: showed annualisedReturnPercent 20790489578.8448. 10 x (130 - 100) = 300, 30% (by hand)."
   }
  ]
 }

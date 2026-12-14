@@ -158,8 +158,8 @@
   },
   {
    "id": "b-both",
-   "kind": "breaking",
-   "title": "the value to find is also given",
+   "kind": "edge",
+   "title": "the value to find is also given: it is ignored",
    "args": {
     "ratePercent": 5,
     "periods": 10,
@@ -167,8 +167,11 @@
     "presentValue": 5
    },
    "expect": {
-    "error": "Leave \"presentValue\" out"
-   }
+    "data": {
+     "presentValue": -613.91
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the field being solved for is now ignored (with a note) instead of refused, so switching \"Solve for\" on the page just works; PV = -1000 / 1.05^10 = -613.913 (Python)."
   },
   {
    "id": "b-no-rate",
@@ -210,6 +213,40 @@
    "expect": {
     "error": "above 0"
    }
+  },
+  {
+   "id": "b-no-amounts",
+   "kind": "breaking",
+   "title": "only rate and periods: nothing to discount",
+   "args": {
+    "ratePercent": 5,
+    "periods": 10
+   },
+   "expect": {
+    "error": "(not 0) to find presentValue"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): answered presentValue 0 before; now asks for a payment or future value."
+  },
+  {
+   "id": "e-money-format",
+   "kind": "edge",
+   "title": "payment prints as money",
+   "args": {
+    "solveFor": "payment",
+    "presentValue": 200000,
+    "ratePercent": 0.5,
+    "periods": 360
+   },
+   "expect": {
+    "contains": [
+     "payment: -1,199.10",
+     "presentValue: 200,000.00"
+    ],
+    "data": {
+     "payment": -1199.1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): money printed with moneyOut. PMT = 200000*0.005/(1-1.005**-360) = 1199.101 (Python)."
   }
  ]
 }
