@@ -64,6 +64,12 @@ export const netpbmToPng = decoderEngine('netpbm-decode', ['.pbm', '.pgm', '.ppm
 
 // ------------------------------------------------------------------- ICO
 
+/** A cursor image's hotspot (the pixel that does the clicking), for the result text. */
+const hotspotText = (spot: unknown): string => {
+  const { x, y } = (spot ?? {}) as { x?: number; y?: number };
+  return x === undefined || y === undefined ? '' : `, hotspot (${x}, ${y})`;
+};
+
 export const icoToPng: Engine = {
   id: 'ico-decode',
   outputsFiles: true,
@@ -96,7 +102,7 @@ export const icoToPng: Engine = {
     }
     const list = entries.map((entry) => `${entry.width}x${entry.height}${entry.bits ? ` ${entry.bits}-bit` : ''} ${entry.format.toUpperCase()}`).join(', ');
     return {
-      text: [`${file.name}: ${kind.toUpperCase()} with ${entries.length} image${entries.length === 1 ? '' : 's'} (${list})`, ...rows.map((row) => `  ${row.name}: ${row.width} x ${row.height} PNG, ${row.bytes} bytes${row.storedAs === 'png' ? ' (copied unchanged)' : ''}`)].join('\n'),
+      text: [`${file.name}: ${kind.toUpperCase()} with ${entries.length} image${entries.length === 1 ? '' : 's'} (${list})`, ...rows.map((row) => `  ${row.name}: ${row.width} x ${row.height} PNG, ${row.bytes} bytes${row.storedAs === 'png' ? ' (copied unchanged)' : ''}${hotspotText(row.hotspot)}`)].join('\n'),
       data: { kind, images: entries.length, files: rows },
       files,
     };

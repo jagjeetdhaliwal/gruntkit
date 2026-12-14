@@ -373,6 +373,189 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-instagram-3x4-posting",
+   "kind": "normal",
+   "title": "16 x 12 into 3 x 3 tiles of 3:4, cropped and numbered in posting order (bottom right first)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAG0lEQVR4nGNkYGDgIgWxgAhSAMuoBiLAcAglAP6JATIwf2KuAAAAAElFTkSuQmCC"
+     }
+    },
+    "rows": 3,
+    "columns": 3,
+    "tileShape": "3:4",
+    "fit": "crop",
+    "order": "posting",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 9,
+     "type": "image/png",
+     "image": {
+      "width": 3,
+      "height": 4
+     }
+    },
+    "contains": [
+     "(9 tiles, in posting order)",
+     "Cropped to 9x12 (centred) so every tile is 3x4, 3:4",
+     "tile 1 (r3-c3, bottom right) first"
+    ],
+    "data": {
+     "tileWidth": 3,
+     "tileHeight": 4,
+     "order": "posting",
+     "tiles": [
+      {
+       "name": "g-1-r3-c3.png",
+       "row": 3,
+       "column": 3,
+       "x": 6,
+       "y": 8,
+       "width": 3,
+       "height": 4,
+       "post": 1
+      },
+      {
+       "name": "g-2-r3-c2.png",
+       "row": 3,
+       "column": 2,
+       "x": 3,
+       "y": 8,
+       "width": 3,
+       "height": 4,
+       "post": 2
+      },
+      {
+       "name": "g-3-r3-c1.png",
+       "row": 3,
+       "column": 1,
+       "x": 0,
+       "y": 8,
+       "width": 3,
+       "height": 4,
+       "post": 3
+      },
+      {
+       "name": "g-4-r2-c3.png",
+       "row": 2,
+       "column": 3,
+       "x": 6,
+       "y": 4,
+       "width": 3,
+       "height": 4,
+       "post": 4
+      },
+      {
+       "name": "g-5-r2-c2.png",
+       "row": 2,
+       "column": 2,
+       "x": 3,
+       "y": 4,
+       "width": 3,
+       "height": 4,
+       "post": 5
+      },
+      {
+       "name": "g-6-r2-c1.png",
+       "row": 2,
+       "column": 1,
+       "x": 0,
+       "y": 4,
+       "width": 3,
+       "height": 4,
+       "post": 6
+      },
+      {
+       "name": "g-7-r1-c3.png",
+       "row": 1,
+       "column": 3,
+       "x": 6,
+       "y": 0,
+       "width": 3,
+       "height": 4,
+       "post": 7
+      },
+      {
+       "name": "g-8-r1-c2.png",
+       "row": 1,
+       "column": 2,
+       "x": 3,
+       "y": 0,
+       "width": 3,
+       "height": 4,
+       "post": 8
+      },
+      {
+       "name": "g-9-r1-c1.png",
+       "row": 1,
+       "column": 1,
+       "x": 0,
+       "y": 0,
+       "width": 3,
+       "height": 4,
+       "post": 9
+      }
+     ]
+    }
+   },
+   "source": "By hand: tile width floor(min(16/3, 12 x 3/4 / 3)) = 3, height 4; 9 x 12 centred in 16 x 12. Pixels of the reassembled tiles checked against the centre crop with numpy (max difference 0). Added after the by-hand review (2026-12-14): instagram-grid tiles took the photo's shape and were listed top-left first, the reverse of the posting order."
+  },
+  {
+   "id": "e-pad-1to1",
+   "kind": "edge",
+   "title": "16 x 12 into 2 x 2 square tiles with pad: white bars make it 16 x 16",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAG0lEQVR4nGNkYGDgIgWxgAhSAMuoBiLAcAglAP6JATIwf2KuAAAAAElFTkSuQmCC"
+     }
+    },
+    "rows": 2,
+    "columns": 2,
+    "tileShape": "1:1",
+    "fit": "pad",
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 4,
+     "image": {
+      "width": 8,
+      "height": 8
+     }
+    },
+    "contains": [
+     "Padded with white to 16x16 (centred) so every tile is 8x8, 1:1",
+     "g-r1-c1.png"
+    ]
+   },
+   "source": "By hand: the smallest square tiles holding 16 x 12 in 2 x 2 are 8 x 8. Added after the by-hand review (2026-12-14): instagram-grid tiles took the photo's shape and were listed top-left first, the reverse of the posting order."
+  },
+  {
+   "id": "b-bad-shape",
+   "kind": "breaking",
+   "title": "tile shape that is not a ratio",
+   "args": {
+    "input": {
+     "file": {
+      "name": "g.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAG0lEQVR4nGNkYGDgIgWxgAhSAMuoBiLAcAglAP6JATIwf2KuAAAAAElFTkSuQmCC"
+     }
+    },
+    "rows": 3,
+    "columns": 3,
+    "tileShape": "banana"
+   },
+   "expect": {
+    "error": "Cannot read ratio"
+   }
   }
  ]
 }

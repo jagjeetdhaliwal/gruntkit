@@ -38,7 +38,7 @@ export const composeTools: Tool[] = [
 
   // Arranging images.
   defineTool(split, { id: 'image-split', name: 'Split Image into Tiles', category: 'images',
-    description: 'Cut an image into a grid of rows x columns and return one file per tile, named by row and column; tile edges are rounded so every pixel lands in exactly one tile.',
+    description: 'Cut an image into a grid of rows x columns and return one file per tile, named by row and column; tile edges are rounded so every pixel lands in exactly one tile. Optionally crop or pad the image first so every tile has one shape, such as 3:4 for an Instagram profile grid, and number the tiles in the order to post them.',
     keywords: ['split', 'tiles', 'grid', 'slice', 'carousel', 'cut'] }),
   defineTool(combine, { id: 'image-combine', name: 'Combine Images', category: 'images',
     description: 'Join several images into one, stacked vertically, side by side or in a grid, with optional gap, background and size matching; returns the combined file and where each image was placed.',

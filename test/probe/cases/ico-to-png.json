@@ -329,6 +329,53 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-cur-hotspot-text",
+   "kind": "edge",
+   "title": "a .cur cursor: the hotspot is in the result text, not only the data",
+   "args": {
+    "input": {
+     "file": {
+      "name": "c.cur",
+      "base64": "AAACAAEABAQAAAIAAwB4AAAAFgAAACgAAAAEAAAACAAAAAEAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AACA/wAAgP8AAID/AACA/wAAgP8AAID/AACA/wAAgAAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "CUR with 1 image",
+     "hotspot (2, 3)"
+    ],
+    "data": {
+     "files": [
+      {
+       "hotspot": {
+        "x": 2,
+        "y": 3
+       }
+      }
+     ]
+    }
+   },
+   "source": "Hotspot read by hand from the directory entry (bytes 10-13: x=2, y=3). Added after the by-hand review (2026-12-14): the cur-to-png page promised the hotspot but the text left it out."
+  },
+  {
+   "id": "b-text-named-cur",
+   "kind": "breaking",
+   "title": "a text file named .cur is called an icon or cursor, not an ICO file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notreally.cur",
+      "text": "this is not a cursor"
+     }
+    }
+   },
+   "expect": {
+    "error": "not an icon or cursor (.ico or .cur)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): a bad .cur was refused as 'This ICO file'."
   }
  ]
 }

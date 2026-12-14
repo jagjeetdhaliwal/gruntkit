@@ -41,7 +41,7 @@ export const pdfTools: Tool[] = [
     description: `Build a new PDF from a page selection such as "1-3,5,8-" (1-based), in the order written, repeats included. ${COPIED}`,
     keywords: ['select pages', 'page range', 'keep pages', 'subset'] }),
   defineTool(pdfSelect, { id: 'pdf-delete-pages', name: 'Delete PDF Pages', category: 'pdf', preset: { mode: 'delete' },
-    description: `Remove a page selection such as "2,5-7" (1-based) from a PDF and return the remaining pages in their original order. ${COPIED}`,
+    description: `Remove a page selection such as "2,5-7" (1-based) from a PDF and return the remaining pages in their original order; "blank" finds and removes the pages with no text and next to no ink. ${COPIED}`,
     keywords: ['remove pages', 'drop pages', 'page range', 'blank pages'] }),
   defineTool(pdfParity, { id: 'pdf-extract-odd-even', name: 'Extract Odd or Even Pages', category: 'pdf',
     description: `Keep only the odd-numbered (1, 3, 5...) or even-numbered (2, 4, 6...) pages of a PDF. ${COPIED}`,

@@ -275,17 +275,18 @@ export interface IcoEntry { index: number; width: number; height: number; bits: 
 /** List the images of an ICO or CUR file. */
 export function readIco(bytes: Uint8Array): { kind: 'ico' | 'cur'; entries: IcoEntry[] } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length < 6 || view.getUint16(0, true) !== 0 || ![1, 2].includes(view.getUint16(2, true))) fail('ICO', 'it does not start with an icon header');
+  if (bytes.length < 6 || view.getUint16(0, true) !== 0 || ![1, 2].includes(view.getUint16(2, true))) throw new ToolError('This file is not an icon or cursor (.ico or .cur): it does not start with an icon header.');
   const kind = view.getUint16(2, true) === 2 ? 'cur' : 'ico';
+  const label = kind === 'cur' ? 'CUR' : 'ICO';
   const count = view.getUint16(4, true);
-  if (count === 0) fail('ICO', 'it holds no images');
+  if (count === 0) fail(label, 'it holds no images');
   const entries: IcoEntry[] = [];
   for (let n = 0; n < count; n++) {
     const e = 6 + n * 16;
-    if (e + 16 > bytes.length) fail('ICO', 'its directory runs past the end of the file');
+    if (e + 16 > bytes.length) fail(label, 'its directory runs past the end of the file');
     const size = view.getUint32(e + 8, true);
     const offset = view.getUint32(e + 12, true);
-    if (offset + size > bytes.length) fail('ICO', `image ${n + 1} runs past the end of the file`);
+    if (offset + size > bytes.length) fail(label, `image ${n + 1} runs past the end of the file`);
     const data = bytes.subarray(offset, offset + size);
     const png = data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47;
     let width = bytes[e] || 256;

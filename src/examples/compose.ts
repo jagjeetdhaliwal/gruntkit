@@ -80,6 +80,7 @@ export const composeExamples: Examples = {
 
   'image-split': [
     { args: { input: png, rows: 2, columns: 4 }, expect: { files: { count: 8, type: 'image/png', image: { width: 16, height: 24 } }, contains: ['Split 64x48 into 2 rows x 4 columns (8 tiles, row by row)', 'sample-r2-c4.png (16x24'] }, source: HAND },
+    { title: 'an Instagram profile grid: 3:4 tiles, numbered in posting order', args: { input: png, rows: 3, columns: 3, tileShape: '3:4', fit: 'crop', order: 'posting' }, expect: { files: { count: 9, type: 'image/png', image: { width: 12, height: 16 } }, contains: ['Cropped to 36x48 (centred) so every tile is 12x16, 3:4', 'tile 1 (r3-c3, bottom right) first', 'sample-1-r3-c3.png (12x16', 'sample-9-r1-c1.png (12x16'] }, source: 'tile width floor(min(64 / 3, 48 x 3/4 / 3)) = 12, height 16; 3 x 12 by 3 x 16 is 36x48' },
     { title: 'a 1 x 1 grid is an error', args: { input: png, rows: 1, columns: 1 }, expect: { error: 'nothing to split' } },
   ],
   'image-combine': [

@@ -1,6 +1,7 @@
 // Tools that arrange images: split into tiles, combine, contact sheets and sprite sheets.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need, type Graphics, type Surface } from '../../platform.ts';
+import { parseRatio } from '../images/transform.ts';
 import { IMAGE_ACCEPT, OUTPUT_PARAMS, PNG_OUTPUT_PARAMS, blank, checkSize, color, drawFit, load, pickFormat, produce, result, stem, wholeInRange, type Produced } from './util.ts';
 
 const loadAll = (graphics: Graphics, files: FileData[]): Promise<Surface[]> => Promise.all(files.map((file) => load(graphics, file)));
@@ -12,6 +13,21 @@ function opaque(surface: Surface): boolean {
   return true;
 }
 
+/**
+ * The tile size that gives every tile the shape `ratio` (width / height): the largest that fits inside
+ * the image (crop) or the smallest that holds all of it (pad).
+ */
+function shapedTile(width: number, height: number, rows: number, columns: number, ratio: number, fit: 'crop' | 'pad'): { tileWidth: number; tileHeight: number } {
+  const exact = fit === 'crop' ? Math.min(width / columns, (height * ratio) / rows) : Math.max(width / columns, (height * ratio) / rows);
+  let tileWidth = fit === 'crop' ? Math.floor(exact) : Math.ceil(exact);
+  const tall = (w: number) => Math.max(1, Math.round(w / ratio));
+  // Rounding the height can overshoot (crop) or fall short (pad) by a pixel; step the width until it fits.
+  if (fit === 'crop') while (tileWidth > 1 && (tileWidth * columns > width || tall(tileWidth) * rows > height)) tileWidth--;
+  else while (tileWidth * columns < width || tall(tileWidth) * rows < height) tileWidth++;
+  if (fit === 'crop' && (tileWidth < 1 || tileWidth * columns > width || tall(tileWidth) * rows > height)) throw new ToolError(`A ${width}x${height} image is too small for ${columns} x ${rows} tiles of that shape`);
+  return { tileWidth, tileHeight: tall(tileWidth) };
+}
+
 export const split: Engine = {
   id: 'compose-split',
   outputsFiles: true,
@@ -19,6 +35,9 @@ export const split: Engine = {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to cut into tiles.', required: true },
     rows: { type: 'number', description: 'Number of rows (1-50); at most 400 tiles in all (for example 20 x 20).', default: 2 },
     columns: { type: 'number', description: 'Number of columns (1-50); at most 400 tiles in all (for example 20 x 20).', default: 2 },
+    tileShape: { type: 'string', description: 'Give every tile this shape, as width:height such as 1:1 or 3:4 (the shape of Instagram\'s profile grid): the image is first cropped or padded, centred, to fit. Empty keeps the image\'s own proportions.', default: '' },
+    fit: { type: 'enum', values: ['crop', 'pad'], description: 'With a tile shape: crop trims the image\'s edges evenly; pad keeps the whole image and adds white bars.', default: 'crop' },
+    order: { type: 'enum', values: ['rows', 'posting'], description: 'rows lists and names tiles row by row from the top left; posting numbers them in the order to post them on Instagram, the bottom-right tile first, because a profile shows the newest post at the top left.', default: 'rows' },
     ...OUTPUT_PARAMS,
   },
   async run(args, platform) {
@@ -30,23 +49,48 @@ export const split: Engine = {
     const source = await load(graphics, args.input);
     if (rows > source.height || columns > source.width) throw new ToolError(`A ${source.width}x${source.height} image cannot be split into ${columns} columns and ${rows} rows`);
     const format = pickFormat(args.format, args.input);
+    const shape = String(args.tileShape ?? '').trim();
+    const fit = args.fit === 'pad' ? 'pad' : 'crop';
+    // The picture to cut: the image itself, or the image cropped or padded (centred) to a grid of shaped tiles.
+    let picture: Surface = source;
+    let shaped = '';
+    let fixed: { tileWidth: number; tileHeight: number } | undefined;
+    if (shape) {
+      fixed = shapedTile(source.width, source.height, rows, columns, parseRatio(shape), fit);
+      const width = fixed.tileWidth * columns;
+      const height = fixed.tileHeight * rows;
+      if (width !== source.width || height !== source.height) {
+        picture = blank(graphics, width, height, fit === 'pad' ? '#ffffff' : undefined);
+        picture.context.drawImage(source.source, Math.round((width - source.width) / 2), Math.round((height - source.height) / 2));
+        shaped = fit === 'pad'
+          ? `Padded with white to ${width}x${height} (centred) so every tile is ${fixed.tileWidth}x${fixed.tileHeight}, ${shape}`
+          : `Cropped to ${width}x${height} (centred) so every tile is ${fixed.tileWidth}x${fixed.tileHeight}, ${shape}`;
+      } else shaped = `Every tile is ${fixed.tileWidth}x${fixed.tileHeight}, ${shape}`;
+    }
     const edge = (index: number, count: number, total: number) => Math.round((index * total) / count);
+    // Posting order is the reverse of reading order: the last tile goes up first.
+    const cells: { row: number; column: number }[] = [];
+    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) cells.push({ row, column });
+    const posting = args.order === 'posting';
+    if (posting) cells.reverse();
+    const digits = String(cells.length).length;
     const produced: Produced[] = [];
     const tiles = [];
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const x = edge(column, columns, source.width);
-        const y = edge(row, rows, source.height);
-        const width = edge(column + 1, columns, source.width) - x;
-        const height = edge(row + 1, rows, source.height) - y;
-        const tile = blank(graphics, width, height);
-        tile.context.drawImage(source.source, -x, -y);
-        const made = await produce(graphics, tile, `${stem(args.input.name)}-r${row + 1}-c${column + 1}`, format, args.quality);
-        produced.push(made);
-        tiles.push({ name: made.info.name, row: row + 1, column: column + 1, x, y, width, height });
-      }
+    for (const [index, { row, column }] of cells.entries()) {
+      const x = edge(column, columns, picture.width);
+      const y = edge(row, rows, picture.height);
+      const width = edge(column + 1, columns, picture.width) - x;
+      const height = edge(row + 1, rows, picture.height) - y;
+      const tile = blank(graphics, width, height);
+      tile.context.drawImage(picture.source, -x, -y);
+      const number = posting ? `-${String(index + 1).padStart(digits, '0')}` : '';
+      const made = await produce(graphics, tile, `${stem(args.input.name)}${number}-r${row + 1}-c${column + 1}`, format, args.quality);
+      produced.push(made);
+      tiles.push({ name: made.info.name, row: row + 1, column: column + 1, x, y, width, height, ...(posting ? { post: index + 1 } : {}) });
     }
-    return result(`Split ${source.width}x${source.height} into ${rows} row${rows === 1 ? '' : 's'} x ${columns} column${columns === 1 ? '' : 's'} (${produced.length} tiles, row by row)`, produced, { rows, columns, tiles });
+    const headline = `Split ${source.width}x${source.height} into ${rows} row${rows === 1 ? '' : 's'} x ${columns} column${columns === 1 ? '' : 's'} (${produced.length} tiles, ${posting ? 'in posting order' : 'row by row'})`;
+    const howToPost = posting ? `Post them in the numbered order: tile 1 (r${rows}-c${columns}, bottom right) first and tile ${cells.length} (r1-c1, top left) last, with nothing posted in between; Instagram shows the newest post at the top left (pinned posts go before them).` : '';
+    return result([headline, shaped, howToPost].filter(Boolean).join('\n'), produced, { rows, columns, ...(fixed ? { tileShape: shape, fit, tileWidth: fixed.tileWidth, tileHeight: fixed.tileHeight } : {}), order: posting ? 'posting' : 'rows', tiles });
   },
 };
 

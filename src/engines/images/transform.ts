@@ -173,7 +173,7 @@ export const imageFlip = imageEngine({
 
 const GRAVITY = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 
-function parseRatio(text: string): number {
+export function parseRatio(text: string): number {
   const match = /^\s*(\d+(?:\.\d+)?)\s*(?:[:/x]\s*(\d+(?:\.\d+)?))?\s*$/.exec(text);
   const ratio = match ? Number(match[1]) / (match[2] === undefined ? 1 : Number(match[2])) : NaN;
   if (!(ratio > 0) || !Number.isFinite(ratio)) throw new ToolError(`Cannot read ratio "${text}"; use a form like 16:9, 4:3, 1:1 or 1.5 (width divided by height)`);

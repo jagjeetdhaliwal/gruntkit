@@ -1,0 +1,638 @@
+[
+ {
+  "page": "avif-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "800x600 AVIF (Pillow) -> 800x600 JPEG, mean pixel diff 2.8 vs source (numpy); text file named .avif -> clear refusal",
+  "note": "Same page as image-to-jpg with no preset; adds only a search name."
+ },
+ {
+  "page": "avif-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "AVIF -> PNG 800x600 (pixels match source within AVIF loss); JPG given -> converted without remark (main tool takes any image)",
+  "note": "Same page as image-to-png with no preset; adds only a search name."
+ },
+ {
+  "page": "bmp-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "24-bit BMP -> PNG, pixel-identical to source (numpy maxdiff 0); text file named .bmp refused",
+  "note": "Same page as image-to-png with no preset; adds only a search name."
+ },
+ {
+  "page": "gif-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3-frame animated GIF -> first frame PNG with 'only its first frame was used' note; bad .gif refused",
+  "note": "Same page as image-to-png with no preset; adds only a search name."
+ },
+ {
+  "page": "png-to-bmp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "transparent 400x300 PNG -> 32-bit BMP with alpha (as the blurb says); bad .png refused",
+  "note": "Same page as image-to-bmp with no preset; adds only a search name."
+ },
+ {
+  "page": "jpg-to-bmp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1600x1200 JPEG -> 24-bit BMP 5,760,054 bytes (= 54 + 1600*1200*3, correct); bad .jpg refused",
+  "note": "Same page as image-to-bmp with no preset; adds only a search name."
+ },
+ {
+  "page": "tga-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format preset to jpeg; 800x600 TGA -> JPEG (mean diff 2.4 vs source); JPG given -> 'photo.jpg is a JPEG image, not a TGA file'; agent box shows --format 'jpeg'"
+ },
+ {
+  "page": "cur-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "hand-made 32x32 CUR with hotspot (3,5) -> cursor.png; text file named .cur",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result text (page, CLI)",
+    "what": "The page promises 'Get the images out of a Windows cursor (.cur) file as PNG, with the hotspot listed', but the result never mentions the hotspot: 'cursor.cur: CUR with 1 image (32x32 32-bit BMP) / cursor.png: 32 x 32 PNG, 254 bytes'. The hotspot (3, 5) is read and is only in the JSON data (files[0].hotspot). Cause: src/engines/images/convert-formats.ts (ico-to-png run) builds each text row from name, size and bytes and leaves out row.hotspot.",
+    "suggestion": "Add ', hotspot (x, y)' to each row's line when entry.hotspot is set.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for a bad .cur",
+    "what": "A text file named notreally.cur is refused with 'This ICO file cannot be read: it does not start with an icon header'; on the CUR page the file is called an ICO file.",
+    "suggestion": "Say 'This file is not an icon or cursor (.ico/.cur)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ppm-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "16-bit PPM 800x600 -> PNG pixel-identical to 8-bit source (maxdiff 0); text file named .ppm -> 'is a text file, not a Netpbm image'",
+  "note": "Same page as netpbm-to-png with no preset; adds only a search name."
+ },
+ {
+  "page": "cr2-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "built-in DNG sample -> JPEG; text file named .cr2 refused; JPEG given -> 'is a JPEG image, not a camera raw file... Image Convert changes its format'",
+  "note": "No real CR2 file on this machine; checked with the built-in DNG sample and refusals. raw-to-jpg itself was reviewed with real CR2/NEF files in tools-images-06. Same page as raw-to-jpg."
+ },
+ {
+  "page": "nef-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "built-in DNG sample -> JPEG; text file named .nef refused",
+  "note": "No real NEF file on this machine; checked with the built-in DNG sample and refusals. raw-to-jpg itself was reviewed with real CR2/NEF files in tools-images-06. Same page as raw-to-jpg."
+ },
+ {
+  "page": "arw-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "built-in DNG sample -> JPEG; text file named .arw refused",
+  "note": "No real ARW file on this machine; checked with the built-in DNG sample and refusals. raw-to-jpg itself was reviewed with real CR2/NEF files in tools-images-06. Same page as raw-to-jpg."
+ },
+ {
+  "page": "dng-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "DNG sample -> JPEG and (format png) PNG; text file named .dng refused",
+  "note": "Same page as raw-to-jpg; the only raw alias whose sample matches its name."
+ },
+ {
+  "page": "heic-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=jpeg; macOS sips HEIC 1600x1200 -> 1600x1200 JPEG (mean diff 1.7 vs source); JPG given -> 'is a JPEG image, not HEIC; it opens in most programs already'"
+ },
+ {
+  "page": "jxl-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=png; cjxl -q90 JXL -> 800x600 PNG (diff within JXL loss); text file named .jxl -> 'does not start with a JPEG XL signature'"
+ },
+ {
+  "page": "png-to-jxl",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Lossless ticked; transparent logo PNG -> 1270-byte lossless JXL, djxl round trip: opaque pixels exact, alpha exact; 800x600 photo PNG round trip maxdiff 0; JPG given -> 283.7% larger with a clear 'untick Lossless' note",
+  "note": "Semi-transparent edge pixels (alpha < 32) come back with RGB off by up to 80 (canvas premultiplied alpha); invisible in practice, so not filed."
+ },
+ {
+  "page": "jp2-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=png; opj_compress JP2 (16-bit) -> PNG pixel-identical (maxdiff 0); text file named .jp2 refused"
+ },
+ {
+  "page": "psd-viewer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Layers=visible; 3-layer ImageMagick PSD -> flattened PNG + one PNG per visible layer, hidden layer of the sample skipped; text file named .psd -> 'is a text file, not a Photoshop file'"
+ },
+ {
+  "page": "exif-date-changer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "set date taken 2023-08-01 09:15:00 and shift +2h on a Canon JPEG with GPS; exiftool confirms DateTimeOriginal/CreateDate changed, GPS and make kept, file otherwise unchanged; '31/02/2023' -> clear format hint",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Change Photo Background' (change-background), which shares only the word 'change' with this page; date tools such as Photo Date Stamp are there, but a background remover is not a next step for fixing a photo's date.",
+    "suggestion": "Weigh 'change' as a generic word in web/src/related.ts, or prefer EXIF Viewer / Remove Metadata."
+   }
+  ]
+ },
+ {
+  "page": "passport-photo-sheet",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Size=passport; 600x800 portrait -> 30 copies of 35x45 mm, 5x6 on A4 (checked: (198+2)/37=5, (285+2)/47=6), 435 DPI; landscape photo -> 'centre was cut out' note; text file named .jpg refused"
+ },
+ {
+  "page": "us-visa-photo",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Size=us-passport; portrait -> 15 copies of 50.8x50.8 mm, 3x5 on A4 and on Letter (checked by hand), 300 DPI",
+  "note": "Same preset sheet as passport-photo-sheet but with the 2x2 in size; fits its name."
+ },
+ {
+  "page": "schengen-visa-photo",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Size=passport; portrait -> 30 copies of 35x45 mm on A4",
+  "note": "Same preset as passport-photo-sheet (35x45 mm); a search-name duplicate."
+ },
+ {
+  "page": "add-padding-to-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Padding=20; 400x300 PNG -> 440x340 PNG with transparent border, picture at (20, 20); padding 'twenty' -> clear refusal"
+ },
+ {
+  "page": "batch-images",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "maxSide 800 on two JPEGs -> 800x600 and 400x300, 88% and 63% smaller; text file refused",
+  "note": "Same page as batch-compress with no preset; adds only a search name. The name promises 'resize, convert and compress', which batch-compress does via maxSide/format."
+ },
+ {
+  "page": "image-transform",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "angle 90 on two JPEGs -> 300x400 each; angle 45 -> 495x495 (400cos45+300sin45 = 495, correct)",
+  "note": "Same page as batch-rotate; the id 'image-transform' reads oddly for 'Batch Rotate and Flip' but harms nothing."
+ },
+ {
+  "page": "exif-remover",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Canon JPEG with GPS -> exiftool finds no DateTimeOriginal, GPS or Make; pixels identical (ImageMagick rgb compare); text file named .jpg refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Green Screen Remover' (green-screen-remover), which shares only the word 'remover'.",
+    "suggestion": "Treat 'remover/remove' as generic in web/src/related.ts so EXIF Viewer or Image Metadata take the slot."
+   }
+  ]
+ },
+ {
+  "page": "social-image-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Instagram post on a 1600x1200 photo -> 1080x1080 cover crop; text file refused",
+  "note": "Same page as social-image-resizer with no preset; adds only a search name."
+ },
+ {
+  "page": "apca-contrast",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view: Method=apca; #1a5fb4 on #f6f5f4 -> Lc 74.9, #fff on #1a1a1a -> Lc -106.5, #777 on #fff -> Lc 71.1 (all match a Python APCA 0.0.98G-4g implementation); '#zzzzzz' refused",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box before running, and More examples",
+    "what": "On the APCA page the prerendered agent box shows the WCAG 2 example ('contrast-checker --input #777777 --background #ffffff' -> 'Contrast ratio: 4.48:1 ... AA normal text: fail'), and 'More examples' starts with another WCAG ratio (#000 on #fff 21:1). The only APCA example is the last one. Cause: aliases have no examples of their own, so the page uses contrast-checker's list in order.",
+    "suggestion": "Give apca-contrast its own examples (or put examples matching the alias's preset first).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-compressor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1600x1200 photo JPEG -> 162 KB at quality 80 (63.7% smaller); text file refused",
+  "note": "Same page as image-compress with no preset; adds only a search name."
+ },
+ {
+  "page": "photo-compressor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "maxSide 1280 -> 1280x960, 75% smaller",
+  "note": "Same page as image-compress with no preset; adds only a search name."
+ },
+ {
+  "page": "jpg-compress",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=jpeg; photo -> 63.7% smaller; transparent PNG -> JPEG on white, 114.8% larger with 'keep the original' note"
+ },
+ {
+  "page": "jpg-size-reducer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=jpeg; quality 60 + maxSide 1000 -> 1000x750, 90.4% smaller",
+  "note": "Same preset as jpg-compress; search-name duplicate."
+ },
+ {
+  "page": "resize-image-to-20kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Max KB=20; 446 KB photo -> 19,878 bytes at q31, 945x709 (under 20,000); text file refused"
+ },
+ {
+  "page": "resize-image-to-50kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Max KB=50; with Min KB 20 -> 48,964 bytes, 'Within the limit of 20 to 50 KB'"
+ },
+ {
+  "page": "resize-image-to-100kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Max KB=100; 8.7 MB PNG -> 98,272-byte JPEG at q64"
+ },
+ {
+  "page": "resize-image-to-200kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Max KB=200; photo -> 181,158 bytes at q82"
+ },
+ {
+  "page": "compress-image-to-100kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Max KB=100; photo -> 99,178 bytes at q64",
+  "note": "Same preset as resize-image-to-100kb; duplicate search name."
+ },
+ {
+  "page": "photo-resizer-in-kb",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Max KB 50 + Min KB 20 -> 48,964 bytes in range; empty Max KB -> page waits for it (no preset, which suits a 'you choose' page)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Photo Print Layout, Photo Editor, Colourise Old Photos and Social Image Resizer (matched on 'photo') but not Image Resize or Image Compress, the tools someone fitting a photo to a form's KB limit would try next; the sister page reduce-image-size-in-kb does list them.",
+    "suggestion": "Weigh 'photo' lightly in web/src/related.ts."
+   }
+  ]
+ },
+ {
+  "page": "reduce-image-size-in-kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Max KB 30 -> 29,419 bytes at q34, 1166x875; Max KB 0 -> 'must be more than 0 and at most 1000000'"
+ },
+ {
+  "page": "resize-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "width 800 -> 800x600 keeping ratio; width -5 -> clear refusal",
+  "note": "Same page as image-resize with no preset; adds only a search name."
+ },
+ {
+  "page": "image-resizer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "percent 25 -> 400x300",
+  "note": "Same page as image-resize with no preset; adds only a search name."
+ },
+ {
+  "page": "photo-resizer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "600x600 cover -> 600x600 crop",
+  "note": "Same page as image-resize with no preset; adds only a search name."
+ },
+ {
+  "page": "photo-collage",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "4 photos -> 1080x1080 collage; 1 photo -> 'Give between 2 and 9 photos; got 1'",
+  "note": "Same page as image-collage-maker with no preset; adds only a search name."
+ },
+ {
+  "page": "whatsapp-dp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Format=jpeg, Background=blur; 1600x1200 -> 1600x1600 JPEG, photo whole with blurred sides; text file refused"
+ },
+ {
+  "page": "instagram-no-crop",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view: Size=1080, Format=jpeg; 600x800 portrait -> 1080x1080 with blurred sides",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related includes 'Video Crop' (video-crop), matched on 'crop'; Instagram Post Image (instagram-post-image) and the WhatsApp DP page, the closest kin, are missing.",
+    "suggestion": "Weigh 'crop' lightly in web/src/related.ts."
+   }
+  ]
+ },
+ {
+  "page": "eyedropper",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "pixel (100,100) of a two-colour banner -> #1a5fb4 (the colour drawn); x 5000 -> 'outside the 1200x630 image; x runs from 0 to 1199'",
+  "note": "Same page as image-color-picker; its known issue (the picture to click sits below the form) matters most here, since the name promises clicking."
+ },
+ {
+  "page": "photo-grid",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Direction=grid, Format=jpeg; 4 photos -> 800x600 2x2 grid with positions listed; 3 photos -> empty fourth cell filled white (checked pixel)"
+ },
+ {
+  "page": "instagram-grid",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view: Rows=3, Columns=3; 1600x1200 photo -> 9 tiles of 533/534x400; text file refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The page promises tiles that 'form one big picture on your Instagram profile', but tiles take the photo's shape: a 4:3 photo gives 533x400 landscape tiles. Instagram's profile grid shows each post cropped to a fixed shape, so these tiles are cut and the joins do not line up. Nothing says the picture should be cropped to the grid's shape first.",
+    "suggestion": "For this alias, crop the image to 3 columns of the profile grid's tile shape before splitting, or at least warn when tiles are not the grid's shape.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Tiles are named and listed 'row by row' from the top left (r1-c1 first), but Instagram puts the newest post top left, so the tiles must be posted in reverse order (r3-c3 first). The page does not say so, though the blurb says 'posted in order'.",
+    "suggestion": "Add a line: 'Post them starting with the last tile (r3-c3) and ending with r1-c1', or number the files in posting order.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-delete-blank",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "pages '2' on a 3-page PDF -> 2 pages, 'Removed 1 page: 2'; pages '9' -> 'page 9 is outside this document, which has 3 pages'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "page address",
+    "what": "The URL /pdf-delete-blank reads as 'delete blank pages', but the page (named Remove PDF Pages) only removes pages by number; it does not find blank pages, and nothing on the site does. Someone who arrives looking to strip blank pages has to find them by hand.",
+    "suggestion": "Rename the alias id (e.g. remove-pdf-pages), or say in the blurb to type the numbers of the blank pages.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-screenshot",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "opened a 3-page photo PDF: page shown, PNG resolution choice (72/144/216 dpi) and 'Save this page as PNG' present, as the name promises",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists PDF Page Count, PDF Page Sizes, PDF Image Colour Spaces and PDF Presenter, but not PDF to PNG / PDF to Images (pdf-to-png, pdf-to-images), the batch version of what this page does.",
+    "suggestion": "Rank pdf-to-png into Related for this alias (web/src/related.ts)."
+   }
+  ]
+ },
+ {
+  "page": "compress-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3-page photo PDF 1.6 MB -> 361 KB (77% smaller), 3 of 3 pictures re-encoded; text file named .pdf -> 'not a PDF file; choose a PDF'",
+  "note": "Same page as pdf-compress with no preset; adds only a search name."
+ },
+ {
+  "page": "reduce-pdf-size",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "same photo PDF -> 361 KB",
+  "note": "Same page as pdf-compress with no preset; adds only a search name."
+ },
+ {
+  "page": "compress-pdf-to-100kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Target KB=100; 1.6 MB photo PDF -> 94,908 bytes, 3 pages, 'Within the target of 100 KB'"
+ },
+ {
+  "page": "compress-pdf-to-200kb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Target KB=200; -> 156,940 bytes"
+ },
+ {
+  "page": "compress-pdf-to-1mb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Target KB=1000; -> 361,250 bytes (default level already under 1 MB)"
+ },
+ {
+  "page": "pdf-resizer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "photo PDF -> 361 KB",
+  "note": "Same page as pdf-compress with no preset; adds only a search name. The blurb rightly points page-size seekers to pdf-resize."
+ },
+ {
+  "page": "pdf-size-reducer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "targetKb 300 -> 242,562 bytes",
+  "note": "Same page as pdf-compress with no preset; adds only a search name."
+ },
+ {
+  "page": "jpg-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "two 400x300 JPEGs -> 2-page PDF; text file named .jpg refused",
+  "note": "Same page as images-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "png-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "transparent logo + banner PNG -> 2-page PDF",
+  "note": "Same page as images-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "image-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "pageSize a4: photo + logo on A4 landscape pages",
+  "note": "Same page as images-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "screenshot-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "two 1170x2532 phone screenshots -> 2 pages of 99x214 mm",
+  "note": "Same page as images-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "merge-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3-page + 3-page (signed) PDFs -> 6 pages; with a text file named .pdf -> 'not a PDF file'",
+  "note": "Same page as pdf-merge with no preset; adds only a search name."
+ },
+ {
+  "page": "split-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "ranges '1-2;3' -> scan-p1-2.pdf and scan-p3.pdf; bad PDF refused",
+  "note": "Same page as pdf-split with no preset; adds only a search name."
+ },
+ {
+  "page": "word-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "macOS textutil .docx letter -> 1-page PDF; text file named .docx -> 'is not a Word document (.docx): it holds plain text'",
+  "note": "Same page as docx-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "excel-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "4x4 sales .xlsx -> 1-page PDF table; bad .xlsx refused",
+  "note": "Same page as xlsx-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "pdf-to-ppt",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3-page photo PDF -> 3-slide .pptx; bad PDF refused",
+  "note": "Same page as pdf-to-pptx with no preset; adds only a search name."
+ },
+ {
+  "page": "msg-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Outlook .msg sample (lunch.msg) -> PDF with headers and 2 attachments listed; text file named .msg -> 'does not look like an email message'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists PowerPoint, Excel, Word and HTML to PDF but not the Outlook MSG Viewer (msg-viewer), the other tool for the same .msg file.",
+    "suggestion": "Borrow msg-viewer into Related for email aliases (web/src/related.ts)."
+   }
+  ]
+ },
+ {
+  "page": "eml-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample .eml -> headers, body, attachment downloads; text file named .eml refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related has only two entries (Outlook MSG Viewer, MBOX Viewer) and no Email to PDF (eml-to-pdf), the obvious next step for an .eml file; it lives in the PDF section, so it is not borrowed.",
+    "suggestion": "Borrow eml-to-pdf into Related for msg-viewer and its aliases."
+   }
+  ]
+ },
+ {
+  "page": "ppt-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample .pptx -> 2-page PDF; text file named .pptx -> 'is not a PowerPoint presentation (.pptx): it holds plain text'",
+  "note": "Same page as pptx-to-pdf with no preset; adds only a search name."
+ },
+ {
+  "page": "sign-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "opened a 3-page PDF in the editor, drew a stroke with Draw, 'Save as a new PDF' downloaded scan-edited.pdf; rendered with sips, the stroke is on page 1",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "lede and Related",
+    "what": "The lede sends people who need a certificate signature to 'Digitally Sign a PDF, pdf-digital-sign', but as plain text, not a link, and Related (PDF Editor, Place Signature Image, PDF Studio, Page Numbers, Add Date) does not list pdf-digital-sign either, so there is no way to click through.",
+    "suggestion": "Link the name in the blurb, or rank pdf-digital-sign into Related for this alias."
+   }
+  ]
+ },
+ {
+  "page": "sign-pdf-with-certificate",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "OpenSSL-made .p12 (password secret123) + reason -> signed PDF, certificate C=GB, O=Example Ltd, CN=Sam Signer; wrong password -> 'The password for signer.p12 is wrong'",
+  "note": "Same page as pdf-digital-sign with no preset; adds only a search name."
+ },
+ {
+  "page": "digital-signature-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "p12 + visible box with text -> 'visible box on page 3'",
+  "note": "Same page as pdf-digital-sign with no preset; adds only a search name."
+ },
+ {
+  "page": "self-sign-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Self signed ticked; name 'Jane Tester' -> signed PDF; openssl cms -verify on the extracted ByteRange/Contents: 'CMS Verification successful'; no name -> '“Name” is required with “Self signed”'"
+ },
+ {
+  "page": "verify-pdf-signature",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "self-signed PDF -> 1 intact (agrees with openssl); unsigned PDF -> 'no digital signatures found'",
+  "note": "Same page as pdf-verify-signature with no preset; adds only a search name."
+ },
+ {
+  "page": "check-pdf-signature",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "PDF with one MediaBox digit changed after signing -> '0 intact, 1 changed'",
+  "note": "Same page as pdf-verify-signature with no preset; adds only a search name."
+ },
+ {
+  "page": "validate-pdf-signature",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "signed PDF -> digest matches, signature valid",
+  "note": "Same page as pdf-verify-signature with no preset; adds only a search name."
+ },
+ {
+  "page": "pdf-signature-verify",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "text file named .pdf -> 'not a PDF file; choose a PDF'",
+  "note": "Same page as pdf-verify-signature with no preset; adds only a search name. Fourth alias of the same verifier."
+ },
+ {
+  "page": "gif-maker-media",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3 JPEGs, delay 300 -> 400x300 3-frame looping GIF; text file refused",
+  "note": "Same page as gif-maker with no preset; adds only a search name."
+ },
+ {
+  "page": "password-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'correct horse battery staple' -> very strong 4/4; 'Summer2024!' -> fair 2/4 with 'Summer' found",
+  "note": "Same page as password-strength-checker with no preset; adds only a search name."
+ }
+]

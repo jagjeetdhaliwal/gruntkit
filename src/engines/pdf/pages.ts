@@ -1,6 +1,8 @@
 import { degrees } from 'pdf-lib';
 import type { PDFDocument } from 'pdf-lib';
+import type { Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { openPdfRenderer } from './render.ts';
 import { appendPages, copyInfo, describeFile, formatPages, inputPdf, loadPdf, newPdf, normalRotation, pageSet, pagesLabel, parsePages, pdfFile, pdfResult, plural, savePdf, stem } from './util.ts';
 
 // Whole-page operations. Except for rotation, each builds a new document from copies of the chosen pages
@@ -13,18 +15,47 @@ async function rebuild(source: PDFDocument, indices: readonly number[]): Promise
   return target;
 }
 
+/** A page is blank when it has no text and under this share of its pixels show ink. */
+const BLANK_INK_SHARE = 0.0005;
+
+/**
+ * The zero-based pages that look blank: no text to extract, and once drawn on white (at most 1000 px on
+ * the longer side), fewer than 1 in 2,000 pixels darker than light grey, so scanner specks do not count.
+ */
+async function blankPages(file: FileData, platform: Platform): Promise<number[]> {
+  const renderer = await openPdfRenderer(file, platform);
+  try {
+    const blank: number[] = [];
+    for (let index = 0; index < renderer.pageCount; index++) {
+      if ((await renderer.text(index)).some((run) => run.text.trim() !== '')) continue;
+      const size = await renderer.size(index);
+      const page = await renderer.render(index, { scale: Math.min(1, 1000 / Math.max(size.width, size.height)) });
+      const { width, height } = page.surface;
+      const pixels = page.surface.context.getImageData(0, 0, width, height).data;
+      let ink = 0;
+      for (let o = 0; o < pixels.length; o += 4) if (0.299 * pixels[o]! + 0.587 * pixels[o + 1]! + 0.114 * pixels[o + 2]! < 200) ink++;
+      if (ink < BLANK_INK_SHARE * width * height) blank.push(index);
+    }
+    return blank;
+  } finally {
+    await renderer.close();
+  }
+}
+
 export const pdfSelect: Engine = {
   id: 'pdf-select',
   outputsFiles: true,
   params: {
     input: inputPdf,
-    pages: { type: 'string', description: 'Page selection, 1-based: numbers and ranges separated by commas or spaces, such as "1-3,5,8-" ("8-" runs to the last page).', required: true },
+    pages: { type: 'string', description: 'Page selection, 1-based: numbers and ranges separated by commas or spaces, such as "1-3,5,8-" ("8-" runs to the last page). When deleting, "blank" selects every page with no text and next to no ink (fewer than 1 in 2,000 pixels darker than light grey), such as empty scanned backs.', required: true },
     mode: { type: 'enum', values: ['extract', 'delete'], description: 'Keep the selected pages or remove them.', default: 'extract' },
   },
-  async run({ input, pages, mode }) {
+  async run({ input, pages, mode }, platform) {
     const file = input as FileData;
     const doc = await loadPdf(file);
     const count = doc.getPageCount();
+    const findBlank = String(pages).trim().toLowerCase() === 'blank';
+    if (findBlank && mode === 'extract') throw new ToolError('"blank" works only when deleting pages; give page numbers to extract');
     if (mode === 'extract') {
       const indices = parsePages(pages, count);
       const out = await rebuild(doc, indices);
@@ -32,11 +63,12 @@ export const pdfSelect: Engine = {
       const label = pagesLabel(indices);
       return pdfResult(out, `${stem(file.name)}-p${label.length <= 40 ? label : `${indices[0]! + 1}-etc`}.pdf`, { selected: indices.map((i) => i + 1), sourcePages: count });
     }
-    const removed = new Set(pageSet(pages, count));
+    const removed = new Set(findBlank ? await blankPages(file, platform) : pageSet(pages, count));
+    if (findBlank && removed.size === 0) throw new ToolError(`No blank pages found in ${file.name}: each of its ${plural(count, 'page')} has text or visible marks, so nothing was removed`);
     const kept = Array.from({ length: count }, (_, i) => i).filter((i) => !removed.has(i));
-    if (kept.length === 0) throw new ToolError(`"pages" selects all ${plural(count, 'page')}; a PDF must keep at least one page`);
+    if (kept.length === 0) throw new ToolError(findBlank ? `All ${plural(count, 'page')} of ${file.name} look blank; a PDF must keep at least one page` : `"pages" selects all ${plural(count, 'page')}; a PDF must keep at least one page`);
     const out = await rebuild(doc, kept);
-    return pdfResult(out, `${stem(file.name)}-deleted.pdf`, { removed: [...removed].map((i) => i + 1), sourcePages: count }, `Removed ${plural(removed.size, 'page')}: ${formatPages([...removed])}`);
+    return pdfResult(out, `${stem(file.name)}-deleted.pdf`, { removed: [...removed].map((i) => i + 1), sourcePages: count }, `Removed ${plural(removed.size, findBlank ? 'blank page' : 'page')}: ${formatPages([...removed])}`);
   },
 };
 
