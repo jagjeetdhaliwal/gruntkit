@@ -273,7 +273,7 @@ const bench = (name: string) => `<section class="workbench" aria-label="${esc(na
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);
   return head(pageId, name, blurb, note) + bench(name)
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p><pre class="cli agent-cli"><code>${esc(shown.first ?? `$ npx -y gruntkit describe ${tool.id}`)}</code></pre></div>${related(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p><pre class="cli agent-cli"><code>${esc(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</code></pre></div>${related(pageId, tool.id)}</section>`
     + shown.html;
 }
 
