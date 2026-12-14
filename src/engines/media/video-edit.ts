@@ -10,7 +10,7 @@ import { blank, roundedRect, wrapText } from '../compose/util.ts';
 import { encodeWebpAnimation } from '../images/animation.ts';
 import { checkSize } from '../images/io.ts';
 import { fitChain, hexColor, IMAGE_ACCEPT, loopInput, picture } from './assemble.ts';
-import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, range, stem, VIDEO_ACCEPT } from './core.ts';
+import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, range, stem, VIDEO_ACCEPT } from './core.ts';
 import { needAudio, probe } from './info.ts';
 import { dims, done, encoder, even, inputParam, load, MIME, render, round3, type Loaded, type VideoFormat } from './video.ts';
 
@@ -292,7 +292,7 @@ async function reaudio(platform: Platform, src: Loaded, filters: string[]) {
   const ext = /\.([a-z0-9]+)$/i.exec(src.file.name)?.[1]?.toLowerCase() ?? '';
   const container = ['mp4', 'mov', 'm4v', 'mkv', 'webm'].includes(ext) ? ext : 'mkv';
   // WebM holds Opus; the others get AAC, which they all carry.
-  const codec = container === 'webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k'];
+  const codec = container === 'webm' ? opus(160) : ['-c:a', 'aac', '-b:a', '192k'];
   const out = `out.${container}`;
   const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [[
     ...input(src.name), '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-af', filters.join(','), ...codec, '-sn', '-dn',

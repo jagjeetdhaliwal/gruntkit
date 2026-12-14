@@ -40,9 +40,12 @@
     },
     "data": {
      "speed": 2
-    }
+    },
+    "contains": [
+     "pitch goes up an octave (12 semitones)"
+    ]
    },
-   "source": "twice as fast: half as long, an octave up"
+   "source": "twice as fast: half as long, an octave up; Changed after the by-hand review (2026-12-14): pitch was given only in cents (1200)"
   },
   {
    "id": "n-half",

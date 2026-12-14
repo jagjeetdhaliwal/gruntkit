@@ -7,12 +7,33 @@ import { probe, type MediaInfo } from './info.ts';
 const kbps = (bits: number | null) => (bits ? `${num(Math.round(bits / 100) / 10)} kbit/s` : null);
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
+/**
+ * The container as people call it. FFmpeg reads MP4, MOV, M4A and 3GP with one demuxer and names it
+ * "QuickTime / MOV", so the file's major brand says which it is; Matroska and WebM share one too.
+ */
+export function containerLabel(name: string, info: MediaInfo): string {
+  if (info.container.startsWith('mov,')) {
+    const brand = (info.tags.major_brand ?? '').trim().toLowerCase();
+    if (brand === 'qt') return 'QuickTime MOV';
+    if (brand.startsWith('m4a') || brand.startsWith('m4b')) return 'M4A (MPEG-4 audio)';
+    if (brand.startsWith('m4v')) return 'M4V (MPEG-4 video)';
+    if (brand.startsWith('3g2')) return '3G2';
+    if (brand.startsWith('3g')) return '3GP';
+    if (brand) return 'MP4';
+  }
+  if (info.container.startsWith('matroska')) return /\.webm$/i.test(name) ? 'WebM' : /\.mk[av]$/i.test(name) ? 'Matroska' : info.containerName;
+  return info.containerName;
+}
+
+/** A codec profile as words: ffprobe gives some (VP8, VP9) only as a bare number. */
+const profileOf = (profile: string | null) => (profile === null ? '' : /^\d+$/.test(profile) ? ` (profile ${profile})` : ` (${profile})`);
+
 export function describeMedia(name: string, info: MediaInfo): string {
-  const lines = [[`${name}: ${info.containerName}`, info.duration !== null ? `${num(info.duration)} s (${clock(info.duration)})` : null, kbps(info.bitRate), size(info.size)].filter(Boolean).join(', ')];
+  const lines = [[`${name}: ${containerLabel(name, info)}`, info.duration !== null ? `${num(info.duration)} s (${clock(info.duration)})` : null, kbps(info.bitRate), size(info.size)].filter(Boolean).join(', ')];
   const v = info.video;
   if (v) {
     const turn = v.rotation ? `, shown turned ${v.rotation} degrees clockwise as ${v.displayWidth} x ${v.displayHeight}` : '';
-    lines.push(`Video: ${[`${v.codec}${v.profile ? ` (${v.profile})` : ''}`, `${v.width} x ${v.height}${turn}`, v.frameRate ? `${num(v.frameRate)} fps` : null, v.pixelFormat, kbps(v.bitRate), v.frames !== null ? `${v.frames} frames` : null].filter(Boolean).join(', ')}`);
+    lines.push(`Video: ${[`${v.codec}${profileOf(v.profile)}`, `${v.width} x ${v.height}${turn}`, v.frameRate ? `${num(v.frameRate)} fps` : null, v.pixelFormat, kbps(v.bitRate), v.frames !== null ? `${v.frames} frames` : null].filter(Boolean).join(', ')}`);
   }
   const a = info.audio;
   if (a) {

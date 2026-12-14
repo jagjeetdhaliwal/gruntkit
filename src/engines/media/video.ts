@@ -4,7 +4,7 @@
 import type { MediaFile, Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import {
-  atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, parseTime, range, stem, VIDEO_ACCEPT,
+  atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, parseTime, range, stem, VIDEO_ACCEPT,
 } from './core.ts';
 import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
 
@@ -38,7 +38,7 @@ export function encoder(format: VideoFormat, crf: number | undefined, audioKbps 
   }
   // VP8 rather than VP9: libvpx's VP9 encoder crashes intermittently in the ffmpeg.wasm build the website uses.
   const q = crf === undefined ? 10 : checkNumber(crf, 4, 63, 'crf');
-  return ['-c:v', 'libvpx', '-crf', num(Math.round(q)), '-b:v', '0', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', `${audioKbps}k`];
+  return ['-c:v', 'libvpx', '-crf', num(Math.round(q)), '-b:v', '0', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', ...opus(audioKbps)];
 }
 
 interface Plan {
@@ -150,7 +150,7 @@ export const videoCrop: Engine = {
     input: inputParam,
     aspect: { type: 'enum', values: ASPECTS, default: '1:1', description: 'Shape to crop to: the largest rectangle of this aspect ratio, or custom for an exact rectangle (see rect).' },
     position: { type: 'enum', values: ['center', 'start', 'end'], default: 'center', description: 'Where the crop sits along the side being cut: center, start (top or left) or end (bottom or right).' },
-    rect: { type: 'string', default: '', description: 'For aspect custom: "x,y,width,height" in pixels of the picture as shown (rotation applied). Odd sizes are made even.' },
+    rect: { type: 'string', default: '', description: 'An exact rectangle, "x,y,width,height" in pixels of the picture as shown (rotation applied); when given it is used whatever aspect says. Odd sizes are made even.' },
     format: formatParam,
     crf: crfParam,
   },
@@ -158,7 +158,9 @@ export const videoCrop: Engine = {
     const src = await load(platform, args.input);
     const W = src.video.displayWidth, H = src.video.displayHeight;
     let x: number, y: number, w: number, h: number;
-    if (args.aspect === 'custom') {
+    // A filled rect is what was meant, even with aspect left at its default.
+    const custom = args.aspect === 'custom' || String(args.rect).trim() !== '';
+    if (custom) {
       const parts = String(args.rect).split(',').map((part) => part.trim());
       if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part))) throw new ToolError('rect must be four whole numbers: "x,y,width,height"');
       [x, y, w, h] = parts.map(Number) as [number, number, number, number];
@@ -174,7 +176,10 @@ export const videoCrop: Engine = {
       x = place(W - w); y = place(H - h);
     }
     const bytes = await render(platform, src, { vf: [`crop=${w}:${h}:${x}:${y}`], format: args.format, crf: args.crf });
-    return done(src, 'cropped', args.format, bytes, [`Cropped ${dims(W, H)} to ${dims(w, h)} at (${x}, ${y})${args.aspect === 'custom' ? '' : `, aspect ${args.aspect}`}.`],
+    return done(src, 'cropped', args.format, bytes, [
+      `Cropped ${dims(W, H)} to ${dims(w, h)} at (${x}, ${y})${custom ? '' : `, aspect ${args.aspect}`}.`,
+      ...(custom && args.aspect !== 'custom' ? [`Used the rectangle in rect; aspect (${args.aspect}) applies only when rect is empty.`] : []),
+    ],
       { width: w, height: h, x, y });
   },
 };
@@ -256,7 +261,7 @@ const MAX_VIDEO_KBPS = 100_000;
 
 /** Encoder options for an average bit rate in one pass, with a buffer that keeps peaks near it. */
 function rateEncoder(format: VideoFormat, videoKbps: number, audioKbps: number): string[] {
-  const audio = audioKbps > 0 ? (format === 'mp4' ? ['-c:a', 'aac', '-b:a', `${audioKbps}k`] : ['-c:a', 'libopus', '-b:a', `${audioKbps}k`]) : [];
+  const audio = audioKbps > 0 ? (format === 'mp4' ? ['-c:a', 'aac', '-b:a', `${audioKbps}k`] : opus(audioKbps)) : [];
   const rate = ['-b:v', `${videoKbps}k`, '-maxrate', `${Math.round(videoKbps * 1.5)}k`, '-bufsize', `${videoKbps * 2}k`];
   return format === 'mp4'
     ? ['-c:v', 'libx264', '-preset', 'medium', ...rate, '-pix_fmt', 'yuv420p', ...audio, '-movflags', '+faststart']
@@ -285,6 +290,20 @@ export const videoCompressToSize: Engine = {
     const maxSide = checkNumber(args.maxSide, 0, 7680, 'maxSide');
     const askedAudio = args.audioKbps === 0 ? 0 : Math.round(checkNumber(args.audioKbps, 32, 320, 'audioKbps'));
     let audioKbps = src.info.audio ? askedAudio : 0;
+
+    // A file that already fits, in the format asked for and at a size not asked to shrink, is returned as it is:
+    // re-encoding it at the whole budget would only make it bigger.
+    const ext = /\.([a-z0-9]+)$/i.exec(src.file.name)?.[1]?.toLowerCase() ?? '';
+    const sameFormat = format === 'mp4' ? ext === 'mp4' || ext === 'm4v' : ext === 'webm';
+    const before = src.file.bytes.length;
+    if (before <= targetBytes && sameFormat && (!maxSide || maxSide >= Math.max(W, H)) && askedAudio !== 0) {
+      const file: FileData = { name: `${stem(src.file.name)}-${num(target)}mb.${format}`, type: MIME[format], bytes: src.file.bytes };
+      return {
+        text: `${file.name}: ${size(before)} (${before} bytes), unchanged.\n${src.file.name} is already under the ${target} MB target (${targetBytes} bytes), so it was not re-encoded; set a smaller maxSide to shrink it anyway.`,
+        data: { name: file.name, format, width: W, height: H, before, after: before, targetBytes, fits: true, unchanged: true, duration: round3(duration) },
+        files: [file],
+      };
+    }
 
     // The whole budget, less the margin, spread over the length; the sound takes its share first.
     const totalKbps = (targetBytes * 8 * MARGIN) / duration / 1000;
@@ -327,6 +346,7 @@ export const videoCompressToSize: Engine = {
       `${num(round3(duration))} s at ${videoKbps} kbit/s video${audioKbps ? ` and ${audioKbps} kbit/s audio` : src.info.audio ? ', sound removed' : ', no sound'}, ${dims(w, h)}${w !== W || h !== H ? ` (from ${dims(W, H)})` : ''}${tries > 1 ? '; encoded twice, the first try was over' : ''}.`,
       ...(audioLowered ? ['The audio was lowered to 32 kbit/s to leave room for the picture.'] : []),
       ...(capped ? [`The target allows more than ${MAX_VIDEO_KBPS / 1000} Mbit/s, the most used for the picture, so the file is smaller than it could be.`] : []),
+      ...(bytes.length > before ? [`The result is bigger than ${src.file.name}, which already fit the target: it was re-encoded only because ${sameFormat ? 'a smaller size or no sound was asked for' : `it is not ${format === 'webm' ? 'WebM' : 'MP4'}`}.`] : []),
     ];
     return done(src, `${num(target)}mb`, format, bytes, lines, {
       width: w, height: h, before: src.file.bytes.length, after: bytes.length, targetBytes, fits: true, videoKbps, audioKbps, tries, duration: round3(duration), ...(audioKbps === 0 && src.info.audio ? { mute: true } : {}),

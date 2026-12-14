@@ -1,0 +1,331 @@
+[
+ {
+  "page": "audio-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (tone.wav); 2 s 22 kHz MP3; MP4 with sound; PNG; text renamed .mp3; empty WAV; truncated WAV (checked against system ffprobe and the CLI)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, unreadable file (any media tool)",
+    "what": "A text file named .mp3 gives 'ffprobe could not process this file: [mp3 @ 0xe31560] Failed to read frame size: Could not seek to 1039. | in0.mp3: Invalid argument'. A truncated MP4 gives '... moov atom not found | in0.mp4: ...'. The raw FFmpeg log shows a memory address and the internal temporary name in0.mp3, which is not the user's file name, and never says in plain words that the file is damaged or is not audio. The same wording comes from every FFmpeg tool.",
+    "suggestion": "In failure() in web/src/media-core.ts and src/node/media.ts, start with a plain line such as '<file name> could not be read as audio or video: it may be damaged, cut short, or a different kind of file.' Remove the '[mp3 @ 0x…]' prefixes and replace in0.* with the real name, or put the log after a 'Details:' label.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "The Audio Inspector page shows the 'Count frames' checkbox: 'Decode the video to count its frames exactly'. It does nothing for audio, which is what this page is for.",
+    "suggestion": "Hide countFrames when the preset is expect: 'audio' (src/tools/media.ts, audio-inspector).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, MP3 duration",
+    "what": "A 2 s MP3 made by FFmpeg (22.05 kHz, 64k) shows 2.063673 s on the page (ffmpeg.wasm 5.1.4) but 2.023991 s in the CLI and with system ffprobe. That breaks the page's 'Same tool, same answer' promise, and the page is about 40 ms further from the true length. It seems the old wasm build ignores the encoder-delay/padding information in the LAME header.",
+    "suggestion": "Low priority. Use the LAME header's encoder delay and padding when it is there, or say that MP3 lengths are approximate.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (clip.mp4); 3 s VP8/Opus WebM with Count frames; 321x241 4:4:4 H.264; WAV (no video); truncated MP4",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, first line",
+    "what": "Every .mp4 is described as 'QuickTime / MOV' (ffprobe's name for the mov,mp4,m4a demuxer group), so a person checking an MP4 is told it is a MOV. A WebM shows 'vp8 (0)', where (0) is a bare profile number that means nothing to a reader.",
+    "suggestion": "Name the container from the file's major_brand/extension (MP4, MOV, M4A), and leave out numeric profiles or label them as 'profile 0'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-waveform",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (stereo, split channels); 3.5 s tone-gap-tone WAV (CLI PNG checked: the gap is in the right place); WebM soundtrack; width 0 / 20000; colour 'zzz'"
+ },
+ {
+  "page": "audio-spectrogram",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (440 Hz tone); 8 kHz mono WAV; 22 kHz MP3; MP4 soundtrack (500 Hz, B4 +21 cents, checked); truncated WAV; silent WAV (CLI); width 10",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result image, browser",
+    "what": "On the page, the spectrogram of the example (a pure 440 Hz sine, 16 kHz, 256x128) fills the whole picture red and magenta with vertical stripes, so the single tone cannot be seen. The same kind of file in the CLI (system FFmpeg) gives a black picture with one bright line near the bottom. My tone-gap-tone WAV shows the same thing: on the page the sound parts are blue/purple from top to bottom, while the CLI PNG is black with a line at each tone. The page's picture is much noisier than the CLI's and hides what a spectrogram should show, although both use the same showspectrumpic filter string (src/engines/media/audio.ts:475).",
+    "suggestion": "Set the options whose defaults changed between FFmpeg 5.1 and current versions (for example drange, gain, win_func, fscale) explicitly in the filter string, so ffmpeg.wasm 5.1.4 draws the same picture as the CLI. Then check the example PNG on the page shows a clean line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-trimmer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3 (end before start); 22 kHz MP3 0:00.5 to 1.5 as MP3 with fade (CLI output checked with ffprobe); start 5 on a 3 s file; start 'abc'; end 10 past the end (kept to 0:03, said so)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result line, MP3 output below 32 kHz",
+    "what": "The result line repeats the requested bit rate, not the real one. Trimming a 22.05 kHz MP3 to MP3 says 'MP3 192 kbit/s', but ffprobe reads 160 kbit/s (the MPEG-2 maximum). Converting an 8 kHz WAV to MP3 says 'MP3 192 kbit/s, 8000 Hz', but the file is 64 kbit/s. LAME clamps the rate silently and the label in audioCodec() (src/engines/media/pcm.ts:95) is built from args.kbps.",
+    "suggestion": "Clamp kbps to what MP3 allows at the output sample rate (max 160 at 16-24 kHz, 64 at 8-12 kHz) and report the clamp, or read the real bit rate back from the output.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "browser, Ogg (Opus) output",
+    "what": "On the website, any stereo 44.1 or 48 kHz audio saved as format ogg fails with 'FFmpeg (WebAssembly) crashed on this file'. Seen with a 3 s 44.1 kHz stereo WAV (audio-fade, audio-converter), a 1 s 48 kHz stereo WAV (audio-converter), and the 48 kHz stereo soundtrack of an MP4 (extract-audio, kbps 96). Mono 44.1 kHz works, and so do the 16 kHz stereo example and a 22.05 kHz mono MP3. The CLI makes the same files with no error. Most music and video soundtracks are 44.1/48 kHz stereo, so Ogg output is effectively broken on the site for every tool that uses audioCodec() in src/engines/media/pcm.ts (libopus via ffmpeg.wasm 5.1.4).",
+    "suggestion": "Reproduce in ffmpeg.wasm with '-f f32le -ar 48000 -ac 2 -i pcm.raw -c:a libopus -b:a 128k out.ogg'. A likely cause is libopus in the wasm build failing on stereo at full rate (memory or SIMD). Until it is fixed, catch it and suggest M4A, or encode Opus through another path.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "extract-audio",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (MP4 to WAV); WebM to M4A (CLI output checked: AAC 48 kHz 3 s); 48 kHz stereo MP4 to Ogg and MP3; video with no sound; WAV given as video; truncated MP4",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "download name and result",
+    "what": "Extracting the soundtrack of clip.mp4 downloads 'clip-edited.wav', and the result says 'Kept 0:00.000 to 0:01.000 (1 s) of clip.mp4'. Nothing was edited. This is wording shared with the trimmer (audioEdit engine).",
+    "suggestion": "For extract-audio, name the file clip.wav or clip-audio.wav and say 'Saved the soundtrack of clip.mp4 (1 s, 16000 Hz, mono)'.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "browser, Ogg (Opus) output",
+    "what": "With format ogg, the 48 kHz stereo soundtrack of a normal MP4 fails with 'FFmpeg (WebAssembly) crashed on this file' (MP3 from the same file works). See audio-trimmer: Ogg output of stereo 44.1/48 kHz audio crashes ffmpeg.wasm for all audio tools.",
+    "suggestion": "Reproduce in ffmpeg.wasm with '-f f32le -ar 48000 -ac 2 -i pcm.raw -c:a libopus -b:a 128k out.ogg'. A likely cause is libopus in the wasm build failing on stereo at full rate (memory or SIMD). Until it is fixed, catch it and suggest M4A, or encode Opus through another path.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-volume",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 (-6 dB) and 2 (80 dB refused); +30 dB on a 3 s tone (CLI output measured with astats); +2.5 dB to 24-bit FLAC",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "+30 dB on a tone peaking at -18 dBFS gives a file clipped flat on about half its samples (astats: peak 0 dB, flat factor 31.7, 50,760 samples at full scale). The result says only 'Volume changed by +30 dB.' and gives no warning, although the engine can see the peak.",
+    "suggestion": "Measure the peak after the gain, and when it reaches 0 dBFS add 'Warning: N samples clipped; try +X dB or Normalize Audio'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-fade",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2 (fades too long, clear refusal); 1 s + 1 s fades on a 2 s MP3; fade in -1; 1 s section of a 44.1 kHz stereo WAV as Ogg (crash) and as WAV (ok)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "browser, Ogg (Opus) output",
+    "what": "Fading a section of a 3 s 44.1 kHz stereo WAV with format ogg fails with 'FFmpeg (WebAssembly) crashed on this file'. The same settings save as WAV, and the CLI makes the Ogg. See audio-trimmer for the general Ogg crash.",
+    "suggestion": "Reproduce in ffmpeg.wasm with '-f f32le -ar 48000 -ac 2 -i pcm.raw -c:a libopus -b:a 128k out.ogg'. A likely cause is libopus in the wasm build failing on stereo at full rate (memory or SIMD). Until it is fixed, catch it and suggest M4A, or encode Opus through another path.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "normalize-audio",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (peak, -20 LUFS); MP3 to -14 LUFS and -5 LUFS (CLI output measured with ebur128: -5.0 LUFS, peak -1.2); ceiling -6 (gain lowered and explained); silent WAV; 28 ms WAV in loudness mode (clear refusal)"
+ },
+ {
+  "page": "remove-silence",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (gaps); 1 s tone + 1.5 s silence + 1 s tone (removed 1.1-2.4 s, correct with 0.1 s padding); all-silent WAV; threshold 5; keep 0.3 with min 0.5; -10 dB threshold on a -18 dB file"
+ },
+ {
+  "page": "audio-speed",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (2x); 22 kHz MP3 at 0.5x to MP3; speed 10",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "'Played at 2x: 1 s becomes about 0.5 s, and pitch moves by 1200 cents.' A person speeding up a song does not know what cents are. The page description says '2x is an octave up', which is clearer.",
+    "suggestion": "Say 'pitch goes up an octave (12 semitones)' or 'up 3.9 semitones'. Keep cents in brackets if needed.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result line, MP3 output below 32 kHz",
+    "what": "0.5x on a 22.05 kHz MP3, saved as MP3, says 'MP3 192 kbit/s', but MP3 at 22.05 kHz cannot go above 160 kbit/s. The label repeats the request, not what was written (see audio-trimmer).",
+    "suggestion": "Clamp kbps to what MP3 allows at the output sample rate (max 160 at 16-24 kHz, 64 at 8-12 kHz) and report the clamp, or read the real bit rate back from the output.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-tempo",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples (2x, 0.5x); 0.75x on a 2 s 44.1 kHz tone (CLI: 2.659 s, still 440 Hz); 3x on a 28 ms WAV; tempo 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, very short input",
+    "what": "Tempo 3x on a 28 ms WAV returns 'trunc-tempo-3x.wav: WAV 16-bit, 44 B', with an audio player and a download, marked Done. The file is only a WAV header with no samples. The Pitch Shifter warns about clips shorter than the time-stretch window, but the Tempo tool shows an empty file as success.",
+    "suggestion": "In audioTempo (src/engines/media/audio.ts), refuse an empty result ('Nothing is left to save'), or add the same short-clip warning the pitch tool uses (line 152).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-pitch",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (+12); MP3 -5 to M4A; +0.5 on a 3 s 44.1 kHz stereo WAV; 13 (refused); 28 ms WAV (warns); CLI +3 on 440 Hz measured 523.3 Hz (C5), length kept at 2.000 s"
+ },
+ {
+  "page": "reverse-audio",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (ramp); tone-gap-tone WAV to FLAC (CLI: the first second of the result is now the 600 Hz part); PNG (clear refusal)"
+ },
+ {
+  "page": "stereo-to-mono",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (mix); mono file (clear 'already mono'); 44.1 kHz stereo WAV left channel to MP3 (CLI: 1 channel, 44.1 kHz); WebM mono soundtrack to stereo"
+ },
+ {
+  "page": "audio-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 6; MP4 to FLAC 32f (clear refusal); MP3 to 48 kHz stereo WAV; kbps 500; MP3 at 96 kHz, Ogg at 44.1 kHz, M4A at 192 kHz (each refused with the allowed rates); 44.1 and 48 kHz stereo WAV to Ogg (crash)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "browser, Ogg (Opus) output",
+    "what": "Converting a 44.1 kHz stereo WAV (3 s) or a 48 kHz stereo WAV (1 s) to Ogg fails on the page with 'FFmpeg (WebAssembly) crashed on this file'. A 44.1 kHz mono WAV and the 16 kHz stereo example convert fine, and the CLI converts all of them. This is the most common Ogg conversion. See audio-trimmer for the details.",
+    "suggestion": "Reproduce in ffmpeg.wasm with '-f f32le -ar 48000 -ac 2 -i pcm.raw -c:a libopus -b:a 128k out.ogg'. A likely cause is libopus in the wasm build failing on stereo at full rate (memory or SIMD). Until it is fixed, catch it and suggest M4A, or encode Opus through another path.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Sample rate",
+    "what": "Sample rate is a free number box showing '0' (meaning keep), with twelve allowed values listed in the hint. Any other number is refused only after Run, and which rates are valid depends on the format (MP3 stops at 48000, Opus only takes 8/16/24/48 kHz).",
+    "suggestion": "Make it a select: 'Keep the original' plus the rates the chosen format accepts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "audio-joiner",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; MP3 + 44.1 kHz stereo WAV + 8 kHz mono WAV with 0.5 s crossfades (CLI: 22050 Hz stereo, 6.02 s); a good MP3 + a text file named .mp3; 28 ms WAV with a 1 s crossfade (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, one bad file among several",
+    "what": "Joining voice.mp3 with a broken second file fake.mp3 gives 'ffprobe could not process this file: [mp3 @ 0xe31560] … | in0.mp3: Invalid argument'. It does not name fake.mp3, and 'in0' suggests the first file, so with several files the user cannot tell which one to remove.",
+    "suggestion": "Name the user's file in the message: '<name> (file 2) could not be read as audio'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Inputs",
+    "what": "The hint says files are 'joined in the order given', but the chosen files can only be removed, not moved. To change the order you have to remove files and add them again in the right sequence.",
+    "suggestion": "Add up/down buttons (or drag handles) to the file list for this multi-file field.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-trim",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples (MP4, WebM); 3 s WebM 0.5-2 s to MP4 (CLI: H.264 640x360, 36 frames at 24 fps, 1.500 s); 48 kHz stereo MP4 to WebM (crash); 321x241 video (made 320x240); WAV; start past the end",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "browser, WebM output",
+    "what": "Trimming an ordinary MP4 with a 48 kHz stereo AAC soundtrack (320x240, 2 s) to format webm fails on the page with 'FFmpeg (WebAssembly) crashed on this file'. The example's 16 kHz mono clip works, and the CLI makes the WebM. This is the same libopus crash as the audio tools' Ogg output (see audio-trimmer), so WebM output fails for most real videos on the site (and probably for every other video tool with a webm format).",
+    "suggestion": "Reproduce in ffmpeg.wasm with '-f f32le -ar 48000 -ac 2 -i pcm.raw -c:a libopus -b:a 128k out.ogg'. A likely cause is libopus in the wasm build failing on stereo at full rate (memory or SIMD). Until it is fixed, catch it and suggest M4A, or encode Opus through another path.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-crop",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 4 (outside the picture, clear); WebM 9:16 from the end (CLI: 202x360 H.264); custom with rect '10,10' and with no rect; rect filled with aspect left at 1:1",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Rect",
+    "what": "Typing a rectangle (0,0,100,100) in Rect while Aspect is still on its default 1:1 ignores it without a word: the result is a centred 240x240 square, 'aspect 1:1'. Someone who types exact pixels expects them to be used.",
+    "suggestion": "Use the rectangle as aspect 'custom' when Rect is filled, or refuse with 'set Aspect to custom to use Rect'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-compress",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (maxSide 32); 100 kB VP8 WebM with defaults (56% of the original); crf 60; PNG",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "worked example",
+    "what": "The page's own example makes the file bigger: '5.6 kB became 6.2 kB (110.9% of the original) … The result is not smaller'. The first thing a visitor sees from Video Compress is it failing to compress.",
+    "suggestion": "Choose an example input that compresses (for example, a clip encoded at a low CRF), or change the example's settings so the result is smaller.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, image given",
+    "what": "A PNG gives 'pic.png: the length of the video could not be read'. That suggests a damaged video, when the file is not a video at all. Video Trim says 'has no video stream' for the same kind of mistake.",
+    "suggestion": "Check for a video stream first and say '<name> is a picture, not a video' or '<name> has no video'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-compress-to-size",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2 (too small, clear advice); 100 kB WebM to 0.05 MB (32 kB, audio lowered and said); the same to 5 MB; 321x241 silent clip to 0.01 MB",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, file already under the target",
+    "what": "When the video already fits, the tool spends the whole budget anyway and makes the file bigger. A 102.5 kB WebM with a 5 MB target becomes a 327.4 kB MP4 at 12,536 kbit/s ('within the 5 MB target'). The worked example also grows the file, from 5.6 kB to 9.1 kB. Someone who needs a file under 25 MB gets a larger file than they started with.",
+    "suggestion": "In videoCompressToSize (src/engines/media/video.ts), cap the video bit rate at the source's bit rate (or at a CRF-equivalent quality), and when the input already fits, say so and offer it unchanged or as a plain MP4 rewrap.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-resize",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (32 wide, no enlarging); 321x241 to width 201 (202x150, CLI the same); WebM into a 200x200 box (200x112); no width or height (clear refusal)"
+ },
+ {
+  "page": "mute-video",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; VP8/Opus WebM (CLI: only a VP8 stream left, frame MD5s identical to the source); video with no audio (said so); WAV"
+ }
+]

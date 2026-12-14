@@ -6,7 +6,7 @@
 // this, and so does test/media.test.ts, which loads the same core in Node to
 // compare it with the system ffmpeg.
 import { ToolError } from '../../src/errors.ts';
-import { probeArgs } from '../../src/engines/media/core.ts';
+import { ffmpegFailure, probeArgs } from '../../src/engines/media/core.ts';
 import type { Media, MediaFile, MediaJob } from '../../src/platform.ts';
 
 /** The parts of the Emscripten module @ffmpeg/core creates that are used here. */
@@ -59,10 +59,9 @@ export function coreMedia(newCore: () => Promise<FFmpegCore>): Media {
     core.FS.chdir(DIR);
     for (const file of inputs) core.FS.writeFile(file.name, file.bytes);
 
-    const failure = (name: string, started: number) => {
+    const failure = (name: 'ffmpeg' | 'ffprobe', started: number) => {
       if (performance.now() - started >= COMMAND_TIMEOUT_MS) return new ToolError(`${name} took longer than ${COMMAND_TIMEOUT_MS / 60_000} minutes and was stopped`);
-      const lines = log.map((line) => line.trim()).filter(Boolean).slice(-3).join(' | ');
-      return new ToolError(`${name} could not process this file${lines ? `: ${lines}` : ''}`);
+      return ffmpegFailure(name, log);
     };
 
     /** Run one command. ffprobe's return code is not reliable in this build (it stays -1), so the caller judges it by its output. */

@@ -120,6 +120,120 @@ const GIF = 'R0lGODlhIAAYAPf/MQAAAAAA/wDP/wD/AAD/awD//1M1/97CY+z/APQ4qfsS//8AAP8
   + 'RpxYMeU/jRwHtgQJk+TMkxYx3twYEAAh+QQFGQD/ACwBABIAHwAEAAAIUAAPNEDwb8C/g/8I/CtQQIAAAwYC/IP4T8G/BAn+LfjHgIFAggYRKmToEKJEihYx'
   + 'auTocWBBhAkXNnwYcaKBihczbuz48aVImSVrosy5smNAADs=';
 
+// The same clip at near-lossless quality (CRF 2), so compressing it makes it smaller:
+// ffmpeg -f lavfi -i testsrc=size=64x48:rate=10:duration=1 -f lavfi -i sine=frequency=440:sample_rate=16000:duration=1
+//   -c:v libx264 -profile:v baseline -preset veryslow -crf 2 -pix_fmt yuv420p -g 10 -c:a aac -b:a 24k -ac 1
+//   -map_metadata -1 -fflags +bitexact -movflags +faststart sharp.mp4
+const SHARP = 'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAZJbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAA+gAAAPoAAAQAAAQAAAAAAAAAAAAAAAAEAAAAA'
+  + 'AAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAApt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAAB'
+  + 'AAAAAAAAPoAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAEAAAAAwAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAA'
+  + 'AAEAAD6AAAAAAAABAAAAAAITbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAKABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRl'
+  + 'b0hhbmRsZXIAAAABvm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAX5zdGJsAAAAunN0c2QA'
+  + 'AAAAAAAAAQAAAKphdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEAAMABIAAAASAAAAAAAAAABDExhdmMgbGlieDI2NAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+  + 'GP//AAAAMGF2Y0MBQsAK/+EAF2dCwAqmERHsBEAAAAMAQAAABQPEiYRgAQAGaMhCAYyyAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAArIgAAAAAAAAA'
+  + 'GHN0dHMAAAAAAAAAAQAAAAoAAAQAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAEAAAABAAAAPHN0c3oAAAAAAAAAAAAAAAoA'
+  + 'AAiwAAABlAAAAXQAAAGMAAABngAAAZMAAAFMAAABWQAAAVAAAAEnAAAAOHN0Y28AAAAAAAAACgAAB0MAABCLAAAS2wAAFKsAABcIAAAZFAAAG6EAAB1+AAAg'
+  + 'OQAAI6QAAAL9dHJhawAAAFx0a2hkAAAAAwAAAAAAAAAAAAAAAgAAAAAAAD6AAAAAAAAAAAAAAAABAQAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAA'
+  + 'AAAAQAAAAAAAAAAAAAAAAAAAJGVkdHMAAAAcZWxzdAAAAAAAAAABAAA+gAAABAAAAQAAAAACdW1kaWEAAAAgbWRoZAAAAAAAAAAAAAAAAAAAPoAAAEQAVcQA'
+  + 'AAAAAC1oZGxyAAAAAAAAAABzb3VuAAAAAAAAAAAAAAAAU291bmRIYW5kbGVyAAAAAiBtaW5mAAAAEHNtaGQAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAA'
+  + 'AAAAAQAAAAx1cmwgAAAAAQAAAeRzdGJsAAAAfnN0c2QAAAAAAAAAAQAAAG5tcDRhAAAAAAAAAAEAAAAAAAAAAAABABAAAAAAPoAAAAAAADZlc2RzAAAAAAOA'
+  + 'gIAlAAIABICAgBdAFQAAAAAAXcAAAEnRBYCAgAUUCFblAAaAgIABAgAAABRidHJ0AAAAAAAAXcAAAEnRAAAAGHN0dHMAAAAAAAAAAQAAABEAAAQAAAAAfHN0'
+  + 'c2MAAAAAAAAACQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAQAAAABAAAAAQAAAAUAAAACAAAAAQAAAAYAAAABAAAAAQAAAAcAAAACAAAAAQAAAAgAAAAB'
+  + 'AAAAAQAAAAkAAAACAAAAAQAAAAsAAAABAAAAAQAAAFhzdHN6AAAAAAAAAAAAAAARAAAAygAAACkAAABvAAAAXQAAAF8AAABcAAAAZQAAAGwAAABuAAAAdQAA'
+  + 'AIUAAACRAAAAnQAAAMUAAADBAAABWgAAAUkAAAA8c3RjbwAAAAAAAAALAAAGeQAAD/MAABIfAAAUTwAAFjcAABimAAAapwAAHO0AAB7XAAAhiQAAJMsAAAAa'
+  + 'c2dwZAEAAAByb2xsAAAAAgAAAAH//wAAABxzYmdwAAAAAHJvbGwAAAABAAAAEQAAAAEAAAA9dWR0YQAAADVtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGly'
+  + 'YXBwbAAAAAAAAAAAAAAAAAhpbHN0AAAACGZyZWUAAB+jbWRhdN4CAExhdmM2My4yNC4xMDAAAoCrNAoCspj539+NNXBJMnRkiRIkSIGdnZ2dnZ2dnZ2dnpkM'
+  + 'b9PfQSW0Ejs7SM7Ozs6Ozs7Ozs7Ozs7OzsLZYooooooooooooooiACABFFFFFFFFFFFFFEREBFFERFFFFFEREEAAiKJCBFEUUUSEQhACGrVXVWo1atWrVqhC'
+  + 'EK1IAaoQhqrUGrVq1atUNWqtaoIAA1aoatVdVaoBq1aq6tWrVq1atWqGrVAAAatWrVq1fm1aq55pw4AAAAJwBgX//2zcRem95tlIt5Ys2CDZI+7veDI2NCAt'
+  + 'IGNvcmUgMTY1IHIzMjIyIGIzNTYwNWEgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDI1IC0gaHR0cDovL3d3dy52aWRlb2xh'
+  + 'bi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MTYgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDEzMSBtZT11bWggc3VibWU9MTAg'
+  + 'cHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0yNCBjaHJvbWFfbWU9MSB0cmVsbGlzPTIgOHg4ZGN0PTAgY3FtPTAgZGVhZHpv'
+  + 'bmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBu'
+  + 'cj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50'
+  + 'PTEwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTEwIHJjPWNyZiBtYnRyZWU9MSBjcmY9Mi4wIHFjb21w'
+  + 'PTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAGOGWIghP/JvSHigACa/4oAAjzQALAAEBUABgORNot'
+  + 'tmgBBUFpNIn7AAIAAICoAQEI5R4qrzD2K1zwDBQSIt+9WKlBYh6FDF/3AB4AAgcAACASAAISpsKAYCwRBRAD2AE59c3gAAgNAAGBihZpEqqaDIt7htOgApBh'
+  + 'wgABDKAAEK8ABIGAgABKZAAEnwAAQvAABBFgAWAAICVUAAQGdLA4c1oG0gRRJUBQMHPHk20zJ1cmK/qVMABwABBxhggAAhAeFgSnP9jBdwgCIAKHgAAQCgAB'
+  + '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'
+  + '+Z3Q/md0P5ndD+bPoyZs+jJmz6MmbPoyZs+jJw==';
+
 /** 440 Hz at half scale (-6.02 dBFS), mono, 1 s. */
 addFixture('media-tone', async () => wav('tone.wav', [sine(1, 440, 0.5)]));
 /** Left 440 Hz at 0.5, right 660 Hz at 0.25, 1 s. */
@@ -142,6 +256,7 @@ addFixture('media-noisy', async () => {
 });
 addFixture('media-ramp', async () => wav('ramp.wav', [Array.from({ length: RATE / 2 }, (_, i) => -0.5 + i / (RATE / 2 - 1))]));
 addFixture('media-clip', async () => ({ name: 'clip.mp4', type: 'video/mp4', bytes: base64(CLIP) }));
+addFixture('media-sharp', async () => ({ name: 'sharp.mp4', type: 'video/mp4', bytes: base64(SHARP) }));
 addFixture('media-gif', async () => ({ name: 'anim.gif', type: 'image/gif', bytes: base64(GIF) }));
 
 // 1 s, 16 x 16, 1 fps black H.264 video with two SubRip tracks, English ("Hello there",
@@ -251,6 +366,7 @@ addFixture('media-midi', async () => midiFile());
 const tone = { fixture: 'media-tone' };
 const stereo = { fixture: 'media-stereo' };
 const clip = { fixture: 'media-clip' };
+const sharp = { fixture: 'media-sharp' };
 
 const wavOut = (media: object, audio?: object) => ({ files: { count: 1, type: 'audio/wav', media: { container: 'wav', ...media }, ...(audio ? { audio } : {}) } });
 const A440 = { hz: 440, tolerance: 3 };
@@ -282,14 +398,16 @@ export const mediaExamples: Examples = {
     { args: { input: tone, start: '0.25', end: '0.75' }, expect: { ...wavOut({ duration: [0.4999, 0.5001], sampleRate: 16000, channels: 1 }, { dominantHz: [A440] }), data: { name: 'tone-edited.wav', start: 0.25, end: 0.75, duration: 0.5 } }, source: '0.5 s at 16 kHz is exactly 8000 samples' },
     { title: 'time codes, MP3 out', args: { input: tone, start: '0:00.5', format: 'mp3', kbps: 64 }, expect: { files: { count: 1, type: 'audio/mpeg', media: { audioCodec: 'mp3', duration: [0.45, 0.6] } }, data: { name: 'tone-edited.mp3', start: 0.5, end: 1 } } },
     { title: 'end before start is an error', args: { input: tone, start: '0.8', end: '0.2' }, expect: { error: 'must be after start' } },
+    { title: 'MP3 at 16 kHz holds at most 160 kbit/s', args: { input: tone, format: 'mp3' }, expect: { files: { count: 1, type: 'audio/mpeg' }, contains: ['MP3 160 kbit/s (not 192: MP3 at 16000 Hz holds at most 160)'] }, source: 'MPEG-2 layer III bit rates stop at 160 kbit/s' },
   ],
   'extract-audio': [
-    { args: { input: clip }, expect: { ...wavOut({ sampleRate: 16000, channels: 1, duration: [0.95, 1.05] }, { dominantHz: [A440] }), data: { name: 'clip-edited.wav' } }, source: 'the clip carries a 440 Hz tone' },
+    { args: { input: clip }, expect: { ...wavOut({ sampleRate: 16000, channels: 1, duration: [0.95, 1.05] }, { dominantHz: [A440] }), data: { name: 'clip-audio.wav' }, contains: ['Saved the soundtrack of clip.mp4 (1 s, 16000 Hz, mono).'] }, source: 'the clip carries a 440 Hz tone' },
     { title: 'as FLAC', args: { input: clip, format: 'flac' }, expect: { files: { count: 1, type: 'audio/flac', media: { audioCodec: 'flac', video: false } } } },
   ],
   'audio-volume': [
     { args: { input: tone, volumeDb: -6 }, expect: wavOut({ duration: [0.9999, 1.0001] }, { peakDb: [-12.1, -11.95] }), source: `${SINE}; -6 dB more gives -12.02` },
     { title: 'out of range', args: { input: tone, volumeDb: 80 }, expect: { error: 'volumeDb must be between -60 and 40' } },
+    { title: 'a gain that clips is flagged', args: { input: tone, volumeDb: 12 }, expect: { contains: ['go past full scale at +12 dB', 'The loudest sample was -6.02 dBFS, so up to +6.02 dB'] }, source: SINE },
   ],
   'audio-fade': [
     { args: { input: tone, fadeIn: 0.2, fadeOut: 0.2 }, expect: wavOut({ duration: [0.9999, 1.0001] }, { first: [-0.001, 0.001], last: [-0.01, 0.01], peakDb: [-6.1, -6] }), source: 'fades start and end at silence; the middle keeps the -6.02 dBFS peak' },
@@ -304,7 +422,8 @@ export const mediaExamples: Examples = {
     { title: 'nothing to cut', args: { input: tone }, expect: { ...wavOut({ duration: [0.9999, 1.0001] }), contains: ['No silence long enough to cut'] } },
   ],
   'audio-speed': [
-    { args: { input: tone, speed: 2 }, expect: { ...wavOut({ duration: [0.49, 0.51], sampleRate: 16000 }, { dominantHz: [{ hz: 880, tolerance: 4 }] }), data: { speed: 2 } }, source: 'twice the speed: half as long, an octave up' },
+    { args: { input: tone, speed: 2 }, expect: { ...wavOut({ duration: [0.49, 0.51], sampleRate: 16000 }, { dominantHz: [{ hz: 880, tolerance: 4 }] }), data: { speed: 2, semitones: 12 }, contains: ['pitch goes up an octave (12 semitones)'] }, source: 'twice the speed: half as long, an octave up' },
+    { title: 'a little faster', args: { input: tone, speed: 1.25 }, expect: { contains: ['pitch goes up 3.86 semitones (386 cents)'] }, source: '12 log2(1.25) = 3.86' },
   ],
   'audio-tempo': [
     { args: { input: tone, tempo: 2 }, expect: wavOut({ duration: [0.47, 0.53] }, { dominantHz: [A440] }), source: 'tempo changes, pitch stays at 440 Hz' },
@@ -330,7 +449,7 @@ export const mediaExamples: Examples = {
     { title: 'Ogg Opus (always 48 kHz)', args: { input: stereo, format: 'ogg' }, expect: { files: { count: 1, type: 'audio/ogg', media: { audioCodec: 'opus', channels: 2, duration: [0.95, 1.1] } } } },
     { title: 'M4A, mono', args: { input: stereo, format: 'm4a', channels: '1' }, expect: { files: { count: 1, type: 'audio/mp4', media: { audioCodec: 'aac', channels: 1 } } } },
     { title: 'video soundtrack to 32-bit float WAV', args: { input: clip, bitDepth: '32f' }, expect: { files: { count: 1, type: 'audio/wav', media: { audioCodec: 'pcm_f32le', video: false } } } },
-    { title: 'odd sample rates are refused', args: { input: tone, sampleRate: 12345 }, expect: { error: 'sampleRate must be 0 or one of' } },
+    { title: 'odd sample rates are refused', args: { input: tone, sampleRate: 12345 }, expect: { error: '12345 Hz is not a standard sample rate: sampleRate must be 0 (keep) or one of 8000, 11025' } },
   ],
   'audio-joiner': [
     { title: 'with half a second between', args: { inputs: [tone, stereo], gap: 0.5 }, expect: { ...wavOut({ duration: [2.499, 2.501], channels: 2, sampleRate: 16000 }), data: { files: 2, channels: 2 } }, source: '1 s + 0.5 s + 1 s' },
@@ -346,14 +465,21 @@ export const mediaExamples: Examples = {
     { title: '9:16 from the left', args: { input: clip, aspect: '9:16', position: 'start' }, expect: { ...mp4Out({ width: 28, height: 48 }), data: { x: 0 } }, source: '48 x 9 / 16 = 27, made even: 28' },
     { title: 'an exact rectangle', args: { input: clip, aspect: 'custom', rect: '8,8,32,16' }, expect: mp4Out({ width: 32, height: 16 }) },
     { title: 'outside the picture', args: { input: clip, aspect: 'custom', rect: '40,0,32,16' }, expect: { error: 'goes outside' } },
+    { title: 'a rectangle is used without setting aspect', args: { input: clip, rect: '0,0,20,20' }, expect: { ...mp4Out({ width: 20, height: 20 }), data: { width: 20, height: 20, x: 0, y: 0 }, contains: ['aspect (1:1) applies only when rect is empty'] } },
   ],
   'video-compress': [
-    { args: { input: clip, maxSide: 32 }, expect: { ...mp4Out({ width: 32, height: 24, frames: 10 }), data: { width: 32, height: 24 } } },
+    { title: 'a near-lossless clip made smaller', args: { input: sharp, audioKbps: 32 },
+      expect: { ...mp4Out({ width: 64, height: 48, frames: 10 }), data: { width: 64, height: 48, before: 9748 }, matches: 'became [0-9.]+ kB \\([1-8][0-9]\\.[0-9]% of the original\\)' },
+      source: 'the input is H.264 at CRF 2; at CRF 28 with 32 kbit/s audio it comes out at about two thirds of its size' },
+    { title: 'longer side limited to 32 pixels', args: { input: clip, maxSide: 32 }, expect: { ...mp4Out({ width: 32, height: 24, frames: 10 }), data: { width: 32, height: 24 } } },
   ],
   'video-compress-to-size': [
-    { title: 'a 1 s clip under 0.05 MB', args: { input: clip, targetMb: 0.05 },
-      expect: { ...mp4Out({ width: 64, height: 48, frames: 10, audioCodec: 'aac' }), data: { name: 'clip-0.05mb.mp4', targetBytes: 50000, fits: true, audioKbps: 96, videoKbps: 284, width: 64, height: 48 } },
-      source: '50,000 bytes x 8 x 0.95 over 1 s is 380 kbit/s; less 96 for the audio leaves 284 for the picture; 64 x 48 at 10 fps has far more than 0.05 bits per pixel, so the size is kept' },
+    { title: 'a 9.7 kB clip into 0.008 MB', args: { input: sharp, targetMb: 0.008 },
+      expect: { ...mp4Out({ width: 64, height: 48, frames: 10, audioCodec: 'aac' }), data: { name: 'sharp-0.008mb.mp4', targetBytes: 8000, fits: true, audioKbps: 32, videoKbps: 28, width: 64, height: 48 } },
+      source: '8,000 bytes x 8 x 0.95 over 1 s is 60.8 kbit/s; with 96 for the audio nothing is left, so the audio drops to 32 and the picture gets 28; 64 x 48 at 10 fps has more than 0.05 bits per pixel at 28 kbit/s, so the size is kept' },
+    { title: 'a file already under the target comes back unchanged', args: { input: clip, targetMb: 0.05 },
+      expect: { files: { count: 1, type: 'video/mp4' }, data: { name: 'clip-0.05mb.mp4', unchanged: true, before: 5696, after: 5696 }, contains: ['already under the 0.05 MB target'] },
+      source: 'clip.mp4 is 5,696 bytes' },
     { title: 'a target too small for the length', args: { input: clip, targetMb: 0.002 }, expect: { error: 'is too small for 1 s of video' },
       source: '2,000 bytes is 15.2 kbit/s for 1 s, less than the 16 kbit/s floor even with the audio lowered to 32' },
   ],

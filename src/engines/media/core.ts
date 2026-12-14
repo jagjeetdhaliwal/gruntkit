@@ -37,7 +37,29 @@ export const probeArgs = (countFrames = false): string[] => [
 /** Output options that keep nothing from the input but the streams, and no encoder tags. */
 export const CLEAN = ['-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact'];
 
+/**
+ * Opus encoder arguments, for every tool that writes Opus (Ogg, WebM). Complexity 4, not libopus's default 10:
+ * at 5 and above the ffmpeg.wasm 5.1 build the website uses crashes on stereo at 44.1 or 48 kHz (mono and
+ * 16 kHz stereo were fine). 4 works on every input tried, on both platforms, at a slight cost in quality.
+ */
+export const opus = (kbps: number): string[] => ['-c:a', 'libopus', '-b:a', `${kbps}k`, '-compression_level', '4'];
+
 export const mediaOf = (platform: Platform): Media => need(platform, 'media');
+
+/**
+ * The error a runner gives when ffmpeg or ffprobe fails: FFmpeg's last lines, made readable. The
+ * "[mp3 @ 0x55d0c8]" context and memory addresses go, and job file names (in0.mp3) become "input 1",
+ * since the caller never saw them. probe() puts the caller's file name in front.
+ */
+export function ffmpegFailure(program: 'ffmpeg' | 'ffprobe', log: string[]): ToolError {
+  const lines = log.flatMap((line) => line.split('\n')).map((line) => line
+    .replace(/\[[^\]@]*@ 0x[0-9a-f]+\]\s*/gi, '')
+    .replace(/\b0x[0-9a-f]{4,}\b/gi, '')
+    .replace(/\bin(\d+)\.[a-z0-9]{1,8}\b/gi, (_, n: string) => `input ${Number(n) + 1}`)
+    .trim()).filter(Boolean);
+  const detail = [...new Set(lines)].slice(-3).join('; ');
+  return new ToolError(`${program === 'ffprobe' ? 'FFmpeg could not read this file' : 'FFmpeg could not process this file'}${detail ? ` (FFmpeg said: ${detail})` : ''}`);
+}
 
 /** A number as ffmpeg reads it: plain decimal, at most six places, never exponent notation. */
 export function num(value: number): string {

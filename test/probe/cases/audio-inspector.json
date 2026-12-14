@@ -100,6 +100,29 @@
    "source": "fixture made with -b:a 32k -ac 1 at 16 kHz"
   },
   {
+   "id": "n-mp3-lame-length",
+   "kind": "normal",
+   "title": "an MP3's length from its LAME header",
+   "args": {
+    "input": {
+     "file": {
+      "name": "half.mp3",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "duration": 0.5,
+     "audio": {
+      "codec": "mp3",
+      "sampleRate": 44100
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 0.5 s at 44.1 kHz, made by FFmpeg's libmp3lame; ffmpeg.wasm 5.1 counted the encoder delay and padding (0.538 s) where the system ffprobe gave 0.5, so the length is now read from the LAME header on both"
+  },
+  {
    "id": "n-video",
    "kind": "normal",
    "title": "the soundtrack of a WebM",
@@ -226,7 +249,10 @@
      }
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "text.mp3 could not be read as audio or video: it may be damaged, cut short, or a different kind of file"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the message gave FFmpeg's raw log with a memory address and the job name in0.mp3; it now names the file in plain words"
   },
   {
    "id": "b-empty",

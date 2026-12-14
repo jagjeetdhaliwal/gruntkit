@@ -9,8 +9,10 @@ import {
 } from './core.ts';
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import {
-  audioCodec, audioOutParams, db, decode, FORMAT_LABEL, dominantFrequency, encode, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
+  audioCodec, audioOutParams, db, decode, FORMAT_LABEL, dominantFrequency, encode, fft, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
 } from './pcm.ts';
+import { encodePng } from '../images/animation.ts';
+import { newRaster, type Raster } from '../images/pixels.ts';
 
 export const inputParam = MEDIA_PARAM('Audio file, or a video whose soundtrack to use (WAV, MP3, M4A, FLAC, Ogg, Opus, MP4, MOV, WebM and what else FFmpeg reads).', AUDIO_ACCEPT);
 
@@ -27,7 +29,8 @@ export async function load(platform: Platform, file: FileData): Promise<Loaded> 
 
 /** Run one filter chain over the first audio stream and encode the result. */
 export async function filtered(platform: Platform, src: Loaded, filters: string[], out: AudioOut, extra: string[] = []) {
-  const codec = audioCodec(out);
+  const ar = extra.indexOf('-ar');
+  const codec = audioCodec(out, ar >= 0 ? Number(extra[ar + 1]) : src.rate);
   const name = `out.${codec.ext}`;
   const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
     [...input(src.name), '-map', '0:a:0', ...(filters.length ? ['-af', filters.join(',')] : []), ...extra, ...codec.args, ...CLEAN, name],
@@ -60,6 +63,7 @@ export const audioEdit: Engine = {
     fadeIn: { type: 'number', default: 0, description: 'Fade-in length in seconds, from silence at the start of the result.' },
     fadeOut: { type: 'number', default: 0, description: 'Fade-out length in seconds, to silence at the end of the result.' },
     ...audioOutParams,
+    job: { type: 'enum', values: ['edit', 'extract'], default: 'edit', description: 'How the result is named and described: edit (name-edited.wav) or extract (the soundtrack of a video, name-audio.wav). Each tool fixes it.' },
   },
   async run(args, platform) {
     const src = await load(platform, args.input);
@@ -70,18 +74,50 @@ export const audioEdit: Engine = {
     const fadeOut = checkNumber(args.fadeOut, 0, 3600, 'fadeOut');
     if (fadeIn + fadeOut > length + 1e-9) throw new ToolError(`The fades (${num(fadeIn)} s + ${num(fadeOut)} s) are longer than the ${num(length)} s being kept`);
     const filters: string[] = [];
-    if (start > 0 || end < src.duration) filters.push(`atrim=start=${num(start)}:end=${num(end)}`, 'asetpts=PTS-STARTPTS');
+    const whole = !(start > 0 || end < src.duration);
+    if (!whole) filters.push(`atrim=start=${num(start)}:end=${num(end)}`, 'asetpts=PTS-STARTPTS');
     if (gain !== 0) filters.push(`volume=${num(gain)}dB`);
     if (fadeIn > 0) filters.push(`afade=t=in:st=0:d=${num(fadeIn)}`);
     if (fadeOut > 0) filters.push(`afade=t=out:st=${num(length - fadeOut)}:d=${num(fadeOut)}`);
     const made = await filtered(platform, src, filters, outOf(args));
-    const file = fileOf(src, 'edited', made);
-    const lines = [`Kept ${clock(start)} to ${clock(end)} (${num(Math.round(length * 1000) / 1000)} s) of ${src.file.name}, ${describe(src)}.`];
+    const extract = args.job === 'extract';
+    const file = fileOf(src, extract ? 'audio' : 'edited', made);
+    const seconds = num(Math.round(length * 1000) / 1000);
+    const lines = [extract
+      ? `Saved ${whole ? 'the soundtrack' : `${clock(start)} to ${clock(end)} of the soundtrack`} of ${src.file.name} (${seconds} s, ${describe(src)}).`
+      : `Kept ${clock(start)} to ${clock(end)} (${seconds} s) of ${src.file.name}, ${describe(src)}.`];
     if (gain !== 0) lines.push(`Volume changed by ${gain > 0 ? '+' : ''}${num(gain)} dB.`);
+    if (gain > 0) {
+      const warning = await clipWarning(platform, src, start, end, gain, args.format === 'wav' && args.bitDepth === '32f');
+      if (warning) lines.push(warning);
+    }
     if (fadeIn > 0 || fadeOut > 0) lines.push(`Fades: ${num(fadeIn)} s in, ${num(fadeOut)} s out.`);
     return result(file, made.label, lines, { format: args.format, start, end, duration: Math.round(length * 1e6) / 1e6, volumeDb: gain, fadeIn, fadeOut });
   },
 };
+
+/**
+ * A warning when a gain pushes samples of the kept range past full scale, from the input's own samples
+ * (fades are not counted, so the number is an upper bound). Null when nothing clips, or when the file is
+ * too long to decode for the check.
+ */
+async function clipWarning(platform: Platform, src: Loaded, start: number, end: number, gain: number, float: boolean): Promise<string | null> {
+  if (src.duration * src.rate * src.channels > MAX_PCM_SAMPLES) return null;
+  const pcm = await decode(platform, src.file, src.info);
+  const from = Math.floor(start * pcm.rate), to = Math.min(frames(pcm), Math.ceil(end * pcm.rate));
+  const limit = 10 ** (-gain / 20);
+  let over = 0, top = 0;
+  for (const channel of pcm.channels) {
+    for (let i = from; i < to; i++) { const v = Math.abs(channel[i]!); if (v > top) top = v; if (v > limit) over++; }
+  }
+  if (over === 0) return null;
+  const total = Math.max(1, (to - from) * pcm.channels.length);
+  const share = (100 * over) / total;
+  const room = -db(top);
+  return `Warning: ${over} sample${over === 1 ? '' : 's'} (${num(share < 0.1 ? Math.round(share * 1000) / 1000 : Math.round(share * 10) / 10)}%) go past full scale at ${sign(gain)} dB`
+    + `${float ? ': the 32-bit float WAV keeps them, but they will clip when played or saved in another format' : ' and were clipped flat, which sounds distorted'}.`
+    + ` The loudest sample was ${num(round2(db(top)))} dBFS, so ${room > 0 ? `up to ${sign(room)} dB` : 'no gain'} raises it without clipping; Normalize Audio finds that gain for you.`;
+}
 
 // Speed, tempo, pitch, reverse
 
@@ -102,8 +138,13 @@ export const audioSpeed: Engine = {
     const made = await filtered(platform, src, [`asetrate=${relabelled}`, `aresample=${src.rate}`], outOf(args));
     const file = fileOf(src, `speed-${num(speed)}x`, made);
     const length = src.duration / actual;
-    return result(file, made.label, [`Played at ${num(actual)}x: ${num(round3(src.duration))} s becomes about ${num(round3(length))} s, and pitch moves by ${num(Math.round(1200 * Math.log2(actual)))} cents.`],
-      { format: args.format, speed: actual, duration: round3(length) });
+    // Pitch in semitones, the unit musicians use (12 to an octave), with cents for the exact figure.
+    const cents = Math.round(1200 * Math.log2(actual));
+    const steps = Math.abs(cents) / 100;
+    const amount = steps === 12 ? 'an octave (12 semitones)' : steps === 24 ? 'two octaves (24 semitones)' : `${num(Math.round(steps * 100) / 100)} semitone${steps === 1 ? '' : 's'} (${Math.abs(cents)} cents)`;
+    const pitch = cents === 0 ? 'pitch is unchanged' : `pitch goes ${cents > 0 ? 'up' : 'down'} ${amount}`;
+    return result(file, made.label, [`Played at ${num(actual)}x: ${num(round3(src.duration))} s becomes about ${num(round3(length))} s, and ${pitch}.`],
+      { format: args.format, speed: actual, duration: round3(length), semitones: Math.round(1200 * Math.log2(actual)) / 100 });
   },
 };
 
@@ -120,11 +161,15 @@ export const audioTempo: Engine = {
   async run(args, platform) {
     const src = await load(platform, args.input);
     const tempo = checkNumber(args.tempo, 0.25, 4, 'tempo');
-    const made = await filtered(platform, src, atempoChain(tempo), outOf(args));
+    // As in audio-pitch: atempo can return fewer samples than it should (none for a clip shorter than its
+    // window), so pad with silence and trim to the length the tempo gives.
+    const samples = Math.max(1, Math.round((src.duration * src.rate) / tempo));
+    const made = await filtered(platform, src, [...atempoChain(tempo), `apad=whole_len=${samples}`, `atrim=end_sample=${samples}`], outOf(args));
     const file = fileOf(src, `tempo-${num(tempo)}x`, made);
     const length = src.duration / tempo;
-    return result(file, made.label, [`Tempo ${num(tempo)}x with the pitch kept (FFmpeg atempo): ${num(round3(src.duration))} s becomes about ${num(round3(length))} s.`],
-      { format: args.format, tempo, duration: round3(length) });
+    const lines = [`Tempo ${num(tempo)}x with the pitch kept (FFmpeg atempo): ${num(round3(src.duration))} s becomes about ${num(round3(length))} s.`];
+    if (src.duration < 0.05) lines.push('The clip is shorter than the time-stretch window (tens of milliseconds), so little or none of the sound survives and the result may be mostly silence.');
+    return result(file, made.label, lines, { format: args.format, tempo, duration: round3(length) });
   },
 };
 
@@ -348,15 +393,17 @@ export const audioConvert: Engine = {
   params: {
     input: inputParam,
     ...audioOutParams,
-    sampleRate: { type: 'number', default: 0, description: `Output sample rate in Hz (${RATES.join(', ')}), or 0 to keep the input's.` },
+    sampleRate: { type: 'number', default: 0, description: `Output sample rate in Hz, or 0 to keep the input's. WAV and FLAC take ${RATES.join(', ')}; MP3 ${FORMAT_RATES.mp3!.join(', ')}; M4A up to 96000; Ogg Opus ${FORMAT_RATES.ogg!.join(', ')}.` },
     channels: { type: 'enum', values: ['keep', '1', '2'], default: 'keep', description: 'Channel count: keep, 1 (mono mix) or 2 (stereo).' },
   },
   async run(args, platform) {
     const src = await load(platform, args.input);
     const rate = args.sampleRate as number;
-    if (rate !== 0 && !RATES.includes(rate)) throw new ToolError(`sampleRate must be 0 or one of: ${RATES.join(', ')}`);
-    const takes = FORMAT_RATES[args.format as AudioFormat];
-    if (rate !== 0 && takes && !takes.includes(rate)) throw new ToolError(`${FORMAT_LABEL[args.format as AudioFormat]} cannot be written at ${rate} Hz; it takes ${takes.join(', ')} Hz`);
+    // Refused with the rates this format takes, so the list offered is one that works.
+    const takes = FORMAT_RATES[args.format as AudioFormat] ?? RATES;
+    if (rate !== 0 && !takes.includes(rate)) {
+      throw new ToolError(`${RATES.includes(rate) ? `${FORMAT_LABEL[args.format as AudioFormat]} cannot be written at ${rate} Hz` : `${rate} Hz is not a standard sample rate`}: sampleRate must be 0 (keep) or one of ${takes.join(', ')} for ${FORMAT_LABEL[args.format as AudioFormat]}`);
+    }
     const extra = [...(rate ? ['-ar', String(rate)] : []), ...(args.channels !== 'keep' ? ['-ac', String(args.channels)] : [])];
     const made = await filtered(platform, src, [], outOf(args), extra);
     const file = fileOf(src, 'converted', made);
@@ -394,7 +441,10 @@ export const audioJoin: Engine = {
     const crossfade = checkNumber(args.crossfade, 0, 30, 'crossfade');
     if (gap > 0 && crossfade > 0) throw new ToolError('Use either gap or crossfade, not both');
     const loaded = await Promise.all(list.map(async (file, i) => {
-      const info = await probe(platform, file);
+      // Say which file failed by its place too: names can repeat, and the order matters here.
+      const info = await probe(platform, file).catch((error: unknown) => {
+        throw error instanceof ToolError && error.message.startsWith(file.name) ? new ToolError(`${file.name} (file ${i + 1})${error.message.slice(file.name.length)}`) : error;
+      });
       const { audio, duration } = needAudio(info, file.name);
       return { file, name: jobName(file, i), duration, audio };
     }));
@@ -416,7 +466,7 @@ export const audioJoin: Engine = {
     } else {
       graph = [...parts, `${loaded.map((_, i) => `[a${i}]`).join('')}concat=n=${loaded.length}:v=0:a=1[out]`].join(';');
     }
-    const codec = audioCodec(outOf(args));
+    const codec = audioCodec(outOf(args), rate);
     const outName = `out.${codec.ext}`;
     const files = await ffmpeg(platform, loaded.map((item) => ({ name: item.name, bytes: item.file.bytes })), [
       [...loaded.flatMap((item) => input(item.name)), '-filter_complex', graph, '-map', '[out]', ...codec.args, ...CLEAN, outName],
@@ -458,6 +508,57 @@ export const audioWaveform: Engine = {
   },
 };
 
+type SpectrumScale = 'log' | 'sqrt' | 'lin';
+
+/** Black through purple, red, orange and yellow to white, as FFmpeg's "intensity" colours run. */
+const RAMP: [number, number, number, number][] = [
+  [0, 0, 0, 0], [0.13, 30, 0, 70], [0.3, 110, 0, 140], [0.6, 220, 0, 60], [0.73, 255, 100, 0], [0.78, 255, 160, 0], [0.91, 255, 240, 60], [1, 255, 255, 255],
+];
+
+function rampColor(v: number): [number, number, number] {
+  let i = 1;
+  while (i < RAMP.length - 1 && RAMP[i]![0] < v) i++;
+  const [a, ...ca] = RAMP[i - 1]!;
+  const [b, ...cb] = RAMP[i]!;
+  const t = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 0;
+  return [0, 1, 2].map((c) => Math.round(ca[c]! + (cb[c]! - ca[c]!) * t)) as [number, number, number];
+}
+
+/**
+ * A spectrogram picture: one Hann-windowed FFT per column, centred on that column's time, with each row the
+ * strongest bin in its slice of 0 to half the sample rate (0 Hz at the bottom). Levels are relative to a
+ * full-scale sine; log maps -120..0 dB to dark..bright, sqrt and lin map the amplitude directly.
+ */
+export function spectrogram(samples: Float32Array, width: number, height: number, scale: SpectrumScale): Raster {
+  const size = Math.max(256, 2 ** Math.ceil(Math.log2(2 * height)));
+  const bins = size / 2;
+  const hann = Float64Array.from({ length: size }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+  const raster = newRaster(width, height);
+  const re = new Float64Array(size), im = new Float64Array(size);
+  for (let x = 0; x < width; x++) {
+    const centre = Math.round(((x + 0.5) * samples.length) / width);
+    for (let i = 0; i < size; i++) {
+      const at = centre - bins + i;
+      re[i] = at >= 0 && at < samples.length ? samples[at]! * hann[i]! : 0;
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let y = 0; y < height; y++) {
+      // Rows from the top: row 0 is the highest slice of frequencies.
+      const from = Math.floor(((height - 1 - y) * bins) / height), to = Math.max(from + 1, Math.floor(((height - y) * bins) / height));
+      let best = 0;
+      for (let k = from; k < to; k++) best = Math.max(best, re[k]! ** 2 + im[k]! ** 2);
+      // A full-scale sine through a Hann window peaks at size / 4.
+      const amplitude = Math.sqrt(best) / (size / 4);
+      const v = scale === 'log' ? (amplitude > 0 ? (20 * Math.log10(amplitude) + 120) / 120 : 0) : scale === 'sqrt' ? Math.sqrt(amplitude) : amplitude;
+      const [r, g, b] = rampColor(Math.max(0, Math.min(1, v)));
+      const p = (y * width + x) * 4;
+      raster.data[p] = r; raster.data[p + 1] = g; raster.data[p + 2] = b; raster.data[p + 3] = 255;
+    }
+  }
+  return raster;
+}
+
 export const audioSpectrogram: Engine = {
   id: 'audio-spectrogram',
   outputsFiles: true,
@@ -471,13 +572,14 @@ export const audioSpectrogram: Engine = {
     const src = await load(platform, args.input);
     const width = Math.round(checkNumber(args.width, 64, 4000, 'width'));
     const height = Math.round(checkNumber(args.height, 32, 2000, 'height'));
-    const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
-      [...input(src.name), '-filter_complex', `[0:a:0]showspectrumpic=s=${width}x${height}:legend=0:mode=combined:color=intensity:scale=${args.scale}[v]`, '-map', '[v]', '-frames:v', '1', ...CLEAN, 'spectrum.png'],
-    ]);
-    const file: FileData = { name: `${stem(src.file.name)}-spectrogram.png`, type: 'image/png', bytes: only(files, 'spectrum.png') };
     const pcm = await decode(platform, src.file, src.info, { channels: 1 });
-    const found = dominantFrequency(mono(pcm), pcm.rate);
-    const lines = [`Spectrogram of ${num(round3(src.duration))} s, 0 to ${src.rate / 2} Hz from bottom to top (FFmpeg showspectrumpic).`];
+    const samples = mono(pcm);
+    // Drawn here, not by FFmpeg's showspectrumpic: the ffmpeg.wasm 5.1 build the website uses smears every
+    // column with noise, so the same file gave a clean line in the CLI and a red-and-magenta field online.
+    const bytes = encodePng(spectrogram(samples, width, height, args.scale as SpectrumScale));
+    const file: FileData = { name: `${stem(src.file.name)}-spectrogram.png`, type: 'image/png', bytes };
+    const found = dominantFrequency(samples, pcm.rate);
+    const lines = [`Spectrogram of ${num(round3(src.duration))} s, 0 to ${src.rate / 2} Hz from bottom to top (Hann-windowed FFTs; ${args.scale === 'log' ? 'brightness in dB over a 120 dB range' : `${args.scale} brightness`}).`];
     const data: Record<string, unknown> = { width, height, duration: round3(src.duration), maxHz: src.rate / 2 };
     if (found) {
       const hz = Math.round(found.dominantHz * 10) / 10;

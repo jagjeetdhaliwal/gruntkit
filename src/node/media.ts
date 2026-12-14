@@ -7,7 +7,7 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolError, UnsupportedError } from '../errors.ts';
-import { probeArgs } from '../engines/media/core.ts';
+import { ffmpegFailure, probeArgs } from '../engines/media/core.ts';
 import type { Media, MediaFile, MediaJob } from '../platform.ts';
 
 /** Longest one ffmpeg command may run. */
@@ -44,11 +44,8 @@ function exec(name: 'ffmpeg' | 'ffprobe', args: string[], cwd: string): Promise<
   });
 }
 
-/** The last useful lines of ffmpeg's error output, for the message. */
-export function failure(name: string, stderr: string): ToolError {
-  const lines = stderr.trim().split('\n').map((line) => line.trim()).filter(Boolean).slice(-3).join(' | ');
-  return new ToolError(`${name} could not process this file${lines ? `: ${lines}` : ''}`);
-}
+/** The last useful lines of ffmpeg's error output, made readable, for the message. */
+export const failure = (name: 'ffmpeg' | 'ffprobe', stderr: string): ToolError => ffmpegFailure(name, stderr.trim().split('\n'));
 
 async function inDirectory<T>(inputs: MediaFile[], work: (dir: string) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(join(tmpdir(), 'gruntkit-media-'));

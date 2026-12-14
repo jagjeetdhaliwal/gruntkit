@@ -51,6 +51,33 @@
    "source": "Nyquist of 16 kHz is 8000 Hz"
   },
   {
+   "id": "n-tone-picture",
+   "kind": "normal",
+   "title": "a 440 Hz tone drawn from the decoded samples",
+   "args": {
+    "input": {
+     "fixture": "media-tone"
+    },
+    "width": 256,
+    "height": 128
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "media": {
+      "width": 256,
+      "height": 128
+     }
+    },
+    "contains": [
+     "Hann-windowed FFTs",
+     "Dominant frequency: 440 Hz"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): FFmpeg's showspectrumpic in the website's ffmpeg.wasm 5.1 build filled the picture with noise; the spectrogram is now drawn in JavaScript, the same on every platform"
+  },
+  {
    "id": "n-48k",
    "kind": "normal",
    "title": "48 kHz stereo: the louder 1 kHz wins, top is 24 kHz",

@@ -356,7 +356,10 @@
      }
     ]
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "text.mp3 (file 2) could not be read as audio or video"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the message named in0.mp3, so with several files there was no telling which one failed"
   },
   {
    "id": "b-empty",

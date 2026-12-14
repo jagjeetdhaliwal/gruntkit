@@ -285,6 +285,23 @@
    }
   },
   {
+   "id": "b-picture",
+   "kind": "breaking",
+   "title": "a PNG picture",
+   "args": {
+    "input": {
+     "file": {
+      "name": "pic.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAACXBIWXMAAAABAAAAAQBPJcTWAAAAjUlEQVR4nOVSyQ3DMAwjgQzSTZJR3E2cTTxKs0k3YSUZzdG4CJBHPuHDFgVJJCARAcVLreIg+3yHLUSxBvHzm54LlgZKIpoQWWcsDZTatSuQPvPX0iG6kPrnpSFySuF+Db6wJ5Xw7pGF4skBSESQgseE0bifx8v4BZZ8xwUyaWDU9loTaFaBDGW3ZFaHD3jhNDW+qgKmAAAAAElFTkSuQmCC"
+     }
+    }
+   },
+   "expect": {
+    "error": "pic.png is a picture, not a video"
+   },
+   "source": "Added after the by-hand review (2026-12-14): a picture was refused with \"the length of the video could not be read\", which suggests a damaged video"
+  },
+  {
    "id": "b-not-video",
    "kind": "breaking",
    "title": "text named .mp4",

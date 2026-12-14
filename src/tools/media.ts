@@ -24,7 +24,7 @@ const FFMPEG = 'Needs FFmpeg (the CLI uses the one installed on the system).';
 
 export const mediaTools: Tool[] = [
   // Inspect
-  defineTool(mediaInspect, { id: 'audio-inspector', name: 'Audio Inspector', category: 'media', preset: { expect: 'audio' },
+  defineTool(mediaInspect, { id: 'audio-inspector', name: 'Audio Inspector', category: 'media', preset: { expect: 'audio', countFrames: false },
     description: `Read an audio file's container, duration, codec, sample rate, channels, bit rates, size and tags with ffprobe; also works on the soundtrack of a video. ${FFMPEG}`,
     keywords: ['audio info', 'metadata', 'duration', 'sample rate', 'bitrate', 'codec', 'tags', 'ffprobe', 'mp3', 'wav'] }),
   defineTool(mediaInspect, { id: 'video-inspector', name: 'Video Inspector', category: 'media', preset: { expect: 'video' },
@@ -38,16 +38,16 @@ export const mediaTools: Tool[] = [
     keywords: ['spectrogram', 'spectrum', 'frequency', 'fft', 'pitch', 'dominant frequency', 'note'] }),
 
   // Cut and level
-  defineTool(audioEdit, { id: 'audio-trimmer', name: 'Audio Trimmer', category: 'media',
+  defineTool(audioEdit, { id: 'audio-trimmer', name: 'Audio Trimmer', category: 'media', preset: { job: 'edit' },
     description: `Cut a section out of an audio file by start and end time (seconds or time codes, sample-accurate), with optional gain and fades, and save it as WAV, FLAC, MP3, M4A or Ogg Opus. ${FFMPEG}`,
     keywords: ['trim audio', 'cut audio', 'audio cutter', 'clip', 'split', 'ringtone', 'mp3 cutter'] }),
-  defineTool(audioEdit, { id: 'extract-audio', name: 'Extract Audio from Video', category: 'media',
+  defineTool(audioEdit, { id: 'extract-audio', name: 'Extract Audio from Video', category: 'media', preset: { job: 'extract' },
     description: `Save the soundtrack of a video (MP4, MOV, WebM, MKV...) as WAV, FLAC, MP3, M4A or Ogg Opus, optionally only a section of it and with fades. ${FFMPEG}`,
     keywords: ['video to audio', 'video to mp3', 'mp4 to mp3', 'mp4 to wav', 'soundtrack', 'rip audio'] }),
-  defineTool(audioEdit, { id: 'audio-volume', name: 'Audio Volume', category: 'media',
+  defineTool(audioEdit, { id: 'audio-volume', name: 'Audio Volume', category: 'media', preset: { job: 'edit' },
     description: `Make audio louder or quieter by an exact number of decibels (-60 to +40 dB), with optional trimming and fades; raising loud audio can clip. ${FFMPEG}`,
     keywords: ['volume', 'louder', 'quieter', 'gain', 'boost', 'decibels', 'amplify'] }),
-  defineTool(audioEdit, { id: 'audio-fade', name: 'Audio Fade In and Out', category: 'media',
+  defineTool(audioEdit, { id: 'audio-fade', name: 'Audio Fade In and Out', category: 'media', preset: { job: 'edit' },
     description: `Add a fade-in from silence and a fade-out to silence of chosen lengths, optionally to a trimmed section, and save in the format you choose. ${FFMPEG}`,
     keywords: ['fade in', 'fade out', 'fade', 'smooth start', 'smooth ending'] }),
   defineTool(audioNormalize, { id: 'normalize-audio', name: 'Normalize Audio', category: 'media',

@@ -169,9 +169,12 @@
        0
       ]
      }
-    }
+    },
+    "contains": [
+     "go past full scale at +12 dB and were clipped flat"
+    ]
    },
-   "source": "0.5 x 3.98 = 1.99, held at full scale"
+   "source": "0.5 x 3.98 = 1.99, held at full scale; Changed after the by-hand review (2026-12-14): the result now warns how many samples clip and how much gain would not"
   },
   {
    "id": "e-min",
@@ -232,7 +235,12 @@
     "volumeDb": 12,
     "bitDepth": "32f"
    },
-   "outcome": "ok"
+   "expect": {
+    "contains": [
+     "the 32-bit float WAV keeps them"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): float WAV keeps the samples over full scale, and the warning says so"
   },
   {
    "id": "b-over",

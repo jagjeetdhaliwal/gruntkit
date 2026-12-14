@@ -73,9 +73,15 @@
        }
       ]
      }
+    },
+    "contains": [
+     "Saved 0:00.250 to 0:00.750 of the soundtrack of clip.mp4"
+    ],
+    "data": {
+     "name": "clip-audio.flac"
     }
    },
-   "source": "0.75 - 0.25 s of a 440 Hz soundtrack"
+   "source": "0.75 - 0.25 s of a 440 Hz soundtrack; Changed after the by-hand review (2026-12-14): the download was named clip-edited and the line said \"Kept ... of clip.mp4\", as in the trimmer; it is now clip-audio and says what was saved"
   },
   {
    "id": "n-mp3",

@@ -60,9 +60,12 @@
       "codec": "opus",
       "channels": 1
      }
-    }
+    },
+    "contains": [
+     "odd.webm: WebM,"
+    ]
    },
-   "source": "ffmpeg testsrc 34x18 at 4 fps, libvpx; ffprobe"
+   "source": "ffmpeg testsrc 34x18 at 4 fps, libvpx; ffprobe; Changed after the by-hand review (2026-12-14): WebM was named \"Matroska / WebM\""
   },
   {
    "id": "n-no-audio",
@@ -125,10 +128,11 @@
    },
    "expect": {
     "contains": [
-     "Holiday"
+     "Holiday",
+     "phone.mp4: MP4,"
     ]
    },
-   "source": "fixture made with -metadata title=Holiday"
+   "source": "fixture made with -metadata title=Holiday; Changed after the by-hand review (2026-12-14): every MP4 was described as \"QuickTime / MOV\"; the major brand now names it"
   },
   {
    "id": "e-transparent-gif",

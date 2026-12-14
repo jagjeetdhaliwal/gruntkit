@@ -3,7 +3,7 @@
 // numbers whichever ffmpeg did the decoding. Audio formats for output, too.
 import type { Platform } from '../../platform.ts';
 import { ToolError, type FileData } from '../../registry.ts';
-import { CLEAN, ffmpeg, input, jobName, MAX_PCM_SAMPLES, num, only } from './core.ts';
+import { CLEAN, ffmpeg, input, jobName, MAX_PCM_SAMPLES, num, only, opus } from './core.ts';
 import type { MediaInfo } from './info.ts';
 
 export interface Pcm {
@@ -72,8 +72,17 @@ export const audioOutParams = {
   kbps: { type: 'number', description: 'Bit rate in kbit/s for mp3 (32-320, default 192), m4a (32-320, default 160) and ogg (8-256, default 128).' },
 } as const;
 
-/** Encoder arguments, the file extension and the media type for an output format. */
-export function audioCodec(out: AudioOut): { args: string[]; ext: string; mime: string; label: string } {
+/**
+ * The highest MP3 bit rate at a sample rate: MPEG-1 (32 kHz and up) goes to 320 kbit/s, MPEG-2
+ * (16 to 24 kHz) to 160 and MPEG-2.5 (8 to 12 kHz) to 64. LAME lowers a higher request without a word.
+ */
+export const mp3MaxKbps = (rate: number): number => (rate >= 32000 ? 320 : rate > 12000 ? 160 : 64);
+
+/**
+ * Encoder arguments, the file extension and the media type for an output format. `rate` is the sample
+ * rate being written, when known: MP3 bit rates are capped to what that rate allows, and the label says so.
+ */
+export function audioCodec(out: AudioOut, rate?: number): { args: string[]; ext: string; mime: string; label: string } {
   const { format } = out;
   const depth = out.bitDepth ?? '16';
   if (!(BIT_DEPTHS as readonly string[]).includes(depth)) throw new ToolError(`bitDepth must be one of: ${BIT_DEPTHS.join(', ')}`);
@@ -90,17 +99,17 @@ export function audioCodec(out: AudioOut): { args: string[]; ext: string; mime: 
     const kbps = out.kbps ?? DEFAULT_KBPS[format];
     const [min, max] = format === 'ogg' ? [8, 256] : [32, 320];
     if (!(Number.isInteger(kbps) && kbps >= min && kbps <= max)) throw new ToolError(`kbps for ${format} must be a whole number from ${min} to ${max}`);
-    const codec = format === 'mp3' ? 'libmp3lame' : format === 'm4a' ? 'aac' : 'libopus';
-    args = ['-c:a', codec, '-b:a', `${kbps}k`];
-    label = `${FORMAT_LABEL[format]} ${kbps} kbit/s`;
+    const cap = format === 'mp3' && rate ? mp3MaxKbps(rate) : max;
+    const used = Math.min(kbps, cap);
+    args = format === 'ogg' ? opus(used) : ['-c:a', format === 'mp3' ? 'libmp3lame' : 'aac', '-b:a', `${used}k`];
+    label = `${FORMAT_LABEL[format]} ${used} kbit/s${used < kbps ? ` (not ${kbps}: MP3 at ${rate} Hz holds at most ${cap})` : ''}`;
   }
   return { args, ext: format, mime: MIME[format], label };
 }
 
-/** Encode decoded audio to a format. */
 /** Encode samples; `rate`, when given and different, resamples to it on the way out. */
 export async function encode(platform: Platform, pcm: Pcm, out: AudioOut, rate?: number): Promise<{ bytes: Uint8Array; ext: string; mime: string; label: string }> {
-  const codec = audioCodec(out);
+  const codec = audioCodec(out, rate ?? pcm.rate);
   if (frames(pcm) === 0) throw new ToolError('Nothing is left to save: the result would be empty');
   const name = `out.${codec.ext}`;
   const resample = rate && rate !== pcm.rate ? ['-ar', String(rate)] : [];
@@ -129,9 +138,24 @@ export function rms(pcm: Pcm): number {
   return n ? Math.sqrt(sum / n) : 0;
 }
 
+const twiddleCache = new Map<number, { cos: Float64Array; sin: Float64Array }>();
+
+/** cos and sin of -2 pi k / n for k below n / 2, worked out once per length. */
+function twiddles(n: number): { cos: Float64Array; sin: Float64Array } {
+  let table = twiddleCache.get(n);
+  if (!table) {
+    table = { cos: new Float64Array(n / 2), sin: new Float64Array(n / 2) };
+    for (let k = 0; k < n / 2; k++) { table.cos[k] = Math.cos((-2 * Math.PI * k) / n); table.sin[k] = Math.sin((-2 * Math.PI * k) / n); }
+    if (twiddleCache.size > 16) twiddleCache.clear();
+    twiddleCache.set(n, table);
+  }
+  return table;
+}
+
 /** In-place radix-2 FFT of a complex signal (length a power of two). */
 export function fft(re: Float64Array, im: Float64Array): void {
   const n = re.length;
+  const table = twiddles(n);
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
@@ -139,10 +163,10 @@ export function fft(re: Float64Array, im: Float64Array): void {
     if (i < j) { [re[i], re[j]] = [re[j]!, re[i]!]; [im[i], im[j]] = [im[j]!, im[i]!]; }
   }
   for (let size = 2; size <= n; size <<= 1) {
-    const step = (-2 * Math.PI) / size;
+    const stride = n / size;
     for (let start = 0; start < n; start += size) {
       for (let k = 0; k < size / 2; k++) {
-        const wr = Math.cos(step * k), wi = Math.sin(step * k);
+        const wr = table.cos[k * stride]!, wi = table.sin[k * stride]!;
         const a = start + k, b = a + size / 2;
         const xr = re[b]! * wr - im[b]! * wi, xi = re[b]! * wi + im[b]! * wr;
         re[b] = re[a]! - xr; im[b] = im[a]! - xi;

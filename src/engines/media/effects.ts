@@ -227,7 +227,7 @@ export const audioMix: Engine = {
       // normalize=0 keeps each track at the gain asked for; without it amix halves both.
       `[a][b]amix=inputs=2:duration=longest:normalize=0,atrim=end=${num(duration)}${fade > 0 ? `,afade=t=out:st=${num(Math.max(0, duration - fade))}:d=${num(fade)}` : ''}[out]`,
     ].join(';');
-    const codec = audioCodec(outOf(args));
+    const codec = audioCodec(outOf(args), main.rate);
     const out = `out.${codec.ext}`;
     const nameB = jobName(back.file, 1);
     const files = await ffmpeg(platform, [{ name: main.name, bytes: main.file.bytes }, { name: nameB, bytes: back.file.bytes }], [
@@ -275,7 +275,7 @@ export const audioSplit: Engine = {
     }
     if (cuts.length === 0) throw new ToolError(`The recording is only ${num(round3(src.duration))} s, so there is nothing to split`);
     const bounds = [0, ...cuts, src.duration];
-    const codec = audioCodec(outOf(args));
+    const codec = audioCodec(outOf(args), src.rate);
     const names = bounds.slice(1).map((_, i) => `part-${String(i + 1).padStart(3, '0')}.${codec.ext}`);
     const commands = names.map((name, i) => [
       ...input(src.name), '-map', '0:a:0', '-af', `atrim=start=${num(bounds[i]!)}:end=${num(bounds[i + 1]!)},asetpts=PTS-STARTPTS`, ...codec.args, ...CLEAN, name,
