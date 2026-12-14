@@ -139,7 +139,7 @@ export const pdfExamples: Examples = {
   'pdf-page-numbers': [
     { args: { input: PDF, format: 'Page {n} of {total}' }, expect: { contains: ['Stamped 3 pages: "Page 1 of 3" ... "Page 3 of 3"'], data: { stamped: [1, 2, 3], first: 'Page 1 of 3', last: 'Page 3 of 3' }, files: { ...ONE_PDF, pdfPages: 3 } } },
     { title: 'skip the cover, start at 1', args: { input: PDF, pages: '2-', start: 1, position: 'bottom-right' }, expect: { data: { stamped: [2, 3], first: '1', last: '2' } } },
-    { title: 'characters outside WinAnsi are refused', args: { input: PDF, format: '{n} →' }, expect: { error: 'WinAnsi' } },
+    { title: 'characters the built-in fonts lack are refused', args: { input: PDF, format: '{n} →' }, expect: { error: 'cannot draw: they have English and Western European letters only' } },
   ],
   'pdf-header-footer': [
     { args: { input: PDF, headerLeft: 'Quarterly report', footerRight: '{n}/{total}' }, expect: { data: { stamped: [1, 2, 3], first: 'Quarterly report', last: '3/3' }, files: { ...ONE_PDF, pdfPages: 3 } } },
@@ -247,7 +247,7 @@ export const pdfExamples: Examples = {
   'text-to-pdf': [
     { args: { input: 'Shopping list\n\n- eggs\n- milk', name: 'list' }, expect: { data: { file: 'list.pdf', pages: 1, lines: 4 }, files: { ...ONE_PDF, pdfPages: 1 } }, source: 'pdftotext shows the four lines' },
     { title: 'a form feed starts a new page', args: { input: 'first\fsecond' }, expect: { data: { file: 'document.pdf', pages: 2 } } },
-    { title: 'non-Latin text is refused', args: { input: 'Ωmega' }, expect: { error: 'U+03A9' } },
+    { title: 'non-Latin text is refused', args: { input: 'Ωmega' }, expect: { error: 'contains "Ω", which' } },
   ],
   'markdown-to-pdf': [
     { args: { input: '# Title\n\nSome **bold** text.\n\n- one\n- two\n\n```\ncode\n```\n' }, expect: { contains: ['document.pdf (1 page, ', '1 heading, 1 paragraph, 2 list items, 1 code block'], data: { headings: 1, paragraphs: 1, listItems: 2, codeBlocks: 1 } } },

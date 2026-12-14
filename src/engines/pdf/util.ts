@@ -20,6 +20,10 @@ export const hasPdfHeader = (bytes: Uint8Array): boolean => {
   return false;
 };
 
+/** The refusal for an encrypted PDF, pointing to the site's tool that removes the password. */
+export const lockedPdf = (name: string): ToolError =>
+  new ToolError(`${name} is password-protected: remove the password with the Remove PDF Password tool (pdf-unlock) first, then use the unlocked file here`);
+
 /** Parse a PDF, turning every failure into a ToolError that names the file. */
 export async function loadPdf(file: FileData): Promise<PDFDocument> {
   if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
@@ -27,9 +31,7 @@ export async function loadPdf(file: FileData): Promise<PDFDocument> {
   try {
     doc = await PDFDocument.load(file.bytes, { updateMetadata: false });
   } catch (error) {
-    if (/encrypted/i.test((error as Error).message ?? '')) {
-      throw new ToolError(`${file.name} is password-protected; remove the password with another program first, encrypted PDFs cannot be opened here`);
-    }
+    if (/encrypted/i.test((error as Error).message ?? '')) throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be parsed as a PDF; the file is damaged or incomplete`);
   }
   try {
@@ -88,6 +90,12 @@ export async function pdfResult(doc: PDFDocument, name: string, extra: Record<st
 }
 
 /**
+ * The parts of a page selection: commas and spaces both separate parts ("1 3" is "1,3"), while spaces
+ * around a dash belong to the range ("1 - 3" is "1-3").
+ */
+export const selectionParts = (spec: string): string[] => spec.trim().replace(/\s*-\s*/g, '-').split(/\s*,\s*|\s+/);
+
+/**
  * Parse a page selection such as "1-3,5,8-" (1-based, inclusive). "8-" runs to the last page, "-3" from the
  * first, "5-3" counts down. Returns zero-based indices in the order written, repeats included.
  */
@@ -99,10 +107,13 @@ export function parsePages(spec: string, pageCount: number, label = 'pages'): nu
     if (n < 1 || n > pageCount) throw new ToolError(`"${label}": page ${n} in "${part}" is outside this document, which has ${plural(pageCount, 'page')}`);
     return n;
   };
-  for (const raw of text.split(',')) {
-    const part = raw.trim();
-    const match = /^(\d+)?\s*(-)?\s*(\d+)?$/.exec(part);
-    if (!match || part === '' || part === '-' ) throw new ToolError(`"${label}": cannot read "${part}"; use page numbers and ranges such as "1-3,5,8-"`);
+  for (const part of selectionParts(text)) {
+    const match = /^(\d+)?(-)?(\d+)?$/.exec(part);
+    if (!match || part === '' || part === '-') {
+      throw new ToolError(part === ''
+        ? `"${label}": cannot read "${text}", which has an empty part between commas; use page numbers and ranges such as "1-3,5,8-"`
+        : `"${label}": cannot read "${part}"; use page numbers and ranges separated by commas or spaces, such as "1-3,5,8-"`);
+    }
     const [, a, dash, b] = match;
     if (!dash) {
       result.push(inRange(Number(a), part) - 1);
@@ -133,6 +144,22 @@ export function formatPages(indices: readonly number[]): string {
     parts.push(start === end ? `${start + 1}` : `${start + 1}-${end + 1}`);
   }
   return parts.join(',');
+}
+
+/**
+ * Zero-based indices in their written order as a file-name label: runs that count up or down by one
+ * become "3-1" or "1-3", and parts are joined with "_" ("1-3_5"), so "1 3" never reads as page 13.
+ */
+export function pagesLabel(indices: readonly number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < indices.length; i++) {
+    const start = indices[i]!;
+    const step = (indices[i + 1] ?? start) - start;
+    let end = start;
+    if (step === 1 || step === -1) while (i + 1 < indices.length && indices[i + 1] === end + step) end = indices[++i]!;
+    parts.push(start === end ? `${start + 1}` : `${start + 1}-${end + 1}`);
+  }
+  return parts.join('_');
 }
 
 /**
@@ -257,18 +284,23 @@ export function embedFamily(doc: PDFDocument, family: FontFamily): FontSet {
 
 const charsets = new WeakMap<PDFFont, Set<number>>();
 
-/** Throw a ToolError naming the first character the standard fonts cannot draw. */
-export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLine = true, fontsName = 'the built-in PDF fonts'): void {
+/**
+ * Throw a ToolError naming the first character the standard fonts (Windows-1252 letters) cannot draw,
+ * in plain words. The line is named only when the text has more than one.
+ */
+export function assertWinAnsi(font: PDFFont, text: string, what = 'text', showLine = true, fontsName = "the PDF's built-in fonts"): void {
   let set = charsets.get(font);
   if (!set) charsets.set(font, (set = new Set(font.getCharacterSet())));
+  const several = text.includes('\n');
   let line = 1;
   for (const ch of text) {
     if (ch === '\n') { line++; continue; }
     const code = ch.codePointAt(0)!;
     if (!set.has(code)) {
-      const hex = code.toString(16).toUpperCase().padStart(4, '0');
-      const shown = code < 0x20 || (code >= 0x7f && code < 0xa0) ? 'control character' : `"${ch}"`;
-      throw new ToolError(`The ${what} contains ${shown} (U+${hex}${showLine ? `, line ${line}` : ''}), which ${fontsName} cannot draw; only Latin text in the Windows-1252 (WinAnsi) set is supported, so remove or replace it`);
+      // An invisible character is named by its code, since quoting it would show nothing.
+      const hex = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
+      const shown = /\p{Cc}/u.test(ch) ? `a control character (${hex})` : /[\p{Cf}\p{Z}]/u.test(ch) ? `an invisible character (${hex})` : `"${ch}"`;
+      throw new ToolError(`The ${what} contains ${shown}${showLine && several ? ` on line ${line}` : ''}, which ${fontsName} cannot draw: they have English and Western European letters only (no Cyrillic, Greek, Chinese and so on), so remove or replace it`);
     }
   }
 }

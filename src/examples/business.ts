@@ -9,7 +9,7 @@ export const businessExamples: Examples = {
   'letterhead-maker': [
     { title: 'name, address, contact, footer and a short letter', args: { company: 'Northwind Joinery Ltd', tagline: 'Fitted furniture since 1998', address: '4 Mill Lane\nYork YO1 7AA', phone: '01904 555 012', email: 'hello@example.com', footer: 'Registered in England and Wales no. 01234567.', body: 'Dear Sam,\n\nThank you for your order.' },
       expect: { data: { file: 'northwind-joinery-ltd-letterhead.pdf', pages: 1, withBody: true }, files: { count: 1, type: PDF, pdfPages: 1, pdfText: ['Northwind Joinery Ltd', 'York YO1 7AA', 'Registered in England and Wales', 'Thank you for your order.'] } } },
-    { title: 'a character the PDF fonts cannot draw', args: { company: 'Ōkami Studio' }, expect: { error: 'U+014C' } },
+    { title: 'a character the PDF fonts cannot draw', args: { company: 'Ōkami Studio' }, expect: { error: 'contains "Ō"' } },
   ],
   'statement-of-account': [
     { title: 'a payment set against the oldest invoice, aged at 31 October', args: { transactions: '2026-08-01, INV-101, invoice, 1000\n2026-09-05, INV-102, invoice, 750.50\n2026-09-10, PAY-77, payment, 600\n2026-10-20, INV-103, invoice, 300', statementDate: '2026-10-31', from: 'Northwind Joinery Ltd', to: 'Acme Builders' },

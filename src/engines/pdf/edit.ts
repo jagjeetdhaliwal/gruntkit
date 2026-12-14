@@ -2,7 +2,7 @@ import { PDFArray, PDFDict, PDFHexString, PDFRef, PDFString, StandardFonts } fro
 import type { PDFDocument, PDFObject, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { addContent, displayMatrix, dropUnreachable, embedDisplayed, multiply, num, cm, xobjectName, type Matrix } from './geometry.ts';
-import { PAPER, appendPages, copyInfo, dictOf, formatPages, inputPdf, key, loadPdf, nameOf, newPdf, pageSet, pageView, pdfResult, plural, resolve, round2, stem, stringOf, visibleBox, walkDicts } from './util.ts';
+import { PAPER, appendPages, copyInfo, dictOf, formatPages, inputPdf, key, loadPdf, nameOf, newPdf, pageSet, pageView, pdfResult, plural, resolve, round2, selectionParts, stem, stringOf, visibleBox, walkDicts } from './util.ts';
 
 // Page tools that change a PDF in place: its document information, how its pages are cut or padded,
 // and which annotations and active content it carries.
@@ -117,13 +117,13 @@ export const pdfSplitSpreads: Engine = {
   params: {
     input: inputPdf,
     direction: { type: 'enum', values: ['vertical', 'horizontal'], description: '"vertical" cuts each page down the middle into a left and a right half; "horizontal" cuts it across into a top and a bottom half.', default: 'vertical' },
-    order: { type: 'enum', values: ['normal', 'reversed'], description: '"normal" puts the left (or top) half first; "reversed" puts the right half first, for right-to-left books.', default: 'normal' },
+    order: { type: 'enum', values: ['normal', 'reversed'], description: '"normal" puts the left (or top) half first; "reversed" puts the right (or bottom) half first, for right-to-left books.', default: 'normal' },
     pages: { type: 'string', description: 'Pages to cut, 1-based, such as "2-9"; other pages (a single-page cover, say) are kept whole. Empty means every page.', default: '' },
     split: { type: 'number', description: 'Where to cut, as a percentage of the width (or height) measured from the left (or top); 50 is the middle.', default: 50 },
   },
   async run({ input, direction, order, pages, split }) {
     const file = input as FileData;
-    if (!(split > 5 && split < 95)) throw new ToolError('"split" must be between 5 and 95 (percent)');
+    if (!(split >= 5 && split <= 95)) throw new ToolError('"split" must be between 5 and 95 (percent)');
     const source = await loadPdf(file);
     const count = source.getPageCount();
     const chosen = new Set(pageSet(pages, count));
@@ -182,7 +182,7 @@ export const pdfAddBlankPages: Engine = {
     let positions: number[] = [];
     let front = false;
     if (spec !== '') {
-      const parts = spec.split(',').map((part) => part.trim());
+      const parts = selectionParts(spec);
       front = parts.includes('0');
       const rest = parts.filter((part) => part !== '0').join(',');
       positions = rest === '' ? [] : pageSet(rest, source, 'after');

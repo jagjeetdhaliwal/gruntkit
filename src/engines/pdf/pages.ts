@@ -1,7 +1,7 @@
 import { degrees } from 'pdf-lib';
 import type { PDFDocument } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { appendPages, copyInfo, describeFile, formatPages, inputPdf, loadPdf, newPdf, normalRotation, pageSet, parsePages, pdfFile, pdfResult, plural, savePdf, stem } from './util.ts';
+import { appendPages, copyInfo, describeFile, formatPages, inputPdf, loadPdf, newPdf, normalRotation, pageSet, pagesLabel, parsePages, pdfFile, pdfResult, plural, savePdf, stem } from './util.ts';
 
 // Whole-page operations. Except for rotation, each builds a new document from copies of the chosen pages
 // and carries over the document information (title, author and so on).
@@ -18,7 +18,7 @@ export const pdfSelect: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    pages: { type: 'string', description: 'Page selection, 1-based: numbers and ranges separated by commas, such as "1-3,5,8-" ("8-" runs to the last page).', required: true },
+    pages: { type: 'string', description: 'Page selection, 1-based: numbers and ranges separated by commas or spaces, such as "1-3,5,8-" ("8-" runs to the last page).', required: true },
     mode: { type: 'enum', values: ['extract', 'delete'], description: 'Keep the selected pages or remove them.', default: 'extract' },
   },
   async run({ input, pages, mode }) {
@@ -28,7 +28,8 @@ export const pdfSelect: Engine = {
     if (mode === 'extract') {
       const indices = parsePages(pages, count);
       const out = await rebuild(doc, indices);
-      const label = pages.replace(/\s+/g, '').replace(/,/g, '_');
+      // Named from the parsed pages, with "_" between parts: "1 3" gives -p1_3, never -p13.
+      const label = pagesLabel(indices);
       return pdfResult(out, `${stem(file.name)}-p${label.length <= 40 ? label : `${indices[0]! + 1}-etc`}.pdf`, { selected: indices.map((i) => i + 1), sourcePages: count });
     }
     const removed = new Set(pageSet(pages, count));
@@ -75,7 +76,7 @@ export const pdfReorder: Engine = {
     }
     if (seen.size !== count) {
       const missing = Array.from({ length: count }, (_, i) => i).filter((i) => !seen.has(i));
-      throw new ToolError(`"order" leaves out page ${formatPages(missing)}; list all ${plural(count, 'page')} (use pdf-delete-pages to drop pages)`);
+      throw new ToolError(`"order" leaves out ${missing.length === 1 ? 'page' : 'pages'} ${formatPages(missing)}; list all ${plural(count, 'page')} (use pdf-delete-pages to drop pages)`);
     }
     return pdfResult(await rebuild(doc, indices), `${stem(file.name)}-reordered.pdf`, { order: indices.map((i) => i + 1) });
   },
@@ -130,7 +131,8 @@ export const pdfRotate: Engine = {
       const page = doc.getPage(index);
       page.setRotation(degrees((normalRotation(page) + Number(angle)) % 360));
     }
-    return pdfResult(doc, `${stem(file.name)}-rotated.pdf`, { rotated: indices.map((i) => i + 1), angle: Number(angle) });
+    return pdfResult(doc, `${stem(file.name)}-rotated.pdf`, { rotated: indices.map((i) => i + 1), angle: Number(angle) },
+      indices.length ? `Turned ${indices.length === 1 ? 'page' : 'pages'} ${formatPages(indices)} by ${angle}° clockwise.` : '');
   },
 };
 
@@ -171,7 +173,9 @@ export const pdfSplit: Engine = {
     if (ranges.trim() !== '') {
       for (const part of ranges.split(';')) {
         if (part.trim() === '') continue;
-        groups.push({ label: part.replace(/\s+/g, '').replace(/,/g, '_'), indices: parsePages(part, count, 'ranges') });
+        // Named from the parsed pages, so an open range such as "7-" gives its real last page (p07-10).
+        const indices = parsePages(part, count, 'ranges');
+        groups.push({ label: pagesLabel(indices), indices });
       }
     } else {
       if (!Number.isInteger(every) || every < 1) throw new ToolError('"every" must be a whole number of pages, 1 or more');

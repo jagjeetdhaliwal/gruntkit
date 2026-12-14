@@ -292,6 +292,54 @@
    "expect": {
     "error": "not a PDF"
    }
+  },
+  {
+   "id": "e-non-latin-titles",
+   "kind": "edge",
+   "title": "Cyrillic, Chinese, Greek and Devanagari bookmark titles keep their letters in the file names",
+   "args": {
+    "input": {
+     "file": {
+      "name": "intl.pdf",
+      "base64": "JVBERi0xLjcKJYGBgYEKCjMgMCBvYmoKPDwKL0xlbmd0aCAzNgo+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQWxwaGEpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKCjUgMCBvYmoKPDwKL0xlbmd0aCAzNgo+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQnJhdm8pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKCjcgMCBvYmoKPDwKL0xlbmd0aCAzOAo+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoQ2hhcmxpZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagoKOSAwIG9iago8PAovTGVuZ3RoIDM2Cj4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChEZWx0YSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagoKMTEgMCBvYmoKPDwKL0xlbmd0aCAzNQo+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcwMCBUZCAoRWNobykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagoKMjAgMCBvYmoKPDwKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL1R5cGUgL09ialN0bQovTiAxNAovRmlyc3QgOTMKL0xlbmd0aCA0ODcKPj4Kc3RyZWFtCnicvVRNa9wwEL3rV8wxOWkk2ZYFS8B2bApt2pC2NGnJwV2LrcDYwR9L+u870q53s4RAc1nwSKMZ6b2nsSQBCBJSCRGIWEICMokhBaVTEAiRESAoipRVoAUFI9AxdTRJSRAJpAZBaJqMMfi8oInC0CodwWrF+Le/TxZ41XcT41/n31MY+qBgPK9H6zPAP9h2aye3rhkvu3XfuG4D/Ifrsm50S4BdXbEj4m29sSPjH10zwi9Sj3BH6n2bhpbUh06G7pHxop+JKX6NwqgdLOXCVMZvbOPqvH8mWI+REIQ20kPc2bGfh7Udw86C8uBQkcJSgqaPmLqJ8EZQS/RchPG5CfW5Cc25CYU4YXRTa+GiclsLT/4EXjKezdOffoCLrKkvT5UV9VS3/YbtDuui7cs8ta6jsdj9rpC96Rta8H20S/YU6RDllRvGyV+8sPRT7Qe7ouxPeHSqdVWVVYWRkBgpbzFZtO+vyVLv04avLSEtF4nfP/yEbm7bULXgPB5KvMj+bJ8nf/VflSdQ6lwWUYlGZyUe4ZP/h78d7Pawzx1X+gYXKpOhymNURYIqK8jPyQSZIasQJSLS9ikZfGUoV3jTFCqP+vavxjsE6pcCzVsCjUjQELORIggw6GMv6r5/p95BfCjGPwlzd6EKZW5kc3RyZWFtCmVuZG9iagoKMjEgMCBvYmoKPDwKL1NpemUgMjIKL1Jvb3QgMTQgMCBSCi9JbmZvIDEzIDAgUgovSUQgWyA8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gXQovRmlsdGVyIC9GbGF0ZURlY29kZQovVHlwZSAvWFJlZgovTGVuZ3RoIDcwCi9XIFsgMSAyIDIgXQovSW5kZXggWyAwIDIyIF0KPj4Kc3RyZWFtCnicJc25DYAwFATRHWNukAgsUaIzl0hGXYbVT54mG0m9JxXJgK6ohGrUgJ6oDHfUCC1qMrNZzGo2s5vDnPBK5P/xAaI1Bi8KZW5kc3RyZWFtCmVuZG9iagoKc3RhcnR4cmVmCjEwNDQKJSVFT0Y="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "sourcePages": 5,
+     "parts": [
+      {
+       "file": "intl-1-введение.pdf",
+       "title": "Введение",
+       "from": 1,
+       "to": 1
+      },
+      {
+       "file": "intl-2-第三章.pdf",
+       "title": "第三章",
+       "from": 2,
+       "to": 3
+      },
+      {
+       "file": "intl-3-κεφάλαιο-2-αρχή.pdf",
+       "title": "Κεφάλαιο 2: Αρχή",
+       "from": 4,
+       "to": 4
+      },
+      {
+       "file": "intl-4-खंड-एक.pdf",
+       "title": "खंड एक",
+       "from": 5,
+       "to": 5
+      }
+     ]
+    },
+    "files": {
+     "count": 4
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): titles with no Latin letters gave intl-2-part.pdf and so on. Input: the five-page s5.pdf with bookmarks written by pdf-bookmarks; pdftohtml -xml shows the outline Введение p1, 第三章 p2, Κεφάλαιο 2: Αρχή p4, खंड एक p5; pdfinfo/pdftotext on the parts: 1, 2 (Bravo Charlie), 1 and 1 pages"
   }
  ]
 }

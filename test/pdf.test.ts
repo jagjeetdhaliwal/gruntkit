@@ -103,7 +103,7 @@ test('reorder, reverse, duplicate, rotate', async () => {
   const input = await fixture(4);
   assert.deepEqual(await pageTexts(await fileOf('pdf-reorder', { input, order: '3,1,4,2' })), ['P3', 'P1', 'P4', 'P2']);
   assert.deepEqual(await pageTexts(await fileOf('pdf-reorder', { input, order: '4-1' })), ['P4', 'P3', 'P2', 'P1']);
-  await rejects('pdf-reorder', { input, order: '1,2,3' }, /leaves out page 4/);
+  await rejects('pdf-reorder', { input, order: '1,2,3' }, /leaves out pages? 4/);
   await rejects('pdf-reorder', { input, order: '1,2,3,4,1' }, /page 1 more than once/);
   assert.deepEqual(await pageTexts(await fileOf('pdf-reverse', { input })), ['P4', 'P3', 'P2', 'P1']);
   assert.deepEqual(await pageTexts(await fileOf('pdf-duplicate', { input, pages: '2', copies: 3 })), ['P1', 'P2', 'P2', 'P2', 'P3', 'P4']);
@@ -249,7 +249,7 @@ test('stamps: page numbers, header and footer, date, Bates, watermark', async ()
   // Auto size: 70% of min(300 / cos 45, 400 / sin 45) = 296.98 pt, divided by the width of the text at 1 pt.
   const bold = (await PDFDocument.create()).embedStandardFont(StandardFonts.HelveticaBold);
   assert.ok(Math.abs((marked.data as any).fontSizes[0] - (0.7 * 300 * Math.SQRT2) / bold.widthOfTextAtSize('DRAFT', 1)) < 0.006);
-  await rejects('pdf-watermark', { input, text: '草稿' }, /U\+8349.*WinAnsi/);
+  await rejects('pdf-watermark', { input, text: '草稿' }, /contains "草", which .*English and Western European letters only/);
   await rejects('pdf-watermark', { input, text: 'x', opacity: 2 });
   await rejects('pdf-page-numbers', { input, color: 'red' }, /hex colour/);
 });
@@ -462,7 +462,7 @@ test('text-to-pdf and markdown-to-pdf lay text out and reject non-Latin text', a
   const chunk = 'x'.repeat(300);
   assert.equal((await pageTexts(await fileOf('text-to-pdf', { input: chunk }))).join('').replace(/\s/g, ''), chunk);
 
-  await rejects('text-to-pdf', { input: 'café 中文' }, /U\+4E2D.*line 1/);
+  await rejects('text-to-pdf', { input: 'café 中文' }, /contains "中", which/);
   await rejects('text-to-pdf', { input: 'ok\nbad \u{1f600}' }, /line 2/);
   await rejects('text-to-pdf', { input: 'x', margin: 400 });
   assert.equal((await pageTexts(await fileOf('text-to-pdf', { input: 'café €5 – “quoted”' })))[0], 'café €5 – “quoted”');
@@ -482,7 +482,7 @@ test('text-to-pdf and markdown-to-pdf lay text out and reject non-Latin text', a
   assert.equal(drawn.find((item) => item.str === 'Title')!.transform[0], 22);
   const fonts = (await data('pdf-fonts', { input: result.files![0]! })).fonts.map((f: any) => f.name);
   for (const name of ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Courier']) assert.ok(fonts.includes(name), name);
-  await rejects('markdown-to-pdf', { input: '# 日本語' }, /WinAnsi/);
+  await rejects('markdown-to-pdf', { input: '# 日本語' }, /cannot draw: they have English and Western European letters only/);
 });
 
 test('created PDFs are reproducible', async () => {
@@ -581,7 +581,7 @@ test('document generators compute exact totals', async () => {
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1e21}]' }, /plain decimal/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1,"quantity":-1}]' }, /must not be negative/);
   await rejects('invoice-generator', { input: '[{"description":"商品","unitPrice":1}]' }, /"description" of item 1 contains "商", which the PDF's built-in fonts cannot draw: they have English and Western European letters only/);
-  await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', number: 'INV\u0001' }, /"number" field contains control character, which/);
+  await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', number: 'INV\u0001' }, /"number" field contains a control character \(U\+0001\), which/);
   await rejects('payslip-generator', { input: '[{"description":"Pay","amount":1}]', payDate: '1 May ☃' }, /"payDate" field contains "☃"/);
   await rejects('invoice-generator', { input: '[{"description":"a","unitPrice":1}]', discountPercent: 101 });
   await rejects('expense-report', { input: '[{"description":"a","amount":"1.005"}]' }, /more than 2 decimal places/);

@@ -1,0 +1,290 @@
+[
+ {
+  "page": "pdf-merge",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (3+1 pages); report.pdf (10 pages, rotated 90/180, form, image, bookmarks) + 4-page Cyrillic/Greek/CJK PDF + 3-page scan (17 pages, order, rotation, title/author kept, text checked with pdftotext/pdfinfo); one file; encrypted (PDFKit), text renamed .pdf, empty, PNG renamed .pdf, truncated, garbage after header, zero-page PDF",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Inputs list",
+    "what": "The page promises to join files 'in the order given', but the chosen files can only be removed, not moved. To put a file first you have to remove every file and pick them again one at a time (picking several at once uses the file dialog's order).",
+    "suggestion": "Add Move up / Move down buttons (or drag handles) to each file row of multi-file fields where order matters (pdf-merge, pdf-interleave).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for a password-protected PDF (all page tools that use loadPdf)",
+    "what": "'encrypted.pdf is password-protected; remove the password with another program first, encrypted PDFs cannot be opened here' sends people to another program, though this site has Remove PDF Password (pdf-unlock). Source: src/engines/pdf/util.ts loadPdf, line 31 (and the similar messages in forms.ts, render.ts, text.ts).",
+    "suggestion": "Say 'remove the password with Remove PDF Password (pdf-unlock) first' and link it.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Related, link under the list (site-wide)",
+    "what": "The link reads 'All pdfs tools →' (section title lower-cased and pluralised: also 'All images tools', 'All numbers & everyday tools'). Source: web/src/tool-page.ts line 295, `All ${section.title.toLowerCase()} tools →`.",
+    "suggestion": "Use 'All PDF tools →' style wording, e.g. a singular label per section or 'More in PDFs →'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-split",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf (10 pages) every 3, every 20, ranges '1-3;4-6;7-', '2,5; 9-10', '3-1;;'; 500-page PDF every 1 (500 files) in the browser; bad: ranges '1-3;12', 'a-b', every 0 / 2.5; rotation and title kept (pdfinfo)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "output file names",
+    "what": "An open range keeps its raw text in the name: ranges '1-3;4-6;7-' writes report-p07-.pdf (a trailing dash) instead of report-p07-10.pdf. Source: pdfSplit in src/engines/pdf/pages.ts uses the typed part as the label.",
+    "suggestion": "Label each part from its parsed pages (formatPages(indices)), as the 'every' branch does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, one file per page",
+    "what": "Known 'no download-all ZIP' issue made much worse here: splitting a 500-page PDF (the default 'every 1') lists 500 separate Download buttons, a page about 40 screens long, and saving all the pages means 500 clicks.",
+    "suggestion": "Offer a single ZIP download when a split writes more than a few files."
+   }
+  ]
+ },
+ {
+  "page": "pdf-extract",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example '3,1'; report.pdf '10,1-2,2' (order and repeats checked with pdftotext); '1 3'; empty; '0'; '1;3'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Pages field (every page-selection field: src/engines/pdf/util.ts parsePages)",
+    "what": "A selection with a space instead of a comma, such as '1 3' or '2 5', is accepted and silently loses the second number: the regex /^(\\d+)?\\s*(-)?\\s*(\\d+)?$/ matches '1 3' with no dash, and the no-dash branch pushes only the first number. pdf-extract '1 3' returns page 1 only (named report-p13.pdf); pdf-delete-pages '2 5' removes only page 2 ('Removed 1 page: 2').",
+    "suggestion": "Treat whitespace between numbers as a separator (like a comma), or refuse a part that has two numbers and no dash; and build the file name from the parsed pages, not the raw text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-delete-pages",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf '2,5-7' (pdftotext: 1,3,4,8,9,10 kept); '1-' (refused: keep one page); '11'; '2 5'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Pages field (every page-selection field: src/engines/pdf/util.ts parsePages)",
+    "what": "Same parsePages flaw as on pdf-extract: '2 5' deletes only page 2 and reports 'Removed 1 page: 2', so page 5, which the person asked to delete, is still in the download.",
+    "suggestion": "Treat whitespace between numbers as a separator (like a comma), or refuse a part that has two numbers and no dash; and build the file name from the parsed pages, not the raw text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-extract-odd-even",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf even (pages 2,4,6,8,10 by pdftotext); one-page file even (refused with a clear message); phone dark layout"
+ },
+ {
+  "page": "pdf-reorder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf '10-1' (pdftotext order checked); '1,1,2-10'; '3,1,2' on 10 pages",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error when pages are left out",
+    "what": "'\"order\" leaves out page 4-10; list all 10 pages' says 'page' for a range of seven pages. Source: pdfReorder in src/engines/pdf/pages.ts line 78.",
+    "suggestion": "Use 'pages 4-10' when more than one page is missing.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-reverse",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf (10 pages reversed, rotation kept, by pdftotext/pdfinfo); encrypted (clear refusal)"
+ },
+ {
+  "page": "pdf-duplicate",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf page 2 x3 (12 pages, order checked); 500-page PDF x100 (refused: 50000 over 20,000 limit); copies 1.5"
+ },
+ {
+  "page": "pdf-rotate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example '1,3' 90; report.pdf pages 3,5 by 90 (already-rotated page 3 went 90 to 180; AcroForm, title kept, by pdfinfo); angle 45 via CLI",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description under the heading",
+    "what": "The page introduction talks about 'each page's rotation entry', 'objects renumbered and packed into object streams' and 'byte-for-byte': implementation detail a person rotating a scan cannot use. Only the last point (a digital signature stops validating) matters to them.",
+    "suggestion": "Shorten to: 'Turn all or chosen pages of a PDF clockwise by 90, 180 or 270 degrees. Text, bookmarks, links and form fields are kept; a digital signature will no longer validate.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The result shows only the file name and size; it does not say which pages were turned or by how much (the data has rotated and angle), so a wrong selection is only found after opening the download.",
+    "suggestion": "Add a line such as 'Rotated pages 1, 3 by 90° clockwise'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-interleave",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (3+1 pages, length note); fronts 1,3,5 + backs scanned reversed 6,4,2 with Reverse backs (result SIDE 1-6 in order, pdftotext); three files (refused); encrypted",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Inputs list",
+    "what": "Which file is the fronts and which the backs depends only on the order they were picked, and the list cannot be reordered (only Remove). Picking both at once in the file dialog gives the dialog's order (often alphabetical: 'backs.pdf' before 'fronts.pdf'), silently swapping fronts and backs. The list rows do not label which file is used as fronts.",
+    "suggestion": "Use two single-file fields (Front sides, Back sides), or label the rows 'Fronts:' / 'Backs:' with a swap button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-split-in-half",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; spreads.pdf (portrait cover + 3 landscape L/R spreads) pages '2-' normal and reversed (pdftotext order COVER L2 R3 ... / R3 L2 ...; halves 421x595); report.pdf page 3 (/Rotate 90) horizontal cut (rendered: top half first, upright); split 95",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Split field, error",
+    "what": "The refusal says '\"Split\" must be between 5 and 95 (percent)', yet 95 (and 5) are refused: the check is exclusive (src/engines/pdf/edit.ts line 126, !(split > 5 && split < 95)).",
+    "suggestion": "Accept 5 and 95 (>= / <=), or say 'more than 5 and less than 95'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Order hint",
+    "what": "'\"reversed\" puts the right half first, for right-to-left books' only describes vertical cuts; with Direction horizontal it puts the bottom half first, which the hint does not say.",
+    "suggestion": "'reversed puts the right (or bottom) half first'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-split-by-bookmarks",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (front matter + 2 chapters); report.pdf with nested bookmarks and titles 'Chapitre 2 — résumé' and '第三章', level 1 and 2 (page ranges checked; each part's Title set, pdfinfo); PDF without bookmarks (clear refusal pointing to pdf-split / pdf-bookmarks); level 0",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "output file names",
+    "what": "A bookmark title with no Latin letters loses its name entirely: '第三章' gives report-4-part.pdf (and a Greek or Cyrillic chapter likewise), so a book in those scripts downloads as report-1-part.pdf, report-2-part.pdf ... while the description promises each file is 'named after its bookmark'. Cause: fileSafe in src/engines/pdf/outline.ts strips every character outside A-Z, a-z, 0-9.",
+    "suggestion": "Keep Unicode letters and digits (\\p{L}\\p{N}) in the name and remove only characters that are unsafe in file names.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-add-blank-pages",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf after '0,4' pad to 4 (12 pages; blanks sized like their neighbour, checked with pdfinfo/pdftotext); after 3 pad to 3; nothing given (clear refusal); after 11"
+ },
+ {
+  "page": "pdf-n-up",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf 4-up with frames (rendered: pages in order, /Rotate 90 and 180 pages drawn as displayed, landscape page fitted); 16-up on A4; Unicode PDF 2-up in the browser; margin -5"
+ },
+ {
+  "page": "pdf-booklet",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf 10 pages (6 sides, 2 blanks; imposition order 12/1, 2/11, 10/3, 4/9, 8/5, 6/7 checked with pdftotext); sheet a3; encrypted file (refusal)"
+ },
+ {
+  "page": "pdf-crop",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (36 all); report.pdf top 100 on page 3 (/Rotate 90: box trimmed on the displayed top, rendered); all 400 (clear refusal); all 0; all -10",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result (also pdf-margins and pdf-resize)",
+    "what": "The result is only the file name and byte count: it does not say which pages changed or their new size, though the engine returns it (data.changed with width/height per page). A person cannot tell from the page whether 36 pt was the trim they wanted without opening the file.",
+    "suggestion": "Add a line such as 'Pages 1-3 now 540 x 720 pt (190.5 x 254 mm)'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "All / Top / Right / Bottom / Left fields (also pdf-margins)",
+    "what": "Amounts can only be given in points (hint: '1/72 inch'); people measure margins in millimetres or inches, so they must convert (10 mm = 28.35 pt) by hand. The poster tool on the same site takes millimetres.",
+    "suggestion": "Add a unit choice (mm, in, pt) or accept values such as '10mm' / '0.5in'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-margins",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (18 pt on page 1); report.pdf left 72 on page 1 (rendered: blank band on the left, content unchanged); Unicode PDF left 72 in the browser. Same points-only and silent-result notes as pdf-crop."
+ },
+ {
+  "page": "pdf-resize",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (A4); custom 300x400 page 1; report.pdf to Letter (sizes by pdfinfo: landscape and /Rotate 90 pages stay landscape, content centred, rendered); Unicode PDF to A5 in the browser; custom width 0"
+ },
+ {
+  "page": "pdf-poster-print",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (2x3 at 200%); report.pdf page 3 (/Rotate 90) across 2 (rendered tile 1 shows the displayed left half, cut marks, label); page 5 at 200% on A4 (8 sheets, auto picked portrait over 9 landscape); every page at 100%; scale 2000 (refused, 506 sheets over 400)"
+ },
+ {
+  "page": "pdf-invert-colors",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (1 page); report.pdf pages 3-4 (rendered: black background, inverted colours, /Rotate 90 page covered fully; text still extractable with pdftotext); Unicode PDF all pages in the browser"
+ },
+ {
+  "page": "pdf-page-numbers",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf 'Page {n} of {total}' bottom-right (pdftotext 1-10 of 10; rendered upright in the displayed corner on /Rotate 90 and 180 pages); 'Seite {n} — {total}' (em dash works); 'Стр {n}' (refused); start -3 on 3-4; size 0; colour 'red'; phone dark layout",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description and error for non-Latin text (also pdf-header-footer)",
+    "what": "The intro and the refusal speak of 'the Windows-1252 (WinAnsi) character set' and 'U+0421', which a non-expert cannot act on; the error also says 'line 1' for a one-line field.",
+    "suggestion": "Say 'Only Western European letters can be drawn (no Cyrillic, Greek, Chinese...); \"С\" is not one of them', and drop 'line 1' for single-line fields (fontText already knows multiLine).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-header-footer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf header left 'Annual Report — Confidential', header right '{n}/{total}', footer centre '© 2026' (rendered upright on /Rotate 180 page; pdftotext); Greek footer text in the browser (refused); 300-character footer; no text (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error for a character the font cannot draw",
+    "what": "With six text boxes, the refusal 'The header or footer text contains \"Ε\" (U+0395, line 1)...' does not say which box holds it. Source: pdfHeaderFooter in src/engines/pdf/stamp.ts calls assertWinAnsi(s.font, text, 'header or footer text') for every slot.",
+    "suggestion": "Pass the slot's label (e.g. 'Footer left text') as the 'what' argument.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "long header or footer text",
+    "what": "Text wider than the page is drawn anyway and silently runs off both edges (a 300-character footer is stamped on all 10 pages with no warning), so the person only finds out after opening the file.",
+    "suggestion": "Refuse or warn when a slot's text is wider than the page minus margins (widthOfTextAtSize is already computed in drawAt), naming the slot and the widest page.",
+    "fixed": true
+   }
+  ]
+ }
+]

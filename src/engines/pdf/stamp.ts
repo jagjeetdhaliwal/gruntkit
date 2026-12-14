@@ -27,10 +27,15 @@ function readStyle(doc: PDFDocument, args: Record<string, any>, bold = false): S
   return { font: bold ? family.bold : family.regular, size: args.size, color: parseColor(args.color), margin: args.margin };
 }
 
-function drawAt(page: PDFPage, text: string, position: Position, s: Style): void {
+/** Draw one line of text; `what` names it in the refusal when it is wider than the page between the margins. */
+function drawAt(page: PDFPage, text: string, position: Position, s: Style, what: string, pageNumber: number): void {
   if (text === '') return;
   const view = pageView(page);
   const width = s.font.widthOfTextAtSize(text, s.size);
+  const room = view.width - 2 * s.margin;
+  if (width > room + 0.01) {
+    throw new ToolError(`The ${what} is ${round2(width)} pt wide at size ${s.size}, but page ${pageNumber} has ${room > 0 ? `only ${round2(room)} pt` : 'no room'} between its ${s.margin} pt margins, so it would run off the page; shorten the text, lower "size" or "margin"`);
+  }
   const x = position.endsWith('left') ? s.margin : position.endsWith('right') ? view.width - s.margin - width : (view.width - width) / 2;
   const y = position.startsWith('bottom') ? s.margin : view.height - s.margin - s.font.heightAtSize(s.size, { descender: false });
   const at = view.toPage(x, y);
@@ -80,13 +85,18 @@ export const pdfPageNumbers: Engine = {
     const { input, format, start, position } = args;
     if (!Number.isInteger(start)) throw new ToolError('"start" must be a whole number');
     singleLine(format, 'format');
-    return stampEach(input, args, 'numbered', (page, sequence, selected, _total, s) => {
+    return stampEach(input, args, 'numbered', (page, sequence, selected, _total, s, pageNumber) => {
       const text = fill(format, { n: start + sequence, total: start + selected - 1 });
       if (sequence === 0) assertWinAnsi(s.font, fill(format, { n: '0123456789', total: '-' }), 'format');
-      drawAt(page, text, position, s);
+      drawAt(page, text, position, s, 'page number text', pageNumber);
       return [text];
     });
   },
+};
+
+const SLOT_NAMES: Record<Position, string> = {
+  'top-left': 'header left', 'top-center': 'header centre', 'top-right': 'header right',
+  'bottom-left': 'footer left', 'bottom-center': 'footer centre', 'bottom-right': 'footer right',
 };
 
 const slot = (where: string): Param => ({ type: 'string', description: `Text for the ${where}; {n} is the page number in the document and {total} the page count.`, default: '' });
@@ -106,13 +116,14 @@ export const pdfHeaderFooter: Engine = {
       ['bottom-left', args.footerLeft], ['bottom-center', args.footerCenter], ['bottom-right', args.footerRight],
     ];
     if (slots.every(([, text]) => text === '')) throw new ToolError('Give at least one of headerLeft, headerCenter, headerRight, footerLeft, footerCenter, footerRight');
-    for (const [position, text] of slots) singleLine(text, position);
+    for (const [position, text] of slots) singleLine(text, SLOT_NAMES[position]);
     return stampEach(args.input, args, 'header-footer', (page, sequence, _selected, total, s, pageNumber) => {
       const drawn: string[] = [];
       for (const [position, template] of slots) {
         const text = fill(template, { n: pageNumber, total });
-        if (sequence === 0) assertWinAnsi(s.font, text, 'header or footer text');
-        drawAt(page, text, position, s);
+        // Each box is named, so a refusal says which of the six holds the text.
+        if (sequence === 0) assertWinAnsi(s.font, text, `${SLOT_NAMES[position]} text`);
+        drawAt(page, text, position, s, `${SLOT_NAMES[position]} text`, pageNumber);
         drawn.push(text);
       }
       return drawn;
@@ -154,9 +165,9 @@ export const pdfDateStamp: Engine = {
   },
   run(args) {
     const text = singleLine(args.prefix, 'prefix') + formatDate(args.date, args.format);
-    return stampEach(args.input, args, 'dated', (page, sequence, _selected, _total, s) => {
+    return stampEach(args.input, args, 'dated', (page, sequence, _selected, _total, s, pageNumber) => {
       if (sequence === 0) assertWinAnsi(s.font, text, 'prefix');
-      drawAt(page, text, args.position, s);
+      drawAt(page, text, args.position, s, 'date text', pageNumber);
       return [text];
     });
   },
@@ -180,10 +191,10 @@ export const pdfBates: Engine = {
     if (!Number.isInteger(digits) || digits < 1 || digits > 15) throw new ToolError('"digits" must be a whole number from 1 to 15');
     singleLine(prefix, 'prefix');
     singleLine(suffix, 'suffix');
-    return stampEach(args.input, args, 'bates', (page, sequence, _selected, _total, s) => {
+    return stampEach(args.input, args, 'bates', (page, sequence, _selected, _total, s, pageNumber) => {
       const text = `${prefix}${String(start + sequence).padStart(digits, '0')}${suffix}`;
       if (sequence === 0) assertWinAnsi(s.font, text, 'prefix or suffix');
-      drawAt(page, text, args.position, s);
+      drawAt(page, text, args.position, s, 'Bates number', pageNumber);
       return [text];
     });
   },

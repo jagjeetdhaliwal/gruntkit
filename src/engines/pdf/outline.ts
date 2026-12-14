@@ -175,7 +175,15 @@ export const pdfBookmarks: Engine = {
   },
 };
 
-const fileSafe = (title: string): string => title.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).toLowerCase() || 'part';
+/**
+ * A bookmark title as part of a file name: letters and digits of any script are kept (Latin accents are
+ * dropped, "résumé" gives "resume"), everything else becomes "-", cut to 40 characters.
+ */
+const fileSafe = (title: string): string => {
+  const plain = title.normalize('NFKD').replace(/([A-Za-z])[̀-ͯ]+/g, '$1').normalize('NFC');
+  const name = plain.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+  return Array.from(name).slice(0, 40).join('').replace(/-+$/, '').toLowerCase() || 'part';
+};
 
 export const pdfSplitByBookmarks: Engine = {
   id: 'pdf-split-by-bookmarks',

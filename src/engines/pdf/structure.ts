@@ -2,7 +2,7 @@ import { need, type Platform } from '../../platform.ts';
 import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv, resolveDelimiter } from '../data/csv.ts';
-import { inputPdf, pageSet, plural, stem } from './util.ts';
+import { inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
 
 // Reading the layout of a PDF's text: lines with their size, position and weight, from which headings,
 // paragraphs and lists (for Markdown) or rows and columns (for tables) are worked out. This reads the
@@ -37,7 +37,7 @@ export async function readLines(file: FileData, platform: Platform, pages: strin
     try {
       doc = await task.promise;
     } catch (error) {
-      if ((error as Error)?.name === 'PasswordException') throw new ToolError(`${file.name} is password-protected; encrypted PDFs cannot be opened here`);
+      if ((error as Error)?.name === 'PasswordException') throw lockedPdf(file.name);
       throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
     }
     const out: PageLines[] = [];

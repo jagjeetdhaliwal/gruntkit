@@ -2,7 +2,7 @@ import { need, type Platform } from '../../platform.ts';
 import { textDiff } from '../text.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { startsBlock, type LinePlace } from './structure.ts';
-import { inputPdf, pageSet, plural, stem } from './util.ts';
+import { inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
 
 // Text extraction with pdf.js. Text comes out in the order the PDF stores it, one output line per line of
 // text on the page; scanned pages hold pictures of text and so give nothing.
@@ -73,7 +73,7 @@ export async function extractText(file: FileData, platform: Platform): Promise<P
     return pages;
   } catch (error) {
     const name = (error as Error)?.name;
-    if (name === 'PasswordException') throw new ToolError(`${file.name} is password-protected; encrypted PDFs cannot be opened here`);
+    if (name === 'PasswordException') throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
   } finally {
     await task.destroy();

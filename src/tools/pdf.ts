@@ -17,7 +17,7 @@ import { pdfAddQr } from '../engines/pdf/qr-stamp.ts';
 
 const COPIED = 'Pages are copied with their content and annotations; bookmarks, form field definitions and document-level attachments are not carried over.';
 const REDRAWN = 'Page content is redrawn exactly, but links, form fields and other annotations are not carried over.';
-const LATIN = 'Only Latin text in the Windows-1252 (WinAnsi) character set is supported; other characters are rejected.';
+const LATIN = 'Only English and Western European letters can be drawn (no Cyrillic, Greek, Chinese and so on); text with other characters is refused.';
 const MONEY = 'Amounts are exact in the currency\'s smallest unit (cents; whole yen; 3 decimals for BHD, KWD, OMR, JOD and TND): each line is rounded half away from zero, the discount is a percentage of the subtotal, tax a percentage of the discounted subtotal, and shipping is added untaxed.';
 const DOCUMENT_TEXT = 'Text can use English and Western European letters; a currency sign the PDF fonts lack, such as ₹, is printed as letters (Rs, INR), and other characters they lack are refused.';
 const NO_SUMS = { discountPercent: 0, taxPercent: 0, taxLabel: 'Tax', shipping: 0 };
@@ -56,7 +56,7 @@ export const pdfTools: Tool[] = [
     description: `Repeat selected pages of a PDF so that each appears a given number of times in a row; other pages stay as they are. ${COPIED}`,
     keywords: ['repeat pages', 'copy pages', 'clone'] }),
   defineTool(pdfRotate, { id: 'pdf-rotate', name: 'Rotate PDF Pages', category: 'pdf',
-    description: 'Rotate all or selected pages of a PDF clockwise by 90, 180 or 270 degrees by changing each page\'s rotation entry. Page content, bookmarks, links and form fields are kept, but the file is written out anew (objects renumbered and packed into object streams), so it is not byte-for-byte the original apart from the rotation, and any digital signature no longer validates.',
+    description: 'Turn all or chosen pages of a PDF clockwise by 90, 180 or 270 degrees. Text, bookmarks, links and form fields are kept; a digital signature will no longer validate.',
     keywords: ['turn', 'orientation', 'landscape', 'portrait', 'upside down'] }),
   defineTool(pdfInterleave, { id: 'pdf-interleave', name: 'Interleave Two PDFs', category: 'pdf',
     description: `Merge a PDF of front sides with a PDF of back sides by alternating their pages (front 1, back 1, front 2...), optionally reading the backs in reverse; leftover pages of the longer file go at the end. ${COPIED}`,
@@ -79,10 +79,10 @@ export const pdfTools: Tool[] = [
     description: `Impose a PDF for saddle-stitch booklet printing: two pages per landscape sheet side, ordered so the folded stack reads in sequence, padded with blanks to a multiple of four. ${REDRAWN}`,
     keywords: ['imposition', 'saddle stitch', 'fold', 'zine', 'duplex printing'] }),
   defineTool(pdfBoxes, { id: 'pdf-crop', name: 'Crop PDF', category: 'pdf', preset: { mode: 'crop' },
-    description: 'Trim the visible area of PDF pages by a number of points from each side, by shrinking the page boxes; content outside the new edge is hidden, not deleted from the file.',
+    description: 'Trim the visible area of PDF pages by an amount from each side, in points, millimetres, centimetres or inches, by shrinking the page boxes; content outside the new edge is hidden, not deleted from the file.',
     keywords: ['trim', 'cropbox', 'mediabox', 'cut margins', 'remove borders'] }),
   defineTool(pdfBoxes, { id: 'pdf-margins', name: 'Add PDF Margins', category: 'pdf', preset: { mode: 'margins' },
-    description: 'Add blank space around PDF pages by enlarging the page boxes by a number of points on each side; the content keeps its size and position, and is clipped to the old page edge so the new margin is empty.',
+    description: 'Add blank space around PDF pages by enlarging the page boxes by an amount on each side, in points, millimetres, centimetres or inches; the content keeps its size and position, and is clipped to the old page edge so the new margin is empty.',
     keywords: ['padding', 'white space', 'border', 'binding margin', 'enlarge page'] }),
   defineTool(pdfResize, { id: 'pdf-resize', name: 'Resize PDF Pages', category: 'pdf',
     description: `Change PDF pages to a paper size (A3, A4, A5, Letter, Legal, Tabloid) or a custom size in points, scaling the content to fit and centring it. ${REDRAWN}`,

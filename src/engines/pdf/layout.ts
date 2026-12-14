@@ -1,7 +1,7 @@
 import { PDFArray, PDFPageLeaf, PDFRef, clip, degrees, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb } from 'pdf-lib';
 import type { PDFDocument, PDFEmbeddedPage, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { PAPER, PAPER_NAMES, checkNumber, copyInfo, inputPdf, key, loadPdf, newPdf, normalRotation, pageSet, pageView, pdfResult, plural, round2, stem, unrotateSides, visibleBox } from './util.ts';
+import { PAPER, PAPER_NAMES, checkNumber, copyInfo, formatPages, inputPdf, key, loadPdf, newPdf, normalRotation, pageSet, pageView, pdfResult, plural, round2, stem, unrotateSides, visibleBox } from './util.ts';
 import type { Box } from './util.ts';
 
 // Page geometry. Crop and margins only change the page boxes, so nothing is lost. N-up, booklet and resize
@@ -200,6 +200,7 @@ export const pdfResize: Engine = {
     const target = await newPdf();
     copyInfo(source, target);
     const slots = await embedAll(target, source);
+    const sizes: { page: number; width: number; height: number }[] = [];
     slots.forEach((slot, i) => {
       let w = slot.width;
       let h = slot.height;
@@ -207,15 +208,32 @@ export const pdfResize: Engine = {
         [w, h] = size === 'custom' ? [width, height] : PAPER[size]!;
         const wantLandscape = orientation === 'auto' ? (size === 'custom' ? w > h : slot.width > slot.height) : orientation === 'landscape';
         if ((w > h) !== wantLandscape && w !== h) [w, h] = [h, w];
+        sizes.push({ page: i + 1, width: round2(w), height: round2(h) });
       }
       place(target.addPage([w, h]), slot, { x: 0, y: 0, width: w, height: h }, false);
     });
     await dropPageCopies(target);
-    return pdfResult(target, `${stem(file.name)}-resized.pdf`, { resized: [...chosen].map((i) => i + 1), size });
+    return pdfResult(target, `${stem(file.name)}-resized.pdf`, { resized: [...chosen].map((i) => i + 1), size }, sizeNote(sizes));
   },
 };
 
-const side = (label: string) => ({ type: 'number' as const, description: `${label} side, in points (1/72 inch), measured on the page as displayed; overrides "all" for that side.` });
+/** "Pages 1-3: now 540 x 720 pt (190.5 x 254 mm)", one line per size, so a person can check the result without opening it. */
+function sizeNote(sizes: readonly { page: number; width: number; height: number }[]): string {
+  const groups = new Map<string, number[]>();
+  for (const { page, width, height } of sizes) {
+    const text = `${width} x ${height} pt (${round1(width / MM)} x ${round1(height / MM)} mm)`;
+    groups.set(text, [...(groups.get(text) ?? []), page - 1]);
+  }
+  return [...groups].map(([text, pages]) => `${pages.length === 1 ? 'Page' : 'Pages'} ${formatPages(pages)}: now ${text}`).join('\n');
+}
+
+const MM = 72 / 25.4;
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** Points per unit of the crop and margin amounts. */
+const UNITS: Record<string, number> = { pt: 1, mm: MM, cm: MM * 10, in: 72 };
+
+const side = (label: string) => ({ type: 'number' as const, description: `${label} side, in the chosen unit, measured on the page as displayed; overrides "all" for that side.` });
 
 export const pdfBoxes: Engine = {
   id: 'pdf-boxes',
@@ -223,18 +241,21 @@ export const pdfBoxes: Engine = {
   params: {
     input: inputPdf,
     mode: { type: 'enum', values: ['crop', 'margins'], description: 'Trim the visible page area, or extend it with blank space.', required: true },
-    all: { type: 'number', description: 'Amount for all four sides, in points (1/72 inch).', default: 0 },
+    all: { type: 'number', description: 'Amount for all four sides, in the chosen unit.', default: 0 },
+    unit: { type: 'enum', values: ['pt', 'mm', 'cm', 'in'], description: 'Unit of the amounts: points (1/72 inch), millimetres, centimetres or inches.', default: 'pt' },
     top: side('Top'),
     right: side('Right'),
     bottom: side('Bottom'),
     left: side('Left'),
     pages: { type: 'string', description: 'Pages to change, such as "1-3,5"; empty means every page.', default: '' },
   },
-  async run({ input, mode, all, top, right, bottom, left, pages }) {
+  async run({ input, mode, all, unit, top, right, bottom, left, pages }) {
     const file = input as FileData;
-    const pick = (value: number | undefined, label: string) => checkNumber(value ?? all, value === undefined ? 'all' : label, 0, 14400);
+    const factor = UNITS[unit] ?? 1;
+    // Amounts are checked in the unit given (up to 14,400 pt, 200 inches) and then worked in points.
+    const pick = (value: number | undefined, label: string) => checkNumber(value ?? all, value === undefined ? 'all' : label, 0, round2(14400 / factor)) * factor;
     const shown = { top: pick(top, 'top'), right: pick(right, 'right'), bottom: pick(bottom, 'bottom'), left: pick(left, 'left') };
-    if (shown.top + shown.right + shown.bottom + shown.left === 0) throw new ToolError('Give "all" or at least one of "top", "right", "bottom", "left" as a positive number of points');
+    if (shown.top + shown.right + shown.bottom + shown.left === 0) throw new ToolError(`Give "all" or at least one of "top", "right", "bottom", "left" as a positive amount (in ${unit})`);
     const doc = await loadPdf(file);
     const indices = pageSet(pages, doc.getPageCount());
     const sign = mode === 'crop' ? 1 : -1;
@@ -267,6 +288,12 @@ export const pdfBoxes: Engine = {
       const turned = normalRotation(page) === 90 || normalRotation(page) === 270;
       sizes.push({ page: index + 1, width: round2(turned ? next.height : next.width), height: round2(turned ? next.width : next.height) });
     }
-    return pdfResult(doc, `${stem(file.name)}-${mode === 'crop' ? 'cropped' : 'margins'}.pdf`, { changed: sizes, ...shown });
+    const given = [top ?? all, right ?? all, bottom ?? all, left ?? all];
+    const where = mode === 'crop' ? 'from' : 'on';
+    const amounts = given.every((n) => n === given[0])
+      ? `${given[0]} ${unit} ${where} each side`
+      : ['top', 'right', 'bottom', 'left'].flatMap((name, i) => (given[i] ? [`${given[i]} ${unit} ${where} the ${name}`] : [])).join(', ');
+    const note = `${mode === 'crop' ? 'Trimmed' : 'Added'} ${amounts}.\n${sizeNote(sizes)}`;
+    return pdfResult(doc, `${stem(file.name)}-${mode === 'crop' ? 'cropped' : 'margins'}.pdf`, { changed: sizes, top: round2(shown.top), right: round2(shown.right), bottom: round2(shown.bottom), left: round2(shown.left), unit }, note);
   },
 };

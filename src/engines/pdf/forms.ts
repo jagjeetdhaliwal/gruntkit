@@ -4,7 +4,7 @@ import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { csvCell, readTable, resolveDelimiter } from '../data/csv.ts';
 import { pdfDateToIso } from './inspect.ts';
-import { appendPages, dictOf, inputPdf, key, loadPdf, nameOf, newPdf, pageSet, pdfFile, pdfResult, plural, resolve, savePdf, stem, stringOf } from './util.ts';
+import { appendPages, dictOf, inputPdf, key, loadPdf, lockedPdf, nameOf, newPdf, pageSet, pdfFile, pdfResult, plural, resolve, savePdf, stem, stringOf } from './util.ts';
 
 // Reading what people wrote into a PDF (annotations and form fields) and writing data into PDF forms.
 
@@ -35,7 +35,7 @@ async function pageTextItems(file: FileData, platform: Platform): Promise<TextIt
     }
     return pages;
   } catch (error) {
-    if ((error as Error)?.name === 'PasswordException') throw new ToolError(`${file.name} is password-protected; encrypted PDFs cannot be opened here`);
+    if ((error as Error)?.name === 'PasswordException') throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
   } finally {
     await task.destroy();

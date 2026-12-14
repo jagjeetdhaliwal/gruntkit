@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 import { MAX_SURFACE_PIXELS, need, type ImageFormat, type Platform, type Surface } from '../../platform.ts';
 import { pdfjsError } from '../../errors.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { checkNumber, inputPdf, pageSet, plural, stem } from './util.ts';
+import { checkNumber, inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
 
 // Page rendering with pdf.js: a page is drawn onto a platform Surface at a chosen scale. Fonts are always
 // drawn as glyph outlines from the font data in the file, or from pdf.js's own copies of the 14 standard
@@ -124,7 +124,7 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
     doc = await task.promise;
   } catch (error) {
     await task.destroy();
-    if ((error as Error)?.name === 'PasswordException') throw new ToolError(`${file.name} is password-protected; encrypted PDFs cannot be opened here`);
+    if ((error as Error)?.name === 'PasswordException') throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
   }
 

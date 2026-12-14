@@ -112,18 +112,9 @@ function replaceSigns(text: string, swapped: Map<string, string>): string {
   });
 }
 
-const REFUSAL = /^The (.+) contains (.+?) \(U\+[0-9A-F]+(?:, line (\d+))?\), which .+ cannot draw;/s;
-
 /** User text made drawable (see fontText), refused in plain words when the fonts cannot draw a character. */
 function drawable(font: PDFFont, value: unknown, what: string, multiLine: boolean, swapped: Map<string, string>): string {
-  try {
-    return fontText(font, replaceSigns(String(value ?? ''), swapped), what, multiLine);
-  } catch (error) {
-    const match = error instanceof ToolError ? REFUSAL.exec(error.message) : null;
-    if (!match) throw error;
-    const line = match[3] && match[3] !== '1' ? ` on line ${match[3]}` : '';
-    throw new ToolError(`The ${match[1]} contains ${match[2]}${line}, which the PDF's built-in fonts cannot draw: they have English and Western European letters only, so remove or replace it`);
-  }
+  return fontText(font, replaceSigns(String(value ?? ''), swapped), what, multiLine);
 }
 
 const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
