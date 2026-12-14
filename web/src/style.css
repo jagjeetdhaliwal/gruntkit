@@ -353,13 +353,16 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .breach-result[data-state="found"], .breach-result[data-state="error"] { color: var(--bad); }
 .breach-result[data-state="clear"] { color: var(--ok); }
 .breach-credit { margin: 0; font-size: 12px; color: var(--dim); }
-.downloads { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.downloads { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .downloads:empty { display: none; }
-.downloads li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.downloads li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .downloads img { display: block; max-width: 100%; max-height: 260px; border: 1px solid var(--line); flex-basis: 100%; object-fit: scale-down; /* small results keep their real size */
   /* A checkerboard shows which parts of a result are see-through. */
   background: repeating-conic-gradient(var(--panel-2) 0 25%, var(--panel) 0 50%) 0 0 / 16px 16px; }
 .downloads img.crisp { image-rendering: pixelated; }
+.downloads .svg-picture { flex-basis: 100%; max-width: 100%; overflow: auto; max-height: 520px; }
+.downloads .svg-picture img { max-width: none; max-height: none; }
+.downloads .svg-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .downloads audio, .downloads video { max-width: 100%; flex-basis: 100%; }
 .downloads .hint { font-size: 13px; }
 .tool-more { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 24px; }
@@ -485,6 +488,7 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 /* Results whose lines must not wrap (ASCII art) scroll sideways instead; text with stacked marks uses a sans font. */
 .output-text.keep-lines, pre.cli.keep-lines { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.output-text, pre.cli { tab-size: 4; }
 .output-text.sans-text, pre.cli.sans-text { font-family: var(--sans); }
 .result-note { margin: 0 0 10px; font-size: 14px; }
 /* A QR code or other SVG answer with the text it holds beneath it. */

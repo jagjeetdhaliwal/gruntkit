@@ -26,13 +26,22 @@ function copyBySelection(html: string): boolean {
   return done;
 }
 
-export function signaturePreview(): { el: HTMLElement; update: (data: unknown) => void } {
+/** Words for a page that renders formatted HTML with a copy-as-formatted-text button. */
+export interface PreviewWords { region: string; copy: string; hint: string }
+
+const SIGNATURE_WORDS: PreviewWords = {
+  region: 'Signature preview',
+  copy: 'Copy signature',
+  hint: 'Copy signature, then paste it into the signature box in Gmail, Outlook or Apple Mail settings.',
+};
+
+export function signaturePreview(words: PreviewWords = SIGNATURE_WORDS): { el: HTMLElement; update: (data: unknown) => void } {
   // A shadow root keeps the site's styles off the signature, so the preview is what the mail client shows.
-  const frame = h('div', { className: 'signature-frame', attrs: { role: 'region', 'aria-label': 'Signature preview' } });
+  const frame = h('div', { className: 'signature-frame', attrs: { role: 'region', 'aria-label': words.region } });
   const shadow = frame.attachShadow({ mode: 'open' });
-  const copy = h('button', { type: 'button', className: 'btn-fill', textContent: 'Copy signature', disabled: true });
+  const copy = h('button', { type: 'button', className: 'btn-fill', textContent: words.copy, disabled: true });
   const plain = h('button', { type: 'button', className: 'btn', textContent: 'Copy plain text', disabled: true });
-  const hint = h('p', { className: 'hint', textContent: 'Copy signature, then paste it into the signature box in Gmail, Outlook or Apple Mail settings.' });
+  const hint = h('p', { className: 'hint', textContent: words.hint });
   let current: Signature | undefined;
 
   const flash = (button: HTMLButtonElement, text: string) => {
@@ -66,7 +75,7 @@ export function signaturePreview(): { el: HTMLElement; update: (data: unknown) =
   const update = (data: unknown) => {
     current = isSignature(data) ? data : undefined;
     copy.disabled = plain.disabled = !current;
-    // The HTML comes from the engine, which escapes every value and allows only http, https, mailto and tel links.
+    // The HTML comes from an engine that escapes every value (the signature allows only http, https, mailto and tel links).
     shadow.innerHTML = current ? `<div style="padding:12px;background:#ffffff;color:#222222;">${current.html}</div>` : '';
   };
   const el = h('div', { className: 'signature-preview' }, frame, h('div', { className: 'signature-actions' }, copy, plain), hint);

@@ -331,6 +331,24 @@ function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement 
   return img;
 }
 
+/**
+ * A drawing at its own size, scrolling sideways when it is wider than the panel: a railroad diagram or a wide
+ * chart shrunk to fit cannot be read. Its alt text is the drawing's own title when it has one.
+ */
+function svgPicture(url: string, file: FileData): HTMLElement {
+  const title = /<title>([^<]*)<\/title>/.exec(new TextDecoder().decode(file.bytes.subarray(0, 4096)))?.[1];
+  const img = resultPicture(url, file.name);
+  if (title) img.setAttribute('alt', title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  return h('div', { className: 'svg-picture', tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${file.name}` } }, img);
+}
+
+/**
+ * Code keeps its own line breaks: a wrapped line would start at the left edge under deeply indented code. Long
+ * lines scroll sideways instead. Minified code is one long line, so minifiers still wrap.
+ */
+const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
+const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
+
 export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
@@ -346,11 +364,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   stop.addEventListener('click', () => { cancelRun?.(); stop.hidden = true; });
   const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status, stop);
   const tileBox = h('div');
-  const outputText = h('pre', { className: `output-text${tool.engine.display?.pre ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}`, tabIndex: 0, attrs: { 'aria-label': 'Output' } });
+  const outputText = h('pre', { className: `output-text${keepsLines(tool, pageId) ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}`, tabIndex: 0, attrs: { 'aria-label': 'Output' } });
   const downloads = h('ul', { className: 'downloads' });
   const copyResult = h('button', { type: 'button', className: 'btn-ink', textContent: 'Copy result', disabled: true });
   const copyJson = h('button', { type: 'button', className: 'btn', textContent: 'Copy as JSON', disabled: true });
-  let last: { text: string; data?: unknown } | undefined;
+  let last: { text: string; data?: unknown; input?: unknown } | undefined;
   copyResult.addEventListener('click', () => void copyText(last?.text ?? '', copyResult));
   copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
 
@@ -367,7 +385,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       objectUrls.push(url);
       const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
       return h('li', {},
-        file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
+        file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
         file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
@@ -390,6 +408,20 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       preview.replaceChildren(view.el);
       showPreview = view.update;
       view.update(last?.data);
+    });
+  }
+  // The syntax highlighter's HTML is meant to be pasted into mail, documents and slides: show it coloured, and
+  // copy it as formatted text (with the plain code alongside) as well as the HTML source the result box copies.
+  if (tool.id === 'syntax-highlighter') {
+    void import('./signature-preview.ts').then(({ signaturePreview }) => {
+      const view = signaturePreview({
+        region: 'Highlighted code preview',
+        copy: 'Copy formatted code',
+        hint: 'Copy formatted code, then paste it into an email, a document or a slide. Copy result gives the HTML source, for a blog editor\'s HTML view.',
+      });
+      preview.replaceChildren(view.el);
+      showPreview = (data) => view.update(last && data ? { html: last.text, plainText: typeof last.input === 'string' ? last.input : '' } : undefined);
+      showPreview(last?.data);
     });
   }
   // The grammar and spell checkers mark each problem in the text, with buttons that fix it.
@@ -424,9 +456,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         if (turn === runs) { stop.hidden = true; cancelRun = undefined; }
       });
       if (turn !== runs) return; // A newer run has started.
-      last = { text: result.text, data: result.data };
+      last = { text: result.text, data: result.data, input: args.input };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
-      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), diagram(result.data, result.text));
+      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), result.files?.some((f) => /\.svg$/i.test(f.name)) ? '' : diagram(result.data, result.text));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
@@ -591,7 +623,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: `cli agent-cli${tool.engine.display?.pre ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
+        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
