@@ -25,17 +25,45 @@ export function parseOhms(text: string): number {
   return 0;
 }
 
+const SCALE: Record<string, number> = { p: 1e-12, n: 1e-9, u: 1e-6, µ: 1e-6, μ: 1e-6, m: 1e-3, '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+const UNIT_TEXT = {
+  V: { word: 'voltage', symbol: /(?:V|volts?)$/i, example: '12, 12 V or 500m (0.5 V)' },
+  A: { word: 'current', symbol: /(?:A|amps?|amperes?)$/i, example: '0.02, 20m or 20 mA' },
+  Ω: { word: 'resistance', symbol: /(?:Ω|Ω|ohms?)$/i, example: '4700, 4.7k, 4k7, 4.7 kΩ or 1M' },
+  W: { word: 'power', symbol: /(?:W|watts?)$/i, example: '0.25, 250m or 250 mW' },
+};
+
+/**
+ * A value in volts, amps, ohms or watts, written plain (0.02), with an SI prefix (20m, 4.7k, 1M, 10u)
+ * or with its unit (20 mA, 4.7 kΩ); a prefix inside the digits (4k7, 4R7) works too. Blank gives undefined.
+ */
+export function parseSi(text: string | undefined, unit: keyof typeof UNIT_TEXT): number | undefined {
+  if (text === undefined || text.trim() === '') return undefined;
+  const { word, symbol, example } = UNIT_TEXT[unit];
+  const t = text.trim().replace(/\s+/g, '').replace(symbol, '');
+  const plain = /^(\d*\.?\d+(?:e[+-]?\d+)?)([pnuµμmkKMG]?)$/.exec(t);
+  if (plain) return Number(plain[1]) * SCALE[plain[2]!]!;
+  const infix = new RegExp(`^(\\d+)([pnuµμmkKMG${unit === 'Ω' ? 'Rr' : ''}])(\\d+)$`).exec(t);
+  if (infix) return Number(`${infix[1]}.${infix[3]}`) * (SCALE[infix[2]!] ?? 1);
+  if (unit === 'Ω' && /^\d*\.?\d+[Rr]$/.test(t)) return Number(t.slice(0, -1));
+  need(false, `"${text}" is not a ${word}; write ${example}`);
+  return 0;
+}
+
+const siParam = (description: string) => ({ type: 'string' as const, default: '', description });
+
 // ---------------------------------------------------------------- Ohm's law
 
 export const ohmsLaw: Engine = {
   id: 'elec-ohms-law',
   params: {
-    voltage: optNum('Voltage V, in volts.'),
-    current: optNum('Current I, in amps (0.02 for 20 mA).'),
-    resistance: optNum('Resistance R, in ohms.'),
-    power: optNum('Power P, in watts.'),
+    voltage: siParam('Voltage V in volts, with an SI prefix or unit if you like: 12, 12 V, 500m or 3.3k.'),
+    current: siParam('Current I in amps, or with a prefix: 0.02, 20m or 20 mA.'),
+    resistance: siParam('Resistance R in ohms: 4700, 4.7k, 4k7, 4.7 kΩ or 1M.'),
+    power: siParam('Power P in watts: 0.25, 250m or 250 mW.'),
   },
-  run({ voltage: V, current: I, resistance: R, power: P }) {
+  run({ voltage, current, resistance, power }) {
+    const V = parseSi(voltage, 'V'), I = parseSi(current, 'A'), R = parseSi(resistance, 'Ω'), P = parseSi(power, 'W');
     const given = Object.entries({ V, I, R, P }).filter(([, x]) => x !== undefined).map(([k]) => k).join('');
     need(given.length === 2, 'Give exactly two of voltage, current, resistance and power');
     for (const x of [V, I, R, P]) if (x !== undefined) need(x > 0, 'Every value must be greater than 0');
@@ -48,11 +76,10 @@ export const ohmsLaw: Engine = {
       case 'IP': v = p / i; r = p / (i * i); formulas = 'V = P / I, R = P / I²'; break;
       default: v = Math.sqrt(p * r); i = Math.sqrt(p / r); formulas = 'V = √(P × R), I = √(P / R)';
     }
-    return out({
-      voltage: si(v, 'V'), current: si(i, 'A'), resistance: si(r, 'Ω'), power: si(p, 'W'),
-      formulas,
-      values: { voltage: clean(v), current: clean(i), resistance: clean(r), power: clean(p) },
-    });
+    const shown = { voltage: si(v, 'V'), current: si(i, 'A'), resistance: si(r, 'Ω'), power: si(p, 'W'), formulas };
+    // The plain numbers are for agents (the data); the text already shows them with prefixes.
+    const result = out({ ...shown, values: { voltage: clean(v), current: clean(i), resistance: clean(r), power: clean(p) } });
+    return { ...result, text: out(shown).text };
   },
 };
 
@@ -156,15 +183,20 @@ export const ledResistor: Engine = {
   params: {
     supply: num('Supply voltage in volts.'),
     forwardVoltage: num('LED forward voltage in volts: about 2 for red, 2.1 yellow, 3 to 3.3 for blue, white and green.', 2),
-    current: num('LED current in milliamps; 20 suits most 5 mm LEDs, 5-10 is often bright enough.', 20),
+    current: { type: 'string', default: '20', description: 'LED current in milliamps, or with its unit (20 mA, 0.02 A); 20 suits most 5 mm LEDs, 5-10 is often bright enough.' },
     ledCount: num('LEDs in series on one resistor.', 1),
   },
   run({ supply, forwardVoltage, current, ledCount }) {
     need(Number.isInteger(ledCount) && ledCount >= 1, '"ledCount" must be a whole number, 1 or more');
-    need(supply > 0 && forwardVoltage > 0 && current > 0, 'Supply, forward voltage and current must be greater than 0');
+    // A bare number is milliamps; with a unit (mA, A) it is read as written.
+    const text = String(current).trim();
+    const withUnit = /(?:a|amps?)$/i.test(text);
+    const amps = withUnit ? parseSi(text, 'A')! : Number(/^\d*\.?\d+(?:e[+-]?\d+)?$/i.test(text) ? text : NaN) / 1000;
+    need(Number.isFinite(amps), `"${text}" is not a current; write milliamps (20) or give the unit (20 mA, 0.35 A)`);
+    need(supply > 0 && forwardVoltage > 0 && amps > 0, 'Supply, forward voltage and current must be greater than 0');
+    need(withUnit || amps >= 0.001, `The current is in milliamps, so ${text} means ${text} mA, far too little to light an LED. For ${text} A write ${clean(amps * 1e6)} (or ${text} A); for a really tiny current write ${text} mA`);
     const drop = supply - forwardVoltage * ledCount;
     need(drop > 0, `${ledCount} LED${ledCount > 1 ? 's' : ''} need${ledCount > 1 ? '' : 's'} ${clean(forwardVoltage * ledCount)} V, which the ${supply} V supply cannot reach; use fewer in series or a higher supply`);
-    const amps = current / 1000;
     const exact = drop / amps;
     const e12 = seriesAtLeast(exact, E12), e24 = seriesAtLeast(exact, E24);
     const actual = drop / e12;
@@ -191,19 +223,27 @@ const AWG = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 3, 2, 1, 0, -1
 const awgName = (n: number) => (n > 0 ? `${n} AWG` : `${1 - n}/0 AWG`);
 const awgArea = (n: number) => { const d = 0.127 * 92 ** ((36 - n) / 39); return (Math.PI * d * d) / 4; };
 
-function parseSize(text: string): { area: number; label: string } {
+/** A size with its unit, or a bare number read as AWG when the length is in feet (a whole gauge) and as mm² otherwise, with a note. */
+function parseSize(text: string, lengthUnit: string): { area: number; label: string; awg: boolean; note?: string } {
   const t = text.trim().toLowerCase().replace(/\s+/g, '');
+  if (/^\d+(?:\.\d+)?$/.test(t)) {
+    const n = Number(t);
+    if (lengthUnit === 'ft' && Number.isInteger(n) && n <= 40) {
+      return { ...parseSize(`${t} awg`, lengthUnit), note: `"${text.trim()}" was read as ${awgName(n)}, as the length is in feet; write ${t} mm2 for a metric size.` };
+    }
+    return { ...parseSize(`${t} mm2`, lengthUnit), note: `"${text.trim()}" was read as ${n} mm²${lengthUnit === 'ft' ? '' : ', as the length is in metres'}; ${Number.isInteger(n) && n <= 40 ? `write ${t} AWG for a wire gauge` : 'give the unit to be sure'}.` };
+  }
   const ought = /^([1-4])\/0(?:awg)?$/.exec(t);
-  if (ought) { const n = 1 - Number(ought[1]); return { area: awgArea(n), label: awgName(n) }; }
+  if (ought) { const n = 1 - Number(ought[1]); return { area: awgArea(n), label: awgName(n), awg: true }; }
   // 00, 000 and 0000 AWG are 2/0, 3/0 and 4/0 (ASTM B258); a lone 0 is 1/0.
   const zeros = /^#?(0{2,4})(?:awg|ga)$/.exec(t);
-  if (zeros) { const n = 1 - zeros[1]!.length; return { area: awgArea(n), label: awgName(n) }; }
+  if (zeros) { const n = 1 - zeros[1]!.length; return { area: awgArea(n), label: awgName(n), awg: true }; }
   const awg = /^#?(\d+)(?:awg|ga)$/.exec(t);
-  if (awg) { const n = Number(awg[1]); need(n <= 40, 'AWG sizes run from 40 to 4/0'); return { area: awgArea(n), label: awgName(n) }; }
+  if (awg) { const n = Number(awg[1]); need(n <= 40, 'AWG sizes run from 40 to 4/0'); return { area: awgArea(n), label: awgName(n), awg: true }; }
   const mm = /^(\d+(?:\.\d+)?)(?:mm2|mm²|sqmm)?$/.exec(t);
   need(mm, `"${text}" is not a wire size; write 12 AWG, 2/0 AWG or 2.5 mm2`);
   need(Number(mm![1]) > 0, 'A conductor of 0 mm² carries no current; give its real cross-section');
-  return { area: Number(mm![1]), label: `${Number(mm![1])} mm²` };
+  return { area: Number(mm![1]), label: `${Number(mm![1])} mm²`, awg: false };
 }
 
 export const voltageDrop: Engine = {
@@ -212,7 +252,7 @@ export const voltageDrop: Engine = {
     current: num('Load current in amps.'),
     length: num('One-way cable length (the distance to the load).'),
     lengthUnit: { type: 'enum', values: ['m', 'ft'], default: 'm', description: 'Unit of the length.' },
-    size: { type: 'string', default: '2.5 mm2', description: 'Conductor size: 12 AWG, 4/0 AWG, or a cross-section such as 2.5 mm2.' },
+    size: { type: 'string', default: '2.5 mm2', description: 'Conductor size with its unit: 12 AWG, 4/0 AWG, or a cross-section such as 2.5 mm2. A bare number is read as AWG when the length is in feet and as mm² when it is in metres.' },
     voltage: num('Supply voltage.', 230),
     system: { type: 'enum', values: ['single-phase', 'dc', 'three-phase'], default: 'single-phase', description: 'single-phase or dc (out and back, 2 × length) or three-phase (√3 × length, line to line).' },
     material: { type: 'enum', values: ['copper', 'aluminium'], default: 'copper', description: 'Conductor metal.' },
@@ -222,7 +262,7 @@ export const voltageDrop: Engine = {
   run({ current, length, lengthUnit, size, voltage, system, material, temperature, maxDropPercent }) {
     need(current > 0 && length > 0 && voltage > 0, 'Current, length and voltage must be greater than 0');
     const metres = lengthUnit === 'ft' ? length * 0.3048 : length;
-    const { area, label } = parseSize(size);
+    const { area, label, awg: isAwg, note: sizeNote } = parseSize(size, lengthUnit);
     const [rho, alpha] = RESISTIVITY[material]!;
     need(temperature > -273.15, 'The temperature is below absolute zero (-273.15 °C)');
     // The straight-line rise of resistance with temperature reaches zero near -235 °C (copper); below that it means nothing.
@@ -238,15 +278,26 @@ export const voltageDrop: Engine = {
       voltageDrop: `${clean(drop)} V`,
       percent: `${clean((drop / voltage) * 100)}%`,
       voltageAtLoad: `${clean(voltage - drop)} V`,
-      conductor: `${label} ${material}, ${clean(area)} mm², ${clean(ohmPerM(area) * 1000)} Ω/km at ${temperature} °C`,
+      conductor: `${label} ${material}, ${isAwg ? `${clean(area)} mm², ` : ''}${clean(ohmPerM(area) * 1000)} Ω/km at ${temperature} °C`,
       powerLost: `${clean(drop * current * (system === 'three-phase' ? Math.sqrt(3) : 1))} W`,
       [`smallest size for ≤ ${maxDropPercent}%`]: `${awg !== undefined ? awgName(awg) : 'larger than 4/0 AWG'}; ${mm2 !== undefined ? `${mm2} mm²` : 'larger than 630 mm²'}`,
-      note: 'Voltage drop only: check the cable\'s current rating and your wiring code too.',
+      note: `${sizeNote ? `${sizeNote} ` : ''}Voltage drop only: check the cable's current rating and your wiring code too.`,
     });
   },
 };
 
 // ---------------------------------------------------------------- battery
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** 625.39 days as "625.4 days, about 1 year 9 months" (months of 365.25 / 12 days, rounded). */
+function longRuntime(days: number): string {
+  const shown = `${days.toLocaleString('en-US', { maximumFractionDigits: 1 })} days`;
+  if (days < 365) return shown;
+  const months = Math.round(days / (365.25 / 12));
+  const years = Math.floor(months / 12), rest = months % 12;
+  return `${shown}, about ${plural(years, 'year')}${rest ? ` ${plural(rest, 'month')}` : ''}`;
+}
 
 export const batteryLife: Engine = {
   id: 'elec-battery-life',
@@ -280,7 +331,7 @@ export const batteryLife: Engine = {
     const h = Math.floor(hours), m = Math.round((hours - h) * 60);
     return out({
       runtime: `${clean(hours)} hours`,
-      readable: hours >= 48 ? `${clean(hours / 24)} days` : `${h + (m === 60 ? 1 : 0)} h ${m === 60 ? 0 : m} min`,
+      readable: hours >= 48 ? longRuntime(hours / 24) : `${h + (m === 60 ? 1 : 0)} h ${m === 60 ? 0 : m} min`,
       averageLoad: `${clean(average)} ${loadUnit}`,
       formula: energyBased ? 'hours = watt-hours / watts × usable share' : 'hours = capacity (mAh) / average current (mA) × usable share',
     });

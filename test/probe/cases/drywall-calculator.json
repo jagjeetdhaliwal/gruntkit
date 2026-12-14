@@ -40,10 +40,10 @@
     "data": {
      "boardArea": 33.6,
      "sheets": 13,
-     "screws": 390
+     "screws": 403
     }
    },
-   "source": "by hand: 33.6 x 1.1 / 2.88 = 12.8 -> 13"
+   "source": "by hand: 33.6 x 1.1 / 2.88 = 12.8 -> 13 Changed after the by-hand review (2026-12-14): screws now scale with sheet area: 31 a 1200 x 2400 board (2.88 m2 = 31.0 ft2), not a flat 30."
   },
   {
    "id": "n-mixed",
@@ -136,6 +136,49 @@
     "roomLength": 4
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-screws-4x12",
+   "kind": "normal",
+   "title": "960 ft² on 4 x 12 sheets needs about as many screws as on 4 x 8",
+   "args": {
+    "units": "imperial",
+    "wallArea": 960,
+    "sheet": "4x12",
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "sheets": 20,
+     "screws": 960
+    },
+    "contains": [
+     "boardArea: 960 ft²",
+     "48 a 4 × 12 ft sheet"
+    ]
+   },
+   "source": "960 / 48 = 20 sheets x 48 screws (one per ft2; USG SA924 / IRC R702.3.5 space screws 16 in on 16 in studs). Changed after the by-hand review (2026-12-14): screws were a flat 32 a sheet, so 4 x 12 sheets gave 640."
+  },
+  {
+   "id": "n-screws-metric-3000",
+   "kind": "normal",
+   "title": "1200 x 3000 boards: 39 screws each, metric note",
+   "args": {
+    "wallArea": 30,
+    "sheet": "1200x3000",
+    "wastePercent": 0
+   },
+   "expect": {
+    "data": {
+     "sheets": 9,
+     "screws": 351
+    },
+    "contains": [
+     "about 11 per m²",
+     "400 or 600 mm"
+    ]
+   },
+   "source": "30 / 3.6 = 8.3 -> 9 sheets; 3.6 m2 = 38.75 ft2 -> 39 a board (by hand). Changed after the by-hand review (2026-12-14): metric sheets had a flat 30 screws and an imperial note."
   }
  ]
 }

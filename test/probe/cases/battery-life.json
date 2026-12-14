@@ -53,10 +53,10 @@
     "data": {
      "averageLoad": "2.045 mA",
      "runtime": "488.997555012 hours",
-     "readable": "20.3748981255 days"
+     "readable": "20.4 days"
     }
    },
-   "source": "average = 20 x 0.1 + 0.05 x 0.9 = 2.045 mA; 1000/2.045 = 489 h"
+   "source": "average = 20 x 0.1 + 0.05 x 0.9 = 2.045 mA; 1000/2.045 = 489 h Changed after the by-hand review (2026-12-14): the readable line is rounded to one decimal."
   },
   {
    "id": "n-mixed",
@@ -186,6 +186,22 @@
     "sleepLoad": 1e+308
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-over-a-year",
+   "kind": "normal",
+   "title": "0.2 mA from 3000 mAh lasts over a year",
+   "args": {
+    "capacity": 3000,
+    "load": 0.2
+   },
+   "expect": {
+    "data": {
+     "runtime": "15000 hours",
+     "readable": "625 days, about 1 year 9 months"
+    }
+   },
+   "source": "15000 h / 24 = 625 days; / 30.4375 = 20.5 months -> 21 = 1 y 9 m (by hand). Changed after the by-hand review (2026-12-14): readable printed 625.390869293 days for long runtimes."
   }
  ]
 }

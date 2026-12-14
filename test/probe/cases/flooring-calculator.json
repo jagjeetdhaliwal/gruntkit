@@ -40,10 +40,10 @@
      "floorArea": 180,
      "withWaste": 207,
      "boxes": 11,
-     "otherUnits": "19.231 m2"
+     "otherUnits": "19.231 m²"
     }
    },
-   "source": "by hand: 207/20 = 10.35 -> 11"
+   "source": "by hand: 207/20 = 10.35 -> 11 Changed after the by-hand review (2026-12-14): area units are written m² and ft² like the values beside them."
   },
   {
    "id": "n-area",
@@ -57,10 +57,10 @@
     "data": {
      "floorArea": 30,
      "withWaste": 30,
-     "otherUnits": "322.92 ft2"
+     "otherUnits": "322.92 ft²"
     }
    },
-   "source": "1 ft2 = 0.09290304 m2"
+   "source": "1 ft2 = 0.09290304 m2 Changed after the by-hand review (2026-12-14): area units are written m² and ft² like the values beside them."
   },
   {
    "id": "e-boxes-noise",
@@ -132,6 +132,59 @@
     "boxCoverage": 0
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-money-and-units",
+   "kind": "normal",
+   "title": "40 x 32 ft at 53.99 a 23.4 ft² box: cost with two decimals and thousands commas",
+   "args": {
+    "units": "imperial",
+    "length": 40,
+    "width": 32,
+    "boxCoverage": 23.4,
+    "pricePerBox": 53.99
+   },
+   "expect": {
+    "contains": [
+     "floorArea: 1280 ft²",
+     "withWaste: 1408 ft²",
+     "boxes: 61",
+     "cost: 3,293.39"
+    ],
+    "data": {
+     "cost": 3293.39,
+     "areaUnit": "ft2"
+    }
+   },
+   "source": "1280 x 1.1 = 1408; 1408 / 23.4 = 60.2 -> 61; 61 x 53.99 = 3293.39 (by hand). Changed after the by-hand review (2026-12-14): cost printed as a bare number (459.9) and areas had no unit beside them."
+  },
+  {
+   "id": "e-cost-two-decimals",
+   "kind": "edge",
+   "title": "a cost ending in 0 keeps two decimals",
+   "args": {
+    "area": 20,
+    "boxCoverage": 2.2,
+    "pricePerBox": 45.99
+   },
+   "expect": {
+    "contains": [
+     "cost: 459.90"
+    ]
+   },
+   "source": "10 boxes x 45.99 = 459.90 (by hand). Changed after the by-hand review (2026-12-14): 459.9 printed with one decimal."
+  },
+  {
+   "id": "b-negative-price",
+   "kind": "bad",
+   "title": "a negative box price",
+   "args": {
+    "area": 20,
+    "boxCoverage": 2.2,
+    "pricePerBox": -5
+   },
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): money is now exact cents, which refuses a negative price."
   }
  ]
 }

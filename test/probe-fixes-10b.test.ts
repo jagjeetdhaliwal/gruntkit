@@ -148,7 +148,7 @@ test('JSON to SQL says when it is given CSV', async () => {
 
 test('results with Infinity or NaN in their text are refused, not printed', async () => {
   const notFinite = /not a finite number|too large|too long/;
-  await refuses('led-resistor', { supply: 1e308, forwardVoltage: 2, current: 20 }, notFinite);
+  await refuses('led-resistor', { supply: 1e308, forwardVoltage: 2, current: '20' }, notFinite);
   await refuses('horsepower-torque', { torque: 1e308, rpm: 5000 }, notFinite);
   await refuses('speed-eta', { distance: 1e308, speed: 100 }, notFinite);
   await refuses('race-time-predictor', { distance: 1e-300, time: '20:00' }, notFinite);

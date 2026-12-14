@@ -143,6 +143,40 @@
     "length": 8
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-cost-money",
+   "kind": "normal",
+   "title": "cost with two decimals and thousands commas",
+   "args": {
+    "thickness": 2,
+    "width": 6,
+    "length": 8,
+    "quantity": 1000,
+    "pricePerBoardFoot": 4.5
+   },
+   "expect": {
+    "contains": [
+     "cost: 36,000.00"
+    ],
+    "data": {
+     "cost": 36000
+    }
+   },
+   "source": "8000 bf x 4.50 = 36000 (by hand). Changed after the by-hand review (2026-12-14): cost printed as a bare number (360)."
+  },
+  {
+   "id": "b-negative-price",
+   "kind": "bad",
+   "title": "a negative price",
+   "args": {
+    "thickness": 2,
+    "width": 6,
+    "length": 8,
+    "pricePerBoardFoot": -1
+   },
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): a negative price is refused."
   }
  ]
 }

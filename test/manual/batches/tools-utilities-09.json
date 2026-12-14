@@ -1,0 +1,329 @@
+[
+ {
+  "page": "ideal-gas-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (1 mol at 1 atm, 0 °C = 22.414 L, matches textbook molar volume); 30 psi, 5 L, 70 °F -> 0.4227 mol (checked by hand: 206842.7 Pa x 0.005 m³ / (8.314 x 294.26 K)); -300 °C (clear refusal); two blanks and no blanks (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Ideal Weight Calculator (a body-weight tool from another section) is listed first, ahead of Molarity, Molar Mass and Dilution, only because both ids contain the word 'ideal'.",
+    "suggestion": "In web/src/related.ts closeness(), a shared id word is counted twice: once as `shared * 2` and again in `topical`, because topicWords() includes the tool's name, which repeats the id words. One shared word therefore always reaches the score of 3 needed to borrow 'kin' from another section. Exclude id words already counted in `shared` from `topical`, or require a shared name word plus at least one other topical word for cross-section kin."
+   }
+  ]
+ },
+ {
+  "page": "half-life-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (C-14: 100 -> 25 after 11460 y, 2 half-lives); 10 -> 2.5 in 16 = half-life 8, λ = ln2/8 = 0.0866 (by hand); initial from remaining 3, t 10, T½ 5 = 12; remaining > initial and remaining 0 (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related lists Battery Life Calculator first and 'Split PDF Pages in Half' second: they share only the words 'life' and 'half' with half-life-calculator. Molar Mass, Ideal Gas and Molarity follow; nothing about decay or exponential growth.",
+    "suggestion": "Same cause as on ideal-gas-calculator: web/src/related.ts closeness() counts a shared id word twice (shared*2 plus topical, since the name repeats it), so one coincidental word scores 3 and pulls in cross-section kin (pdf-split-in-half). Stop the double count, or add 'half' and 'life' to WEAK."
+   }
+  ]
+ },
+ {
+  "page": "density-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (500 g in 400 cm³ = 1.25 g/cm³, 78.03 lb/ft³, sinks: by hand); 1 kg of ice at 0.92 g/cm³ -> 1086.96 cm³, floats; 1 g in 1 L = 0.001 g/cm³; volume 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Keyword Density Checker (an SEO text tool) is listed first under Related, because both ids contain 'density'.",
+    "suggestion": "Same root cause as ideal-gas-calculator (web/src/related.ts closeness() double-counts a shared id word, so one coincidental word reaches the cross-section kin threshold of 3). Molar mass, molarity or a unit converter for density would fit better."
+   }
+  ]
+ },
+ {
+  "page": "suvat-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (free fall 3 s: s 44.145 m, v 29.43 m/s, by hand); example 2 (both roots, v = ±5.3666, t 0.982/2.076: by hand); s 100, u 0, t 5 -> a 8, v 40; unreachable height (clear 'never covers that distance'); 2 and 4 values given (clear refusals); phone dark and desktop light fine"
+ },
+ {
+  "page": "speed-distance-time",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (150 km in 1:30:00 = 100 km/h, 62.14 mph, 36 s/km); marathon 26.2 mi in 3:30:00 -> 8:01/mi, 4:59/km (by hand, matches pace charts); 10 km at 12 km/h -> 0:50:00; 60 mph for 0:20 -> 20 mi; '1:75:00' and 'abc' as time (clear refusals that say what to write)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related shows 'TV Size and Viewing Distance Calculator' and 'Change GIF Speed' (shared words 'distance' and 'speed' only), while the site's own pace-calculator, the obvious neighbour for a page that prints pace per km and mile, is not listed.",
+    "suggestion": "Same double-count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; fixing it should let pace-calculator (shares 'pace', 'km', 'mile', 'running' topics) rank above gif-speed and tv-size."
+   }
+  ]
+ },
+ {
+  "page": "projectile-motion",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (20 m/s at 45°: range 40.79 m, flight 2.884 s, peak 10.197 m: by hand v²sin2θ/g); 20 m/s at 30° from 1.5 m -> peak 6.599 m, flight 2.180 s, range 37.75 m (by hand, quadratic); angle 95 and a downward shot from the ground (clear refusals); layout fine"
+ },
+ {
+  "page": "ohms-law",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (12 V across 4.7 kΩ = 2.553 mA, 30.64 mW: by hand); 230 V 2000 W kettle -> 8.696 A, 26.45 Ω; 60 W at 240 Ω -> 120 V, 0.5 A; one value, three values, 0 Ω, -5 V (clear refusals); '4.7k' as voltage",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result and agent box",
+    "what": "The result ends with a line 'values: {\"voltage\":12,\"current\":0.00255319148936,\"resistance\":4700,\"power\":0.0306382978723}', a raw JSON object that repeats the four values already shown above it with prefixes, and wraps awkwardly in the result panel.",
+    "suggestion": "src/engines/science/electronics.ts line 54 returns a nested `values` object that the text view prints as JSON. Keep it for Copy as JSON only (hide nested objects from the text result), or drop it since the four lines above carry the same numbers.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Resistance and Current fields",
+    "what": "The page says values are 'written with SI prefixes such as 4.7 kΩ', but the inputs only take plain numbers: '4.7k' is refused ('\"voltage\" must be a number') and current must be typed in amps ('0.02 for 20 mA'). A hobbyist reading a 4k7 resistor or a 20 mA LED has to convert by hand, while the neighbouring resistor-color-code page accepts 4k7 and 4.7k.",
+    "suggestion": "Accept SI-prefixed text (4.7k, 4k7, 20m, 1M) in these four fields with the parser resistor-color-code already uses, or add unit selects (mA/A, Ω/kΩ/MΩ).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "resistor-color-code",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (yellow violet red gold = 4.7 kΩ ±5%, checked against the IEC 60062 chart); 5- and 6-band examples (10 kΩ ±1%, 220 Ω ±1% 100 ppm/K); value 4k7, 0.47, 1M (5 bands: brown black black yellow brown), 3.3 (orange orange gold gold), 10 Ω ±2%; 'blak', gold as a digit, 1234 with 4 bands, both bands and value, 0 (all clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related lists Random Color, Image Colour Picker and Colour-Blindness Check (design and image tools) because they share the word 'color'; Ohm's Law and Voltage Drop rank below them or are pushed out.",
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() (shared*2 plus topical) letting one word reach the cross-section threshold of 3; 'color' is a generic word here and could go in WEAK."
+   }
+  ]
+ },
+ {
+  "page": "led-resistor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (5 V, red 2 V, 20 mA -> 150 Ω, 60 mW: by hand (5-2)/0.02); 12 V, three white LEDs at 3.2 V, 20 mA -> 120 Ω, 48 mW; 9 V red at 15 mA; 3 V supply for a 3.2 V LED (clear refusal); current typed as 0.02",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Current field",
+    "what": "Current is in milliamps here, but on ohms-law (listed under Related) current is in amps with the hint '0.02 for 20 mA'. Typing 0.02 here gives 120 kΩ for three white LEDs on 12 V (and 466.7 kΩ for a red LED on 9 V) with no warning; the LED would barely glow. The same happens for a 350 mA power LED typed as 0.35.",
+    "suggestion": "In src/engines/science/electronics.ts ledResistor, add a note when current is below 1 (e.g. 'current is in mA: 0.02 mA is far below what an LED needs; did you mean 20 mA?'), or accept a unit suffix (20mA, 0.02A).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "voltage-drop",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (16 A, 30 m, 2.5 mm² copper, 230 V -> 6.62 V, 2.88%: by hand 2 x 16 x 30 x 6.896 Ω/km); 15 A over 100 ft of 12 AWG at 120 V -> 4.76 V, 3.97%, suggests 10 AWG (matches published 1.588 Ω/1000 ft tables); 12 V DC 6 mm²; 400 V three-phase aluminium; 500 A over 500 m (larger than 4/0); 'thick' and '#10' as size (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Size field",
+    "what": "A bare number is read as mm²: '12' with length in feet and 120 V gives 12 mm² (1.09% drop) instead of 12 AWG (3.97%), a cable about 3.6 times thicker. A US user typing the gauge number gets a reassuring wrong answer; the only clue is the 'conductor: 12 mm² copper' line.",
+    "suggestion": "In parseSize (src/engines/science/electronics.ts), refuse a bare number that is also a common AWG size (10, 12, 14, 18…) and ask for '12 AWG' or '12 mm2', or at least add a note when the length unit is ft.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, conductor line",
+    "what": "When the size is given in mm² the conductor line repeats it: 'conductor: 2.5 mm² copper, 2.5 mm², 6.896 Ω/km at 20 °C'.",
+    "suggestion": "Only add the ', N mm²' part when the size was given in AWG (where '12 AWG copper, 3.31 mm²' is useful).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related shows 'Plug Type and Voltage by Country', 'Drop Chance Calculator' and 'Add Drop Shadow' (shared words 'voltage' and 'drop') above LED Resistor and Ohm's Law; Ohm's Law is fifth.",
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator."
+   }
+  ]
+ },
+ {
+  "page": "battery-life",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (2000 mAh at 100 mA = 20 h); IoT node 2400 mAh, 15 mA awake 1%, 10 µA asleep -> 0.1599 mA average, 15009 h (by hand); 10000 mAh power bank, 10 W at 3.7 V, 85% usable -> 3.145 h; Wh with amps and no voltage (clear refusal); load 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, readable line",
+    "what": "The 'readable' line for long runtimes is not readable: '625.390869293 days' for the sleep-mode example, the typical case this page advertises (devices that wake now and then).",
+    "suggestion": "In batteryLife (src/engines/science/electronics.ts) round the days to one decimal and, past a year or so, give years and months ('1 year 8 months (625 days)').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related starts with Annuity Payout Calculator and Half-Life Calculator, which share only the word 'life'; there is no link to power or watt-hour tools beyond the electronics trio at the end.",
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness(); 'life' could also go in WEAK."
+   }
+  ]
+ },
+ {
+  "page": "flooring-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (20 m² + 10% = 22 m², 10 boxes, 300); imperial 32 x 40 ft, 20 ft² boxes at 45.99 -> 1408 ft², 71 boxes, 3265.29 (by hand); 12 x 14 ft -> 184.8 ft², 10 boxes, 459.9; length with area, price without coverage, length only (clear refusals); phone dark and desktop light fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, cost line",
+    "what": "The total cost is a bare number: 'cost: 3265.29' and 'cost: 459.9' (one decimal, no thousands separator), unlike the money formatting used elsewhere on the site.",
+    "suggestion": "flooring in src/engines/home/build.ts returns cost as roundTo(…, 2), a number; return it in the site's money format (459.90, 3,265.29) like other price outputs.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The areas carry no unit: 'floorArea: 1280', 'withWaste: 1408', then a separate 'areaUnit: ft2' line. A person reading the result has to combine lines to know what 1408 means (the same pattern is on roofing-calculator).",
+    "suggestion": "Write the unit with the value in the text result ('withWaste: 1408 ft²'), keeping areaUnit for JSON if wanted.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "mulch-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (1.5 m³ = 1.962 yd³, 52.97 ft³, 30 x 50 L bags, 0.6 t: by hand); imperial 20 x 3 ft at 3 in gravel -> 15 ft³, 0.556 yd³, 8 x 2 ft³ bags, 0.68 t; depth 0 (clear refusal)"
+ },
+ {
+  "page": "roofing-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (1200 ft² footprint at 6/12 -> 1341.64 ft², factor 1.118, 14.76 squares, 45 bundles: by hand); metric 12 x 9 m at 7/12 -> 125.03 m², 14.8 squares; pitch 40 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "roofArea and withWaste are bare numbers with the unit on a separate 'areaUnit: m2' line, so '137.54' sits next to 'squares: 14.8' (which is in ft² hundreds) with nothing on the line saying which is m² and which is ft².",
+    "suggestion": "Put the unit on the value lines in src/engines/home/build.ts roofing ('withWaste: 137.54 m²').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "roof-pitch",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (6/12: 26.57°, 50%, factor 1.118, rafter 14.534 for span 24 with 1 overhang: by hand 12 x 1.118 + 1 x 1.118); angle 30° on an 8 m span with 0.5 m overhang -> 6.93/12, rafter 5.196, ridge 2.309; rise without run, both angle and rise/run, 90° (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related lists 'Audio Pitch Shifter' (an audio tool) fourth, sharing only the word 'pitch'.",
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator."
+   }
+  ]
+ },
+ {
+  "page": "drywall-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (12 x 10 x 8 ft room less a door and a window = 317 ft², 11 sheets of 4x8: by hand); metric 4 x 3 x 2.4 m with ceiling and a door, 1200x2400 sheets -> 43.7 m², 17 sheets; 960 ft² on 4x8 vs 4x12 sheets; missing wall height, doors covering the whole area (clear refusals)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, screws line",
+    "what": "Screws are a fixed 32 per sheet whatever its size: 960 ft² of board needs 960 screws on 4x8 sheets but only 640 on 4x12 sheets, though the note says 'about one per square foot of board'. Metric sheets get 30 each whether 1200x2400 (2.88 m²) or 1200x3000 (3.6 m²).",
+    "suggestion": "In src/engines/home/build.ts drywall, compute screws from sheet area (e.g. ceil(w*h) per imperial sheet, about 11 per m² for metric) instead of `sheets * (sheetMetric ? 30 : 32)`.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result note, metric",
+    "what": "With metric units and metric sheets the note still says 'one per square foot of board (32 a 4 × 8 sheet), the usual spacing on 16-inch studs'.",
+    "suggestion": "Give the metric wording (about 30 a 1200 × 2400 board, on 400 or 600 mm studs) when units are metric.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "wallpaper-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (4 x 3 m room, 2.4 m high, 53 cm x 10.05 m rolls: 27 strips, 4 per roll, 7 + 1 spare = 8: by hand); imperial 12 x 10 x 8 ft with 21 in repeat -> drop 105 in, 3 per roll, 26 strips, 9 + 1 rolls (by hand); wall height without any widths (clear refusal)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Roll length hint, imperial",
+    "what": "The imperial default is a 20.5 in x 33 ft roll, which in US shops is a 'double roll' (single rolls are about 16.5 ft and are often how prices are quoted). The hint just says 'default 10.05 m or 33 ft', so a US buyer may order twice as many rolls.",
+    "suggestion": "Say 'default 33 ft (a US double roll)' in the rollLength hint and/or in the result note when units are imperial.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "brick-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (10 m² of UK brick: 59.26/m², 593 + 5% = 623, mortar 0.176 m³: by hand 1/(0.225 x 0.075)); imperial 20 x 4 ft US modular -> 6.85 per ft² (published figure 6.75 with 3/8 in joints), 576 bricks; 440 x 215 blocks -> 9.88/m² (the usual 10); openings larger than the wall (clear refusal)"
+ },
+ {
+  "page": "fence-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (30 m at 2.4 m spacing: 13 sections, 14 posts, 26 rails, 273 pickets of 10 cm with 1 cm gap: by hand); imperial 100 ft, 8 ft spacing, 3 rails, 5.5 in boards, one gate -> 13 sections, 15 posts, 39 rails, 219 boards; length 0 (clear refusal)"
+ },
+ {
+  "page": "deck-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (4 x 3 m deck, 14 cm boards with 5 mm gaps: 21 rows, 84 m, 26 boards of 3.6 m with 10%, 11 joists, 462 screws: by hand); imperial 16 x 12 ft -> 26 rows, 416 ft, 39 boards of 12 ft, 13 joists; waste 150% (clear refusal)"
+ },
+ {
+  "page": "stair-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (2600 mm rise: 14 risers of 185.71 mm, 13 treads of 250, run 3250, 36.6°, 2R+G 621.4: by hand); 108 in rise -> 14 risers of 7.71 in, 37.6°, IRC checks pass; steep 220/220 stair flagged over 42° and the IRC limits; 150 mm rise (clear refusal); long checks line wraps fine"
+ },
+ {
+  "page": "board-foot",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (ten 2x6x8 = 80 bd ft, 0.18878 m³: by hand 2x6x8/12); 12 pieces of 3/4 x 5.5 in x 10 ft at 3.25 -> 41.25 bd ft, 134.06; quantity 2.5 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related lists 'Kanban Board' (a task board app) second, sharing only the word 'board'.",
+    "suggestion": "Same double count of a shared id word in web/src/related.ts closeness() as on ideal-gas-calculator; 'board' could go in WEAK."
+   },
+   {
+    "severity": "ux",
+    "where": "result, cost line",
+    "what": "The total is a bare number ('cost: 360' for the example), with no two decimals or currency-style formatting.",
+    "suggestion": "Format cost in src/engines/home/build.ts boardFeet as money (360.00), as on other price outputs.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "btu-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (380 ft², sunny, 3 people: chart 9000 x 1.1 + 600 = 10500 BTU/h, 3.08 kW, 0.88 t: checked against the ENERGY STAR chart); 35 m² shaded kitchen for 4 -> 13300; 5 m² and 3000 ft² (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "small rooms",
+    "what": "A room under 100 ft² (9.3 m², a common UK box room or study) is refused as an error: 'The chart starts at 100 ft² (9.3 m²); the smallest units (5,000 BTU/h) suit anything smaller'. The error already contains the answer, but the person gets no result, and sun, people and kitchen adjustments are not applied.",
+    "suggestion": "In src/engines/home/household.ts btu, treat areas below 100 ft² as the 5,000 BTU/h row with a note, instead of need(...)."
+   },
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Related shows Fair Rent Split, Paint, TV Size, Tile and Pool Volume calculators: nothing about cooling or energy, while power-converter (BTU/h to watts) and electricity-cost-calculator exist.",
+    "suggestion": "Add keywords such as 'watts', 'kw', 'air conditioner power' to btu-calculator, or let topical matches borrow power-converter and electricity-cost-calculator."
+   }
+  ]
+ }
+]

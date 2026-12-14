@@ -134,6 +134,8 @@ function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown 
   switch (param.type) {
     case 'string':
     case 'text':
+      // A plain number sent for text (current: 20 where "20 mA" is also allowed) is read as its digits.
+      if (typeof value === 'number' && Number.isFinite(value)) return String(value);
       return typeof value === 'string' ? value : fail('a string');
     case 'number': {
       // Text such as "0x10" is not a decimal number: parseDecimal refuses it where Number() would read 16.

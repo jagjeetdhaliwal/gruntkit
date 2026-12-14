@@ -152,6 +152,26 @@
     }
    },
    "source": "pitch factor 8/12 = 1.2019"
+  },
+  {
+   "id": "e-units-on-lines",
+   "kind": "edge",
+   "title": "metric areas carry m² on their lines",
+   "args": {
+    "length": 10,
+    "width": 8,
+    "pitch": 4
+   },
+   "expect": {
+    "contains": [
+     "roofArea: 84.33 m²",
+     "withWaste: 92.76 m²"
+    ],
+    "data": {
+     "areaUnit": "m2"
+    }
+   },
+   "source": "80 x sqrt(1 + 1/9) = 84.327; x 1.1 = 92.76 (by hand). Changed after the by-hand review (2026-12-14): areas sat beside squares with no unit on the line."
   }
  ]
 }

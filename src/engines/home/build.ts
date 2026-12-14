@@ -1,8 +1,9 @@
 // Building and DIY quantities: flooring, mulch and gravel, roofing, roof pitch, drywall,
 // wallpaper, bricks, fences, decks, stairs and board feet. Every answer is plain geometry
 // plus a waste allowance; the notes say what each one assumes.
-import type { Engine } from '../../registry.ts';
-import { need, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
+import type { Engine, ToolResult } from '../../registry.ts';
+import { need, nonNegative, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
+import { cents, moneyOut } from '../money/fixed.ts';
 
 const FT = 0.3048; // metres per foot, exact
 const IN = 0.0254; // metres per inch, exact
@@ -15,6 +16,15 @@ const up = ceilUp;
 
 function waste(value: number) {
   need(value >= 0 && value <= 100, '"wastePercent" must be between 0 and 100');
+}
+
+/**
+ * A result whose text writes the area unit after the values named in `keys` (withWaste: 1408 ft²) and
+ * shows money given as cents with two decimals (3,265.29); the data keeps plain numbers and areaUnit.
+ */
+function areaOut(record: Record<string, unknown>, keys: string[], unit: string): ToolResult {
+  const shown = { ...record, areaUnit: undefined, ...Object.fromEntries(keys.map((key) => [key, `${record[key]} ${unit}`])) };
+  return { ...moneyOut(record), text: moneyOut(shown).text };
 }
 
 function wholeAtLeast(name: string, value: number, min: number) {
@@ -58,12 +68,12 @@ export const flooring: Engine = {
       boxes = up(total / boxCoverage);
     }
     if (pricePerBox !== undefined) need(boxes !== undefined, '"pricePerBox" needs "boxCoverage" to count boxes');
-    return out({
+    return areaOut({
       floorArea: roundTo(floor, 3), withWaste: roundTo(total, 3), areaUnit: unit,
-      otherUnits: metric ? `${roundTo(total / FT2, 2)} ft2` : `${roundTo(total * FT2, 3)} m2`,
-      boxes, cost: pricePerBox !== undefined && boxes !== undefined ? roundTo(boxes * pricePerBox, 2) : undefined,
+      otherUnits: metric ? `${roundTo(total / FT2, 2)} ft²` : `${roundTo(total * FT2, 3)} m²`,
+      boxes, cost: pricePerBox !== undefined && boxes !== undefined ? cents(pricePerBox, 'pricePerBox') * BigInt(boxes) : undefined,
       note: `Includes ${wastePercent}% extra for cuts; keep a spare box for repairs, and buy from one batch so the shade matches.`,
-    });
+    }, ['floorArea', 'withWaste'], metric ? 'm²' : 'ft²');
   },
 };
 
@@ -127,12 +137,12 @@ export const roofing: Engine = {
     const total = roof * (1 + wastePercent / 100);
     const ft2 = metric ? total / FT2 : total;
     const squares = ft2 / 100;
-    return out({
+    return areaOut({
       roofArea: roundTo(roof, 2), withWaste: roundTo(total, 2), areaUnit: metric ? 'm2' : 'ft2',
       pitchFactor: roundTo(factor, 4), angleDegrees: roundTo((Math.atan(pitch / 12) * 180) / Math.PI, 2),
       squares: roundTo(squares, 2), bundles: up(squares * bundlesPerSquare),
       note: 'Area = footprint × √(1 + (pitch/12)²), which holds for gable and hip roofs of one pitch. A square is 100 ft² (9.29 m²) of roof.',
-    });
+    }, ['roofArea', 'withWaste'], metric ? 'm²' : 'ft²');
   },
 };
 
@@ -217,11 +227,17 @@ export const drywall: Engine = {
     const [w, h, sheetMetric] = SHEETS[sheet]!;
     const sheetArea = w * h * (sheetMetric === metric ? 1 : sheetMetric ? 1 / FT2 : FT2);
     const sheets = up((net * (1 + wastePercent / 100)) / sheetArea);
-    return out({
+    // About one screw per ft² of board (10.8 per m²). USG's wood-framing guide (SA924) and IRC table
+    // R702.3.5 space screws 16 in apart on walls with studs 16 in apart (28 on a 4 × 8 sheet); the
+    // rule of thumb adds a few for edges and misses, and ceilings (12 in apart) take a few more.
+    const perSheet = Math.round(w * h * (sheetMetric ? 1 / FT2 : 1));
+    return areaOut({
       boardArea: roundTo(net, 2), areaUnit: metric ? 'm2' : 'ft2', sheets, sheetSize: sheet,
-      screws: sheets * (sheetMetric ? 30 : 32),
-      note: `Includes ${wastePercent}% extra. Screws assume about one per square foot of board (32 a 4 × 8 sheet), the usual spacing on 16-inch studs.`,
-    });
+      screws: sheets * perSheet,
+      note: `Includes ${wastePercent}% extra. ${metric
+        ? `Screws assume about 11 per m² of board (${perSheet} a ${sheet.replace('x', ' × ')} mm board), enough for walls on studs at 400 or 600 mm centres.`
+        : `Screws assume about one per square foot of board (${perSheet} a ${sheet.replace('x', ' × ')} ft sheet), the usual count on 16-inch studs.`}`,
+    }, ['boardArea'], metric ? 'm²' : 'ft²');
   },
 };
 
@@ -236,7 +252,7 @@ export const wallpaper: Engine = {
     wallWidth: optNum('Or the total width of the walls to paper (m or ft).'),
     wallHeight: num('Height to paper, floor or skirting to ceiling (m or ft).'),
     rollWidth: optNum('Roll width: default 53 cm (a standard European roll) or 20.5 in (a US roll).'),
-    rollLength: optNum('Roll length: default 10.05 m or 33 ft.'),
+    rollLength: optNum('Roll length: default 10.05 m (a European roll) or 33 ft (a US double roll; a single roll is 16.5 ft).'),
     patternRepeat: num('Pattern repeat (cm or in); 0 for a plain or random-match paper.', 0),
     extraRolls: num('Spare rolls to add for mistakes and later repairs.', 1),
   },
@@ -270,7 +286,7 @@ export const wallpaper: Engine = {
     const small = metric ? 'cm' : 'in';
     return out({
       rolls: rolls + extraRolls, rollsWithoutSpare: rolls, strips, stripsPerRoll: perRoll, dropLength: `${roundTo(drop, 1)} ${small}`,
-      note: `Each drop is the wall height plus ${trim} ${small} for trimming${patternRepeat > 0 ? `, rounded up to whole pattern repeats of ${patternRepeat} ${small}` : ''}. Doors and windows are not taken off: the paper around them is mostly offcuts. Buy every roll from the same batch number.`,
+      note: `Each drop is the wall height plus ${trim} ${small} for trimming${patternRepeat > 0 ? `, rounded up to whole pattern repeats of ${patternRepeat} ${small}` : ''}. Doors and windows are not taken off: the paper around them is mostly offcuts. Buy every roll from the same batch number.${!metric && rollLength === undefined ? ' Rolls are 33 ft US double rolls; if the shop prices single rolls (16.5 ft), you need twice as many singles.' : ''}`,
     });
   },
 };
@@ -458,12 +474,13 @@ export const boardFeet: Engine = {
   run({ thickness, width, length, quantity, pricePerBoardFoot }) {
     positive('thickness', thickness); positive('width', width); positive('length', length);
     wholeAtLeast('quantity', quantity, 1);
+    if (pricePerBoardFoot !== undefined) nonNegative('pricePerBoardFoot', pricePerBoardFoot);
     const each = (thickness * width * length) / 12;
     const total = each * quantity;
-    return out({
+    return moneyOut({
       boardFeetEach: roundTo(each, 4), boardFeet: roundTo(total, 4),
       cubicMetres: roundTo(total * 144 * IN ** 3, 5),
-      cost: pricePerBoardFoot === undefined ? undefined : roundTo(total * pricePerBoardFoot, 2),
+      cost: pricePerBoardFoot === undefined ? undefined : cents(total * pricePerBoardFoot, 'cost'),
       note: 'A board foot is 144 cubic inches: thickness (in) × width (in) × length (ft) / 12.',
     });
   },

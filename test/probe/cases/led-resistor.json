@@ -45,7 +45,7 @@
    "args": {
     "supply": 9,
     "forwardVoltage": 2.1,
-    "current": 15
+    "current": "15"
    },
    "expect": {
     "data": {
@@ -54,7 +54,7 @@
      "standardE24": "470 Ω (current 14.6808510638 mA)"
     }
    },
-   "source": "IEC 60063: next E12 and E24 above 460 is 470"
+   "source": "IEC 60063: next E12 and E24 above 460 is 470 Changed after the by-hand review (2026-12-14): current is now text so it can carry a unit (20 mA, 0.02 A); plain milliamps passed as text."
   },
   {
    "id": "n-blue",
@@ -63,7 +63,7 @@
    "args": {
     "supply": 5,
     "forwardVoltage": 3.3,
-    "current": 10
+    "current": "10"
    },
    "expect": {
     "data": {
@@ -72,7 +72,7 @@
      "standardE24": "180 Ω (current 9.44444444444 mA)"
     }
    },
-   "source": "IEC 60063"
+   "source": "IEC 60063 Changed after the by-hand review (2026-12-14): current is now text so it can carry a unit (20 mA, 0.02 A); plain milliamps passed as text."
   },
   {
    "id": "e-e24-boundary",
@@ -80,7 +80,7 @@
    "title": "3.3 V, 2 V, 10 mA: exactly 130 ohms, an E24 value (float gives 129.99999999999997)",
    "args": {
     "supply": 3.3,
-    "current": 10
+    "current": "10"
    },
    "expect": {
     "data": {
@@ -89,7 +89,7 @@
      "standardE12": "150 Ω (current 8.66666666667 mA)"
     }
    },
-   "source": "IEC 60063 E24 contains 130; E12 next above is 150"
+   "source": "IEC 60063 E24 contains 130; E12 next above is 150 Changed after the by-hand review (2026-12-14): current is now text so it can carry a unit (20 mA, 0.02 A); plain milliamps passed as text."
   },
   {
    "id": "e-big",
@@ -97,7 +97,7 @@
    "title": "230 V, 2 V, 1 mA: 228 k -> 270 k E12, 240 k E24",
    "args": {
     "supply": 230,
-    "current": 1
+    "current": "1"
    },
    "expect": {
     "data": {
@@ -108,7 +108,7 @@
      "standardE24: 240 kΩ"
     ]
    },
-   "source": "IEC 60063"
+   "source": "IEC 60063 Changed after the by-hand review (2026-12-14): current is now text so it can carry a unit (20 mA, 0.02 A); plain milliamps passed as text."
   },
   {
    "id": "e-no-headroom",
@@ -135,9 +135,10 @@
    "title": "negative current",
    "args": {
     "supply": 5,
-    "current": -20
+    "current": "-20"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): current is now text so it can carry a unit (20 mA, 0.02 A); plain milliamps passed as text."
   },
   {
    "id": "b-huge-supply",
@@ -147,6 +148,70 @@
     "supply": 1e+308
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-amps-as-ma",
+   "kind": "bad",
+   "title": "0.02 typed meaning amps, three white LEDs on 12 V",
+   "args": {
+    "supply": 12,
+    "forwardVoltage": 3.2,
+    "ledCount": 3,
+    "current": "0.02"
+   },
+   "expect": {
+    "error": "in milliamps"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): 0.02 in the mA field silently gave 120 kΩ (0.02 mA); a bare value under 1 mA is now refused with a hint."
+  },
+  {
+   "id": "n-amps-unit",
+   "kind": "normal",
+   "title": "0.02 A with its unit, three white LEDs on 12 V",
+   "args": {
+    "supply": 12,
+    "forwardVoltage": 3.2,
+    "ledCount": 3,
+    "current": "0.02 A"
+   },
+   "expect": {
+    "data": {
+     "resistance": "120 Ω"
+    }
+   },
+   "source": "(12 - 9.6) / 0.02 = 120 (by hand). Changed after the by-hand review (2026-12-14): current accepts a unit."
+  },
+  {
+   "id": "n-power-led",
+   "kind": "normal",
+   "title": "350 mA power LED written 350mA",
+   "args": {
+    "supply": 12,
+    "forwardVoltage": 3.2,
+    "current": "350mA"
+   },
+   "expect": {
+    "data": {
+     "resistance": "25.1428571429 Ω",
+     "standardE12": "27 Ω (current 325.925925926 mA)"
+    }
+   },
+   "source": "8.8 / 0.35 = 25.143; 8.8 / 27 = 0.32593 (by hand). Changed after the by-hand review (2026-12-14): current accepts a unit."
+  },
+  {
+   "id": "e-tiny-ma-unit",
+   "kind": "edge",
+   "title": "0.5 mA written with its unit is allowed",
+   "args": {
+    "supply": 9,
+    "current": "0.5 mA"
+   },
+   "expect": {
+    "data": {
+     "resistance": "14 kΩ"
+    }
+   },
+   "source": "(9 - 2) / 0.0005 = 14000 (by hand). Changed after the by-hand review (2026-12-14): a small current is fine when its unit is given."
   }
  ]
 }

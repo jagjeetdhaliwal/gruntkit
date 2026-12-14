@@ -195,6 +195,47 @@
     "length": 20
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-bare-gauge-ft",
+   "kind": "normal",
+   "title": "bare 12 with the length in feet is 12 AWG",
+   "args": {
+    "current": 20,
+    "length": 100,
+    "lengthUnit": "ft",
+    "size": "12",
+    "voltage": 120
+   },
+   "expect": {
+    "data": {
+     "voltageDrop": "6.35250855438 V",
+     "percent": "5.29375712865%"
+    },
+    "contains": [
+     "\"12\" was read as 12 AWG"
+    ]
+   },
+   "source": "12 AWG = 3.3088 mm2; 2 x 20 x 30.48 m x 1.724e-8 / 3.3088e-6 = 6.3525 V (by hand). Changed after the by-hand review (2026-12-14): a bare 12 was read as 12 mm2 (1.09% drop) for a US user meaning 12 AWG."
+  },
+  {
+   "id": "e-bare-mm2-m",
+   "kind": "edge",
+   "title": "bare 2.5 with the length in metres is 2.5 mm2, said in a note",
+   "args": {
+    "current": 16,
+    "length": 30,
+    "size": "2.5"
+   },
+   "expect": {
+    "data": {
+     "conductor": "2.5 mm² copper, 6.896 Ω/km at 20 °C"
+    },
+    "contains": [
+     "\"2.5\" was read as 2.5 mm²"
+    ]
+   },
+   "source": "1.724e-8 / 2.5e-6 = 6.896 ohm/km (by hand). Changed after the by-hand review (2026-12-14): bare sizes are named in a note; the mm2 conductor line no longer repeats the size."
   }
  ]
 }

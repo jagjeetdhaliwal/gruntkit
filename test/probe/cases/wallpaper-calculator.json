@@ -144,6 +144,26 @@
     "extraRolls": 1.5
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-us-double-roll-note",
+   "kind": "edge",
+   "title": "imperial default roll is named a US double roll",
+   "args": {
+    "units": "imperial",
+    "wallWidth": 40,
+    "wallHeight": 8
+   },
+   "expect": {
+    "contains": [
+     "33 ft US double rolls",
+     "single rolls (16.5 ft)"
+    ],
+    "data": {
+     "rollsWithoutSpare": 8
+    }
+   },
+   "source": "480 / 20.5 = 23.4 -> 24 strips; 396 / 100 = 3 a roll; 8 rolls (by hand). Changed after the by-hand review (2026-12-14): a US buyer could order single rolls by mistake."
   }
  ]
 }

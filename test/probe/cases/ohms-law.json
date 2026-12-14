@@ -9,8 +9,8 @@
    "kind": "normal",
    "title": "12 V, 0.5 A",
    "args": {
-    "voltage": 12,
-    "current": 0.5
+    "voltage": "12",
+    "current": "0.5"
    },
    "expect": {
     "data": {
@@ -24,15 +24,15 @@
      }
     }
    },
-   "source": "R = V/I, P = VI"
+   "source": "R = V/I, P = VI Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "n-vr",
    "kind": "normal",
    "title": "5 V across 4.7 k",
    "args": {
-    "voltage": 5,
-    "resistance": 4700
+    "voltage": "5",
+    "resistance": "4700"
    },
    "expect": {
     "data": {
@@ -41,15 +41,15 @@
      "resistance": "4.7 kΩ"
     }
    },
-   "source": "I = V/R = 1.0638 mA; P = V^2/R"
+   "source": "I = V/R = 1.0638 mA; P = V^2/R Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "n-pr",
    "kind": "normal",
    "title": "100 W into 50 ohms",
    "args": {
-    "power": 100,
-    "resistance": 50
+    "power": "100",
+    "resistance": "50"
    },
    "expect": {
     "data": {
@@ -59,15 +59,15 @@
      }
     }
    },
-   "source": "V = sqrt(PR) = 70.71 V; I = sqrt(P/R)"
+   "source": "V = sqrt(PR) = 70.71 V; I = sqrt(P/R) Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "n-ip",
    "kind": "normal",
    "title": "20 mA and 0.5 W",
    "args": {
-    "current": 0.02,
-    "power": 0.5
+    "current": "0.02",
+    "power": "0.5"
    },
    "expect": {
     "data": {
@@ -75,15 +75,15 @@
      "resistance": "1.25 kΩ"
     }
    },
-   "source": "V = P/I, R = P/I^2"
+   "source": "V = P/I, R = P/I^2 Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "n-vp",
    "kind": "normal",
    "title": "230 V kettle of 2300 W",
    "args": {
-    "voltage": 230,
-    "power": 2300
+    "voltage": "230",
+    "power": "2300"
    },
    "expect": {
     "data": {
@@ -91,70 +91,74 @@
      "resistance": "23 Ω"
     }
    },
-   "source": "I = P/V, R = V^2/P"
+   "source": "I = P/V, R = V^2/P Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "e-tiny",
    "kind": "edge",
    "title": "1 mV across 1 pA: 1 G ohm",
    "args": {
-    "voltage": 0.001,
-    "current": 1e-12
+    "voltage": "0.001",
+    "current": "1e-12"
    },
    "expect": {
     "data": {
      "resistance": "1 GΩ"
     }
    },
-   "source": "1e-3 / 1e-12 = 1e9"
+   "source": "1e-3 / 1e-12 = 1e9 Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "e-three",
    "kind": "edge",
    "title": "three values given",
    "args": {
-    "voltage": 12,
-    "current": 1,
-    "resistance": 12
+    "voltage": "12",
+    "current": "1",
+    "resistance": "12"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "b-zero",
    "kind": "breaking",
    "title": "zero current",
    "args": {
-    "voltage": 12,
-    "current": 0
+    "voltage": "12",
+    "current": "0"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "b-one",
    "kind": "breaking",
    "title": "one value",
    "args": {
-    "voltage": 12
+    "voltage": "12"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "b-huge",
    "kind": "breaking",
    "title": "enormous values",
    "args": {
-    "voltage": 1e+300,
-    "current": 1e+300
+    "voltage": "1e+300",
+    "current": "1e+300"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
   },
   {
    "id": "e-milli",
    "kind": "edge",
    "title": "5 mV across 1 milliohm",
    "args": {
-    "voltage": 0.005,
-    "resistance": 0.001
+    "voltage": "0.005",
+    "resistance": "0.001"
    },
    "expect": {
     "data": {
@@ -162,7 +166,86 @@
      "power": "25 mW"
     }
    },
-   "source": "I = V/R, P = V^2/R"
+   "source": "I = V/R, P = V^2/R Changed after the by-hand review (2026-12-14): the four fields now take text with SI prefixes (4.7k, 20 mA), so plain numbers are passed as text."
+  },
+  {
+   "id": "n-si-prefixes",
+   "kind": "normal",
+   "title": "20 mA through 4k7",
+   "args": {
+    "current": "20 mA",
+    "resistance": "4k7"
+   },
+   "expect": {
+    "data": {
+     "voltage": "94 V",
+     "power": "1.88 W",
+     "values": {
+      "voltage": 94,
+      "current": 0.02,
+      "resistance": 4700,
+      "power": 1.88
+     }
+    }
+   },
+   "source": "V = 0.02 x 4700 = 94; P = 0.02^2 x 4700 = 1.88 (by hand). Changed after the by-hand review (2026-12-14): the page promises SI prefixes; 4.7k used to be refused."
+  },
+  {
+   "id": "e-micro-kohm",
+   "kind": "edge",
+   "title": "5 V written with its unit, and 10u of current",
+   "args": {
+    "voltage": "5 V",
+    "current": "10u"
+   },
+   "expect": {
+    "data": {
+     "resistance": "500 kΩ",
+     "power": "50 µW"
+    }
+   },
+   "source": "R = 5 / 10e-6 = 500 k; P = 5 x 10e-6 (by hand). Changed after the by-hand review (2026-12-14): SI prefixes accepted."
+  },
+  {
+   "id": "e-mega-milli",
+   "kind": "edge",
+   "title": "220m W into 1M",
+   "args": {
+    "power": "220m",
+    "resistance": "1M"
+   },
+   "expect": {
+    "data": {
+     "values": {
+      "voltage": 469.041575982
+     }
+    }
+   },
+   "source": "V = sqrt(0.22 x 1e6) = 469.0416 (by hand). Changed after the by-hand review (2026-12-14): m is milli and M is mega."
+  },
+  {
+   "id": "b-wrong-unit",
+   "kind": "bad",
+   "title": "a current typed into the voltage field",
+   "args": {
+    "voltage": "20mA",
+    "resistance": "1k"
+   },
+   "outcome": "refused",
+   "source": "Changed after the by-hand review (2026-12-14): text values are parsed; a wrong unit is refused."
+  },
+  {
+   "id": "e-text-no-json",
+   "kind": "edge",
+   "title": "text result has no raw JSON values line",
+   "args": {
+    "voltage": "12",
+    "resistance": "4700"
+   },
+   "expect": {
+    "text": "voltage: 12 V\ncurrent: 2.55319148936 mA\nresistance: 4.7 kΩ\npower: 30.6382978723 mW\nformulas: I = V / R, P = V² / R"
+   },
+   "source": "I = 12/4700, P = 144/4700 (by hand). Changed after the by-hand review (2026-12-14): the text repeated the values as raw JSON."
   }
  ]
 }
