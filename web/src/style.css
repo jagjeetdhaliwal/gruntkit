@@ -509,3 +509,8 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .thread-posts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .thread-posts li { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; justify-items: start; }
 .thread-posts .thread-post { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* A result whose laid-out lines are too wide for the side pane goes under the input, full width. */
+.workbench.wide-out .pane-out { flex-basis: 100%; }
+.workbench.wide-out .pane-in { border-right: 0; border-bottom: 1px solid var(--line); }
+.output-text .kept-block, pre.cli .kept-block { display: block; white-space: pre; overflow-x: auto; overflow-wrap: normal; }

@@ -20,7 +20,7 @@ import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { ICONS, ID_IN_TEXT } from './views.ts';
+import { ICONS, ID_IN_TEXT, laidOut } from './views.ts';
 
 /** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
 export function ffmpegNotice(): HTMLElement {
@@ -231,6 +231,19 @@ function showText(element: HTMLElement, text: string, empty?: string): void {
   sizeClass(element, shown);
 }
 
+/**
+ * Prose with a table in it (a tax result: the bands, then a long source note) wraps as a whole, which breaks the
+ * table's columns. Each paragraph laid out in columns keeps its lines instead, scrolling sideways on a phone.
+ */
+function keepTables(element: HTMLElement, text: string): void {
+  const paragraphs = text.split(/\n{2,}/);
+  if (paragraphs.length < 2 || !paragraphs.some(laidOut)) return;
+  element.replaceChildren(...paragraphs.flatMap((paragraph, i) => [
+    ...(i ? [laidOut(paragraphs[i - 1]!) ? '\n' : '\n\n'] : []),
+    laidOut(paragraph) ? h('span', { className: 'kept-block', textContent: paragraph }) : paragraph,
+  ]));
+}
+
 /** Longer argument values are shown in the command as read from a file. */
 const LONG_ARGUMENT = 500;
 
@@ -398,21 +411,6 @@ function svgPicture(url: string, file: FileData): HTMLElement {
  * lines scroll sideways instead. Minified code is one long line, so minifiers still wrap.
  */
 const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
-/**
- * Text laid out in lines and columns (generated CSS, an aligned table, a diff) also keeps its lines: wrapped,
- * its indentation and columns fall apart. Prose and one-line minified code still wrap.
- */
-function laidOut(text: string): boolean {
-  const lines = text.split('\n').filter((line) => line.trim());
-  if (lines.length < 2) return false;
-  // Long lines of prose (a report with indented sub-points) wrap: kept whole they run off the box.
-  if (lines.some((line) => line.length > 100 && (line.match(/ \S/g) ?? []).length >= 10)) return false;
-  const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
-  const columns = lines.filter((line) => /\S {2,}\S/.test(line.trim())).length;
-  const diff = lines.some((line) => /^@@ -\d/.test(line)); // a unified diff's hunk header, not a bulleted list
-  return indented >= 2 || columns >= lines.length / 2 || diff;
-}
-
 const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
 
 /** A drawing the result also offers as an SVG file is shown once, as the file's preview. */
@@ -454,7 +452,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   // A laid-out answer in the agent box (a times table, a two-column list) keeps its lines like the result does.
   const agentLayout = () => {
     const text = agentCode.textContent ?? '';
-    agentCode.parentElement?.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(text.slice(text.indexOf('\n') + 1)));
+    const keep = keepsLines(tool, pageId) || laidOut(text.slice(text.indexOf('\n') + 1));
+    agentCode.parentElement?.classList.toggle('keep-lines', keep);
+    if (!keep) keepTables(agentCode, text);
   };
 
   let objectUrls: string[] = [];
@@ -613,6 +613,15 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       last = { text: result.text, data: result.data, input: args.input };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
       outputText.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(result.text));
+      // Laid-out text too wide for the side pane (a worksheet's columns) takes the full width under the input.
+      const kept = outputText.classList.contains('keep-lines');
+      if (!kept && shortened(result.text) === result.text) keepTables(outputText, result.text);
+      const widest = Math.max(0, ...result.text.split('\n').map((line) => line.length));
+      // So does a wide chart (a currency chart 760 wide): squeezed into the side pane its labels can't be read.
+      const svg = (result.data as { svg?: unknown } | undefined)?.svg;
+      const box = typeof svg === 'string' ? /viewBox="[\d.\s-]+?\s([\d.]+)\s+([\d.]+)"/.exec(svg) : null;
+      const wideChart = !!box && Number(box[1]) > 600 && Number(box[1]) > Number(box[2]);
+      outputText.closest('.workbench')?.classList.toggle('wide-out', (kept && widest > 52) || wideChart);
       tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), sameAsFile(result) ? '' : diagram(result.data, result.text));
       showFiles(result.files ?? []);
       showPreview?.(result.data);

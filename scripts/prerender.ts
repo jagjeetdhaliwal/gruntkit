@@ -12,7 +12,7 @@ import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 /** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
@@ -248,7 +248,7 @@ function details(pageId: string, tool: Tool, command: string): { html: string; f
   // The page script puts the first example back in the agent box it rebuilds, so it travels with the section.
   const html = `<section class="details" id="details" data-path="${esc(pageId)}"${firstText ? ` data-first="${esc(firstText)}"` : ''}>`
     // The first example is the one in the agent box above, so the list starts with the next one.
-    + (shown.length > 1 ? `<h2>${shown.length > 2 ? 'More examples' : 'Another example'}</h2>` + shown.slice(1).map((example) => `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
+    + (shown.length > 1 ? `<h2>${shown.length > 2 ? 'More examples' : 'Another example'}</h2>` + shown.slice(1).map((example) => { const out = outputHtml(example.output); return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}\n${out.html}</code></pre></div>`; }).join('') : '')
     + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => `<code>${esc(value)}</code>`).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   return { html, first: firstText };
@@ -276,7 +276,7 @@ const bench = (name: string) => `<section class="workbench" aria-label="${esc(na
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);
   return head(pageId, name, blurb, note, tool.id) + bench(name)
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p><pre class="cli agent-cli"><code>${esc(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</code></pre></div>${related(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentBoxHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</div>${related(pageId, tool.id)}</section>`
     + shown.html;
 }
 
@@ -367,4 +367,12 @@ console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.l
 function sentence(text: string): string {
   const trimmed = text.trim();
   return /[.!?:]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+/** The agent box's command and output, with tables kept as on the live page. */
+function agentBoxHtml(text: string): string {
+  const cut = text.indexOf('\n');
+  if (cut < 0) return `<pre class="cli agent-cli"><code>${esc(text)}</code></pre>`;
+  const out = outputHtml(text.slice(cut + 1));
+  return `<pre class="cli agent-cli${out.keep ? ' keep-lines' : ''}"><code>${esc(text.slice(0, cut))}\n${out.html}</code></pre>`;
 }

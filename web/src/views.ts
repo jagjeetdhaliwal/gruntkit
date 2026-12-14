@@ -234,3 +234,30 @@ export function categoryHtml(section: Section, lookup: Lookup): string {
 ${groups}
 </div>`;
 }
+
+/**
+ * Text laid out in lines and columns (generated CSS, an aligned table, a diff) also keeps its lines: wrapped,
+ * its indentation and columns fall apart. Prose and one-line minified code still wrap.
+ */
+export function laidOut(text: string): boolean {
+  const lines = text.split('\n').filter((line) => line.trim());
+  if (lines.length < 2) return false;
+  // Long lines of prose (a report with indented sub-points) wrap: kept whole they run off the box.
+  if (lines.some((line) => line.length > 100 && (line.match(/ \S/g) ?? []).length >= 10)) return false;
+  const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
+  const columns = lines.filter((line) => /\S {2,}\S/.test(line.trim())).length;
+  const diff = lines.some((line) => /^@@ -\d/.test(line)); // a unified diff's hunk header, not a bulleted list
+  return indented >= 2 || columns >= lines.length / 2 || diff;
+}
+
+/**
+ * The HTML of a command's output for a static page: paragraphs laid out in columns (a tax table) keep their lines
+ * when the rest is prose that wraps; all of it keeps them when it is laid out as a whole.
+ */
+export function outputHtml(text: string): { html: string; keep: boolean } {
+  if (laidOut(text)) return { html: esc(text), keep: true };
+  const paragraphs = text.split(/\n{2,}/);
+  if (paragraphs.length < 2 || !paragraphs.some(laidOut)) return { html: esc(text), keep: false };
+  // A kept block ends its own line, so one line break follows it rather than two.
+  return { html: paragraphs.map((p, i) => (i ? (laidOut(paragraphs[i - 1]!) ? '\n' : '\n\n') : '') + (laidOut(p) ? `<span class="kept-block">${esc(p)}</span>` : esc(p))).join(''), keep: false };
+}
