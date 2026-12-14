@@ -16,7 +16,7 @@ import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { examples } from '../../src/examples/index.ts';
 import { nodePlatform } from '../../src/node/platform.ts';
-import { getTool } from '../../src/tools.ts';
+import { resolveTool } from '../../src/tools.ts';
 import { buildArgs } from '../probe/inputs.ts';
 import { fill, NotOnPage, submit } from '../probe/via-page.ts';
 
@@ -33,18 +33,22 @@ const shots = option('--shots') ?? 'some';
 const outDir = resolve(option('--out') ?? 'test/manual/shots');
 mkdirSync(outDir, { recursive: true });
 
-const tool = getTool(pageId);
+// An alias page (hash-md5, kg-to-lbs) has its main tool's form, with the alias's preset already filled in.
+const tool = resolveTool(pageId)?.tool;
 if (!tool && (argv.includes('--args') || argv.includes('--example') || argv.includes('--file'))) {
   console.error(`${pageId} is not a tool, so it has no form to fill; for an app or a site page use --script`);
   process.exit(2);
 }
 let args: Record<string, unknown> | undefined;
 if (option('--example')) {
-  const example = (examples[pageId] ?? [])[Number(option('--example')) - 1];
-  if (!example) { console.error(`${pageId} has no worked example ${option('--example')} (it has ${(examples[pageId] ?? []).length})`); process.exit(2); }
+  const list = examples[pageId] ?? examples[tool!.id] ?? [];
+  const example = list[Number(option('--example')) - 1];
+  if (!example) { console.error(`${pageId} has no worked example ${option('--example')} (it has ${list.length})`); process.exit(2); }
   args = { ...example.args };
 }
 if (option('--args')) args = { ...args, ...JSON.parse(option('--args')!) };
+// The page shows the alias's preset values; filled in again here so the check for required fields sees them.
+if (args) args = { ...resolveTool(pageId)?.preset, ...args };
 for (const spec of many('--file')) {
   const [key, path] = [spec.slice(0, spec.indexOf('=')), spec.slice(spec.indexOf('=') + 1)];
   const file = { name: basename(path), type: '', bytes: new Uint8Array(await readFile(path)) };

@@ -422,7 +422,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
 
   // The same call for an agent: a worked example from the page until the visitor runs it.
-  const example = (details && detailsPath === pageId ? details.querySelector('.example code')?.textContent : null) ?? `$ npx -y gruntkit describe ${tool.id}`;
+  const example = (details && detailsPath === pageId ? details.dataset.first : undefined) ?? `$ npx -y gruntkit describe ${tool.id}`;
   const agentCode = h('code', { textContent: example });
 
   let objectUrls: string[] = [];
