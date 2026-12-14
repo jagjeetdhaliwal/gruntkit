@@ -483,6 +483,24 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     });
   }
 
+  // Whether the tool gives a new value on each run (a password, a UUID): found by running it twice once. A random
+  // result gets a Generate again button, and the agent box does not repeat a secret the agent would not get anyway.
+  let random: boolean | undefined;
+  const again = h('button', { type: 'button', className: 'btn-fill', textContent: 'Generate again', hidden: true });
+  again.addEventListener('click', () => void run());
+  const agentText = (args: Args, text: string) => random || /PRIVATE KEY-----/.test(text)
+    ? `$ ${cliCommand(tool, args)}\n${random ? '(prints a new random value each time it runs)' : '(prints a new key pair)'}`
+    : `$ ${cliCommand(tool, args)}\n${shortened(text, AGENT_TEXT)}`;
+  const checkRandom = async (args: Args, text: string) => {
+    if (random !== undefined || !live) return;
+    random = false;
+    try { random = (await runTool(tool, args, browserPlatform)).text !== text; } catch { random = false; }
+    again.hidden = !random;
+    if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); }
+  };
+  // A TOTP code for "now" changes every period: it is worked out again each second while it is on screen.
+  let tick: ReturnType<typeof setInterval> | undefined;
+
   let runs = 0;
   async function run() {
     const turn = ++runs;
@@ -512,8 +530,13 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
-      agentCode.textContent = `$ ${cliCommand(tool, args)}\n${shortened(result.text, AGENT_TEXT)}`;
+      agentCode.textContent = agentText(args, result.text);
       sizeClass(agentCode.parentElement, agentCode.textContent);
+      void checkRandom(args, result.text);
+      if (tool.id === 'totp-generator') {
+        clearInterval(tick);
+        if (args.time === undefined) tick = setInterval(() => { if (document.contains(outputText)) { if (!document.hidden) void run(); } else clearInterval(tick); }, 1000);
+      }
     } catch (error) {
       // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
       if (!(error instanceof ToolError)) console.error(error);
@@ -548,7 +571,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   };
 
   const form = h('form', { className: 'tool-form' }, ...fields.map((f) => f.el),
-    !live && h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: 'Run' })));
+    live ? h('div', { className: 'actions' }, again) : h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: 'Run' })));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // Typing waits for the required fields (see schedule); submitting with Enter is a request to run as things are,
@@ -685,6 +708,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   if (live && ready()) void run();
   return () => {
     clearTimeout(timer);
+    clearInterval(tick);
     runs++;
     for (const url of objectUrls) URL.revokeObjectURL(url);
   };
