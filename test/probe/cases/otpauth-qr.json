@@ -14,14 +14,22 @@
     "issuer": "Example Co"
    },
    "expect": {
-    "contains": [
-     "<svg"
-    ],
     "data": {
      "uri": "otpauth://totp/Example%20Co:alice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Co"
-    }
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "<svg"
+     ]
+    },
+    "contains": [
+     "Example Co: alice@example.com (TOTP, 6 digits",
+     "Anyone who scans this code"
+    ]
    },
-   "source": "Google Authenticator Key Uri Format (github.com/google/google-authenticator/wiki/Key-Uri-Format)"
+   "source": "Google Authenticator Key Uri Format (github.com/google/google-authenticator/wiki/Key-Uri-Format) Changed after the by-hand review (2026-12-14): the QR is now returned as otpauth-qr.svg (and data.svg) instead of SVG source in the text."
   },
   {
    "id": "n-sha256-8",
@@ -68,9 +76,16 @@
     "scale": 6
    },
    "expect": {
-    "matches": "<svg[^>]*viewBox=\"0 0 (\\d+) \\1\""
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "viewBox=\"0 0 37 37\"",
+      "width=\"222\""
+     ]
+    }
    },
-   "source": "ISO 18004 quiet zone; square SVG"
+   "source": "ISO 18004 quiet zone; square SVG Changed after the by-hand review (2026-12-14): the QR is now returned as otpauth-qr.svg (and data.svg) instead of SVG source in the text. Version 3 for the 40-byte URI at level M: 29 modules + 2 x 4 margin = 37 (x scale 6 = 222); rasterised with ImageMagick, it reads back as the URI."
   },
   {
    "id": "e-lowercase",
@@ -95,14 +110,18 @@
     "secret": "otpauth://totp/GitHub:me?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
    },
    "expect": {
-    "contains": [
-     "<svg"
-    ],
     "data": {
      "uri": "otpauth://totp/GitHub:me?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
+    },
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "<svg"
+     ]
     }
    },
-   "source": "description"
+   "source": "description Changed after the by-hand review (2026-12-14): the QR is now returned as otpauth-qr.svg (and data.svg) instead of SVG source in the text."
   },
   {
    "id": "e-colon-account",
@@ -121,8 +140,8 @@
    "title": "Unicode issuer and account",
    "args": {
     "secret": "JBSWY3DPEHPK3PXP",
-    "account": "zo\u00eb",
-    "issuer": "B\u00e4nk"
+    "account": "zoë",
+    "issuer": "Bänk"
    },
    "expect": {
     "data": {

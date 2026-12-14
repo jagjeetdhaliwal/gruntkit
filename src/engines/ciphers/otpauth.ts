@@ -7,9 +7,28 @@ import { encodeComponent } from '../uri.ts';
 // drawn as a QR code. Useful to move a two-factor secret to a new phone or app
 // from the Base32 key a service showed, or to re-draw a URI you saved.
 
+const WARNING = 'Anyone who scans this code can make your login codes. Do not share or store the image.';
+
+/** "Example Co: ada@example.com (TOTP, 6 digits, every 30 seconds)": what the URI holds, without its secret. */
+function describe(uri: string): string {
+  let url: URL;
+  try { url = new URL(uri); } catch { return '2FA code'; }
+  const kind = url.host.toLowerCase();
+  const decode = (text: string) => { try { return decodeURIComponent(text); } catch { return text; } };
+  const label = decode(url.pathname.replace(/^\//, ''));
+  const colon = label.indexOf(':');
+  const issuer = url.searchParams.get('issuer') ?? (colon >= 0 ? label.slice(0, colon) : '');
+  const account = (colon >= 0 ? label.slice(colon + 1) : label).trim();
+  const name = [issuer, account].filter(Boolean).join(': ') || '(no name)';
+  const digits = url.searchParams.get('digits') ?? '6';
+  const algorithm = url.searchParams.get('algorithm') ?? 'SHA1';
+  const timing = kind === 'hotp' ? `counter from ${url.searchParams.get('counter') ?? '0'}` : `every ${url.searchParams.get('period') ?? '30'} seconds`;
+  return `${name} (${kind.toUpperCase()}, ${digits} digits, ${timing}, ${algorithm})`;
+}
 
 export const otpauthQr: Engine = {
   id: 'otpauth-qr',
+  outputsFiles: true,
   params: {
     secret: { type: 'string', description: 'The Base32 secret the service gave you (spaces and lower case are fine), or a whole otpauth:// URI to re-draw.', required: true, secret: true },
     account: { type: 'string', description: 'Account name shown in the app, usually your email or user name.', default: '' },
@@ -59,9 +78,12 @@ export const otpauthQr: Engine = {
     if (!Number.isInteger(args.scale) || args.scale < 1 || args.scale > 100) throw new ToolError('scale must be a whole number from 1 to 100');
     const symbol = encodeQr(new TextEncoder().encode(uri), 'M' as EccLevel);
     const svg = qrSvg(symbol, { scale: args.scale, margin: 4, dark: '#000000', light: '#ffffff' });
+    // The text names the account but leaves out the secret; the QR (and data.uri) carry it.
     return {
-      text: svg,
-      data: { uri, version: symbol.version, modules: symbol.size, note: 'Anyone who scans this code can make your login codes. Do not share or store the image.' },
+      text: `QR code for ${describe(uri)}, in otpauth-qr.svg.\n${WARNING}`,
+      data: { uri, version: symbol.version, modules: symbol.size, svg },
+      files: [{ name: 'otpauth-qr.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
+      note: WARNING,
     };
   },
 };

@@ -245,10 +245,15 @@
    },
    "expect": {
     "data": {
-     "ok": 1
-    }
+     "ok": 1,
+     "pgpSigned": true
+    },
+    "contains": [
+     "signature was NOT checked",
+     "pgp-verify"
+    ]
    },
-   "source": "RFC 4880 cleartext framework"
+   "source": "RFC 4880 cleartext framework Changed after the by-hand review (2026-12-14): the result now says the list's PGP signature was not checked."
   },
   {
    "id": "b-bad-length",

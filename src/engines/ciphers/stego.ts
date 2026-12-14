@@ -57,7 +57,13 @@ export const steganography: Engine = {
 
     const payload = new TextEncoder().encode(message);
     if (payload.length === 0) throw new ToolError('Type a message to hide');
-    if (payload.length > capacity) throw new ToolError(`The message is ${payload.length} bytes; this ${raster.width} x ${raster.height} image holds at most ${capacity} (3 bits per opaque pixel). Use a larger picture`);
+    if (payload.length > capacity) {
+      // Only fully opaque pixels carry data, so a larger picture with the same transparency would not help.
+      const opaque = positions.length / 3;
+      const pixels = raster.width * raster.height;
+      if (opaque === 0) throw new ToolError('This picture has no fully opaque pixels to hide data in (it is transparent); use a photo or a picture without transparency');
+      throw new ToolError(`The message is ${payload.length} bytes; this ${raster.width} x ${raster.height} image holds at most ${capacity} (3 bits per opaque pixel${opaque < pixels ? `, and only ${opaque} of its ${pixels} pixels are fully opaque` : ''}). Use a larger picture${opaque < pixels ? ' or one without transparency' : ''}`);
+    }
     const all = new Uint8Array(HEADER + payload.length);
     all.set(MAGIC);
     new DataView(all.buffer).setUint32(4, payload.length);

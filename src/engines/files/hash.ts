@@ -40,11 +40,16 @@ export const fileHash: Engine = {
         result.hex = hex;
         if (wanted !== '') result.matches = hex === wanted;
         lines.push(`${hex}  ${file.name}${wanted === '' ? '' : hex === wanted ? '  OK' : '  MISMATCH'}`);
+        // Put the expected value under the computed one, so the difference shows without comparing by eye.
+        if (wanted !== '' && hex !== wanted) lines.push(`${wanted}  expected`);
       }
       results.push(result);
     }
     const data: Record<string, unknown> = { algorithm, files: results };
     if (wanted !== '') data.allMatch = results.every((result) => result.matches === true);
-    return { text: lines.join('\n'), data };
+    const failed = results.filter((result) => result.matches === false).length;
+    const note = failed === 0 ? undefined
+      : `MISMATCH: ${files.length === 1 ? 'the file does' : `${failed} of ${files.length} files do`} NOT match the expected ${algorithm} checksum; the file may be damaged, incomplete or not the one published.`;
+    return { text: lines.join('\n'), data, ...(note ? { note } : {}) };
   },
 };

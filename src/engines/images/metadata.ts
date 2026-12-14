@@ -106,7 +106,9 @@ export const imageMetadata: Engine = {
         data: { name: file.name, format: info.format, ...dimensions, ...(info.exif?.orientation !== undefined ? { orientation } : {}) },
       };
     }
-    if (args.focus === 'exif') return { text: [`${file.name} (${format})`, ...embedded].join('\n'), data };
+    // A location is the privacy risk people look for here: say so, and where to remove it.
+    const gpsNote = gps ? { note: 'This photo records where it was taken (GPS). Remove Metadata (remove-metadata) strips the location before you share it.' } : {};
+    if (args.focus === 'exif') return { text: [`${file.name} (${format})`, ...embedded].join('\n'), data, ...gpsNote };
     return {
       text: [
         `File: ${file.name}`,
@@ -117,6 +119,7 @@ export const imageMetadata: Engine = {
         ...embedded,
       ].join('\n'),
       data,
+      ...gpsNote,
     };
   },
 };

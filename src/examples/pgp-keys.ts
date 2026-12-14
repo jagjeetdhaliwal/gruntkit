@@ -79,11 +79,12 @@ uh6Ec5yrAC4YhJo9ditqkfER9R7g0Q8=
 -----END PGP SIGNATURE-----
 `;
 
+// gpg --detach-sign of the 64-byte "data.bin" fixture (bytes 0 to 63), a binary signature.
 export const GPG_DETACHED = `-----BEGIN PGP SIGNATURE-----
 
 iHUEABYKAB0WIQRH3t56fqaWr7yLjf6T2rvttbifJQUCaVhcAAAKCRCT2rvttbif
-JaQ7AQC6IvUV+2WMnZXkZUdRZ0rGBB0eodirp3slKkuDzUXU7QD+IPcHAMiRoewo
-9ThiaS9OnwOSDI08q1AwWz97hDJjaQ0=
-=tm8U
+Jb8fAQCJiPhanxKED5h1eatK/XkrzwXgECxhWGmmpUFG2HSAOwEAtzOV0A3SSl9u
+ZGGGimo1hsSHPh5/xvNjUchmlNEmOws=
+=IwAL
 -----END PGP SIGNATURE-----
 `;

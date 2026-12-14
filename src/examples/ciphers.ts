@@ -121,7 +121,7 @@ export const ciphersExamples: Examples = {
       title: 'encrypt and sign, then decrypt and check the signature',
       args: { input: 'Signed and sealed.', publicKey: ADA_PUBLIC, privateKey: ADA_PRIVATE, passphrase: 'correct horse' },
       expect: { data: { signed: true } },
-      then: { args: { action: 'decrypt', privateKey: ADA_PRIVATE, passphrase: 'correct horse', publicKey: ADA_PUBLIC }, into: 'input', expect: { text: 'Signed and sealed.', data: { signedBy: ['93DABBEDB5B89F25'], signatures: [{ valid: true, userId: 'Ada Example <ada@example.com>' }] } } },
+      then: { args: { action: 'decrypt', privateKey: ADA_PRIVATE, passphrase: 'correct horse', publicKey: ADA_PUBLIC }, into: 'input', expect: { text: `Signed and sealed.\n\nSignature: good, by Ada Example <ada@example.com> (${ADA_FINGERPRINT})`, data: { signedBy: ['93DABBEDB5B89F25'], signatures: [{ valid: true, userId: 'Ada Example <ada@example.com>' }] } } },
     },
     {
       title: 'encrypt with a password, then decrypt',
@@ -141,13 +141,13 @@ export const ciphersExamples: Examples = {
       source: 'gpg --clearsign; gpg --verify agrees',
     },
     {
-      title: 'a detached signature',
-      args: { input: 'release-1.0.tar.gz', signature: GPG_DETACHED, publicKey: ADA_PUBLIC },
-      expect: { data: { valid: true, signatures: [{ keyId: '93DABBEDB5B89F25', created: '2026-01-03 00:00:00 UTC' }] } },
-      source: 'gpg --detach-sign',
+      title: 'a downloaded file with its detached signature',
+      args: { file: { fixture: 'bin' }, signature: GPG_DETACHED, publicKey: ADA_PUBLIC },
+      expect: { contains: ['Good signature from Ada Example <ada@example.com>'], data: { valid: true, file: 'data.bin', signatures: [{ keyId: '93DABBEDB5B89F25', created: '2026-01-03 00:00:00 UTC' }] } },
+      source: 'gpg --detach-sign data.bin; gpg --verify agrees',
     },
     { title: 'a changed text fails', args: { input: GPG_CLEARSIGNED.replace('agree', 'refuse'), publicKey: ADA_PUBLIC }, expect: { contains: ['BAD signature: the signature does not match the text'], data: { valid: false } } },
-    { title: 'the wrong file for a detached signature', args: { input: 'release-1.1.tar.gz', signature: GPG_DETACHED, publicKey: ADA_PUBLIC }, expect: { data: { valid: false } } },
+    { title: 'the wrong file for a detached signature', args: { file: { fixture: 'txt' }, signature: GPG_DETACHED, publicKey: ADA_PUBLIC }, expect: { contains: ['BAD signature: the signature does not match the file notes.txt'], data: { valid: false } } },
     {
       title: 'sign (each signature carries a random salt), then verify it',
       args: { action: 'sign', input: 'I agree to the terms.', privateKey: ADA_PRIVATE, passphrase: 'correct horse' },
@@ -178,9 +178,9 @@ export const ciphersExamples: Examples = {
   ],
   'shamir-secret-sharing': [
     {
-      title: 'split, seeded for a repeatable example',
-      args: { input: 'correct horse', seed: 'demo' },
-      expect: { contains: ['1-f36212ecc1718559024720968e\n2-b08f151407f9fc96e0734b98bc\n3-2082758aa3eb0def8a5b197d57\n4-537116a16582a05c087c42569c\n5-c37c763fc1905125625410b377', 'Any 3 of these 5 shares'] },
+      title: 'split (new random shares each time)',
+      args: { input: 'correct horse' },
+      expect: { matches: '^1-[0-9a-f]{26}\\n2-[0-9a-f]{26}\\n3-[0-9a-f]{26}\\n4-[0-9a-f]{26}\\n5-[0-9a-f]{26}\\n\\nAny 3 of these 5 shares recover the secret; 2 or fewer reveal nothing about it\\.$', data: { seeded: false } },
     },
     { title: 'any three shares recover it', args: { mode: 'combine', input: '1-f36212ecc1718559024720968e\n3-2082758aa3eb0def8a5b197d57\n5-c37c763fc1905125625410b377' }, expect: { text: 'correct horse' } },
     { title: 'a different three', args: { mode: 'combine', input: '4-537116a16582a05c087c42569c\n2-b08f151407f9fc96e0734b98bc\n3-2082758aa3eb0def8a5b197d57' }, expect: { text: 'correct horse' } },
@@ -195,7 +195,11 @@ export const ciphersExamples: Examples = {
   'otpauth-qr': [
     {
       args: { secret: 'JBSW Y3DP EHPK 3PXP', account: 'ada@example.com', issuer: 'Example Co' },
-      expect: { matches: '^<svg ', data: { uri: 'otpauth://totp/Example%20Co:ada%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Co' } },
+      expect: {
+        text: 'QR code for Example Co: ada@example.com (TOTP, 6 digits, every 30 seconds, SHA1), in otpauth-qr.svg.\nAnyone who scans this code can make your login codes. Do not share or store the image.',
+        data: { uri: 'otpauth://totp/Example%20Co:ada%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Co' },
+        files: { count: 1, type: 'image/svg+xml', contains: ['<svg '] },
+      },
     },
     { title: 'HOTP with 8 digits', args: { secret: 'JBSWY3DPEHPK3PXP', account: 'ada', type: 'hotp', digits: 8, counter: 5 }, expect: { data: { uri: 'otpauth://hotp/ada?secret=JBSWY3DPEHPK3PXP&digits=8&counter=5' } } },
     { title: 'not Base32', args: { secret: 'hello world!', account: 'ada' }, expect: { error: 'must be Base32' } },
@@ -215,7 +219,7 @@ export const ciphersExamples: Examples = {
     {
       title: 'a PGP clear-signed list',
       args: { inputs: [{ fixture: 'txt' }], mode: 'verify', sums: '-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n4a1e67f2fe1d1cc7b31d0ca2ec441da4778203a036a77da10344c85e24ff0f92  notes.txt\n-----BEGIN PGP SIGNATURE-----\n\niHUEARYKAB0WIQRhVxgJm2Jb0RkS4F7nB0J8aZqLHAUCZ2kAAAAKCRDnB0J8aZqL\n=Xb3c\n-----END PGP SIGNATURE-----\n' },
-      expect: { text: 'notes.txt: OK\n\nAll 1 checked file match', data: { ok: 1, failed: 0 } },
+      expect: { text: 'notes.txt: OK\n\nAll 1 checked file match\n\nThe list is PGP-signed, but its signature was NOT checked: anyone could have edited it. Check it first with PGP Sign and Verify (pgp-verify) and the publisher\'s public key.', data: { ok: 1, failed: 0, pgpSigned: true, signatureChecked: false } },
       source: 'RFC 4880 section 7: only the signed text is read',
     },
   ],

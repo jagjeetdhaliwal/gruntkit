@@ -266,6 +266,25 @@
     "mode": "reveal"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-fully-transparent",
+   "kind": "breaking",
+   "title": "a fully transparent 50x50 PNG",
+   "args": {
+    "input": {
+     "file": {
+      "name": "clear.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAADIAAAAyAQAAAAA2RLUcAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAACdFJOUwAAdpPNOAAAAAJiS0dEAAHdihOkAAAAB3RJTUUH6gwOCyY4ua3cLQAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNi0xMi0xNFQxMTozODo1NiswMDowMN21o1kAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjYtMTItMTRUMTE6Mzg6NTYrMDA6MDCs6BvlAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI2LTEyLTE0VDExOjM4OjU2KzAwOjAw+/06OgAAAA5JREFUGNNjYBgFgwkAAAGQAAHFm9tJAAAAAElFTkSuQmCC"
+     }
+    },
+    "message": "hi"
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "no fully opaque pixels"
+   },
+   "source": "ImageMagick -alpha extract: maximum alpha 0. Added after the by-hand review (2026-12-14): the refusal said to use a larger picture, which would fail the same way."
   }
  ]
 }

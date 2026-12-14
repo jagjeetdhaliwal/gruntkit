@@ -197,6 +197,93 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-zero-width-space",
+   "kind": "normal",
+   "title": "a zero-width space hidden in a domain",
+   "args": {
+    "input": "ex​ample.com"
+   },
+   "expect": {
+    "contains": [
+     "DANGER: contains an invisible character (zero-width space) at position 3",
+     "as sent to DNS: example.com",
+     "3: U+200B zero-width space (invisible)"
+    ],
+    "data": {
+     "results": [
+      {
+       "invisible": 1
+      }
+     ]
+    }
+   },
+   "source": "Python 'ex\\u200bample.com'.encode('idna') gives b'example.com' (nameprep drops U+200B), as browsers do. Added after the by-hand review (2026-12-14): it was called 'non-Latin characters, no look-alikes found'."
+  },
+  {
+   "id": "n-accented-idn",
+   "kind": "normal",
+   "title": "ordinary accented domains are not marked CAUTION",
+   "args": {
+    "input": "münchen.de\nbücher.de\nłódź.pl"
+   },
+   "expect": {
+    "contains": [
+     "münchen.de: accented letters (normal in many languages); no known site imitated\n  as sent to DNS: xn--mnchen-3ya.de",
+     "bücher.de: accented letters",
+     "as sent to DNS: xn--bcher-kva.de",
+     "łódź.pl: accented letters",
+     "as sent to DNS: xn--d-uga0v4h.pl"
+    ],
+    "matches": "^(?![\\s\\S]*CAUTION)"
+   },
+   "source": "Punycode from Python's idna codec. Added after the by-hand review (2026-12-14): single-script Latin names with accents were marked 'CAUTION: contains look-alike characters'."
+  },
+  {
+   "id": "n-digit-swap-in-longer-name",
+   "kind": "normal",
+   "title": "a known name with a digit swap inside a longer label",
+   "args": {
+    "input": "paypa1-support.com\npaypal-support.com"
+   },
+   "expect": {
+    "contains": [
+     "paypa1-support.com: CHECK: resembles paypal.com (1 for l)",
+     "paypal-support.com: plain ASCII"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): 'paypa1-support.com' was called plain ASCII."
+  },
+  {
+   "id": "e-cyrillic-small-komi-dze",
+   "kind": "edge",
+   "title": "Cyrillic small ԍ (U+050D) imitates g",
+   "args": {
+    "input": "ԍithub.com"
+   },
+   "expect": {
+    "contains": [
+     "IMITATES github.com",
+     "as sent to DNS: xn--ithub-zyf.com"
+    ]
+   },
+   "source": "U+050D CYRILLIC SMALL LETTER KOMI SJE is in Unicode's confusables.txt as a look-alike of g; Punycode from Python's idna codec. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-fullwidth-goes-to-real-site",
+   "kind": "edge",
+   "title": "a fullwidth letter that DNS maps to the real domain is not said to resemble it",
+   "args": {
+    "input": "ｐaypal.com"
+   },
+   "expect": {
+    "contains": [
+     "as sent to DNS: paypal.com"
+    ],
+    "matches": "^(?![\\s\\S]*(IMITATES|resembles))"
+   },
+   "source": "UTS #46 maps U+FF50 to p, so the browser opens paypal.com. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

@@ -64,7 +64,7 @@ export const shamir: Engine = {
     shares: { type: 'number', description: 'split: how many shares to make (2-255).', default: 5 },
     threshold: { type: 'number', description: 'split: how many shares are needed to recover the secret (2 up to shares). Fewer reveal nothing about it.', default: 3 },
     secretFormat: { type: 'enum', values: ['text', 'hex'], description: 'Whether the secret is UTF-8 text or hex bytes (such as a key). combine returns it the same way.', default: 'text' },
-    seed: { type: 'string', description: 'Only for tests and examples: makes the random coefficients repeatable. Leave empty for real secrets.', default: '' },
+    seed: { type: 'string', description: 'Only for tests: makes the random coefficients repeatable, so anyone who knows the seed can recover the secret from one share. Leave empty.', default: '', agentOnly: true },
   },
   run({ mode, input, shares, threshold, secretFormat, seed }) {
     if (mode === 'split') {
@@ -82,7 +82,8 @@ export const shamir: Engine = {
       const lines = parts.map((bytes, i) => `${i + 1}-${hex(bytes)}`);
       return {
         text: `${lines.join('\n')}\n\nAny ${threshold} of these ${shares} shares recover the secret; ${threshold - 1} or fewer reveal nothing about it.`,
-        data: { shares: lines, threshold, total: shares, secretBytes: secret.length },
+        data: { shares: lines, threshold, total: shares, secretBytes: secret.length, seeded: String(seed) !== '' },
+        ...(String(seed) !== '' ? { note: 'Seeded: NOT secure. Anyone who knows the seed can recover the secret from a single share; leave seed empty for real secrets.' } : {}),
       };
     }
     const lines = String(input).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

@@ -338,7 +338,8 @@ test('file-hash: published test vectors and verification', async () => {
   }
 
   const verified = await call('file-hash', { inputs: [abc, file('other', 'abd')], expected: ' BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD ' });
-  assert.match(verified.text, /abc\.txt {2}OK\n.*other {2}MISMATCH$/);
+  assert.match(verified.text, /abc\.txt {2}OK\n.*other {2}MISMATCH\nba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad {2}expected$/);
+  assert.match(verified.note ?? '', /^MISMATCH: 1 of 2 files do NOT match/);
   assert.equal((verified.data as any).allMatch, false);
   assert.equal((verified.data as any).files[0].matches, true);
   await assert.rejects(call('file-hash', { inputs: [abc], expected: 'abc123' }), /64 hex digits/);

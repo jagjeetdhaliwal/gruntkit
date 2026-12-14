@@ -58,7 +58,7 @@
     "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
    },
    "expect": {
-    "text": "Hello from GnuPG\n",
+    "text": "Hello from GnuPG\n\nSignature: good, by Bob Tester <bob@example.com> (055D 44B9 9F75 4E85 17BE  555F 24CA C24D B98E 8973)",
     "data": {
      "signatures": [
       {
@@ -68,7 +68,7 @@
      ]
     }
    },
-   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME"
+   "source": "GnuPG 2.4.9 (independent OpenPGP implementation), keys and messages made with gpg in a scratch GNUPGHOME Changed after the by-hand review (2026-12-14): the signature result is now stated after the message (gpg --status-fd: GOODSIG 24CAC24DB98E8973 Bob Tester; fingerprint from gpg --show-keys)."
   },
   {
    "id": "n-encrypt-shape",
@@ -214,6 +214,59 @@
     "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-decrypt-signed-other-key",
+   "kind": "normal",
+   "title": "a signed message checked with another person's key says it does not match",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAYR2OMbVgGsPr09FXh+j77mn7Hb7jAB0PI0XPBk5Y1TEw\n0fI4MiPMMv/WlAxa0vMtM73MVlsJdnjUU1dAINRGiF3LkNqtDOF7YyO5giLarY9V\n1MAoAQkCEMDIlhAkIzmn3uda7e5mc6HNVKlkeGuWadCqdIaQdmcgvotQdnjR6uZw\n9IYA9Ax4dvxNNhwl/Ehyd8DlkPfbLntcTX3gg2l/86GMGcUHzgvGMGlP1NuQc9ck\nOYHLD4WBvR8r1IFiYUaGlmJNc2z842S58XE3Nhw1qQ7wS2U9J2QDuPe5BzCRTRzp\nchbe5ggTiQo2Tcbllxccz1F7qdv8Tmz1F3CSDZtlYXHexSfFODjH5owBsTJF+YXg\nxfOJHdrnwgP/em6Vm51HVOX/bBxpY/8QDtuN7LG2n0LYMVZLocBW28YO9w==\n=SvGD\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQGNBGsdfIQBDAC+gW5zJvx2IwL0jZD48axW5WPSQbL8BDZCmdk6u/gPzBAmTIo9\nEzMmayewR37m66fvOo5+7tpD84Cz36/O1XcoBCCs12dhRf1Y16RmqfbudXJBqmus\nTR3FKEX357h5iH/lLbvSbIVB9qi0fKUKR59K3szQalz6/GBRTjy/yEcsmkAtu8BH\n6/LjMCIJSUy3L3c53Q03i7OZWliTyqi9rLCSSzurA3KPTIFrhnFGUSF2DrWlH0yY\nHkdUcOH+jaZKmYwpZ4XUPOIorDk09glZCMinfCBI56tnVzPp1jlNATsClJsrGZbj\nXYzReGDlLNFrANsk505o8jxIu4qmm51b7C3tnoFBqu2I564qb2nXQ1es2pCtAWIM\nCmI/6+CjvsjX10qthYlPoiJyGPV8CjDBiOBRh+Ppvs+ayr+3z7qcRHJ6VwbG6R/Y\nJkUbEAvWFGgznZfm0tAKdCgXQPOnp1fM7Pv6cwbiWjpeO4GSfZYrB/1ZbABfhvIR\nDVLqslHtVo0wtwcAEQEAAbQdQ2Fyb2wgUlNBIDxjYXJvbEBleGFtcGxlLmNvbT6J\nAdEEEwEIADsWIQRv0sQr8vb+JI95XzEDSQcXGQaHGAUCax18hAIbAwULCQgHAgIi\nAgYVCgkICwIEFgIDAQIeBwIXgAAKCRADSQcXGQaHGF+8C/9vxQjly8JkwGPkRChM\neKgXlOXi+6OgI5/Er9qJph/5sBDA/xHcCtlKVCZCfMRTYPa4dc4N3FZxFI3Jmzvb\nG22ThnhQNtTnIqav0HHYEMgl9ytwKJgzdS6bHA3jZGPYJCsqYLgp74zCXVJr4hEA\nDJ19w6IWWedcDMeEBZZMGN4uTYevBq86G+qIVkAHRl+MLWUVZdACoXrPxxAOJUPx\nU+J1GTJJZgyI+RaF0XW76EhAWO9Ar/uVtDwUBgCX6BaVR3MGXTMfzYY861h5kw6P\nY+CYtKp8ZDl5fVke8550wW3vxgnoKRSLgsJW0LcKeQhfy+i38/HZhMmlQKjG8brk\ncNbjmWG2sGHVLMiF2JkAXwjEW0zrOrs/mJsGqDsqc8Gmj8iP16NNB+XBDU8j195U\nArQNSUfc81QUPDywLazqBHOJplO6ht8HzD5c2Pj6udsiwYrmP1PsBAA9fyJBtcRY\nBRLBZqBba04ZRfJLL1/soyo9gWPUnK+YxVHbLn+e2CbRrNO5AY0Eax18iAEMAJOK\npu81c9rPcoJJtoqkuhvli2HT086NKnblcuZbfI5Fl2OfZzZW5j+geuu2bfzSmdp9\nA8TSAbsTCn6ZIZJ4he1sVYHk4+MBC5FwIr2kPBrMacZUKMwt8po2JrIKgmxDVqUj\nyingmM4yTcW0ZNwd73iJwHzTLeT92Clc0qdHkNyxfuJr+BAT4YNzMIp17aQxa8J6\nmlklbG7jnojDuS4ez8f5soFhXBHtM93IMFS6KTLovgEuHRzeVMsJAseEGGsVPksM\nm2qCVgdwNXoSX64yQMceu1uEhnxSIb489jrNeq+fAzLZr8xFBcDRCS1P5JEnpwrK\nYhXpL6F48cJYhL86+uTUpRI0/AcShwGWS657yuCFGt+th4GMkDu+YUO3VKKgVt+7\nDkLJgCKgJ7Gtce61/1xmHpm4X3h1zd/6pVYrXMliVHF9fZYIe94arnD+nSTM1ECZ\n5qvnhgOA8BftMxQdJyAYgKCSR/OE1BfkPnMsZDU2NIhHD3enZ2xyUutad+TfqwAR\nAQABiQG2BBgBCAAgFiEEb9LEK/L2/iSPeV8xA0kHFxkGhxgFAmsdfIgCGwwACgkQ\nA0kHFxkGhxjGsgwAr2PYNbZC8ziq4i1gM67oLaHCitq5R7b9FCMNBrY9AFLdZWqm\nL9jhcCdA589hgqliHVHpxMJPX72GsGPv27d+AC/OzuSONYWJukl1lDWYJ6BjQSeq\nUcsUeX4/xRhax/qj8a35fSzdAtpl3fHYiD+mGEJDsSzCmXUDerekBhASwnXvzMQh\n9/HCWiqe4mEG+kpIiU4rOqYw9nDDNCno8SUPRyzWBmS9UqD24ul4lK65BDJ43I9r\nX9sAcLr22YV2vT7YpMV/GFoC/4cOKex4o1sTBhU1dWm47ApMWLfU/HMcTlWccIs4\nBdjWlzyC8RexA0kEilP4NxHQhoAZVKVap/bccBgEy7lkWsSVQ8drKPrApUn/tijL\nV84H+slU60LtM952tRF6V926wOy/ELXKdBRUh8P4YDliIT8pyOkh//vtRfqDnDz+\neFTxOIUfZqC9aLIkVRVdxWu6H5Lu4zzqCjskl95AjMUrF1FZLdrJXAM0zEJi9/od\nspQd4SwPu3A0ZNCt\n=NUXK\n-----END PGP PUBLIC KEY BLOCK-----"
+   },
+   "expect": {
+    "contains": [
+     "Hello from GnuPG\n",
+     "Signature: does not match this key: signed by key ID 24CAC24DB98E8973, but the key given is Carol RSA <carol@example.com> (6FD2 C42B F2F6 FE24 8F79  5F31 0349 0717 1906 8718)"
+    ],
+    "data": {
+     "signatures": [
+      {
+       "valid": false
+      }
+     ]
+    }
+   },
+   "source": "gpg --status-fd: signed by 24CAC24DB98E8973 (Bob); Carol's fingerprint from gpg --show-keys. Added after the by-hand review (2026-12-14): the result looked the same as a good signature."
+  },
+  {
+   "id": "n-decrypt-unsigned-with-key",
+   "kind": "normal",
+   "title": "an unsigned message with a sender key given says it is not signed",
+   "args": {
+    "action": "decrypt",
+    "input": "-----BEGIN PGP MESSAGE-----\n\nhF4DKVTyIOD1nk4SAQdAlWLRUr0QW1AlalUlRc82Ai6j/oUH5tY3S7cylhpDIhYw\n/HM7fJ5xwgmBSj8ehcqQpgWZzVV3Rh9tq69iq50npPEoAyPlmy3h9uF644T/2Hhh\n1FsBCQIQUQ4qKGRhvaXO9PWFuwj1ilHlwHdcwB4QAudilykEUer5McOIhPXYnR0d\nJBSEmWBqEdBP5xBTaM2YRziF0Itwzy7Pq9eECHpEPGoLr7V2dyFHN1MSb3A/\n=2dIw\n-----END PGP MESSAGE-----\n",
+    "privateKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n",
+    "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZG0HEJvYiBUZXN0ZXIgPGJvYkBleGFtcGxlLmNvbT6IkwQTFgoAOxYhBAVd\nRLmfdU6FF75VXyTKwk25jolzBQJrHXyCAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMB\nAh4HAheAAAoJECTKwk25jolzIZ4A/RsC4KTrnHmn2bK+sGbm5wj6DtFkPx65/vO8\nEiO4cAFbAP9ATA2FazPJUOcxYfhKhN7jN9n3zwVTc+/fdtg1mppUA7g4BGsdfIMS\nCisGAQQBl1UBBQEBB0ABAC7pDA7S4RxooKWZ18r1hh+uvbzCHrw7+l461DbeEAMB\nCAeIeAQYFgoAIBYhBAVdRLmfdU6FF75VXyTKwk25jolzBQJrHXyDAhsMAAoJECTK\nwk25jolzUZYBANsFZDF0wS18g3Sziy/7tDviO2dVwjwbsOku/rYT44HIAQC8qwu2\nBoB3X5A2ufcPNuXxwN4qHgr3ArETVzwd13UBCA==\n=H+vz\n-----END PGP PUBLIC KEY BLOCK-----\n"
+   },
+   "expect": {
+    "text": "Hello from GnuPG\n\nSignature: not signed, so who wrote it cannot be checked"
+   },
+   "source": "gpg -d --status-fd shows no NEWSIG/GOODSIG for this message. Added after the by-hand review (2026-12-14): nothing said the message was unsigned."
+  },
+  {
+   "id": "b-private-as-public",
+   "kind": "breaking",
+   "title": "a private key pasted as the recipient's public key",
+   "args": {
+    "input": "hi",
+    "publicKey": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlFgEax18ghYJKwYBBAHaRw8BAQdA89W+NbgZGxvdR10FiyeyCoso/2/nn9cguWLb\n2Zme1ZEAAQC6gQ117A8Yov9FmflKY1VowtF0b/za+rr0asv7qvbtKRONtBxCb2Ig\nVGVzdGVyIDxib2JAZXhhbXBsZS5jb20+iJMEExYKADsWIQQFXUS5n3VOhRe+VV8k\nysJNuY6JcwUCax18ggIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRAk\nysJNuY6JcyGeAP0bAuCk65x5p9myvrBm5ucI+g7RZD8euf7zvBIjuHABWwD/QEwN\nhWszyVDnMWH4SoTe4zfZ988FU3Pv33bYNZqaVAOcXQRrHXyDEgorBgEEAZdVAQUB\nAQdAAQAu6QwO0uEcaKClmdfK9YYfrr28wh68O/peOtQ23hADAQgHAAD/XGrOCES0\n4OG6HHCmQ/qijitvJOfhEWT+focVUm1gksARMYh4BBgWCgAgFiEEBV1EuZ91ToUX\nvlVfJMrCTbmOiXMFAmsdfIMCGwwACgkQJMrCTbmOiXNRlgEA2wVkMXTBLXyDdLOL\nL/u0O+I7Z1XCPBuw6S7+thPjgcgBALyrC7YGgHdfkDa59w825fHA3ioeCvcCsRNX\nPB3XdQEI\n=hTKm\n-----END PGP PRIVATE KEY BLOCK-----\n"
+   },
+   "expect": {
+    "error": "This is a private key"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was accepted silently."
   }
  ]
 }

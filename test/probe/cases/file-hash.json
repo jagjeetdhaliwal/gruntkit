@@ -133,11 +133,12 @@
     "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
    },
    "expect": {
-    "contains": [
-     "MISMATCH"
-    ]
+    "text": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt  MISMATCH\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  expected",
+    "data": {
+     "allMatch": false
+    }
    },
-   "source": "hash of the empty file differs"
+   "source": "hash of the empty file differs Changed after the by-hand review (2026-12-14): the expected value is now shown under the computed one (shasum -a 256 of 'hello\\n' = 5891b5b5...6be03)."
   },
   {
    "id": "e-empty-file",

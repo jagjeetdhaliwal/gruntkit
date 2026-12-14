@@ -162,6 +162,82 @@
     "input": "   \n\t "
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-random-base64",
+   "kind": "normal",
+   "title": "48 random bytes as Base64 (like an AES ciphertext): Base64 first, no ROT47",
+   "args": {
+    "input": "p5t33YQuj/DEotgPBUC02tNCFejU0j0ja5/q7dncrOw1t3E9DPRRS2g27eAQOE19"
+   },
+   "expect": {
+    "contains": [
+     "1. Base64 of binary data"
+    ],
+    "matches": "^(?![\\s\\S]*ROT47)"
+   },
+   "source": "python3 base64.b64decode: 48 bytes that are not UTF-8. Added after the by-hand review (2026-12-14): ROT47 and Vigenère were claimed at 75% above Base64."
+  },
+  {
+   "id": "n-url-encoded",
+   "kind": "normal",
+   "title": "URL-encoded text",
+   "args": {
+    "input": "Hello%20W%C3%B6rld%21"
+   },
+   "expect": {
+    "contains": [
+     "1. URL encoding",
+     "-> Hello Wörld!"
+    ],
+    "matches": "^(?![\\s\\S]*ROT47)"
+   },
+   "source": "python3 urllib.parse.unquote. Added after the by-hand review (2026-12-14): it was called ROT47 at 75%."
+  },
+  {
+   "id": "n-plain-no-rot47",
+   "kind": "normal",
+   "title": "plain English with punctuation is not ROT47",
+   "args": {
+    "input": "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife. However little known the feeling"
+   },
+   "expect": {
+    "contains": [
+     "1. Plain text"
+    ],
+    "matches": "^(?![\\s\\S]*ROT47)"
+   },
+   "source": "Austen, Pride and Prejudice. Added after the by-hand review (2026-12-14): ROT47 was listed second at 75%."
+  },
+  {
+   "id": "n-base32",
+   "kind": "normal",
+   "title": "Base32 is decoded",
+   "args": {
+    "input": "JVSWK5BAMF2CA5DIMUQG63DEEBWWS3DMEBQXIIDON5XW4==="
+   },
+   "expect": {
+    "contains": [
+     "1. Base32",
+     "-> Meet at the old mill at noon"
+    ]
+   },
+   "source": "python3 base64.b32decode. Added after the by-hand review (2026-12-14): Base32 was recognised but not decoded."
+  },
+  {
+   "id": "n-random-letters-vigenere",
+   "kind": "normal",
+   "title": "random letters: a chance Vigenère period is doubted",
+   "args": {
+    "input": "dmxhf xycco ckzaw yrmvx fxure vhdue ywnbe osqmo nvrmg tazij sreyu fuugh wxcke gqiro"
+   },
+   "expect": {
+    "contains": [
+     "Vigenère cipher, key length 7 (40%)",
+     "its decryption does not read like English"
+    ]
+   },
+   "source": "70 letters from node:crypto randomBytes (each byte mod 26). Added after the by-hand review (2026-12-14): Vigenère guesses on random letters were given 75%."
   }
  ]
 }

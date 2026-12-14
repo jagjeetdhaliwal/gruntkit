@@ -56,9 +56,11 @@ export const filesTools: Tool[] = [
     description: 'Encode an image file as Base64 and return it as a data URI, bare Base64, a CSS background-image declaration, an HTML <img> tag or a Markdown image; the MIME type is taken from the file\'s content.',
     keywords: ['data uri', 'data url', 'inline image', 'embed image', 'base64'] }),
   defineTool(fileCipher, { id: 'encrypt-file', name: 'Encrypt File', category: 'security', preset: { direction: 'encrypt' },
+    paramDescriptions: { input: 'The file to encrypt.' },
     description: 'Encrypt a file with a password using AES-256-GCM and a PBKDF2-HMAC-SHA256 key (600,000 iterations, random salt and nonce); returns "<name>.gkenc", which only decrypt-file with the same password can open.',
     keywords: ['aes', 'password protect', 'encryption', 'gcm', 'pbkdf2'] }),
   defineTool(fileCipher, { id: 'decrypt-file', name: 'Decrypt File', category: 'security', preset: { direction: 'decrypt' },
+    paramDescriptions: { input: 'A .gkenc file made by Encrypt File.', password: 'The password the file was encrypted with.' },
     description: 'Decrypt a .gkenc file made by encrypt-file and return the original file; fails with a clear error if the password is wrong or the file was altered.',
     keywords: ['aes', 'decryption', 'unlock', 'gkenc'] }),
 ];

@@ -55,7 +55,7 @@ export const rsaTool: Engine = {
           const modulusBytes = ((publicKey.algorithm as RsaHashedKeyAlgorithm).modulusLength) / 8;
           const room = modulusBytes - 2 * HASH_BYTES[hash]! - 2;
           const message = new TextEncoder().encode(text);
-          if (message.length > room) throw new ToolError(`RSA-OAEP with a ${modulusBytes * 8}-bit key and ${hash} fits at most ${room} bytes; the message is ${message.length}. Encrypt a file key instead (encrypt-text or encrypt-file)`);
+          if (message.length > room) throw new ToolError(`RSA-OAEP with a ${modulusBytes * 8}-bit key and ${hash} fits at most ${room} bytes; the message is ${message.length}. RSA only encrypts short messages: to send longer text to the holder of this key, use PGP Encrypt (pgp-encrypt) with their public key, or encrypt the text with a password (encrypt-text) and send that password with RSA`);
           const out = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, message));
           return { text: toBase64(out), data: { action, algorithm: `RSA-OAEP with ${hash}`, keyBits: modulusBytes * 8, bytes: out.length } };
         }

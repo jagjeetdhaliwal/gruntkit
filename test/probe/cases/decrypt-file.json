@@ -21,10 +21,11 @@
      "count": 1,
      "contains": [
       "Hello, file!"
-     ]
+     ],
+     "type": "text/plain"
     }
    },
-   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV"
+   "source": "independent gkenc1 implementation with node:crypto (OpenSSL) from the documented format (scratch gkenc.mjs), fixed salt and IV Changed after the by-hand review (2026-12-14): the decrypted text file is now typed text/plain from its content."
   },
   {
    "id": "n-name",
@@ -240,6 +241,35 @@
     "password": "correct horse"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-png-type",
+   "kind": "normal",
+   "title": "a decrypted PNG is offered as image/png",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.png.gkenc",
+      "base64": "R0tFTkNGMQAAAAPoBwcHBwcHBwcHBwcHBwcHBwkJCQkJCQkJCQkJCY71b1ue2W6wHb8kQ4Ebqqim1o4p82V/x1sRL+MTluspuMGMEJK9czAbnOBZR8J3mlJzuczN5TysD3Rt2PKOGCWUMdr1dTkkqYNlxStMYqWBL2w0kqJq4bx6KsMeEDVNWnec+EtZQ/avg+rta9aqmAuEO7oJyB0VE6s6PpeN8UeLf9BqJ/DkkFpBtaLR0SN/xkBRL4a8Vt7WsYDL8m5QofODbKk935XbnLLhHnS+SvU0HVYp/b2c1hBxCJuTYWgaIMRN22McGmYoxBQnqNp0kKT8Gv/43UI5tnprWvWn/1wIR/CIED3JubmJoEG4DjJ0JeadxaYDGpSj6LcFJDNjB3TjigsWhyOnbNMR2WUTBTnhZTd6hJl7dHHe82IHQiQqz053K2PhUDRvg1GDnUQ9qeoiWo4bkvqaqEumKPQRLc413OBZi7HXx03A9GjWzs5x2FTnfUu9uS4lo8gNVH2kTBdYDok7OI0nTW3/yzId7BP2k7h8GJsSURCPpg=="
+     }
+    },
+    "password": "pässwort 1"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 300,
+      "height": 200
+     }
+    },
+    "data": {
+     "name": "photo.png",
+     "type": "image/png"
+    }
+   },
+   "source": "Encrypted independently with node:crypto (PBKDF2-SHA256 1000 rounds, AES-256-GCM, AAD = first 12 bytes) from a 300x200 PNG (file(1)). Added after the by-hand review (2026-12-14): every decrypted file was application/octet-stream."
   }
  ]
 }

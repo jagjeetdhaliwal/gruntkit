@@ -192,7 +192,11 @@
     "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArESxbtMDv0PMjydf95iK\n8MQpuDSb4tDKHcN5bIY/gAQklTDA4SXIVl/YrlSqbtX4eTnqs/QU0VkQmg0Czt2u\n23J5O63iTOuYPzEH/Y7Z/cY3oi4hmXIhrIhwNcqfRzTCZYgZRPMoMjbtfGgPcXuT\nPGfWI4FXqT2+LWsi4NcnEWhuaYpuZ05WumD+SRGc4gw3UlZDcDclFUiHClbu7cPu\nejX3VcOqEGAjNurdEXrIb1tQKn98kPYqfOimoGcN84YG/sOqRV7B9ItTmtzYa6Jp\nCLSSH/1rjlfFhjFaEMWP1q4j7HBe/yw3/HCn0QiIG6es2VKqKCS4PD3O7ywFDsoB\naQIDAQAB\n-----END PUBLIC KEY-----\n"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "use PGP Encrypt (pgp-encrypt) with their public key"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now points to PGP Encrypt (hybrid encryption) instead of password tools; 2048-bit OAEP-SHA-256 room = 256 - 2*32 - 2 = 190 bytes (RFC 8017 7.1.1)."
   },
   {
    "id": "b-sign-public",

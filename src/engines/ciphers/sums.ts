@@ -58,6 +58,8 @@ function parseSums(text: string): Line[] {
   return out;
 }
 
+const SIGNATURE_UNCHECKED = 'The list is PGP-signed, but its signature was NOT checked: anyone could have edited it. Check it first with PGP Sign and Verify (pgp-verify) and the publisher\'s public key.';
+
 const baseName = (name: string) => name.replace(/^\.\//, '').replace(/^.*[\\/]/, '');
 
 export const checksumList: Engine = {
@@ -80,6 +82,7 @@ export const checksumList: Engine = {
       return { text, data: { algorithm, files: rows }, files: [{ name: FILE_NAME[algorithm]!, type: 'text/plain', bytes: new TextEncoder().encode(`${text}\n`) }] };
     }
     const lines = parseSums(String(sums));
+    const signed = /^-----BEGIN PGP SIGNED MESSAGE-----\s*$/m.test(String(sums));
     if (lines.length === 0) throw new ToolError('Paste the checksum list to verify against');
     const byName = new Map(files.map((f) => [baseName(f.name), f]));
     const results: { name: string; status: 'OK' | 'FAILED' | 'MISSING'; algorithm: string }[] = [];
@@ -99,7 +102,9 @@ export const checksumList: Engine = {
       ...results.filter((r) => r.status !== 'MISSING').map((r) => `${r.name}: ${r.status}`),
       '',
       summary + (missing ? `; ${missing} listed file${missing === 1 ? ' was' : 's were'} not given` : '') + (unlisted.length ? `; not in the list: ${unlisted.join(', ')}` : ''),
+      // A match only shows the files agree with the list; the signature is what shows the list is the publisher's.
+      ...(signed ? ['', SIGNATURE_UNCHECKED] : []),
     ].join('\n').replace(/^\n/, '');
-    return { text, data: { ok, failed, missing, unlisted, results, allMatch: failed === 0 && ok > 0 } };
+    return { text, data: { ok, failed, missing, unlisted, results, allMatch: failed === 0 && ok > 0, pgpSigned: signed, signatureChecked: false } };
   },
 };

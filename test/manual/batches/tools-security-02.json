@@ -1,0 +1,375 @@
+[
+ {
+  "page": "ssh-key-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (ed25519, ada@laptop; checked with ssh-keygen -y and -l: public key and fingerprint match); ecdsa P-384 with comment 'jörg@straße 🔑' (ssh-keygen reads the PKCS#8 file, fingerprint matches); rsa 2048 (openssl: 2048 bit); bits 1024 (refused clearly); comment with a newline (refused: single line)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop and phone, 'Another example' section",
+    "what": "The page shows a complete ECDSA P-384 private key (BEGIN PRIVATE KEY … plus the matching public key) baked into the page at build time, identical for every visitor. On a key generator, a person who copies the first key they see may use this published key; anyone else can read the same private key from the page.",
+    "suggestion": "For random key tools, show the example command with a shortened or redacted private key (e.g. '-----BEGIN PRIVATE KEY-----\\n…(new random key each run)…'), as the AI-agent box already does with '(prints a new key pair)'. The example comes from the second entry in src/examples/convert.ts 'ssh-key-generator'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "file-hash",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (notes.txt); 'überweisung 2026.txt' (Unicode name), 3 MB random file and an empty file with algorithm all (every value matches shasum/md5/Python zlib.crc32); expected checksum in upper case one digit off (MISMATCH); expected with 'sha256:' prefix (refused, length message)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, verify with expected",
+    "what": "A failed check shows only '<computed>  big.bin  MISMATCH' with the status 'Done' in green; the expected value is not shown beside it, so the person has to compare two 64-digit strings by eye to see what differs, and nothing marks the failure visually.",
+    "suggestion": "On MISMATCH, add a line 'expected: <value>' under the computed one and show the result as a failure (not the green Done).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "encrypt-file",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (notes.txt, 'correct horse'); Unicode-named text file with password '1'; 3 MB file with password 'pässwörd 🔑 lang' via CLI, decrypted independently with node:crypto (PBKDF2 600000, AES-256-GCM, AAD = first 12 bytes): SHA-256 of plaintext matches",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Password field and the 'Use it from an AI agent' box",
+    "what": "The password is typed into an ordinary visible text box (no masking, no Show toggle) and is then echoed in clear in the agent command under the form (npx … --password 'correct horse'). Encrypt Text and other tools mark their password secret, so it is masked and the agent box shows '<your password>'.",
+    "suggestion": "Add secret: true to the password param in src/engines/files/encrypt.ts (as src/engines/convert/encrypt.ts does).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "encrypt, password",
+    "what": "A one-character password ('1') is accepted with no warning, though the result claims AES-256 strength; Encrypt Text warns below 8 characters. Anyone holding the .gkenc file can try every short password.",
+    "suggestion": "Give the same short-password warning as encrypt-text (MIN_PASSWORD in src/engines/convert/encrypt.ts) in src/engines/files/encrypt.ts, and the same field hint ('Use at least 8 characters…').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The file field hint reads 'encrypt: any file. decrypt: a .gkenc file made by encrypt-file.' on the Encrypt page (and the same on Decrypt File): the shared engine description describes both directions.",
+    "suggestion": "Give each page its own paramDescriptions.input in src/tools/files.ts ('The file to encrypt.' / 'A .gkenc file made by Encrypt File.').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "decrypt-file",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (message.txt.gkenc); 3 MB file encrypted with a Unicode password (round trip, hash matches); wrong password; file truncated to 2 MB; a plain .txt file (all refused with clear messages, page recovers)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Password field and agent box",
+    "what": "Same cause as Encrypt File: the password shows in clear in the field and is repeated in the agent command ('--password 'correct horse'').",
+    "suggestion": "secret: true on the password param in src/engines/files/encrypt.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "download",
+    "what": "The decrypted file is offered as application/octet-stream whatever it is (message.txt, a photo); some browsers then will not open it directly.",
+    "suggestion": "Guess the type from the restored name or the content (the site has detection in src/engines/files/detect.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "exif-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (camera.jpg); 800x600 JPEG made with ImageMagick + exiftool (Canon tags, lens, Unicode artist and description, orientation 6, GPS south latitude, XMP): every value matches exiftool -n; PNG with a tEXt comment (shown); JPEG cut to 1000 bytes (EXIF: none, as exiftool); random bytes named .jpg (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Text Redactor, RSA Encrypt, Decrypt File, PGP Encrypt and Encrypt File, but not Remove Metadata, the obvious next step for someone who has just found GPS coordinates in a photo. The page is in the Security section while remove-metadata is in Images, and the list is drawn from the page's own group/section (web/src/related.ts).",
+    "suggestion": "Let Related reach across sections when keywords overlap strongly (both have 'exif', 'gps', 'privacy'), or pin remove-metadata as exif-viewer's counterpart."
+   },
+   {
+    "severity": "ux",
+    "where": "desktop result box (1280px)",
+    "what": "Several result lines are cut off at the box edge with no visible sign that they continue: 'Taken (camera local time): 2026:07:14 18', 'EXIF orientation: 6 (rotate 90 degrees clo', 'GPS location: -33.8688, 151.2093, altitude'. The key privacy line (location and altitude) is the one truncated.",
+    "suggestion": "Let this plain-text result wrap (it is a list of lines, not code), or show a visible horizontal scrollbar.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result when GPS is present",
+    "what": "The result reports the GPS location but gives no plain warning or way forward (the photo reveals where it was taken; Remove Metadata strips it), although the tool's keywords are 'privacy' and 'location'.",
+    "suggestion": "When GPS is found, add a line such as 'This photo records where it was taken; Remove Metadata strips it' with a link.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "caesar-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (Hello, World); German/Nordic text with shift -29 (matches Python; non-ASCII letters left as they are); 'all' on a 43-letter pangram (shift 3 line reads English); shift 2.5 (refused: whole number); empty input"
+ },
+ {
+  "page": "vigenere-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (ATTACKATDAWN/LEMON); German sentence with key 'Schlüssel' (ü in the key skipped; matches Python); beaufort and variant-beaufort with KEY (match Python); key '123' and empty key (clear refusal)"
+ },
+ {
+  "page": "atbash-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (Hello); ROT47 on 'Café über alles – 50% off! {x}' (matches Python, non-ASCII kept); QWERTY 26-letter substitution key (matches Python str.translate); 26-letter key with a duplicate and empty key (clear refusals)"
+ },
+ {
+  "page": "xor-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (Cryptopals 1.5, matches); 'Grüße aus Köln 🍺' with key 'schlüssel' to Base64 (matches Python); crack on a 58-byte hex message XORed with 0x5a (finds key 'Z' first); bad hex input, bad hex key, empty key (clear refusals); text output of invalid UTF-8 (shows replacement characters)"
+ },
+ {
+  "page": "cipher-identifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Caesar 3); Pride and Prejudice opening under Vigenère CRYPTO (key found), ROT13, Base32, 8-bit binary, 48 random bytes as Base64 (like an AES ciphertext), a SHA-256 hex digest, plain English, URL-encoded text, German under Vigenère KEY, 5 letters, empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, ranking",
+    "what": "ROT47 is claimed at 75% for text that is not ROT47 at all, with a plainly unreadable 'decode': random Base64 (an encrypted blob) ranks '1. ROT47 (75%) -> AdEbb*\"F;^st@E8!q&r_aE}ru6;…' and '2. Vigenère, key length 7 (75%), key CGGOCQW -> n5n33SCst/…' above '3. Base64 (60%)'; plain English gets '2. ROT47 (75%)' and URL-encoded 'Hello%20W%C3%B6rld%21' gets '1. ROT47 (75%) -> w6==@Ta_(…'. Cause: src/engines/ciphers/identify.ts accepts ROT47 when the letters left after decoding have chi-squared < 150, a loose threshold that ignores the punctuation-heavy rest of the output; the Vigenère guess on random letters likewise reaches 75%.",
+    "suggestion": "Require the ROT47 output to look like text overall (mostly letters and spaces, chi-squared well under ~60) and lower Vigenère confidence when the decrypted chi-squared is not English-like; rank Base64 of random bytes as 'Base64 (binary data, possibly encrypted)'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, Base32",
+    "what": "Base32 is recognised ('1. Base32 (80%)') but, unlike Base64, hex, binary and Morse, no decoded text is shown, so the person still needs another tool.",
+    "suggestion": "Add the decoded attempt for Base32 as for Base64 (identify.ts, Base32 branch).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone and desktop result box",
+    "what": "The reasons are long single lines and the result box does not wrap them, so on a phone each ranked guess is cut after about 40 characters ('1. ROT47 (75%): decoding with ROT47 gi'); the agent box below wraps the same text.",
+    "suggestion": "Wrap this prose result (or put each reason on its own wrapped line).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "enigma-machine",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (AAAAA -> BDZGO); the 1941 Operation Barbarossa message (M3, II IV V, rings BUL, start BLA, 10 plugs) decrypts exactly to the published plaintext 'AUFKL XABTE ILUNG…'; 'Grüße, 2026! Hallo' (non-letters dropped as the hint says); plugboard reusing a letter, a rotor twice, rings 'ZZ', positions 'A1C' (all clear refusals)"
+ },
+ {
+  "page": "rsa-encrypt",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (decrypt 'Meet at noon'); openssl 3072-bit key: tool encrypt of 'Überweisung: 1.250,00 € an Zoë – Ref 🔐 #4471' decrypted by openssl pkeyutl (OAEP SHA-256), openssl ciphertext decrypted by the tool with a traditional 'BEGIN RSA PRIVATE KEY' file, openssl PKCS#1 signature verified Valid, tool PSS signature verified by openssl ('Verified OK'); 400-byte message, wrong private key, EC key, PEM missing END line, changed message, non-Base64 signature, truncated ciphertext (all refused or 'Invalid' with clear words)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Key field",
+    "what": "The Key box (masked, multi-line) has no way to open a file, though RSA keys almost always live in files (private.pem, id_rsa); the only Open file link fills the message box. web/src/tool-page.ts deliberately gives secret boxes no Open file ('Opening a file into a password box makes no sense'), but that reasoning is for one-line passwords, not PEM key boxes.",
+    "suggestion": "Offer Open file for multi-line secret fields (secret textareas), keeping it off single-line passwords."
+   },
+   {
+    "severity": "copy",
+    "where": "error when the message is too long for RSA-OAEP",
+    "what": "The refusal ends 'Encrypt a file key instead (encrypt-text or encrypt-file)', but those tools use a password, not an RSA key, so the advice does not lead anywhere a person holding only a public key can use; 'a file key' is unexplained.",
+    "suggestion": "Say 'RSA can only encrypt short messages; to send longer text to the holder of this key use PGP Encrypt (pgp-encrypt) with their public key, or encrypt it with a password (encrypt-text) and send the password with RSA.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pgp-encrypt",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (decrypt GnuPG message); GnuPG 2.4.9 key 'Zoë Müller' (ed25519 + cv25519, passphrase 'Zoë geheim 2026'): two-line German message with emoji encrypted by the tool, decrypted by gpg byte for byte; gpg --sign --encrypt message decrypted by the tool with the right sender key and with another person's key; password-only encryption with password 'a' (gpg decrypts it); wrong passphrase, truncated armour, private key pasted as the public key",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "decrypt result, signature check",
+    "what": "When the sender's public key is given 'to check a signature', the page shows only the decrypted text: nothing says whether the signature is good. With the wrong signer's key (another person's), the result looks exactly the same; valid:false and 'made by key ID 32724725719CF7BC, which is not among the public keys given' are only inside Copy as JSON. A person can believe a forged or unsigned message was verified.",
+    "suggestion": "In src/engines/ciphers/pgp.ts (decrypt branch), add lines to the text after the message, as pgp-verify does: 'Good signature from …, fingerprint …' or 'BAD/unknown signature: …', and 'Not signed' when a sender key was given but there is no signature.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "encrypt with Password",
+    "what": "A one-letter password ('a') is accepted without a word; the message is then only as strong as that password. The Password field hint gives no advice either.",
+    "suggestion": "Warn below 8 characters as encrypt-text does, and say so in the hint.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Public key field",
+    "what": "Pasting your own private key block into the Public key box (an easy mix-up with two big key boxes) is accepted silently; the private key then sits in a visible, unmasked box and is repeated in full in the agent command under the form.",
+    "suggestion": "Refuse or warn when the public key field holds '-----BEGIN PGP PRIVATE KEY BLOCK-----' ('This is a private key; paste the recipient's public key').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pgp-verify",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (clear-signed, Good); gpg --clearsign of German text with ✅ (Good, fingerprint matches gpg); gpg detached signature over a text file (Good with exact text); clear-signed message checked with someone else's key; gpg --detach-sign of a 5 KB binary 'release.bin' opened with Open file; tool sign (cleartext with dash-escaping, and detached) verified by gpg --verify: both 'Good signature'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "verify, detached signature",
+    "what": "A detached signature can only be checked against text typed or pasted into the box, so the usual job (check a downloaded release.tar.gz / .iso against its .asc) cannot be done: Open file refuses the binary ('release.bin is not a text file, so it was not opened'), and Run still goes ahead on the now-empty Input (marked required) and reports 'BAD signature: the signature does not match the text'. The example 'a detached signature' with input 'release-1.0.tar.gz' suggests typing the file's name, which signs/verifies only those 18 characters.",
+    "suggestion": "Accept a file for the signed data in detached mode (a file param, or let Open file take any file as bytes) and pass a binary message to OpenPGP.js; at least refuse an empty input, and change the example input to ordinary text.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "verify result with an unrelated public key",
+    "what": "A signature made by a key that was not given is reported as 'BAD signature: made by key ID 32724725719CF7BC, which is not among the public keys given'. 'BAD' reads as forged; the honest answer is that it could not be checked (gpg says 'Can't check signature: No public key').",
+    "suggestion": "Say 'Cannot check: signed by key ID …, but the public key given is …(name/fingerprint). Paste the signer's public key.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pgp-key-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Grace Hopper, curve25519); 'Søren Kierkegaard-Ünal' with passphrase 'enten–eller 1843', 365 days: private key imported into GnuPG 2.4.9 with the passphrase, uid kept intact, expiry one year, gpg --clearsign with it works; rsa-4096 with no passphrase (2.6 s, says 'NOT protected by a passphrase'); email 'søren@exämple.dk' (accepted, as GnuPG would)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'Use it from an AI agent' box after Run",
+    "what": "The agent box repeats the freshly generated key: the same fingerprint as the result, the whole public key block and the start of the PRIVATE KEY BLOCK (cut after ~1,500 characters with '… and 1,067 more characters'). Other key generators show '(prints a new key pair)' instead. Cause: web/src/tool-page.ts agentText() hides only text matching /PRIVATE KEY-----/, which misses PGP's '-----BEGIN PGP PRIVATE KEY BLOCK-----', and the run-twice random check (checkRandom) is only done for live tools, so this Run-button tool is never marked random (no Generate again either).",
+    "suggestion": "Match /PRIVATE KEY( BLOCK)?-----/ in agentText, and run checkRandom for non-live tools too (or mark random tools in their definition).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "shamir-secret-sharing",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (correct horse, seed demo); 'Seed-Phrase: abandon … – Tresor 🗝' 3 of 5 (Generate again appears, shares change each run); 'Tresor 🗝 öffnen: 4711' 4 of 6 recombined independently in Python (Lagrange at 0 over GF(2^8), AES polynomial 0x11b) from shares 1-4 and 6-3: exact secret; 3 of a 4-threshold set and a corrupted share (clear 'too few shares…' message); threshold 1 (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Seed field (split)",
+    "what": "The page offers a plain Seed box ('Only for tests and examples…'). Any seed makes the random coefficients derivable from the seed, so anyone who knows or guesses it (the worked example fills in 'demo') can recover the secret from a single share, yet the result still says 'Any 3 of these 5 shares recover the secret; 2 or fewer reveal nothing about it.' A person who starts from the example, or types a 'password' into Seed thinking it adds protection, gets shares that protect nothing.",
+    "suggestion": "Do not show seed on the web page (keep it for tests/CLI), or when a seed is set replace the closing line with a clear warning ('Seeded: NOT secure — anyone who knows the seed can recover the secret from one share; for real secrets leave Seed empty').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "steganography",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (hide in sample.png); 800x600 JPEG with orientation 6 and an 80-byte German/Japanese/emoji message (output 600x800 PNG, upright); 400x300 PNG round trip via CLI (reveal gives the exact text; PIL shows every channel differs by at most 1, alpha untouched); the hidden PNG re-saved as JPEG (clear 'may have been re-saved or compressed'); fully transparent 50x50 PNG; 60,000-byte message; random bytes as image",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "hide into a transparent image",
+    "what": "A fully transparent 50x50 PNG is refused with 'this 50 x 50 image holds at most 0 (3 bits per opaque pixel). Use a larger picture' — a larger transparent picture would fail the same way; the real cause is that there are no opaque pixels.",
+    "suggestion": "When capacity is 0 because of transparency, say 'This picture has no opaque pixels to hide data in; use a photo or a picture without transparency' (src/engines/ciphers/stego.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "otpauth-qr",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (JBSW Y3DP EHPK 3PXP, ada@example.com, Example Co); lower-case spaced 32-char secret with issuer 'Bäckerei Müller & Söhne', account 'zoë.müller@example.org', SHA256, 8 digits (URI percent-encoded correctly; QR rasterised with ImageMagick and read back by the site's qr-scanner: the exact URI); re-draw from an otpauth:// URI with period 60; colon in the account, a '1' in the secret, an 8-character secret (all clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The engine's warning 'Anyone who scans this code can make your login codes. Do not share or store the image.' is put in data.note (src/engines/ciphers/otpauth.ts) and never appears on the page (only in Copy as JSON); the tool page shows result.note, not data.note. For a tool whose output is a credential, the one safety line is lost.",
+    "suggestion": "Return it as the result's top-level note (shown as .result-note) or as a text line under the QR.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result and agent box",
+    "what": "Under the QR the result prints the whole raw SVG source (about 6,000 characters of path data) that a person cannot use, while the otpauth:// link itself (useful to paste into a password manager) is not shown. The agent box then repeats that SVG, which encodes the secret, even though it masks --secret as '<your secret>'.",
+    "suggestion": "Show the QR plus the otpauth:// URI (behind Show, like the secret) instead of SVG text, and leave the SVG out of the agent box as for other secret-bearing results.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sha256sums",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (notes.txt, table.csv); a 3 MB file, an empty file and 'überweisung 2026.txt' (every line matches shasum -a 256; the SHA256SUMS file made by the tool passes 'shasum -a 256 -c'); verify against a gpg --clearsign'ed SHA256SUMS (OK, 1 missing reported); the same signed list with one hash altered (so its signature is now bad)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "verify result with a PGP-signed list",
+    "what": "A clear-signed SHA256SUMS is accepted and the result reads 'big.bin: OK … All 2 checked files match' with no word that the signature was not checked; after altering a hash inside the signed list (signature now invalid) the tool still trusts the list as given. Only the Sums field hint mentions 'its signature is not checked'. Someone verifying a release this way can think the download is authenticated when only the checksum was compared with a list anyone could have edited.",
+    "suggestion": "When the list is PGP-signed, add a result line: 'The list's PGP signature was not checked — check it first with PGP Sign and Verify (pgp-verify) and the publisher's key', with a link.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "email-header-analyzer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Invoice ✅); realistic PayPal phishing headers with folded Received lines, RFC 2047 encoded From and Subject (decoded correctly), SPF softfail / DKIM fail / DMARC fail from mx.google.com plus a forged lower 'all pass' Authentication-Results (correctly ignored: the top one is used), mismatched Reply-To, Return-Path and DKIM d=; the same with a body containing fake From/Received lines (ignored); plain text and blank input (clear 'No headers found')",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone result (390px), also desktop for long lines",
+    "what": "Every 'Worth checking' warning is cut at the right edge on a phone ('- SPF softfail: the sending server is n', '- DMARC fail: the From domain's policy'), as are the From and Authentication lines, so the explanations this tool exists to give cannot be read without sideways scrolling inside the box. Cause: web/src/tool-page.ts laidOut() marks the whole result keep-lines (white-space: pre) as soon as two lines are indented — here the hop timestamps — which then also stops the prose warnings from wrapping. The same heuristic cuts EXIF Viewer and Cipher Identifier results.",
+    "suggestion": "Mark this tool's output as wrapping prose, or make laidOut() stricter (e.g. require most lines to be indented/columnar), or use white-space: pre-wrap so laid-out text keeps its line breaks but still wraps.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "homoglyph-detector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (pаypal.com); a list of 12: Cyrillic аmazon.de link, micrоsoft email address, gооgle.com, Greek αpple.com, ԍithub.com, münchen.de, bücher.de, xn--mnchen-3ya.de, paypa1-support.com, 'ex<U+200B>ample.com' (zero-width space), www.deutsche-bank.de, invalid xn--zzzz-.com (Punycode forms match Python's idna codec)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Options section, desktop 1280px",
+    "what": "The compareWith row of Options runs past the right edge of the page: its description is cut after 'mail and social sites ofte…' and the default list (paypal.com, google.com, … amazon.c…) is cut off rather than wrapped.",
+    "suggestion": "Let the default value in the Options list wrap (overflow-wrap: anywhere on the code element) or show only the first few domains with '…'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result for an invisible character",
+    "what": "'ex<zero-width space>ample.com' gets the mild verdict 'non-Latin characters, no look-alikes found' with '3: \"\" U+200B Common' (the character itself is invisible). Hidden characters in a link are a classic trick and deserve a plain warning.",
+    "suggestion": "Name invisible/format characters (U+200B-U+200D, U+2060, U+FEFF, bidi controls) explicitly: 'contains an invisible character (zero-width space) at position 3; browsers drop it, so this is example.com in disguise'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "verdicts for ordinary accented domains",
+    "what": "Real single-script domains such as münchen.de and bücher.de are marked 'CAUTION: contains look-alike characters … reads as munchen.de', the same family of warning as the spoofs, though nothing is imitated (no compare-list match, no mixed scripts). A German user checking a normal link is told to be cautious.",
+    "suggestion": "For a single-script Latin label with only accented letters and no match in the compare list, report 'accented letters (normal in many languages); no known site imitated' instead of CAUTION.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "ASCII look-alikes",
+    "what": "'paypa1-support.com' is shown as 'plain ASCII' with 'reads as: paypal-support.com', while 'paypa1.com' alone is flagged 'IMITATES paypal.com' (example 3). Phishing domains usually add a word like this, and the verdict 'plain ASCII' gives no warning.",
+    "suggestion": "Also flag a label that, after the digit/letter swaps, contains a compare-list name ('paypal') as 'resembles paypal.com'.",
+    "fixed": true
+   }
+  ]
+ }
+]
