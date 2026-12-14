@@ -377,10 +377,16 @@ function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement 
  * chart shrunk to fit cannot be read. Its alt text is the drawing's own title when it has one.
  */
 function svgPicture(url: string, file: FileData): HTMLElement {
-  const title = /<title>([^<]*)<\/title>/.exec(new TextDecoder().decode(file.bytes.subarray(0, 4096)))?.[1];
+  const head = new TextDecoder().decode(file.bytes.subarray(0, 4096));
+  const title = /<title>([^<]*)<\/title>/.exec(head)?.[1];
   const img = resultPicture(url, file.name);
   if (title) img.setAttribute('alt', title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-  return h('div', { className: 'svg-picture', tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${file.name}` } }, img);
+  // A picture taller than the box (a 1080x1920 story overlay) is shrunk to fit: scrolled, only a corner shows.
+  const svgTag = /<svg\b[^>]*>/.exec(head)?.[0] ?? '';
+  const box = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(svgTag);
+  const height = Number(/\sheight="([\d.]+)(px)?"/.exec(svgTag)?.[1] ?? box?.[2] ?? 0);
+  const fit = height > 520;
+  return h('div', { className: `svg-picture${fit ? ' fit' : ''}`, tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${file.name}` } }, img);
 }
 
 /**
@@ -409,6 +415,9 @@ const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre ||
 function sameAsFile(result: { data?: unknown; text: string; files?: FileData[] }): boolean {
   const own = (result.data as { svg?: unknown } | undefined)?.svg;
   const drawn = typeof own === 'string' ? own : result.text;
+  // A drawing handed back in the data (a quote card's SVG) beside its own picture file (the PNG) is the same
+  // picture: the file's preview shows it.
+  if (typeof own === 'string' && (result.files ?? []).some((f) => /\.(png|jpe?g|webp|gif|avif)$/i.test(f.name))) return true;
   return (result.files ?? []).some((f) => /\.svg$/i.test(f.name) && new TextDecoder().decode(f.bytes).trim() === drawn.trim());
 }
 
@@ -500,12 +509,14 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   }
   // Markdown to HTML also shows the page it makes, in a frame that may run no scripts and reach nothing of this
   // site (an empty sandbox), so raw HTML in the Markdown can't act on the page.
-  if (tool.id === 'markdown-to-html') {
+  // The WhatsApp formatter's preview mode makes HTML too, shown the same way.
+  const htmlPreview = tool.id === 'markdown-to-html' || tool.id === 'whatsapp-text-formatter';
+  if (htmlPreview) {
     const frame = h('iframe', { className: 'html-preview', title: 'Rendered preview', attrs: { sandbox: '', referrerpolicy: 'no-referrer' } }) as HTMLIFrameElement;
     const box = h('div', { className: 'html-preview-box' }, h('p', { className: 'hint', textContent: 'Rendered preview' }), frame);
     // Called with undefined after an error, when last is cleared too.
     showPreview = () => {
-      box.hidden = !last;
+      box.hidden = !last || (tool.id !== 'markdown-to-html' && !/^\s*</.test(last.text));
       if (!box.hidden) frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#222;background:#fff}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}pre{background:#f4f4f4;padding:8px;overflow:auto}</style>${last!.text}`;
     };
     box.hidden = true;
