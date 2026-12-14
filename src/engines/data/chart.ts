@@ -4,6 +4,10 @@
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
+import { decimalCommaIn, detectDelimiter, readAmount } from './csv.ts';
+
+// Kept here too for the pages that import it from the chart module.
+export { detectDelimiter };
 import { maxOf, minOf, pushAll } from '../extremes.ts';
 
 export const CHART_KINDS = ['bar', 'line', 'scatter', 'pie', 'donut', 'histogram', 'box'] as const;
@@ -221,17 +225,19 @@ function pie(spec: ChartSpec, theme: ChartTheme, top: number): string[] {
 // ---------------------------------------------------------------------------
 // From a table to a chart
 
-const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-export const toNumber = (cell: string): number | undefined => {
-  const trimmed = cell.trim();
-  if (!NUMBER.test(trimmed)) return undefined;
-  const value = Number(trimmed);
-  return Number.isFinite(value) ? value : undefined;
-};
+/** A cell as a number, written as people write amounts: 1,234.50, $2,000, 15% (as 15), or 1.234,50 when `decimalComma`. */
+export const toNumber = (cell: string, decimalComma = false): number | undefined => readAmount(cell, decimalComma)?.value;
 
 export type Combine = 'sum' | 'mean' | 'count' | 'min' | 'max' | 'none';
 
-export interface Columns { header: string[]; rows: string[][] }
+export interface Columns {
+  header: string[];
+  rows: string[][];
+  /** Numbers are written with a decimal comma (1.234,50), as in a semicolon-separated export. */
+  decimalComma?: boolean;
+  /** The first line was data, not a header: rows[0] is line 1. */
+  noHeader?: boolean;
+}
 
 export interface Built {
   spec: ChartSpec;
@@ -256,6 +262,7 @@ export function histogramBins(values: number[], count: number): { labels: string
 /** Turn table columns into a chart: bars, lines, pies and donuts combine rows that share an X value. */
 export function buildChart(table: Columns, kind: ChartKind, xi: number, yi: number, combine: Combine, bins = 0): Built {
   const { header, rows } = table;
+  const toNumber = (cell: string) => readAmount(cell, !!table.decimalComma)?.value;
   const xName = header[xi] ?? '', yName = header[yi] ?? '';
   let skipped = 0;
   let cut = '';
@@ -312,19 +319,6 @@ export function buildChart(table: Columns, kind: ChartKind, xi: number, yi: numb
   return { spec: { kind, xLabel: xName, yLabel: label, labels: kept.map(([key]) => key || '(empty)'), ys: kept.map(([, list]) => fold(list)) }, skipped, cut };
 }
 
-/** Pick the separator that splits the first line into the most fields, ignoring quoted text. */
-export function detectDelimiter(source: string): string {
-  const line = source.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
-  const bare = line.replace(/"(?:[^"]|"")*"/g, '');
-  let best = ',';
-  let most = 0;
-  for (const candidate of [',', ';', '\t', '|']) {
-    const count = bare.split(candidate).length - 1;
-    if (count > most) { most = count; best = candidate; }
-  }
-  return best;
-}
-
 /**
  * Read typed data: a CSV table with or without a header, "label, value" lines, or bare numbers
  * (one per line, or several on a line separated by commas or spaces).
@@ -345,15 +339,16 @@ export function readChartData(source: string, delimiter: string): Columns {
   // The first row is a header unless it looks like data: a number where the second row has one too.
   const first = parsed[0] ?? [];
   const second = parsed[1];
-  const looksLikeData = !!second && first.some((cell, i) => toNumber(cell) !== undefined && toNumber(second[i] ?? '') !== undefined);
+  const decimalComma = decimalCommaIn(parsed.slice(1).flat(), sep);
+  const looksLikeData = !!second && first.some((cell, i) => toNumber(cell, decimalComma) !== undefined && toNumber(second[i] ?? '', decimalComma) !== undefined);
   const header = Array.from({ length: width }, (_, i) => (looksLikeData ? '' : first[i]?.trim()) || `column ${i + 1}`);
-  return { header, rows: looksLikeData ? parsed : parsed.slice(1) };
+  return { header, rows: looksLikeData ? parsed : parsed.slice(1), decimalComma, noHeader: looksLikeData };
 }
 
 /** Columns whose filled cells are all numbers. */
 export function numericColumns(table: Columns): number[] {
   return table.header.map((_, c) => c).filter((c) => table.rows.length > 0
-    && table.rows.every((r) => (r[c] ?? '').trim() === '' || toNumber(r[c] ?? '') !== undefined)
+    && table.rows.every((r) => (r[c] ?? '').trim() === '' || toNumber(r[c] ?? '', table.decimalComma) !== undefined)
     && table.rows.some((r) => (r[c] ?? '').trim() !== ''));
 }
 
@@ -400,12 +395,25 @@ export const chartMaker: Engine = {
       // A box plot of a lone column of numbers is one box, not one per row.
       if (kind === 'box' && !args.x && numeric.includes(xi)) xi = yi;
     }
-    if (yi < 0 && !(args.combine === 'count' && kind !== 'scatter' && kind !== 'histogram')) throw new ToolError(`No column of numbers to draw; name one in "y" (columns: ${table.header.join(', ')})`);
+    // The first cell that is not a number, in the column that comes closest to being numbers, says what to fix.
+    const firstBad = (c: number) => {
+      const r = table.rows.findIndex((row) => (row[c] ?? '').trim() !== '' && toNumber(row[c] ?? '', table.decimalComma) === undefined);
+      return r < 0 ? '' : `"${table.rows[r]![c]}" (row ${r + (table.noHeader ? 1 : 2)}) is not read as a number`;
+    };
+    if (yi < 0 && !(args.combine === 'count' && kind !== 'scatter' && kind !== 'histogram')) {
+      const counts = table.header.map((_, c) => table.rows.filter((row) => toNumber(row[c] ?? '', table.decimalComma) !== undefined).length);
+      const near = counts.indexOf(maxOf(counts));
+      const hint = counts[near]! > 0 ? `; in "${table.header[near]}", ${firstBad(near)}` : '';
+      throw new ToolError(`No column of numbers to draw${hint}; name one in "y" (columns: ${table.header.join(', ')})`);
+    }
     if (yi < 0) yi = xi;
     const bins = Number(args.bins);
     if (kind === 'histogram' && (!Number.isInteger(bins) || bins < 0 || bins > 100)) throw new ToolError('"bins" must be a whole number from 0 to 100');
     const { spec, skipped, cut } = buildChart(table, kind, xi, yi, args.combine as Combine, bins);
-    if (spec.ys.length === 0) throw new ToolError(`Nothing to draw: "${table.header[yi]}"${kind === 'scatter' ? ` and "${table.header[xi]}" need` : ' needs'} numbers`);
+    if (spec.ys.length === 0) {
+      const why = firstBad(yi) || (kind === 'scatter' ? firstBad(xi) : '');
+      throw new ToolError(`Nothing to draw: "${table.header[yi]}"${kind === 'scatter' ? ` and "${table.header[xi]}" need` : ' needs'} numbers${why ? `, and ${why}` : ''}`);
+    }
     if ((kind === 'pie' || kind === 'donut')) {
       if (spec.ys.some((v) => v < 0)) throw new ToolError(`A ${kind} chart cannot show negative values; ${spec.labels![spec.ys.findIndex((v) => v < 0)]} is ${tidy(spec.ys.find((v) => v < 0)!)}`);
       if (spec.ys.every((v) => v === 0)) throw new ToolError(`Every value is 0, so a ${kind} chart has nothing to show`);
@@ -428,7 +436,7 @@ export const chartMaker: Engine = {
         ? spec.boxes.map((b, i) => `${spec.labels![i]}: min ${tidy(b.min)}, Q1 ${tidy(b.q1)}, median ${tidy(b.median)}, Q3 ${tidy(b.q3)}, max ${tidy(b.max)}${b.outliers.length ? `; outliers ${b.outliers.map(tidy).join(', ')}` : ''} (${b.count} values)`)
         : spec.ys.map((value, i) => `${spec.labels![i]}: ${tidy(value)}`);
     const what = kind === 'scatter' ? `${spec.yLabel} against ${spec.xLabel}` : kind === 'histogram' ? `${spec.xLabel} in ${plural(spec.ys.length, 'bin')}` : kind === 'box' ? `${spec.yLabel}${spec.xLabel ? ` by ${spec.xLabel}` : ''}` : `${spec.yLabel} by ${spec.xLabel}`;
-    const notes = [skipped ? `${plural(skipped, 'row')} without a number left out.` : '', cut].filter(Boolean);
+    const notes = [skipped ? `${plural(skipped, 'row')} without a number left out${firstBad(yi) ? ` (${firstBad(yi)})` : ''}.` : '', cut].filter(Boolean);
     return {
       text: [`${kind === 'box' ? 'box plot' : `${kind} chart`} of ${what} (${file.name}):`, ...values.slice(0, 200).map((line) => `  ${line}`), ...(values.length > 200 ? [`  ... and ${values.length - 200} more`] : []), ...notes].join('\n'),
       data: { kind, file: file.name, x: spec.xLabel, y: spec.yLabel, points: spec.ys.length, skippedRows: skipped, values: spec.kind === 'scatter' ? spec.xs!.map((x, i) => [x, spec.ys[i]]) : spec.boxes ? spec.boxes.map((b, i) => ({ label: spec.labels![i], ...b })) : spec.ys.map((value, i) => ({ label: spec.labels![i], value })) },

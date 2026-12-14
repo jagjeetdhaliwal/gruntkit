@@ -129,6 +129,72 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-semicolon-csv",
+   "kind": "breaking",
+   "title": "a semicolon CSV is split on semicolons",
+   "args": {
+    "input": "Name;Wert\nA;1,5"
+   },
+   "expect": {
+    "text": "| Name | Wert |\n| :--- | :--- |\n| A    | 1,5  |",
+    "data": {
+     "delimiter": ";"
+    }
+   },
+   "source": "by-hand review (2026-12-14): the decimal comma stays in its cell"
+  },
+  {
+   "id": "b-repeated-key",
+   "kind": "breaking",
+   "title": "a repeated key is reported",
+   "args": {
+    "input": "[{\"dup\":1,\"dup\":2}]"
+   },
+   "expect": {
+    "data": {
+     "duplicateKeys": [
+      {
+       "key": "dup",
+       "lines": [
+        1,
+        1
+       ]
+      }
+     ]
+    },
+    "contains": [
+     "|   2 |"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): JSON.parse keeps the last value"
+  },
+  {
+   "id": "b-angle-brackets",
+   "kind": "breaking",
+   "title": "< > and & become entities so they show as written",
+   "args": {
+    "input": "[{\"t\":\"List<String> & <b>x</b>\"}]"
+   },
+   "expect": {
+    "contains": [
+     "List&lt;String&gt; &amp; &lt;b&gt;x&lt;/b&gt;"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): GitHub renders &lt; as <, while a bare <String> is dropped as a tag"
+  },
+  {
+   "id": "b-wide-characters",
+   "kind": "breaking",
+   "title": "Chinese text is padded by display width",
+   "args": {
+    "input": "[{\"n\":\"李小龙\",\"v\":1},{\"n\":\"Ada\",\"v\":2}]"
+   },
+   "expect": {
+    "text": "| n      |   v |\n| :----- | --: |\n| 李小龙 |   1 |\n| Ada    |   2 |"
+   },
+   "source": "by-hand review (2026-12-14): each Chinese character takes two columns, so column n is 6 wide"
   }
  ]
 }

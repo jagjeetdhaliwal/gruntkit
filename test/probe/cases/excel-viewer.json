@@ -226,6 +226,43 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-pdf",
+   "kind": "breaking",
+   "title": "a PDF is refused, not shown as a grid of bytes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "doc.pdf",
+      "hex": "255044462d312e340a25e2e3cfd30a312030206f626a0a"
+     }
+    }
+   },
+   "expect": {
+    "error": "doc.pdf is a PDF document"
+   },
+   "source": "by-hand review (2026-12-14): %PDF- is the PDF signature"
+  },
+  {
+   "id": "b-wide-characters",
+   "kind": "breaking",
+   "title": "Chinese text is padded by display width, so the bars line up",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.csv",
+      "text": "a,b\n李小龙,1\nxy,2"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "2 | 李小龙 | 1",
+     "3 | xy     | 2"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): each Chinese character takes two columns, so column A is 6 wide"
   }
  ]
 }

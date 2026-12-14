@@ -75,17 +75,23 @@ export const spreadsheetExamples: Examples = {
     {
       title: 'nested keys become a.b columns, lists are joined, and a 20-digit id stays whole',
       args: { input: '[{"name":"Ada","born":1815,"address":{"city":"London"},"langs":["en","fr"]},{"name":"Alan","born":1912,"id":12345678901234567890}]' },
-      expect: { text: 'data.xlsx: 1 sheet\n  Sheet1: 2 rows x 5 columns', data: { sheets: [{ name: 'Sheet1', rows: 2, columns: ['name', 'born', 'address.city', 'langs', 'id'] }] }, files: { count: 1, type: XLSX } },
+      expect: { text: 'data.xlsx: 1 sheet\n  Sheet1: 2 rows x 5 columns\n    columns: name, born, address.city, langs, id', data: { sheets: [{ name: 'Sheet1', rows: 2, columns: ['name', 'born', 'address.city', 'langs', 'id'] }] }, files: { count: 1, type: XLSX } },
     },
     { title: 'an OpenDocument file', args: { input: '[{"a":1}]', format: 'ods' }, expect: { files: { count: 1, type: 'application/vnd.oasis.opendocument.spreadsheet' } } },
     { args: { input: '{"a": }' }, expect: { error: 'JSON' } },
+    {
+      title: 'a repeated key is reported, and members that are not arrays get their own sheet',
+      args: { input: '{"orders":[{"id":1,"id":2}],"meta":{"v":1}}' },
+      expect: { contains: ['orders: 1 row x 1 column', 'Other fields: 1 row x 1 column', 'columns: meta.v', '"id" (lines 1, 1)'], data: { sheets: [{ name: 'orders', rows: 1, columns: ['id'] }, { name: 'Other fields', rows: 1, columns: ['meta.v'] }] } },
+    },
   ],
   'xml-to-excel': [
     {
       title: 'the repeating element becomes the rows, attributes @-columns',
       args: { input: '<catalog><book id="b1"><title>Emma</title><price currency="GBP">8.99</price></book><book id="b2"><title>Ulysses</title><price currency="EUR">12.50</price></book></catalog>' },
-      expect: { text: 'data.xlsx: 1 sheet\n  Sheet1: 2 rows x 4 columns', data: { sheets: [{ rows: 2, columns: ['@id', 'title', 'price@currency', 'price'] }] }, files: { count: 1, type: XLSX } },
+      expect: { text: 'data.xlsx: 1 sheet\n  Sheet1: 2 rows x 4 columns\n    columns: @id, title, price@currency, price', data: { sheets: [{ rows: 2, columns: ['@id', 'title', 'price@currency', 'price'] }] }, files: { count: 1, type: XLSX } },
     },
+    { title: 'a closing tag that does not match is refused, with its line', args: { input: '<a>\n<b>1</b>\n<b>2</c>\n</a>' }, expect: { error: 'line 3: the closing tag </c> does not match <b>, opened on line 3' } },
   ],
   'spreadsheet-converter': [
     {

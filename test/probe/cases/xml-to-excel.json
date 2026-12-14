@@ -45,9 +45,9 @@
     "input": "<r><i a=\"1\"><t>x &amp; y</t></i><i a=\"2\"><t>z</t><u>w</u></i></r>"
    },
    "expect": {
-    "text": "data.xlsx: 1 sheet\n  Sheet1: 2 rows x 3 columns"
+    "text": "data.xlsx: 1 sheet\n  Sheet1: 2 rows x 3 columns\n    columns: @a, t, u"
    },
-   "source": "by hand",
+   "source": "by hand; Changed after the by-hand review (2026-12-14): the result now lists the column names: attribute a, then children t and u",
    "then": {
     "tool": "excel-to-csv",
     "args": {},
@@ -152,6 +152,42 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-mismatched-close",
+   "kind": "breaking",
+   "title": "a closing tag naming another element is refused, with lines",
+   "args": {
+    "input": "<a>\n<b>1</b>\n<b>2</c>\n</a>"
+   },
+   "expect": {
+    "error": "line 3: the closing tag </c> does not match <b>, opened on line 3"
+   },
+   "source": "by-hand review (2026-12-14): XML 1.0 well-formedness: the end-tag name must match the start-tag"
+  },
+  {
+   "id": "b-doctype-entity",
+   "kind": "breaking",
+   "title": "an entity declared in a DOCTYPE is refused, not passed through as &e;",
+   "args": {
+    "input": "<!DOCTYPE x [<!ENTITY e \"boom\">]>\n<x><i>&e;</i><i>2</i></x>"
+   },
+   "expect": {
+    "error": "declares the entity &e;"
+   },
+   "source": "by-hand review (2026-12-14): the DOCTYPE was skipped and \"&e;\" landed in the cell"
+  },
+  {
+   "id": "b-unknown-entity",
+   "kind": "breaking",
+   "title": "an entity XML does not define is refused",
+   "args": {
+    "input": "<x><i>&nbsp;</i><i>2</i></x>"
+   },
+   "expect": {
+    "error": "&nbsp; is not one of XML"
+   },
+   "source": "by-hand review (2026-12-14): XML defines only lt, gt, amp, quot and apos"
   }
  ]
 }

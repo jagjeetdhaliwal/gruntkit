@@ -243,6 +243,98 @@
     "to": "csv"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-pdf",
+   "kind": "breaking",
+   "title": "a PDF is refused, not converted as CSV",
+   "args": {
+    "input": {
+     "file": {
+      "name": "doc.pdf",
+      "hex": "255044462d312e340a25e2e3cfd30a312030206f626a0a"
+     }
+    }
+   },
+   "expect": {
+    "error": "doc.pdf is a PDF document, not a spreadsheet"
+   },
+   "source": "by-hand review (2026-12-14): %PDF- is the PDF signature"
+  },
+  {
+   "id": "b-text-named-xlsx",
+   "kind": "breaking",
+   "title": "a text file named .xlsx is refused",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.xlsx",
+      "text": "a,b\n1,2"
+     }
+    }
+   },
+   "expect": {
+    "error": "t.xlsx is not a real .xlsx workbook"
+   },
+   "source": "by-hand review (2026-12-14): an .xlsx is a ZIP package; this is plain text"
+  },
+  {
+   "id": "b-formatted-numbers",
+   "kind": "breaking",
+   "title": "CSV numbers with decimal commas, percentages and dates become numbers and dates; codes stay text",
+   "args": {
+    "input": {
+     "file": {
+      "name": "de.csv",
+      "text": "PLZ;Betrag;Anteil;Datum\n01067;1.234,50;15%;15.01.2025\n10115;-0,5;7,5%;2025-02-01"
+     }
+    },
+    "to": "xlsx"
+   },
+   "expect": {
+    "files": {
+     "zip": {
+      "xl/worksheets/sheet1.xml": [
+       "<v>1234.5</v>",
+       "<v>-0.5</v>",
+       "<v>0.15</v>",
+       "<v>0.075</v>",
+       "<v>45672</v>",
+       "<v>45689</v>"
+      ],
+      "xl/sharedStrings.xml": [
+       "<t>01067</t>",
+       "<t>10115</t>"
+      ]
+     }
+    }
+   },
+   "source": "by-hand review (2026-12-14): German CSV: 1.234,50 is 1234.5; 15% is 0.15; 15.01.2025 is serial 45672 and 2025-02-01 is 45689 (Python: days since 1899-12-30); a ZIP column with a leading zero stays text"
+  },
+  {
+   "id": "b-windows-1252",
+   "kind": "breaking",
+   "title": "a Windows-1252 CSV keeps its accented letters",
+   "args": {
+    "input": {
+     "file": {
+      "name": "w.csv",
+      "hex": "4e616d652c4f72740a4dfc6c6c65722c4bf66c6e0a"
+     }
+    },
+    "to": "csv"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "Müller,Köln"
+     ]
+    },
+    "contains": [
+     "read as Windows-1252"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): FC and F6 are ü and ö in Windows-1252"
   }
  ]
 }

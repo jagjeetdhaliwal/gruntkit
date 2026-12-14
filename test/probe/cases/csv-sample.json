@@ -147,6 +147,37 @@
     "input": "a,b"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-tiny-percent",
+   "kind": "edge",
+   "title": "a percentage too small for the file still picks one row",
+   "args": {
+    "input": "a\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+    "percent": 0.1,
+    "seed": 3
+   },
+   "expect": {
+    "data": {
+     "rows": 1,
+     "from": 10,
+     "seed": 3
+    }
+   },
+   "source": "by-hand review (2026-12-14): 0.1% of 10 rows rounds to 0; one row is the least a sample can be"
+  },
+  {
+   "id": "e-seed-reported",
+   "kind": "edge",
+   "title": "without a seed, the seed used is reported",
+   "args": {
+    "input": "a\n1\n2\n3",
+    "count": 1
+   },
+   "expect": {
+    "matches": "^a\\n[123]$"
+   },
+   "source": "by-hand review (2026-12-14): random draw; the seed is in data.seed and the note"
   }
  ]
 }

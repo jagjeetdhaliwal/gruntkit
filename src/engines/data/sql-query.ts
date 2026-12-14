@@ -6,8 +6,7 @@
 // dump) is run as given. Everything happens in memory: nothing is written back to your files.
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import { need, type Platform, type SqlDatabase, type SqlJs, type SqlValue } from '../../platform.ts';
-import { detectDelimiter } from './chart.ts';
-import { readTable, resolveDelimiter, writeCsv } from './csv.ts';
+import { detectDelimiter, numberText, readTable, resolveDelimiter, writeCsv } from './csv.ts';
 import { maxOf } from '../extremes.ts';
 import { displayWidth } from '../text/shared.ts';
 
@@ -33,19 +32,6 @@ const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 const isInteger = (v: string): boolean => INTEGER.test(v) && BigInt(v) >= INT64_MIN && BigInt(v) <= INT64_MAX;
 const isSafe = (n: bigint): boolean => n >= BigInt(Number.MIN_SAFE_INTEGER) && n <= BigInt(Number.MAX_SAFE_INTEGER);
-/** 1,234 or 1,234.50: commas group thousands, a dot marks decimals. */
-const GROUPED = /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/;
-/** 1,5 or 1.234,5: a comma marks decimals and dots group thousands, as in a semicolon-separated export. */
-const DECIMAL_COMMA = /^[+-]?(\d+|\d{1,3}(\.\d{3})+),\d+$/;
-
-/** A number written for people, as plain digits SQLite reads; undefined when it is not one. */
-function plainNumber(value: string, decimalComma: boolean): string | undefined {
-  if (DECIMAL.test(value)) return value;
-  if (!decimalComma && GROUPED.test(value)) return value.replaceAll(',', '');
-  if (decimalComma && DECIMAL_COMMA.test(value)) return value.replaceAll('.', '').replace(',', '.');
-  return undefined;
-}
-
 /**
  * Load CSV text as a table: columns of whole numbers (64-bit) become INTEGER, of other numbers REAL, the rest
  * TEXT; a column with any value written with a leading zero stays TEXT, so codes keep their digits. Numbers
@@ -68,7 +54,7 @@ export function loadCsv(db: SqlDatabase, table: string, text: string, delimiter 
   const plain: (string | undefined)[][] = [];
   const types = columns.map((name, c) => {
     const values = rows.map((row) => row[c]!.trim());
-    const numbers = values.map((v) => (v === '' ? '' : plainNumber(v, decimalComma)));
+    const numbers = values.map((v) => (v === '' ? '' : numberText(v, decimalComma)));
     const filled = numbers.filter((n) => n !== '');
     const formatted = values.findIndex((v, r) => v !== '' && numbers[r] !== undefined && numbers[r] !== v);
     let type = 'TEXT';

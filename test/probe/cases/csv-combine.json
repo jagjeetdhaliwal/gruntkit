@@ -289,6 +289,132 @@
     ]
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-header-case",
+   "kind": "breaking",
+   "title": "headers differing only in letter case line up",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "Name,Email\nAda,a@x"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "text": "email,name\nb@x,Bob"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "Name,Email\nAda,a@x\nBob,b@x"
+   },
+   "source": "by-hand review (2026-12-14): Email and email are one column; the first file's spelling is kept"
+  },
+  {
+   "id": "b-semicolon-file",
+   "kind": "breaking",
+   "title": "a semicolon-separated file among comma files is read with its own separator",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "Name,Email\nAda,a@x"
+      }
+     },
+     {
+      "file": {
+       "name": "c.csv",
+       "text": "Name;Email\nLi;li@x.cn"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "Name,Email\nAda,a@x\nLi,li@x.cn"
+   },
+   "source": "by-hand review (2026-12-14): c.csv splits on ; into Name and Email"
+  },
+  {
+   "id": "b-semicolon-file-forced-comma",
+   "kind": "breaking",
+   "title": "with the separator set to comma, a one-column semicolon file is refused, naming it",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "Name,Email\nAda,a@x"
+      }
+     },
+     {
+      "file": {
+       "name": "c.csv",
+       "text": "Name;Email\nLi;li@x.cn"
+      }
+     }
+    ],
+    "delimiter": ","
+   },
+   "expect": {
+    "error": "c.csv has no comma"
+   },
+   "source": "by-hand review (2026-12-14): \"Name;Email\" read with commas is one column holding a semicolon"
+  },
+  {
+   "id": "b-windows-1252",
+   "kind": "breaking",
+   "title": "a Windows-1252 file is decoded as such, not with replacement characters",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "Name\nAda"
+      }
+     },
+     {
+      "file": {
+       "name": "b.csv",
+       "hex": "4e616d650a4dfc6c6c65720a"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "Name\nAda\nMüller"
+   },
+   "source": "by-hand review (2026-12-14): byte FC is ü in Windows-1252 and invalid alone in UTF-8"
+  },
+  {
+   "id": "b-xlsx-among",
+   "kind": "breaking",
+   "title": "a workbook among the CSV files is named as such",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.csv",
+       "text": "Name\nAda"
+      }
+     },
+     {
+      "file": {
+       "name": "kunden.xlsx",
+       "hex": "504b03040000000000000000000000000000000000000000000000000000"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "kunden.xlsx is a ZIP archive"
+   },
+   "source": "by-hand review (2026-12-14): the bytes start with the ZIP signature PK\\x03\\x04, as .xlsx files do"
   }
  ]
 }

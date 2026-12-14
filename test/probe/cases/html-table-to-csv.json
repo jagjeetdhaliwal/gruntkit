@@ -159,6 +159,36 @@
     "input": "<table><tr><td rowspan=99999 colspan=99999>a</td></tr></table>"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-table-list",
+   "kind": "edge",
+   "title": "every table is listed, with nesting",
+   "args": {
+    "input": "<table><caption>Prices</caption><tr><td>a<table><tr><td>x</td></tr></table></td></tr></table><table><tr><td>b</td></tr></table>"
+   },
+   "expect": {
+    "text": "a",
+    "data": {
+     "tables": [
+      {
+       "table": 1,
+       "rows": 1,
+       "caption": "Prices"
+      },
+      {
+       "table": 2,
+       "rows": 1,
+       "insideTable": 1
+      },
+      {
+       "table": 3,
+       "rows": 1
+      }
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-14): three tables in document order; the second sits inside the first"
   }
  ]
 }

@@ -129,6 +129,33 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-semicolon",
+   "kind": "breaking",
+   "title": "a semicolon CSV with decimal commas is read with its own separator",
+   "args": {
+    "input": "Monat;Umsatz;Kosten\nJan;1,5;2\nFeb;3;4"
+   },
+   "expect": {
+    "text": "Monat;Jan;Feb\nUmsatz;1,5;3\nKosten;2;4",
+    "data": {
+     "delimiter": ";"
+    }
+   },
+   "source": "by-hand review (2026-12-14): transposed by hand; the decimal commas stay inside their fields"
+  },
+  {
+   "id": "b-tab",
+   "kind": "breaking",
+   "title": "cells pasted from a spreadsheet (tab-separated)",
+   "args": {
+    "input": "a\tb\n1\t2"
+   },
+   "expect": {
+    "text": "a\t1\nb\t2"
+   },
+   "source": "by-hand review (2026-12-14): transposed by hand"
   }
  ]
 }

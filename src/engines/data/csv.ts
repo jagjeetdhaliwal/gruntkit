@@ -2,6 +2,7 @@ import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 import { maxOf, minOf } from '../extremes.ts';
 import { displayWidth } from '../text/shared.ts';
+import { detect } from '../files/detect.ts';
 
 // Shared CSV helpers. Row numbers in messages count the header as row 1.
 
@@ -22,6 +23,113 @@ export function likelySeparator(text: string, rows: readonly (readonly string[])
     if (candidate !== used && count > most) { most = count; best = candidate; }
   }
   return best;
+}
+
+/** Pick the separator that splits the first line into the most fields, ignoring quoted text. */
+export function detectDelimiter(source: string): string {
+  const line = source.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
+  const bare = line.replace(/"(?:[^"]|"")*"/g, '');
+  let best = ',';
+  let most = 0;
+  for (const candidate of [',', ';', '\t', '|']) {
+    const count = bare.split(candidate).length - 1;
+    if (count > most) { most = count; best = candidate; }
+  }
+  return best;
+}
+
+/** The separator to read `text` with: "auto" (or empty) picks the most frequent of comma, semicolon, tab and bar on the first line. */
+export function pickDelimiter(value: string, text: string, name = 'delimiter'): string {
+  return value === 'auto' || value === '' ? detectDelimiter(stripBom(text)) : resolveDelimiter(value, name);
+}
+
+/** A sentence for a table read as one column, naming the separator the text seems to use; '' when that is not the case. */
+export function oneColumnWarning(text: string, rows: readonly (readonly string[])[], used: string, label = 'The CSV'): string {
+  const guess = likelySeparator(text, rows, used);
+  return guess === undefined ? '' : `${label} has no ${separatorName(used)}, so every row is one column; it looks ${separatorName(guess)}-separated (set the delimiter to ${guess === '\t' ? '\\t' : guess}, or auto).`;
+}
+
+/** CSV bytes as text: UTF-8 (a byte order mark is noted and dropped), else Windows-1252 when the bytes are not valid UTF-8. */
+export function decodeCsvBytes(bytes: Uint8Array): { text: string; bom: boolean; encoding: 'utf-8' | 'windows-1252' } {
+  const bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bom ? bytes.subarray(3) : bytes), bom, encoding: 'utf-8' };
+  } catch {
+    // Older Excel and Windows tools save CSV in the Windows code page: every byte is one character there.
+    return { text: new TextDecoder('windows-1252').decode(bytes), bom: false, encoding: 'windows-1252' };
+  }
+}
+
+/** The note for a file read as Windows-1252. */
+export const windows1252Note = (name: string) => `${name} is not UTF-8, so it was read as Windows-1252 (Western European), as older Excel saves CSV; check that accented letters look right.`;
+
+/** What a file that is not text is, in words a person knows ("an Excel workbook"), from its first bytes; undefined for text. */
+export function binaryKind(bytes: Uint8Array): string | undefined {
+  // UTF-16 text starts with a byte order mark and is still text.
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) return undefined;
+  const { detected: found, text } = detect(bytes);
+  if (text) return undefined;
+  if (found) {
+    if (found.mime === 'application/x-ole-storage') return 'an Excel 97-2003 workbook or another legacy Office file';
+    if (found.mime === 'application/zip') return 'a ZIP archive (as .xlsx and .ods workbooks are)';
+    return /^[aeiou]/i.test(found.label) ? `an ${found.label}` : `a ${found.label}`;
+  }
+  // Not UTF-8 and no known signature: Windows-1252 text has no control bytes other than tab, line breaks and form feed.
+  const sample = bytes.subarray(0, 1 << 16);
+  return sample.some((b) => (b < 0x20 && b !== 9 && b !== 10 && b !== 12 && b !== 13 && b !== 0x1a) || b === 0x7f) ? 'binary data, not text' : undefined;
+}
+
+/** A CSV file's text, refusing files that are not text (naming what they are); notes a Windows-1252 file. */
+export function csvFileText(file: { name: string; bytes: Uint8Array }, hint = ''): { text: string; bom: boolean; note: string } {
+  const kind = binaryKind(file.bytes);
+  if (kind) throw new ToolError(`${file.name} is ${kind}, not CSV text${hint ? `; ${hint}` : ''}`);
+  const { text, bom, encoding } = decodeCsvBytes(file.bytes);
+  return { text, bom, note: encoding === 'windows-1252' ? windows1252Note(file.name) : '' };
+}
+
+/** 1,234 or 1,234.50: commas group thousands, a dot marks decimals. */
+const GROUPED_THOUSANDS = /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/;
+/** 1,5 or 1.234,5: a comma marks decimals and dots group thousands, as in a semicolon-separated export. */
+const DECIMAL_COMMA = /^[+-]?(\d+|\d{1,3}(\.\d{3})+),\d+$/;
+const PLAIN_DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
+/** A number written for people (1,234.50, or 1.234,5 with `decimalComma`) as plain digits; undefined when it is not one. */
+export function numberText(value: string, decimalComma: boolean): string | undefined {
+  if (PLAIN_DECIMAL.test(value)) return value;
+  if (!decimalComma && GROUPED_THOUSANDS.test(value)) return value.replaceAll(',', '');
+  if (decimalComma && DECIMAL_COMMA.test(value)) return value.replaceAll('.', '').replace(',', '.');
+  return undefined;
+}
+
+/**
+ * Whether a column's numbers use a decimal comma: always in a semicolon-separated file, otherwise when some value
+ * can only be read that way (1,5 or 1.234,50) and none only the other way (1,234.50).
+ */
+export function decimalCommaIn(values: readonly string[], sep: string): boolean {
+  if (sep === ';') return true;
+  const bare = values.map((v) => v.trim().replace(/^[^\d+-]+|[^\d]+$/g, '').replace(/[\s  ]/g, ''));
+  return bare.some((v) => DECIMAL_COMMA.test(v) && !GROUPED_THOUSANDS.test(v)) && !bare.some((v) => GROUPED_THOUSANDS.test(v) && !DECIMAL_COMMA.test(v));
+}
+
+const CURRENCY = /^[$€£¥₹₽₩₪₺¢]|[$€£¥₹₽₩₪₺¢]$|^(USD|EUR|GBP|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN|CZK|INR|CNY)\s|\s(USD|EUR|GBP|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN|CZK|INR|CNY)$/;
+
+/**
+ * A cell as people write amounts: grouping separators, a currency symbol or code before or after, a trailing
+ * percent sign, spaces grouping thousands (1 234,50). `percent` is set for 15%, whose value is then 15.
+ */
+export function readAmount(cell: string, decimalComma: boolean): { value: number; percent: boolean; currency: boolean } | undefined {
+  let text = cell.trim();
+  const percent = text.endsWith('%');
+  if (percent) text = text.slice(0, -1).trim();
+  let currency = false;
+  for (let i = 0; i < 2 && CURRENCY.test(text); i++) { text = text.replace(CURRENCY, '').trim(); currency = true; }
+  // A sign written before the currency symbol: -$5.
+  if (/^[+-]\s*[$€£¥₹₽₩₪₺¢]/.test(text)) { text = text[0] + text.slice(1).replace(/^\s*[$€£¥₹₽₩₪₺¢]\s*/, ''); currency = true; }
+  if (/^[+-]?\d{1,3}([   ]\d{3})+([.,]\d+)?$/.test(text)) text = text.replace(/[   ]/g, '');
+  const plain = numberText(text, decimalComma);
+  if (plain === undefined) return undefined;
+  const value = Number(plain);
+  return Number.isFinite(value) ? { value, percent, currency } : undefined;
 }
 
 /** Rows as a plain text table, padded by display width so CJK text and emoji line up. */

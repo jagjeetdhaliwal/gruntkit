@@ -271,6 +271,67 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-repeated-and-empty-keys",
+   "kind": "breaking",
+   "title": "a repeated key and a row without a key are reported as added rows",
+   "args": {
+    "before": {
+     "file": {
+      "name": "before.csv",
+      "text": "id,n\n1,A\n4,Ann"
+     }
+    },
+    "after": {
+     "file": {
+      "name": "after.csv",
+      "text": "id,n\n1,A\n4,Ann\n4,Dup\n,NoId"
+     }
+    },
+    "key": "id"
+   },
+   "expect": {
+    "contains": [
+     "id=\"4\" appears 2 times in after.csv (rows 3, 4)",
+     "row id=\"4\" added (row 4)",
+     "row (empty id) added (row 5)"
+    ],
+    "data": {
+     "identical": false,
+     "sheets": [
+      {
+       "addedRows": 2,
+       "removedRows": 0,
+       "changedCells": 0
+      }
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-14): after.csv has a second id 4 (Dup) and a row with no id; both were skipped before"
+  },
+  {
+   "id": "b-text-named-xlsx",
+   "kind": "breaking",
+   "title": "a text file named .xlsx is refused",
+   "args": {
+    "before": {
+     "file": {
+      "name": "before.csv",
+      "text": "id,n\n1,A"
+     }
+    },
+    "after": {
+     "file": {
+      "name": "after.xlsx",
+      "text": "id,n\n1,B"
+     }
+    }
+   },
+   "expect": {
+    "error": "after.xlsx is not a real .xlsx workbook"
+   },
+   "source": "by-hand review (2026-12-14): an .xlsx is a ZIP package; this is plain text"
   }
  ]
 }

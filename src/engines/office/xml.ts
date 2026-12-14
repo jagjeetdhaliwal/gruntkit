@@ -61,10 +61,26 @@ function decodeXml(text: string): string {
 
 const ATTRIBUTE = /([^\s=\/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
-/** Parse an XML part. Throws a plain Error when the markup is not well formed enough to read. */
-export function parseXml(source: string): XmlEl {
+/**
+ * Parse an XML part. Throws a plain Error when the markup is not well formed enough to read. Office's own parts are
+ * read leniently; `strict` is for XML people give: a closing tag must name the element it closes, an entity must be
+ * one of XML's five, and a DOCTYPE declaring entities is refused (never expanded, so no outside file is ever read).
+ * Strict errors start with the line.
+ */
+export function parseXml(source: string, options: { strict?: boolean } = {}): XmlEl {
+  const strict = !!options.strict;
+  const lineAt = (at: number) => { let n = 1; for (let i = source.indexOf('\n'); i !== -1 && i < at; i = source.indexOf('\n', i + 1)) n++; return n; };
+  const fail = (at: number, why: string): never => { throw new Error(`line ${lineAt(at)}: ${why}`); };
+  const checkEntities = (text: string, at: number) => {
+    if (!strict || !text.includes('&')) return;
+    for (const m of text.matchAll(/&([A-Za-z_][\w.-]*);/g)) {
+      if (!(m[1]! in XML_ENTITIES)) fail(at + m.index, `&${m[1]}; is not one of XML's own entities (&lt; &gt; &amp; &quot; &apos;)`);
+    }
+  };
   const root: XmlEl = { name: '#document', attrs: {}, children: [] };
   const stack: XmlEl[] = [root];
+  // Raw names and start offsets of the open elements, for strict checks.
+  const open: { name: string; at: number }[] = [];
   // One namespace scope per open element; an element without xmlns attributes shares its parent's.
   const scopes: Map<string, string>[] = [new Map([['xml', 'xml']])];
   let pos = source.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -77,6 +93,7 @@ export function parseXml(source: string): XmlEl {
       const raw = source.slice(pos, end);
       // Whitespace between elements is formatting; whitespace that is an element's whole content is text.
       const blank = raw.trim() === '';
+      checkEntities(raw, pos);
       const between = blank && (parent.children.length > 0 || source[end + 1] !== '/');
       if (!between && stack.length > 1) parent.children.push(decodeXml(raw));
     }
@@ -110,6 +127,10 @@ export function parseXml(source: string): XmlEl {
         else if (ch === ']') depth--;
         else if (ch === '>' && depth <= 0) break;
       }
+      if (strict) {
+        const declared = [...source.slice(lt, i).matchAll(/<!ENTITY\s+(%\s+)?([^\s>]+)/g)].map((m) => `${m[1] ? '%' : '&'}${m[2]};`);
+        if (declared.length) fail(lt, `the DOCTYPE declares ${declared.length === 1 ? 'the entity' : 'entities'} ${declared.slice(0, 5).join(' ')}, which this tool does not expand; replace ${declared.length === 1 ? 'it' : 'them'} with the text ${declared.length === 1 ? 'it stands' : 'they stand'} for, and remove the DOCTYPE`);
+      }
       pos = i + 1;
       continue;
     }
@@ -123,7 +144,13 @@ export function parseXml(source: string): XmlEl {
     if (gt >= length) throw new Error('unterminated tag');
     pos = gt + 1;
     if (source[lt + 1] === '/') {
-      if (stack.length < 2) throw new Error('unexpected closing tag');
+      if (stack.length < 2) {
+        if (strict) fail(lt, `the closing tag </${source.slice(lt + 2, gt).trim()}> has no element to close`);
+        throw new Error('unexpected closing tag');
+      }
+      const opened = open.pop();
+      const closing = source.slice(lt + 2, gt).trim();
+      if (strict && opened && closing !== opened.name) fail(lt, `the closing tag </${closing}> does not match <${opened.name}>, opened on line ${lineAt(opened.at)}`);
       stack.pop();
       scopes.pop();
       continue;
@@ -140,6 +167,7 @@ export function parseXml(source: string): XmlEl {
       let fresh = false;
       for (let match = ATTRIBUTE.exec(inner); match; match = ATTRIBUTE.exec(inner)) {
         const key = match[1]!;
+        checkEntities(match[2] ?? match[3] ?? '', lt);
         const value = decodeXml(match[2] ?? match[3] ?? '');
         if (key === 'xmlns' || key.startsWith('xmlns:')) {
           if (!fresh) { scope = new Map(scope); fresh = true; }
@@ -166,9 +194,14 @@ export function parseXml(source: string): XmlEl {
       if (stack.length > 2000) throw new Error('elements nested too deeply');
       stack.push(element);
       scopes.push(scope);
+      open.push({ name: rawName, at: lt });
     }
   }
-  if (stack.length !== 1) throw new Error('unclosed element');
+  if (stack.length !== 1) {
+    const last = open.at(-1);
+    if (strict && last) fail(last.at, `<${last.name}> is never closed`);
+    throw new Error('unclosed element');
+  }
   const top = root.children.find((node): node is XmlEl => typeof node !== 'string');
   if (!top) throw new Error('no root element');
   return top;

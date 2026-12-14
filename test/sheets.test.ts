@@ -107,7 +107,7 @@ test('charts are well-formed SVG with escaped labels', () => {
   assert.ok(svg.includes('&lt;one&gt;: 1'));
   for (const kind of ['pie', 'donut'] as const) assert.ok(parseXml(chartSvg({ kind, xLabel: 'x', yLabel: 'y', labels: ['only'], ys: [5] })));
   assert.deepEqual(readChartData('3, 5, 9', 'auto').rows, [['1', '3'], ['2', '5'], ['3', '9']]);
-  assert.deepEqual(readChartData('x;y\n1;2\n3;4', 'auto'), { header: ['x', 'y'], rows: [['1', '2'], ['3', '4']] });
+  assert.deepEqual(readChartData('x;y\n1;2\n3;4', 'auto'), { header: ['x', 'y'], rows: [['1', '2'], ['3', '4']], decimalComma: true, noHeader: false });
   assert.deepEqual(readChartData('1,2\n3,4', 'auto').header, ['column 1', 'column 2']);
 });
 
@@ -115,4 +115,19 @@ test('chart-maker draws a scatter plot and checks its columns', async () => {
   const result = await call('chart-maker', { data: 'h,w\n1.5,60\n1.8,80', kind: 'scatter' });
   assert.equal(result.text, 'scatter chart of w against h (chart.svg):\n  1.5, 60\n  1.8, 80');
   await assert.rejects(call('chart-maker', { data: 'a,b\nx,1', y: 'c' }), /there is no column "c"/);
+});
+
+test('CSV files keep a byte order mark when the input had one, so Excel still reads them as UTF-8', async () => {
+  const bom = [0xef, 0xbb, 0xbf];
+  const starts = (f: FileData, bytes: number[]) => bytes.every((b, i) => f.bytes[i] === b);
+  const parts = (await call('csv-split', { input: '﻿Stadt,n\nKöln,1\nOslo,2', rows: 1 })).files!;
+  assert.equal(parts.length, 2);
+  for (const part of parts) assert.ok(starts(part, bom), part.name);
+  assert.ok(!starts((await call('csv-split', { input: 'a\n1', rows: 1 })).files![0]!, bom));
+  const combined = (await call('csv-combine', { inputs: [file('a.csv', '﻿Name\nKöln'), file('b.csv', 'name\nOslo')] })).files![0]!;
+  assert.ok(starts(combined, bom));
+  assert.equal(text(combined), 'Name\nKöln\nOslo\n');
+  // Outlook's and Excel's CSV import read a file without one in the local code page.
+  const vcf = file('c.vcf', 'BEGIN:VCARD\nVERSION:3.0\nFN:José Núñez\nEND:VCARD\n');
+  for (const layout of ['outlook', 'google', 'simple']) assert.ok(starts((await call('vcf-to-csv', { input: vcf, layout })).files![0]!, bom), layout);
 });

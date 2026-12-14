@@ -206,6 +206,18 @@
     "column": "zz"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-unclosed-quote-line",
+   "kind": "breaking",
+   "title": "an unclosed quote is refused naming the line it starts on",
+   "args": {
+    "input": "a,b\n1,2\n3,\"4\n5,6"
+   },
+   "expect": {
+    "error": "starts on line 3"
+   },
+   "source": "by-hand review (2026-12-14): the stray quote opens on line 3 (lines 1-2 are complete)"
   }
  ]
 }

@@ -194,6 +194,57 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-birthday-day-first",
+   "kind": "breaking",
+   "title": "day/month/year birthdays become vCard dates when one shows the order",
+   "args": {
+    "input": "Name,Birthday\nAda,15/04/1990\nBob,04/05/1990"
+   },
+   "expect": {
+    "contains": [
+     "BDAY:1990-04-15",
+     "BDAY:1990-05-04"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): 15 cannot be a month, so the column is day first: 04/05 is 4 May"
+  },
+  {
+   "id": "b-birthday-month-first",
+   "kind": "breaking",
+   "title": "month/day/year birthdays, as Outlook exports them",
+   "args": {
+    "input": "Name,Birthday\nCy,4/15/1990\nBob,04/05/1990"
+   },
+   "expect": {
+    "contains": [
+     "BDAY:1990-04-15",
+     "BDAY:1990-04-05"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): 15 cannot be a month, so the column is month first: 04/05 is 5 April"
+  },
+  {
+   "id": "b-birthday-ambiguous",
+   "kind": "breaking",
+   "title": "a birthday that could be either order is left out and reported",
+   "args": {
+    "input": "Name,Birthday\nBob,04/05/1990"
+   },
+   "expect": {
+    "data": {
+     "contacts": 1,
+     "birthdaysLeftOut": [
+      {
+       "row": 2,
+       "value": "04/05/1990",
+       "why": "day and month could be either way round"
+      }
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-14): 4 May or 5 April; nothing in the file decides"
   }
  ]
 }

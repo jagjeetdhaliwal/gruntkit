@@ -141,6 +141,43 @@
     "input": "42"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-semicolon-csv",
+   "kind": "breaking",
+   "title": "a semicolon CSV is split on semicolons",
+   "args": {
+    "input": "Name;Wert\nA;1,5"
+   },
+   "expect": {
+    "contains": [
+     "<th scope=\"col\">Name</th><th scope=\"col\">Wert</th>",
+     "<td>A</td><td>1,5</td>"
+    ]
+   },
+   "source": "by-hand review (2026-12-14): two columns, the decimal comma inside its cell"
+  },
+  {
+   "id": "b-repeated-key",
+   "kind": "breaking",
+   "title": "a repeated key is reported",
+   "args": {
+    "input": "{\"dup\":1,\"dup\":2}"
+   },
+   "expect": {
+    "data": {
+     "duplicateKeys": [
+      {
+       "key": "dup",
+       "lines": [
+        1,
+        1
+       ]
+      }
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-14): JSON.parse keeps the last value"
   }
  ]
 }

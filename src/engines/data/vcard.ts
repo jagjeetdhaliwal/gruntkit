@@ -127,6 +127,17 @@ function isoBirthday(value: string): string {
   return dated ? dated[1]! : text;
 }
 
+/** The line of a BEGIN:VCARD whose END:VCARD never comes, or 0 when every card is closed. */
+function unclosedCard(text: string): number {
+  let depth = 0, start = 0;
+  text.split(/\r\n|\r|\n/).forEach((line, i) => {
+    const upper = line.trim().toUpperCase();
+    if (upper === 'BEGIN:VCARD' && depth++ === 0) start = i + 1;
+    else if (upper === 'END:VCARD' && depth > 0) depth--;
+  });
+  return depth > 0 ? start : 0;
+}
+
 /** Every contact in vCard text, in order. */
 export function parseVcards(text: string): Contact[] {
   const contacts: Contact[] = [];
@@ -231,7 +242,10 @@ const OUTLOOK_PHONES: [string, (type: string) => boolean][] = [
 ];
 const OUTLOOK_PLACES = ['Home', 'Business', 'Other'] as const;
 
-function outlookTable(contacts: Contact[], dropped: { emails: number; phones: number; addresses: number }): string[][] {
+/** Values the Outlook layout has no column left for: they are written into the contact's Notes instead of being lost. */
+interface Spilled { contact: string; values: string[] }
+
+function outlookTable(contacts: Contact[], dropped: { emails: number; phones: number; addresses: number }, spilled: Spilled[]): string[][] {
   const header = ['First Name', 'Middle Name', 'Last Name', 'Title', 'Suffix', 'Nickname', 'Company', 'Department', 'Job Title',
     'E-mail Address', 'E-mail 2 Address', 'E-mail 3 Address', ...OUTLOOK_PHONES.map(([name]) => name)];
   for (const place of OUTLOOK_PLACES) header.push(`${place} Street`, `${place} City`, `${place} State`, `${place} Postal Code`, `${place} Country/Region`);
@@ -241,24 +255,27 @@ function outlookTable(contacts: Contact[], dropped: { emails: number; phones: nu
     const first = c.given || (!c.family && !c.additional ? displayName(c) : '');
     const row = [first, c.additional, c.family, c.prefix, c.suffix, c.nickname, c.organization, c.department, c.title];
     row.push(...[0, 1, 2].map((i) => c.emails[i]?.value ?? ''));
-    dropped.emails += Math.max(0, c.emails.length - 3);
+    const extra: string[] = [];
+    const label = (item: Typed) => (item.type ? `${item.value} (${item.type})` : item.value);
+    for (const email of c.emails.slice(3)) { dropped.emails++; extra.push(label(email)); }
     const slots: string[] = OUTLOOK_PHONES.map(() => '');
     for (const phone of c.phones) {
       const at = OUTLOOK_PHONES.findIndex(([, fits], i) => slots[i] === '' && fits(phone.type));
-      if (at < 0) dropped.phones++; else slots[at] = phone.value;
+      if (at < 0) { dropped.phones++; extra.push(label(phone)); } else slots[at] = phone.value;
     }
     row.push(...slots);
     const places = new Map<string, Address>();
     for (const address of c.addresses) {
       const wanted = address.type === 'Home' ? 'Home' : address.type === 'Work' ? 'Business' : 'Other';
       const place = places.has(wanted) ? OUTLOOK_PLACES.find((p) => !places.has(p)) : wanted;
-      if (place) places.set(place, address); else dropped.addresses++;
+      if (place) places.set(place, address); else { dropped.addresses++; extra.push(formatAddress(address)); }
     }
     for (const place of OUTLOOK_PLACES) {
       const a = places.get(place);
       row.push(a ? [a.poBox, a.extended, a.street].filter(Boolean).join(', ') : '', a?.city ?? '', a?.region ?? '', a?.postalCode ?? '', a?.country ?? '');
     }
-    row.push(c.urls[0]?.value ?? '', c.birthday, c.note);
+    if (extra.length) spilled.push({ contact: displayName(c), values: extra });
+    row.push(c.urls[0]?.value ?? '', c.birthday, [c.note, extra.length ? `Also: ${extra.join('; ')}` : ''].filter(Boolean).join('\n'));
     return row;
   });
   return [header, ...rows];
@@ -290,16 +307,25 @@ export const vcfToCsv: Engine = {
     // UTF-16 files (some Windows exports) start with a byte order mark.
     const text = bytes[0] === 0xff && bytes[1] === 0xfe ? new TextDecoder('utf-16le').decode(bytes) : bytes[0] === 0xfe && bytes[1] === 0xff ? new TextDecoder('utf-16be').decode(bytes) : new TextDecoder('utf-8').decode(bytes);
     const contacts = parseVcards(text);
-    if (contacts.length === 0) throw new ToolError(`${file.name} holds no vCard (no BEGIN:VCARD ... END:VCARD block)`);
+    const open = unclosedCard(text);
+    const cutOff = open ? `The vCard starting on line ${open} is never closed with END:VCARD (is the file cut off?)` : '';
+    if (contacts.length === 0) throw new ToolError(cutOff ? `${file.name}: ${cutOff}` : `${file.name} holds no vCard (no BEGIN:VCARD ... END:VCARD block)`);
     const dropped = { emails: 0, phones: 0, addresses: 0 };
-    const table = (layout as Layout) === 'outlook' ? outlookTable(contacts, dropped) : layout === 'simple' ? simpleTable(contacts) : googleTable(contacts);
+    const spilled: Spilled[] = [];
+    const table = (layout as Layout) === 'outlook' ? outlookTable(contacts, dropped, spilled) : layout === 'simple' ? simpleTable(contacts) : googleTable(contacts);
     const csv = writeCsv(table, sep);
-    const lost = Object.entries(dropped).filter(([, n]) => n > 0).map(([what, n]) => `${n} ${what.replace(/s$/, n === 1 ? '' : 's')}`);
-    const note = lost.length ? `The Outlook layout has no column for ${lost.join(', ')}; they were left out.` : '';
+    const lost = Object.entries(dropped).filter(([, n]) => n > 0).map(([what, n]) => `${n} ${what === 'addresses' ? (n === 1 ? 'address' : 'addresses') : what.replace(/s$/, n === 1 ? '' : 's')}`);
+    const shown = spilled.slice(0, 5).map((s) => `${s.contact || '(no name)'}: ${s.values.join('; ')}`).join('; ');
+    const note = [
+      lost.length ? `The Outlook layout has no column left for ${lost.join(', ')}, so ${lost.length === 1 && lost[0]!.startsWith('1 ') ? 'it was' : 'they were'} added to the contact's Notes (${shown}${spilled.length > 5 ? `; and ${spilled.length - 5} more contacts` : ''}).` : '',
+      cutOff ? `${cutOff}; it was left out.` : '',
+    ].filter(Boolean).join(' ');
     return {
       text: csv,
-      data: { contacts: contacts.length, columns: table[0]!.length, layout, dropped, note },
-      files: [{ name: `${stemOf(file.name)}.csv`, type: 'text/csv', bytes: new TextEncoder().encode(`${csv}\n`) }],
+      data: { contacts: contacts.length, columns: table[0]!.length, layout, dropped, ...(spilled.length ? { movedToNotes: spilled } : {}), ...(open ? { unclosedCardLine: open } : {}), note },
+      // A byte order mark makes Excel and Outlook's import read the file as UTF-8 (without it, José becomes JosÃ©).
+      files: [{ name: `${stemOf(file.name)}.csv`, type: 'text/csv', bytes: new TextEncoder().encode(`\uFEFF${csv}\n`) }],
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -440,6 +466,46 @@ function writeVcard(c: Contact, version: Version): string {
 
 const MAX_SLOTS = 50;
 
+const SLASHED = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4})$/;
+
+/**
+ * Which way round the birthdays of a column are written: day first when some value has a day over 12 there (or the
+ * dates use dots, as in 15.04.1990), month first when some value has it the other way, unknown when nothing tells.
+ */
+function birthdayOrder(values: string[]): 'dmy' | 'mdy' | '' {
+  let dmy = false, mdy = false;
+  for (const value of values) {
+    const m = SLASHED.exec(value.trim());
+    if (!m) continue;
+    if (m[2] === '.' || Number(m[1]) > 12) dmy = true;
+    if (Number(m[3]) > 12) mdy = true;
+  }
+  return dmy && !mdy ? 'dmy' : mdy && !dmy ? 'mdy' : '';
+}
+
+/** A CSV birthday as a vCard date (1990-04-15), or undefined when it cannot be read for sure. */
+function csvBirthday(value: string, order: 'dmy' | 'mdy' | ''): string | undefined {
+  const text = value.trim();
+  const ymd = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/.exec(text);
+  const valid = (y: string, m: number, d: number) => {
+    if (m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(Number(y), m, 0)).getUTCDate()) return undefined;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  };
+  if (ymd) return valid(ymd[1]!, Number(ymd[2]), Number(ymd[3]));
+  const m = SLASHED.exec(text);
+  if (!m) {
+    const iso = isoBirthday(text);
+    return /^(\d{4}-\d{2}-\d{2}|--\d{2}-\d{2})$/.test(iso) ? iso : undefined;
+  }
+  const a = Number(m[1]), b = Number(m[3]);
+  // Day first when the column says so, the first part is over 12, or the dates use dots; both orders agree when a = b.
+  const dayFirst = order === 'dmy' || a > 12 || (order === '' && m[2] === '.');
+  const monthFirst = order === 'mdy' || b > 12;
+  if (dayFirst && !monthFirst) return valid(m[4]!, b, a);
+  if (monthFirst && !dayFirst) return valid(m[4]!, a, b);
+  return a === b ? valid(m[4]!, a, b) : undefined;
+}
+
 export const csvToVcf: Engine = {
   id: 'csv-to-vcf',
   outputsFiles: true,
@@ -457,7 +523,11 @@ export const csvToVcf: Engine = {
     if (roles.every((role) => !role)) throw new ToolError(`None of the column headings is one this tool knows (${header.join(', ')}); use headings such as Name, Email and Phone`);
     const contacts: Contact[] = [];
     let skipped = 0;
-    for (const row of rows) {
+    const skippedRows: number[] = [];
+    const birthdayColumns = roles.flatMap((role, i) => (role?.kind === 'field' && role.field === 'birthday' ? [i] : []));
+    const order = birthdayOrder(rows.flatMap((row) => birthdayColumns.map((i) => row[i]!)));
+    const unread: { row: number; value: string; why: string }[] = [];
+    for (const [r, row] of rows.entries()) {
       const c = blank();
       const typed = new Map<string, string>();
       roles.forEach((role, i) => { if (role?.kind === 'typeOf') typed.set(`${role.of}${role.slot}`, row[i]!.trim()); });
@@ -466,7 +536,16 @@ export const csvToVcf: Engine = {
         const value = row[i]!.trim();
         if (!role || value === '') return;
         if (role.kind === 'field') {
-          c[role.field] = role.field === 'birthday' ? isoBirthday(value) : value;
+          if (role.field !== 'birthday') c[role.field] = value;
+          else {
+            // vCard wants 1990-04-15; a date it cannot be sure of is left out and listed, never written as it was.
+            const date = csvBirthday(value, order);
+            if (date) c.birthday = date;
+            else {
+              const m = SLASHED.exec(value);
+              unread.push({ row: r + 2, value, why: m && Number(m[1]) <= 12 && Number(m[3]) <= 12 ? 'day and month could be either way round' : 'not a date this tool reads' });
+            }
+          }
         } else if (role.kind === 'email' || role.kind === 'phone' || role.kind === 'url') {
           const type = role.slot !== undefined ? cleanType(typed.get(`${role.kind}${role.slot}`) ?? '') : role.type;
           const list = role.kind === 'email' ? c.emails : role.kind === 'phone' ? c.phones : c.urls;
@@ -482,7 +561,7 @@ export const csvToVcf: Engine = {
       });
       // A formatted address is only used when the row gives no street of its own.
       c.addresses = [...addresses.entries()].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.street || a.city || a.region || a.postalCode || a.country || a.poBox);
-      if (!displayName(c)) { skipped++; continue; }
+      if (!displayName(c)) { skipped++; skippedRows.push(r + 2); continue; }
       // Phones list contacts by the parts of the name, so a lone full name is split at its last space.
       if (c.fullName && !c.given && !c.family && !c.additional) {
         const words = c.fullName.split(/\s+/);
@@ -493,10 +572,17 @@ export const csvToVcf: Engine = {
     if (contacts.length === 0) throw new ToolError('No row has a name, organisation, email or phone number, so there are no contacts to write');
     const text = `${contacts.map((c) => writeVcard(c, version as Version)).join('\r\n')}\r\n`;
     const fileName = `${String(name).replace(/^.*[\\/]/, '').replace(/\.vcf$/i, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'contacts'}.vcf`;
+    const note = [
+      `${contacts.length} contact${contacts.length === 1 ? '' : 's'} written`,
+      ignored.length ? `column${ignored.length === 1 ? '' : 's'} not used: ${ignored.map((h) => `"${h}"`).join(', ')}` : '',
+      skipped ? `${skipped} row${skipped === 1 ? '' : 's'} without a name, organisation, email or phone skipped (row${skipped === 1 ? '' : 's'} ${skippedRows.slice(0, 10).join(', ')}${skipped > 10 ? ', ...' : ''})` : '',
+      unread.length ? `birthday${unread.length === 1 ? '' : 's'} left out (write ${unread.length === 1 ? 'it' : 'them'} as YYYY-MM-DD): ${unread.slice(0, 5).map((u) => `"${u.value}" in row ${u.row}, ${u.why}`).join('; ')}${unread.length > 5 ? '; ...' : ''}` : '',
+    ].filter(Boolean).join('; ');
     return {
       text,
-      data: { contacts: contacts.length, skippedRows: skipped, version, ignoredColumns: ignored },
+      data: { contacts: contacts.length, skippedRows: skipped, version, ignoredColumns: ignored, ...(unread.length ? { birthdaysLeftOut: unread } : {}) },
       files: [{ name: fileName, type: 'text/vcard', bytes: new TextEncoder().encode(text) }],
+      note: `${note}.`,
     };
   },
 };

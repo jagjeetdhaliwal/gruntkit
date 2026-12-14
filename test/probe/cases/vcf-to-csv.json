@@ -212,6 +212,82 @@
     "delimiter": "||"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-outlook-third-mobile",
+   "kind": "breaking",
+   "title": "Outlook layout: a third mobile number is kept in Notes, not dropped",
+   "args": {
+    "input": {
+     "file": {
+      "name": "j.vcf",
+      "text": "BEGIN:VCARD\nVERSION:3.0\nFN:José Núñez\nN:Núñez;José;;;\nTEL;TYPE=CELL:+34 600 111 111\nTEL;TYPE=CELL:+34 600 222 222\nTEL;TYPE=CELL:+34 600 888 888\nEND:VCARD\n"
+     }
+    },
+    "layout": "outlook"
+   },
+   "expect": {
+    "contains": [
+     "+34 600 111 111",
+     "+34 600 222 222",
+     "+34 600 888 888"
+    ],
+    "data": {
+     "dropped": {
+      "phones": 1
+     },
+     "movedToNotes": [
+      {
+       "contact": "José Núñez",
+       "values": [
+        "+34 600 888 888 (Mobile)"
+       ]
+      }
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-14): Outlook has one Mobile Phone column and one Other Phone; the third number has no column"
+  },
+  {
+   "id": "e-cut-off-card",
+   "kind": "edge",
+   "title": "a card never closed is named by its line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.vcf",
+      "text": "BEGIN:VCARD\nVERSION:3.0\nFN:x\n"
+     }
+    }
+   },
+   "expect": {
+    "error": "starting on line 1 is never closed"
+   },
+   "source": "by-hand review (2026-12-14): BEGIN:VCARD on line 1 with no END:VCARD"
+  },
+  {
+   "id": "e-cut-off-after-a-card",
+   "kind": "edge",
+   "title": "complete cards before a cut-off one are converted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.vcf",
+      "text": "BEGIN:VCARD\nVERSION:3.0\nFN:Ada\nEND:VCARD\nBEGIN:VCARD\nFN:Cut\n"
+     }
+    },
+    "layout": "simple"
+   },
+   "expect": {
+    "contains": [
+     "Ada"
+    ],
+    "data": {
+     "contacts": 1,
+     "unclosedCardLine": 5
+    }
+   },
+   "source": "by-hand review (2026-12-14): the second BEGIN:VCARD is on line 5"
   }
  ]
 }

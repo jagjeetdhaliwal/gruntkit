@@ -1,10 +1,9 @@
 // Any spreadsheet file as one kind of workbook: .xlsx and .xlsm, Excel 97-2003 .xls, OpenDocument
 // .ods, and CSV or TSV text. The kind is told from the file's bytes, not its name.
 import { ToolError, type FileData } from '../../registry.ts';
-import { detectDelimiter } from '../data/chart.ts';
-import { stripBom } from '../data/csv.ts';
+import { binaryKind, decimalCommaIn, decodeCsvBytes, detectDelimiter, readAmount, windows1252Note } from '../data/csv.ts';
 import { parseCsv } from '../json-csv.ts';
-import { isOds, loadOdsSheet, openOds } from './ods.ts';
+import { isOds, isoToSerial, loadOdsSheet, openOds } from './ods.ts';
 import { emptySheet, numberCell, setCell, textCell } from './sheet-cells.ts';
 import { isCfb } from '../files/cfb.ts';
 import { loadXlsSheet, openXls } from './xls.ts';
@@ -20,34 +19,145 @@ export interface AnyBook {
   date1904: boolean;
   listed: AnySheet[];
   load(entry: AnySheet, notes: Notes): SheetData;
+  /** Something said about how the file was read (a CSV in Windows-1252, a column of mixed numbers and text). */
+  remarks?: string[];
 }
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-/** CSV text as a one-sheet workbook; plain numbers become numbers, everything else text. */
-function csvBook(file: FileData): AnyBook {
-  const text = stripBom(new TextDecoder('utf-8').decode(file.bytes));
+/** Leading zeros (as in codes and phone numbers) stay text, as do digit runs too long for a spreadsheet number. */
+const keepAsText = (text: string) => /^[+-]?0\d/.test(text) || text.replace(/\D/g, '').length > 15;
+
+const ISO_DATE = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d))?)?$/;
+const LOCAL_DATE = /^(\d{1,2})([./])(\d{1,2})\2(\d{4})$/;
+
+/** Day first, month first, or unknown, for a column of dates written 15.01.2025 or 01/15/2025. */
+function dateOrder(values: string[]): 'dmy' | 'mdy' | '' {
+  let dmy = false, mdy = false;
+  for (const value of values) {
+    const m = LOCAL_DATE.exec(value);
+    if (!m) continue;
+    if (m[2] === '.' || Number(m[1]) > 12) dmy = true;
+    if (Number(m[3]) > 12) mdy = true;
+  }
+  return dmy && !mdy ? 'dmy' : mdy && !dmy ? 'mdy' : '';
+}
+
+const pad2 = (n: number | string) => String(n).padStart(2, '0');
+
+/** A number format showing `decimals` places, grouped when `grouped`. */
+const decimalsFormat = (decimals: number, grouped: boolean) => `${grouped ? '#,##0' : '0'}${decimals ? `.${'0'.repeat(decimals)}` : ''}`;
+
+/**
+ * A CSV cell as a typed cell, the way a spreadsheet opening the file reads it: numbers with thousands separators,
+ * decimal commas (when the column uses them), percentages and currency amounts become numbers formatted to look the
+ * same; ISO dates, and day-month-year or month-day-year dates when the column shows which, become dates.
+ */
+function typedCell(cell: string, decimalComma: boolean, order: 'dmy' | 'mdy' | '', notes: Notes): Shown | undefined {
+  const text = cell.trim();
+  if (text === '') return undefined;
+  const iso = ISO_DATE.exec(text);
+  const local = LOCAL_DATE.exec(text);
+  let date: string | undefined, format = '';
+  if (iso) {
+    date = `${iso[1]}-${iso[2]}-${iso[3]}${iso[4] ? `T${iso[4]}:${iso[5]}:${iso[6] ?? '00'}` : ''}`;
+    format = iso[4] ? (iso[6] ? 'yyyy-mm-dd hh:mm:ss' : 'yyyy-mm-dd hh:mm') : 'yyyy-mm-dd';
+  } else if (local) {
+    const a = Number(local[1]), b = Number(local[3]);
+    const dayFirst = order === 'dmy' || (order === '' && (local[2] === '.' || a > 12)) ? true : order === 'mdy' || b > 12 ? false : a === b ? true : undefined;
+    if (dayFirst !== undefined) {
+      const [day, month] = dayFirst ? [a, b] : [b, a];
+      date = `${local[4]}-${pad2(month)}-${pad2(day)}`;
+      format = local[2] === '.' ? 'dd.mm.yyyy' : dayFirst ? 'dd/mm/yyyy' : 'mm/dd/yyyy';
+    }
+  }
+  if (date) {
+    const [y, m, d] = date.slice(0, 10).split('-').map(Number) as [number, number, number];
+    const real = m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const serial = real ? isoToSerial(date) : undefined;
+    return serial !== undefined && serial >= 1 ? numberCell(serial, format, false, notes) : undefined;
+  }
+  if (keepAsText(text)) return undefined;
+  const amount = readAmount(text, decimalComma);
+  if (!amount) return undefined;
+  const digits = text.replace(/[^\d.,]/g, '');
+  const mark = decimalComma ? ',' : '.';
+  const decimals = digits.includes(mark) ? digits.length - digits.lastIndexOf(mark) - 1 : 0;
+  const grouped = (decimalComma ? /\d\.\d{3}/ : /\d,\d{3}/).test(text) || /\d[ \u00a0\u202f]\d{3}/.test(text);
+  if (amount.percent) return numberCell(+(amount.value / 100).toPrecision(15), `${decimalsFormat(decimals, false)}%`, false, notes);
+  if (amount.currency) {
+    // A currency symbol is kept in the format; an amount marked with a code (EUR 5) stays text.
+    const symbol = /[$€£¥₹₽₩₪₺¢]/.exec(text)?.[0];
+    if (!symbol) return undefined;
+    const body = decimalsFormat(decimals, true);
+    return numberCell(amount.value, /^[+-]?\s*[$€£¥₹₽₩₪₺¢]/.test(text) ? `"${symbol}"${body}` : `${body} "${symbol}"`, false, notes);
+  }
+  return numberCell(amount.value, grouped || (decimalComma && decimals) ? decimalsFormat(decimals, grouped) : 'General', false, notes);
+}
+
+/** CSV text as a one-sheet workbook; numbers become numbers (and, when `typed`, dates and formatted amounts too), everything else text. */
+function csvBook(file: FileData, typed: boolean): AnyBook {
+  const decoded = decodeCsvBytes(file.bytes);
+  const text = decoded.text;
   if (text.includes('\u0000')) throw new ToolError(`${file.name} is not a spreadsheet that can be read: it is neither .xlsx, .xls, .ods nor CSV text`);
   const name = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'Sheet1';
   const delimiter = /\.tsv$/i.test(file.name) ? '\t' : detectDelimiter(text);
   const entry = { name: name.slice(0, 31), hidden: false, chart: false };
+  const remarks = decoded.encoding === 'windows-1252' ? [windows1252Note(file.name)] : [];
   return {
-    format: 'csv', date1904: false, listed: [entry],
+    format: 'csv', date1904: false, listed: [entry], remarks,
     load(_entry, notes) {
       const sheet = emptySheet(entry.name);
-      parseCsv(text, delimiter).forEach((row, r) => row.forEach((cell, c) => {
-        const trimmed = cell.trim();
-        // Leading zeros (as in codes and phone numbers) stay text, as do very long digit runs.
-        const numeric = NUMBER.test(trimmed) && !/^[+-]?0\d/.test(trimmed) && trimmed.replace(/\D/g, '').length <= 15;
-        setCell(sheet, r, c, numeric ? numberCell(Number(trimmed), 'General', false, notes) : textCell(cell));
-      }));
+      const rows = parseCsv(text, delimiter);
+      if (!typed) {
+        rows.forEach((row, r) => row.forEach((cell, c) => {
+          const trimmed = cell.trim();
+          const numeric = NUMBER.test(trimmed) && !keepAsText(trimmed);
+          setCell(sheet, r, c, numeric ? numberCell(Number(trimmed), 'General', false, notes) : textCell(cell));
+        }));
+        return sheet;
+      }
+      const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
+      const said = new Set(remarks);
+      for (let c = 0; c < width; c++) {
+        const column = rows.map((row) => (row[c] ?? '').trim());
+        const comma = decimalCommaIn(column, delimiter);
+        const order = dateOrder(column);
+        // A column of codes such as ZIP 01067 stays text throughout, so 10115 below it is not made a number.
+        const codes = column.some((value) => /^0\d+$/.test(value));
+        let numbers = 0;
+        const texts: number[] = [];
+        let unsure = -1;
+        column.forEach((value, r) => {
+          const cell = codes ? undefined : typedCell(value, comma, order, notes);
+          setCell(sheet, r, c, cell ?? textCell(rows[r]![c] ?? ''));
+          if (cell) numbers++;
+          else if (value !== '') {
+            texts.push(r);
+            if (unsure < 0 && order === '' && LOCAL_DATE.test(value)) unsure = r;
+          }
+        });
+        // The first row is taken as the header when it is text over numbers.
+        const body = codes ? [] : texts.filter((r) => r > 0 || numbers === 0);
+        const letter = columnName(c);
+        const head = texts.includes(0) && numbers ? ` ("${column[0]}")` : '';
+        if (unsure >= 0) said.add(`Column ${letter}${head}: dates such as "${column[unsure]}" (row ${unsure + 1}) could be day/month or month/day, so they were kept as text.`);
+        else if (numbers && body.length) said.add(`Column ${letter}${head} mixes numbers and text (such as "${column[body[0]!]}" in row ${body[0]! + 1}); the text cells are not counted by SUM or sorted with the numbers.`);
+      }
+      remarks.splice(0, remarks.length, ...said);
       return sheet;
     },
   };
 }
 
-/** Open a spreadsheet of any supported kind. */
-export function openSpreadsheet(file: FileData): AnyBook {
+const WORKBOOK_NAME = /\.(xlsx|xlsm|xls|ods)$/i;
+
+/**
+ * Open a spreadsheet of any supported kind, told by its bytes. A file named as a workbook that is not one, and a file
+ * that is not text (a PDF, a picture), are refused rather than read as CSV. `typed` reads CSV the way a spreadsheet
+ * opening it does (1,234.50, 15%, dates), for writing it into a workbook.
+ */
+export function openSpreadsheet(file: FileData, options: { typed?: boolean } = {}): AnyBook {
   const bytes = file.bytes;
   if (isCfb(bytes)) {
     const book = openXls(file);
@@ -62,7 +172,11 @@ export function openSpreadsheet(file: FileData): AnyBook {
     return { format: 'xlsx', date1904: book.date1904, listed: book.listed, load: (entry, notes) => loadSheet(file, book, entry as ListedSheet, notes) };
   }
   if (bytes.length === 0) throw new ToolError(`${file.name} is empty`);
-  return csvBook(file);
+  const kind = binaryKind(bytes);
+  const named = WORKBOOK_NAME.exec(file.name)?.[1]?.toLowerCase();
+  if (named) throw new ToolError(`${file.name} is not a real .${named} workbook: it holds ${kind ?? 'plain text'}${kind ? '' : '; if it is CSV, give it a .csv name'}`);
+  if (kind) throw new ToolError(`${file.name} is ${kind}, not a spreadsheet (.xlsx, .xlsm, .xls, .ods or CSV)`);
+  return csvBook(file, !!options.typed);
 }
 
 /** The sheets a "sheets" parameter names (names or 1-based positions, comma-separated); empty gives every visible worksheet. */

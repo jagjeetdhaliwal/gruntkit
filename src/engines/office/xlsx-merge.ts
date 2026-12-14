@@ -122,7 +122,8 @@ export const excelMerge: Engine = {
       merged ? `${plural(merged, 'merged range')} unmerged: the value stays in the first cell` : '',
     ].filter(Boolean);
     const lines = report.map((r) => `  ${r.file} / ${r.sheet}: ${plural(r.rows, 'row')}${mode === 'sheets' ? ` -> sheet "${r.to}"` : ''}`);
-    const total = mode === 'stack' ? `, ${plural(out[0]!.rows.length, 'row')} in one sheet` : `, ${plural(out.length, 'sheet')}`;
+    // Mode sheets: one output sheet per sheet read, so the count is said once.
+    const total = mode === 'stack' ? `, ${plural(out[0]!.rows.length, 'row')} in one sheet` : '';
     return {
       text: [`${fileName}: ${plural(picked.length, 'sheet')} from ${plural(files.length, 'workbook')}${total}`, ...lines,
         'Cell values and number formats are kept; formulas become their stored results, and fonts, colours, column widths, merged cells, charts and pictures are not carried over.',

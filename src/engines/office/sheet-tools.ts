@@ -4,6 +4,7 @@ import { zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv } from '../data/csv.ts';
 import { assertJsonDepth } from '../json-deep.ts';
+import { repeatedKeys, repeatNote } from '../json.ts';
 import { serialToIso } from './xlsx-data.ts';
 import { isDateFormat, formatGeneral } from './numfmt.ts';
 import { ODS_MIME, writeOds } from './ods.ts';
@@ -12,6 +13,7 @@ import { elements, isEl, parseXml, type XmlEl } from './xml.ts';
 import { columnName, type Notes, type SheetData, type Shown } from './xlsx.ts';
 import { XLSX_MIME, sheetNames, writeXlsx, type OutCell, type OutSheet } from './xlsx-write.ts';
 import { maxOf } from '../extremes.ts';
+import { displayWidth } from '../text/shared.ts';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'workbook';
@@ -181,14 +183,16 @@ export const dataToExcel: Engine = {
   },
   run({ input, from, format, records: wanted, sheet: sheetName, name }) {
     const source = String(input).trim();
-    if (!source) throw new ToolError('"input" is empty; paste the JSON or XML to convert');
+    if (!source) throw new ToolError(`"input" is empty; paste the ${from === 'xml' ? 'XML' : 'JSON'} to convert`);
     let sheets: OutSheet[];
+    const remarks: string[] = [];
     if (from === 'xml') {
       let root: XmlEl;
       try {
-        root = parseXml(source);
+        root = parseXml(source, { strict: true });
       } catch (error) {
-        throw new ToolError(`The XML is not well-formed: ${(error as Error).message}`);
+        const why = (error as Error).message;
+        throw new ToolError(`${why.includes('DOCTYPE') ? 'The XML cannot be read' : 'The XML is not well-formed'}: ${why}`);
       }
       const list = findRecords(root, String(wanted).trim());
       if (list.length === 0) throw new ToolError(wanted ? `No element named "${wanted}" in the XML` : 'The XML has no repeating elements to make rows from');
@@ -205,6 +209,9 @@ export const dataToExcel: Engine = {
       }
       // Flattening recurses: refuse nesting that would overflow the call stack.
       assertJsonDepth(parsed);
+      // JSON.parse keeps the last of a repeated key; say which values were lost.
+      const repeats = repeatedKeys(source);
+      if (repeats.length) remarks.push(repeatNote(repeats, 'Only the last value of each is in the workbook.'));
       const isRecords = (value: unknown): value is unknown[] => Array.isArray(value) && value.length > 0 && value.every((item) => item !== null && typeof item === 'object');
       if (Array.isArray(parsed)) {
         sheets = [parsed.every((item) => item !== null && typeof item === 'object')
@@ -214,17 +221,28 @@ export const dataToExcel: Engine = {
         const entries = Object.entries(parsed);
         const tables = entries.filter(([, value]) => isRecords(value));
         // An object holding arrays of records: one sheet per array. Otherwise the object is one record.
-        sheets = tables.length > 0 && tables.length === entries.filter(([, value]) => Array.isArray(value)).length && tables.length >= entries.length / 2
-          ? tables.map(([key, value]) => recordsSheet(key, value as unknown[]))
-          : [recordsSheet(String(sheetName), [parsed])];
+        const split = tables.length > 0 && tables.length === entries.filter(([, value]) => Array.isArray(value)).length && tables.length >= entries.length / 2;
+        sheets = split ? tables.map(([key, value]) => recordsSheet(key, value as unknown[])) : [recordsSheet(String(sheetName), [parsed])];
+        // The members that are not arrays (a "meta" object, a count) go on a sheet of their own rather than being lost.
+        const rest = entries.filter(([, value]) => !isRecords(value));
+        if (split && rest.length) {
+          sheets.push(recordsSheet('Other fields', [Object.fromEntries(rest)]));
+          remarks.push(`${rest.map(([key]) => `"${key}"`).join(', ')} ${rest.length === 1 ? 'is not an array of objects, so it is' : 'are not arrays of objects, so they are'} on the sheet "Other fields".`);
+        }
       } else sheets = [{ name: String(sheetName), rows: [[{ value: 'value' }], [scalarCell(parsed)]] }];
     }
     const names = sheetNames(sheets.map((s) => s.name || 'Sheet1'));
     sheets = sheets.map((s, i) => ({ ...s, name: names[i]! }));
     const file = writeBook(sheets, format as OutFormat, cleanName(name, 'data'), false);
-    const lines = sheets.map((s) => `  ${s.name}: ${plural(Math.max(0, s.rows.length - 1), 'row')} x ${plural(maxOf(s.rows.map((r) => r.length), 0), 'column')}`);
+    // Each sheet's column names, so nested "a.b" columns and lists kept as text can be seen without opening the file.
+    const columnsOf = (s: OutSheet) => (s.rows[0] ?? []).map((cell) => (cell ? String(cell.value) : ''));
+    const lines = sheets.flatMap((s) => {
+      const names = columnsOf(s);
+      const shown = names.slice(0, 20).join(', ') + (names.length > 20 ? `, ... (${names.length - 20} more)` : '');
+      return [`  ${s.name}: ${plural(Math.max(0, s.rows.length - 1), 'row')} x ${plural(maxOf(s.rows.map((r) => r.length), 0), 'column')}`, ...(names.length ? [`    columns: ${shown}`] : [])];
+    });
     return {
-      text: [`${file.name}: ${plural(sheets.length, 'sheet')}`, ...lines].join('\n'),
+      text: [`${file.name}: ${plural(sheets.length, 'sheet')}`, ...lines, ...remarks].join('\n'),
       data: { file: file.name, sheets: sheets.map((s) => ({ name: s.name, rows: Math.max(0, s.rows.length - 1), columns: (s.rows[0] ?? []).map((cell) => (cell ? String(cell.value) : '')) })) },
       files: [file],
     };
@@ -260,7 +278,8 @@ export const spreadsheetConvert: Engine = {
   },
   run({ input, to, sheets: wanted, name }) {
     const file = input as FileData;
-    const book = openSpreadsheet(file);
+    // CSV is read as a spreadsheet opening it would: 1,234.50, 15% and dates become numbers and dates, not text.
+    const book = openSpreadsheet(file, { typed: true });
     let list = pickSheets(book, String(wanted));
     if (to === 'csv') list = list.slice(0, 1);
     const notes: Notes = { storedValues: 0, uncachedFormulas: 0 };
@@ -274,13 +293,14 @@ export const spreadsheetConvert: Engine = {
       merged ? `${plural(merged, 'merged range')} unmerged: the value stays in the first cell` : '',
       !String(wanted).trim() && hidden ? `${plural(hidden, 'hidden sheet')} left out; name ${hidden === 1 ? 'it' : 'them'} in "sheets" to keep ${hidden === 1 ? 'it' : 'them'}` : '',
       to === 'csv' && book.listed.filter((s) => !s.hidden && !s.chart).length > 1 && !String(wanted).trim() ? `CSV holds one sheet, so only "${loaded[0]!.name}" was converted` : '',
+      ...(book.remarks ?? []),
     ].filter(Boolean);
     const lines = loaded.map((sheet) => `  ${sheet.name}: ${plural(sheet.maxRow < 0 ? 0 : sheet.maxRow + 1, 'row')}`);
     return {
       text: [`${file.name} (${SHEET_KIND_NAMES[book.format]}) -> ${target.name}`, ...lines,
         to === 'csv' ? 'Values are written as stored: numbers in full, dates as ISO 8601.' : 'Cell values and number formats are kept; formulas become their stored results, and fonts, colours, column widths, charts and pictures are not carried over.',
         ...remarks].join('\n'),
-      data: { from: book.format, to, file: target.name, sheets: loaded.map((sheet) => ({ name: sheet.name, rows: sheet.maxRow + 1, columns: sheet.maxCol + 1 })), uncachedFormulas: notes.uncachedFormulas, mergedRanges: merged },
+      data: { from: book.format, to, file: target.name, sheets: loaded.map((sheet) => ({ name: sheet.name, rows: sheet.maxRow + 1, columns: sheet.maxCol + 1 })), uncachedFormulas: notes.uncachedFormulas, mergedRanges: merged, ...(book.remarks?.length ? { remarks: book.remarks } : {}) },
       files: [target],
     };
   },
@@ -293,10 +313,24 @@ export const spreadsheetConvert: Engine = {
 const MAX_VIEW_CELLS = 200_000;
 
 const rangeOf = (sheet: SheetData) => (sheet.maxRow < 0 ? '' : `${columnName(sheet.minCol)}${sheet.minRow + 1}:${columnName(sheet.maxCol)}${sheet.maxRow + 1}`);
-const width = (text: string) => [...text].length;
+/** Columns a cell takes in the grid: Chinese text and emoji count two. */
+const width = (text: string) => displayWidth(text);
+
+/** The start of `text` that fits in `most` columns. */
+function fitWidth(text: string, most: number): string {
+  let out = '', used = 0;
+  for (const ch of text) {
+    used += width(ch);
+    if (used > most) break;
+    out += ch;
+  }
+  return out;
+}
 
 export const excelViewer: Engine = {
   id: 'excel-viewer',
+  // The grid only lines up when its lines are not wrapped.
+  display: { pre: true },
   params: {
     input: { type: 'file', required: true, accept: SHEET_ACCEPT, description: 'The spreadsheet: .xlsx, .xlsm, .xls, .ods or CSV.' },
     sheet: { type: 'string', default: '', description: 'The sheet to show, by name or 1-based position; empty shows the first visible sheet, and "*" shows every sheet.' },
@@ -332,7 +366,7 @@ export const excelViewer: Engine = {
       const cut = sheetGrid(sheet, (cell) => (values === 'stored' ? storedText(cell, book.date1904) : cell?.text ?? ''), limit, columnsShown);
       // A plain-text grid with column letters and row numbers, as a spreadsheet shows it.
       const letters = Array.from({ length: columnsShown }, (_, i) => columnName(sheet.minCol + i));
-      const shownCells = cut.map((row) => row.map((text) => { const flat = text.replace(/\r?\n/g, ' ⏎ '); return width(flat) > 40 ? `${[...flat].slice(0, 39).join('')}…` : flat; }));
+      const shownCells = cut.map((row) => row.map((text) => { const flat = text.replace(/\r?\n/g, ' ⏎ '); return width(flat) > 40 ? `${fitWidth(flat, 39)}…` : flat; }));
       const widths = letters.map((letter, c) => maxOf(shownCells.map((row) => width(row[c]!)), width(letter)));
       const numberWidth = String(sheet.minRow + cut.length).length;
       const padTo = (text: string, n: number) => text + ' '.repeat(Math.max(0, n - width(text)));
@@ -344,6 +378,7 @@ export const excelViewer: Engine = {
       shown.push({ sheet: entry.name, range: rangeOf(sheet), rows: cut });
     }
     if (notes.uncachedFormulas) out.push('', `${plural(notes.uncachedFormulas, 'formula')} without a stored result shown empty (formulas are never recalculated).`);
+    if (book.remarks?.length) out.push('', ...book.remarks);
     return {
       text: out.join('\n'),
       data: { format: book.format, sheets: book.listed.map((entry, i) => ({ name: entry.name, hidden: entry.hidden, range: all[i] ? rangeOf(all[i]!) : '', chart: entry.chart })), shown },
@@ -464,7 +499,7 @@ export const excelCompare: Engine = {
   },
   run({ before, after, key, values, ignoreCase, most }) {
     const files = [before as FileData, after as FileData];
-    const books = files.map(openSpreadsheet);
+    const books = files.map((file) => openSpreadsheet(file));
     const notes: Notes = { storedValues: 0, uncachedFormulas: 0 };
     const textOf = (book: AnyBook) => (cell: Shown | undefined) => (values === 'formatted' ? cell?.text ?? '' : storedText(cell, book.date1904));
     const same = (a: string, b: string) => (ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b);
@@ -510,25 +545,45 @@ export const excelCompare: Engine = {
         const columns = [...ha.filter((h) => h !== ''), ...hb.filter((h) => h !== '' && !ha.includes(h))];
         for (const h of hb) if (h !== '' && !ha.includes(h)) lines.push(`  column "${h}" added`);
         for (const h of ha) if (h !== '' && !hb.includes(h)) lines.push(`  column "${h}" removed`);
+        // Every row is indexed by its key, repeats and empty keys included, so no row is quietly left out.
         const index = (grid: string[][], k: number) => {
-          const map = new Map<string, { row: string[]; at: number }>();
-          grid.slice(1).forEach((row, i) => { const id = row[k]!.trim(); if (id !== '' && !map.has(id)) map.set(id, { row, at: i + 2 }); });
+          const map = new Map<string, { row: string[]; at: number }[]>();
+          grid.slice(1).forEach((row, i) => {
+            if (row.every((cell) => cell.trim() === '')) return;
+            const id = row[k]!.trim();
+            const list = map.get(id);
+            if (list) list.push({ row, at: i + 2 }); else map.set(id, [{ row, at: i + 2 }]);
+          });
           return map;
         };
         const ia = index(ga, ka), ib = index(gb, kb);
-        for (const [id, { at }] of ia) if (!ib.has(id)) { removed++; if (changes.length < limit) lines.push(`  row ${want}=${show(id)} removed (was row ${at + sa.minRow})`); }
-        for (const [id, { row: rowB, at: atB }] of ib) {
-          const old = ia.get(id);
-          if (!old) { added++; if (changes.length < limit) lines.push(`  row ${want}=${show(id)} added (row ${atB + sb.minRow})`); continue; }
-          for (const column of columns) {
-            const ca = ha.indexOf(column), cb = hb.indexOf(column);
-            if (ca < 0 || cb < 0) continue;
-            const va = old.row[ca] ?? '', vb = rowB[cb] ?? '';
-            if (!same(va, vb)) {
-              const cell = `${columnName(sb.minCol + cb)}${atB + sb.minRow}`;
-              note({ sheet: label, cell, row: id, column, before: va, after: vb }, `${want}=${show(id)}, ${column} (${cell}): ${show(va)} -> ${show(vb)}`);
-            }
+        const name = (id: string) => (id === '' ? `(empty ${want})` : `${want}=${show(id)}`);
+        // Rows sharing a key (or with none) are paired in order: the first with the first, and so on.
+        for (const [map, file, sheet] of [[ia, files[0]!, sa], [ib, files[1]!, sb]] as const) {
+          for (const [id, list] of map) {
+            if (id === '') lines.push(`  ${plural(list.length, 'row')} in ${file.name} ${list.length === 1 ? 'has' : 'have'} no ${want} (row${list.length === 1 ? '' : 's'} ${list.map((x) => x.at + sheet.minRow).join(', ')}); rows without one are matched in order`);
+            else if (list.length > 1) lines.push(`  ${want}=${show(id)} appears ${list.length} times in ${file.name} (rows ${list.map((x) => x.at + sheet.minRow).join(', ')}); repeated keys are matched in order`);
           }
+        }
+        for (const [id, list] of ia) {
+          const others = ib.get(id) ?? [];
+          for (const { at } of list.slice(others.length)) { removed++; if (changes.length < limit) lines.push(`  row ${name(id)} removed (was row ${at + sa.minRow})`); }
+        }
+        for (const [id, list] of ib) {
+          const olds = ia.get(id) ?? [];
+          list.forEach(({ row: rowB, at: atB }, n) => {
+            const old = olds[n];
+            if (!old) { added++; if (changes.length < limit) lines.push(`  row ${name(id)} added (row ${atB + sb.minRow})`); return; }
+            for (const column of columns) {
+              const ca = ha.indexOf(column), cb = hb.indexOf(column);
+              if (ca < 0 || cb < 0) continue;
+              const va = old.row[ca] ?? '', vb = rowB[cb] ?? '';
+              if (!same(va, vb)) {
+                const cell = `${columnName(sb.minCol + cb)}${atB + sb.minRow}`;
+                note({ sheet: label, cell, row: id, column, before: va, after: vb }, `${name(id)}, ${column} (${cell}): ${show(va)} -> ${show(vb)}`);
+              }
+            }
+          });
         }
       } else {
         const rowsMax = Math.max(sa.maxRow, sb.maxRow), colsMax = Math.max(sa.maxCol, sb.maxCol);
@@ -555,9 +610,10 @@ export const excelCompare: Engine = {
     }
     const listed = changes.length;
     const head = total === 0 ? `${files[0]!.name} and ${files[1]!.name} hold the same values.` : `Compared ${files[0]!.name} with ${files[1]!.name}: ${plural(total, 'difference')}`;
+    const read = books.flatMap((book) => book.remarks ?? []);
     const tail = summary.reduce((sum, s) => sum + s.changedCells, 0) > listed ? [`Only the first ${listed} changed cells are listed (raise "most" to see more).`] : [];
     return {
-      text: [head, ...(total ? report : []), ...tail].join('\n'),
+      text: [head, ...(total ? report : []), ...tail, ...read].join('\n'),
       data: { identical: total === 0, sheets: summary, changes },
     };
   },

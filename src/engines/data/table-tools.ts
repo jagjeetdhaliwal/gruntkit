@@ -3,11 +3,16 @@
 import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
-import { columnIndex, columnList, readTable, resolveDelimiter, round12, stripBom, writeCsv } from './csv.ts';
+import { columnIndex, columnList, decimalCommaIn, oneColumnWarning, pickDelimiter, readAmount, readTable, resolveDelimiter, round12, stripBom, writeCsv } from './csv.ts';
 import { maxOf, minOf, pushAll } from '../extremes.ts';
+import { repeatedKeys, repeatNote } from '../json.ts';
+import { displayWidth } from '../text/shared.ts';
 
 const inputParam: Param = { type: 'text', required: true, description: 'The CSV text; the first row is the header.' };
-const delimiterParam: Param = { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' };
+/** For CSV read in: "auto" finds the separator from the first line. */
+const delimiterParam: Param = { type: 'string', default: 'auto', description: 'Field separator, one character (use \\t for tab), or auto to pick comma, semicolon, tab or bar from the first line.' };
+/** For CSV written out. */
+const outDelimiterParam: Param = { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 const asNumber = (text: string): number | undefined => (NUMBER.test(text.trim()) ? Number(text.trim()) : undefined);
@@ -37,13 +42,14 @@ function readRows(input: string, delimiter: string): string[][] {
 
 export const csvTranspose: Engine = {
   id: 'csv-transpose',
-  params: { input: { type: 'text', required: true, description: 'The CSV text.' }, delimiter: delimiterParam },
+  params: { input: { type: 'text', required: true, description: 'The CSV text.' }, delimiter: { ...delimiterParam, description: `${delimiterParam.description} The output uses the same separator.` } },
   run({ input, delimiter }) {
-    const sep = resolveDelimiter(delimiter);
+    const sep = pickDelimiter(delimiter, input);
     const rows = readRows(input, sep);
     const width = rows[0]!.length;
     const out = Array.from({ length: width }, (_, c) => rows.map((row) => row[c]!));
-    return { text: writeCsv(out, sep), data: { rows: out.length, columns: rows.length } };
+    const note = oneColumnWarning(stripBom(input), rows, sep);
+    return { text: writeCsv(out, sep), data: { rows: out.length, columns: rows.length, delimiter: sep }, ...(note ? { note } : {}) };
   },
 };
 
@@ -56,17 +62,19 @@ export const csvSample: Engine = {
     delimiter: delimiterParam,
     count: { type: 'number', default: 10, description: 'How many data rows to pick; all of them when the CSV has fewer.' },
     percent: { type: 'number', default: 0, description: 'Pick this percentage of the rows instead (rounded to the nearest row); 0 uses "count".' },
-    seed: { type: 'number', default: 1, description: 'Seed for the random choice; the same seed and CSV always give the same rows.' },
+    seed: { type: 'number', description: 'Seed for the random choice, a whole number: the same seed and CSV always give the same rows. Omitted, a new random seed is used each time and reported, so the draw can be repeated.' },
     keepOrder: { type: 'boolean', default: true, description: 'Keep the picked rows in their original order; off lists them in the order drawn.' },
   },
-  run({ input, delimiter, count, percent, seed, keepOrder }) {
-    const sep = resolveDelimiter(delimiter);
+  run({ input, delimiter, count, percent, seed: given, keepOrder }) {
+    const sep = pickDelimiter(delimiter, input);
     const { header, rows } = readTable(input, sep);
+    const seed = given ?? Math.floor(Math.random() * 1_000_000);
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new ToolError('"seed" must be a whole number from 0 to 4294967295');
     let want: number;
     if (percent) {
       if (!(percent > 0 && percent <= 100)) throw new ToolError('"percent" must be more than 0 and at most 100');
-      want = Math.round((rows.length * percent) / 100);
+      // A small percentage of a short file still picks one row rather than none.
+      want = rows.length ? Math.max(1, Math.round((rows.length * percent) / 100)) : 0;
     } else {
       if (!Number.isInteger(count) || count < 1) throw new ToolError('"count" must be a whole number, 1 or more');
       want = Math.min(count, rows.length);
@@ -80,7 +88,8 @@ export const csvSample: Engine = {
     }
     const picked = order.slice(0, want);
     if (keepOrder) picked.sort((a, b) => a - b);
-    return { text: writeCsv([header, ...picked.map((i) => rows[i]!)], sep), data: { rows: want, from: rows.length, picked: picked.map((i) => i + 2) } };
+    const note = `${plural(want, 'row')} of ${rows.length} picked with seed ${seed}${given === undefined ? ' (give this seed to draw the same rows again)' : ''}.`;
+    return { text: writeCsv([header, ...picked.map((i) => rows[i]!)], sep), data: { rows: want, from: rows.length, seed, picked: picked.map((i) => i + 2) }, note };
   },
 };
 
@@ -89,7 +98,13 @@ export const csvSample: Engine = {
 export const PIVOT_AGGREGATES = ['sum', 'count', 'mean', 'min', 'max', 'count-distinct'] as const;
 export type PivotAggregate = (typeof PIVOT_AGGREGATES)[number];
 
-export interface Pivot { header: string[]; rows: string[][]; skipped: number }
+export interface Pivot {
+  header: string[];
+  rows: string[][];
+  skipped: number;
+  /** The rows left out because the value was not a number: 0-based index into the rows given, and the value. */
+  skippedRows: { index: number; value: string }[];
+}
 
 const natural = (a: string, b: string) => {
   const x = asNumber(a), y = asNumber(b);
@@ -98,16 +113,18 @@ const natural = (a: string, b: string) => {
 };
 
 /** Group rows by the row fields (and spread over the distinct values of one column field), folding a value column. */
-export function pivotTable(header: string[], rows: string[][], rowFields: number[], columnField: number, valueField: number, aggregate: PivotAggregate, totals: boolean, sort: boolean): Pivot {
+export function pivotTable(header: string[], rows: string[][], rowFields: number[], columnField: number, valueField: number, aggregate: PivotAggregate, totals: boolean, sort: boolean, decimalComma = false): Pivot {
   const numeric = aggregate !== 'count' && aggregate !== 'count-distinct';
-  let skipped = 0;
+  // Values as people write them: 1,234.50, $2,000, 15% (as 15), or 1.234,50 with a decimal comma.
+  const valueOf = (text: string): number | undefined => readAmount(text, decimalComma)?.value;
+  const skippedRows: { index: number; value: string }[] = [];
   const cells = new Map<string, Map<string, string[]>>();
   const rowKeys: string[][] = [];
   const rowSeen = new Set<string>();
   const colKeys: string[] = [];
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const value = valueField >= 0 ? row[valueField]! : '';
-    if (numeric && asNumber(value) === undefined) { skipped++; continue; }
+    if (numeric && valueOf(value) === undefined) { skippedRows.push({ index, value }); continue; }
     const parts = rowFields.map((i) => row[i]!);
     const rowKey = JSON.stringify(parts);
     if (!rowSeen.has(rowKey)) { rowSeen.add(rowKey); rowKeys.push(parts); }
@@ -126,7 +143,7 @@ export function pivotTable(header: string[], rows: string[][], rowFields: number
     if (list.length === 0) return '';
     if (aggregate === 'count') return String(list.length);
     if (aggregate === 'count-distinct') return String(new Set(list).size);
-    const numbers = list.map((v) => asNumber(v)!);
+    const numbers = list.map((v) => valueOf(v)!);
     if (aggregate === 'min') return show(minOf(numbers));
     if (aggregate === 'max') return show(maxOf(numbers));
     const sum = numbers.reduce((a, b) => a + b, 0);
@@ -147,7 +164,7 @@ export function pivotTable(header: string[], rows: string[][], rowFields: number
     });
     out.push(['Total', ...Array<string>(Math.max(0, rowFields.length - 1)).fill(''), ...colKeys.map((col) => fold(all(col))), ...(showTotals ? [fold(all())] : [])]);
   }
-  return { header: [...rowFields.map((i) => header[i]!), ...columnHeads, ...(showTotals ? ['Total'] : [])], rows: out, skipped };
+  return { header: [...rowFields.map((i) => header[i]!), ...columnHeads, ...(showTotals ? ['Total'] : [])], rows: out, skipped: skippedRows.length, skippedRows };
 }
 
 export const csvPivot: Engine = {
@@ -163,7 +180,7 @@ export const csvPivot: Engine = {
     sort: { type: 'boolean', default: true, description: 'Sort row and column labels (numbers by value, text in natural order); off keeps the order they first appear in.' },
   },
   run({ input, delimiter, rows: rowList, columns, values, aggregate, totals, sort }) {
-    const sep = resolveDelimiter(delimiter);
+    const sep = pickDelimiter(delimiter, input);
     const table = readTable(input, sep);
     if (String(rowList).trim() === '') throw new ToolError('"rows" is empty; name the column to group rows by');
     const rowFields = columnList(table.header, rowList);
@@ -171,11 +188,25 @@ export const csvPivot: Engine = {
     const needsValues = aggregate !== 'count';
     if (needsValues && String(values).trim() === '') throw new ToolError(`"values" is empty; name the column to ${aggregate === 'count-distinct' ? 'count distinct values of' : `take the ${aggregate} of`}, or use aggregate "count"`);
     const valueField = String(values).trim() ? columnIndex(table.header, values) : -1;
-    const pivot = pivotTable(table.header, table.rows, rowFields, columnField, valueField, aggregate as PivotAggregate, totals, sort);
-    if (pivot.rows.length === 0) throw new ToolError(`No row of "${table.header[valueField]}" holds a number to ${aggregate}`);
+    const decimalComma = valueField >= 0 && decimalCommaIn(table.rows.map((row) => row[valueField]!), sep);
+    const pivot = pivotTable(table.header, table.rows, rowFields, columnField, valueField, aggregate as PivotAggregate, totals, sort, decimalComma);
+    const first = pivot.skippedRows.find((s) => s.value.trim() !== '');
+    if (pivot.rows.length === 0) {
+      throw new ToolError(`No row of "${table.header[valueField]}" holds a number to ${aggregate}${first ? `; "${first.value}" (row ${first.index + 2}) is not read as one` : ''}`);
+    }
+    // Every row left out is named, so a total is never quietly short.
+    const listed = pivot.skippedRows.slice(0, 10).map((s) => (s.value.trim() === '' ? `row ${s.index + 2} (empty)` : `"${s.value}" (row ${s.index + 2})`));
+    const note = pivot.skipped
+      ? `${plural(pivot.skipped, 'row')} left out because "${table.header[valueField]}" is not a number: ${listed.join(', ')}${pivot.skipped > listed.length ? `, and ${pivot.skipped - listed.length} more` : ''}. Row 1 is the header.`
+      : '';
+    // A semicolon file with decimal commas gets its results written the same way.
+    const body = decimalComma && sep === ';'
+      ? pivot.rows.map((row) => row.map((cell, c) => (c >= rowFields.length && NUMBER.test(cell) ? cell.replace('.', ',') : cell)))
+      : pivot.rows;
     return {
-      text: writeCsv([pivot.header, ...pivot.rows], sep),
-      data: { rows: pivot.rows.length, columns: pivot.header.length, skippedRows: pivot.skipped },
+      text: writeCsv([pivot.header, ...body], sep),
+      data: { rows: pivot.rows.length, columns: pivot.header.length, skippedRows: pivot.skipped, ...(pivot.skipped ? { skipped: pivot.skippedRows.map((s) => ({ row: s.index + 2, value: s.value })) } : {}) },
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -183,15 +214,20 @@ export const csvPivot: Engine = {
 // ---------------------------------------------------------------- JSON or CSV to a table
 
 /** Read JSON (an array of objects or of arrays) or CSV into a header and rows of text. */
-function readTabular(input: string, from: string, delimiter: string): { header: string[]; rows: string[][]; kinds: ('number' | 'text')[] } {
+function readTabular(input: string, from: string, delimiter: string): { header: string[]; rows: string[][]; kinds: ('number' | 'text')[]; note: string; extra: Record<string, unknown> } {
   const source = stripBom(input).trim();
   if (!source) throw new ToolError('"input" is empty; paste JSON or CSV');
   const isJson = from === 'json' || (from === 'auto' && /^[[{]/.test(source));
   let header: string[];
   let rows: string[][];
+  let note = '';
+  let extra: Record<string, unknown> = {};
   if (isJson) {
     let parsed: unknown;
     try { parsed = JSON.parse(source); } catch (error) { throw new ToolError(`Invalid JSON: ${(error as Error).message}`); }
+    // JSON.parse keeps only the last of a repeated key: say so rather than lose a value quietly.
+    const repeats = repeatedKeys(source);
+    if (repeats.length) { note = repeatNote(repeats, 'Only the last value of each is in the table.'); extra = { duplicateKeys: repeats }; }
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) parsed = [parsed];
     if (!Array.isArray(parsed)) throw new ToolError('Expected a JSON array of objects (or of arrays)');
     const cell = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
@@ -204,7 +240,10 @@ function readTabular(input: string, from: string, delimiter: string): { header: 
       rows = (parsed as Record<string, unknown>[]).map((item) => header.map((key) => cell(item[key])));
     }
   } else {
-    const all = readRows(source, resolveDelimiter(delimiter === 'auto' ? ',' : delimiter));
+    const sep = pickDelimiter(delimiter, source);
+    const all = readRows(source, sep);
+    note = oneColumnWarning(source, all, sep);
+    extra = { delimiter: sep };
     header = all[0]!;
     rows = all.slice(1);
   }
@@ -212,11 +251,13 @@ function readTabular(input: string, from: string, delimiter: string): { header: 
   while (header.length < width) header.push('');
   rows = rows.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? ''));
   const kinds = header.map((_, c) => (rows.some((row) => row[c]!.trim() !== '') && rows.every((row) => row[c]!.trim() === '' || asNumber(row[c]!) !== undefined) ? 'number' : 'text') as 'number' | 'text');
-  return { header, rows, kinds };
+  return { header, rows, kinds, note, extra };
 }
 
 export const tableToMarkdown: Engine = {
   id: 'table-to-markdown',
+  // Padded columns only line up when lines are not wrapped.
+  display: { pre: true },
   params: {
     input: { type: 'text', required: true, description: 'A JSON array of objects (or of arrays, the first being the header), or CSV with a header row.' },
     from: { type: 'enum', values: ['auto', 'json', 'csv'], default: 'auto', description: 'What the input is; auto reads text starting with [ or { as JSON, anything else as CSV.' },
@@ -225,16 +266,18 @@ export const tableToMarkdown: Engine = {
     pad: { type: 'boolean', default: true, description: 'Pad cells with spaces so the columns line up in plain text.' },
   },
   run({ input, from, delimiter, align, pad }) {
-    const { header, rows, kinds } = readTabular(String(input), String(from), String(delimiter));
-    // A pipe would end the cell and a line break the row, so they are escaped.
-    const esc = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+    const { header, rows, kinds, note, extra } = readTabular(String(input), String(from), String(delimiter));
+    // A pipe would end the cell and a line break the row, so they are escaped; <, > and & become entities, so
+    // text such as List<String> shows as written instead of being read as an HTML tag.
+    const esc = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>');
     const head = header.map(esc);
     const body = rows.map((row) => row.map(esc));
-    const widths = head.map((h, c) => (pad ? maxOf(body.map((row) => [...row[c]!].length), Math.max(3, [...h].length)) : 3));
+    // Widths are display columns, so Chinese text and emoji (two columns each) line up too.
+    const widths = head.map((h, c) => (pad ? maxOf(body.map((row) => displayWidth(row[c]!)), Math.max(3, displayWidth(h))) : 3));
     const sides = head.map((_, c) => (align === 'auto' ? (kinds[c] === 'number' ? 'right' : 'left') : align));
     const fill = (text: string, c: number) => {
       if (!pad) return text;
-      const gap = widths[c]! - [...text].length;
+      const gap = widths[c]! - displayWidth(text);
       if (sides[c] === 'right') return ' '.repeat(gap) + text;
       if (sides[c] === 'center') return ' '.repeat(Math.floor(gap / 2)) + text + ' '.repeat(Math.ceil(gap / 2));
       return text + ' '.repeat(gap);
@@ -250,7 +293,7 @@ export const tableToMarkdown: Engine = {
     };
     const line = (cells: string[]) => `| ${cells.map(fill).join(' | ')} |`;
     const text = [line(head), `| ${head.map((_, c) => rule(c)).join(' | ')} |`, ...body.map(line)].join('\n');
-    return { text, data: { rows: rows.length, columns: header.length } };
+    return { text, data: { rows: rows.length, columns: header.length, ...extra }, ...(note ? { note } : {}) };
   },
 };
 
@@ -267,7 +310,7 @@ export const tableToHtml: Engine = {
     document: { type: 'boolean', default: false, description: 'Return a whole HTML page with simple styling, rather than just the <table>.' },
   },
   run({ input, from, delimiter, className, caption, document }) {
-    const { header, rows, kinds } = readTabular(String(input), String(from), String(delimiter));
+    const { header, rows, kinds, note, extra } = readTabular(String(input), String(from), String(delimiter));
     const cell = (tag: string, text: string, c: number) => `<${tag}${kinds[c] === 'number' && tag === 'td' ? ' class="num"' : ''}>${escapeHtml(text).replace(/\r?\n/g, '<br>')}</${tag}>`;
     const lines = [
       `<table${className ? ` class="${escapeHtml(String(className))}"` : ''}>`,
@@ -286,7 +329,7 @@ export const tableToHtml: Engine = {
         '<style>body{font-family:system-ui,sans-serif;margin:2rem}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#f3f4f6}td.num{text-align:right;font-variant-numeric:tabular-nums}</style>',
         '</head>', '<body>', html, '</body>', '</html>'].join('\n');
     }
-    return { text: html, data: { rows: rows.length, columns: header.length } };
+    return { text: html, data: { rows: rows.length, columns: header.length, ...extra }, ...(note ? { note } : {}) };
   },
 };
 
@@ -312,11 +355,12 @@ function cellText(el: El): string {
   return out.split('\n').map((line) => line.replace(/ +/g, ' ').trim()).join('\n').replace(/\n{2,}/g, '\n').trim();
 }
 
-/** Tables in document order, outer ones before the tables nested in their cells. */
-function findTables(node: Node, out: El[] = []): El[] {
+/** Tables in document order, outer ones before the tables nested in their cells; `parents` gets the index of each one's enclosing table (-1 for none). */
+function findTables(node: Node, out: El[] = [], parents: number[] = [], inside = -1): El[] {
   if (typeof node === 'string') return out;
-  if (node.name === 'table') out.push(node);
-  node.children.forEach((kid) => findTables(kid, out));
+  let here = inside;
+  if (node.name === 'table') { out.push(node); parents.push(inside); here = out.length - 1; }
+  node.children.forEach((kid) => findTables(kid, out, parents, here));
   return out;
 }
 
@@ -369,20 +413,25 @@ export const htmlTableToCsv: Engine = {
     input: { type: 'text', required: true, description: 'HTML holding one or more <table> elements, such as a saved web page or a copied table\'s source.' },
     table: { type: 'number', default: 1, description: 'Which table to convert, counting from 1 in document order (nested tables count too).' },
     spans: { type: 'enum', values: ['repeat', 'empty'], default: 'repeat', description: 'For a cell spanning several rows or columns: repeat its text in every cell it covers, or leave the covered cells empty.' },
-    delimiter: delimiterParam,
+    delimiter: outDelimiterParam,
   },
   run({ input, table, spans, delimiter }) {
     const sep = resolveDelimiter(delimiter);
-    const tables = findTables(parseHtml(String(input)));
+    const parents: number[] = [];
+    const tables = findTables(parseHtml(String(input)), [], parents);
     if (tables.length === 0) throw new ToolError('The HTML holds no <table>');
     if (!Number.isInteger(table) || table < 1 || table > tables.length) throw new ToolError(`"table" must be from 1 to ${tables.length}; the HTML has ${plural(tables.length, 'table')}`);
     const grid = tableGrid(tables[table - 1]!, spans === 'repeat');
     if (grid.length === 0) throw new ToolError(`Table ${table} has no rows`);
     const summary = tables.map((t, i) => {
       const caption = t.children.find((kid): kid is El => typeof kid !== 'string' && kid.name === 'caption');
-      return { table: i + 1, rows: tableRows(t).length, ...(caption ? { caption: cellText(caption) } : {}) };
+      return { table: i + 1, rows: tableRows(t).length, ...(caption ? { caption: cellText(caption) } : {}), ...(parents[i]! >= 0 ? { insideTable: parents[i]! + 1 } : {}) };
     });
-    return { text: writeCsv(grid, sep), data: { table, rows: grid.length, columns: grid[0]!.length, tables: summary } };
+    // With several tables, list them so the right number can be picked.
+    const note = tables.length > 1
+      ? `${tables.length} tables: ${summary.slice(0, 20).map((t) => `${t.table}. ${t.caption ? `"${t.caption.length > 40 ? `${t.caption.slice(0, 39)}…` : t.caption}" ` : ''}${plural(t.rows, 'row')}${t.insideTable ? `, inside table ${t.insideTable}` : ''}${t.table === table ? ' (shown)' : ''}`).join('; ')}${tables.length > 20 ? `; and ${tables.length - 20} more` : ''}. Set "table" to convert another.`
+      : '';
+    return { text: writeCsv(grid, sep), data: { table, rows: grid.length, columns: grid[0]!.length, tables: summary }, ...(note ? { note } : {}) };
   },
 };
 
@@ -531,7 +580,7 @@ export const sqlInsertToCsv: Engine = {
     input: { type: 'text', required: true, description: 'SQL holding INSERT INTO ... VALUES statements, such as a mysqldump, pg_dump --inserts or SQLite .dump file; other statements are skipped.' },
     table: { type: 'string', default: '', description: 'The table to take rows from; empty takes the first table inserted into.' },
     nullAs: { type: 'string', default: '', description: 'Text to write for NULL; empty leaves the field empty.' },
-    delimiter: delimiterParam,
+    delimiter: outDelimiterParam,
   },
   run({ input, table: wanted, nullAs, delimiter }) {
     const sep = resolveDelimiter(delimiter);
@@ -588,7 +637,7 @@ export const dataAnonymizer: Engine = {
   id: 'data-anonymizer',
   params: {
     input: inputParam,
-    delimiter: delimiterParam,
+    delimiter: outDelimiterParam,
     columns: { type: 'string', required: true, description: 'The columns to anonymise, comma-separated (a name holding a comma can be double-quoted).' },
     method: { type: 'enum', values: ANON_METHODS, default: 'hash', description: 'hash: a SHA-256 of the value with the salt, so equal values stay equal and joins still work. mask: hide all but the last characters (emails keep their first letter and domain). redact: replace with a fixed text. pseudonym: "<column> 1", "<column> 2", ... numbered by first appearance. remove: drop the columns.' },
     salt: { type: 'string', default: '', secret: true, description: 'For hash: secret text mixed into every value so the hashes cannot be looked up; use the same salt to get the same hashes again.' },

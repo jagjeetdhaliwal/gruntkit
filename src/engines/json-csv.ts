@@ -12,7 +12,7 @@ export function parseCsv(input: string, delimiter: string, options: { skipBlankL
   let field = '';
   let quoted = false;
   let wasQuoted = false;
-  let line = 1, start = 1;
+  let line = 1, start = 1, opened = 1;
   for (let i = 0; i < input.length; i++) {
     const ch = input[i]!;
     if (quoted) {
@@ -20,7 +20,7 @@ export function parseCsv(input: string, delimiter: string, options: { skipBlankL
       if (ch !== '"') field += ch;
       else if (input[i + 1] === '"') { field += '"'; i++; }
       else quoted = false;
-    } else if (ch === '"' && field === '') { quoted = true; wasQuoted = true; }
+    } else if (ch === '"' && field === '') { quoted = true; wasQuoted = true; opened = line; }
     else if (ch === delimiter) { row.push(field); field = ''; wasQuoted = false; }
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && input[i + 1] === '\n') i++;
@@ -30,7 +30,7 @@ export function parseCsv(input: string, delimiter: string, options: { skipBlankL
       start = ++line;
     } else field += ch;
   }
-  if (quoted) throw new ToolError('Invalid CSV: a quoted field is never closed');
+  if (quoted) throw new ToolError(`Invalid CSV: the quoted field that starts on line ${opened} is never closed; look for a stray or missing " there`);
   if (field !== '' || row.length > 0 || wasQuoted) { row.push(field); rows.push(row); options.lines?.push(start); }
   return rows;
 }

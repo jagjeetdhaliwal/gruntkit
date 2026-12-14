@@ -200,6 +200,47 @@
     "on": "id"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-empty-keys",
+   "kind": "breaking",
+   "title": "rows with an empty key match nothing",
+   "args": {
+    "left": "id,name,x\n,Empty,X\n,Empty2,Y\n1,A,Z",
+    "right": "id,v,w\n,8,blank\n,9,blank2\n1,5,q",
+    "on": "id"
+   },
+   "expect": {
+    "text": "id,name,x,v,w\n,Empty,X,,\n,Empty2,Y,,\n1,A,Z,5,q",
+    "data": {
+     "matched": 1,
+     "unmatchedLeft": 2,
+     "unmatchedRight": 2,
+     "emptyKeys": {
+      "left": 2,
+      "right": 2
+     }
+    }
+   },
+   "source": "by-hand review (2026-12-14): SQL never matches NULL keys; only id 1 is on both sides"
+  },
+  {
+   "id": "b-empty-keys-inner",
+   "kind": "breaking",
+   "title": "an inner join leaves rows with empty keys out",
+   "args": {
+    "left": "id,name\n,A\n2,B",
+    "right": "id,v\n,x\n2,y",
+    "on": "id",
+    "type": "inner"
+   },
+   "expect": {
+    "text": "id,name,v\n2,B,y",
+    "data": {
+     "rows": 1
+    }
+   },
+   "source": "by-hand review (2026-12-14): only key 2 is on both sides"
   }
  ]
 }

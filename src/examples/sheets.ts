@@ -189,7 +189,7 @@ export const sheetsExamples: Examples = {
       title: 'every sheet of two workbooks as sheets of one',
       args: { inputs: [{ fixture: 'xlsx-data' }, { fixture: 'pdf-office-xlsx' }] },
       expect: {
-        text: 'merged.xlsx: 3 sheets from 2 workbooks, 3 sheets\n  people.xlsx / People: 3 rows -> sheet "people - People"\n  people.xlsx / Totals: 1 row -> sheet "people - Totals"\n  book.xlsx / Budget: 3 rows -> sheet "book"\n'
+        text: 'merged.xlsx: 3 sheets from 2 workbooks\n  people.xlsx / People: 3 rows -> sheet "people - People"\n  people.xlsx / Totals: 1 row -> sheet "people - Totals"\n  book.xlsx / Budget: 3 rows -> sheet "book"\n'
           + 'Cell values and number formats are kept; formulas become their stored results, and fonts, colours, column widths, merged cells, charts and pictures are not carried over.',
         files: { count: 1, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
       },

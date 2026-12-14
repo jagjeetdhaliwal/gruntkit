@@ -1,0 +1,468 @@
+[
+ {
+  "page": "excel-to-csv",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own .xlsx with Unicode names, quoted comma/quote/newline cells, € currency/percent/date/datetime formats, text zip codes with leading zeros, formulas with cached and error results, a blank row, 2nd sheet by name with ';' delimiter (all checked by hand); 1904 date system; formatted values; sheet 3 of 2; CSV/fake/empty .xlsx; 2-char delimiter",
+  "note": "Refusals clear (names the sheets that exist; points CSV users to csv-to-json). Download kunden.csv right."
+ },
+ {
+  "page": "excel-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; same own workbook (types kept: numbers, booleans, null, ISO dates, '01067' stays text, error cell as text); CSV given as workbook (clear refusal)"
+ },
+ {
+  "page": "csv-split",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1-2 (3 downloads right); own BOM + CRLF CSV with quoted comma/newline/quote cells split by a Unicode column with blank, '/', '../' and case-variant values (files part-Köln, part-New York_NJ, part-blank, part-_etc, part-köln-2: safe names, contents checked); every 2 rows; header off; semicolon CSV with decimal commas (refused, names the delimiter); header only; rows 0; unterminated quote",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "downloaded part files, input with a UTF-8 BOM",
+    "what": "A CSV that starts with a BOM (what Excel's 'CSV UTF-8' save writes) is split into files without the BOM, so double-clicking part-Köln.csv in Excel shows 'KÃ¶ln' / 'MÃ¼ller'. The user started with a file Excel read correctly and gets back files it misreads. Same in csv-combine and csv-join output.",
+    "suggestion": "Remember whether the input began with U+FEFF (src/engines/data/csv-files.ts readTable/csvFile) and write it back at the start of each output file.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, malformed input",
+    "what": "'Invalid CSV: a quoted field is never closed' gives no row or line, so in a long file the user cannot find the stray quote.",
+    "suggestion": "Name the line where the unclosed quoted field starts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-combine",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own three files: BOM + CRLF with quoted comma/newline, one with lower-case headers in another order, one semicolon-separated; Windows-1252 (Latin-1) file; one file only (clear refusal); header-only file; an .xlsx among the CSVs",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, files whose headers differ only in case",
+    "what": "Combining a file with headers 'Name,Email' and one with 'email,name' gives six columns Name,Email,Notes,email,name,Phone: each person's email lands in one of two different columns depending on which export they came from. Header case (and stray spaces) commonly differs between exports of the same data, and the tool calls this 'lining columns up by header name'.",
+    "suggestion": "In csvCombine (src/engines/data/csv-files.ts) match headers after trim and case-folding, keeping the first file's spelling; or at least say in the result which columns were near-duplicates.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, a semicolon-separated file among comma files",
+    "what": "A file 'Name;Email / Li;li@x.cn' is read as one column named 'Name;Email' and stacked in as an extra column holding 'Li;li@x.cn', with no warning; the row looks combined but its data is in the wrong place.",
+    "suggestion": "Detect each file's delimiter (or refuse when a file's header contains ';' or tab and has one column), and name the file.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, a Windows-1252 / Latin-1 file",
+    "what": "A CSV saved by older Excel or Windows tools ('M\\xfcller') comes out as 'M�ller' silently: the file is decoded as UTF-8 with replacement (new TextDecoder('utf-8') in csvCombine). Names are corrupted in the combined download.",
+    "suggestion": "Decode with fatal:true and fall back to windows-1252 when the bytes are not valid UTF-8 (or refuse naming the file).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, an .xlsx chosen among the files",
+    "what": "Picking kunden.xlsx gives 'kunden.xlsx: Row 2 has 2 fields but the header has 4; fix the row or the delimiter', which reads as a CSV defect instead of 'this is an Excel file'.",
+    "suggestion": "Recognise ZIP/XLS signatures and say 'kunden.xlsx is an Excel workbook: use excel-merge or excel-to-csv first'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-join",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; own left/right with differently named keys, quoted comma/newline cells, duplicate keys on both sides (4-row many-to-many checked by hand), leading-zero keys (001 vs 1: kept apart, as text), blank keys, a clashing 'name' column (-> name_right), outer and inner joins; semicolon right CSV (refused, lists 'ID;amount' as the one column); unknown key column",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, rows whose key cell is empty",
+    "what": "Rows with an empty key are joined to every row of the other CSV with an empty key: left ',Empty,X' and ',Empty2,Y' against right ',8,blank' and ',9,blank2' gives four invented rows (Empty-blank, Empty-blank2, Empty2-blank, Empty2-blank2). A missing ID means 'unknown', not 'same'; with many blanks this multiplies rows and attaches other people's data. SQL joins never match NULL keys; VLOOKUP on a blank returns #N/A.",
+    "suggestion": "In csvJoin (src/engines/data/csv-files.ts) skip index entries whose key parts are all empty and treat such left rows as unmatched; mention the count ('2 rows had an empty key and were not matched').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description promises 'the joined CSV with match counts', but the page shows only the CSV: how many rows matched, how many of the first CSV found nothing, and the note that some keys matched several rows (so rows were duplicated) are only in Copy as JSON. A VLOOKUP user cannot tell that 3 orders silently got no price, or that rows multiplied.",
+    "suggestion": "Print a one-line summary above or below the CSV (e.g. '4 rows: 3 matched, 1 without a match in the second CSV; 1 key matched 2 rows'), as csv-split does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "vcf-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own .vcf: vCard 3.0 with three mobiles, escaped comma in ORG, note with newline/quotes/comma, folded base64 PHOTO; vCard 4.0 with only FN in Chinese, tel: URI, BDAY --0415, multi-line ADR; vCard 2.1 ISO-8859-1 quoted-printable name; company-only card; all three layouts (checked with Python csv); plain text and a card missing END:VCARD",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, layout outlook, a contact with three mobile numbers",
+    "what": "José's third mobile (+34 600 888 888) is missing from the Outlook CSV: the first goes to Mobile Phone, the second to Other Phone, the third is dropped with no note. The Google and simple layouts keep all three.",
+    "suggestion": "In the Outlook mapping (src/engines/data/vcard.ts) spill extra numbers into the remaining empty phone columns (Home Phone 2, Business Phone 2, ...) and, when none are left, say in the result which contact lost which number (or append them to Notes).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "download, outlook and google layouts",
+    "what": "The CSV is written as UTF-8 without a BOM. Outlook's 'Import from a comma separated values file' and Excel's double-click both read such files as the local ANSI code page, so 'José Ñúñez' / 'Hans Müller' import as 'JosÃ© Ã‘ÃºÃ±ez' / 'Hans MÃ¼ller', and 王小明 as junk. The Outlook layout exists precisely for that import.",
+    "suggestion": "Start the downloaded CSV with U+FEFF (at least for the outlook layout, ideally all), which Outlook, Excel and Google Contacts all accept.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, a card with BEGIN:VCARD but no END:VCARD",
+    "what": "A file cut off mid-card says 'holds no vCard (no BEGIN:VCARD ... END:VCARD block)', although it plainly starts with BEGIN:VCARD; the user is not told the file is truncated.",
+    "suggestion": "Say 'the vCard starting on line 1 is never closed with END:VCARD (is the file cut off?)' and convert the complete cards before it.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-to-vcf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own Outlook-style CSV with BOM, a family name with a comma, ORG with ';', multi-line note with ';' and ',' (escaped correctly), Chinese names, an empty row (skipped), an unknown 'Shoe size' column, birthdays as 15/04/1990, 04/05/1990 and 1990-04-15; Fax column; only unknown headings (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "download, Birthday column in day/month/year or month/day/year form",
+    "what": "Birthdays '15/04/1990' and '04/05/1990' are written as 'BDAY:15/04/1990' and 'BDAY:04/05/1990'. That is not a vCard date (RFC 2426/6350 want 1990-04-15 or 19900415), so iOS, Android and Google drop the birthday or misread it. Outlook's own CSV export writes birthdays as 4/15/1990, and the description says Outlook exports 'work as they are'. isoBirthday() in src/engines/data/vcard.ts only rewrites YYYYMMDD and --MM-DD and passes everything else through.",
+    "suggestion": "Parse d/m/y and m/d/y (with a date-order option, or infer when a part is >12; refuse or report ambiguous ones like 04/05/1990), and leave out a birthday it cannot read, listing it in the result.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description says 'unknown columns are listed and left out', but the page only shows the vCard text: the ignored 'Shoe size' column and the skipped empty row are reported only in Copy as JSON (data.ignoredColumns, data.skippedRows). A user whose 'Cell' or 'E-mail Adresse' heading was not recognised loses that data without seeing why.",
+    "suggestion": "Add a summary line to the result: '2 contacts written; ignored column: Shoe size; 1 row without a name, email or phone skipped'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "excel-merge",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own two workbooks (Unicode, € and date formats, sheet names clashing between files, a 34-character sheet name) as sheets and as stack (columns lined up by header, checked by reading the download back and its XML); sheets='Sales'; a CSV among the files (clear refusal)",
+  "note": "Output correct: number formats kept, long sheet name cut to Excel's 31 characters, clashing names prefixed with the file name.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, first line",
+    "what": "The summary repeats itself: 'merged.xlsx: 3 sheets from 2 workbooks, 3 sheets' (and '2 sheets from 2 workbooks, 2 sheets').",
+    "suggestion": "'merged.xlsx: 3 sheets from 2 workbooks' for mode sheets; keep the row count only for stack.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "chart-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1-2 (pie shares 66.7/25/8.3 checked); semicolon table with decimal commas (1234,50; 1.234,50); US amounts with thousands commas, $ and %; dates out of order as a line chart; labels with a comma, <script> (escaped in SVG) and a 50-character label (cut with …); 8-bar PNG at scale 2 (opened, readable); empty data; text-only table",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, any table with formatted numbers",
+    "what": "Numbers as people's spreadsheets export them are not recognised: 'Monat;Umsatz / Jan;1234,50 / Feb;2000 / Mär;500,25' (the delimiter is auto-detected as ';', the European convention, yet the decimal commas are not read), '1.234,50', '\"1,234.50\"', '$2,000' and '15%' all give 'No column of numbers to draw; name one in \"Y\"'. Naming the column then gives 'Nothing to draw: \"Umsatz\" needs numbers'. The user is told to do something that cannot help.",
+    "suggestion": "toNumber() in src/engines/data/chart.ts uses plain Number(): strip currency symbols, %, spaces and thousands separators, and accept a decimal comma (at least when the delimiter is ';' or tab, or the whole column fits the d.ddd,dd pattern). If a column still fails, name the first cell that is not a number ('\"1.234,50\" in row 2 is not a number').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-excel",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own array with '007' id (kept as text), quotes/commas/newlines, nested 3 levels (extra.deep.deeper), list of objects (written as JSON text), null, 20-digit number (kept whole as text), '=1+1' string (stored as text, not a formula), emoji, Chinese; repeated key; object holding two arrays plus a plain object; array of primitives; [] ; a single object; sheet name with / : [ ]; single-quoted JSON (refused). Download read back with excel-to-csv and its XML checked",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, an object with a repeated key",
+    "what": "[{\"dup\":1,\"dup\":2}] gives a workbook with dup = 2 and no warning; the first value is silently lost (JSON.parse keeps the last).",
+    "suggestion": "Detect repeated keys while parsing (shared JSON scanner) and either refuse or note 'key \"dup\" appears twice in row 1; the last value was used'.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, an object holding several arrays and other members",
+    "what": "{\"orders\":[...],\"customers\":[...],\"meta\":{\"v\":1}} makes sheets 'orders' and 'customers'; 'meta' is dropped with no mention in the result, so a user exporting an API response loses its top-level fields without knowing.",
+    "suggestion": "Put the non-array members on a extra sheet (e.g. 'meta' as a.b columns, one row), or list the skipped keys in the result.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "The hint under the JSON box says 'The JSON or XML text.' on the JSON to Excel page (shared param of dataToExcel in src/engines/office/sheet-tools.ts).",
+    "suggestion": "Give the preset pages their own hint: 'The JSON: an array of objects, or an object holding arrays.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The result only says 'Sheet1: 2 rows x 5 columns'; the user cannot see which columns were made (e.g. that address.city exists, or that a list became JSON text) without downloading and opening Excel. The data already carries the column names.",
+    "suggestion": "List the column names (or a few preview rows) under each sheet line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "xml-to-excel",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own order export with XML declaration, comment, namespace prefix, &amp;, CDATA with markup and a newline, leading-zero zip (kept as text), attributes on nested elements (total@currency), repeated child (joined 'A; B'), an empty element, Chinese; download read back with excel-to-csv. Mismatched closing tag; DOCTYPE with an internal entity; no repeating element; unknown records name; JSON pasted in",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, malformed XML",
+    "what": "'<a><b>1</b><b>2</c></a>' is accepted and converted without a word: closing tags are popped by count, never checked against the open element's name. A truncated or hand-edited export with a typo in a closing tag can shift values into the wrong rows/columns silently, while a missing close tag is (rightly) refused as 'not well-formed'.",
+    "suggestion": "parseXml in src/engines/office/xml.ts was written for Excel's own parts; for user input check that the closing name equals the open element's raw name (and report line/column), or route xml-to-excel through the stricter checker in src/engines/data/xml.ts (readXml).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, XML with an internal DTD entity",
+    "what": "<!DOCTYPE x [<!ENTITY e \"boom\">]> ... <i>&e;</i> puts the literal text '&e;' in the cell: the DOCTYPE is skipped and the undeclared-looking reference is passed through instead of being expanded or refused.",
+    "suggestion": "Expand simple internal general entities (no external ones), or refuse with 'entity &e; is declared in a DOCTYPE, which this tool does not read'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "Hint says 'The JSON or XML text.' on the XML to Excel page.",
+    "suggestion": "'The XML text.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "spreadsheet-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (.xls -> .xlsx); own .xlsx -> .ods and read back (formats, Unicode, newline cells, merged range note right); BOM + semicolon CSV with 1.234,50 / -0,5 / 15.01.2025 / leading-zero zips -> .xlsx; US CSV with \"1,234\", 15%, 01/15/2025; Windows-1252 CSV -> .ods; .xlsx -> CSV of sheet 2; truncated .xlsx (clear refusal); a text file named .xlsx; a PDF",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, CSV input with formatted numbers",
+    "what": "A semicolon CSV is detected correctly, but '1.234,50' and '-0,5' land in the .xlsx as text, as do US '1,234' and '15%', and every date (15.01.2025, 01/15/2025, even 2025-02-01). In the same column '1234.50' becomes a number and '1,234' stays text, so SUM/sort in Excel silently give wrong totals. Opening the same CSV in Excel or LibreOffice gives numbers and dates. Nothing in the result says the values were kept as text.",
+    "suggestion": "When reading CSV in spreadsheetConvert (src/engines/office/sheet-tools.ts), recognise thousands separators, a decimal comma (when the delimiter is ';' or the column fits d.ddd,dd), percentages and ISO dates (with a date-order choice for d/m/y vs m/d/y), keep leading-zero codes as text, and report any column that mixes numbers and text.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, a non-spreadsheet file",
+    "what": "A PDF, or a text file renamed .xlsx, is 'converted' as if it were CSV: 'doc.pdf (CSV file) -> doc.xlsx, doc: 3 rows' gives a workbook of PDF bytes. Anything that is not a recognised workbook is assumed to be CSV, with no check.",
+    "suggestion": "Treat input as CSV only when its name ends .csv/.tsv/.txt or its bytes are valid text; otherwise refuse: 'doc.pdf is not a spreadsheet (.xlsx, .xls, .ods or CSV)'. A .xlsx that is not a zip should get the 'damaged' message, as excel-viewer gives.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, CSV saved in Windows-1252",
+    "what": "'M\\xfcller' from a legacy Excel/Windows CSV becomes 'M�ller' in the .ods with no warning.",
+    "suggestion": "Decode with fatal UTF-8 first and fall back to windows-1252 (or ask).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description",
+    "what": "'Convert between ... Excel 97-2003 .xls, OpenDocument .ods and CSV, in any direction' but the To list only offers xlsx, ods and csv: nothing can be converted to .xls.",
+    "suggestion": "Say '.xls can be read but not written' (or drop 'in any direction').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "excel-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own 9-column workbook (Unicode, Chinese, € and %, newline cell shown as ⏎), 30 x 60 sheet, all sheets ('*') with rows 2, semicolon CSV (detected), a PDF",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, desktop and phone, any sheet wider than about 4 columns",
+    "what": "The grid is the whole point of the page, but the result box wraps long lines (.output-text is white-space: pre-wrap), so the header row and every data row break mid-row and the columns no longer line up: a 9-column sheet is already unreadable on desktop (see Kunden: 'Betrag' row continues on the next line under 'Datum'), and a 30-column sheet becomes a wall of dashes. The agent box below wraps the same way.",
+    "suggestion": "Give the excelViewer engine display: { pre: true } (web/src/tool-page.ts then adds 'keep-lines', which turns wrapping off and scrolls sideways), as other aligned-text tools do; better still render the sheet as an HTML table with sticky column letters.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, cells with Chinese/Japanese text or emoji",
+    "what": "Column padding counts characters, not display width, so in row 4 '李小龙' and '北京' push the following '|' separators 3 and 2 places to the right of the rows above; any CJK or emoji sheet is misaligned.",
+    "suggestion": "Pad by East Asian display width (wide characters count 2), e.g. a small wcwidth helper in the grid renderer.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, a non-spreadsheet file",
+    "what": "A PDF is shown as 'doc.pdf (CSV file): 1 sheet' with its bytes in a grid, instead of being refused. Same root cause as spreadsheet-converter (anything unrecognised is read as CSV).",
+    "suggestion": "Refuse files that are neither a known workbook nor valid text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "excel-split",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (3 downloads); own workbook by Stadt (Köln, Oslo, 北京, blank -> safe names), by a TRUE/FALSE column to CSV, every 2 rows to .ods, by sheets; outputs read back (formats, leading zeros, newline cells kept); unknown and empty column (clear refusals listing the columns)",
+  "note": "A wholly empty row inside the data is counted as a data row and lands in the '-blank' file."
+ },
+ {
+  "page": "excel-compare",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own before/after workbooks: changed case, a row inserted mid-sheet, 5 -> 5.0000001, number 7 -> text '7' (not reported), € -> #,##0.00 format only (not reported), a key repeated in the after file, sheets only on one side; keyed and cell-by-cell (shift explained by the result); a text file named .xlsx as 'after'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, key mode, a key that appears twice",
+    "what": "With key 'id', after.xlsx has two rows with id 4 (Ann, and a new row Dup); the second is ignored completely: not reported as added, not compared, and the result does not mention it. Rows whose key cell is empty are likewise skipped on both sides, so a newly added row with no ID yet is invisible. The tool reports '5 differences' while a whole row of new data is missing from the report.",
+    "suggestion": "In excelCompare's index() (src/engines/office/sheet-tools.ts, '!map.has(id)' and 'id !== \"\"'), collect duplicates and blank-key rows and report them ('id=\"4\" appears twice in after.xlsx (rows 6 and 7); only the first was compared', '1 row without an id added (row 8)').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, a file that is not a spreadsheet",
+    "what": "A text file named after.xlsx is read as CSV and the result says 'Sheet \"Data\": only in before.xlsx', 3 differences, as if the comparison were meaningful.",
+    "suggestion": "Refuse non-workbook bytes in a .xlsx/.xls/.ods file (same root cause as spreadsheet-converter).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-transpose",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own BOM + CRLF CSV with quoted comma and newline and a short row (padded right, checked by hand); semicolon CSV with a decimal comma; empty",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, semicolon- or tab-separated input",
+    "what": "'Monat;Umsatz;Kosten / Jan;1,5;2 / Feb;3;4' (a German Excel CSV) is split on commas, so the decimal comma becomes a field break and the result is garbage: 'Monat;Umsatz;Kosten,Jan;1,Feb;3;4' / ',5;2,', shown as Done with no warning. Cells copied straight from Excel or Google Sheets (tab-separated, the most common way to bring a table to a transpose tool) are likewise treated as a single column and come back as one row of tab-joined text.",
+    "suggestion": "Default the delimiter to auto-detect (comma, semicolon, tab, pipe; chart-maker already has 'auto'), and keep the detected delimiter for the output. At minimum warn when every row is a single field containing ';' or a tab. Same default ',' in csv-sample, csv-pivot and the table tools (delimiterParam in src/engines/data/table-tools.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-sample",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; quoted multi-line row (kept whole); uniformity check in Node: 3 of 10 rows over seeds 1-5000, each row picked 1491-1549 times (expected 1500); 33% of 10 = 3 rows, unordered; percent 0.1, 150, -5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, percent too small for the file",
+    "what": "percent 0.1 on a 10-row CSV rounds to 0 rows and returns only the header, marked Done, with no word that nothing was picked.",
+    "suggestion": "Pick at least one row when percent > 0, or say '0.1% of 10 rows rounds to none'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Seed",
+    "what": "The seed defaults to 1, so every person, and every press of Run, gets the identical 'random' sample; someone who wants a fresh draw has to discover that the Seed box must be changed. The page does not say so near the Run button.",
+    "suggestion": "Default the seed to empty = new random draw each run, and print the seed used in the result so it can be reproduced.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-pivot",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own sales CSV with 0.1 + 0.2 (shows 0.3), 1e3, a blank region ('(empty)' row), an empty amount, 'abc', a quoted '1,234.50'; sum, mean (333.433333333 checked by hand), count; semicolon CSV with decimal commas; no values column (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, value cells that are not plain numbers",
+    "what": "Rows whose value is not a plain number are dropped without a word: in 'North,Jan,0.1 / South,Feb,\"1,234.50\" / North,Feb,abc' the pivot comes out as just 'North,Jan,0.1' — the South row, the Feb column and $1,234.50 of sales disappear, and the totals are wrong. The engine counts them (data.skippedRows) but the page shows nothing. Thousands separators like '1,234.50' are what most exports contain.",
+    "suggestion": "In csvPivot (src/engines/data/table-tools.ts) accept thousands separators/currency/percent in asNumber, and always print a line under the table when rows were skipped: '2 rows skipped: amount is not a number (\"1,234.50\" in row 3, \"abc\" in row 4)'.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, European number format",
+    "what": "With delimiter ';' and values '1,5' / '2,5' the result is 'No row of \"Betrag\" holds a number to sum': decimal commas are never read, and the message does not hint why.",
+    "suggestion": "Accept a decimal comma when the delimiter is ';' (or offer a decimal-separator option), and name the first value that failed.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-markdown-table",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; own JSON with a pipe, a newline (-> <br>), null, nested object (-> JSON text), HTML tags, backticks and asterisks, backslashes (doubled, renders right), Chinese, a key only in row 2, a repeated key; CSV with quoted comma; single object; array of numbers (clear refusal); semicolon CSV",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, semicolon-separated CSV",
+    "what": "'Name;Wert / A;1,5' becomes a two-column table '| Name;Wert | |' / '| A;1 | 5 |': split on the decimal comma, shown as Done with no warning.",
+    "suggestion": "Auto-detect the delimiter (see csv-transpose), or warn when the header is one field containing ';' or a tab.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, an object with a repeated key",
+    "what": "{\"dup\":1,\"dup\":2} gives a 'dup' column holding 2; the first value is dropped silently.",
+    "suggestion": "Detect repeated keys (shared JSON scanner) and warn or refuse.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, text containing < >",
+    "what": "Cell text is not escaped for HTML: a value such as 'List<String>' or '<b>x</b>' is copied as is, and GitHub/GitLab treat it as a tag, so 'List<String>' renders as 'List' and '<b>x</b>' as bold. Backticks and * also turn into formatting. The data in the rendered table is not the data in the JSON.",
+    "suggestion": "Escape <, > and & as entities (and optionally backslash-escape * _ ` [ ]) in tableToMarkdown (src/engines/data/table-tools.ts), or offer an 'escape Markdown' option, on by default.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, Chinese/Japanese text or emoji",
+    "what": "'cells padded to line up' fails for wide characters: the 李小龙 row's '|' sits 3 columns right of the rows above (padding counts characters, not display width); and on a narrow screen any table wider than the result box wraps (pre-wrap), so the padded columns do not line up anyway.",
+    "suggestion": "Pad by display width, and set display: { pre: true } on this engine so long rows scroll instead of wrapping.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-html-table",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own JSON with <script>, quotes, &, a newline (-> <br>), null, nested object, '1,5' as text, Chinese, a key only in row 2, a repeated key; whole page with a caption containing <draft> & and a class name with an injected quote (all escaped correctly); semicolon CSV",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, semicolon-separated CSV",
+    "what": "'Name;Wert / A;1,5' becomes columns 'Name;Wert' and '' with cells 'A;1' and '5' (marked numeric), with no warning.",
+    "suggestion": "Auto-detect the delimiter as for the other table tools (src/engines/data/table-tools.ts delimiterParam default ',').",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, an object with a repeated key",
+    "what": "{\"dup\":1,\"dup\":2} gives a dup cell of 2; the first value is dropped silently.",
+    "suggestion": "Detect repeated keys and warn or refuse.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "html-table-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own saved page: caption, colspan header, rowspan cell with <b> and &eacute;, 1.234,50&nbsp;€, <br> inside a quoted cell, nested table (left empty in the outer, available as table 2), runs of spaces (collapsed), &#x1F389;, unclosed <td>s, a second table, a table inside <script> and one inside a comment (both rightly ignored); tables 2-4; HTML with no table (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description promises 'Lists every table found', but the page shows only the CSV of table 1. A saved web page usually has several tables (layout, nav, the data one); the user cannot see how many there are, their captions or sizes, so has to guess numbers in the Table box. The list exists only in Copy as JSON (data.tables); it is printed only in the error for an out-of-range number.",
+    "suggestion": "Print a short list under the CSV when there is more than one table ('3 tables: 1. \"Prices\" 5 x 3 (shown), 2. nested in 1, 1 x 1, 3. 2 x 1'), or turn Table into a select filled after the first run.",
+    "fixed": true
+   }
+  ]
+ }
+]

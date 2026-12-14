@@ -53,7 +53,7 @@ function syntaxError(input: string, runtimeMessage: string): { message: string; 
 
 interface Container { close: '}' | ']'; items: Node[]; keys: string[] | null; names: string[] | null; seen: Map<string, number[]> | null }
 type Node = string | Container;
-interface Repeat { key: string; lines: number[] }
+export interface Repeat { key: string; lines: number[] }
 
 /** Integer-like keys first in number order, then the rest in code-unit order: the order JavaScript objects keep. */
 const INDEX_KEY = /^(0|[1-9]\d{0,9})$/;
@@ -167,8 +167,13 @@ function writeTree(root: Node, indent: number, sortKeys: boolean): string {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** Keys repeated within one object of valid JSON text, with the lines they are on (most JSON readers keep only the last). */
+export function repeatedKeys(input: string): Repeat[] {
+  return readTree(input).repeats;
+}
+
 /** One sentence naming the repeated keys and their lines. */
-function repeatNote(repeats: Repeat[], kept: string): string {
+export function repeatNote(repeats: Repeat[], kept: string): string {
   const list = repeats.slice(0, 5).map((r) => `${JSON.stringify(r.key)} (lines ${r.lines.join(', ')})`).join('; ');
   const more = repeats.length > 5 ? ` and ${repeats.length - 5} more` : '';
   return `${repeats.length === 1 ? 'A key is' : `${repeats.length} keys are`} repeated in the same object: ${list}${more}. ${kept}`;
