@@ -1,0 +1,432 @@
+[
+ {
+  "page": "hash-sha256",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example hello; mixed Unicode with emoji; NFD e+U+0301; empty (gives the correct empty-string digest); Open file with LF, CR LF and a 4 MB file; all match openssl dgst"
+ },
+ {
+  "page": "hash-sha512",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; mixed Unicode with emoji (matches openssl dgst -sha512)"
+ },
+ {
+  "page": "hash-sha1",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; mixed Unicode; Open file with LF, CR LF (bytes kept) and 4 MB base64 file; all match openssl"
+ },
+ {
+  "page": "hash-md5",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (quick brown fox); mixed Unicode with emoji (matches openssl dgst -md5); the description warns MD5 is broken for security use"
+ },
+ {
+  "page": "jwt-decode",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; real HS256 token made with node:crypto (Unicode claims, aud array, kid, exp in the past); with 'Bearer ' prefix and surrounding spaces; signature removed; two parts; five parts (JWE); alg none; payload not Base64/JSON; JSON array payload; iat given in milliseconds",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Key Pair, RSA, SSH and PGP key generators and the 2FA QR code, but not JWT Verify or JWT Generator, the two tools a person decoding a token most likely wants next. They sit in the code section (Certificates & keys; Generate) while jwt-decode is in security (Keys & tokens), and relatedTools (web/src/related.ts) only looks within the page's own section.",
+    "suggestion": "Let relatedTools borrow strongly matching tools (shared id word such as 'jwt') from other sections, or move the three JWT tools into one group.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, iatDate/expDate",
+    "what": "A claim written in milliseconds (common mistake: \"iat\":1765000000000) is shown as \"+057900-08-16T17:46:40.000Z\" with no note, and an exp in milliseconds would read as not expired for 55,000 years.",
+    "suggestion": "When a date claim is above about 1e11, add a note that it looks like milliseconds rather than the seconds JWT requires, and show what it would be in milliseconds.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error for five-part tokens",
+    "what": "A JWE (encrypted JWT, five dot-separated parts) gets 'A JWT has three dot-separated parts', which reads as if the token were broken.",
+    "suggestion": "For five parts say it is an encrypted token (JWE) whose payload can't be read without the key; the header (first part) could still be decoded.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "password-generate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (12 chars, 2); default 20; 8 chars without symbols x5; 256 x 100; length 3, 12.5, count 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "page, result",
+    "what": "There is no way to get a new password except reloading or changing an option: the tool runs live, so the Run button is left out (web/src/tool-page.ts runsLive line 251, actions at line 551), and nothing else re-runs it with the same settings. The same holds on every random generator in this batch (uuid, passphrase, random string/hex/base64, PIN, secret; the key-pair pages do keep a Run button).",
+    "suggestion": "Give tools that produce random output (no input fields) a 'Generate again' button, or keep the Run button for them.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Passwords are not guaranteed to contain each character class: with length 8 and symbols off, 'zosjVJKv' came out with no digit (about 1 in 4 such passwords has none), so sign-up forms that require a digit or a symbol reject it, and nothing says so.",
+    "suggestion": "Either guarantee at least one of each chosen class (letters lower/upper, digit, symbol) or say in the hint that a class may be missing; showing the strength in bits (as random-string does) would also help.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Use it from an AI agent",
+    "what": "The command example shows the password just generated as the output of 'npx gruntkit password-generate', so the secret appears twice on screen (shoulder surfing, screenshots) and the example implies the command reproduces it, which it never does. Same on uuid, passphrase, PIN, secret, random string/hex/base64, and the key-pair pages, where the whole private key is printed a second time.",
+    "suggestion": "For random tools show a fixed sample output or none in the agent box, not the visitor's live secret.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, length 256 x 100",
+    "what": "Long passwords wrap in the result, and the wraps break after '-' characters, so wrapped lines and separate passwords look the same; there is no way to tell where one 256-character password ends.",
+    "suggestion": "Number the passwords or put a blank line / alternating shade between them when they wrap."
+   }
+  ]
+ },
+ {
+  "page": "uuid-generate",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; count 1000 (fine, scrolls); 1001; -1 (clear refusals)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate new UUIDs without reloading or changing Count (no Run / Generate again button on live tools; see password-generate).",
+    "suggestion": "Add a Generate again button for random tools.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "text-redactor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; an 8-line letter with accented emails, UK/US phones, Mastercard and Amex test cards, a non-Luhn 16-digit run, dates, order number, IPv4/IPv6, SSN, IBAN, reset link, terms 'Falcon' and 'hunter2'; NFC/NFD names with block style; term 'Ann'; blank terms; obfuscated emails",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, Terms combined with emails/phones",
+    "what": "A listed term that occurs inside an email address or phone number breaks the later pattern, so the rest of it leaks: terms 'lovelace' on 'ada.lovelace@example.com' gives 'ada.[REDACTED]@example.com'; terms '555' on '415-555-2671' gives '415-[REDACTED]-2671'; terms 'zoë' on 'zoë@exämple.com' leaves '███@exämple.com'. Cause: src/engines/text/redact.ts runs the terms pass first (line 58), and each pass sees the previous pass's output.",
+    "suggestion": "Collect matches from every pattern on the original text, merge overlapping spans (taking the union), then replace once; or run the terms pass last.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, Terms",
+    "what": "Terms match inside other words, so 'Ann' turns 'the annual planning' into 'the [REDACTED]ual pl[REDACTED]ing', and 'Falcon' turns 'FALCONRY' into '[REDACTED]RY' (leaving a fragment). Names are the usual terms, and short names hit many words.",
+    "suggestion": "Match terms on word boundaries (\\p{L}\\p{N} lookarounds, as CARD does), with an option for substring matching.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result, Terms",
+    "what": "Terms are not Unicode-normalised: the term 'zoë' (typed, NFC) does not match 'zoë' written as e + combining diaeresis (common in text pasted from macOS file names or PDFs), so that copy is left in clear.",
+    "suggestion": "Normalise both the text and the terms to NFC (or match NFD-insensitively) before matching, mapping indices back.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, phone pattern",
+    "what": "Dates and other digit runs are labelled [PHONE]: 'shipped 2025-12-06' becomes 'shipped [PHONE]', 'Order #20231215' becomes 'Order #[PHONE]', an SSN and part of an IBAN become [PHONE]. The label then misdescribes what was removed and a reviewer may restore a 'phone' that was really a date.",
+    "suggestion": "Skip ISO dates (\\d{4}-\\d{2}-\\d{2}) in the phone pattern, or label the generic catch [NUMBER]."
+   }
+  ]
+ },
+ {
+  "page": "password-strength-checker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example P@ssw0rd; correct horse battery staple; Tr0ub4dor&3; qwertyuiop123; Name1990!; random 16 chars; 'ab'; 32 x 'a'; 密码123456; пароль; Zoë🔐Grüße-2025-12-06; 8 spaces; 800 chars (clear 256 limit); breach button (sends only the 5-char SHA-1 prefix 87457, checked with shasum; the local preview has no /api/pwned so it answered 404, not verifiable here). Password field is masked with Show, and the agent box prints '<your password>' instead of it: good.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, headline",
+    "what": "The headline and the crack times contradict each other with no explanation: 'Tr0ub4dor&3' is 'very strong (4 of 4)' yet 'Offline, fast hash ...: 10 seconds'; 'Name1990!' is 'strong (3 of 4)' with 'less than a second'. A non-expert reads the headline and stops, believing a password that falls in seconds once a fast-hashed database leaks is very strong.",
+    "suggestion": "Say what the score is measured against in the headline (e.g. 'very strong against online guessing'), or lower the label when the fast-hash time is under a day, and add a tip when it is.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "passphrase-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (4 words); 24 words, ' 🔑 ' separator, capitalised, 3 at once; empty separator; words 2 and 6.5 (clear refusals). Word list checked: 1024 unique lowercase words, 3-8 letters, so 10 bits a word holds.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description promises 'returns the passphrases and their entropy', but the result shows only the phrases; the entropy (entropyBits) is only in Copy as JSON. The worked example loads 4 words (40 bits) and 3 words (30 bits) is allowed, with nothing on screen telling the visitor how strong that is.",
+    "suggestion": "Add a line under the phrases such as '40 bits of entropy each (6 words, 60 bits, recommended)'; src/engines/convert/secrets.ts returns text without it (line 91).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Separator",
+    "what": "With an empty separator, words run together ('syrupcallmolestarhugesun') and 49 words in the list are prefixes of others (bat/batch-style pairs such as bee/beet, cat/..., corn/...), so the phrase is harder to type and read back and the 10-bits-a-word claim no longer quite holds.",
+    "suggestion": "Refuse or warn on an empty separator unless Capitalize is on, or note it in the hint.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to get a new passphrase without reloading or changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-string",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; custom alphabet with an emoji ZWJ family, 🔐 and é; empty custom alphabet (clear refusal); characters given with a named alphabet (ignored, known); base32 x 4096; length 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, custom alphabet",
+    "what": "A custom alphabet is split into code points, not the characters a person sees: '👩‍👩‍👧🔐é' gives strings such as '🔐🔐‍👧👩👩‍👧👩é' containing loose zero-width joiners and pieces of the family emoji, and the entropy counts each piece as a symbol. Cause: [...new Set(String(characters))] in src/engines/convert/secrets.ts line 41.",
+    "suggestion": "Split with Intl.Segmenter (graphemes), or refuse characters that are more than one code point.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description says it returns the strings 'and their entropy in bits', but the visible result shows only the strings; entropy is only in Copy as JSON.",
+    "suggestion": "Show '… bits each' under the result.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate again without changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-hex",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (16); length 7 via CLI (odd lengths fine); default 32",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Length/Count hints",
+    "what": "Hints read 'Characters per string (1-4096)' / 'How many strings to generate'; fine here, but the result never says how many bits a string carries although the description talks of 4 bits each.",
+    "suggestion": "Show the bits (length x 4) under the result.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate again without changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pin-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (4 digits x 2); 4 x 20 on phone; length 1 (accepted, gives one digit); 4097 (refused)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Length and Count hints, Options",
+    "what": "The PIN page's hints say 'Characters per string (1-4096)' and 'How many strings to generate (1-100)', inherited from random-string (src/engines/convert/secrets.ts line 27-28); a 4096-digit or 1-digit PIN makes no sense to a person.",
+    "suggestion": "For the pin engine: 'Digits per PIN (4-12)' and 'How many PINs to generate', with a sensible range.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate again without changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "secret-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (16 bytes hex); 64 bytes base64url x 3; 33-byte Base64 and 32-byte Base64URL decoded with Python base64 (right byte counts, unpadded URL form); bytes 1",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Bytes",
+    "what": "A 'secret key' of 1 byte (8 bits) is produced without comment ('0d'), and the worked example loads 16 bytes while the description recommends 32.",
+    "suggestion": "Warn below 16 bytes (128 bits) that it is too short for a key, and make the example use the 32-byte default.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate again without changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-base64",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (16 bytes); 33 bytes via CLI decoded with Python base64 (33 bytes, padded standard alphabet)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "page",
+    "what": "No way to generate again without changing an option (see password-generate).",
+    "suggestion": "Generate again button.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "encrypt-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; multi-line Unicode text with emoji and curly quote, password with ü, encrypted on the page and decrypted independently with node:crypto (PBKDF2-SHA256 600000, AES-256-GCM): round-trips; Share link and storage checked (no text or password kept, only the Recent entry)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Password field, Use it from an AI agent",
+    "what": "The password is an ordinary text box (type=text, no autocomplete=off), so it is shown in clear while typed, and the agent box then prints it together with the plaintext as a shell command: \"npx -y gruntkit encrypt-text --input 'my secret' --password 'S3cretPass!'\". Anyone looking at the screen or a screenshot gets both, and copying the command puts them into shell history. The Password Strength Checker page already masks its password with a Show box and prints '<your password>' in the agent box.",
+    "suggestion": "Use the same masked field with Show as password-strength-checker for every password param, and replace secret values (password, input of encrypt) with placeholders in the agent box.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint, Options",
+    "what": "The hint reads 'encrypt: the text to protect. decrypt: a gkenc1 message.' on the Encrypt page (both directions share one description in src/engines/convert/encrypt.ts line 18).",
+    "suggestion": "Give each preset its own hint: 'The text to protect.' here, 'A gkenc1… message made by Encrypt Text.' on Decrypt.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description",
+    "what": "The description spells out the format so others can decrypt it, but leaves out that the header 'gkenc1.<rounds>' is bound as AES-GCM additional data; a decryptor written from the description alone (as I did with node:crypto) fails with an authentication error until the AAD is added.",
+    "suggestion": "Add '(the gkenc1.<rounds> header is the GCM additional data)' to the description.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Password",
+    "what": "Any non-empty password is accepted without comment, including the example's 'pw'; with a fixed, documented KDF a short password is the only thing protecting the text.",
+    "suggestion": "Show a short warning under the field for passwords under about 12 characters, or link the Password Strength Checker / Passphrase Generator.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "decrypt-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (1000 rounds); my own message from the CLI with an emoji password; wrong password; one character changed (both: clear 'password is wrong, or the message was changed'); first 60 characters only; message wrapped at 40 columns as e-mail does; plain 'hello'; empty password",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, wrapped message",
+    "what": "A message that was wrapped onto several lines (as e-mail clients and chat apps do with an 140-character token) is refused with 'input is not a gkenc1 message ... exactly as encrypt-text produced it', although nothing is wrong except the line breaks. src/engines/convert/encrypt.ts line 35 only trims the ends before splitting on '.'.",
+    "suggestion": "Remove all whitespace from the input before parsing (Base64URL never contains any).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Password field, agent box",
+    "what": "Same as encrypt-text: the password is shown in clear and printed again in the agent box with the ciphertext, and the decrypted text is printed there too.",
+    "suggestion": "Masked field with Show; placeholders in the agent box.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "Hint reads 'encrypt: the text to protect. decrypt: a gkenc1 message.' on the Decrypt page.",
+    "suggestion": "'A gkenc1… message made by Encrypt Text.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "totp-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (RFC 6238 vector, 8 digits at t=59); 'jbsw y3dp ehpk 3pxp' (lower case with spaces, accepted) at the current time, checked against a Python hmac/struct TOTP: same code; padded secret; secret with '1'; an otpauth:// URI; period 0; digits 10 (clear refusals); left the page open 32 s across a 30 s boundary",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, current time",
+    "what": "With Time left empty the code is computed once and never refreshed: I opened it at Unix 1797240947 and got 790929; at 1797240979 (next 30 s window, Python gives 461737) the page still showed 790929 with 'Done', and there is no Run / Generate again button to refresh it (live tool). Someone typing the code a little later gets 'invalid code' with no idea why.",
+    "suggestion": "When Time is empty, re-run at each period boundary (or show a countdown and a Refresh button).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The description says it returns 'the code and how many seconds it stays valid', but the result shows only the code; the seconds left (validUntil) is only in Copy as JSON.",
+    "suggestion": "Show 'valid for 12 more seconds' under the code, ideally counting down.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Secret, otpauth URI",
+    "what": "Pasting the otpauth://totp/...?secret=JBSW...&issuer=... URI that 2FA set-up screens and QR readers give is refused with '\":\" is not a Base32 character (A-Z and 2-7)', which does not tell the person what to paste instead.",
+    "suggestion": "Accept an otpauth URI (take secret, algorithm, digits, period from it), or say 'paste only the secret= part of an otpauth link'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "key-pair-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Ed25519); ECDSA P-384 and RSA 4096 via CLI: openssl pkey parses each private key, derives the same public key as printed, and a sign/verify round-trip succeeds; ECDSA with bits 1024 (ignored, as documented); page run takes about 0.3 s",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Private and public keys come in one block with one Copy result button, so to share only the public key a person must select it by hand from below the private key, and it is easy to copy (and paste somewhere public) the private key with it.",
+    "suggestion": "Show the two keys in separate boxes, each with its own Copy, the private one marked 'keep secret'.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Use it from an AI agent",
+    "what": "The agent box prints the freshly generated private key a second time as the 'output' of the npx command; another run never gives that key, and the secret is now twice on screen.",
+    "suggestion": "Show a fixed sample or '<new key pair>' for random tools.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rsa-key-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 4096 on the page (0.7 s, no progress needed); 2048 via CLI checked with openssl rsa -check (2048 bit, e=65537, RSA key ok); bits 1024 and 3000 (clear refusal)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Bits hint, Options",
+    "what": "The RSA-only page's Bits hint says 'RSA modulus size: 2048, 3072 or 4096. Ignored for other types.', but this page has no other types (hint inherited from the key-pair engine).",
+    "suggestion": "Drop 'Ignored for other types' on the RSA preset; a select with the three sizes would also suit better than a free number box.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, phone",
+    "what": "A 4096-bit key fills the result box with the private key; the public key (what most people came to copy) is below the box's scroll and the only button copies both.",
+    "suggestion": "Separate boxes and Copy buttons for the private and public key (see key-pair-generator).",
+    "fixed": true
+   }
+  ]
+ }
+]

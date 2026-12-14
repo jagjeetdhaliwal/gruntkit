@@ -51,8 +51,20 @@ async function generate(algorithm: AlgorithmIdentifier | RsaHashedKeyGenParams |
   }
 }
 
+const pemFile = (name: string, text: string) => ({ name, type: 'application/x-pem-file', bytes: utf8(`${text}\n`) });
+
+/** The text and files for a new pair: each key under its own label and in its own file, so the public one can be shared alone. */
+function pairOutput(privateKey: string, publicKey: string, names: [string, string], publicUse: string, extra = '') {
+  const [privateName, publicName] = names;
+  return {
+    text: `Private key (keep it secret; also in the file ${privateName}):\n${privateKey}\n\nPublic key (${publicUse}; also in the file ${publicName}):\n${publicKey}${extra}`,
+    files: [pemFile(privateName, privateKey), { ...pemFile(publicName, publicKey), type: publicName.endsWith('.pem') ? 'application/x-pem-file' : 'text/plain' }],
+  };
+}
+
 export const keyPair: Engine = {
   id: 'key-pair',
+  outputsFiles: true,
   params: {
     type: { type: 'enum', values: ['ed25519', 'ecdsa', 'rsa'], description: 'Key algorithm.', default: 'ed25519' },
     bits: { type: 'number', description: 'RSA modulus size: 2048, 3072 or 4096. Ignored for other types.', default: 3072 },
@@ -77,7 +89,10 @@ export const keyPair: Engine = {
     if (format === 'pem') {
       const privateKey = pem('PRIVATE KEY', pkcs8);
       const publicKey = pem('PUBLIC KEY', spki);
-      return { text: `${privateKey}\n${publicKey}`, data: { algorithm, privateKey, publicKey, privateKeyFormat: 'PKCS#8 PEM', publicKeyFormat: 'SPKI PEM' } };
+      return {
+        ...pairOutput(privateKey, publicKey, ['private.pem', 'public.pem'], 'safe to share'),
+        data: { algorithm, privateKey, publicKey, privateKeyFormat: 'PKCS#8 PEM', publicKeyFormat: 'SPKI PEM' },
+      };
     }
 
     let keyType: string;
@@ -105,6 +120,11 @@ export const keyPair: Engine = {
     const publicKey = `${keyType} ${toBase64(blob)}${note ? ` ${note}` : ''}`;
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', blob as Uint8Array<ArrayBuffer>));
     const fingerprint = `SHA256:${toBase64(digest).replace(/=+$/, '')}`;
-    return { text: `${privateKey}\n${publicKey}\nfingerprint: ${fingerprint}`, data: { algorithm, privateKey, publicKey, fingerprint, privateKeyFormat, publicKeyFormat: 'OpenSSH' } };
+    // The file names ssh-keygen would use.
+    const fileName = `id_${type}`;
+    return {
+      ...pairOutput(privateKey, publicKey, [fileName, `${fileName}.pub`], 'for authorized_keys, safe to share', `\nfingerprint: ${fingerprint}`),
+      data: { algorithm, privateKey, publicKey, fingerprint, privateKeyFormat, publicKeyFormat: 'OpenSSH' },
+    };
   },
 };

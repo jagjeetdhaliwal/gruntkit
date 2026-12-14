@@ -26,8 +26,8 @@
    "kind": "normal",
    "title": "UTF-8 text: ciphertext covers its bytes",
    "args": {
-    "input": "h\u00e9llo \ud83c\udf0d",
-    "password": "p\u00e4ssw\u00f6rd"
+    "input": "héllo 🌍",
+    "password": "pässwörd"
    },
    "expect": {
     "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{36}$"
@@ -69,7 +69,7 @@
    "title": "emoji password",
    "args": {
     "input": "x",
-    "password": "\ud83d\udd11\ud83d\udd11"
+    "password": "🔑🔑"
    },
    "expect": {
     "matches": "^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{23}$"
@@ -124,6 +124,21 @@
     "password": "pw"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-review-short-password",
+   "kind": "edge",
+   "title": "a password under 8 characters gets a warning",
+   "args": {
+    "input": "x",
+    "password": "Pw1!xyz"
+   },
+   "expect": {
+    "data": {
+     "weakPassword": true
+    }
+   },
+   "source": "by-hand review 2026-12-14: description says it warns below 8 characters"
   }
  ]
 }

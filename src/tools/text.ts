@@ -149,7 +149,7 @@ export const textTools: Tool[] = [
 
   // Redaction
   defineTool(redact, { id: 'text-redactor', name: 'Text Redactor', category: 'security',
-    description: 'Mask email addresses, links, IPv4 addresses, card numbers that pass the Luhn check, phone-like numbers and any terms you list, replacing each with a label or with block characters. Matching is by pattern, so review the output before relying on it.', keywords: ['redact', 'mask', 'pii', 'anonymize', 'censor'] }),
+    description: 'Mask email addresses, links, IPv4 addresses, card numbers that pass the Luhn check, phone-like numbers and any terms you list (whole words by default, ignoring case; é written as one character or as e plus an accent matches either way), replacing each with a label or with block characters; overlapping matches are masked as one. Matching is by pattern, so review the output before relying on it.', keywords: ['redact', 'mask', 'pii', 'anonymize', 'censor'] }),
 
   // Social
   defineTool(socialCount, { id: 'social-character-counter', name: 'Social Character Counter', category: 'social',

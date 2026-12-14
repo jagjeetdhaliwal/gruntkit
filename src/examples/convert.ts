@@ -169,46 +169,51 @@ export const convertExamples: Examples = {
     { title: 'a famous common password is very weak', args: { password: 'P@ssw0rd' }, expect: { data: { score: 0, verdict: 'very weak', estimate: true }, contains: ['the common password "P@ssw0rd" (with look-alike swaps)', 'This is an estimate.'] }, source: 'zxcvbn-ts 4.3 with the common and English word lists' },
     { title: 'a birthday is guessed early', args: { password: '14031995' }, expect: { data: { score: 1, patterns: [{ type: 'date', text: 'the date "14031995"' }] } } },
     { title: 'five random words are very strong', args: { password: 'river-candle-orbit-maple-violet' }, expect: { data: { score: 4, verdict: 'very strong', length: 31 } } },
-    { title: 'entropy in bits is log2 of the guesses', args: { password: 'Tr0ub4dor&3' }, expect: { contains: ['Guesses needed: about 10^11.0, which is 36.5 bits of entropy'] } },
+    { title: 'entropy in bits is log2 of the guesses', args: { password: 'Tr0ub4dor&3' }, expect: { contains: ['Guesses needed: about 10^11.0, which is 36.5 bits of entropy', 'but weak if a fast-hashed database leaks (cracked in 10 seconds)'], data: { weakOffline: true } }, source: '10^11 guesses at 10^10 a second (zxcvbn fast-hash rate)' },
     { title: 'an empty password is an error', args: { password: '' }, expect: { error: 'password is empty' } },
   ],
   'passphrase-generator': [
-    { title: 'random: checks shape only', args: { words: 4 }, expect: { matches: '^[a-z]+(-[a-z]+){3}$', data: { wordlistSize: 1024, entropyBits: 40 } }, source: 'log2(1024) x 4' },
-    { args: { words: 3, separator: ' ', capitalize: true }, expect: { matches: '^[A-Z][a-z]* [A-Z][a-z]* [A-Z][a-z]*$' } },
+    { title: 'random: checks shape only', args: { words: 6 }, expect: { matches: '^[a-z]+(-[a-z]+){5}$', data: { wordlistSize: 1024, entropyBits: 60 } }, source: 'log2(1024) x 6' },
+    { args: { words: 3, separator: ' ', capitalize: true }, expect: { matches: '^[A-Z][a-z]* [A-Z][a-z]* [A-Z][a-z]*$', data: { warnings: ['3 words is weak for a password: use at least 5 (6 is the default).'] } } },
   ],
   'random-string': [
     { title: 'random: checks shape only', args: { length: 20, alphabet: 'base58' }, expect: { matches: '^[1-9A-HJ-NP-Za-km-z]{20}$', data: { alphabetSize: 58 } } },
     { args: { length: 8, alphabet: 'custom', characters: 'ab' }, expect: { matches: '^[ab]{8}$', data: { entropyBits: 8 } } },
+    { title: 'a custom alphabet is split into characters as seen', args: { length: 5, alphabet: 'custom', characters: '👩‍👩‍👧é' }, expect: { matches: '^(?:👩‍👩‍👧|é){5}$', data: { alphabetSize: 2, entropyBits: 5 } } },
     { title: 'a one-character custom alphabet is an error', args: { alphabet: 'custom', characters: 'aaa' }, expect: { error: 'at least two different characters' } },
   ],
   'random-hex': [{ title: 'random: checks shape only', args: { length: 16 }, expect: { matches: '^[0-9a-f]{16}$', data: { entropyBits: 64 } } }],
   'pin-generator': [{ title: 'random: checks shape only', args: { length: 4, count: 2 }, expect: { matches: '^\\d{4}\\n\\d{4}$' } }],
   'secret-generator': [
-    { title: 'random: checks shape only', args: { bytes: 16 }, expect: { matches: '^[0-9a-f]{32}$', data: { bits: 128 } } },
+    { title: 'random: checks shape only', args: { bytes: 32 }, expect: { matches: '^[0-9a-f]{64}$', data: { bits: 256 } } },
+    { title: 'fewer than 16 bytes is flagged as too short', args: { bytes: 8 }, expect: { matches: '^[0-9a-f]{16}$', data: { bits: 64, tooShort: true } } },
     { args: { bytes: 32, encoding: 'base64url' }, expect: { matches: '^[A-Za-z0-9_-]{43}$' }, source: '32 bytes = 43 unpadded Base64 characters' },
   ],
   'random-base64': [
     { title: 'random: checks shape only', args: { bytes: 16 }, expect: { matches: `^${B64}{22}==$` }, source: '16 bytes = 22 Base64 characters + "=="' },
   ],
   'encrypt-text': [
-    { title: 'random salt and IV: checks shape only', args: { input: 'hello', password: 'pw' }, expect: { matches: '^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{28}$' }, source: '16-byte salt, 12-byte IV, 5 bytes + 16-byte tag' },
+    { title: 'random salt and IV: checks shape only', args: { input: 'hello', password: 'maple-orbit-candle-violet' }, expect: { matches: '^gkenc1\\.600000\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{28}$' }, source: '16-byte salt, 12-byte IV, 5 bytes + 16-byte tag' },
+    { title: 'a short password is warned about', args: { input: 'hello', password: 'pw' }, expect: { data: { weakPassword: true } } },
     { title: 'an empty password is an error', args: { input: 'hello', password: '' }, expect: { error: 'password must not be empty' } },
   ],
   'decrypt-text': [
     { args: { input: SEALED, password: 'correct horse' }, expect: { text: 'Meet at noon' }, source: 'message made with Node crypto (PBKDF2 + AES-256-GCM), not with encrypt-text' },
     { title: 'a wrong password is an error', args: { input: SEALED, password: 'wrong' }, expect: { error: 'Decryption failed' } },
+    { title: 'a message wrapped over lines still decrypts', args: { input: SEALED.slice(0, 40) + '\n' + SEALED.slice(40), password: 'correct horse' }, expect: { text: 'Meet at noon' } },
   ],
   'totp-generator': [
     { args: { secret: RFC6238_SHA1, time: 59, digits: 8 }, expect: { text: '94287082', data: { counter: 1, validUntil: 60 } }, source: 'RFC 6238 appendix B' },
     { args: { secret: RFC6238_SHA1, time: 1111111109, digits: 8 }, expect: { text: '07081804' }, source: 'RFC 6238 appendix B' },
     { args: { secret: RFC6238_SHA256_HEX, secretFormat: 'hex', algorithm: 'SHA-256', time: 59, digits: 8 }, expect: { text: '46119246' }, source: 'RFC 6238 appendix B' },
+    { title: 'an otpauth:// link brings its own settings', args: { secret: 'otpauth://totp/Example:ada?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA&algorithm=SHA256&digits=8', time: 59 }, expect: { text: '46119246' }, source: 'RFC 6238 appendix B; secret in Base32 by Python base64.b32encode' },
   ],
   'key-pair-generator': [
     {
       title: 'random key: checks the RFC 8410 Ed25519 key layouts',
       args: {},
       expect: {
-        matches: `^-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI${B64}{43}\\n-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA${B64}{43}=\\n-----END PUBLIC KEY-----$`,
+        matches: `^Private key \\(keep it secret; also in the file private\\.pem\\):\\n-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI${B64}{43}\\n-----END PRIVATE KEY-----\\n\\nPublic key \\(safe to share; also in the file public\\.pem\\):\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA${B64}{43}=\\n-----END PUBLIC KEY-----$`,
         data: { algorithm: 'Ed25519' },
       },
       source: 'RFC 8410 fixed DER prefixes; output loaded by openssl pkey',
@@ -224,7 +229,7 @@ export const convertExamples: Examples = {
       title: 'random key: checks the OpenSSH layouts',
       args: { comment: 'ada@laptop' },
       expect: {
-        matches: `^-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ[\\s\\S]+-----END OPENSSH PRIVATE KEY-----\\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${B64}{43} ada@laptop\\nfingerprint: SHA256:${B64}{43}$`,
+        matches: `^Private key \\(keep it secret; also in the file id_ed25519\\):\\n-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ[\\s\\S]+-----END OPENSSH PRIVATE KEY-----\\n\\nPublic key \\(for authorized_keys, safe to share; also in the file id_ed25519\\.pub\\):\\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${B64}{43} ada@laptop\\nfingerprint: SHA256:${B64}{43}$`,
         data: { algorithm: 'Ed25519', privateKeyFormat: 'OpenSSH private key' },
       },
       source: 'OpenSSH PROTOCOL.key; output checked with ssh-keygen -y -f and ssh-keygen -l',

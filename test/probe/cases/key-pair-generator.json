@@ -10,13 +10,13 @@
    "title": "Ed25519 default",
    "args": {},
    "expect": {
-    "matches": "-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "matches": "-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEI[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n\\nPublic key \\(safe to share; also in the file public\\.pem\\):\\n-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
     "data": {
      "algorithm": "Ed25519",
      "privateKeyFormat": "PKCS#8 PEM"
     }
    },
-   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip Changed after the by-hand review (2026-12-14): the two keys now come under their own labels (and as private.pem / public.pem files)."
   },
   {
    "id": "n-p256",
@@ -26,12 +26,12 @@
     "type": "ecdsa"
    },
    "expect": {
-    "matches": "-----BEGIN PRIVATE KEY-----\\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
+    "matches": "-----BEGIN PRIVATE KEY-----\\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg[A-Za-z0-9+/=\\n]+-----END PRIVATE KEY-----\\n\\nPublic key \\(safe to share; also in the file public\\.pem\\):\\n-----BEGIN PUBLIC KEY-----\\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE[A-Za-z0-9+/=\\n]+-----END PUBLIC KEY-----",
     "data": {
      "algorithm": "ECDSA P-256"
     }
    },
-   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip"
+   "source": "DER prefix from openssl genpkey | openssl pkey -pubout; generated keys checked manually with openssl pkey -check and a sign/verify round trip Changed after the by-hand review (2026-12-14): the two keys now come under their own labels (and as private.pem / public.pem files)."
   },
   {
    "id": "n-p384",
@@ -133,6 +133,16 @@
     "type": "dsa"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-review-labelled",
+   "kind": "normal",
+   "title": "private and public keys are labelled separately",
+   "args": {},
+   "expect": {
+    "matches": "^Private key \\(keep it secret; also in the file private\\.pem\\):\\n-----BEGIN PRIVATE KEY-----\\n[\\s\\S]+\\n-----END PRIVATE KEY-----\\n\\nPublic key \\(safe to share; also in the file public\\.pem\\):\\n-----BEGIN PUBLIC KEY-----\\n[\\s\\S]+\\n-----END PUBLIC KEY-----$"
+   },
+   "source": "by-hand review 2026-12-14 (one block, one Copy); files checked with openssl pkey -in private.pem -pubout = public.pem"
   }
  ]
 }

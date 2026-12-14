@@ -42,9 +42,9 @@ export const coreTools: Tool[] = [
   defineTool(hash, { id: 'hash-sha1', name: 'SHA-1 Hash', category: 'security', preset: { algorithm: 'SHA-1' },
     description: 'Compute the SHA-1 digest of text, as hex. For checksums only; SHA-1 is not collision-resistant.', keywords: ['checksum', 'digest', 'git'] }),
   defineTool(jwt, { id: 'jwt-decode', name: 'JWT Decode', category: 'security',
-    description: 'Decode a JWT header and payload and read its dates. Does not verify the signature.', keywords: ['token', 'bearer', 'claims'] }),
+    description: 'Decode a JWT header and payload and read its dates; warns when a date looks like milliseconds instead of seconds. An encrypted JWE (five parts) shows its header only. Does not verify the signature.', keywords: ['token', 'bearer', 'claims'] }),
   defineTool(password, { id: 'password-generate', name: 'Password Generate', category: 'security',
-    description: 'Generate cryptographically random passwords.', keywords: ['random', 'secret'] }),
+    description: 'Generate cryptographically random passwords from letters, digits and (optionally) the symbols !@#$%^&*-_=+?. Every password has at least one lowercase letter, capital, digit and, when symbols are on, symbol (drawn uniformly among the passwords that do); the entropy in bits is shown with them.', keywords: ['random', 'secret'] }),
   defineTool(uuid, { id: 'uuid-generate', name: 'UUID Generate', category: 'security',
     description: 'Generate random version 4 UUIDs.', keywords: ['guid', 'random', 'id'] }),
 

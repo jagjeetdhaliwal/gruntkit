@@ -172,6 +172,19 @@
     "password": "correct horse"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-review-wrapped",
+   "kind": "breaking",
+   "title": "a message wrapped over several lines by a mail app",
+   "args": {
+    "input": "gkenc1.1000.AAECAwQFBgcICQoLDA0ODw.oKGio6\r\nSlpqeoqaqr.v26ls0yZiMM3gvUXjrQMEh\n  mNuW1gIszVJmS8s60\n",
+    "password": "correct horse"
+   },
+   "expect": {
+    "text": "Hello, world!"
+   },
+   "source": "by-hand review 2026-12-14 (wrapped message was refused); same message as n-known, made with node:crypto, broken over lines by hand"
   }
  ]
 }

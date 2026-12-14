@@ -78,9 +78,9 @@
     "bits": 2048
    },
    "expect": {
-    "matches": "^(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64})(\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64}))*\\n?$"
+    "matches": "^Private key \\([^\\n]+\\):\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64})(\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64}))*\\n\\nPublic key \\([^\\n]+\\):\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64})(\\n(-----[A-Z ]+-----|[A-Za-z0-9+/=]{1,64}))*\\n?$"
    },
-   "source": "RFC 7468 section 2"
+   "source": "RFC 7468 section 2 Changed after the by-hand review (2026-12-14): each key now has a label line above it; the PEM lines are still at most 64 characters."
   },
   {
    "id": "b-1024",

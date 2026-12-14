@@ -175,6 +175,26 @@
    "outcome": "either",
    "timeoutMs": 60000,
    "source": "On the web page this takes about 25 s in Chrome (laying out 400,000 dashes); the other layers answer at once."
+  },
+  {
+   "id": "e-review-few-words",
+   "kind": "edge",
+   "title": "fewer than 5 words and no separator are warned about",
+   "args": {
+    "words": 4,
+    "separator": ""
+   },
+   "expect": {
+    "matches": "^[a-z]+$",
+    "data": {
+     "entropyBits": 40,
+     "warnings": [
+      "4 words is weak for a password: use at least 5 (6 is the default).",
+      "With no separator and no capitals, some word pairs run together and read two ways; add a separator or turn on Capitalize."
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14"
   }
  ]
 }

@@ -133,6 +133,18 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-labelled",
+   "kind": "normal",
+   "title": "keys labelled, named as ssh-keygen would",
+   "args": {
+    "type": "ecdsa"
+   },
+   "expect": {
+    "matches": "^Private key \\(keep it secret; also in the file id_ecdsa\\):\\n-----BEGIN PRIVATE KEY-----[\\s\\S]+\\n\\nPublic key \\(for authorized_keys, safe to share; also in the file id_ecdsa\\.pub\\):\\necdsa-sha2-nistp256 "
+   },
+   "source": "by hand; ssh-keygen -y -f id_ed25519 gives the same public key as id_ed25519.pub"
   }
  ]
 }

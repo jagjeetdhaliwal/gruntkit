@@ -199,6 +199,86 @@
     "input": ""
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-review-term-in-email",
+   "kind": "breaking",
+   "title": "a term inside an email address or phone number does not leak the rest",
+   "args": {
+    "input": "ada.lovelace@example.com, 415-555-2671, zoë@exämple.com",
+    "terms": "lovelace\n555\nzoë"
+   },
+   "expect": {
+    "text": "[EMAIL], [PHONE], [EMAIL]",
+    "data": {
+     "redactions": 3,
+     "counts": {
+      "email": 2,
+      "phone": 1,
+      "terms": 0
+     }
+    }
+   },
+   "source": "by-hand review 2026-12-14 (terms ran first and broke the later patterns); expected by hand: every match is found on the original text and overlapping matches are joined, named by the stronger pattern"
+  },
+  {
+   "id": "b-review-whole-words",
+   "kind": "breaking",
+   "title": "terms match whole words only by default",
+   "args": {
+    "input": "the annual planning with Ann; FALCONRY and Falcon.",
+    "terms": "Ann\nfalcon"
+   },
+   "expect": {
+    "text": "the annual planning with [REDACTED]; FALCONRY and [REDACTED]."
+   },
+   "source": "by-hand review 2026-12-14 ('Ann' hit 'annual'); expected by hand"
+  },
+  {
+   "id": "e-anywhere-in-word",
+   "kind": "edge",
+   "title": "wholeWords off matches inside words",
+   "args": {
+    "input": "the annual planning with Ann",
+    "terms": "Ann",
+    "wholeWords": false
+   },
+   "expect": {
+    "text": "the [REDACTED]ual pl[REDACTED]ing with [REDACTED]"
+   },
+   "source": "by hand"
+  },
+  {
+   "id": "b-review-nfd-term",
+   "kind": "breaking",
+   "title": "a term matches the same word written decomposed (e + combining diaeresis)",
+   "args": {
+    "input": "Zoë and zoë and zoe",
+    "terms": "zoë",
+    "style": "block"
+   },
+   "expect": {
+    "text": "███ and ███ and zoe",
+    "data": {
+     "counts": {
+      "terms": 2
+     }
+    }
+   },
+   "source": "by-hand review 2026-12-14 (NFD copy left in clear); expected by hand: NFC matching, one block per character as seen"
+  },
+  {
+   "id": "e-punctuated-term",
+   "kind": "edge",
+   "title": "a term starting with punctuation needs no word boundary there",
+   "args": {
+    "input": "@ada said hi to @adam",
+    "terms": "@ada"
+   },
+   "expect": {
+    "text": "[REDACTED] said hi to @adam"
+   },
+   "source": "by hand"
   }
  ]
 }

@@ -203,6 +203,52 @@
     "secret": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-review-otpauth-uri",
+   "kind": "normal",
+   "title": "a pasted otpauth:// link supplies the secret, algorithm and digits",
+   "args": {
+    "secret": "otpauth://totp/Example:alice@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA&issuer=Example&algorithm=SHA256&digits=8",
+    "time": 59
+   },
+   "expect": {
+    "text": "46119246",
+    "data": {
+     "algorithm": "SHA-256",
+     "digits": 8,
+     "period": 30
+    }
+   },
+   "source": "by-hand review 2026-12-14 (URI was refused); RFC 6238 appendix B SHA-256 vector, secret '12345678901234567890123456789012' in Base32 (Python base64.b32encode)"
+  },
+  {
+   "id": "e-otpauth-period",
+   "kind": "edge",
+   "title": "the link's period is used",
+   "args": {
+    "secret": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=60",
+    "time": 1797240979
+   },
+   "expect": {
+    "data": {
+     "counter": 29954016,
+     "period": 60
+    }
+   },
+   "source": "1797240979 // 60 in Python"
+  },
+  {
+   "id": "b-otpauth-hotp",
+   "kind": "breaking",
+   "title": "an otpauth://hotp/ link is refused with a reason",
+   "args": {
+    "secret": "otpauth://hotp/X?secret=JBSWY3DPEHPK3PXP&counter=1"
+   },
+   "expect": {
+    "error": "counter-based"
+   },
+   "source": "by hand"
   }
  ]
 }

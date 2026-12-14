@@ -201,6 +201,24 @@
     "length": 40
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-review-zwj-alphabet",
+   "kind": "breaking",
+   "title": "a custom alphabet with a ZWJ emoji family is split into characters as seen",
+   "args": {
+    "length": 8,
+    "alphabet": "custom",
+    "characters": "👩‍👩‍👧🔐é"
+   },
+   "expect": {
+    "matches": "^(?:👩‍👩‍👧|🔐|é){8}$",
+    "data": {
+     "alphabetSize": 3,
+     "entropyBits": 12.68
+    }
+   },
+   "source": "by-hand review 2026-12-14 (code points: loose ZWJs); expected: 3 graphemes, log2(3) x 8 = 12.68 (Python math.log2)"
   }
  ]
 }

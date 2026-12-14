@@ -47,8 +47,16 @@ export const coreExamples: Examples = {
       args: { input: 'eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjk5OTk5OTk5OTk5OTk5fQ.sig' },
       expect: { data: { payload: { exp: 99999999999999 }, expired: false }, contains: ['"expDate": "out of range: 99999999999999 seconds'] },
     },
+    {
+      title: 'a five-part encrypted token (JWE) shows its header only',
+      args: { input: 'eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkEyNTZHQ00ifQ.a.b.c.d' },
+      expect: { data: { header: { alg: 'RSA-OAEP', enc: 'A256GCM' }, encrypted: true, payload: null } },
+    },
   ],
-  'password-generate': [{ title: 'random: checks shape only', args: { length: 12, count: 2 }, expect: { matches: '^\\S{12}\\n\\S{12}$' } }],
+  'password-generate': [
+    { title: 'random: checks shape only', args: { length: 12, count: 2 }, expect: { matches: '^\\S{12}\\n\\S{12}$' } },
+    { title: 'every chosen class appears', args: { length: 4, symbols: false, count: 20 }, expect: { matches: '^(?:(?=\\S*[a-z])(?=\\S*[A-Z])(?=\\S*\\d)[A-Za-z\\d]{4}(?:\\n|$)){20}$', data: { entropyBits: 22.3 } }, source: 'Python: log2 of the 4-character passwords over 62 letters and digits with every class, by inclusion-exclusion' },
+  ],
   'uuid-generate': [{ title: 'random: checks shape only', args: { count: 1 }, expect: { matches: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' } }],
   'text-stats': [{ args: { input: 'hello world' }, expect: { data: { characters: 11, charactersNoSpaces: 10, words: 2, lines: 1, bytesUtf8: 11 } } }],
   'case-convert': [

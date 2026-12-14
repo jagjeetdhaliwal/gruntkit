@@ -177,6 +177,7 @@ export const textExamples: Examples = {
       source: 'by hand; 4111 1111 1111 1111 is the standard Luhn-valid test card',
     },
     { title: 'listed terms, block style', args: { input: 'Project Falcon ships', terms: 'falcon', style: 'block' }, expect: { text: 'Project ██████ ships' }, source: HAND },
+    { title: 'a term inside an email address still redacts the whole address', args: { input: 'Write to ada.lovelace@example.com, not Lovelace or lovelaces', terms: 'lovelace' }, expect: { text: 'Write to [EMAIL], not [REDACTED] or lovelaces' }, source: HAND },
   ],
 
   // Social

@@ -2,6 +2,7 @@ import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { randomBytes, toBase64, toBase64Url, toHex } from './bytes.ts';
 import { checkCount, randomIndex } from './random.ts';
 import { WORDS } from './wordlist.ts';
+import { graphemes } from '../text/shared.ts';
 
 const LOWER = 'abcdefghijklmnopqrstuvwxyz';
 const UPPER = LOWER.toUpperCase();
@@ -21,6 +22,10 @@ export const ALPHABETS: Record<string, string> = {
 
 const bitsOf = (choices: number, picks: number) => Math.round(Math.log2(choices) * picks * 100) / 100;
 
+/** "≈ 142.9 bits of entropy each", for the line shown with the result. */
+const bitsNote = (bits: number, count: number) =>
+  `${Number.isInteger(bits) ? '' : '≈ '}${Math.round(bits * 10) / 10} bits of entropy${count > 1 ? ' each' : ''}.`;
+
 /** A random-string engine; with `fixed` the alphabet is not a parameter. */
 function stringEngine(id: string, defaultLength: number, fixed?: string): Engine {
   const params: Record<string, Param> = {
@@ -29,7 +34,7 @@ function stringEngine(id: string, defaultLength: number, fixed?: string): Engine
   };
   if (!fixed) {
     params.alphabet = { type: 'enum', values: [...Object.keys(ALPHABETS), 'custom'], description: 'Character set to draw from; "custom" uses the characters parameter.', default: 'alphanumeric' };
-    params.characters = { type: 'string', description: 'The characters to draw from when alphabet is "custom"; duplicates are dropped.', default: '' };
+    params.characters = { type: 'string', description: 'The characters to draw from when alphabet is "custom", as you see them (an emoji or an accented letter is one); duplicates are dropped.', default: '' };
   }
   return {
     id,
@@ -38,12 +43,14 @@ function stringEngine(id: string, defaultLength: number, fixed?: string): Engine
       if (!Number.isInteger(length) || length < 1 || length > 4096) throw new ToolError('length must be a whole number from 1 to 4096');
       checkCount(count, 100);
       const name: string = fixed ?? alphabet;
-      const symbols = name === 'custom' ? [...new Set(String(characters))] : [...ALPHABETS[name]!];
+      // A custom alphabet is split into characters as seen, so a ZWJ emoji is never cut into pieces.
+      const symbols = name === 'custom' ? [...new Set(graphemes(String(characters)))] : [...ALPHABETS[name]!];
       if (symbols.length < 2) throw new ToolError('With alphabet "custom", pass at least two different characters in "characters"');
       const strings = Array.from({ length: count }, () =>
         Array.from({ length }, () => symbols[randomIndex(symbols.length)]).join(''),
       );
-      return { text: strings.join('\n'), data: { strings, alphabetSize: symbols.length, entropyBits: bitsOf(symbols.length, length) } };
+      const entropyBits = bitsOf(symbols.length, length);
+      return { text: strings.join('\n'), note: bitsNote(entropyBits, count), data: { strings, alphabetSize: symbols.length, entropyBits } };
     },
   };
 }
@@ -52,6 +59,7 @@ export const randomString = stringEngine('random-string', 24);
 export const randomHex = stringEngine('random-hex', 32, 'hex');
 export const pin = stringEngine('pin', 6, 'digits');
 
+const MIN_KEY_BYTES = 16;
 const ENCODERS: Record<string, (bytes: Uint8Array) => string> = { hex: toHex, base64: toBase64, base64url: toBase64Url };
 
 export const secret: Engine = {
@@ -65,17 +73,21 @@ export const secret: Engine = {
     if (!Number.isInteger(bytes) || bytes < 1 || bytes > 1024) throw new ToolError('bytes must be a whole number from 1 to 1024');
     checkCount(count, 100);
     const secrets = Array.from({ length: count }, () => ENCODERS[encoding as string]!(randomBytes(bytes)));
-    return { text: secrets.join('\n'), data: { secrets, bytes, bits: bytes * 8, encoding } };
+    const note = bytes < MIN_KEY_BYTES
+      ? `${bytes} byte${bytes === 1 ? '' : 's'} (${bytes * 8} bits) is too short for a secret key: use at least ${MIN_KEY_BYTES} bytes (128 bits); 32 is usual.`
+      : bitsNote(bytes * 8, count);
+    return { text: secrets.join('\n'), note, data: { secrets, bytes, bits: bytes * 8, encoding, ...(bytes < MIN_KEY_BYTES ? { tooShort: true } : {}) } };
   },
 };
 
 export const WORDLIST_SIZE = WORDS.length;
+const MIN_WORDS = 5;
 
 export const passphrase: Engine = {
   id: 'passphrase',
   params: {
     words: { type: 'number', description: 'Words per passphrase (3-24). Each word adds 10 bits of entropy.', default: 6 },
-    separator: { type: 'string', description: 'Text placed between words.', default: '-' },
+    separator: { type: 'string', description: 'Text placed between words. Left empty, words run together and some pairs read two ways (pea + rice or pear + ice), so turn on Capitalize.', default: '-' },
     capitalize: { type: 'boolean', description: 'Start every word with a capital letter.', default: false },
     count: { type: 'number', description: 'How many passphrases to generate (1-100).', default: 1 },
   },
@@ -88,6 +100,15 @@ export const passphrase: Engine = {
         return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
       }).join(String(separator)),
     );
-    return { text: passphrases.join('\n'), data: { passphrases, wordlistSize: WORDS.length, entropyBits: bitsOf(WORDS.length, words) } };
+    const entropyBits = bitsOf(WORDS.length, words);
+    const warnings = [
+      ...(words < MIN_WORDS ? [`${words} words is weak for a password: use at least ${MIN_WORDS} (6 is the default).`] : []),
+      ...(separator === '' && !capitalize ? ['With no separator and no capitals, some word pairs run together and read two ways; add a separator or turn on Capitalize.'] : []),
+    ];
+    return {
+      text: passphrases.join('\n'),
+      note: [bitsNote(entropyBits, count), ...warnings].join(' '),
+      data: { passphrases, wordlistSize: WORDS.length, entropyBits, ...(warnings.length ? { warnings } : {}) },
+    };
   },
 };

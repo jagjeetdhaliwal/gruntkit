@@ -47,6 +47,8 @@ const ATTACKS = [
   ['offlineFastHash', 'offlineFastHashingXPerSecond', 'Offline, fast hash (stolen database, MD5 or SHA-1, many GPUs)'],
 ] as const;
 
+const DAY = 86_400;
+
 function duration(seconds: number): string {
   if (seconds < 1) return 'less than a second';
   const units: [number, string][] = [[60, 'second'], [60, 'minute'], [24, 'hour'], [30.44, 'day'], [12, 'month'], [100, 'year']];
@@ -124,13 +126,19 @@ export const passwordStrength: Engine = {
     if (has('keyboard', 'sequence', 'repeat')) tips.push('Keyboard runs, sequences and repeats add almost nothing.');
     if (has('year', 'date')) tips.push('Years and dates, especially birthdays, are tried early.');
     if (length < 12) tips.push('Use at least 12 characters, or a passphrase of 5 or more random words.');
+    // zxcvbn scores against online guessing; a fast hash leaked from a database is a much stronger attack.
+    const fastHashSeconds = result.crackTimes.offlineFastHashingXPerSecond.seconds;
+    const weakOffline = score >= 3 && fastHashSeconds < DAY;
+    if (weakOffline) tips.push(`If a site stores it with a fast hash and its database leaks, it falls in ${crackTimes.offlineFastHash}: make it longer, or use 5 or more random words.`);
     if (score >= 3) tips.push('Use it for one account only, and keep it in a password manager.');
     else tips.push('A password manager can make and remember a long random one for you.');
 
     // Entropy as attackers meet it: log2 of the guesses the estimate needs, not the length times log2 of the alphabet.
     const entropyBits = Math.round(result.guessesLog10 * Math.log2(10) * 10) / 10;
     const lines = [
-      `Strength: ${verdict} (${score} of 4). This is an estimate.`,
+      weakOffline
+        ? `Strength: ${verdict} against online guessing (${score} of 4), but weak if a fast-hashed database leaks (cracked in ${crackTimes.offlineFastHash}). This is an estimate.`
+        : `Strength: ${verdict} (${score} of 4). This is an estimate.`,
       ...(breaches === undefined ? [] : [`Known breaches: ${breachVerdict(breaches)} (checked with ${PWNED_SOURCE}; only the first 5 characters of its SHA-1 were sent)`]),
       `Guesses needed: about 10^${result.guessesLog10.toFixed(1)}, which is ${entropyBits.toFixed(1)} bits of entropy`,
       `Length: ${length}, character sets: ${Object.entries(sets).filter(([, on]) => on).map(([name]) => name).join(', ')}`,
@@ -143,7 +151,7 @@ export const passwordStrength: Engine = {
     return {
       text: lines.join('\n'),
       data: {
-        score, verdict, estimate: true,
+        score, verdict, estimate: true, weakOffline,
         guessesLog10: Math.round(result.guessesLog10 * 10) / 10,
         entropyBits,
         length, characterSets: sets,
