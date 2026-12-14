@@ -1,0 +1,710 @@
+[
+ {
+  "page": "entropy-calculator",
+  "status": "issues",
+  "tried": "'Tr0ub4dor&3' -> 10^11.0 guesses = 36.5 bits (log2(1e11)=36.54, checked in Python); worked examples 14031995 and a 5-word passphrase; Related fine (main tool first)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'More examples', river-candle-orbit-maple-violet",
+    "what": "A five-random-word passphrase rated 'very strong (4 of 4)', 77.9 bits, 'longer than anyone will try' for every attack, gets the tip 'It contains a password from lists attackers try first. Avoid it everywhere.' because 'candle' is in the common-password list. The page's own example, titled 'Five random words are very strong', tells the visitor to avoid that same passphrase. Cause: src/engines/convert/strength.ts:124 adds the 'common' tip whenever any piece matches, whatever the overall score.",
+    "suggestion": "Add the 'common password' and 'words and names' tips only when the score is below 4, or when the common piece is most of the password.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-cutter",
+  "status": "issues",
+  "tried": "tone.mp3 (6 s, made with ffmpeg), start 1 end 3.5 -> tone-edited.mp3 2.5 s, 61461 bytes = 2.56 s at 192 kbit/s (checked); Format select shows mp3 preset; Related: Audio Trimmer first",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Options list at the foot of the page (every alias with a preset: mp3-cutter, mp3-to-wav, compress-audio, hash-sha384, hex-to-decimal ...)",
+    "what": "The Options list shows the main tool's defaults, not the alias's preset: MP3 Cutter says 'format ... Default: wav' while the form and the name use mp3; the same in `gruntkit describe mp3-cutter` ('--format ... (default: \"wav\")'). Cause: scripts/prerender.ts details() writes param.default from tool.params and ignores getAlias(pageId).preset (and the CLI describe does the same).",
+    "suggestion": "On alias pages (and describe for an alias), show the preset value as the default for preset keys, e.g. 'Default here: mp3'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "video-to-mp3",
+  "status": "pass",
+  "tried": "clip.mov (5 s H.264+AAC, made with ffmpeg) -> clip-audio.mp3 121647 bytes = 5.07 s at 192 kbit/s (checked); notes.txt as input -> clear 'could not be read as audio or video' refusal",
+  "note": "Same job as mp4-to-mp3 (both extract-audio with format mp3); fine as search names.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "wav-to-mp3",
+  "status": "pass",
+  "tried": "tone.wav (6 s, 44.1 kHz mono) -> tone-converted.mp3 145470 bytes = 6.06 s at 192 kbit/s (checked); preset mp3 shown",
+  "note": "Same page as mp3-converter.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-to-wav",
+  "status": "pass",
+  "tried": "tone.mp3 -> tone-converted.wav 529245 bytes = 6 s x 44100 x 2 bytes + header (checked); preset wav, 16-bit",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-mp3",
+  "status": "pass",
+  "tried": "clip.mp4 -> clip-audio.mp3, 5 s, 192 kbit/s (size checked)",
+  "note": "Duplicate of video-to-mp3.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-converter",
+  "status": "pass",
+  "tried": "tone.wav -> tone-converted.mp3 192 kbit/s, 6.06 s (size checked)",
+  "note": "Duplicate of wav-to-mp3.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "compress-audio",
+  "status": "issues",
+  "tried": "tone.wav 529 kB -> 72.7 kB MP3 at 96 kbit/s (preset kbps 96 filled, size checked); low.mp3 (32 kbit/s, 24.4 kB) -> 72.7 kB",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, a low bit-rate MP3 as input",
+    "what": "On 'Compress Audio' a 24.4 kB, 32 kbit/s MP3 comes back as a 72.7 kB, 96 kbit/s MP3: three times bigger, quality no better, and the result says nothing ('From mp3 ... to MP3 96 kbit/s'). The alias promises to make the file smaller. audio-converter (src/engines/media) has no check like video-compress-to-size's 'The result is bigger than ...' note (src/engines/media/video.ts:350).",
+    "suggestion": "When the output is larger than the input, add a note (or for compress-audio keep the input's bit rate if it is already below the preset), e.g. 'low.mp3 is already 32 kbit/s; 96 kbit/s makes it bigger. Choose a lower kbps.'",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mov-to-mp4",
+  "status": "issues",
+  "tried": "clip.mov (H.264+AAC, 640x360, 5 s) -> clip-converted.mp4 89 kB; wav as input -> 'tone.wav has no video stream'; format select shows mp4 preset; CLI output probed with ffprobe (h264 yuv420p + aac, 5.0 s)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, a MOV that already holds H.264 and AAC (what iPhones save when set to Most Compatible)",
+    "what": "MOV to MP4 always re-encodes the video ('Re-encoded from h264 and aac'): it loses a generation of quality and, in the browser's FFmpeg.wasm, takes many minutes for a phone-length clip, when the streams could be copied into an MP4 container in seconds with no loss (ffmpeg -c copy). The 80 kB test file came back 89 kB.",
+    "suggestion": "In videoConvert (src/engines/media/video.ts) copy the streams when the source codecs already fit the target (h264/aac for mp4 and mov, vp8|vp9/opus|vorbis for webm) and crf is not set, and say 'Rewrapped without re-encoding'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-webm",
+  "status": "pass",
+  "tried": "clip.mp4 -> clip-converted.webm (VP8, Opus) 203 kB; webm preset selected on load (phone dark screenshot checked)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-converter",
+  "status": "pass",
+  "tried": "clip.webm (VP8+Opus) -> clip-converted.mp4 (H.264, AAC) 118 kB",
+  "note": "Same page as mkv-to-mp4, avi-to-mp4, webm-to-mp4, gif-to-mp4 (video-converter with format mp4). Its meta description lacks the 'Free, and it runs in your browser' tail the others have (fits in length).",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "gif-to-mp4",
+  "status": "pass",
+  "tried": "anim.gif (200x150, 2 s, 49.9 kB) -> anim-converted.mp4 13.6 kB, H.264 yuv420p 2.0 s (ffprobe on the CLI output), 'no audio' stated",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mkv-to-mp4",
+  "status": "pass",
+  "tried": "clip.mkv -> clip-converted.mp4; ffprobe on CLI output: h264 640x360 yuv420p + aac, 5.0 s; tone.wav -> 'has no video stream'",
+  "note": "Duplicate of mp4-converter.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "avi-to-mp4",
+  "status": "pass",
+  "tried": "clip.avi (MPEG-4 Part 2 + MP3) -> clip-converted.mp4 (H.264, AAC) 126 kB",
+  "note": "Duplicate of mp4-converter.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "webm-to-mp4",
+  "status": "pass",
+  "tried": "clip.webm (VP8+Opus) -> clip-converted.mp4 (H.264, AAC), 5.008 s",
+  "note": "Duplicate of mp4-converter.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "compress-video-for-whatsapp",
+  "status": "issues",
+  "tried": "big.mp4 (720p, 10 s, 19,811,367 bytes) with preset 16 -> big-16mb.mp4 15,875,781 bytes (under 16,000,000; 1280x720 kept), took ~90 s in the browser",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result text (all four compress-video-for-* / -to-25mb pages, and video-compress)",
+    "what": "The result mixes megabyte kinds: it says '18.89 MB became 15.14 MB (15875781 bytes), within the 16 MB target (16000000 bytes)', while the download chip beside it says 15.9 MB. 15,875,781 bytes is 15.88 MB in the 1,000,000-byte MB the tool itself defines ('MB means 1,000,000 bytes'); 15.14 is MiB. The input (19.81 MB) shows as 18.89 MB, so a person whose phone says 16.4 MB sees '15.64 MB' here and wonders why it was re-encoded. Cause: size() in src/engines/media/video.ts:32 divides by 1024 (same helper in video-edit.ts, audio.ts, assemble.ts, inspect.ts), while the site-wide download sizes are decimal.",
+    "suggestion": "Use the shared decimal size formatter (1000-based) in the media engines, so the text, the target and the download chip agree.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "compress-video-for-email",
+  "status": "pass",
+  "tried": "clip.mp4 (80 kB) with preset 25 -> 'already under the 25 MB target, not re-encoded', CLI output byte-identical to the input (cmp)",
+  "note": "Same as compress-video-to-25mb; the MiB size wording reported on compress-video-for-whatsapp applies here too.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "compress-video-to-25mb",
+  "status": "pass",
+  "tried": "target 0.01 on a 5 s clip -> 'too small for 5 s of video ... Aim for at least 0.04 MB, or set Audio kbps to 0' (clear, actionable)",
+  "note": "Duplicate of compress-video-for-email (same tool, same 25 preset).",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "compress-video-for-discord",
+  "status": "pass",
+  "tried": "big.mp4 (19.81 MB) with preset 20 -> 'already under the 20 MB target, not re-encoded' (19,811,367 < 20,000,000, correct), shown as '18.89 MB' (see whatsapp issue)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "video-compressor",
+  "status": "issues",
+  "tried": "clip.mp4 -> 80.5 kB with 'The result is not smaller ... Raise crf or lower maxSide' warning shown; big.mp4 (19.8 MB 720p noise) still 'Working…' after 120 s in the browser (CLI: 18.89 -> 23.69 MB with the same warning, correct for noise)",
+  "note": "Same tool as video-compress (no preset); fine as a search name.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result panel during a long encode (also compress-video-for-* pages, ~90 s for a 10 s 720p clip)",
+    "what": "While FFmpeg.wasm re-encodes a 19.8 MB, 10 s 720p video, the result panel shows only 'Working…' in the corner for over two minutes: no percentage, elapsed time or 'encoding frame n of m', so a visitor cannot tell a slow run from a stuck one. A phone-length video would take many minutes.",
+    "suggestion": "Report FFmpeg progress (ffmpeg.wasm's progress event / time= from the log against the known duration) in the result panel, e.g. 'Encoding… 42% (0:04 of 0:10)', plus a Cancel button."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "webcam-test",
+  "status": "pass",
+  "tried": "look.ts (no camera): 'This browser cannot use a camera or microphone here.'; own Playwright run with Chromium's fake camera: Turn on camera -> live picture, Take photo -> 1920x1080 PNG with download and delete; Related: Webcam Photo first, Webcam Recorder",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mic-test",
+  "status": "pass",
+  "tried": "look.ts (no mic): clear 'cannot use a camera or microphone' line; fake microphone: Turn on microphone and record -> timer and level meter move while recording, Stop -> 2 s WebM with player, download, delete; Related: Voice Recorder first",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "drawing-app",
+  "status": "issues",
+  "tried": "drew a freehand stroke on the canvas -> '1 mark, saved in this browser', Undo enabled; Pen/Line/Arrow/Box/Ellipse/Text/Eraser, colours and Save PNG/SVG present; phone screenshot fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "After Whiteboard, Related offers App Icon Sizes, Window Frame (Windows Style), Phone Mockup and Photo Editor: mockup and icon tools that share only the Images section. Pixel Art Maker (pixel-art-maker), the closest kin for someone who wants to draw, is not listed.",
+    "suggestion": "Add 'draw', 'paint', 'sketch' kinship so pixel-art-maker (and the photo editor) rank above the mockup tools for drawing-app."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "font-generator",
+  "status": "pass",
+  "tried": "'Hello World 2024' -> 19 styles (bold 𝐇 = U+1D407, fullwidth Ｈ = U+FF28 checked); Related: Fancy Text Generator first, then bold/italic/cursive/strikethrough",
+  "note": "Same page as fancy-text-generator; the one-block output with a single Copy (labels included) is already reported there (tools-text-01) and matters most on these copy-paste alias pages. The blurb's 'Gothic' and 'bubble' are called fraktur and circled on the page.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "instagram-fonts",
+  "status": "pass",
+  "tried": "'travel • food • café ✈️' -> styles; bullets and emoji pass through; é stays plain (already reported on fancy-text-generator)",
+  "note": "Duplicate of font-generator with Instagram words; nothing Instagram-specific (e.g. the 150-character bio limit) is shown.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "fonts-copy-paste",
+  "status": "pass",
+  "tried": "worked example 1 'Hi' -> 𝐇𝐢; Related fine",
+  "note": "Duplicate of font-generator.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "vaporwave-text",
+  "status": "issues",
+  "tried": "'sunset drive 1987' -> ｓｕｎｓｅｔ　ｄｒｉｖｅ　１９８７ (fullwidth preset applied; each char = ord+0xFEE0, space U+3000, checked in Python); three spaces -> three ideographic spaces marked Done",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box",
+    "what": "The page's only worked example is 'npx -y gruntkit fancy-text-generator --input Hi' with all 19 styles listed (bold, italic … upside-down), not the vaporwave (fullwidth) text the page is about; a reader sees no ａｅｓｔｈｅｔｉｃ example. Cause: scripts/prerender.ts shownExamples() agrees(): an example that does not set a preset key (here style) is kept, although it ran with the tool's default (all) rather than the preset (fullwidth). The same lets main-tool examples through on other preset pages whenever the tool default differs from the preset.",
+    "suggestion": "In agrees(), treat a missing key as agreeing only when tool.params[key].default equals the preset value; otherwise re-run the example with the preset merged in, or drop it. Adding a vaporwave example ('aesthetic' -> ａｅｓｔｈｅｔｉｃ) also fixes this page."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "text-to-binary",
+  "status": "pass",
+  "tried": "'Hi é' -> 01001000 01101001 00100000 11000011 10101001 (UTF-8 bytes of é = C3 A9, checked in Python); empty -> blank Done (known)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hex-to-text",
+  "status": "issues",
+  "tried": "'48 65 6c 6c 6f 2c 20 77 6f 72 6c 64' -> Hello, world; '0x48656C6C6F' -> Hello; '4865 6c' -> Hel; '48656c6c6' -> clear odd-length refusal",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, separated hex with a one-digit group",
+    "what": "'48 6' decodes to 'H' plus an invisible control character (byte 0x06; od -c on the CLI output shows 'H 006'), with no note. A dropped digit in pasted hex ('48 65 6 6c 6f') therefore gives 'He\\x06lo', which looks like 'Helo', instead of the refusal that unseparated odd-length hex gets ('must have a length that is a multiple of 2').",
+    "suggestion": "Refuse single-digit groups in separated hex (or at least note 'the group \"6\" was read as 06'), and flag control characters in the decoded text.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "text-to-hex",
+  "status": "pass",
+  "tried": "'Héllo' -> 48c3a96c6c6f (Python 'Héllo'.encode().hex() agrees)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hex-to-decimal",
+  "status": "issues",
+  "tried": "'1A3F' -> 6719 (Python int('1A3F',16)); from 16 / to 10 preset shown in the boxes; '#FF8800' refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, a colour code",
+    "what": "Pasting a hex colour such as '#FF8800' (a common reason to convert hex to decimal) gives '\"#\" is not a digit in base 16; pass the right base in “From”', which points at the wrong fix: From is already 16. 0x is accepted but # is not.",
+    "suggestion": "Accept a leading # like 0x, or say 'Remove the #'. (Same root as the '12.5 ... pass the right base' message reported on number-base-converter.)",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "decimal-to-hex",
+  "status": "pass",
+  "tried": "4294967296 -> 100000000; -255 -> -ff (Python hex agrees); preset 10 -> 16 shown",
+  "note": "The 'Another example' is the all-bases 'number-base-converter --input 255' (see the shownExamples cause on vaporwave-text); harmless here as it includes hex.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "decimal-to-binary",
+  "status": "pass",
+  "tried": "1234567890123456789 -> 1000100100010000100001111010001111101111010011000000100010101 (Python bin agrees, exact for >2^53); '1,000' refused with the 'pass the right base' wording already reported",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "binary-to-decimal",
+  "status": "issues",
+  "tried": "'1011 0101' -> 181; 101101 -> 45 (Python); '10201' -> '\"2\" is not a digit in base 2'",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box / first worked example",
+    "what": "The first example on Binary to Decimal is a hexadecimal one: 'number-base-converter --input 0xFFFFFFFFFFFFFFFFFF --to 10 -> 4722366482869645213695', followed by the all-bases '--input 255'. No example converts binary. Cause: scripts/prerender.ts shownExamples() keeps examples that do not set 'from' (the preset key), and ranks this one first because it matches to=10.",
+    "suggestion": "Fix agrees() as described on vaporwave-text, or add a binary example ('101101' -> 45) to the alias."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "base36-converter",
+  "status": "pass",
+  "tried": "1234567890 -> kf12oi (Python check); 'kf12oi' -> '\"k\" is not a digit in base 10; pass the right base in “From”' (the blurb says to set From 36 To 10 to go back)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "json-to-golang",
+  "status": "pass",
+  "tried": "nested JSON with null, a hyphenated key, an optional key in an array of objects and mixed 9.5/12 -> structs with tags, *string omitempty, float64; compiled and round-tripped with go run (json.Unmarshal/Marshal gives the input back); 3 worked examples fit",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "json-to-pojo",
+  "status": "pass",
+  "tried": "same JSON plus a 'class' key -> Java records with @JsonProperty(\"user_id\"/\"full-name\"/\"class\"), class_; compiled with javac 17 against a JsonProperty stub; worked example 1 on the page",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "json-to-dataclass",
+  "status": "pass",
+  "tried": "same JSON -> dataclasses, Optional coupon last, from_dict/to_dict; exec'd in Python 3.12: Root.from_dict(d).to_dict() == d (True); '{\"a\": 1,}' -> 'Invalid JSON ... line 1 column 9'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "json-to-flutter",
+  "status": "pass",
+  "tried": "same JSON -> Dart classes; dart run fromJson/toJson round trip works (missing coupon comes back as null); '[1,2,3]' -> typedef Root = List<int>",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "json-beautifier",
+  "status": "pass",
+  "tried": "minified nested JSON with null and é -> 2-space indent (matches python json.dumps(indent=2, ensure_ascii=False)); '{\"a\":1 \"b\":2}' -> 'line 1, column 8: unexpected \"\"\"; expected \",\" or \"}\"'",
+  "note": "Same as json-format; Related lists JSON Formatter first, then viewer/validate/minify.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "yaml-validator",
+  "status": "issues",
+  "tried": "valid compose-like YAML -> formatted back; bad indentation -> 'YAML line 2: unexpected indentation ... check the indentation'; anchors &b/*b -> expanded with a note; multi-document with !!str and a !custom tag -> refused as errors (CLI exit 1)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro (h1 lede), src/aliases.ts:241",
+    "what": "The lede says 'Anchors, tags and multiple documents are reported as unsupported, not as errors.' That is out of date both ways: anchors and aliases are now expanded ('Anchors and aliases are written out in full…'), the input hint says documents separated by --- stay separate, and tags (even the standard '!!str', or CloudFormation's '!Ref') are refused as an error ('YAML line 1: tags (!) are not supported by this tool').",
+    "suggestion": "Rewrite the blurb: 'Anchors are expanded and several documents are kept; tags such as !Ref are not supported and are reported on their line.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result for valid YAML",
+    "what": "On a page called YAML Validator, valid input gives only the reformatted YAML with no words saying it is valid, so the visitor has to infer the verdict from the absence of an error (and the output differs from what they pasted, e.g. '{x: 1}' becomes a block).",
+    "suggestion": "Start the result with a line such as 'Valid YAML: 1 document, 4 keys.' on this alias (or as a note on yaml-formatter).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "xml-escape",
+  "status": "issues",
+  "tried": "'<note id=\"1\">Tom & Jerry's café</note>' -> &lt;note id=&quot;1&quot;&gt;Tom &amp; Jerry&#39;s café&lt;/note&gt; (parses back with Python ElementTree); worked examples read",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'More examples' and the nonAscii option",
+    "what": "The XML Escape page shows 'xml-escape --input \"café ©\" --non-ascii named -> caf&eacute; &copy;'. &eacute; and &copy; are HTML entities, not XML ones: XML defines only &amp; &lt; &gt; &quot; &apos;, so the result breaks any XML parser (Python ElementTree: 'undefined entity: line 1, column 6'). The page invites the visitor to pick 'named' for XML.",
+    "suggestion": "On xml-escape, drop the named example and preset nonAscii to keep (or numeric), or make the alias refuse/convert 'named' to numeric references; say in the hint that named references are HTML-only.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hash-sha384",
+  "status": "pass",
+  "tried": "'The quick brown fox jumps over the lazy dog' -> ca737f10…afbc9b1 (Python hashlib.sha384 agrees); empty -> 38b060a7… (SHA-384 of empty string, correct); worked example uses --algorithm SHA-384; Related: Hash Generator first, SRI hash",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "shell-escape",
+  "status": "issues",
+  "tried": "\"it's a $HOME `test`; rm -rf /\" -> 'it'\\''s a $HOME `test`; rm -rf /' (equivalent to Python shlex.quote); 'my-file.txt' left bare (no quoting needed, correct)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "'More examples'",
+    "what": "The third example on Shell Escape is a JavaScript one: 'string-escape --input \"Tab\\there \\\"quoted\\\" \\\\ back\\nnew é 😀\"' -> 'Tab\\there \\\"quoted\\\" …' (backslash escapes, the javascript default), which is not how a shell quotes. Same cause as on vaporwave-text: shownExamples() keeps examples that omit the preset key (language).",
+    "suggestion": "Fix agrees() in scripts/prerender.ts so examples without language are left out on preset pages (or re-run with the preset)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sql-escape",
+  "status": "issues",
+  "tried": "\"O'Brien's \\ path\" -> 'O''Brien''s \\ path' (standard SQL doubling, backslash kept, correct for the sql preset); quotes preset on",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "'More examples'",
+    "what": "Two of the three examples on SQL Escape are JavaScript escapes: 'string-escape --input \"Tab\\there …\" --ascii --quotes -> \"Tab\\there \\\"quoted…\"' and the plain one without --quotes. A visitor reading them would think SQL strings use \\t and \\\" escapes. Same shownExamples() cause as on vaporwave-text.",
+    "suggestion": "As on shell-escape; an SQL example with a tab or newline would show that SQL keeps them as written."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hash-sha3",
+  "status": "pass",
+  "tried": "quick brown fox -> 69070dda…7dfc04 (Python hashlib.sha3_256 agrees); preset SHA3-256 selected; example uses SHA3-256",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hash-ripemd160",
+  "status": "pass",
+  "tried": "quick brown fox -> 37f332f68db77bd9d7edd4969571ad671cf9dd3b (openssl dgst -ripemd160 agrees); example uses RIPEMD-160",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csr-decoder",
+  "status": "pass",
+  "tried": "openssl EC P-256 CSR with 2 SANs -> subject, SANs, EC P-256, ecdsa-with-SHA256, 'Signature valid: yes' (matches openssl req -text); same CSR with one byte of the subject changed -> 'Signature valid: NO' (openssl -verify also fails); 'hello' -> clear 'paste a PEM block starting with …' refusal",
+  "note": "No worked example on the page: the agent box only says 'npx -y gruntkit describe x509-decoder'.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "html-viewer",
+  "status": "issues",
+  "tried": "pasted '<h1 id=t>Hello viewer</h1><p>Para <b>bold</b></p><script>…</script>' into the HTML box -> rendered at once with the inline script run; a full <!DOCTYPE html> document with its own <style> -> rendered with its colours; Related: Playground first, HTML encode/decode/format, Markdown to HTML",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first use: pasting your own HTML",
+    "what": "The page opens with the playground's demo in all three boxes. Someone who came to view their HTML pastes it into the HTML box, but the demo CSS (h1 colour #c2410c, body margin/font) still restyles their page, and the demo JavaScript runs against it and puts 'error: Uncaught TypeError: Cannot read properties of null (reading 'addEventListener')' in red in the Console, an error they did not cause.",
+    "suggestion": "On the html-viewer alias start with empty CSS and JavaScript boxes (or clear the demo CSS/JS the first time the HTML box is replaced), and label them 'optional'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "keycode-finder",
+  "status": "pass",
+  "tried": "pressed a, Shift+2, Enter -> key a / KeyA / 65, @ / Digit2 / 50 with Shift, Shift / ShiftLeft / 16 left, Enter / Enter / 13 (all match the KeyboardEvent reference values); history table and 'held down' list update",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-viewer",
+  "status": "issues",
+  "tried": "opened people.csv (5 rows, a quoted 'Grace, Admiral', Zoë) -> table with header, quoted comma kept in one cell; sorted by score -> 7, 88, 91.5, 99, 100 (numeric, correct); filter 'Zoë' -> 1 row; Related: CSV Workbench first",
+  "note": "The filter is accent-sensitive: 'zoe' does not find 'Zoë'.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "row count under the table when a filter matches nothing",
+    "what": "Filtering for a word that is not there reads '0 of 0 rows shown (5 in total), 4 columns.' — 'of 0' contradicts '5 in total'. With a match it reads '1 of 1 rows shown (5 in total)'. Source: web/src/apps/csv.ts:94 (`${shown} of ${view.length} rows shown (${rows.length} in total)`, where view is the filtered list).",
+    "suggestion": "Write '0 of 5 rows match the filter' / '1 of 5 rows shown'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "bar-graph-maker",
+  "status": "pass",
+  "tried": "opens with a sample sales table and Bars preset chosen; bars = sum of orders per month (Jan 120+95=215, Feb 235, Mar 238, Apr 273, checked by hand); Download SVG/PNG present; Related: CSV Chart first, Chart Maker, pivot tables",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "line-graph-maker",
+  "status": "issues",
+  "tried": "Line preset chosen; points 215, 235, 238, 273 by month (checked by hand)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Line Numbers' and 'Remove Line Breaks' (text tools that share only the word 'line') between Chart Maker and CSV Pivot Table, on a page about line graphs.",
+    "suggestion": "Weigh 'line' as a generic word for this alias (as already done for other generic words), or add chart kinship so pivot/other chart pages rank above them."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "scatter-plot-maker",
+  "status": "pass",
+  "tried": "Scatter preset chosen with X orders / Y revenue picked automatically; 8 points drawn at the right places (e.g. 161 -> 11250); combine select greyed out for scatter",
+  "note": "The blurb's 'paste two columns of numbers' hits the header problem reported on histogram-maker when the numbers have no heading row.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pie-chart-maker",
+  "status": "pass",
+  "tried": "Pie preset chosen; slices = month totals as share of 961 (same figures as the donut, checked)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "donut-chart-maker",
+  "status": "pass",
+  "tried": "Donut preset; centre total 961 (= sum of orders), legend Jan 22.4% (215/961), Feb 24.5%, Mar 24.8%, Apr 28.4% (checked)",
+  "note": "Related includes Currency Chart (exchange-rate chart), a weak match.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "histogram-maker",
+  "status": "issues",
+  "tried": "sample table: orders binned 88–106.3 (3), 106.3–124.5 (2), 124.5–142.8 (1), 142.8–161 (2), checked by hand; pasted a bare column '5 7 7 9 12 15 15 15 20' (one per line)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "CSV text, a pasted column of numbers (what the lede invites: 'paste a column of numbers')",
+    "what": "'First row is the header' stays ticked, so the first number becomes the column name: the 5 is dropped from the data, the axis and selects are labelled '5', and the status reads '8 rows, 1 columns' and '4 bins of 5 drawn' with bins 7–10.25 … 16.75–20 (5 is missing). Nothing tells the visitor a value was lost. Cause: web/src/apps/csv.ts:38/212 always treat the first row as the header when the box is ticked, even when every cell in it is a number like the rows below.",
+    "suggestion": "When the first row is all numbers and the columns below are numeric, read it as data (untick the box and say 'No header row found: columns named column 1…'). Also '1 columns' -> '1 column'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "graph-maker",
+  "status": "pass",
+  "tried": "worked example 1 -> bar chart North 215 / South 110 / East 60, chart.svg; bare numbers 5 7 7 9 12 15 15 15 20 as histogram -> 5 bins (Sturges: ceil(log2 9)+1 = 5) 3/1/1/3/1, all 9 values counted (checked by hand); 'apples, lots / pears, few' as pie -> 'No column of numbers to draw'",
+  "note": "Same tool as chart-maker; unlike the csv-chart pages above, chart-maker detects that bare numbers have no header.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "split-csv",
+  "status": "pass",
+  "tried": "25-row users.csv, rows 10 -> part-1 (10), part-2 (10), part-3 (5); CLI parts each start with the header and hold all 25 data rows once (checked with head/grep); by column 'c' on a file without it -> 'No column named \"c\" (columns: \"a\", \"b\")'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "merge-csv-files",
+  "status": "pass",
+  "tried": "jan.csv (Name,Email,Amount, comma) + feb.csv (email;amount;name;note, semicolons, different order and case) -> combined.csv with columns lined up by name, note column added and left empty for jan rows; CLI prints the same plus the note 'jan.csv has no \"note\" column'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-vlookup",
+  "status": "issues",
+  "tried": "orders x price list on sku -> prices and names filled for A-1/B-2, empty for Z-9; summary '2 of 4 rows of the first CSV matched; 2 had no match'; key named differently in the second CSV -> 'No column named \"sku\" (columns: \"code\", \"price\")'; worked examples (outer join, inner join ignoring case) fit",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "defaults on the VLOOKUP page",
+    "what": "Excel and Google Sheets VLOOKUP match text keys regardless of case, but this page leaves 'Ignore case' off, so a key 'a-1' does not find 'A-1' (row 4 of the test came back empty). Someone used to VLOOKUP gets fewer matches than in their spreadsheet, with only the '2 had no match' count as a hint.",
+    "suggestion": "Preset ignoreCase: true on the csv-vlookup alias (src/aliases.ts:261), matching what VLOOKUP does.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "vcard-to-csv",
+  "status": "pass",
+  "tried": "contacts.vcf (vCard 3.0 with 2 phones, 2 emails, escaped comma in ORG, accented name; plus a vCard 2.1 card) -> Google-layout CSV with every phone and email kept, 'Acme, Inc.' quoted, Zoë intact; CLI output starts with a UTF-8 BOM so Excel shows the accents",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-to-vcard",
+  "status": "pass",
+  "tried": "Outlook-style headings (First Name, Last Name, Mobile Phone, E-mail Address) -> vCard 3.0 with N, FN, EMAIL, TEL;TYPE=CELL; the vcard-to-csv output fed back -> the same 2 contacts (round trip); headings 'foo,bar' -> 'None of the column headings is one this tool knows … use headings such as Name, Email and Phone'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-to-excel",
+  "status": "pass",
+  "tried": "places.csv (zip codes 02134/10001, 1234.50, 2024-03-05, 12%) -> places.xlsx; unzipped sheet XML: zip column kept as text ('02134'), 1234.5 a number, date stored as serial 45356 (= 2024-03-05) with yyyy-mm-dd format, 12% as 0.12 with a percent style",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "xls-to-xlsx",
+  "status": "pass",
+  "tried": "built-in people.xls fixture (2 sheets) -> people.xlsx with People 3 rows and Totals 1 row; note says formatting is not carried over",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "xls-to-csv",
+  "status": "pass",
+  "tried": "people.xls -> people.csv (first sheet) with 'CSV holds one sheet, so only \"People\" was converted' note; a .txt file -> accepted as CSV and 'converted' to notes.csv (harmless, but nothing says it was not an .xls)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ods-to-xlsx",
+  "status": "pass",
+  "tried": "people.ods fixture -> people.xlsx, People 3 rows",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "xlsx-to-ods",
+  "status": "pass",
+  "tried": "sales.xlsx fixture -> sales.ods (application/vnd.oasis.opendocument.spreadsheet), Sales 5 rows",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "merge-excel-files",
+  "status": "pass",
+  "tried": "jan.xlsx + feb.xlsx (made with csv-to-excel) -> merged.xlsx with sheets 'jan' and 'feb'",
+  "note": "'jan: 3 rows' here counts the header row, while the stack mode (combine-excel-sheets) reports the same sheet as '2 rows'.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "combine-excel-sheets",
+  "status": "issues",
+  "tried": "jan.xlsx (Name,Email,Amount) + feb.xlsx (email,amount,name,note) with the stack preset -> merged.xlsx, 4 rows in one sheet; converted back to CSV to inspect; a CSV in place of a workbook -> 'places.csv is not an Excel workbook (.xlsx): it holds plain text'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, sheets whose headings differ only in capitals",
+    "what": "Stacking two workbooks whose headings are 'Name, Email, Amount' and 'email, amount, name, note' gives seven columns 'Name,Email,Amount,email,amount,name,note', with Grace's row in the lower-case columns and the others empty, instead of lining them up. Merge CSV Files (csv-combine) lines up the same headings ignoring case and end spaces ('ignoring letter case and spaces at either end'). Cause: src/engines/office/xlsx-merge.ts ~line 96-106 keys columns by the exact trimmed heading text.",
+    "suggestion": "Match headings case-insensitively (keep the first workbook's spelling), as csv-combine does, or offer the same 'match' option.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sqlite-viewer",
+  "status": "pass",
+  "tried": "shop.db made with sqlite3 (2 tables, NULL, a BLOB, Zoë) -> 'Tables in shop.db: customers, orders (customers shown). Set \"table\" to export another, or * for all.' plus customers.csv; table orders as JSON -> NULL/real kept, blob as \"0xdeadbeef\"; notes.txt -> 'does not start with \"SQLite format 3\"'",
+  "note": "The page lists the table names only in the result note; there is no row count per table or picker, so 'see its tables' is thin. The CSV has no UTF-8 BOM (vcard-to-csv adds one), so Zoë shows as ZoÃ« when opened in Excel.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sqlite-online",
+  "status": "pass",
+  "tried": "opened shop.db -> tables listed with row counts and columns; a LEFT JOIN with count/sum gave Zoë 1 9.99 / O'Brien 0 NULL (same as sqlite3); 'selec * frm customers' -> 'SQL error: near \"selec\": syntax error'; Related: SQL Playground first",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "jq-online",
+  "status": "pass",
+  "tried": "filter '[.users[] | select(.age > 40) | {name, n: (.tags // [] | length)}]' on a 3-user object -> Alan 0, Grace 0 as I typed (same as jq 1.7 on this machine); '.users[] | .nme +' -> 'syntax error, unexpected end of file … jq: 1 compile error'; Related: jq Playground first, jq Filter, JSONPath",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-to-markdown-table",
+  "status": "issues",
+  "tried": "CSV with a quoted comma, a pipe in a cell and an empty cell -> aligned GFM table, pipe escaped as \\|, 'Grace, Adm.' in one cell, Zoë padded correctly",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "'Another example'",
+    "what": "The second example on CSV to Markdown Table converts JSON ('json-to-markdown-table --input [{\"name\":\"Ada\",\"born\":1815,…}]'), not CSV. Same shownExamples() cause as on vaporwave-text (the example does not set 'from', so it is kept although it ran with from=json).",
+    "suggestion": "Fix agrees() in scripts/prerender.ts (see vaporwave-text)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "csv-to-html-table",
+  "status": "issues",
+  "tried": "CSV with '<b>bold</b> & \"q\"' and a quoted comma -> <table> with <th scope=\"col\">, every value escaped (&lt;b&gt; … &amp; &quot;q&quot;)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "'Another example'",
+    "what": "The second example on CSV to HTML Table takes JSON input ('json-to-html-table --input [{\"name\":\"Ada & co\",…}]'), not CSV. Same shownExamples() cause as on vaporwave-text.",
+    "suggestion": "As on csv-to-markdown-table."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "phone-number-validator",
+  "status": "issues",
+  "tried": "6 numbers with output=check preset: London and US landlines valid with type, '020 7946 0958' without country -> 'no country: start with + … or choose a default country', +44 7700 900123 -> 'not in any number range allocated for +44' (correct: Ofcom keeps 07700 900xxx for drama), 12345 refused, +1 800 toll free",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related (all four phone aliases)",
+    "what": "After Phone Number Formatter, Related offers tools that share only a generic word: GeoJSON Validator, JSON Schema Validator, CSV Validator, GSTIN Validator here; TypeScript Formatter and ISO 8601 Formatter on e164-formatter; JSON Format, VAT Number Format and Phone Mockup on international-phone-format; ICS Viewer and Name Splitter on mobile-number-checker. None helps with phone numbers.",
+    "suggestion": "Weigh 'validator', 'formatter' and 'format' as generic words, and give these pages phone/contact kin (csv-to-vcf, vcf tools, the other phone aliases) instead."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "e164-formatter",
+  "status": "pass",
+  "tried": "country US: '(212) 555-0199' -> +12125550199, '+49 30 901820' -> +4930901820, 'abc' -> 'not a phone number (no digits)', a UK national number -> 'invalid: too long for United States' (right for the chosen country); one line per input line kept",
+  "note": "'0049 30 901820' is read as a US number when Country is US (00 is not the US exit code), so the hint's 0049 example only works with Country blank. Related: see phone-number-validator.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "international-phone-format",
+  "status": "pass",
+  "tried": "country GB: '020 7946 0958' -> +44 20 7946 0958, '07911 123456' -> +44 7911 123456 (the blurb's own example format)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mobile-number-checker",
+  "status": "pass",
+  "tried": "+44 7911 123456 -> mobile (Country GG Guernsey: 07911 1xxxxx is a Guernsey range in libphonenumber), +44 20 7946 0958 -> fixed line, +44 800 -> toll free, +44 909 -> premium rate, +1 202 555 0123 -> 'fixed line or mobile' (US numbers cannot be told apart)",
+  "note": "No preset: the page uses the full 'details' output (7 lines per number), so the type a visitor came for is one line among E.164/International/National/RFC 3966; the check output gives the type on one line.",
+  "checked": "2026-12-14"
+ }
+]

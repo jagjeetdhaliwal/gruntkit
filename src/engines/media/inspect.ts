@@ -1,11 +1,10 @@
 // Inspect an audio or video file: container, length, codecs, rates, size,
 // rotation and tags, read by ffprobe.
 import { ToolError, type Engine } from '../../registry.ts';
-import { AUDIO_ACCEPT, checkInputs, clock, MEDIA_PARAM, num, VIDEO_ACCEPT } from './core.ts';
+import { AUDIO_ACCEPT, checkInputs, clock, MEDIA_PARAM, num, size, VIDEO_ACCEPT } from './core.ts';
 import { probe, type MediaInfo } from './info.ts';
 
 const kbps = (bits: number | null) => (bits ? `${num(Math.round(bits / 100) / 10)} kbit/s` : null);
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 /**
  * The container as people call it. FFmpeg reads MP4, MOV, M4A and 3GP with one demuxer and names it

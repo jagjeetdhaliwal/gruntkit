@@ -5,11 +5,11 @@
 import type { Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import {
-  atempoChain, AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MAX_PCM_SAMPLES, MEDIA_PARAM, num, only, range, stem,
+  atempoChain, AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MAX_PCM_SAMPLES, MEDIA_PARAM, num, only, range, size, stem,
 } from './core.ts';
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import {
-  audioCodec, audioOutParams, db, decode, FORMAT_LABEL, dominantFrequency, encode, fft, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
+  audioCodec, audioOutParams, db, decode, DEFAULT_KBPS, FORMAT_LABEL, dominantFrequency, encode, fft, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
 } from './pcm.ts';
 import { encodePng } from '../images/animation.ts';
 import { newRaster, type Raster } from '../images/pixels.ts';
@@ -44,7 +44,7 @@ export const fileOf = (src: Loaded, suffix: string, made: { bytes: Uint8Array; e
 
 export const describe = (src: Loaded) => `${src.rate} Hz, ${src.channels === 1 ? 'mono' : src.channels === 2 ? 'stereo' : `${src.channels} channels`}`;
 
-export const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
+export { size };
 
 export function result(file: FileData, label: string, lines: string[], data: Record<string, unknown>): ToolResult {
   return { text: [`${file.name}: ${label}, ${size(file.bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, ...data }, files: [file] };
@@ -404,8 +404,17 @@ export const audioConvert: Engine = {
     if (rate !== 0 && !takes.includes(rate)) {
       throw new ToolError(`${RATES.includes(rate) ? `${FORMAT_LABEL[args.format as AudioFormat]} cannot be written at ${rate} Hz` : `${rate} Hz is not a standard sample rate`}: sampleRate must be 0 (keep) or one of ${takes.join(', ')} for ${FORMAT_LABEL[args.format as AudioFormat]}`);
     }
+    const format = args.format as AudioFormat;
     const extra = [...(rate ? ['-ar', String(rate)] : []), ...(args.channels !== 'keep' ? ['-ac', String(args.channels)] : [])];
-    const made = await filtered(platform, src, [], outOf(args), extra);
+    const out = outOf(args);
+    // A lossy input re-encoded at a higher bit rate only grows: keep the input's rate, or copy its
+    // stream as it is when it is already in the format asked for.
+    const from = src.info.audio!;
+    const asked = out.kbps ?? DEFAULT_KBPS[format];
+    const inKbps = LOSSY_INPUT.includes(from.codec) && from.bitRate ? Math.round(from.bitRate / 1000) : 0;
+    const lower = format !== 'wav' && format !== 'flac' && inKbps > 0 && Number.isInteger(asked) && inKbps < asked;
+    const copy = lower && SAME_CODEC[format] === from.codec && (!rate || rate === src.rate) && (args.channels === 'keep' || Number(args.channels) === src.channels);
+    const made = copy ? await copied(platform, src, format, inKbps) : await filtered(platform, src, [], lower ? { ...out, kbps: Math.max(format === 'ogg' ? 8 : 32, inKbps) } : out, extra);
     const file = fileOf(src, 'converted', made);
     // Report what was written, not what was asked for: some formats cannot hold the input's layout or rate
     // (MP3 has at most two channels, Opus runs at 48 kHz and its family), and FFmpeg adapts them.
@@ -417,10 +426,30 @@ export const audioConvert: Engine = {
     const lines = [`From ${src.info.audio!.codec} (${describe(src)}) to ${made.label}, ${outRate} Hz, ${layout(outChannels)}.`];
     if (outChannels !== wanted.channels) lines.push(`${FORMAT_LABEL[args.format as AudioFormat]} holds at most ${outChannels} channels, so the ${wanted.channels} channels were mixed down to ${layout(outChannels)} (FFmpeg's standard downmix); choose WAV, FLAC or M4A to keep them all.`);
     if (outRate !== wanted.rate) lines.push(`The ${FORMAT_LABEL[args.format as AudioFormat]} file plays at ${outRate} Hz, not ${wanted.rate} Hz: the format${args.format === 'ogg' ? ' always decodes at 48 kHz' : ' does not take that rate'}.`);
+    if (lower) {
+      lines.push(`${src.file.name} is already ${inKbps} kbit/s, below the ${asked} kbit/s asked for, so ${copy ? 'its audio was copied as it is, not re-encoded' : `it was encoded at ${inKbps} kbit/s`}: a higher rate would make the file bigger without making it sound better.`);
+    }
+    if (format !== 'wav' && format !== 'flac' && (copy || file.bytes.length >= src.file.bytes.length)) {
+      const smaller = `pick a lower kbps${outChannels > 1 ? ' or channels 1 (mono)' : ''}`;
+      lines.push(copy ? `So the file stays about the size it was (${size(src.file.bytes.length)}); for a smaller one, ${smaller}.` : `The result is not smaller than ${src.file.name} (${size(src.file.bytes.length)}); for a smaller file, ${smaller}.`);
+    }
     return result(file, made.label, lines,
-      { format: args.format, sampleRate: outRate, channels: outChannels, duration: round3(src.duration) });
+      { format: args.format, sampleRate: outRate, channels: outChannels, duration: round3(src.duration), copied: copy });
   },
 };
+
+/** Lossy codecs, whose bit rate is the most a re-encode is worth. */
+const LOSSY_INPUT = ['mp3', 'aac', 'opus', 'vorbis', 'mp2', 'ac3', 'eac3', 'wmav2'];
+/** The codec each lossy output format holds, so a stream already in it can be copied. */
+const SAME_CODEC: Partial<Record<AudioFormat, string>> = { mp3: 'mp3', m4a: 'aac', ogg: 'opus' };
+
+/** Copy the first audio stream into the output format's container, unchanged. */
+async function copied(platform: Platform, src: Loaded, format: AudioFormat, kbps: number) {
+  const name = `out.${format}`;
+  const files = await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [[...input(src.name), '-map', '0:a:0', '-c:a', 'copy', ...CLEAN, name]]);
+  const mime = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[format as 'mp3'];
+  return { bytes: only(files, name), ext: format, mime, label: `${FORMAT_LABEL[format]} ${kbps} kbit/s` };
+}
 
 // Join
 

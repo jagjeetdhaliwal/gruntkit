@@ -6,9 +6,9 @@
 import { need, type Media, type MediaFile, type Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 
-/** Largest input file, and largest total input for one call. */
-export const MAX_INPUT_BYTES = 256 * 1024 * 1024;
-const MAX_JOB_BYTES = 512 * 1024 * 1024;
+/** Largest input file, and largest total input for one call (MB here is 1,000,000 bytes, as everywhere in the media tools). */
+export const MAX_INPUT_BYTES = 256_000_000;
+const MAX_JOB_BYTES = 512_000_000;
 /** Largest decoded audio the JavaScript analysis holds at once, in samples across all channels (256 MB as 32-bit floats). */
 export const MAX_PCM_SAMPLES = 64 * 1024 * 1024;
 
@@ -91,7 +91,10 @@ export function checkInputs(files: FileData[]): void {
   if (total > MAX_JOB_BYTES) throw new ToolError(`The files add up to ${mb(total)}; the limit is ${mb(MAX_JOB_BYTES)} per call`);
 }
 
-const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+const mb = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
+
+/** A file size in decimal units (1 kB = 1000 bytes, 1 MB = 1,000,000), the units of the size targets and of download sizes. */
+export const size = (bytes: number) => (bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} kB` : `${(bytes / 1e6).toFixed(2)} MB`);
 
 /** Run ffmpeg commands over some inputs and return the files they made. */
 export async function ffmpeg(platform: Platform, inputs: MediaFile[], commands: string[][]): Promise<MediaFile[]> {

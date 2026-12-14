@@ -7,11 +7,20 @@ const checkBase = (base: number, label: string) => {
   if (!Number.isInteger(base) || base < 2 || base > 36) throw new ToolError(`${label} must be a whole number from 2 to 36`);
 };
 
+/** What a #-prefixed number was read as, with its red, green and blue values when it has a colour's 3 or 6 digits. */
+function colourNote(digits: string): string {
+  const read = `Read as the hexadecimal number ${digits.toUpperCase()}, without the # of colour notation.`;
+  if (digits.length !== 3 && digits.length !== 6) return read;
+  const pairs = digits.length === 3 ? [...digits].map((d) => d + d) : digits.match(/../g)!;
+  const [r, g, b] = pairs.map((pair) => parseInt(pair, 16));
+  return `${read} As a colour, each ${digits.length === 3 ? 'digit, doubled,' : 'pair of digits'} is one channel: red ${r}, green ${g}, blue ${b}.`;
+}
+
 export const numberBase: Engine = {
   id: 'number-base',
   params: {
     input: { type: 'text', description: 'A whole number of any size, optionally negative; spaces and underscores between digits are ignored.', required: true },
-    from: { type: 'number', description: 'Base of the input (2-36). Omit to read a 0x, 0b or 0o prefix, or else base 10.' },
+    from: { type: 'number', description: 'Base of the input (2-36). Omit to read a 0x, 0b or 0o prefix (or the # of a colour code, as hex), or else base 10.' },
     to: { type: 'number', description: 'Base to write (2-36). Omit to get binary, octal, decimal and hexadecimal together.' },
   },
   run({ input, from, to }) {
@@ -25,6 +34,14 @@ export const numberBase: Engine = {
     if (prefixBase !== undefined && (from === undefined || from === prefixBase)) {
       base = prefixBase;
       body = body.slice(2);
+    }
+    // A leading # is colour notation (#FF8800): hex, like 0x.
+    let colour = false;
+    if (body.startsWith('#') && !negative) {
+      if (from !== undefined && from !== 16) throw new ToolError(`A leading # marks a hexadecimal colour code, but "from" is ${from}; set it to 16 or remove the #`);
+      base = 16;
+      body = body.slice(1);
+      colour = true;
     }
     if (body === '') throw new ToolError('input has no digits');
     // "12.5": no base helps, so say what is wrong rather than blame the base.
@@ -43,11 +60,12 @@ export const numberBase: Engine = {
       decimal: value.toString(10),
       hex: value.toString(16),
     };
+    const note = colour ? colourNote(body) : undefined;
     if (to === undefined) {
-      return { text: (['binary', 'octal', 'decimal', 'hex'] as const).map((key) => `${key}: ${data[key]}`).join('\n'), data };
+      return { text: (['binary', 'octal', 'decimal', 'hex'] as const).map((key) => `${key}: ${data[key]}`).join('\n'), data, ...(note ? { note } : {}) };
     }
     const result = value.toString(to);
-    return { text: result, data: { ...data, toBase: to, result } };
+    return { text: result, data: { ...data, toBase: to, result }, ...(note ? { note } : {}) };
   },
 };
 

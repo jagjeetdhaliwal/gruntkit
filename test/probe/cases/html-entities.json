@@ -1,7 +1,7 @@
 {
  "tool": "html-entities",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected strings from the HTML spec and python3.12 html.escape/unescape.",
  "cases": [
   {
@@ -131,6 +131,20 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-xml-named",
+   "kind": "edge",
+   "title": "markup xml writes numeric references where HTML would use names",
+   "args": {
+    "input": "caf\u00e9 \u00a9 <b>",
+    "nonAscii": "named",
+    "markup": "xml"
+   },
+   "expect": {
+    "text": "caf&#xE9; &#xA9; &lt;b&gt;"
+   },
+   "source": "Added after the by-hand review (2026-12-14): xml-escape gave caf&eacute; &copy;, which XML parsers reject ('undefined entity'); Python xml.etree.ElementTree reads '<r>caf&#xE9; &#xA9; &lt;b&gt;</r>' back as 'caf\u00e9 \u00a9 <b>'"
   }
  ]
 }

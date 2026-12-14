@@ -378,7 +378,7 @@ const ASS = '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start
 
 export const mediaExamples: Examples = {
   'audio-inspector': [
-    { args: { input: tone }, expect: { data: { container: 'wav', duration: 1, audio: { codec: 'pcm_s16le', sampleRate: 16000, channels: 1, bitRate: 256000 }, video: null }, matches: '^tone\\.wav: .+, 1 s \\(0:01\\.000\\), 256\\.4 kbit/s, 31\\.3 kB\\nAudio: pcm_s16le, 16000 Hz, 1 channel \\(mono\\), s16, 256 kbit/s$' }, source: '16000 samples/s x 16 bits = 256 kbit/s of samples; 32044 bytes over 1 s is 256.4 kbit/s with the header' },
+    { args: { input: tone }, expect: { data: { container: 'wav', duration: 1, audio: { codec: 'pcm_s16le', sampleRate: 16000, channels: 1, bitRate: 256000 }, video: null }, matches: '^tone\\.wav: .+, 1 s \\(0:01\\.000\\), 256\\.4 kbit/s, 32\\.0 kB\\nAudio: pcm_s16le, 16000 Hz, 1 channel \\(mono\\), s16, 256 kbit/s$' }, source: '16000 samples/s x 16 bits = 256 kbit/s of samples; 32044 bytes over 1 s is 256.4 kbit/s with the header; 32044 bytes is 32.0 kB (1 kB = 1000 bytes)' },
     { title: 'the soundtrack of a video', args: { input: clip }, expect: { data: { audio: { codec: 'aac', sampleRate: 16000, channels: 1 } } } },
   ],
   'video-inspector': [

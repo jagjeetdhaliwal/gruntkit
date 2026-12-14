@@ -264,7 +264,7 @@ export const midiToWav: Engine = {
   },
   run(args) {
     const file = args.input as FileData;
-    if (file.bytes.length > 4 * 1024 * 1024) throw new ToolError('MIDI files over 4 MB are not supported');
+    if (file.bytes.length > 4_000_000) throw new ToolError('MIDI files over 4 MB are not supported');
     const song = readMidi(file.bytes);
     const transpose = Math.round(Number(args.transpose));
     if (!(transpose >= -24 && transpose <= 24)) throw new ToolError('transpose must be from -24 to 24');
@@ -284,7 +284,7 @@ export const midiToWav: Engine = {
     const seconds = Math.round(played.duration * 1000) / 1000;
     return {
       text: [
-        `${out.name}: WAV 16-bit stereo, ${rate} Hz, ${seconds} s of music plus 1 s to ring out, ${(bytes.length / 1024 / 1024).toFixed(2)} MB.`,
+        `${out.name}: WAV 16-bit stereo, ${rate} Hz, ${seconds} s of music plus 1 s to ring out, ${(bytes.length / 1e6).toFixed(2)} MB.`,
         `${describeSong(song)}${song.tempos > 1 ? `, ${song.tempos} tempo changes` : ''}.`,
         ...cutNote(song),
         'Played by a simple built-in synthesiser (one sound per instrument family), so it will not sound like a full sound-font player.',

@@ -42,7 +42,7 @@ export const excelMerge: Engine = {
     inputs: { type: 'file', multiple: true, required: true, accept: ['.xlsx', '.xlsm'], description: 'Two or more Excel workbooks (.xlsx or .xlsm), in the order wanted; one workbook with several sheets also works with mode "stack".' },
     mode: { type: 'enum', values: ['sheets', 'stack'], default: 'sheets', description: 'sheets: one workbook holding every chosen sheet as its own sheet. stack: one sheet holding the rows of every chosen sheet, one after another.' },
     sheets: { type: 'string', default: '', description: 'Which sheets to take from each workbook: comma-separated names or 1-based positions (such as "1" for the first); empty takes every visible worksheet.' },
-    header: { type: 'boolean', default: true, description: 'For "stack": the first used row of each sheet is a header. Columns are lined up by header name and the header is written once; a column missing from a sheet is left empty for its rows. Off stacks the rows as they are.' },
+    header: { type: 'boolean', default: true, description: 'For "stack": the first used row of each sheet is a header. Columns are lined up by header name, ignoring capitals and spacing (the first spelling seen is kept), and the header is written once; a column missing from a sheet is left empty for its rows. Off stacks the rows as they are.' },
     sourceColumn: { type: 'string', default: '', description: 'For "stack": name of an extra first column holding the file and sheet each row came from; empty adds none.' },
     name: { type: 'string', default: 'merged', description: 'Name of the new workbook, without .xlsx.' },
   },
@@ -87,23 +87,28 @@ export const excelMerge: Engine = {
       const rows: (OutCell | undefined)[][] = [];
       const label = (p: Picked) => ({ value: files.length > 1 ? `${p.file.name} / ${p.sheet.name}` : p.sheet.name });
       if (header) {
+        // Headings match ignoring capitals and spacing ("Email" and " email"), as exports of the same data
+        // differ so; the first spelling seen is the one written.
+        const fold = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
         const columns: string[] = [];
+        const keys: string[] = [];
         const maps = picked.map((p) => {
           const names = (p.rows[0] ?? []).map((cell, c) => headerText(cell, p.sheet.minCol + c));
           const seen = new Set<string>();
           return names.map((text) => {
             // A repeated heading within one sheet stays a separate column.
-            let key = text;
-            for (let n = 2; seen.has(key); n++) key = `${text} (${n})`;
+            let shown = text;
+            for (let n = 2; seen.has(fold(shown)); n++) shown = `${text} (${n})`;
+            const key = fold(shown);
             seen.add(key);
-            if (!columns.includes(key)) columns.push(key);
+            if (!keys.includes(key)) { keys.push(key); columns.push(shown); }
             return key;
           });
         });
-        if (extra && columns.includes(extra)) throw new ToolError(`A column named "${extra}" already exists; choose another "sourceColumn"`);
+        if (extra && keys.includes(fold(extra))) throw new ToolError(`A column named "${extra}" already exists; choose another "sourceColumn"`);
         rows.push([...(extra ? [{ value: extra }] : []), ...columns.map((value) => ({ value }))]);
         picked.forEach((p, i) => {
-          const at = columns.map((column) => maps[i]!.indexOf(column));
+          const at = keys.map((key) => maps[i]!.indexOf(key));
           for (const row of p.rows.slice(1)) rows.push([...(extra ? [label(p)] : []), ...at.map((c) => (c < 0 ? undefined : row[c]))]);
           report.push({ file: p.file.name, sheet: p.sheet.name, rows: Math.max(0, p.rows.length - 1), to: 'stacked' });
         });

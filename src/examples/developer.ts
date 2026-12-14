@@ -59,6 +59,7 @@ export const developerExamples: Examples = {
     { args: { input: '<a href="x">Tom & Jerry\'s</a>' }, expect: { text: '&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;' } },
     { title: 'named references for non-ASCII', args: { input: 'café ©', nonAscii: 'named' }, expect: { text: 'caf&eacute; &copy;' }, source: 'HTML 4 entity list' },
     { title: 'numeric references for non-ASCII', args: { input: 'café 😀', nonAscii: 'numeric' }, expect: { text: 'caf&#xE9; &#x1F600;' } },
+    { title: 'for XML, which has no names such as &eacute;', args: { input: 'café © <b>', nonAscii: 'named', markup: 'xml' }, expect: { text: 'caf&#xE9; &#xA9; &lt;b&gt;' }, source: "Python xml.etree.ElementTree.fromstring reads '<r>caf&#xE9; &#xA9; &lt;b&gt;</r>' as 'café © <b>'" },
   ],
   'html-decode': [
     { args: { input: '&lt;b&gt; &amp;amp; &eacute; &#x1F600; &#169;' }, expect: { text: '<b> &amp; é 😀 ©' }, source: 'Python html.unescape' },

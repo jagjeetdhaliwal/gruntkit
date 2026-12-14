@@ -64,19 +64,28 @@ export const htmlEntities: Engine = {
     direction: { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', required: true },
     nonAscii: {
       type: 'enum', values: ['keep', 'named', 'numeric'], default: 'keep',
-      description: 'Encoding only: keep non-ASCII characters as they are, or write them as named references where an HTML 4 name exists (hex otherwise), or always as hex references.',
+      description: 'Encoding only: keep non-ASCII characters as they are, or write them as named references where an HTML 4 name exists (hex otherwise), or always as hex references. Named references are HTML only: with markup "xml" they are written as hex references.',
+    },
+    markup: {
+      type: 'enum', values: ['html', 'xml'], default: 'html',
+      description: 'Encoding only: html, or xml, which defines only the five names &amp; &lt; &gt; &quot; &apos;, so every other character is written as a numeric reference (an XML parser rejects &eacute; or &copy;).',
     },
   },
-  async run({ input, direction, nonAscii }) {
+  async run({ input, direction, nonAscii, markup }) {
     if (direction === 'encode') {
+      // XML knows no names beyond its five, so "named" falls back to hex references there.
+      const named = nonAscii === 'named' && markup !== 'xml';
+      let unnamed = 0;
       const text = (input as string).replace(/[&<>"']|[^\x00-\x7f]/gu, (ch) => {
         if (BASIC[ch]) return BASIC[ch];
         if (nonAscii === 'keep') return ch;
         const code = ch.codePointAt(0)!;
-        const name = nonAscii === 'named' ? BY_CODE.get(code) : undefined;
+        const name = named ? BY_CODE.get(code) : undefined;
+        if (!name && nonAscii === 'named' && BY_CODE.has(code)) unnamed++;
         return name ? `&${name};` : `&#x${code.toString(16).toUpperCase()};`;
       });
-      return { text };
+      const note = unnamed ? `Written as hex references, not names such as &eacute;: those are HTML names, which XML does not define (it has only &amp; &lt; &gt; &quot; &apos;).` : undefined;
+      return { text, ...(note ? { note } : {}) };
     }
     const unknown = new Set<string>();
     const more = [...(input as string).matchAll(REFERENCE)].some((m) => m[3] !== undefined && !NAMED.has(m[3])) ? await html5Names() : undefined;

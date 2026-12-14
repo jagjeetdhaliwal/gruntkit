@@ -4,7 +4,7 @@
 import type { MediaFile, Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
 import {
-  atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, parseTime, range, stem, VIDEO_ACCEPT,
+  atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, parseTime, range, size, stem, VIDEO_ACCEPT,
 } from './core.ts';
 import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
 
@@ -29,7 +29,6 @@ export async function load(platform: Platform, file: FileData): Promise<Loaded> 
 
 export const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 export const round3 = (value: number) => Math.round(value * 1000) / 1000;
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 export function encoder(format: VideoFormat, crf: number | undefined, audioKbps = 128): string[] {
   if (format === 'mp4' || format === 'mov') {
@@ -368,11 +367,46 @@ export const videoConvert: Engine = {
   async run(args, platform) {
     const src = await load(platform, args.input);
     const { displayWidth: w, displayHeight: h } = src.video;
+    if (args.crf === undefined && canRewrap(src, args.format)) {
+      const bytes = await rewrap(platform, src, args.format);
+      if (bytes) {
+        return done(src, 'converted', args.format, bytes, [
+          `Copied, not re-encoded: the ${src.video.codec}${src.info.audio ? ` and ${src.info.audio.codec}` : ''} streams already suit ${args.format.toUpperCase()}, so they were moved into the new file as they are, with no loss. ${dims(w, h)}, ${num(round3(src.duration))} s.`,
+          'Set crf to re-encode anyway (for a smaller or more widely playable file).',
+        ], { width: w, height: h, duration: round3(src.duration), copied: true });
+      }
+    }
     const bytes = await render(platform, src, { vf: evenCrop(w, h), format: args.format, crf: args.crf });
     return done(src, 'converted', args.format, bytes, [`Re-encoded from ${src.video.codec}${src.info.audio ? ` and ${src.info.audio.codec}` : ''}, ${dims(w - (w % 2), h - (h % 2))}, ${num(round3(src.duration))} s.`],
-      { width: w - (w % 2), height: h - (h % 2), duration: round3(src.duration) });
+      { width: w - (w % 2), height: h - (h % 2), duration: round3(src.duration), copied: false });
   },
 };
+
+/** Containers whose H.264 and AAC streams copy cleanly into an MP4 or MOV. */
+const REWRAP_FROM = ['mp4', 'mov', 'm4v', 'mkv'];
+
+/** Whether the streams already suit the output: 8-bit 4:2:0 H.264 and AAC (or no audio) going into an MP4 or MOV. */
+function canRewrap(src: Loaded, format: VideoFormat): boolean {
+  const ext = /\.([a-z0-9]+)$/i.exec(src.file.name)?.[1]?.toLowerCase() ?? '';
+  const pixels = src.video.pixelFormat;
+  return (format === 'mp4' || format === 'mov') && REWRAP_FROM.includes(ext) && src.video.codec === 'h264'
+    && (pixels === null || pixels === 'yuv420p' || pixels === 'yuvj420p') && (!src.info.audio || src.info.audio.codec === 'aac');
+}
+
+/** Copy the first video and audio streams into a new container; null when ffmpeg cannot, so the caller re-encodes. */
+async function rewrap(platform: Platform, src: Loaded, format: VideoFormat): Promise<Uint8Array | null> {
+  const out = `out.${format}`;
+  const audio = src.info.audio ? ['-map', '0:a:0'] : ['-an'];
+  try {
+    const bytes = only(await ffmpeg(platform, [{ name: src.name, bytes: src.file.bytes }], [
+      [...input(src.name), '-map', '0:v:0', ...audio, '-sn', '-dn', '-c', 'copy', '-movflags', '+faststart', ...CLEAN, out],
+    ]), out);
+    return (await hasVideo(platform, out, format, bytes)) ? bytes : null;
+  } catch (error) {
+    if (error instanceof ToolError) return null;
+    throw error;
+  }
+}
 
 // Rotate and flip
 

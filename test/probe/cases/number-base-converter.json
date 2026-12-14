@@ -1,7 +1,7 @@
 {
  "tool": "number-base-converter",
  "testedBy": "numbers tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected digits from Python 3.12 int(s, base) and format()/numpy-free base conversion. With an explicit from base, a 0x/0b/0o prefix is only read as a prefix when it is not made of valid digits (0b11 in base 16 is 0xB11 = 2833, as Python int('0b11', 16) also gives), which is correct. A 50,000-digit number converts in about 1.5 s.",
  "cases": [
   {"id": "n-255", "kind": "normal", "title": "255 to all four", "args": {"input": "255"}, "expect": {"text": "binary: 11111111\noctal: 377\ndecimal: 255\nhex: ff", "data": {"fromBase": 10}}, "source": "Python bin/oct/hex(255)"},
@@ -18,6 +18,7 @@
   {"id": "b-prefix-only", "kind": "breaking", "title": "0x alone", "args": {"input": "0x", "to": 10}, "expect": {"error": "no digits"}},
   {"id": "b-fraction", "kind": "breaking", "title": "1.5", "args": {"input": "1.5"}, "expect": {"error": "Only whole numbers can be converted"}, "source": "Changed after the by-hand review (2026-12-14): a fraction is now refused as such (\".\" is not a digit in any base, so the old message pointed at the base)"},
   {"id": "b-base-1", "kind": "breaking", "title": "from base 1", "args": {"input": "10", "from": 1}, "expect": {"error": "from 2 to 36"}},
-  {"id": "b-base-37", "kind": "breaking", "title": "to base 37", "args": {"input": "10", "to": 37}, "expect": {"error": "from 2 to 36"}}
+  {"id": "b-base-37", "kind": "breaking", "title": "to base 37", "args": {"input": "10", "to": 37}, "expect": {"error": "from 2 to 36"}},
+  {"id": "e-hash-colour", "kind": "edge", "title": "a colour code's leading # is read as hex", "args": {"input": "#FF8800", "from": 16, "to": 10}, "expect": {"text": "16746496"}, "source": "Added after the by-hand review (2026-12-14): hex-to-decimal refused '#FF8800' with '\"#\" is not a digit in base 16'; Python int('FF8800', 16) = 16746496"}
  ]
 }

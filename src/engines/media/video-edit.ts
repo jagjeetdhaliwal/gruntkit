@@ -10,14 +10,13 @@ import { blank, roundedRect, wrapText } from '../compose/util.ts';
 import { encodeWebpAnimation } from '../images/animation.ts';
 import { checkSize } from '../images/io.ts';
 import { fitChain, hexColor, IMAGE_ACCEPT, loopInput, picture } from './assemble.ts';
-import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, range, stem, VIDEO_ACCEPT } from './core.ts';
+import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, range, size, stem, VIDEO_ACCEPT } from './core.ts';
 import { needAudio, probe } from './info.ts';
 import { dims, done, encoder, even, hasVideo, inputParam, load, MIME, render, round3, type Loaded, type VideoFormat } from './video.ts';
 
 const FORMATS = ['mp4', 'webm'] as const;
 const formatParam = { type: 'enum', values: FORMATS, default: 'mp4', description: 'Output: mp4 (H.264 video, AAC audio) or webm (VP8 video, Opus audio).' } as const;
 const crfParam = { type: 'number', description: 'Quality as a constant rate factor: lower is better and bigger. H.264 0-51 (default 23), VP8 4-63 (default 10).' } as const;
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 /** The picture size as shown, made even. */
 const shown = (src: Loaded): [number, number] => [src.video.displayWidth - (src.video.displayWidth % 2), src.video.displayHeight - (src.video.displayHeight % 2)];

@@ -121,14 +121,17 @@ export const passwordStrength: Engine = {
 
     const tips: string[] = [];
     if (breaches) tips.push('It has leaked: attackers try leaked passwords first, whatever their strength. Do not use it anywhere.');
-    if (has('common')) tips.push('It contains a password from lists attackers try first. Avoid it everywhere.');
-    if (has('word', 'name')) tips.push('Words and names are guessed early, even with capitals or swaps like @ for a. Several random words together are much stronger.');
+    // At the top score the words are no weakness (a five-word passphrase is made of them), so they are not warned against.
+    const fastHashSeconds = result.crackTimes.offlineFastHashingXPerSecond.seconds;
+    const weakOffline = score >= 3 && fastHashSeconds < DAY;
+    const strong = score === 4 && !weakOffline;
+    if (has('common') && !strong) tips.push('It contains a password from lists attackers try first. Avoid it everywhere.');
+    if (has('word', 'name') && !strong) tips.push('Words and names are guessed early, even with capitals or swaps like @ for a. Several random words together are much stronger.');
+    if (has('common', 'word', 'name') && strong) tips.push('It is made of common words, but enough of them to be strong; keep them random words, not a known phrase or quote.');
     if (has('keyboard', 'sequence', 'repeat')) tips.push('Keyboard runs, sequences and repeats add almost nothing.');
     if (has('year', 'date')) tips.push('Years and dates, especially birthdays, are tried early.');
     if (length < 12) tips.push('Use at least 12 characters, or a passphrase of 5 or more random words.');
     // zxcvbn scores against online guessing; a fast hash leaked from a database is a much stronger attack.
-    const fastHashSeconds = result.crackTimes.offlineFastHashingXPerSecond.seconds;
-    const weakOffline = score >= 3 && fastHashSeconds < DAY;
     if (weakOffline) tips.push(`If a site stores it with a fast hash and its database leaks, it falls in ${crackTimes.offlineFastHash}: make it longer, or use 5 or more random words.`);
     if (score >= 3) tips.push('Use it for one account only, and keep it in a password manager.');
     else tips.push('A password manager can make and remember a long random one for you.');

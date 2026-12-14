@@ -76,7 +76,7 @@ export const mediaTools: Tool[] = [
     description: `Mix stereo to mono as (L + R) / 2, keep only the left or right channel, swap left and right, or copy mono to both sides of a stereo file. ${FFMPEG}`,
     keywords: ['stereo to mono', 'mono to stereo', 'left channel', 'right channel', 'swap channels', 'downmix'] }),
   defineTool(audioConvert, { id: 'audio-converter', name: 'Audio Converter', category: 'media',
-    description: `Convert audio (or a video's soundtrack) to WAV (16, 24 or 32-bit float), FLAC, MP3, M4A (AAC) or Ogg Opus, optionally changing the sample rate and channel count. ${FFMPEG}`,
+    description: `Convert audio (or a video's soundtrack) to WAV (16, 24 or 32-bit float), FLAC, MP3, M4A (AAC) or Ogg Opus, optionally changing the sample rate and channel count. A lossy input is never re-encoded above its own bit rate, which would only make the file bigger. ${FFMPEG}`,
     keywords: ['convert audio', 'mp3 to wav', 'wav to mp3', 'm4a to mp3', 'flac', 'ogg', 'opus', 'sample rate'] }),
   defineTool(audioJoin, { id: 'audio-joiner', name: 'Audio Joiner', category: 'media',
     description: `Join several audio files end to end, in order, with optional silence between them or crossfades; all are brought to the first file's sample rate. ${FFMPEG}`,
@@ -108,7 +108,7 @@ export const mediaTools: Tool[] = [
     description: `Speed a video up or slow it down (0.25x to 4x); the audio tempo changes with it and keeps its pitch. ${FFMPEG}`,
     keywords: ['speed up video', 'slow motion', 'timelapse', 'fast forward', 'playback speed'] }),
   defineTool(videoConvert, { id: 'video-converter', name: 'Video Converter', category: 'media',
-    description: `Convert a video (MOV, MKV, AVI, WebM, GIF, ...) to MP4 (H.264 and AAC), WebM (VP8 and Opus) or MOV (H.264 and AAC) at a chosen quality. ${FFMPEG}`,
+    description: `Convert a video (MOV, MKV, AVI, WebM, GIF, ...) to MP4 (H.264 and AAC), WebM (VP8 and Opus) or MOV (H.264 and AAC) at a chosen quality. A MOV, MP4 or MKV that already holds H.264 and AAC is copied into the new container without re-encoding, unless crf is set. ${FFMPEG}`,
     keywords: ['convert video', 'mov to mp4', 'webm to mp4', 'mp4 to webm', 'mkv to mp4', 'gif to mp4', 'mp4 to mov'] }),
 
   defineTool(videoToVertical, { id: 'video-to-vertical', name: 'Video to Vertical (9:16)', category: 'media',

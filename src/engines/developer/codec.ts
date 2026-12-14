@@ -34,13 +34,20 @@ function fromHexDump(text: string): string {
 function parseBytes(input: string, radix: 2 | 8 | 10 | 16, width: number, name: string): Uint8Array {
   let text = input.trim();
   // Prefixes and escapes as code and tools write them: 0x41 and \x41, 0b01000001, \101 and 0o101.
-  if (radix === 16) text = fromHexDump(text).replace(/\b0x/gi, ' ').replace(/\\x/gi, ' ');
+  // A prefixed single digit (0x6, \x6) is unambiguous, so it is read as 06.
+  if (radix === 16) text = fromHexDump(text).replace(/(\b0x|\\x)([0-9a-f])(?![0-9a-f])/gi, (_, prefix: string, digit: string) => `${prefix}0${digit}`).replace(/\b0x/gi, ' ').replace(/\\x/gi, ' ');
   if (radix === 2) text = text.replace(/\b0b/gi, ' ');
   if (radix === 8) text = text.replace(/\\|\b0o/gi, ' ');
   let groups = text.split(/[\s,;:-]+/).filter(Boolean);
   if (radix === 16) {
     // Hex grouped by two or more bytes, as xxd (4869 210a) and hexdump print it, is cut into bytes.
     groups = groups.flatMap((group) => {
+      // A lone digit is more likely a dropped one (48 65 6 6c) than the byte 0x06, so it is refused.
+      if (group.length === 1 && /^[0-9a-f]$/i.test(group)) {
+        throw new ToolError(groups.length === 1
+          ? 'Unseparated hex input must have a length that is a multiple of 2; got 1 digit'
+          : `"${group}" is a single hex digit; each byte is two digits (write 0${group} if that byte is meant)`);
+      }
       if (group.length <= 2 || !/^[0-9a-f]+$/i.test(group)) return [group];
       if (group.length % 2 !== 0) {
         throw new ToolError(groups.length === 1

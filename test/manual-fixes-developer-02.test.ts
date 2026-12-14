@@ -21,7 +21,7 @@ test('yaml-to-json says several documents became an array', async () => {
 test('yaml-formatter says anchors were written out', async () => {
   const result = await call('yaml-formatter', { input: 'base: &b {x: 1}\nuse:\n  <<: *b\n  z: 2\n' });
   assert.equal(result.text, 'base:\n  x: 1\nuse:\n  x: 1\n  z: 2');
-  assert.match(result.note ?? '', /^Anchors and aliases are written out in full/);
+  assert.match(result.note ?? '', /^Valid YAML: 1 document\. Anchors and aliases are written out in full/);
 });
 
 test('yaml-to-json keeps integer-like keys and long integers as written', async () => {

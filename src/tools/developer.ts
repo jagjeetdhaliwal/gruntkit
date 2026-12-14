@@ -23,7 +23,7 @@ export const developerTools: Tool[] = [
   defineTool(codec, { id: 'hex-encoder', name: 'Hex Encode', category: 'developer', preset: { codec: 'hex', direction: 'encode' },
     description: 'Encode text as the lowercase hexadecimal of its UTF-8 bytes.', keywords: ['hexadecimal', 'bytes'] }),
   defineTool(codec, { id: 'hex-decoder', name: 'Hex Decode', category: 'developer', preset: { codec: 'hex', direction: 'decode' },
-    description: 'Decode hexadecimal bytes back to UTF-8 text: plain, spaced, grouped as xxd prints them (4869 210a), colon-separated, 0x- or \\x-prefixed, or a whole xxd or hexdump -C dump (offsets and the text column are left out). Bytes that are not UTF-8 are shown as Latin-1, with a note.', keywords: ['hexadecimal', 'bytes'] }),
+    description: 'Decode hexadecimal bytes back to UTF-8 text: plain, spaced, grouped as xxd prints them (4869 210a), colon-separated, 0x- or \\x-prefixed, or a whole xxd or hexdump -C dump (offsets and the text column are left out). A lone digit such as the 6 in "48 6" is refused, as it is more likely a dropped digit than a byte (0x6 is read as 06). Bytes that are not UTF-8 are shown as Latin-1, with a note.', keywords: ['hexadecimal', 'bytes'] }),
   defineTool(codec, { id: 'binary-converter', name: 'Text to Binary', category: 'developer', preset: { codec: 'binary' },
     description: 'Convert text to space-separated 8-bit binary of its UTF-8 bytes, or decode such binary (0b prefixes allowed) back to text.', keywords: ['bits', 'base 2'] }),
   defineTool(codec, { id: 'ascii-converter', name: 'Text to ASCII Codes', category: 'developer', preset: { codec: 'decimal' },

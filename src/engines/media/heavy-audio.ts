@@ -83,7 +83,7 @@ export const midiToAudio: Engine = {
   },
   async run(args, platform) {
     const file = args.input as FileData;
-    if (file.bytes.length > 4 * 1024 * 1024) throw new ToolError('MIDI files over 4 MB are not supported');
+    if (file.bytes.length > 4_000_000) throw new ToolError('MIDI files over 4 MB are not supported');
     const song = readMidi(file.bytes);
     if (song.duration > MAX_SECONDS) throw new ToolError(`The song lasts ${Math.round(song.duration)} s; the limit is ${MAX_SECONDS} s`);
     const rate = Number(args.sampleRate);
@@ -100,7 +100,7 @@ export const midiToAudio: Engine = {
     const seconds = Math.round(played.duration * 1000) / 1000;
     return {
       text: [
-        `${out.name}: ${made.label}, stereo, ${rate} Hz, ${num(seconds)} s of music plus ${TAIL} s to ring out, ${(made.bytes.length / 1024 / 1024).toFixed(2)} MB.`,
+        `${out.name}: ${made.label}, stereo, ${rate} Hz, ${num(seconds)} s of music plus ${TAIL} s to ring out, ${(made.bytes.length / 1e6).toFixed(2)} MB.`,
         `${describeSong(song)}; up to ${plural(played.voices, 'voice')} at once.`,
         ...cutNote(song),
         `Played by SpessaSynth with the ${SOUNDFONT_CREDIT}.`,

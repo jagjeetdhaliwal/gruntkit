@@ -1,7 +1,7 @@
 {
  "tool": "yaml-formatter",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "ruamel.yaml (YAML 1.2) reads input and expected output to the same data, and formatting again must not change the text.",
  "cases": [
   {
@@ -173,6 +173,22 @@
     }
    },
    "source": "Added after the by-hand review (2026-12-14). PyYAML 6.0.1 reads input and expected output to the same data (200 quoted, as a JSON key must be), keys in the same order"
+  },
+  {
+   "id": "e-says-valid",
+   "kind": "edge",
+   "title": "valid YAML is said to be valid",
+   "args": {
+    "input": "{x: 1}"
+   },
+   "expect": {
+    "text": "x: 1",
+    "data": {
+     "valid": true,
+     "documents": 1
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): on yaml-validator valid input came back with no word that it was valid; '{x: 1}' is a flow mapping (YAML 1.2 section 7.4)"
   }
  ]
 }

@@ -3,7 +3,7 @@
 // As elsewhere, every filter option is a number formatted here or a fixed word.
 import type { Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
-import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, stem } from './core.ts';
+import { AUDIO_ACCEPT, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, size, stem } from './core.ts';
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import { dims, done, even, inputParam, load, render, round3 } from './video.ts';
 
@@ -11,7 +11,6 @@ export const IMAGE_ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp
 /** File extensions the image2 reader knows each probed picture codec by. */
 const IMAGE_EXT: Record<string, string> = { png: 'png', mjpeg: 'jpg', webp: 'webp', bmp: 'bmp', gif: 'gif' };
 
-const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
 /** "#rrggbb" (or "#rgb") as ffmpeg's 0xrrggbb. */
 export function hexColor(value: unknown, what: string): string {

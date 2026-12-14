@@ -56,7 +56,7 @@ export const BIT_DEPTHS = ['16', '24', '32f'] as const;
 
 const MIME: Record<AudioFormat, string> = { wav: 'audio/wav', flac: 'audio/flac', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' };
 export const FORMAT_LABEL: Record<AudioFormat, string> = { wav: 'WAV', flac: 'FLAC', mp3: 'MP3', m4a: 'M4A (AAC)', ogg: 'Ogg Opus' };
-const DEFAULT_KBPS: Record<AudioFormat, number> = { wav: 0, flac: 0, mp3: 192, m4a: 160, ogg: 128 };
+export const DEFAULT_KBPS: Record<AudioFormat, number> = { wav: 0, flac: 0, mp3: 192, m4a: 160, ogg: 128 };
 
 export interface AudioOut {
   format: AudioFormat;

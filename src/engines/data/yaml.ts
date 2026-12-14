@@ -709,10 +709,11 @@ export const yaml: Engine = {
     }
     // A document ending in a | block ends with a line break already.
     const text = (documents.length ? documents : [null]).map((doc) => toYaml(doc, { blocks: true })).reduce((all, doc) => `${all}${all.endsWith('\n') ? '' : '\n'}---\n${doc}`);
+    // Said in words, so a validator page does not leave the verdict to the absence of an error.
     const notes = [
-      ...(several ? [`${plural(documents.length, 'document')}, separated by --- lines.`] : []),
+      documents.length ? `Valid YAML: ${plural(documents.length, 'document')}${several ? ', separated by --- lines' : ''}.` : 'Valid YAML, but empty: it holds no document.',
       ...(anchored ? ['Anchors and aliases are written out in full: each alias (*name) became a copy of its value, and merge keys (<<) were applied.'] : []),
     ];
-    return { text, ...(notes.length ? { note: notes.join(' ') } : {}) };
+    return { text, data: { valid: true, documents: documents.length }, note: notes.join(' ') };
   },
 };
