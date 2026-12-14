@@ -85,6 +85,9 @@ export const photoEditor: WebApp = {
     // ------------------------------------------------------------ state
     let full = { width: 0, height: 0 };
     let name = 'photo';
+    /** The file's own name, without the extension, for the status line. */
+    let shownName = 'photo';
+    let exportFormat: Format = 'jpeg';
     let state: EditState = { ...NEUTRAL };
     let committed: EditState = { ...NEUTRAL };
     const undo: EditState[] = [];
@@ -112,7 +115,7 @@ export const photoEditor: WebApp = {
           fitted = true;
           syncControls();
           requestRender();
-          setStatus(status, `Opened ${name}: ${full.width} × ${full.height} pixels. ${host.inWorker ? '' : 'Edits run in the page because a Worker could not be started. '}`, 'ok');
+          setStatus(status, `Opened ${shownName}: ${full.width} × ${full.height} pixels. ${host.inWorker ? '' : 'Edits run in the page because a Worker could not be started. '}`, 'ok');
           break;
         case 'rendered':
           if (reply.id !== inFlight) { reply.before.close(); reply.after.close(); break; }
@@ -130,7 +133,7 @@ export const photoEditor: WebApp = {
           exportButton.disabled = false;
           if (exportUrl) URL.revokeObjectURL(exportUrl);
           exportUrl = URL.createObjectURL(reply.blob);
-          const format = formatSelect.value as Format;
+          const format = exportFormat;
           const file = `${name}-edited.${format === 'jpeg' ? 'jpg' : format}`;
           exportResult.replaceChildren(
             h('a', { href: exportUrl, download: file, className: 'btn primary ph-download', textContent: `Download ${file}` }),
@@ -218,6 +221,7 @@ export const photoEditor: WebApp = {
     };
     /** Change the settings. `commit` records an undo step; slider drags record one step when released. */
     const change = (next: EditState, commit = true) => {
+      if (!same(next, state)) staleExport();
       state = next;
       if (commit && !same(state, committed)) {
         undo.push(committed);
@@ -234,6 +238,7 @@ export const photoEditor: WebApp = {
       if (!target) return;
       to.push(committed);
       state = committed = target;
+      staleExport();
       syncControls();
       requestRender();
     };
@@ -493,12 +498,22 @@ export const photoEditor: WebApp = {
     const quality = rangeInput(90, 1, 100, 1);
     const qualityNumber = numberInput(90, 1, 100);
     quality.setAttribute('aria-label', 'Quality slider');
-    quality.addEventListener('input', () => { qualityNumber.value = quality.value; });
-    qualityNumber.addEventListener('change', () => { quality.value = String(Math.round(readNumber(qualityNumber, 90, 1, 100))); qualityNumber.value = quality.value; });
+    quality.addEventListener('input', () => { qualityNumber.value = quality.value; staleExport(); });
+    qualityNumber.addEventListener('change', () => { quality.value = String(Math.round(readNumber(qualityNumber, 90, 1, 100))); qualityNumber.value = quality.value; staleExport(); });
     const syncQuality = () => { quality.disabled = qualityNumber.disabled = formatSelect.value === 'png'; };
-    formatSelect.addEventListener('change', syncQuality);
+    formatSelect.addEventListener('change', () => { syncQuality(); staleExport(); });
     syncQuality();
     const exportResult = h('div', { className: 'ph-export-result' });
+    /** An export no longer matches once the picture or its format changes: take the link away. */
+    function staleExport() {
+      exportResult.replaceChildren();
+      if (exportId && exportButton.disabled) {
+        // An export still running would come back out of date: drop it.
+        exportId = 0;
+        exportButton.disabled = false;
+        setStatus(status, 'Export stopped because the picture changed. Export again when ready.');
+      }
+    }
     const exportButton = button('Export at full size', () => {
       if (!ready) return;
       exportId = ++sequence;
@@ -506,7 +521,8 @@ export const photoEditor: WebApp = {
       exportResult.replaceChildren();
       const size = outputSize(full.width, full.height, state);
       setStatus(status, `Exporting ${size.width} × ${size.height}…`);
-      host.send({ type: 'export', id: exportId, state, format: formatSelect.value as Format, quality: Number(quality.value) });
+      exportFormat = formatSelect.value as Format;
+      host.send({ type: 'export', id: exportId, state, format: exportFormat, quality: Number(quality.value) });
     }, 'primary');
 
     // ------------------------------------------------------------ syncing
@@ -546,7 +562,8 @@ export const photoEditor: WebApp = {
       }
       if (scope.done) { bitmap.close(); return; }
       if (bitmap.width * bitmap.height > 100_000_000) { bitmap.close(); setStatus(status, `${label} is over 100 megapixels, which is more than this editor handles.`, 'error'); return; }
-      name = label.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '-') || 'photo';
+      shownName = label.replace(/\.[^.]+$/, '') || 'photo';
+      name = shownName.replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '') || 'photo';
       ready = false;
       state = committed = { ...NEUTRAL };
       undo.length = redo.length = 0;

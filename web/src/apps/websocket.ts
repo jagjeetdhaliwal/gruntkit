@@ -120,7 +120,9 @@ export const websocketTester: WebApp = {
         const lasted = opened ? ` after ${Math.round((performance.now() - opened) / 1000)} s` : '';
         const reason = `${event.code}${CLOSE_REASONS[event.code] ? ` ${CLOSE_REASONS[event.code]}` : ''}${event.reason ? `: ${event.reason}` : ''}`;
         add('event', `Closed (${reason})${lasted}`);
-        setStatus(status, `Closed (${reason}).`, event.wasClean ? '' : 'error');
+        // Closed before it ever opened: the server was never reached.
+        if (!opened) setStatus(status, `Could not connect to ${target.host} (refused, wrong address, bad certificate, or not a WebSocket endpoint).`, 'error');
+        else setStatus(status, `Closed (${reason}).`, event.wasClean ? '' : 'error');
         opened = 0;
         sync();
       });

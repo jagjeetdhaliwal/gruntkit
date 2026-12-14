@@ -499,7 +499,7 @@ test('the CMU rhyme data is fetched only when a rhyme or syllable tool runs, and
   await openPage(page, '/word-counter');
   expect(fetched).toEqual([]);
   await page.goto('/selftest/rhyme-finder');
-  await expect(page.getByRole('status')).toContainText(/\b5 passed, 0 failed/, { timeout: 30_000 });
+  await expect(page.getByRole('status')).toContainText(/\b6 passed, 0 failed/, { timeout: 30_000 });
   expect(fetched).toHaveLength(1);
   await page.goto('/selftest/syllable-counter');
   await expect(page.getByRole('status')).toContainText(/\b4 passed, 0 failed/, { timeout: 30_000 });
@@ -617,7 +617,7 @@ test('currency pages fetch one whole rate table from this site, credit Frankfurt
 
 test('the email signature shows a preview and copies as formatted text', async ({ page, browserName }) => {
   await page.goto('/email-signature-generator');
-  await page.getByLabel('Input (required)').fill('Ada <Lovelace>');
+  await page.getByLabel('Your name (required)').fill('Ada <Lovelace>');
   await page.getByLabel('Email', { exact: true }).fill('ada@example.com');
   const frame = page.getByRole('region', { name: 'Signature preview' });
   await expect(frame.getByText('Ada <Lovelace>')).toBeVisible();

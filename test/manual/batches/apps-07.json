@@ -1,0 +1,259 @@
+[
+ {
+  "page": "tally-counter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "+ clicks, Space/ArrowUp/+/- keys, step 5, step -3 (clamped to 1), empty step, label then reload (count and label kept), Reset, counting below zero; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "keyboard after a mouse click on − or Reset",
+    "what": "After clicking − with the mouse, the − button keeps focus, so the advertised 'Space adds' takes one away instead (count 2 → 1), and ArrowUp/ArrowDown do nothing because ownKey() in web/src/apps/games.ts ignores every key whose target is a button. After clicking Reset, Space resets again. A person counting at a door who fixes a mistake with − and then goes back to the space bar counts backwards.",
+    "suggestion": "Let the window handler take Space/ArrowUp/ArrowDown/+/- when the target is one of the tally's own buttons (preventDefault so the button is not activated), or stop those buttons keeping focus after a pointer click.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Reset button",
+    "what": "Reset sits right next to − and clears the count at once with no confirmation and no undo; a mis-tap on a phone loses a long count that the page says it keeps.",
+    "suggestion": "Ask before resetting a non-zero count, or offer 'Undo' in the status line ('Count reset to 0. Undo').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "teleprompter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample; 40-line 520-word script at 400 wpm with countdown; Space/arrows/Home with stage focused and after clicking Start; mouse wheel over the stage; Mirror; short 8-line script to the end without countdown; empty script; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "end of the script",
+    "what": "Scrolling stops ('End of script.') while the last two or three lines are still below the yellow reading band (at 390px the final 'The very last line.' sits two rows under the band). The end test in tick() is offset >= travel(), and travel() is the text height without padding, but the text has 45vh padding on top while the band is at 40% of a 60vh stage (24vh), so the last ~21vh of text never reaches the band.",
+    "suggestion": "Stop when the bottom of the text passes the reading band: add the distance between the padding-top and the band's top (about 45vh - 0.4 × stage height) to the end offset in web/src/apps/present.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "keyboard after clicking Start with the mouse",
+    "what": "While it scrolls, the up/down arrows do nothing (speed stayed 400) because Start keeps focus and ownKey() ignores keys aimed at buttons; the note says 'the arrow keys change the speed'. Only after clicking/tabbing into the black stage do they work.",
+    "suggestion": "Let the handler take ArrowUp/ArrowDown/Home when the target is one of the prompter's own buttons, or move focus to the stage when Start is pressed.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop, mouse wheel over the stage",
+    "what": "The wheel over the prompter always moves the script (preventDefault, even while it is running, despite the 'While paused' comment) and never scrolls the page. The stage is 60vh wide-open black area in the middle of the page, so a mouse user scrolling down to Start, the speed box or the Script box gets stuck scrolling the script instead.",
+    "suggestion": "Only take the wheel while paused and when the script can still move in that direction; let it fall through to the page at either end.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, first view",
+    "what": "At 390x844 the 60vh stage starts at 420px, so Start, the speed and the script box are all below the fold; a first-time phone user sees a black box with no controls.",
+    "suggestion": "Use a shorter stage on narrow screens (e.g. 45vh) or put the Start row above the stage.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "timer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "3 s countdown with Pause/Resume to 'Time is up' (tab title shows the time, then 'Time is up'); all zero (clear refusal); 90 minutes typed (01:30:00); -2 hours and 1.5 minutes; quick lengths idle and while running; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "quick-length buttons while a countdown is running",
+    "what": "Pressing a quick length (e.g. '3 min') while a timer is counting down silently throws the running countdown away and shows 'Set a time and press Start.'; there is no way back to the time that was left. The buttons sit right under the time boxes, so a mis-tap on a phone loses a running timer.",
+    "suggestion": "Disable the quick lengths (and time boxes) while running, or ask first, or keep the old remaining time until Start is pressed.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "times-table-practice",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "only the 7 table, 10 questions, all by keyboard (answer box focused on Start, Enter submits): right answers, 'abc', an off-by-one, '84.0', an Arabic-Indic digit; review list; no tables picked (clear refusal); phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "answer box, typing letters",
+    "what": "A slip such as 'abc' is marked wrong, ends the streak and is listed at the end as '7 × 6 = 42 (you wrote nothing)', which is untrue: the child did write something. Number('abc') is NaN, and the review in finish() (web/src/apps/practice.ts) prints NaN as 'nothing'.",
+    "suggestion": "Refuse an answer that is not a whole number (status 'Type a number', keep the same question), as is already done for an empty box; or at least show what was typed.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "after the last answer",
+    "what": "The last answer stays in the greyed-out answer box under the score (e.g. '77' under '7 out of 10'), and the status jumps straight to 'Finished…' so the right/wrong verdict for the last question is never shown.",
+    "suggestion": "Clear the answer box on finish and include the last verdict, e.g. 'Right: 4 × 7 = 28. Finished: 7 of 10 right in 41 s.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "todo-list",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "added 4 tasks with Enter (blank refused quietly), a 255-character task; ticked with Space; edited a task and pressed Tab; Move down by keyboard; To do / Done filters; Copy as text (Markdown checklist correct); Delete; reload (list kept); Clear done; phone dark",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "ticking, editing or deleting a task by keyboard",
+    "what": "Each of these redraws the whole list (draw() in web/src/apps/planner.ts replaces every <li>), so focus falls to <body>: Space on a 'Done' checkbox, editing a task then Tab, and the × Delete button all leave no visible focus and the next Tab starts again from the top of the list. A keyboard or screen-reader user loses their place after every tick.",
+    "suggestion": "After draw(), put focus back on the same control of the same task (by data-id), as move() already does, and on the next task (or the new-task box) after a delete; the kanban board's title handler does the same.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, task rows",
+    "what": "At 390px each task is a one-line text box about 190px wide beside three buttons, so only ~20 characters show ('Call the dentist about'); longer tasks cannot be read without tapping into the box and scrolling sideways in it.",
+    "suggestion": "Let the task text wrap (a textarea that grows, or text that becomes a box only when edited), or put the arrow and delete buttons on a second line on narrow screens.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "tone-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Play 440 Hz (oscillator checked at 440.00), typed 1000, Octave up (2000), square wave while playing, 25000, 5, empty box, slider by arrow keys and End, Stop; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Frequency box, a value outside 20–20000 or empty",
+    "what": "Typing 25000 leaves '25000' in the box while it plays 20000 Hz; typing 5 plays 20 Hz; emptying the box plays 440 Hz. Nothing says so, and the slider and 'Nearest note' quietly show the clamped value, so the box disagrees with what you hear.",
+    "suggestion": "On change (blur/Enter), write the clamped value back into the box, or show 'Played at 20000 Hz, the highest this goes' in the status line (web/src/apps/audio.ts, toneGenerator apply()).",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "'Frequency, coarse' slider",
+    "what": "aria-valuetext is only set after the slider is moved, so a screen reader first announces its raw 0–1000 position (e.g. '566') rather than '440 hertz', and it is not updated when the number box or the Octave buttons change the frequency.",
+    "suggestion": "Set aria-valuetext in apply() each time the frequency changes, including at start.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "typing-test",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "typed the whole passage correctly (Done, 100%); Restart and typed 80 characters with one letter dropped near the start; 30-second limit (focus returns to the box, clock counts down); paste blocked; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "scoring after one missed or extra letter",
+    "what": "Characters are compared by position only (score() and paint() in web/src/apps/everyday.ts), so a single dropped letter near the start turns everything after it red: 80 characters typed with one slip scored 3.8% accuracy, 77 errors and 24 wpm. Any real typist skips or doubles a letter now and then, so the accuracy and wpm shown are mostly wrong, and the only way back is to backspace to the slip.",
+    "suggestion": "Score word by word (split both on spaces and compare word i with word i), or align with an edit distance, so one slip costs one error.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "virtual-piano",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "computer keys A/H/K/B (C4 261.63, A4 440, C5, B5 checked on the oscillator), clicked E4, octave 2 and 9 (kept to 7), Organ, a held key while the window loses focus, Enter on a focused key; key names C4…B5 read correctly; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "phone, top of the keyboard",
+    "what": "At 390px the 14 white keys need ~476px; the keyboard is cut after ';' (E5) and the last notes (F5 to B5) are off to the right. .wa-piano has overflow-x: auto but also touch-action: none (web/src/apps/music.css), so a finger cannot swipe it sideways: on a phone those keys cannot be reached at all.",
+    "suggestion": "Shrink the white keys to fit (flex: 1 1 0 with a smaller min width) on narrow screens, or show one octave with the octave shift, rather than relying on a scroll that touch cannot use.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "a key held while the window loses focus",
+    "what": "Hold D, switch window/tab (Cmd-Tab) before letting go: no keyup arrives, so the key stays lit and with Organ (no decay) the note drones on until that same key is pressed again. There is no blur or visibilitychange handler.",
+    "suggestion": "On window blur and document visibilitychange, release every held voice (the same loop used in scope.add).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "voice-recorder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake microphone fed a 330 Hz WAV: record 2 s, Pause 1.5 s, Resume, Stop; download gruntkit-voice-<stamp>.webm (Opus 48 kHz mono, 3.35 s with the paused part left out, the tone is there at -7 dB peak, player shows 0:03); second take listed above the first; Delete; plain headless without a usable microphone (refused with a message, button usable again); phone dark",
+  "note": "Level meter moves while recording. Small point: Delete removes the take and focus falls to the page body."
+ },
+ {
+  "page": "webcam-photo",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake camera (1920x1080): Turn on, Take photo mirrored and not mirrored (mirroring applied to the saved picture correctly), 3-second delay then Turn off camera during the countdown (photo cancelled, 'Camera off.'); downloads gruntkit-photo-<stamp>-N.png are real 1920x1080 PNGs; image alt text gives size; plain headless with no camera refused with a message"
+ },
+ {
+  "page": "webcam-recorder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake camera and a 330 Hz fake microphone: record 2.5 s, Pause, Resume, Stop; download gruntkit-webcam-<stamp>.webm (VP9 + Opus, 3.8 s, plays with length shown); 'Record sound' off (VP9 only, no audio track); plain headless with no camera refused with a message",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "recorded video size",
+    "what": "Recordings come out 640x480 even when the camera can do 1920x1080: the same fake camera gives 1920x1080 in Webcam Photo, which asks for it, but recorderApp() calls getUserMedia({ video: true, … }) with no size, and Chrome then picks 640x480. A person with an HD webcam gets a small, soft 4:3 video.",
+    "suggestion": "Ask for { width: { ideal: 1280 }, height: { ideal: 720 } } (or 1920x1080) in the webcam case of start() in web/src/apps/recorders.ts, as webcamPhoto does, and show the size in the take's line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "webcam-virtual-background",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake camera: Turn on camera (model download fails on this preview server, so the live matting, frame rate and Take photo are untested; the failure is reported at once, the camera is turned off and the button reset); background picture: a text file named .png (refused), then a real JPEG (mode switches to Picture); plain headless; phone dark",
+  "note": "MODNet matting itself untested: the preview server returns index.html for /vendor model files.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Background picture, a good file after a bad one",
+    "what": "After a non-image is refused ('That file is not an image this browser can read.'), choosing a real JPEG switches the mode to Picture but leaves the red error in place, so the page says the good file failed. The success branch of the filePicker callback in web/src/apps/vision-ai.ts never sets the status.",
+    "suggestion": "On success set a status such as 'Background picture ready (800 × 500).'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Background: Picture with no picture chosen",
+    "what": "Choosing 'Picture' in the Background menu without loading a picture silently fills the background with the Colour instead, with no hint that a picture is needed.",
+    "suggestion": "When Picture is chosen and none is loaded, say 'Choose a background picture below' (or open the file picker).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "websocket-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "local echo server (ws package): 'example.com' (clear refusal), a port with nothing listening, connect with subprotocols 'chat, v2.json' (server chose v2.json, shown), text by Ctrl+Enter, JSON mode (compacted; pretty in log), bad JSON (clear error), empty message, a binary reply (hex), a 30,000-character reply (cut in view, whole in Download log), server close 4001 with reason; Download log websocket-log.txt (plain text, ISO times); phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "status line when the connection never opens",
+    "what": "Connecting to a port where nothing listens ends with the status 'Closed (1006 closed without a close frame).', which reads as if a connection had been made and then dropped. Only the log says there was an error. A person checking whether their server is up gets no plain 'Could not connect'.",
+    "suggestion": "In the close handler in web/src/apps/websocket.ts, when opened is 0, set the status to 'Could not connect to localhost:4599 (refused, wrong address, bad certificate, or not a WebSocket endpoint).'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "whiteboard",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "pen stroke, red box, blue arrow, ellipse, text 'Plan: A & <B> \"q\"' (clicking with no text typed gives a clear hint), eraser on the box, Ctrl+Z / Ctrl+Shift+Z, Save PNG (1600x1000, white and transparent) and Save SVG (valid XML, text escaped), reload (kept), Clear then Cmd+Z (restored); phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (and any narrow window), pen and text size",
+    "what": "Sizes are in board units of a fixed 1600x1000 board that is shrunk to the page width, so at 390px (board 356px wide, 0.22 scale) 'Medium' pen and shapes draw sub-pixel hairlines and Medium text is about 7px tall, unreadable on screen ('Plan: A & <B>' in the phone shot); arrow heads are barely visible. Drawing on a phone gives faint, tiny marks.",
+    "suggestion": "Scale the stroke width and text size chosen by the on-screen scale (width / (rect.width / 1600)) when a mark is made, or offer a zoomed/scrollable board on narrow screens.",
+    "fixed": true
+   }
+  ]
+ }
+]

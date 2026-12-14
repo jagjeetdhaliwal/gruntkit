@@ -116,6 +116,15 @@ export const imageViewer: WebApp = {
   },
 };
 
+/** CSS pixels per unit, for width and height written in physical units (as Inkscape and other design tools do). */
+const PX_PER: Record<string, number> = { '': 1, px: 1, mm: 96 / 25.4, cm: 96 / 2.54, q: 96 / 101.6, in: 96, pt: 4 / 3, pc: 16, em: 16, ex: 8 };
+
+/** The browser's XML error, which Chrome wraps in headings, as one plain line. */
+function parseProblem(problem: Element): string {
+  const text = (problem.querySelector('div')?.textContent ?? problem.textContent ?? '').trim().split('\n')[0]!.trim();
+  return text.replace(/^error on line (\d+) at column (\d+):\s*/i, 'line $1, column $2: ');
+}
+
 const SAMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">\n  <rect width="120" height="120" fill="#191d1a"/>\n  <path d="M20 20h40v40H20zM60 60h40v40H60z" fill="#ff6a1a"/>\n  <circle cx="80" cy="40" r="16" fill="none" stroke="#f2efe6" stroke-width="6"/>\n</svg>';
 
 export const svgViewer: WebApp = {
@@ -135,6 +144,13 @@ export const svgViewer: WebApp = {
     let size = { width: 0, height: 0 };
     let name = 'drawing';
     let generation = 0;
+    // While the code is not valid SVG there is nothing to save: not the last good drawing, nor the broken code.
+    const drop = () => {
+      if (current) URL.revokeObjectURL(current);
+      current = undefined;
+      size = { width: 0, height: 0 };
+      savePng.disabled = saveSvg.disabled = true;
+    };
 
     const render = async () => {
       const mine = ++generation;
@@ -142,6 +158,7 @@ export const svgViewer: WebApp = {
       if (!text) {
         view.hide();
         info.replaceChildren();
+        drop();
         return setStatus(status, 'Paste SVG code or open a file.');
       }
       const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -150,11 +167,16 @@ export const svgViewer: WebApp = {
       if (problem || svg.localName !== 'svg') {
         view.hide();
         info.replaceChildren();
-        return setStatus(status, problem ? `Not valid SVG: ${(problem.textContent ?? '').trim().split('\n')[0]}` : 'The outermost element is not <svg>.', 'error');
+        drop();
+        return setStatus(status, problem ? `Not valid SVG: ${parseProblem(problem)}` : 'The outermost element is not <svg>.', 'error');
       }
       // The size the picture asks for: width and height, else the viewBox, else the browser's 300 × 150.
       const box = (svg.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
-      const length = (attr: string) => { const v = parseFloat(svg.getAttribute(attr) ?? ''); return /%/.test(svg.getAttribute(attr) ?? '') || !(v > 0) ? undefined : v; };
+      const length = (attr: string) => {
+        const m = /^\s*([\d.]+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(svg.getAttribute(attr) ?? '');
+        const v = m ? Number(m[1]) * (PX_PER[m[2]!.toLowerCase()] ?? NaN) : NaN;
+        return v > 0 ? v : undefined;
+      };
       const boxed = box.length === 4 && box.every(Number.isFinite) && box[2]! > 0 && box[3]! > 0;
       const width = length('width') ?? (boxed ? (length('height') ? length('height')! * box[2]! / box[3]! : box[2]!) : 300);
       const height = length('height') ?? (boxed ? width * box[3]! / box[2]! : 150);
@@ -168,13 +190,14 @@ export const svgViewer: WebApp = {
         await view.show(url, 'Preview of the SVG', { width, height });
       } catch (error) {
         URL.revokeObjectURL(url);
-        if (mine === generation && !scope.done) { view.hide(); setStatus(status, (error as Error).message, 'error'); }
+        if (mine === generation && !scope.done) { view.hide(); drop(); setStatus(status, (error as Error).message, 'error'); }
         return;
       }
       if (mine !== generation || scope.done) return URL.revokeObjectURL(url);
       if (current) URL.revokeObjectURL(current);
       current = url;
       size = { width, height };
+      savePng.disabled = saveSvg.disabled = false;
       const all = [...svg.querySelectorAll('*')];
       const counts = new Map<string, number>();
       for (const el of all) counts.set(el.localName, (counts.get(el.localName) ?? 0) + 1);
@@ -223,7 +246,7 @@ export const svgViewer: WebApp = {
         h('div', {}, field('SVG code', source), picker),
         h('div', {}, view.controls, view.stage, status, h('div', { className: 'wa-row end' }, field('PNG scale', scale), savePng, saveSvg))),
       info,
-      note('To shrink a file or list its contents as text, use the svg-optimizer and svg-inspector tools.'),
+      h('p', { className: 'wa-note' }, 'To shrink a file or list its contents as text, use ', h('a', { href: '/svg-optimizer', textContent: 'SVG Optimize' }), ' and ', h('a', { href: '/svg-inspector', textContent: 'SVG Inspect' }), '.'),
     );
     void render();
     return scope.dispose;

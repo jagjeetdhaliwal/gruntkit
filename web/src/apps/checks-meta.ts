@@ -4,7 +4,7 @@ import type { AppMeta } from './types.ts';
 export const reactionTimeMeta: AppMeta = {
   id: 'reaction-time-test',
   name: 'Reaction Time Test',
-  description: 'Click or press a key the moment the panel turns green: five tries give your average and best reaction time in milliseconds.',
+  description: 'Click or press Space the moment the panel turns green: five tries give your average and best reaction time in milliseconds.',
   category: 'utilities',
   keywords: ['reaction time', 'reflex test', 'reaction speed', 'human benchmark', 'reaction test', 'ms reaction'],
 };

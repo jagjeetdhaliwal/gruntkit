@@ -25,7 +25,7 @@ export const ruler: WebApp = {
   ...rulerMeta,
   mount(root) {
     const scope = new Scope();
-    const saved = Number(readSetting(KEYS.ruler));
+    let saved = Number(readSetting(KEYS.ruler));
     let pxPerMm = saved > 1 && saved < 20 ? saved : DEFAULT_PX_PER_MM;
     const unit = select([['cm', 'Centimetres'], ['in', 'Inches']], 'cm');
     const holder = h('div', { className: 'wa-ruler', attrs: { role: 'img' } });
@@ -61,13 +61,17 @@ export const ruler: WebApp = {
       pxPerMm = readNumber(cardWidth, CARD_MM * DEFAULT_PX_PER_MM, 150, 900) / CARD_MM;
       draw();
     });
+    // Once typing is done, show the width actually used (5 becomes 150).
+    cardWidth.addEventListener('change', () => { cardWidth.value = String(Math.round(CARD_MM * pxPerMm * 10) / 10); });
     const save = button('Save calibration', () => {
       writeSetting(KEYS.ruler, String(pxPerMm));
+      saved = pxPerMm;
       draw();
       setStatus(status, `Saved: 1 cm is ${Math.round(pxPerMm * 100) / 10} CSS pixels on this screen.`, 'ok');
     }, 'primary');
     const reset = button('Forget calibration', () => {
       writeSetting(KEYS.ruler, null);
+      saved = 0;
       pxPerMm = DEFAULT_PX_PER_MM;
       cardWidth.value = String(Math.round(CARD_MM * pxPerMm * 10) / 10);
       draw();
@@ -79,7 +83,7 @@ export const ruler: WebApp = {
       holder, status,
       h('h3', { textContent: 'Calibrate' }),
       note('Hold a bank card (or any ID-1 card, 85.6 mm wide) against the screen and change the width until the box below is exactly as wide as the card.'),
-      row(field('Card width on screen (CSS pixels)', cardWidth), save, reset),
+      row(field('Card width on screen (CSS pixels)', cardWidth, '150 to 900.'), save, reset),
       card,
     );
     draw();
@@ -158,11 +162,18 @@ export const protractor: WebApp = {
       else return;
       event.preventDefault();
     });
-    typed.addEventListener('input', () => set(readNumber(typed, angle, 0, 360)));
+    typed.addEventListener('input', () => {
+      const value = readNumber(typed, angle, 0, 360);
+      // Angles past 180° need the full circle, so turn it on rather than clamp.
+      if (value > 180 && !full.input.checked) { full.input.checked = true; drawFace(); }
+      set(value);
+    });
+    // Once typing is done, show the angle actually drawn (-5 becomes 0, 400 becomes 360).
+    typed.addEventListener('change', () => { typed.value = String(angle); });
     full.input.addEventListener('change', () => { drawFace(); set(angle); });
     drawFace();
     set(angle);
-    root.append(reading, art, row(field('Angle (degrees)', typed), full.el),
+    root.append(reading, art, row(field('Angle (degrees)', typed, '0 to 180, or up to 360 with Full circle.'), full.el),
       note('Drag anywhere on the protractor, or focus the round handle and use the arrow keys (Shift for 10° steps). The reflex angle is 360° minus the reading.'));
     return scope.dispose;
   },
@@ -170,7 +181,7 @@ export const protractor: WebApp = {
 
 // ----- reading ruler -----
 
-const SAMPLE = 'Paste or type the text you want to read here. The band follows your pointer, or use the arrow keys once the text has focus. Change the band height and tint below to suit you.';
+const SAMPLE = 'Paste or type the text you want to read here. The band follows your pointer (tap a line on a touch screen), or use the arrow keys, Page Up and Page Down once the text has focus. Change the band height and tint below to suit you.';
 
 export const readingRuler: WebApp = {
   ...readingRulerMeta,
@@ -208,16 +219,26 @@ export const readingRuler: WebApp = {
       text.replaceChildren(...input.value.split(/\n/).map((line) => h('p', { textContent: line || ' ' })));
       place(top);
     };
-    stage.addEventListener('pointermove', (event) => {
+    const follow = (event: PointerEvent) => {
       const box = stage.getBoundingClientRect();
       place(event.clientY - box.top - (lineHeight() * readNumber(height, 2, 1, 6)) / 2);
-    });
+    };
+    stage.addEventListener('pointermove', follow);
+    // A tap gives no pointermove on a touch screen, so a press also moves the band.
+    stage.addEventListener('pointerdown', follow);
     text.addEventListener('keydown', (event) => {
+      // A page step is most of the window, in whole lines.
+      const pageStep = Math.max(1, Math.floor((window.innerHeight * 0.8) / lineHeight())) * lineHeight();
       if (event.key === 'ArrowDown') place(top + lineHeight());
       else if (event.key === 'ArrowUp') place(top - lineHeight());
+      else if (event.key === 'PageDown') place(top + pageStep);
+      else if (event.key === 'PageUp') place(top - pageStep);
       else if (event.key === 'Home') place(0);
+      else if (event.key === 'End') place(text.scrollHeight);
       else return;
       event.preventDefault();
+      // The page does not scroll by itself (the key's default is stopped), so bring the band into view.
+      band.scrollIntoView({ block: 'nearest' });
     });
     input.addEventListener('input', show);
     for (const control of [height, tint, size]) control.addEventListener('input', show);
@@ -255,20 +276,39 @@ export const responsiveTester: WebApp = {
     const frames = h('div', { className: 'wa-resp' });
     const status = statusLine('');
     let pending = 0;
+    let room = 0;
+    // Wide frames are drawn smaller so they fit the space there is (at most 420 px, less on a phone);
+    // the page inside still lays out at full width.
+    const fit = () => {
+      room = Math.min(420, (frames.clientWidth || 422) - 2);
+      for (const item of frames.querySelectorAll<HTMLElement>('.wa-resp-item')) {
+        const [width, height] = [Number(item.dataset.width), Number(item.dataset.height)];
+        const scale = Math.min(1, room / width);
+        const frame = item.querySelector('iframe')!;
+        const box = item.querySelector<HTMLElement>('.wa-resp-box')!;
+        frame.style.transform = `scale(${scale})`;
+        box.style.width = `${Math.round(width * scale)}px`;
+        box.style.height = `${Math.round(height * scale)}px`;
+        item.querySelector('figcaption')!.textContent = `${width} px${scale < 1 ? ` (shown at ${Math.round(scale * 100)}%)` : ''}`;
+      }
+    };
     const render = () => {
-      const widths = [...picks.filter((p) => p.box.input.checked).map((p) => p.width), ...(readNumber(custom, 0, 0, 3840) >= 200 ? [readNumber(custom, 0, 0, 3840)] : [])];
+      const extra = readNumber(custom, 0, 0, 3840);
+      const widths = [...picks.filter((p) => p.box.input.checked).map((p) => p.width), ...(extra >= 200 ? [extra] : [])];
       const height = readNumber(tall, 640, 200, 2000);
       frames.replaceChildren(...widths.map((width) => {
-        // Wide frames are drawn smaller so they fit; the page inside still lays out at full width.
-        const scale = Math.min(1, 420 / width);
         const frame = h('iframe', { title: `Preview at ${width} pixels wide`, referrerPolicy: 'no-referrer', width: String(width), height: String(height) });
         frame.setAttribute('sandbox', 'allow-scripts');
         frame.srcdoc = source.value;
-        frame.style.transform = `scale(${scale})`;
-        const box = h('div', { className: 'wa-resp-box', attrs: { style: `width:${Math.round(width * scale)}px;height:${Math.round(height * scale)}px` } }, frame);
-        return h('figure', { className: 'wa-resp-item' }, h('figcaption', { textContent: `${width} px${scale < 1 ? ` (shown at ${Math.round(scale * 100)}%)` : ''}` }), box);
+        const box = h('div', { className: 'wa-resp-box' }, frame);
+        return h('figure', { className: 'wa-resp-item', attrs: { 'data-width': String(width), 'data-height': String(height) } }, h('figcaption'), box);
       }));
-      setStatus(status, widths.length ? `Showing ${widths.length} width${widths.length === 1 ? '' : 's'}.` : 'Pick at least one width.');
+      fit();
+      const parts = [widths.length ? `Showing ${widths.length} width${widths.length === 1 ? '' : 's'}.` : 'Pick at least one width.'];
+      if (extra > 0 && extra < 200) parts.push('Widths under 200 px are not shown.');
+      // A frame ignores the viewport tag, so a page without one would look better here than on a phone.
+      if (!/<meta\b[^>]*name\s*=\s*["']?viewport/i.test(source.value)) parts.push('This HTML has no viewport meta tag: a real phone would lay it out about 980 px wide and shrink it, not as shown here.');
+      setStatus(status, parts.join(' '));
     };
     const later = () => { clearTimeout(pending); pending = window.setTimeout(render, 400); };
     scope.add(() => clearTimeout(pending));
@@ -276,9 +316,12 @@ export const responsiveTester: WebApp = {
     for (const p of picks) p.box.input.addEventListener('change', render);
     custom.addEventListener('input', later);
     tall.addEventListener('input', later);
-    root.append(field('HTML', source), row(...picks.map((p) => p.box.el)), row(field('Another width (px)', custom), field('Frame height (px)', tall)), status, frames,
-      note('Each frame is sandboxed: scripts run, but cannot reach this page, its storage or your cookies. Pages without a viewport meta tag lay out as on a desktop, as they would on a real phone.'));
+    scope.on(window, 'resize', () => { if (Math.min(420, frames.clientWidth - 2) !== room) fit(); });
+    root.append(field('HTML', source), row(...picks.map((p) => p.box.el)), row(field('Another width (px)', custom, '200 to 3840.'), field('Frame height (px)', tall)), status, frames,
+      note('Each frame is sandboxed: scripts run, but cannot reach this page, its storage or your cookies.'));
     render();
+    // The frames fit the width they are given once they are on the page.
+    requestAnimationFrame(fit);
     return scope.dispose;
   },
 };

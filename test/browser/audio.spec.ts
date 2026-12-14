@@ -59,6 +59,20 @@ test('tone-generator plays the frequency, waveform and volume that are set', asy
   expect(rms(sound.left)).toBeLessThan(1e-4);
 });
 
+test('tone-generator shows the frequency it really plays when the box is out of range', async ({ page }) => {
+  await openPage(page, '/tone-generator');
+  const slider = page.getByRole('slider', { name: 'Frequency, coarse' });
+  await expect(slider).toHaveAttribute('aria-valuetext', '440 hertz');
+  const box = page.getByLabel('Frequency (Hz)');
+  await box.fill('25000');
+  await box.press('Tab');
+  await expect(box).toHaveValue('20000');
+  await expect(page.getByRole('status')).toHaveText('The highest this plays is 20000 Hz.');
+  await expect(slider).toHaveAttribute('aria-valuetext', '20000 hertz');
+  await page.getByRole('button', { name: 'Octave down' }).click();
+  await expect(slider).toHaveAttribute('aria-valuetext', '10000 hertz');
+});
+
 test('noise-generator plays broadband noise of the chosen colour', async ({ page }) => {
   await openPage(page, '/noise-generator');
   await page.getByRole('button', { name: 'Play' }).click();

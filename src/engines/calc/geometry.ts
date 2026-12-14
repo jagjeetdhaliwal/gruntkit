@@ -334,12 +334,12 @@ function triangleSvg(s: Solved): string {
 export const triangle: Engine = {
   id: 'calc-triangle',
   params: {
-    a: optNum('Side a, opposite angle A.'),
-    b: optNum('Side b, opposite angle B.'),
-    c: optNum('Side c, opposite angle C.'),
-    A: optNum('Angle A in degrees.'),
-    B: optNum('Angle B in degrees.'),
-    C: optNum('Angle C in degrees.'),
+    a: { ...optNum('Side a, opposite angle A.'), label: 'Side a' },
+    b: { ...optNum('Side b, opposite angle B.'), label: 'Side b' },
+    c: { ...optNum('Side c, opposite angle C.'), label: 'Side c' },
+    A: { ...optNum('Angle A in degrees.'), label: 'Angle A' },
+    B: { ...optNum('Angle B in degrees.'), label: 'Angle B' },
+    C: { ...optNum('Angle C in degrees.'), label: 'Angle C' },
   },
   run(args) {
     const sideKeys = ['a', 'b', 'c'] as const;

@@ -33,7 +33,14 @@ export const pythonPlayground: WebApp = {
     const code = h('textarea', { value: SAMPLE, rows: 16, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', wrap: 'off', attrs: { 'aria-label': 'Python code' } });
     const lines = h('ol', { className: 'wa-console', tabIndex: 0, attrs: { 'aria-label': 'Output', role: 'log' } });
     const status = statusLine('Not run yet. Python (about 13 MB) is downloaded the first time you run code.');
-    const empty = () => lines.replaceChildren(h('li', { className: 'empty', textContent: 'Output appears here.' }));
+    // The first line says how many old lines were dropped to keep the output at MAX_LINES.
+    const MAX_LINES = 2000;
+    const dropped = h('li', { attrs: { 'data-level': 'warn' } });
+    let droppedCount = 0;
+    const empty = () => {
+      droppedCount = 0;
+      lines.replaceChildren(h('li', { className: 'empty', textContent: 'Output appears here.' }));
+    };
     empty();
 
     let worker: Worker | undefined;
@@ -42,7 +49,12 @@ export const pythonPlayground: WebApp = {
     const print = (text: string, level: string) => {
       if (lines.firstElementChild?.classList.contains('empty')) lines.replaceChildren();
       lines.append(h('li', { textContent: text.length > 20_000 ? `${text.slice(0, 20_000)}… (cut)` : text, attrs: { 'data-level': level } }));
-      while (lines.children.length > 2000) lines.firstElementChild!.remove();
+      let over = lines.children.length - (dropped.isConnected ? 1 : 0) - MAX_LINES;
+      if (over > 0) {
+        if (!dropped.isConnected) lines.prepend(dropped);
+        for (; over > 0; over--) { dropped.nextElementSibling!.remove(); droppedCount++; }
+        dropped.textContent = `… ${droppedCount.toLocaleString('en')} earlier line${droppedCount === 1 ? '' : 's'} not shown`;
+      }
       lines.scrollTop = lines.scrollHeight;
     };
 
@@ -71,6 +83,8 @@ export const pythonPlayground: WebApp = {
           } else {
             print(reply.error ?? 'Error', 'error');
             setStatus(status, started ? 'Stopped with an error.' : `Python could not be loaded: ${reply.error ?? ''}`, 'error');
+            // A worker that never loaded Python is ended, so the next Run starts afresh.
+            if (!started) { created.terminate(); if (worker === created) worker = undefined; }
           }
         }
       };

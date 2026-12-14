@@ -49,10 +49,17 @@ for (const [id, start, kind] of [
     const format = container(bytes);
     expect(name).toMatch(EXTENSION[format] ?? /^$/);
     expect(name).toContain(`gruntkit-${id.split('-')[0]}-`);
+    if (format === 'webm' && browserName === 'chromium') {
+      // Chromium writes no length into a recording; the app adds one, so players can show it and seek.
+      expect(bytes.subarray(0, 4096).includes(Buffer.from([0x44, 0x89, 0x88]))).toBe(true);
+      await expect.poll(() => page.locator('.wa-takes audio, .wa-takes video').first().evaluate((m: HTMLMediaElement) => (Number.isFinite(m.duration) ? m.duration : -1))).toBeGreaterThan(1);
+    }
     // The take is listed with a player of the right kind.
     await expect(page.locator(`.wa-takes ${kind}`)).toHaveCount(1);
     // It is labelled with how long it ran (1.6 s of recording).
     await expect(page.locator('.wa-takes .wa-note').first()).toContainText(/ · 00:0[1-9] · /);
+    // The camera is asked for HD, not left to the browser's 640 x 480 default (Chromium's fake camera can do it).
+    if (id === 'webcam-recorder' && browserName === 'chromium') await expect(page.locator('.wa-takes .wa-note').first()).toContainText(' · 1280 × 720 · ');
     // Every device is let go once the recording stops.
     expect(await page.evaluate(() => (document.querySelector('.app video:not([controls])') as HTMLVideoElement | null)?.srcObject ?? null)).toBeNull();
   });
@@ -109,6 +116,12 @@ test('photo-booth takes a strip of photos after a countdown', async ({ page }) =
   const { name, bytes } = await download(page, () => page.locator('.wa-takes a[download]').first().click());
   expect(name).toMatch(/^gruntkit-photo-strip-\d{8}-\d{6}-1\.jpg$/);
   expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
+  // A strip can be stopped during its countdown.
+  await page.getByRole('button', { name: 'Take photos' }).click();
+  await expect(page.getByRole('button', { name: 'Turn off camera' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(status).toHaveText('Stopped. No strip was made.');
+  await expect(page.getByRole('img', { name: /^Photo strip/ })).toHaveCount(1);
   await page.getByRole('button', { name: 'Turn off camera' }).click();
   await expect(page.getByRole('button', { name: 'Take photos' })).toBeDisabled();
 });

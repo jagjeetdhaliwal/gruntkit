@@ -24,6 +24,7 @@ export const reactionTimeTest: WebApp = {
     const show = (next: typeof state, text: string) => { state = next; pad.dataset.state = next; pad.textContent = text; };
     const arm = () => {
       show('wait', 'Wait for green…');
+      setStatus(status, `Try ${times.length + 1} of ${TRIES}: wait for green…`);
       timeout = window.setTimeout(() => { show('go', 'Click!'); shownAt = performance.now(); }, 1500 + Math.random() * 2500);
     };
     const summary = () => {
@@ -55,6 +56,15 @@ export const reactionTimeTest: WebApp = {
     pad.addEventListener('pointerdown', (event) => { event.preventDefault(); hit(event.timeStamp || performance.now()); });
     pad.addEventListener('keydown', (event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); hit(event.timeStamp || performance.now()); } });
     pad.addEventListener('click', (event) => event.preventDefault());
+    // Space or Enter works anywhere on the page, not only with the panel focused, except where those keys
+    // already do something (a text box, a button, a link).
+    scope.on(window, 'keydown', (event: KeyboardEvent) => {
+      if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target === pad || target?.closest('input, textarea, select, button, a[href], summary, [contenteditable], [role=button]')) return;
+      event.preventDefault();
+      hit(event.timeStamp || performance.now());
+    });
     scope.add(() => clearTimeout(timeout));
     show('idle', 'Click or press Space to start');
     root.append(pad, status, results, note('Most people score 200 to 300 ms with a mouse. Screen lag and the mouse add a little to every time.'));
@@ -120,7 +130,9 @@ export const refreshRateTest: WebApp = {
   ...refreshRateMeta,
   mount(root) {
     const scope = new Scope();
-    const value = h('p', { className: 'wa-big', textContent: '– Hz', attrs: { 'aria-live': 'polite' } });
+    // The figures change twice a second, so only the status line is announced, and only when the reading changes.
+    const value = h('p', { className: 'wa-big', textContent: '– Hz' });
+    const detail = h('p', { className: 'wa-note' });
     const status = statusLine('Measuring… keep this tab in front and the mouse still.');
     const bar = h('div', { className: 'wa-refresh-bar' }, h('span'));
     let frame = 0;
@@ -135,16 +147,20 @@ export const refreshRateTest: WebApp = {
       if (now - shown > 500 && intervals.length >= 30) {
         shown = now;
         const { hz, common, jitter } = refreshRate(intervals);
-        value.textContent = `${common ?? Math.round(hz)} Hz`;
-        setStatus(status, `Frames arrive every ${(1000 / hz).toFixed(2)} ms (±${jitter.toFixed(2)} ms), about ${hz.toFixed(1)} a second${common ? `: a ${common} Hz screen.` : '.'}`, 'ok');
+        const reading = `${common ?? Math.round(hz)} Hz`;
+        if (value.textContent !== reading) value.textContent = reading;
+        detail.textContent = `Frames arrive every ${(1000 / hz).toFixed(2)} ms (±${jitter.toFixed(2)} ms), about ${hz.toFixed(1)} a second.`;
+        // Announce once the run is long enough to have settled (about 2 s at 60 Hz).
+        const said = common ? `About ${common} frames a second: a ${common} Hz screen.` : `About ${Math.round(hz)} frames a second.`;
+        if (intervals.length >= 120 && status.textContent !== said) setStatus(status, said, 'ok');
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     scope.on(document, 'visibilitychange', () => { intervals = []; last = 0; });
     scope.add(() => cancelAnimationFrame(frame));
-    const again = button('Measure again', () => { intervals = []; last = 0; value.textContent = '– Hz'; setStatus(status, 'Measuring…'); });
-    root.append(value, bar, status, row(again),
+    const again = button('Measure again', () => { intervals = []; last = 0; value.textContent = '– Hz'; detail.textContent = ''; setStatus(status, 'Measuring…'); });
+    root.append(value, bar, status, detail, row(again),
       note('Browsers draw once per screen refresh, so counting frames gives the rate. Battery saving, a hidden tab or a busy computer can show less than the screen can do; on a variable-rate (ProMotion) screen the browser may run slower when nothing moves.'));
     return scope.dispose;
   },
@@ -415,18 +431,29 @@ export const photoBooth: WebApp = {
     let stream: MediaStream | undefined;
     let busy = false;
     let count = 0;
-    const timers = new Set<number>();
-    const wait = (ms: number) => new Promise<void>((resolve) => { const t = window.setTimeout(() => { timers.delete(t); resolve(); }, ms); timers.add(t); });
-    const off = () => {
-      timers.forEach(clearTimeout);
+    let cancelled = false;
+    const timers = new Map<number, () => void>();
+    const wait = (ms: number) => new Promise<void>((resolve) => { const t = window.setTimeout(() => { timers.delete(t); resolve(); }, ms); timers.set(t, resolve); });
+    /** Ends a strip in progress: the pending wait returns at once and the loop sees the flag. */
+    const cancel = () => {
+      cancelled = true;
+      for (const [t, resolve] of timers) { clearTimeout(t); resolve(); }
       timers.clear();
+    };
+    const off = () => {
+      cancel();
       stream?.getTracks().forEach((t) => t.stop());
       stream = undefined;
       preview.srcObject = null;
       preview.hidden = true;
     };
     scope.add(off);
-    const sync = () => { power.textContent = stream ? 'Turn off camera' : 'Turn on camera'; shoot.disabled = !stream || busy; power.disabled = busy; };
+    const sync = () => {
+      power.textContent = stream ? 'Turn off camera' : 'Turn on camera';
+      shoot.textContent = busy ? 'Stop' : 'Take photos';
+      shoot.disabled = !stream;
+      power.disabled = busy;
+    };
     filter.addEventListener('change', () => { preview.style.filter = FILTERS[filter.value]!; });
     mirror.input.addEventListener('change', () => preview.classList.toggle('wa-mirror', mirror.input.checked));
     const power = button('Turn on camera', async () => {
@@ -462,9 +489,18 @@ export const photoBooth: WebApp = {
       return canvas;
     };
     const shoot = button('Take photos', async () => {
+      if (busy) return cancel();
       if (!stream || preview.videoWidth === 0) return setStatus(status, 'The camera is not ready yet.', 'error');
       busy = true;
+      cancelled = false;
       sync();
+      const stopped = () => {
+        flash.hidden = true;
+        flash.classList.remove('flash');
+        busy = false;
+        sync();
+        if (cancelled && !scope.done) setStatus(status, 'Stopped. No strip was made.');
+      };
       const frames: HTMLCanvasElement[] = [];
       const n = Number(shots.value);
       for (let i = 0; i < n; i++) {
@@ -473,13 +509,14 @@ export const photoBooth: WebApp = {
           flash.textContent = String(s);
           setStatus(status, `Photo ${i + 1} of ${n} in ${s}…`);
           await wait(1000);
-          if (!stream || scope.done) { flash.hidden = true; busy = false; return sync(); }
+          if (!stream || scope.done || cancelled) return stopped();
         }
         flash.textContent = '';
         flash.classList.add('flash');
         frames.push(grab());
         await wait(250);
         flash.classList.remove('flash');
+        if (cancelled) return stopped();
       }
       flash.hidden = true;
       const cols = layout.value === 'grid' ? 2 : 1;
@@ -511,7 +548,7 @@ export const photoBooth: WebApp = {
     sync();
     root.append(stage, status, row(power, shoot),
       h('div', { className: 'wa-row end' }, field('Photos', shots), field('Layout', layout), field('Look', filter), field('Caption', caption), mirror.el),
-      takes, note('Each photo has a 3-second countdown. The strips stay in this page until you download them; nothing is uploaded.'));
+      takes, note('Each photo has a 3-second countdown; Stop ends a strip early. The strips stay in this page until you download them; nothing is uploaded.'));
     return scope.dispose;
   },
 };

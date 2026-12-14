@@ -258,7 +258,9 @@ export const whiteboard: WebApp = {
       const rect = canvas.getBoundingClientRect();
       return [Math.round(((event.clientX - rect.left) * BOARD_WIDTH) / rect.width * 10) / 10, Math.round(((event.clientY - rect.top) * BOARD_HEIGHT) / rect.height * 10) / 10];
     };
-    const width = () => Number(sizeSelect.value);
+    // On a narrow screen the board is shrunk a lot, so sizes grow to stay readable (as if it were at least 800 px wide).
+    const zoom = () => Math.max(1, 800 / (canvas.getBoundingClientRect().width || 800));
+    const width = () => Math.round(Number(sizeSelect.value) * zoom() * 10) / 10;
     const measure = (m: Mark & { kind: 'text' }) => {
       ctx.font = `${m.size}px ${FONT}`;
       return Math.max(...m.text.split('\n').map((line) => ctx.measureText(line).width));
@@ -283,7 +285,7 @@ export const whiteboard: WebApp = {
       if (tool === 'text') {
         const text = textInput.value.trim();
         if (!text) { setStatus(status, 'Type the text to place first, then click the board.', 'error'); textInput.focus(); return; }
-        commit([...marks, { kind: 'text', color: colour, size: TEXT_SIZE[sizeSelect.value]!, x, y, text }]);
+        commit([...marks, { kind: 'text', color: colour, size: Math.round(TEXT_SIZE[sizeSelect.value]! * zoom()), x, y, text }]);
         return;
       }
       canvas.setPointerCapture(event.pointerId);

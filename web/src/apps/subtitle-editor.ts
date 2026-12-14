@@ -25,6 +25,8 @@ function parse(text: string): number | undefined {
   return Math.round(seconds * 1000);
 }
 
+const READS = 'SRT, WebVTT, ASS/SSA, SBV, TTML or SCC';
+
 const MIME: Record<WriteFormat, string> = { srt: 'application/x-subrip', vtt: 'text/vtt', ass: 'text/x-ssa', sbv: 'text/plain', ttml: 'application/ttml+xml', scc: 'text/plain' };
 
 export const subtitleEditor: WebApp = {
@@ -37,7 +39,7 @@ export const subtitleEditor: WebApp = {
     const status = statusLine('Open a subtitle file, or paste subtitles below and press Load.');
     const source = h('textarea', { rows: 6, spellcheck: false, placeholder: '1\n00:00:01,000 --> 00:00:03,000\nFirst line' });
     const body = h('tbody');
-    const table = h('table', { className: 'wa-subs' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Start'), h('th', {}, 'End'), h('th', {}, 'Text'), h('th', {}, ''))), body);
+    const table = h('table', { className: 'wa-subs' }, h('thead', {}, h('tr', {}, ...['#', 'Start', 'End', 'Text'].map((t) => h('th', { scope: 'col' }, t)), h('th', { scope: 'col' }, h('span', { className: 'wa-sr' }, 'Delete')))), body);
     const format = select(WRITE_FORMATS.map((f) => [f, FORMAT_NAMES[f]] as const), 'srt');
     const output = h('textarea', { rows: 8, readOnly: true, spellcheck: false });
     const shiftBy = h('input', { type: 'text', value: '0', inputMode: 'decimal' });
@@ -67,8 +69,10 @@ export const subtitleEditor: WebApp = {
         start.addEventListener('change', time(start, 'start'));
         end.addEventListener('change', time(end, 'end'));
         text.addEventListener('input', () => { cue.text = text.value; write(); });
+        const remove = button('Delete', () => { cues.splice(i, 1); selected = -1; draw(); write(); });
+        remove.setAttribute('aria-label', `Delete line ${i + 1}`);
         const tr = h('tr', {}, h('td', {}, String(i + 1)), h('td', {}, start), h('td', {}, end), h('td', {}, text),
-          h('td', {}, button('Delete', () => { cues.splice(i, 1); selected = -1; draw(); write(); }, '')));
+          h('td', {}, remove));
         tr.addEventListener('focusin', () => {
           selected = i;
           if (!video.hidden && Math.abs(video.currentTime * 1000 - cue.start) > 250 && video.paused) video.currentTime = cue.start / 1000;
@@ -76,9 +80,9 @@ export const subtitleEditor: WebApp = {
         return tr;
       }));
     };
-    const load = (text: string, from = 'auto') => {
+    const load = (text: string, what = 'This text') => {
       try {
-        const parsed = readSubtitles(text, from);
+        const parsed = readSubtitles(text, 'auto');
         cues = parsed.cues.map((c) => ({ ...c }));
         selected = -1;
         draw();
@@ -86,26 +90,39 @@ export const subtitleEditor: WebApp = {
         write();
         setStatus(status, `Loaded ${cues.length} line${cues.length === 1 ? '' : 's'} of ${FORMAT_NAMES[parsed.format]}.`, 'ok');
       } catch (error) {
-        setStatus(status, error instanceof Error ? error.message : String(error), 'error');
+        const message = error instanceof Error ? error.message : String(error);
+        // The reader's own message names its `from` option, which this editor does not have.
+        setStatus(status, message.startsWith('Could not tell the subtitle format') ? `${what} is not subtitles this editor can read (${READS}).` : message, 'error');
       }
     };
     const addLine = () => {
       const after = selected >= 0 ? cues[selected] : cues.at(-1);
       const start = !video.hidden ? Math.round(video.currentTime * 1000) : after ? after.end + 100 : 0;
-      cues.push({ start, end: start + 2000, text: 'New line' });
+      const cue = { start, end: start + 2000, text: 'New line' };
+      cues.push(cue);
       cues.sort((a, b) => a.start - b.start);
       draw();
       write();
+      // The new line is the one the video buttons change next, wherever sorting put it.
+      selected = cues.indexOf(cue);
+      body.children[selected]?.querySelector('textarea')?.focus();
       setStatus(status, `Added a line at ${show(start)}.`);
     };
     const shiftAll = () => {
       const seconds = Number(shiftBy.value.replace(',', '.'));
       if (!Number.isFinite(seconds) || seconds === 0) return setStatus(status, 'Enter a number of seconds to move by, such as 1.5 or -0.25.', 'error');
       const ms = Math.round(seconds * 1000);
+      // Lines moved before 0:00 are cut to start there, or dropped if they would end before it.
+      const cut = cues.filter((c) => c.start + ms < 0 && c.end + ms > 0).length;
+      const dropped = cues.filter((c) => c.end + ms <= 0).length;
       cues = cues.map((c) => ({ ...c, start: Math.max(0, c.start + ms), end: Math.max(0, c.end + ms) })).filter((c) => c.end > 0);
+      selected = -1;
       draw();
       write();
-      setStatus(status, `Moved every line ${seconds > 0 ? 'later' : 'earlier'} by ${Math.abs(seconds)} s.`, 'ok');
+      const lines = (n: number) => `${n} line${n === 1 ? '' : 's'}`;
+      setStatus(status, [`Moved every line ${seconds > 0 ? 'later' : 'earlier'} by ${Math.abs(seconds)} s.`,
+        cut ? `${lines(cut)} now start${cut === 1 ? 's' : ''} at 0:00 and ${cut === 1 ? 'is' : 'are'} shorter.` : '',
+        dropped ? `${lines(dropped)} ended before 0:00 and ${dropped === 1 ? 'was' : 'were'} removed.` : ''].filter(Boolean).join(' '), 'ok');
     };
     const setFromVideo = (key: 'start' | 'end') => {
       if (video.hidden) return setStatus(status, 'Open a video first.', 'error');
@@ -128,8 +145,14 @@ export const subtitleEditor: WebApp = {
     format.addEventListener('change', write);
 
     const subsPicker = filePicker('Open subtitles', '.srt,.vtt,.ass,.ssa,.sbv,.ttml,.dfxp,.xml,.scc,.txt', (file) => {
-      name = file.name.replace(/\.[^.]+$/, '') || 'subtitles';
-      void file.text().then((text) => { if (!scope.done) { source.value = text; load(text); } });
+      void file.text().then((text) => {
+        if (scope.done) return;
+        // Binary bytes (a picture, a video) are not shown in the box.
+        if (text.includes('\0') || (text.match(/\uFFFD/g)?.length ?? 0) > 2) return setStatus(status, `${file.name} is not a subtitle file this editor can read (${READS}).`, 'error');
+        name = file.name.replace(/\.[^.]+$/, '') || 'subtitles';
+        source.value = text;
+        load(text, file.name);
+      });
     }, root);
     const videoPicker = filePicker('Open a video to preview', 'video/*', (file) => {
       video.src = scope.url(file);

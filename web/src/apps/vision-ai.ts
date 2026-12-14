@@ -3,7 +3,7 @@
 // inference capability (web/src/vision-ai.ts): in a worker, with the model downloaded once.
 import { personMatte } from '../../../src/engines/vision-ai/background.ts';
 import { removeObject } from '../../../src/engines/vision-ai/inpaint.ts';
-import { MODELS } from '../../../src/engines/vision-ai/models.ts';
+import { MODELS, modelMegabytes } from '../../../src/engines/vision-ai/models.ts';
 import { ToolError } from '../../../src/errors.ts';
 import type { Surface } from '../../../src/platform.ts';
 import { browserPlatform } from '../platform.ts';
@@ -26,13 +26,13 @@ async function withProgress<T>(status: HTMLElement, work: () => Promise<T>): Pro
 }
 
 const credit = (model: (typeof MODELS)[keyof typeof MODELS]) =>
-  h('p', { className: 'note' }, `Runs ${model.title} (${model.licence}) on this device. The model is downloaded once, then kept in this browser. Source: `, h('a', { href: model.source, textContent: model.source.replace('https://', '') }), '.');
+  h('p', { className: 'note' }, `Runs ${model.title} (${model.licence}) on this device. The model (about ${modelMegabytes(model)} MB) is downloaded once, then kept in this browser. Source: `, h('a', { href: model.source, textContent: model.source.replace('https://', '') }), '.');
 
 export const removeObjectApp: WebApp = {
   ...removeObjectMeta,
   mount(root) {
     const scope = new Scope();
-    const status = statusLine('Choose a photo, then paint over what should go.');
+    const status = statusLine(`Choose a photo, then paint over what should go. The first Remove downloads the LaMa model (about ${modelMegabytes(MODELS.lama)} MB) once.`);
     const view = h('canvas', { className: 'ai-paint', hidden: true, attrs: { 'aria-label': 'Photo: drag over it to mark what to remove' } });
     const ctx = view.getContext('2d')!;
     const brush = rangeInput(24, 4, 120);
@@ -41,16 +41,52 @@ export const removeObjectApp: WebApp = {
     let photo: Surface | undefined;
     let marks: Surface | undefined;
     let name = 'photo';
-    const history: Surface[] = [];
-    let downloadUrl: string | undefined;
+    // Each step keeps its own result file, so after Undo the download is the picture shown.
+    type Step = { photo: Surface; url?: string; file?: string };
+    const history: Step[] = [];
+    let current: Omit<Step, 'photo'> = {};
     const save = h('a', { className: 'btn', textContent: 'Download PNG', hidden: true });
+    const showSave = () => {
+      save.hidden = !current.url;
+      if (current.url) { save.href = current.url; save.download = current.file!; }
+    };
+    const forget = () => {
+      for (const step of [...history, current]) if (step.url) URL.revokeObjectURL(step.url);
+      history.length = 0;
+      current = {};
+    };
 
+    // Marks are shown as black and white stripes, which stand out on any colour (red marks vanish on a red shirt).
+    const overlay = h('canvas');
+    let stripes: { size: number; pattern: CanvasPattern } | undefined;
+    const stripePattern = (size: number): CanvasPattern => {
+      if (stripes?.size === size) return stripes.pattern;
+      const tile = h('canvas', { width: size, height: size });
+      const t = tile.getContext('2d')!;
+      t.fillStyle = '#ffffff';
+      t.fillRect(0, 0, size, size);
+      t.fillStyle = '#000000';
+      t.beginPath();
+      t.moveTo(0, size / 2); t.lineTo(size / 2, 0); t.lineTo(size, 0); t.lineTo(0, size); t.closePath();
+      t.moveTo(size / 2, size); t.lineTo(size, size / 2); t.lineTo(size, size); t.closePath();
+      t.fill();
+      stripes = { size, pattern: ctx.createPattern(tile, 'repeat')! };
+      return stripes.pattern;
+    };
     const draw = () => {
       if (!photo || !marks) return;
       ctx.clearRect(0, 0, view.width, view.height);
       ctx.drawImage(photo.source, 0, 0);
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(marks.source, 0, 0);
+      if (overlay.width !== view.width || overlay.height !== view.height) { overlay.width = view.width; overlay.height = view.height; }
+      const o = overlay.getContext('2d')!;
+      o.clearRect(0, 0, overlay.width, overlay.height);
+      o.drawImage(marks.source, 0, 0);
+      o.globalCompositeOperation = 'source-in';
+      o.fillStyle = stripePattern(Math.max(8, Math.round(10 * view.width / Math.max(1, view.getBoundingClientRect().width))));
+      o.fillRect(0, 0, overlay.width, overlay.height);
+      o.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.6;
+      ctx.drawImage(overlay, 0, 0);
       ctx.globalAlpha = 1;
     };
     const freshMarks = () => { marks = graphics.create(photo!.width, photo!.height); };
@@ -74,8 +110,8 @@ export const removeObjectApp: WebApp = {
         const surface = await graphics.decode(new Uint8Array(await file.arrayBuffer()));
         if (scope.done) return;
         name = file.name.replace(/\.[^.]+$/, '') || 'photo';
-        history.length = 0;
-        save.hidden = true;
+        forget();
+        showSave();
         showPhoto(surface);
         setStatus(status, `${surface.width} x ${surface.height}. Paint over what should go (or type rectangles), then press Remove.`);
       } catch {
@@ -127,29 +163,37 @@ export const removeObjectApp: WebApp = {
         const result = await withProgress(status, async () => removeObject.run({ input, mask: maskFile, regions: typed, format: 'png', quality: 90 }, browserPlatform));
         if (scope.done) return;
         const bytes = result.files![0]!.bytes;
-        history.push(photo);
+        history.push({ photo, ...current });
         showPhoto(await graphics.decode(bytes));
         regions.value = '';
-        if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-        downloadUrl = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/png' }));
-        save.href = downloadUrl;
-        save.download = `${name}-removed-${fileStamp()}.png`;
-        save.hidden = false;
+        current = { url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/png' })), file: `${name}-removed-${fileStamp()}.png` };
+        showSave();
         setStatus(status, `Removed. ${(result.data as { filledPixels: number }).filledPixels} pixels filled by LaMa; mark more, undo, or download it.`, 'ok');
       } catch (error) {
-        setStatus(status, error instanceof ToolError ? error.message : `Could not remove it: ${(error as Error).message}`, 'error');
+        const message = (error as Error).message;
+        // A wrong file (an error page, say) fails the hash check: say plainly that the download went wrong.
+        if (/did not match its pinned SHA-256/.test(message)) {
+          console.warn(message);
+          setStatus(status, 'The LaMa model could not be downloaded correctly (the server sent an unexpected file). Try again later.', 'error');
+        } else setStatus(status, error instanceof ToolError ? message : `Could not remove it: ${message}`, 'error');
       } finally {
         sync();
       }
     }, 'primary');
     const undo = button('Undo', () => {
       const previous = history.pop();
-      if (previous) { showPhoto(previous); setStatus(status, 'Went back one step.'); }
-      save.hidden = history.length === 0;
+      if (previous) {
+        if (current.url) URL.revokeObjectURL(current.url);
+        const { photo: shown, ...rest } = previous;
+        current = rest;
+        showPhoto(shown);
+        setStatus(status, 'Went back one step.');
+      }
+      showSave();
       sync();
     });
     const clear = button('Clear marks', () => { if (photo) { freshMarks(); draw(); regions.value = ''; } });
-    scope.add(() => { if (downloadUrl) URL.revokeObjectURL(downloadUrl); });
+    scope.add(forget);
     sync();
 
     root.append(
@@ -305,13 +349,17 @@ export const webcamBackgroundApp: WebApp = {
 
     const pictureField = filePicker('Background picture', 'image/*', async (file) => {
       picture?.close();
+      picture = undefined;
       try {
         picture = await createImageBitmap(file);
         mode.value = 'picture';
+        setStatus(status, `Background picture ready (${picture.width} × ${picture.height}).`, 'ok');
       } catch {
         setStatus(status, 'That file is not an image this browser can read.', 'error');
       }
     });
+    // Picture with nothing chosen falls back to the colour, so say what is missing.
+    mode.addEventListener('change', () => { if (mode.value === 'picture' && !picture) setStatus(status, 'Choose a background picture below; until then the colour is used.'); });
     root.append(
       row(power, snap, rate),
       row(field('Background', mode), field('Colour', colour), field('Blur', strength)),

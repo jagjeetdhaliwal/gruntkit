@@ -105,6 +105,7 @@ const KEPT: { key: string; what: string; why: string; where: string; href?: stri
   { key: KEYS.slides, what: 'Markdown slides', why: 'Your deck, when it differs from the sample.', where: 'Clear it in Markdown slides', href: '/markdown-slides' },
   { key: KEYS.diagram, what: 'Diagram', why: 'Your diagram text and colours.', where: 'Clear it in the diagram editor', href: '/diagram-editor' },
   { key: KEYS.latex, what: 'LaTeX document', why: 'Your document, when it differs from the sample.', where: 'Clear it in the LaTeX editor', href: '/latex-editor' },
+  { key: KEYS.soundMeter, what: 'Sound meter calibration', why: 'The level you set for your microphone, when it is not the standard 100.', where: 'Set it back to 100 in the sound meter', href: '/sound-meter' },
 ];
 
 export function renderYourData(main: HTMLElement): () => void {

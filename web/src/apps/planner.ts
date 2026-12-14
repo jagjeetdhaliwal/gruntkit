@@ -59,21 +59,40 @@ export const todoList: WebApp = {
     };
     const draw = () => {
       for (const [f, b] of filterButtons) b.setAttribute('aria-pressed', String(f === filter));
+      // Redrawing replaces every row, so note which control of which row had focus and put it back after.
+      const active = document.activeElement;
+      const was = active instanceof HTMLElement && list.contains(active) ? active.closest('li') : null;
+      const slot = was ? [...was.children].indexOf(active as Element) : -1;
+      const place = was ? [...list.children].indexOf(was) : -1;
       const shown = todos.map((t, i) => [t, i] as const).filter(([t]) => filter === 'all' || (filter === 'done') === t.done);
       list.replaceChildren(...shown.map(([todo, i]) => {
-        const box = h('input', { type: 'checkbox', checked: todo.done, attrs: { 'aria-label': `Done: ${todo.text}` } });
+        const box = h('input', { type: 'checkbox', checked: todo.done });
         box.addEventListener('change', () => { todo.done = box.checked; save(); draw(); });
         const text = h('input', { type: 'text', value: todo.text, maxLength: 300, className: 'wa-todo-text', attrs: { 'aria-label': 'Task' } });
+        const up = iconButton('', '↑', () => move(i, -1));
+        const down = iconButton('', '↓', () => move(i, 1));
+        const remove = iconButton('', '×', () => { todos = todos.filter((t) => t !== todo); save(); draw(); setStatus(status, `Deleted "${todo.text}".`); });
+        const name = () => {
+          box.setAttribute('aria-label', `Done: ${todo.text}`);
+          for (const [b, label] of [[up, 'Move up'], [down, 'Move down'], [remove, 'Delete']] as const) { b.setAttribute('aria-label', `${label}: ${todo.text}`); b.title = b.getAttribute('aria-label')!; }
+        };
+        name();
+        // An edit renames the row in place, so Tab out of the box still lands on the next control.
         text.addEventListener('change', () => {
           const value = text.value.trim();
-          if (value) todo.text = value; else todos = todos.filter((t) => t !== todo);
+          if (value) { todo.text = value; text.value = value; name(); save(); return; }
+          todos = todos.filter((t) => t !== todo);
           save();
-          draw();
+          // Let focus land first, so the redraw can put it back on the next task.
+          setTimeout(() => { if (!scope.done) draw(); });
         });
-        return h('li', { attrs: { 'data-id': todo.id, 'data-done': String(todo.done) } }, box, text,
-          iconButton(`Move up: ${todo.text}`, '↑', () => move(i, -1)), iconButton(`Move down: ${todo.text}`, '↓', () => move(i, 1)),
-          iconButton(`Delete: ${todo.text}`, '×', () => { todos = todos.filter((t) => t !== todo); save(); draw(); setStatus(status, `Deleted "${todo.text}".`); }));
+        return h('li', { attrs: { 'data-id': todo.id, 'data-done': String(todo.done) } }, box, text, up, down, remove);
       }));
+      if (was) {
+        const same = list.querySelector<HTMLElement>(`[data-id="${was.dataset.id}"]`);
+        const next = (list.children[place] ?? list.children[place - 1])?.firstElementChild;
+        ((same ? same.children[slot] : next) as HTMLElement | null | undefined ?? input).focus();
+      }
       const left = todos.filter((t) => !t.done).length;
       if (todos.length === 0) setStatus(status, 'Nothing to do yet. Type a task and press Enter.');
       else setStatus(status, `${left} of ${todos.length} left to do.`);

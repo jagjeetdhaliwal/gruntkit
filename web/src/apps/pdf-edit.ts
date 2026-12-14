@@ -10,7 +10,7 @@ import type { RenderTask } from 'pdfjs-dist';
 import type { PDFFont, PDFImage, PDFOperator } from 'pdf-lib';
 import type { WebApp } from './types.ts';
 import { Scope, button, check, field, h, note, numberInput, readNumber, saveBlob, select, setStatus, statusLine } from './dom.ts';
-import { MAX_CANVAS_PIXELS, PdfOpenError, baseName, filesInput, isPdfFile, loadPdfLib, mountOrganizer, openPdf, pdfOrganizer } from './pdf-organize.ts';
+import { MAX_CANVAS_PIXELS, PdfOpenError, filesInput, isPdfFile, loadPdfLib, mountOrganizer, openPdf, outputStem, pdfOrganizer } from './pdf-organize.ts';
 import type { HandOff, Mounted, OpenedPdf, PdfLib } from './pdf-organize.ts';
 import './pdf-edit.css';
 
@@ -981,7 +981,7 @@ export function mountEditor(root: HTMLElement, options: EditorOptions = {}): Mou
       busy = false;
     }
   };
-  const outputName = () => `${baseName(doc?.name)}-edited.pdf`;
+  const outputName = () => `${outputStem(doc?.name)}-edited.pdf`;
   const blobOf = (bytes: Uint8Array) => new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
   const summary = () => {
     const n = items.length;

@@ -1,6 +1,6 @@
 // Query playgrounds: SQLite (sql.js) over your own tables, and jq over JSON. Both run the same
 // code as the sql-query and jq-filter tools, in this page; nothing is uploaded.
-import { cellText, openWorkspace, runQuery, schemaOf, type ResultSet } from '../../../src/engines/data/sql-query.ts';
+import { cellText, isSqliteFile, openWorkspace, runQuery, schemaOf, type ResultSet } from '../../../src/engines/data/sql-query.ts';
 import { jqFlags, jqMessage } from '../../../src/engines/data/jq.ts';
 import { writeCsv } from '../../../src/engines/data/csv.ts';
 import type { FileData } from '../../../src/registry.ts';
@@ -18,6 +18,9 @@ const errorText = (error: unknown): string => (error instanceof Error ? error.me
 const SAMPLE_DATA = 'id,region,rep,amount\n1,North,Ada,120\n2,South,Bob,80\n3,North,Cy,95\n4,East,Dee,60\n5,South,Eve,45';
 const SAMPLE_QUERY = 'SELECT region, count(*) AS deals, sum(amount) AS total\nFROM data\nGROUP BY region\nORDER BY total DESC;';
 const SHOW_ROWS = 1000;
+
+const quoteName = (name: string) => `"${name.replace(/"/g, '""')}"`;
+const stem = (name: string) => name.replace(/\.[^.]+$/, '') || 'database';
 
 const resultCsv = (set: ResultSet): string => writeCsv([set.columns, ...set.rows.map((r) => r.map((v) => (v === null ? '' : cellText(v))))], ',');
 
@@ -37,6 +40,8 @@ export const sqlPlayground: WebApp = {
     let db: SqlDatabase | undefined;
     let last: ResultSet | undefined;
     let loading = 0;
+    // The query last put in the box by the app; while it is unchanged, loading other data replaces it.
+    let autoQuery = SAMPLE_QUERY;
     scope.add(() => { db?.close(); db = undefined; });
 
     const showSchema = () => {
@@ -74,12 +79,22 @@ export const sqlPlayground: WebApp = {
       const turn = ++loading;
       setStatus(loadStatus, 'Loading SQLite…');
       try {
+        // A file named as a database that is not one would otherwise be read as CSV, with a confusing message.
+        const fake = files.find((f) => /\.(db|sqlite3?)$/i.test(f.name) && !isSqliteFile(f.bytes));
+        if (fake) return setStatus(loadStatus, `${fake.name} is not a SQLite database file.`, 'error');
         const sqlite = await browserPlatform.sqlite!();
         if (scope.done || turn !== loading) return;
         const workspace = openWorkspace(sqlite, { files, data: source.value, tableName: tableName.value });
         db?.close();
         db = workspace.db;
         setStatus(loadStatus, workspace.loaded.length ? `Loaded ${workspace.loaded.join('; ')}.` : 'An empty database: create tables with SQL below.', 'ok');
+        if (query.value === autoQuery) {
+          const sample = !files.length && source.value === SAMPLE_DATA && tableName.value.trim() === 'data';
+          const first = schemaOf(db).sort((a, b) => Number(a.type === 'view') - Number(b.type === 'view'))[0];
+          if (sample) autoQuery = SAMPLE_QUERY;
+          else if (first) autoQuery = `SELECT * FROM ${quoteName(first.name)} LIMIT 100;`;
+          query.value = autoQuery;
+        }
         showSchema();
         run();
       } catch (error) {
@@ -108,8 +123,16 @@ export const sqlPlayground: WebApp = {
       field('Query', query, 'SQLite syntax. Ctrl+Enter (⌘+Enter) runs it.'),
       row(button('Run query', run, 'btn-fill'),
         copyButton(() => (last ? resultCsv(last) : ''), 'Copy result as CSV'),
-        button('Download CSV', () => { if (last) saveBlob(new Blob([resultCsv(last)], { type: 'text/csv' }), 'query.csv'); }),
-        button('Download database', () => { if (db) saveBlob(new Blob([db.export() as BlobPart], { type: 'application/vnd.sqlite3' }), 'database.sqlite'); })),
+        button('Download CSV', () => {
+          if (!last) return setStatus(runStatus, 'Run a query that returns rows first.', 'error');
+          saveBlob(new Blob([resultCsv(last)], { type: 'text/csv' }), 'query.csv');
+        }),
+        button('Download database', () => {
+          if (!db) return;
+          // Named after the database opened, or the one file loaded.
+          const from = files.find((f) => isSqliteFile(f.bytes)) ?? (files.length === 1 ? files[0] : undefined);
+          saveBlob(new Blob([db.export() as BlobPart], { type: 'application/vnd.sqlite3' }), `${from ? stem(from.name) : 'database'}.sqlite`);
+        })),
       runStatus, results,
       note('SQLite runs in this page (sql.js). Changes stay in memory until you download the database; your files are never uploaded or changed.'),
     );

@@ -1,0 +1,335 @@
+[
+ {
+  "page": "responsive-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "starter HTML at 375/768/1280; page with no viewport meta reporting its innerWidth; Another width 150, 5000 and empty; all widths unticked; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone 390px, the frames",
+    "what": "Frames are scaled to fit 420px (scale = 420 / width in measure.ts render), wider than a phone's content column, so the page scrolls sideways (436px wide at 390) and the right edge of every frame, including the 375px one, is cut off.",
+    "suggestion": "Scale to the frames container's clientWidth (min(420, frames.clientWidth) / width) and redraw on resize.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "note under the frames",
+    "what": "The note says pages without a viewport meta tag 'lay out as on a desktop, as they would on a real phone'. They do not: an iframe ignores the viewport meta, so a page without it reported innerWidth=375 in the 375 frame and laid out at phone width. A person checking a page that lacks the tag gets a falsely good preview.",
+    "suggestion": "Drop that sentence, or warn when the HTML has no <meta name=viewport> that a real phone would lay it out at about 980px and zoom out.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Another width (px)",
+    "what": "A width under 200 (e.g. 150) is silently ignored: no frame appears and the status still says 'Showing 3 widths.' A width over 3840 silently becomes 3840.",
+    "suggestion": "Say so in the status (e.g. 'Widths under 200 px are not shown') or give the field a hint with the 200 to 3840 range.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ruler",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "card width 400 then Save, switch to inches, reload, Forget, width 5 and empty; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "status line under the ruler, after Save calibration",
+    "what": "Save shows 'Saved: 1 cm is 46.7 CSS pixels', but switching Units to inches (or resizing the window) right after flips it to 'Not calibrated: 1 cm is drawn as 46.7 CSS pixels…' although the calibration is saved and in use; a reload then says 'Calibrated'. The same stale value makes 'Forget calibration' followed by typing the old width back report 'Calibrated'.",
+    "suggestion": "In measure.ts ruler, 'saved' is a const read once at mount; make it a let and update it in the Save and Forget handlers (saved = pxPerMm / saved = 0).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Card width on screen",
+    "what": "A width below 150 (e.g. 5) is silently treated as 150: the box still says 5 while the card and ruler are drawn for 150, and Save would store 150.",
+    "suggestion": "Show the range in the field hint (150 to 900) or write the clamped value back on change, as the protractor does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "scoreboard",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "4 players, renamed one, +3/+2/+1/−1 by click, Enter and Space; emptied a name; reload (kept); 4→2→4 players; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "leader line",
+    "what": "Clearing a player's name and giving them the lead shows ' leads with 4.' (no name at all).",
+    "suggestion": "In games.ts scoreboard lead(), fall back to `Player ${i + 1}` for a blank name (and use the same fallback when drawing).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Players or teams select",
+    "what": "Going from 4 players to 2 throws away players 3 and 4 (names and scores) at once with no warning, and switching back to 4 brings back 'Player 3' on 0. A mis-tap mid-game loses scores with no undo; Reset scores also has no confirm or undo.",
+    "suggestion": "Keep the dropped players in the saved board and only hide them, or ask before removing a player with a non-zero score.",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "score buttons",
+    "what": "Buttons are named 'Add 1 to player 1' even after the player is named 'Reds', and the score itself is only a div with an aria-label (ignored on a generic div), so a screen reader user hears the leader line but not the score of the player they just changed.",
+    "suggestion": "Name buttons with the current player name and announce '<name>: 7' in the status, or give the score role=status.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "screen-recorder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium with a fake capture source: record ~5 s with tab sound, Pause/Resume, Stop, download (gruntkit-screen-<stamp>.webm, VP9+Opus 1280x720, decodes cleanly); plain headless with no capture allowed; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "the saved recording",
+    "what": "The downloaded WebM has no duration in its header (ffprobe: duration=N/A) and the in-page player shows 0:00 with no length, so it cannot be scrubbed/seeked in the page player and many players and editors show an unknown length. This is Chrome's MediaRecorder output written as-is.",
+    "suggestion": "Patch the duration into the WebM header after recording (e.g. the fix-webm-duration approach: write the Segment Info Duration element using the measured length) in recorders.ts addTake; the same applies to the webcam and voice recorders.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status after a refused start",
+    "what": "When the browser refuses screen capture with NotSupportedError (seen in headless Chromium; also what some mobile browsers do), the message is the raw 'Could not start: Not supported', with no hint what to do.",
+    "suggestion": "Map NotSupportedError in explain() to the same text as the unsupported case: 'This browser cannot record the screen. Desktop Chrome, Edge, Firefox and Safari can.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "speaker-test",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "every sound button with the output tapped into a channel splitter (Left only left, Right only right, Centre equal, sweep moves, in/out of phase both sides), bass sweep status counting down, Volume 0 silences, Stop; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "status line after a short sound",
+    "what": "After Left/Centre/Right/In phase/Out of phase finish (0.35 to 2 s), the status keeps saying 'Playing: left.' indefinitely, so it is unclear whether anything is still playing. Only the bass sweep resets its status when done.",
+    "suggestion": "In music.ts speakerTest play(), set the status back (e.g. 'Done. Press a button to play another sound.') when the last tone's onended fires.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sound-meter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake microphone fed a 440 Hz tone: Start, readings, calibration 100→60, Reset peak and average, Stop; headless with no microphone allowed; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'About as loud as …' line",
+    "what": "The comparison is one band too loud: the table lists typical levels but uses each as an upper bound. 73 dB reads 'About as loud as heavy traffic; long exposure can harm hearing' (the hearing warning from 70 dB, while the bar only turns red at 85), and 33 dB reads 'a quiet office' rather than a quiet bedroom.",
+    "suggestion": "In music.ts soundMeter LOUD, pick the entry with the nearest level (or use the listed values as lower bounds: the last entry whose level <= db), and only add the hearing warning from 85 dB.",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "Now / Peak / Average / Digital readouts",
+    "what": "The four readouts are <output> elements, which are implicit polite live regions, and they are rewritten every 100 ms while listening; a screen reader will chatter continuously (same in the spectrum analyser).",
+    "suggestion": "Give the readouts role=none/aria-live=off (or use spans), and announce a level on demand or every few seconds through one live region.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Calibration (dB added to the digital level)",
+    "what": "The hint asks the user to compare with a real meter and adjust, but the value is not kept: a reload resets it to 100, unlike the Screen Ruler's calibration.",
+    "suggestion": "Save it with writeSetting like the ruler does.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status after Start when the browser refuses",
+    "what": "A NotSupportedError (seen in headless Chromium) shows the raw 'Could not start: Not supported'.",
+    "suggestion": "Map NotSupportedError in explainMic() to a sentence that says this browser cannot use the microphone here.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "spectrum-analyzer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake microphone fed a 440 Hz tone: reads 440.0 Hz, A4 +0 cents; Hold peaks; linear and log scales; Stop then change scale; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "graph after Stop",
+    "what": "Once stopped, changing Frequency scale or pressing Clear peaks does nothing to the graph: it keeps the last drawing (e.g. the linear graph stays under a 'Logarithmic' setting).",
+    "suggestion": "Redraw from the last data on scale/hold/Clear peaks changes in music.ts spectrumAnalyzer (call draw(lastRate) when data.length > 0).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, graph",
+    "what": "The canvas is a fixed 720x260 bitmap scaled down to about 358px, so the 11px frequency labels are drawn at roughly 5px and cannot be read on a phone.",
+    "suggestion": "Size the canvas bitmap to its displayed width times devicePixelRatio before drawing.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sql-playground",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample; opened my shop.db (2 tables, 1500 orders, accents, NULL): join with GROUP BY via Ctrl+Enter, SELECT * (1000 of 1500 shown, CSV has all 1500), UPDATE/DELETE then Download database (opens in sqlite3 with the changes); syntax error, missing table, partial script; PNG bytes named fake.db; people.csv (quotes, commas, newline in a cell) + script.sql together; empty data; semicolon CSV with table name 'my table'; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "opening a file that is not a database (PNG bytes named fake.db)",
+    "what": "It is parsed as CSV and refused with 'fake.db: Row 4 has 2 fields but the header has 1; fix the row or the delimiter (csv-validator lists every such row)', which tells the user to fix CSV rows in what they think is a database file.",
+    "suggestion": "In openWorkspace (src/engines/data/sql-query.ts), treat .db/.sqlite/.sqlite3 by extension: if the 'SQLite format 3' header is missing, say 'fake.db is not a SQLite database file' instead of falling back to CSV.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "after opening a .db or loading other data",
+    "what": "The query box keeps the sample 'SELECT … FROM data', so the first thing shown after opening your own database is the red error 'SQL error: no such table: data'.",
+    "suggestion": "When the loaded tables do not include the one the query names (or the query is still the sample), replace it with SELECT * FROM <first table> LIMIT 100, or skip the automatic run.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Download CSV / Download database",
+    "what": "Downloads always get the fixed names query.csv and database.sqlite, even after opening shop.db, and Download CSV does nothing (no message) when the last query failed or returned nothing.",
+    "suggestion": "Name the database after the opened file (shop.sqlite / shop-edited.sqlite) and disable Download CSV or say 'Run a query that returns rows first.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "step-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "my own 40x25x8 mm STEP saved as .stp (read in about 0.5 s; size, volume 8000, area 3040 and closed surface all right); arrow keys and + on the view, Wireframe, Save picture (bracket.png, the view as drawn); a text file named .step (clear refusal, old view cleared); phone dark. No IGES file available to try.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone 390px, the 3D view",
+    "what": "On a portrait screen the model does not fit the view: at the starting/Reset view the 40 mm box runs off both the left and right edges of the canvas (fine at 1280px). The camera distance only allows for the vertical field of view.",
+    "suggestion": "In model-viewer.ts draw(), when canvas.width < canvas.height widen the fit (e.g. scale the distance by height/width, or use a horizontal field of view); the 3D Model Viewer shares this code.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "model facts table",
+    "what": "For STEP/IGES the size reads '40 × 25 × 8 units (mm for most 3D-printing files)' and the volume 'cubic units'. STEP files state their unit and the converter keeps millimetres, so the hedge about 3D-printing files is wrong here.",
+    "suggestion": "Pass the known unit for CAD files from convertModel and show '40 × 25 × 8 mm', 'mm³', 'mm²'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "stopwatch",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Space on Start, three laps across a pause/resume (lap times add up to totals; display frozen while paused), Copy laps (tab-separated, oldest first), Reset hides the table; Tab order; phone light"
+ },
+ {
+  "page": "subtitle-editor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "my 4-line SRT with BOM, CRLF, italics, a two-line cue and accents + a 10 s WebM: edit text, end time, bad time 'abc' (clear error), '8.2' seconds; overlay follows the video; Add line at video time, Set end to video time; Move by -1.5; Save as WebVTT (film.vtt, right content); PNG bytes named .srt; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Add line, then Set start/end to video time",
+    "what": "Add line re-sorts the lines but keeps the old selected index, so the next 'Set end to video time' edits a different line. Clicked into line 4 'Last line', added a line at 0:00.5 (sorted to the top), pressed Set end at 9.9 s: 'Third, edited' got the 9.9 s end, not 'Last line'.",
+    "suggestion": "In subtitle-editor.ts addLine (and after sorting anywhere), set selected to the index of the new cue (or keep a reference to the selected cue object instead of an index), and focus its text box.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, the lines table",
+    "what": "The Text column is squeezed to about 20px: each line's text box shows one letter ('N', 'H', '<') and cannot be read or edited on a phone; the two time boxes take the width.",
+    "suggestion": "Below ~600px, lay each line out as a card (times on one row, text full width beneath), or let the table scroll sideways with a minimum width for Text.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status after opening a file that is not subtitles",
+    "what": "The refusal ends 'Set from to say which it is', but this app has no 'from' control (it is the subtitle tool's parameter name). The file's binary bytes are also dumped into the 'Subtitles to load' box.",
+    "suggestion": "Use an app-specific message such as 'broken.srt is not a subtitle file this editor can read (SRT, WebVTT, ASS/SSA, SBV, TTML or SCC).' and leave the box unchanged when the file is not text.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Move every line by",
+    "what": "Moving earlier than the start clamps lines at 0 without saying so: with -1.5 s, a 0.5–2.5 s line and a 1.0–2.8 s line both became 0.0–1.0 and 0.0–1.3 (overlapping, shortened), while the status just says 'Moved every line earlier by 1.5 s.' Lines ending before 0 are dropped silently too.",
+    "suggestion": "Report how many lines were cut short or removed in the status.",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "lines table",
+    "what": "Every row's button is just 'Delete', so a screen reader hears a list of identical 'Delete' buttons; the column headers have no scope and the last header is empty.",
+    "suggestion": "Name them 'Delete line N' (aria-label) and add scope=col.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "svg-tools",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample; my Inkscape-style A4 file (width=210mm, accents, a <script>): info table, Save as PNG at 1×; unclosed <svg>, plain text, empty box; Save as PNG/SVG after an invalid edit; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Drawn size and Save as PNG, SVG with physical units",
+    "what": "width=\"210mm\" height=\"297mm\" is read with parseFloat as 210 × 297 pixels: the info says 'Drawn size 210 × 297 pixels' and the 1× PNG is 210 × 297, while a browser draws an A4 SVG at about 794 × 1123 px (1 mm = 3.78 px). Files from Inkscape and other design tools use mm/cm/in/pt, so their PNGs come out about 3.8 times too small at each scale.",
+    "suggestion": "In viewers.ts svgViewer length(), convert units (mm 96/25.4, cm 96/2.54, in 96, pt 4/3, pc 16, px/none 1) instead of parseFloat alone.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "Save as PNG / Save as SVG after the code becomes invalid",
+    "what": "With the status showing 'Not valid SVG…', Save as PNG still downloads the previous good drawing (a4-210x297.png) and says 'Saved a 210 × 297 PNG.', and Save as SVG saves the broken code as a4.svg.",
+    "suggestion": "Clear current/size when render() fails (or disable both Save buttons while the code is invalid).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for invalid SVG",
+    "what": "The message is Chrome's raw parser text run together: 'Not valid SVG: This page contains the following errors:error on line 1 at column 1: Start tag expected, '<' not foundBelow is a rendering of the page up to the first error.'",
+    "suggestion": "Take only the inner error line (the parsererror's <div> text), e.g. 'Not valid SVG: line 1, column 1: Start tag expected, '<' not found'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "note under the page",
+    "what": "'use the svg-optimizer and svg-inspector tools' names tools by their ids, as plain text; the Related list calls them 'SVG Optimize' and 'SVG Inspect'.",
+    "suggestion": "Use the tool names and make them links.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "symbols-copy-paste",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "search heart, euro, tick, check mark, degree, pi, €, →, xyz, spaces; Currency group, then 'star' inside it; click and Enter on symbols (clipboard gets the symbol, box collects both), Copy all, Clear; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'Your symbols' box, especially on a phone",
+    "what": "The box that collects picked symbols sits below all 399 symbols: about 1800px down on desktop and 2900px on a 390px phone. After picking a few you cannot see what you have collected or reach Copy all without a long scroll back and forth. Keyboard users have to Tab through all 399 symbol buttons to reach it.",
+    "suggestion": "Put the box and Copy all/Clear above the grid (or make them sticky), and make the grid one Tab stop with arrow-key movement (roving tabindex).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "search inside a group",
+    "what": "With Group set to Currency, searching 'star' says 'No symbols match \"star\".', although there are many stars under All groups. Nothing hints that the group filter is the reason.",
+    "suggestion": "When a group is selected and nothing matches, say 'No symbols match \"star\" in Currency' and offer to search all groups.",
+    "fixed": true
+   }
+  ]
+ }
+]

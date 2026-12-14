@@ -24,35 +24,59 @@ export const symbolsCopyPaste: WebApp = {
     const grid = h('ul', { className: 'sy-grid', attrs: { 'aria-label': 'Symbols' } });
     const status = statusLine('Pick a symbol to copy it.');
     const picked = h('textarea', { className: 'sy-picked', rows: 2, spellcheck: false });
+    const everywhere = button('Search all groups', () => { group.value = 'all'; draw(); });
 
     const draw = () => {
       const seen = new Set<string>();
       const list = findSymbols(search.value, group.value).filter((entry) => !seen.has(entry.char) && seen.add(entry.char));
-      grid.replaceChildren(...list.map((entry) => {
+      grid.replaceChildren(...list.map((entry, i) => {
         const b = button(entry.char, async () => {
           picked.value += entry.char;
           try {
             await navigator.clipboard.writeText(entry.char);
             setStatus(status, `Copied ${entry.char} (${entry.name}).`, 'ok');
           } catch {
-            setStatus(status, `Added ${entry.char} (${entry.name}) to the box below; copying was blocked by the browser.`);
+            setStatus(status, `Added ${entry.char} (${entry.name}) to Your symbols; copying was blocked by the browser.`);
           }
         });
         b.title = entry.name;
         b.setAttribute('aria-label', entry.name);
+        // The grid is one Tab stop; the arrow keys move inside it.
+        b.tabIndex = i === 0 ? 0 : -1;
         return h('li', {}, b);
       }));
-      if (list.length === 0) setStatus(status, `No symbols match "${search.value.trim()}".`);
+      // A group can hide what the search would find elsewhere.
+      const elsewhere = list.length === 0 && group.value !== 'all' ? findSymbols(search.value, 'all').length : 0;
+      everywhere.hidden = elsewhere === 0;
+      if (list.length === 0) setStatus(status, `No symbols match "${search.value.trim()}"${group.value === 'all' ? '' : ` in ${GROUP_LABELS[group.value] ?? group.value}`}.${elsewhere ? ` ${elsewhere} match in all groups.` : ''}`);
       else setStatus(status, `${list.length} symbol${list.length === 1 ? '' : 's'}. Pick one to copy it.`);
     };
+    scope.on(grid, 'keydown', (event: KeyboardEvent) => {
+      const buttons = [...grid.querySelectorAll('button')];
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (at < 0) return;
+      // Symbols in the first row give the row length, for up and down.
+      const top = buttons[0]!.getBoundingClientRect().top;
+      const wrap = buttons.findIndex((b) => b.getBoundingClientRect().top !== top);
+      const across = wrap > 0 ? wrap : buttons.length;
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, ArrowDown: at + across, ArrowUp: at - across, Home: 0, End: buttons.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      const next = buttons[Math.max(0, Math.min(buttons.length - 1, to))]!;
+      buttons[at]!.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus();
+    });
     scope.on(search, 'input', draw);
     scope.on(group, 'change', draw);
     draw();
+    // What you have picked stays above the long grid, so it is in sight while picking.
     root.append(
       row(field('Search symbols', search), field('Group', group)),
-      status, grid,
       field('Your symbols', picked, 'Every symbol you pick is added here too, so you can copy several at once.'),
       row(copyButton(() => picked.value, 'Copy all'), button('Clear', () => { picked.value = ''; })),
+      row(status, everywhere), grid,
+      note('Tab moves into the symbols; the arrow keys, Home and End move between them.'),
     );
     return scope.dispose;
   },
@@ -71,16 +95,48 @@ export const PASSAGES = [
   'Learning to type well is mostly learning not to look. Keep your eyes on the words, let your fingers find the keys, and accept a few mistakes while the habit settles in.',
 ];
 
-/** Net words per minute (five characters to a word, correct characters only) and accuracy. */
-function score(target: string, typed: string, ms: number) {
-  let correct = 0;
-  for (let i = 0; i < typed.length; i++) if (typed[i] === target[i]) correct++;
+/**
+ * Lines the typing up with the passage using the fewest edits (the passage may run on past the typing), so a wrong,
+ * doubled or dropped letter costs one error instead of throwing out everything after it. For each passage character:
+ * 'ok', 'bad' (wrong or skipped) or '' (not reached); `extra` holds the passage positions an extra key was typed before.
+ */
+export function alignTyping(target: string, typed: string) {
+  const n = typed.length;
+  const m = target.length;
+  const w = m + 1;
+  const d = new Int32Array((n + 1) * w);
+  for (let j = 0; j <= m; j++) d[j] = j;
+  for (let i = 1; i <= n; i++) {
+    d[i * w] = i;
+    for (let j = 1; j <= m; j++) {
+      d[i * w + j] = Math.min(d[(i - 1) * w + j - 1]! + (typed[i - 1] === target[j - 1] ? 0 : 1), d[(i - 1) * w + j]! + 1, d[i * w + j - 1]! + 1);
+    }
+  }
+  // How far into the passage the typing reaches: the cheapest end, the furthest on a tie.
+  let end = 0;
+  for (let j = 1; j <= m; j++) if (d[n * w + j]! <= d[n * w + end]!) end = j;
+  const marks: ('ok' | 'bad' | '')[] = Array.from({ length: m }, () => '');
+  const extra = new Set<number>();
+  for (let i = n, j = end; i > 0 || j > 0;) {
+    const here = d[i * w + j]!;
+    if (i > 0 && j > 0 && here === d[(i - 1) * w + j - 1]! + (typed[i - 1] === target[j - 1] ? 0 : 1)) {
+      marks[j - 1] = typed[i - 1] === target[j - 1] ? 'ok' : 'bad';
+      i--; j--;
+    } else if (i > 0 && here === d[(i - 1) * w + j]! + 1) { extra.add(j); i--; }
+    else { marks[j - 1] = 'bad'; j--; }
+  }
+  return { marks, extra, end, errors: d[n * w + end]!, correct: marks.filter((x) => x === 'ok').length };
+}
+
+/** Net words per minute (five characters to a word, correct characters only) and accuracy (correct out of correct plus errors). */
+function score(typed: string, line: ReturnType<typeof alignTyping>, ms: number) {
   const minutes = Math.max(ms, 1000) / 60_000;
+  const { correct, errors } = line;
   return {
     wpm: Math.round(correct / 5 / minutes),
     raw: Math.round(typed.length / 5 / minutes),
-    accuracy: typed.length === 0 ? 100 : Math.round((correct / typed.length) * 1000) / 10,
-    errors: typed.length - correct,
+    accuracy: correct + errors === 0 ? 100 : Math.round((correct / (correct + errors)) * 1000) / 10,
+    errors,
   };
 }
 
@@ -109,11 +165,12 @@ export const typingTest: WebApp = {
     const paint = () => {
       const target = PASSAGES[index]!;
       const typed = input.value;
+      const line = alignTyping(target, typed);
       passage.replaceChildren(...[...target].map((ch, i) => h('span', {
         textContent: ch,
-        className: i < typed.length ? (typed[i] === ch ? 'ok' : 'bad') : i === typed.length ? 'at' : '',
+        className: `${i === line.end ? 'at' : line.marks[i]}${line.extra.has(i) ? ' extra' : ''}`.trim(),
       })));
-      const s = score(target, typed.slice(0, target.length), elapsed());
+      const s = score(typed, line, elapsed());
       const seconds = elapsed() / 1000;
       cells.get('wpm')!.textContent = startedAt === null ? '–' : String(s.wpm);
       cells.get('accuracy')!.textContent = startedAt === null ? '–' : `${s.accuracy}%`;
@@ -152,11 +209,10 @@ export const typingTest: WebApp = {
         }, 100);
         setStatus(status, 'Typing…');
       }
+      // Done once the typing reaches the last character of the passage, whatever slips came on the way.
       const target = PASSAGES[index]!;
-      if (input.value.length >= target.length) {
-        input.value = input.value.slice(0, target.length);
-        finish('Done:');
-      } else paint();
+      if (alignTyping(target, input.value).end === target.length || input.value.length >= target.length * 2) finish('Done:');
+      else paint();
     });
     // Pasting would not be typing.
     scope.on(input, 'paste', (event: Event) => event.preventDefault());
@@ -167,7 +223,7 @@ export const typingTest: WebApp = {
       passage,
       field('Type here', input),
       status, facts,
-      note('Words per minute counts five correct characters as one word. Nothing you type is stored or sent.'),
+      note('Words per minute counts five correct characters as one word. A wrong, missed or extra letter counts as one error. Nothing you type is stored or sent.'),
     );
     return scope.dispose;
   },

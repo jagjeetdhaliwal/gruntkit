@@ -75,17 +75,18 @@ export const timesTablePractice: WebApp = {
       answer.focus();
       paint();
     };
-    const finish = () => {
+    const finish = (verdict: string) => {
       const right = answered.filter((x) => x.right).length;
       const time = seconds(Date.now() - startedAt);
       prompt.textContent = `${right} out of ${answered.length}`;
+      answer.value = '';
       answer.disabled = true;
       submit.disabled = true;
       startButton.textContent = 'Play again';
-      setStatus(status, `Finished: ${right} of ${answered.length} right in ${time}.`, right === answered.length ? 'ok' : '');
+      setStatus(status, `${verdict} Finished: ${right} of ${answered.length} right in ${time}.`, right === answered.length ? 'ok' : '');
       const wrong = answered.filter((x) => !x.right);
       review.replaceChildren(wrong.length
-        ? h('div', {}, h('h3', { textContent: 'Practise these' }), h('ul', {}, ...wrong.map((x) => h('li', { textContent: `${x.a} × ${x.b} = ${x.a * x.b} (you wrote ${Number.isNaN(x.given) ? 'nothing' : x.given})` }))))
+        ? h('div', {}, h('h3', { textContent: 'Practise these' }), h('ul', {}, ...wrong.map((x) => h('li', { textContent: `${x.a} × ${x.b} = ${x.a * x.b} (you wrote ${x.given})` }))))
         : h('p', { textContent: 'Every answer was right. Try more tables or a longer round.' }));
       paint();
       startedAt = 0;
@@ -107,17 +108,21 @@ export const timesTablePractice: WebApp = {
     scope.on(form, 'submit', (event: SubmitEvent) => {
       event.preventDefault();
       if (answer.disabled || index >= questions.length) return;
-      const text = answer.value.trim();
+      // Arabic-Indic and Persian digits count as the same numbers.
+      const text = answer.value.trim().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) & 0xf));
       if (text === '') return;
-      const q = questions[index]!;
       const given = Number(text);
+      // A slip such as letters is not an answer: the same question stays.
+      if (!Number.isFinite(given)) { setStatus(status, 'Type a number, such as 42.', 'error'); answer.select(); return; }
+      const q = questions[index]!;
       const right = given === q.a * q.b;
       answered.push({ ...q, given, right });
       streak = right ? streak + 1 : 0;
-      setStatus(status, right ? `Right: ${q.a} × ${q.b} = ${q.a * q.b}.` : `Not quite: ${q.a} × ${q.b} = ${q.a * q.b}.`, right ? 'ok' : 'error');
+      const verdict = right ? `Right: ${q.a} × ${q.b} = ${q.a * q.b}.` : `Not quite: ${q.a} × ${q.b} = ${q.a * q.b}.`;
       index++;
-      if (index >= questions.length) finish();
-      else ask();
+      if (index >= questions.length) return finish(verdict);
+      setStatus(status, verdict, right ? 'ok' : 'error');
+      ask();
     });
     scope.interval(() => { if (startedAt) cells.get('time')!.textContent = seconds(Date.now() - startedAt); }, 500);
     paint();

@@ -65,8 +65,8 @@ interface ViewerOptions {
   accept: string;
   hint: string;
   prompt: string;
-  /** Extensions read by a converter tool first, with the tool and its arguments. */
-  converters: Record<string, [string, Record<string, unknown>]>;
+  /** Extensions read by a converter tool first, with the tool, its arguments and, if known, the unit of the model it makes. */
+  converters: Record<string, [string, Record<string, unknown>, string?]>;
   notes: () => HTMLElement[];
 }
 
@@ -100,7 +100,7 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
     gl.linkProgram(program);
   }
 
-  const show = (mesh: Mesh) => {
+  const show = (mesh: Mesh, known?: string) => {
     const s = measure(mesh);
     const centre = [0, 1, 2].map((k) => (s.min[k]! + s.max[k]!) / 2);
     const radius = Math.max(1e-9, Math.hypot(...s.size) / 2);
@@ -118,11 +118,12 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
       for (let k = 0; k < 3; k++) { pos.set(v[k]!, t * 9 + k * 3); nor.set(n.map((x) => x / len), t * 9 + k * 3); }
       [[0, 1], [1, 2], [2, 0]].forEach(([a, b], e) => { lines.set(v[a!]!, t * 18 + e * 6); lines.set(v[b!]!, t * 18 + e * 6 + 3); });
     }
-    const unit = 'units (mm for most 3D-printing files)';
+    // Mesh files carry no unit; CAD files do, and the converter keeps millimetres.
+    const [unit, cubic, square] = known ? [known, `${known}³`, `${known}²`] : ['units (mm for most 3D-printing files)', 'cubic units', 'square units'];
     facts.replaceChildren(h('div', { className: 'wa-table-wrap' }, h('table', { className: 'wa-table' }, h('tbody', {},
       ...([
         ['Triangles', s.triangles.toLocaleString('en')], ['Size', `${s.size.map((n) => +n.toFixed(2)).join(' × ')} ${unit}`],
-        ['Volume', s.closed ? `${+(s.volume).toFixed(2)} cubic units` : 'not closed, so no volume'], ['Surface area', `${+s.area.toFixed(2)} square units`],
+        ['Volume', s.closed ? `${+(s.volume).toFixed(2)} ${cubic}` : 'not closed, so no volume'], ['Surface area', `${+s.area.toFixed(2)} ${square}`],
         ['Closed surface', s.closed ? 'yes' : `no (${s.openEdges} open edges)`],
       ] as [string, string][]).map(([k, v]) => h('tr', {}, h('th', { scope: 'row', textContent: k }), h('td', { textContent: v })))))));
     if (!gl || !program) { draw = undefined; return false; }
@@ -139,7 +140,9 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(program!);
       const model = mul(mul(rotX(pitch), rotY(yaw)), upZ.input.checked ? rotX(-Math.PI / 2) : identity());
-      const mvp = mul(mul(perspective(0.8, canvas.width / canvas.height, 0.01, 100), translate(0, 0, -distance)), model);
+      // On a tall view the width is the tighter fit, so step back further.
+      const back = distance * Math.max(1, canvas.height / canvas.width);
+      const mvp = mul(mul(perspective(0.8, canvas.width / canvas.height, 0.01, 100), translate(0, 0, -back)), model);
       gl.uniformMatrix4fv(gl.getUniformLocation(program!, 'mvp'), false, mvp);
       gl.uniformMatrix4fv(gl.getUniformLocation(program!, 'model'), false, model);
       const attrib = (name: string, buf: WebGLBuffer) => { const loc = gl.getAttribLocation(program!, name); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
@@ -209,7 +212,7 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
       canvas.hidden = controls.hidden = false;
       [yaw, pitch, distance] = [-0.6, 0.5, 2.6];
       pictureName = `${file.name.replace(/\.[^.]*$/, '') || 'model'}.png`;
-      const drawn = show(mesh);
+      const drawn = show(mesh, converter?.[2]);
       setStatus(status, drawn ? `${file.name} (${mesh.format}): ${(mesh.triangles.length / 3).toLocaleString('en')} triangles.` : `${file.name} (${mesh.format}) was read, but this browser cannot draw WebGL.`, drawn ? 'ok' : 'error');
     } catch (error) {
       // Clear the last model, so its figures are not taken for this file's.
@@ -238,6 +241,6 @@ export const stepViewer = viewerApp(stepViewerMeta, {
   accept: '.step,.stp,.iges,.igs',
   hint: 'A STEP (.step, .stp) or IGES (.iges, .igs) CAD file. Drag to turn, scroll to zoom, or use the arrow keys and + and - on the view.',
   prompt: 'Open a STEP or IGES CAD file. It is read and drawn in this page and not uploaded.',
-  converters: { step: ['step-to-glb', { to: 'stl' }], stp: ['step-to-glb', { to: 'stl' }], iges: ['step-to-glb', { to: 'stl' }], igs: ['step-to-glb', { to: 'stl' }] },
+  converters: { step: ['step-to-glb', { to: 'stl' }, 'mm'], stp: ['step-to-glb', { to: 'stl' }, 'mm'], iges: ['step-to-glb', { to: 'stl' }, 'mm'], igs: ['step-to-glb', { to: 'stl' }, 'mm'] },
   notes: () => [occtNotice()],
 });

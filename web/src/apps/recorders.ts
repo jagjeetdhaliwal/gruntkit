@@ -6,8 +6,9 @@ import { Scope, button, check, clock, downloadLink, fileStamp, formatBytes, h, n
 
 type Mode = 'screen' | 'webcam' | 'voice';
 
-function explain(error: unknown): string {
+function explain(error: unknown, mode: Mode | 'photo'): string {
   const name = error instanceof Error ? error.name : '';
+  if (name === 'NotSupportedError') return mode === 'screen' ? 'This browser cannot record the screen. Desktop Chrome, Edge, Firefox and Safari can.' : 'This browser cannot use a camera or microphone here.';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'Permission was not given. Allow it in the browser prompt or in the site settings, then try again.';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No suitable camera or microphone was found.';
   if (name === 'NotReadableError' || name === 'AbortError') return 'The device could not be opened. Another program may be using it.';
@@ -26,6 +27,60 @@ function pickType(video: boolean): string | undefined {
     ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
     : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type));
+}
+
+/**
+ * Browsers write WebM recordings as a live stream, with no length in the header, so players show
+ * no length and cannot seek. This adds a Duration element to the header's Segment Info, set to the
+ * measured length. Anything unexpected leaves the file as it was.
+ */
+async function withDuration(blob: Blob, ms: number): Promise<Blob> {
+  if (!blob.type.includes('webm') || !(ms > 0)) return blob;
+  const head = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
+  // EBML numbers: the count of leading zero bits in the first byte gives their length.
+  const width = (pos: number) => { const first = head[pos] ?? 0; for (let i = 0; i < 8; i++) if (first & (0x80 >> i)) return i + 1; return 0; };
+  const element = (pos: number) => {
+    const idLength = width(pos);
+    if (idLength === 0 || idLength > 4) return undefined;
+    let id = 0;
+    for (let i = 0; i < idLength; i++) id = id * 256 + head[pos + i]!;
+    const at = pos + idLength;
+    const sizeLength = width(at);
+    if (sizeLength === 0 || at + sizeLength > head.length) return undefined;
+    let size = head[at]! & (0xff >> sizeLength);
+    let unknown = size === 0xff >> sizeLength;
+    for (let i = 1; i < sizeLength; i++) { size = size * 256 + head[at + i]!; unknown &&= head[at + i] === 0xff; }
+    return { id, start: pos, data: at + sizeLength, end: unknown ? Infinity : at + sizeLength + size };
+  };
+  const header = element(0);
+  const segment = header?.id === 0x1a45dfa3 ? element(header.end) : undefined;
+  if (!segment || segment.id !== 0x18538067) return blob;
+  let info: ReturnType<typeof element>;
+  for (let pos = segment.data; pos < head.length && !info;) {
+    const el = element(pos);
+    // A SeekHead holds positions that the longer Info would shift; a Cluster means no Info came first.
+    if (!el || el.id === 0x114d9b74 || el.id === 0x1f43b675) return blob;
+    if (el.id === 0x1549a966) info = el;
+    pos = el.end;
+  }
+  if (!info || info.end > head.length) return blob;
+  let scale = 1_000_000; // nanoseconds per tick
+  for (let pos = info.data; pos < info.end;) {
+    const el = element(pos);
+    if (!el || el.end > info.end || el.id === 0x4489) return blob; // already has a length
+    if (el.id === 0x2ad7b1) { scale = 0; for (let i = el.data; i < el.end; i++) scale = scale * 256 + head[i]!; }
+    pos = el.end;
+  }
+  if (!scale) return blob;
+  const duration = new Uint8Array(11);
+  duration.set([0x44, 0x89, 0x88]);
+  new DataView(duration.buffer).setFloat64(3, (ms * 1_000_000) / scale);
+  // The new Info size is written as an 8-byte EBML number, which any size fits.
+  const size = info.end - info.data + duration.length;
+  const infoHead = new Uint8Array(12);
+  infoHead.set([0x15, 0x49, 0xa9, 0x66, 0x01]);
+  for (let i = 0, rest = size; i < 7; i++, rest = Math.floor(rest / 256)) infoHead[11 - i] = rest % 256;
+  return new Blob([blob.slice(0, info.start), infoHead, head.slice(info.data, info.end), duration, blob.slice(info.end)], { type: blob.type });
 }
 
 const extension = (type: string) => (type.includes('mp4') ? (type.startsWith('audio') ? 'm4a' : 'mp4') : type.includes('ogg') ? 'ogg' : 'webm');
@@ -90,11 +145,12 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
             streams.push(await media.getDisplayMedia({ video: true, audio: sharedAudio.input.checked }));
             if (mic.input.checked && !scope.done) streams.push(await media.getUserMedia({ audio: true }));
           } else {
-            streams.push(await media.getUserMedia(mode === 'webcam' ? { video: true, audio: mic.input.checked } : { audio: true }));
+            // Without a size Chrome picks 640 x 480; ask for HD and take what the camera has.
+            streams.push(await media.getUserMedia(mode === 'webcam' ? { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: mic.input.checked } : { audio: true }));
           }
         } catch (error) {
           releaseDevices();
-          setStatus(status, explain(error), 'error');
+          setStatus(status, explain(error, mode), 'error');
           sync();
           return;
         }
@@ -133,6 +189,8 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
           preview.hidden = false;
           void preview.play().catch(() => {});
         }
+        const settings = video[0]?.getSettings();
+        const size = settings?.width && settings.height ? `${settings.width} × ${settings.height}` : '';
         const type = pickType(isVideo);
         const active = new MediaRecorder(new MediaStream([...video, ...audioOut]), type ? { mimeType: type } : undefined);
         recorder = active;
@@ -143,8 +201,9 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
           recorder = undefined;
           releaseDevices();
           const blobType = active.mimeType || type || (isVideo ? 'video/webm' : 'audio/webm');
-          addTake(new Blob(chunks, { type: blobType }), total);
+          const blob = new Blob(chunks, { type: blobType });
           sync();
+          void withDuration(blob, total).catch(() => blob).then((fixed) => { if (!scope.done) addTake(fixed, total, size); });
         };
         active.onerror = () => { setStatus(status, 'The recorder stopped because of an error.', 'error'); stop(); };
         // Sharing can be ended from the browser's own bar; treat that as Stop.
@@ -164,7 +223,7 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
         recorder.stop();
       }
 
-      function addTake(blob: Blob, ms: number) {
+      function addTake(blob: Blob, ms: number, size: string) {
         // Some browsers hand back only the first bytes of a file header when no
         // sound or picture arrived; that would not play, so it is not offered.
         if (blob.size < MIN_TAKE_BYTES) return setStatus(status, 'Nothing was recorded: the browser received no sound or picture. Try again.', 'error');
@@ -173,7 +232,7 @@ function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description
         const player = h(isVideo ? 'video' : 'audio', { controls: true, src: url, preload: 'metadata' });
         player.setAttribute('aria-label', `Recording ${++count}`);
         const item = h('li', {}, player,
-          h('span', { className: 'wa-note', textContent: `${name} · ${elapsedText(ms)} · ${formatBytes(blob.size)}` }),
+          h('span', { className: 'wa-note', textContent: [name, size, elapsedText(ms), formatBytes(blob.size)].filter(Boolean).join(' · ') }),
           row(downloadLink(url, name), button('Delete', () => { item.remove(); URL.revokeObjectURL(url); setStatus(status, 'Recording deleted.'); })));
         scope.add(() => URL.revokeObjectURL(url));
         takes.prepend(item);
@@ -287,7 +346,7 @@ export const webcamPhoto: WebApp = {
         setStatus(status, 'Camera on.');
       } catch (error) {
         off();
-        setStatus(status, explain(error), 'error');
+        setStatus(status, explain(error, 'photo'), 'error');
       }
       sync();
     }, 'primary');

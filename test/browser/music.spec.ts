@@ -51,6 +51,9 @@ test('speaker-test plays each side on its own channel', async ({ page }) => {
   const sum = sound.left.map((v, i) => v + sound.right[i]!);
   expect(rms(sum)).toBeLessThan(rms(sound.left) / 20);
   await page.getByRole('button', { name: 'Stop' }).click();
+  // A short sound says when it is over.
+  await page.getByRole('button', { name: 'Centre', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Done. Press a button to play another sound.');
 });
 
 test('virtual-piano plays the key pressed, by mouse or computer keyboard', async ({ page }) => {
@@ -72,6 +75,13 @@ test('virtual-piano plays the key pressed, by mouse or computer keyboard', async
   near(peaks(sound.left, sound.rate)[0]!, 523.25, 2);
   await page.keyboard.up('k');
   await expect(page.getByRole('button', { name: 'C5' })).not.toHaveClass(/on/);
+
+  // A key still held when the window loses focus is let go.
+  await page.keyboard.down('d');
+  await expect(page.getByRole('button', { name: 'E4' })).toHaveClass(/on/);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.getByRole('button', { name: 'E4' })).not.toHaveClass(/on/);
+  await page.keyboard.up('d');
 });
 
 test('drum-machine plays the pattern at the set tempo and steps can be toggled', async ({ page }) => {
@@ -144,8 +154,16 @@ test('sound-meter reads the microphone level only after Start', async ({ page })
   // A sine of amplitude 0.5 has an RMS of 0.354: 20 log10(0.354) = -9.0 dBFS, and 91 dB with the default 100 dB calibration.
   await expect(page.getByLabel('Digital level', { exact: true })).toHaveText(/^-9\.[0-2] dBFS$/);
   await expect(page.getByLabel('Level', { exact: true })).toHaveText('91 dB');
+  // 91 dB is nearest heavy traffic (85), and loud enough for the hearing warning.
+  await expect(page.getByText(/^About as loud as/)).toHaveText('About as loud as heavy traffic. Long exposure at this level can harm hearing.');
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.locator('.wa-status')).toHaveText('Stopped. The microphone is off.');
+  // The calibration is kept.
+  const calibration = page.getByLabel('Calibration (dB added to the digital level)');
+  await calibration.fill('90');
+  await calibration.press('Tab');
+  await page.reload();
+  await expect(calibration).toHaveValue('90');
 });
 
 test('spectrum-analyzer finds the strongest frequency', async ({ page }) => {
@@ -174,4 +192,17 @@ test('subtitle-editor loads, edits, shifts and saves subtitles in another format
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save file' }).click();
   expect((await download).suggestedFilename()).toBe('subtitles.vtt');
+  // Moving lines before 0:00 says what it did to them.
+  await page.getByLabel('Move every line by (seconds)').fill('-3');
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Moved every line earlier by 3 s. 1 line now starts at 0:00 and is shorter.');
+  // A new line is the one selected, with its text ready to type.
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.getByLabel('Text of line 3')).toBeFocused();
+  await page.getByRole('button', { name: 'Delete line 3' }).click();
+  await expect(page.getByLabel('Text of line 3')).toHaveCount(0);
+  // A file that is not text is refused without filling the box.
+  await page.getByLabel('Open subtitles').setInputFiles({ name: 'broken.srt', mimeType: 'application/x-subrip', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0x0d]) });
+  await expect(page.getByRole('status')).toHaveText('broken.srt is not a subtitle file this editor can read (SRT, WebVTT, ASS/SSA, SBV, TTML or SCC).');
+  await expect(page.getByLabel('Subtitles to load')).not.toHaveValue(/PNG/);
 });

@@ -22,6 +22,7 @@ export const KEYS = {
   slides: `${PREFIX}slides`,
   diagram: `${PREFIX}diagram`,
   latex: `${PREFIX}latex`,
+  soundMeter: `${PREFIX}sound-meter`,
 } as const;
 
 export const RECENT_LIMIT = 20;

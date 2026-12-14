@@ -17,6 +17,9 @@ function cellOf(element: Element): [row: number, column: number] {
   return [element.period === 6 ? 9 : 10, 3 + element.number - first];
 }
 
+/** Grid rows that hold elements, top to bottom (row 8 is the gap above the f-block). */
+const ROWS = [1, 2, 3, 4, 5, 6, 7, 9, 10];
+
 const massText = (element: Element) => (element.massIsotope ? `[${element.mass}]` : String(element.mass));
 
 export const periodicTable: WebApp = {
@@ -36,32 +39,67 @@ export const periodicTable: WebApp = {
       return h('div', {}, h('dt', { textContent: label! }), value);
     }));
     const buttons = new Map<number, HTMLButtonElement>();
+    // Elements in each grid row, left to right, for arrow-key movement.
+    const rows = new Map<number, Element[]>(ROWS.map((r) => [r, []]));
+    let picked: Element | undefined;
 
+    const pickedText = (element: Element) => `${element.name}: atomic number ${element.number}.`;
     const pick = (element: Element) => {
+      picked = element;
       for (const [number, b] of buttons) b.setAttribute('aria-pressed', String(number === element.number));
       cells.get('name')!.textContent = `${element.name} (${element.symbol})`;
       cells.get('number')!.textContent = String(element.number);
       cells.get('mass')!.textContent = massText(element) + (element.massIsotope ? ' (longest-lived isotope)' : '');
       cells.get('category')!.textContent = element.category;
-      cells.get('place')!.textContent = `${element.group ?? 'f-block'}, ${element.period}, ${element.block}`;
+      cells.get('place')!.textContent = `${element.group ?? 'none (f-block)'}, ${element.period}, ${element.block}`;
       cells.get('configuration')!.textContent = element.configuration + (element.predicted ? ' (predicted)' : '');
       cells.get('state')!.textContent = element.state;
-      setStatus(status, `${element.name}: atomic number ${element.number}.`);
+      setStatus(status, pickedText(element));
+    };
+
+    // One Tab stop for the whole table; the arrow keys move between cells.
+    const focusCell = (element: Element) => {
+      for (const [number, b] of buttons) b.tabIndex = number === element.number ? 0 : -1;
+      buttons.get(element.number)!.focus();
+    };
+    const neighbour = (element: Element, key: string): Element | undefined => {
+      const [r, c] = cellOf(element);
+      const line = rows.get(r)!;
+      const at = line.indexOf(element);
+      if (key === 'ArrowLeft') return line[at - 1];
+      if (key === 'ArrowRight') return line[at + 1];
+      if (key === 'Home') return line[0];
+      if (key === 'End') return line[line.length - 1];
+      const next = rows.get(ROWS[ROWS.indexOf(r) + (key === 'ArrowDown' ? 1 : -1)] ?? 0);
+      if (!next) return undefined;
+      // The cell straight above or below, or the nearest one in that row.
+      return next.reduce((best, e) => (Math.abs(cellOf(e)[1] - c) < Math.abs(cellOf(best)[1] - c) ? e : best));
     };
 
     for (const element of ELEMENTS) {
       const [r, c] = cellOf(element);
-      const b = h('button', { type: 'button', title: element.name },
+      const b = h('button', { type: 'button', title: element.name, tabIndex: element.number === 1 ? 0 : -1 },
         h('span', { textContent: String(element.number) }), h('b', { textContent: element.symbol }), h('span', { textContent: element.name }));
       b.setAttribute('aria-label', `${element.number} ${element.name} (${element.symbol})`);
       b.setAttribute('aria-pressed', 'false');
       b.style.gridRow = String(r);
       b.style.gridColumn = String(c);
       b.style.setProperty('--cat', COLOURS[element.category]);
-      b.addEventListener('click', () => pick(element));
+      b.addEventListener('click', () => {
+        for (const [number, other] of buttons) other.tabIndex = number === element.number ? 0 : -1;
+        pick(element);
+      });
+      b.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const to = neighbour(element, event.key);
+        if (to) focusCell(to);
+      });
       buttons.set(element.number, b);
+      rows.get(r)!.push(element);
       grid.append(b);
     }
+    for (const line of rows.values()) line.sort((a, b) => cellOf(a)[1] - cellOf(b)[1]);
     // Labels for the two f-block rows, and a gap above them.
     grid.append(
       h('div', { className: 'pt-gap', attrs: { style: 'grid-row: 8; grid-column: 1 / -1' } }),
@@ -78,16 +116,20 @@ export const periodicTable: WebApp = {
         buttons.get(element.number)!.classList.toggle('dim', !match);
         if (match) count++;
       }
-      if (exact) pick(exact);
-      else if (q) setStatus(status, count ? `${count} element${count === 1 ? '' : 's'} match.` : `No element matches "${search.value.trim()}".`);
+      if (exact) {
+        pick(exact);
+        for (const [number, b] of buttons) b.tabIndex = number === exact.number ? 0 : -1;
+      } else if (q) setStatus(status, count ? `${count} element${count === 1 ? '' : 's'} match.` : `No element matches "${search.value.trim()}".`);
+      else setStatus(status, picked ? pickedText(picked) : 'Pick an element.');
     });
 
+    // The details sit above the table so a pick shows without scrolling.
     root.append(
       row(field('Find an element', search, 'A symbol, name, atomic number or category.')),
+      status, facts,
       h('ul', { className: 'pt-legend' }, ...Object.entries(COLOURS).map(([name, colour]) => h('li', { textContent: name, attrs: { style: `--cat: ${colour}` } }))),
       h('div', { className: 'pt-wrap' }, grid),
-      status, facts,
-      note('Atomic masses are IUPAC standard atomic weights; a mass in brackets is the mass number of the longest-lived isotope of an element with no stable form. Lutetium and lawrencium sit in group 3.'),
+      note('In the table, the arrow keys move between elements and Enter picks one. Atomic masses are IUPAC standard atomic weights; a mass in brackets is the mass number of the longest-lived isotope of an element with no stable form. Lutetium and lawrencium sit in group 3.'),
     );
     return scope.dispose;
   },

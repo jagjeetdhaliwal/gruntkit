@@ -10,6 +10,8 @@
 .tt-passage { font: 20px/1.7 var(--mono); padding: 16px; border: 1px solid var(--line); background: var(--panel); margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; }
 .tt-passage .ok { color: var(--ok); }
 .tt-passage .bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
+/* An extra key typed before this character. */
+.tt-passage .extra { box-shadow: inset 3px 0 0 var(--bad); }
 .tt-passage .at { border-left: 2px solid var(--accent); margin-left: -2px; }
 .app textarea.tt-input { width: 100%; min-height: 96px; font: 18px/1.5 var(--mono); }
 

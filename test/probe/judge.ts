@@ -82,7 +82,14 @@ export function oddOutput(text: string, data: unknown, args: Record<string, unkn
  * `trusted`: the expectation was written with the tool (a worked example), so words like "undefined" in the
  * output are meant.
  */
-export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean } = {}): Promise<Judged> {
+/**
+ * The web page shows a parameter by its label ("customDelimiter" as “Custom delimiter”), so on the page an
+ * expected error is matched ignoring quote marks, case and camelCase word breaks.
+ */
+const loosely = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/["“”]/g, '').toLowerCase();
+
+export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean; loose?: boolean } = {}): Promise<Judged> {
+  const has = (message: string, part: string) => (options.loose ? loosely(message).includes(loosely(part)) : message.includes(part));
   if (outcome.kind === 'not-applicable') return { verdict: 'skipped', detail: outcome.reason };
   if (outcome.kind === 'crash') return { verdict: 'crash', detail: lines(outcome.detail), answered: false };
   // allowWords only tunes the odd-output check; a case with nothing else in expect expects nothing more.
@@ -98,10 +105,10 @@ export async function judge(test: ProbeCase, outcome: Outcome, platform: Platfor
     // The adapters mark these crashes themselves; this catches one that reached here as a refusal anyway.
     if (UNEXPECTED.test(message)) return { verdict: 'crash', detail: lines(message), answered: false };
     // A missing capability skips, unless that very refusal is what the case expects.
-    if (unsupported && !(expect?.error !== undefined && message.includes(expect.error))) return { verdict: 'skipped', detail: message, answered: false };
+    if (unsupported && !(expect?.error !== undefined && has(message, expect.error))) return { verdict: 'skipped', detail: message, answered: false };
     if (garbled(message)) return { verdict: 'bad-message', detail: message, answered: false };
     if (expect?.error !== undefined) {
-      return message.includes(expect.error) ? { verdict: 'pass', detail: message, answered: false } : { verdict: 'wrong', detail: `error ${JSON.stringify(message)} does not contain ${JSON.stringify(expect.error)}`, answered: false };
+      return has(message, expect.error) ? { verdict: 'pass', detail: message, answered: false } : { verdict: 'wrong', detail: `error ${JSON.stringify(message)} does not contain ${JSON.stringify(expect.error)}`, answered: false };
     }
     if ((expect && !either) || test.outcome === 'ok') return { verdict: 'wrong', detail: `refused where an answer was expected: ${message}`, answered: false };
     return { verdict: 'pass', detail: message, answered: false };

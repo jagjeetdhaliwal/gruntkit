@@ -6,6 +6,12 @@
 .wa-todo input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
 .app .wa-todo-text { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
 .app .wa-todo-text:focus { border-color: var(--line); background: var(--panel); }
+/* On a phone the task takes the whole line and its buttons go below, so more of it can be read. */
+@media (max-width: 600px) {
+  .wa-todo li { flex-wrap: wrap; }
+  .app .wa-todo-text { flex-basis: calc(100% - 28px); }
+  .wa-todo li .wa-mini:first-of-type { margin-left: auto; }
+}
 .wa-todo li[data-done="true"] .wa-todo-text { text-decoration: line-through; color: var(--dim); }
 
 .wa-kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; margin: 0 0 12px; }
@@ -47,6 +53,11 @@
 .wa-prompter[data-flip="true"] .wa-prompter-text { scale: 1 -1; }
 .wa-prompter[data-mirror="true"][data-flip="true"] .wa-prompter-text { scale: -1 -1; }
 .wa-prompter-line { position: absolute; left: 0; right: 0; top: 40%; height: 3.2em; border-top: 2px solid rgba(255, 200, 0, 0.55); border-bottom: 2px solid rgba(255, 200, 0, 0.55); pointer-events: none; }
+/* On a phone a shorter stage leaves Start and the speed in view; the text still starts three quarters down. */
+@media (max-width: 600px) {
+  .wa-prompter:not(:fullscreen) { height: 42vh; min-height: 240px; }
+  .wa-prompter:not(:fullscreen) .wa-prompter-text { padding-top: 32vh; }
+}
 .wa-prompter-count { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22vh/1 var(--sans); background: rgba(0, 0, 0, 0.6); }
 
 .wa-slides-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }

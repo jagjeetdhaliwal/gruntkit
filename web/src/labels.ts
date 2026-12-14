@@ -8,7 +8,7 @@ const SPELLED: Record<string, string> = {
   pdf: 'PDF', pdfs: 'PDFs', html: 'HTML', css: 'CSS', dpi: 'DPI', ppi: 'PPI', fps: 'FPS', ip: 'IP', utc: 'UTC', iso: 'ISO', rgb: 'RGB',
   rgba: 'RGBA', hsl: 'HSL', cmyk: 'CMYK', api: 'API', uuid: 'UUID', jwt: 'JWT', sql: 'SQL', xml: 'XML', yaml: 'YAML', png: 'PNG',
   jpeg: 'JPEG', jpg: 'JPEG', gif: 'GIF', webp: 'WebP', avif: 'AVIF', mp3: 'MP3', mp4: 'MP4', gps: 'GPS', http: 'HTTP', dns: 'DNS',
-  utf8: 'UTF-8', ascii: 'ASCII', pin: 'PIN', iban: 'IBAN', vat: 'VAT', ocr: 'OCR', doi: 'DOI', isbn: 'ISBN', issn: 'ISSN', pmid: 'PMID', exif: 'EXIF', bpm: 'BPM', db: 'dB', hz: 'Hz',
+  utf8: 'UTF-8', ascii: 'ASCII', pin: 'PIN', iban: 'IBAN', vat: 'VAT', ocr: 'OCR', ltv: 'LTV', cac: 'CAC', roi: 'ROI', roas: 'ROAS', cpc: 'CPC', cpm: 'CPM', ctr: 'CTR', gst: 'GST', mrr: 'MRR', arr: 'ARR', ebitda: 'EBITDA', bom: 'byte order mark', doi: 'DOI', isbn: 'ISBN', issn: 'ISSN', pmid: 'PMID', exif: 'EXIF', bpm: 'BPM', db: 'dB', hz: 'Hz',
   khz: 'kHz', rtl: 'right-to-left', gfm: 'GitHub Markdown', ttl: 'TTL', mime: 'MIME', regex: 'regex', crlf: 'CR LF', lf: 'LF',
   wcag: 'WCAG', bmi: 'BMI', apr: 'APR', qr: 'QR', ssid: 'SSID', ics: 'ICS', srt: 'SRT', vtt: 'VTT', ui: 'UI', os: 'OS',
 };
@@ -21,4 +21,20 @@ export function humanName(key: string): string {
 }
 
 /** The label of a form field: the readable name, marked when the tool cannot run without it. */
-export const fieldLabel = (key: string, param: Param): string => (param.required ? `${humanName(key)} (required)` : humanName(key));
+export const fieldLabel = (key: string, param: Param): string => {
+  const name = param.label ?? humanName(key);
+  return param.required ? `${name} (required)` : name;
+};
+
+/**
+ * Text written for agents (descriptions, refusals) names options by their parameter names: `lower "strength"`,
+ * `Give "customDelimiter"`, `when false`. On the page each quoted name becomes the field's visible label, and
+ * true/false become ticked/unticked for checkboxes.
+ */
+export function forPeople(text: string, params: Record<string, { type: string }>, checkbox = false): string {
+  let out = text.replace(/"([A-Za-z][A-Za-z0-9]*)"/g, (whole, key: string) => (key in params ? `“${humanName(key)}”` : whole));
+  // Unquoted camelCase names ("accentColor must be…") too; single plain words are left, as they read as English.
+  out = out.replace(/(?<![\p{L}\p{N}“"])([a-z]+[A-Z][A-Za-z0-9]*)(?![\p{L}\p{N}"”])/gu, (whole, key: string) => (key in params ? `“${humanName(key)}”` : whole));
+  if (checkbox) out = out.replace(/\b(when|if) (true|false)\b/gi, (_, word: string, value: string) => `${word} ${value.toLowerCase() === 'true' ? 'ticked' : 'unticked'}`);
+  return out;
+}

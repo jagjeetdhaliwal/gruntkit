@@ -1,0 +1,301 @@
+[
+ {
+  "page": "pdf-viewer",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "4-page PDF with a landscape page: Next, page box 99 and empty (clamps), Rotate, text of page, Save page as PNG at 144 dpi (report-page-3.png, 1190x1684, rotated correctly); text file named .pdf and random bytes (clear refusal); phone dark"
+ },
+ {
+  "page": "pdf-studio",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "4-page PDF: click-select + Delete, R turn, Alt+Left move, Ctrl+Z undo, Save (report-organised.pdf, 3 pages, rotation and order right); hand-off to step 2, Text via Place in the middle (focus goes to text box), emoji refused clearly, highlight drag, Save (report-edited.pdf, text extractable); hand back to step 1; text file named .pdf refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "file names after passing between the two steps",
+    "what": "Each hand-off keeps the previous output name and adds another suffix: arrange gives report-organised.pdf, step 2 then saves report-organised-edited.pdf, and handing that back to step 1 saves report-organised-edited-organised.pdf. The name grows with every round trip.",
+    "suggestion": "Strip a trailing -organised/-edited before adding the suffix (outputName in pdf-organize.ts and pdf-edit.ts), or keep the name of the first file opened in the studio.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "periodic-table",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "search iron, 26, Og, xyz, 'noble gas', 'metal', spaces, then cleared; clicked La, Lu, H, C; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Find an element, status line",
+    "what": "Clearing the search box (or typing only spaces) un-dims every element but leaves the old status in place, e.g. 'No element matches \"xyz\".' or '75 elements match.' stays under a table where all 118 are shown.",
+    "suggestion": "In the search input handler (periodic.ts), when q is empty reset the status (to 'Pick an element.' or the picked element).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop 1280x900, element details",
+    "what": "The details (mass, configuration…) are drawn below the whole table and the f-block rows, starting around y=1200. Clicking an element in the upper part of the table changes nothing visible; you have to scroll down to see what you picked, and back up to pick another.",
+    "suggestion": "Put the details beside or above the table (or make them sticky), or scroll them into view when an element is picked.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "details, 'Group, period, block' for La…Yb and Ac…No",
+    "what": "For f-block elements it reads 'f-block, 6, f': the group is given as 'f-block', repeating the block and not saying there is no group.",
+    "suggestion": "Show 'none (f-block)' or '–' for the group.",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "keyboard, table",
+    "what": "All 118 element buttons are separate Tab stops with no arrow-key movement, so a keyboard user has to press Tab up to 118 times to get past the table (and to reach the details after picking).",
+    "suggestion": "Make the table a single Tab stop with arrow-key movement between cells (roving tabindex), as the PDF page grid already does.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "photo-booth",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "no camera (headless: clear error); fake camera from a canvas stream: 3 photos, grid, sepia, caption with accents and a dash, mirror on; downloaded gruntkit-photo-strip-<stamp>-1.jpg (1352x1078 JPEG, frames cropped 4:3, caption drawn); phone dark",
+  "note": "Real webcam untested (headless Chromium); a canvas captureStream stood in for it.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Take photos, during the countdown",
+    "what": "Once a strip starts there is no way to stop it: 'Turn off camera' is disabled while busy and there is no Cancel, so a strip started by mistake (or with the wrong settings) has to run its full course, about 20 s for 6 photos.",
+    "suggestion": "Turn the Take photos button into 'Stop' while shooting (the loop in checks.ts already checks !stream between seconds; a cancelled flag would end it).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "photo-editor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG 'Café été.jpg': Rotate right, 50%, export JPEG (1000x1500, right orientation), then Flip and switch to PNG; EXIF orientation 6 JPEG (opens upright 2000x3000); text file named .png (refused); Undo and Ctrl+Z; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Export, download link",
+    "what": "After an export, the 'Download Caf-t--edited.jpg' link stays after further edits and after changing Format to PNG. It still downloads the old JPEG without the new edits, while the preview and 'Export will be…' line show something else. Someone who exported once and kept editing can download the wrong picture.",
+    "suggestion": "Clear exportResult (photo.ts) in change() and when the format or quality changes, or mark the link as out of date.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "file name in status and download",
+    "what": "Letters outside ASCII are stripped from the name: 'Café été.jpg' opens as 'Caf-t-' and exports as 'Caf-t--edited.jpg'. A name in Greek, Cyrillic or CJK would become just '-' and export as '--edited.jpg'.",
+    "suggestion": "In open() use a Unicode-aware pattern, e.g. replace(/[^\\p{L}\\p{N}._-]+/gu, '-'), and keep the original name in the status.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pivot-table",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample (sum by month x region, totals right); Average + Then by product; Rows=Columns; pasted a different CSV (name,age,city,score); empty box; one line; opened a semicolon CSV with a blank and an 'n/a' value; Download CSV (pivot.csv, ; delimited, right figures); phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "CSV text, after pasting a different table",
+    "what": "Pasting or typing a CSV with other columns keeps the old field choices by column position: after replacing the sample with 'name,age,city,score…' the selects show Rows = age, Then by = city, Columns = age, Values = (none), and the page says 'Choose a field of values to average.' Opening the same data as a file picks sensible fields (the file handler clears the selects first; the textarea input handler does not).",
+    "suggestion": "In load() (pivot.ts) keep the previous choices only when the header row is unchanged; otherwise choose fresh defaults as the file picker path does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, built-in sample",
+    "what": "Row labels are sorted alphabetically, so the sample's months come out Feb, Jan, Mar. Anyone pivoting by month name (or weekday) gets a table in the wrong order with no way to change it.",
+    "suggestion": "Keep labels in the order they first appear (or offer 'Order: as in the data / A–Z'); at least use a sample whose labels sort correctly.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status lines",
+    "what": "Plurals are fixed: '1 rows without a number were left out.', '0 rows, 1 columns.'",
+    "suggestion": "Use singular forms for 1 ('1 row without a number was left out', '1 column').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pomodoro-timer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "fake clock: focus 1, short 1, long 2, long after 2 rounds: Start, focus -> short -> focus -> long break automatically, title shows time, Pause/Resume, Skip, Reset; focus empty, 0 and 1000; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Lengths fields",
+    "what": "Out-of-range or empty lengths are silently replaced: an empty Focus box shows 25:00, 0 becomes 01:00, and 1000 gives a 10:00:00 focus round even though the field's maximum is 180 (phaseLength in timers.ts clamps every phase to 1–600, not to the field's own max). Nothing tells the person their number was not used.",
+    "suggestion": "Clamp to each field's own min/max and say so in the status (as alarm-clock now does: 'Enter minutes from 1 to 180').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "The related list is Today's Date, Timestamp Convert, Date Difference, Add or Subtract Days and Duration Calculator, none of which is a timer; the stopwatch, countdown timer and alarm clock are not offered.",
+    "suggestion": "Relate pomodoro-timer to the other timers (stopwatch, countdown, alarm-clock)."
+   }
+  ]
+ },
+ {
+  "page": "protractor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "click at ~60° (reads 60°); handle: ArrowUp, Shift+ArrowUp, End; typed 200, -5, empty, 33.33 in half mode; full circle 270; keyboard focus ring on the handle (visible stroke); phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Angle (degrees) box",
+    "what": "A typed value outside the range is clamped only in the drawing: in half-circle mode typing 200 shows 180° on the protractor while the box still says 200, and -5 shows 0° with -5 in the box. Nothing says the value was out of range or that Full circle is needed for angles over 180°.",
+    "suggestion": "On change, write the clamped value back into the box and add a hint ('0–180°, tick Full circle for up to 360°'), or switch to full circle automatically for 181–360.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "reading-ruler",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "60 long pasted lines; reading area focused, 30 x ArrowDown, End, PageDown, Home; band height empty and 99 (clamped to 6); pointer; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "reading area, keyboard",
+    "what": "The arrow keys move the band but the page does not follow it: after 30 presses of ArrowDown on a long text the band was at y=1056 in a 900 px window, out of sight, and ArrowDown's own scrolling is prevented. A keyboard reader loses the band as soon as the text is longer than the screen.",
+    "suggestion": "After place() from a key press, scroll the band into view (band.scrollIntoView({block: 'nearest'}) in measure.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "reading area, keyboard",
+    "what": "Only ArrowUp, ArrowDown and Home work; End, PageDown and PageUp do nothing, so moving through a long text means one line per key press.",
+    "suggestion": "Add PageUp/PageDown (a screenful) and End.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone / touch",
+    "what": "The band moves only on pointermove over the reading area. On a touch screen a tap gives no pointermove and a drag scrolls the page, so a phone user has no practical way to put the band on a line (read from the code; not testable headless).",
+    "suggestion": "Also place the band on pointerdown/click, so tapping a line moves the band there.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "python-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample (first load ~2 s with progress, right output); 1/0 with non-ASCII print; input(); import numpy; micropip and loadPackage; while True + Stop then a fresh run; Tab indents, Escape then Tab leaves; Ctrl+Enter; Download .py (script.py); 50,000-character line + 3000 lines; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "output, any Python error",
+    "what": "Every traceback starts with five lines of Pyodide's own frames ('File \"/lib/python314.zip/_pyodide/_base.py\", line 619, in eval_code_async … CodeRunner( … run_async …') before the person's line ('File \"<exec>\", line 3'). For a learner the real error is buried under machinery they did not write.",
+    "suggestion": "In python-worker.ts, trim frames before the first '<exec>' frame (or format the exception in Python with traceback, skipping _pyodide frames) and call the file 'line 3 of your code'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "output, importing a package (numpy, pandas…)",
+    "what": "Pyodide's message tells the person to run 'await micropip.install(\"numpy\")' or pyodide.loadPackage; doing that fails too (micropip itself is not installed, and the page's note says packages are not available). The hint sends people round in a circle.",
+    "suggestion": "Catch ModuleNotFoundError for Pyodide-distribution packages and replace the hint with 'Only the Python standard library is available here; numpy and other packages cannot be installed.'",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "first run when the Python download fails",
+    "what": "From the code: the worker caches the loadPyodide promise (pyodide ??= …), so if the first download fails (offline, flaky connection) every later Run reuses the same rejected promise and fails again. Stop is disabled when nothing is running, so the only way out is reloading the page.",
+    "suggestion": "In load() (python-worker.ts) clear the cached promise when it rejects, or have the page terminate the worker when a run fails before 'ready'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "output, long runs",
+    "what": "Output is capped at 2000 lines by silently removing the oldest: printing 3000 numbers shows 1000…2999 with no sign that the start (and any earlier message) was dropped.",
+    "suggestion": "Put a first line such as '… 1000 earlier lines not shown' when lines are dropped.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "reaction-time-test",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "click too early (refused, not counted); five tries with Space on the focused panel (254–265 ms for a 250 ms scripted delay, average and best right); the key 'a'; restart after 5; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "panel, keyboard",
+    "what": "The panel says 'Click or press Space to start' and the description says 'Click or press a key', but keys only work while the panel itself has focus, and only Space or Enter. On a fresh page pressing Space scrolls the page instead of starting, and any other key does nothing.",
+    "suggestion": "Listen for Space/Enter on the window while the app is mounted (ignoring form fields), or focus the panel on load; and change the description to 'press Space'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "status line",
+    "what": "Old messages stay up into the next try: after a round, starting again keeps 'Average 259 ms, best 254 ms over 5 tries.' while the panel says 'Wait for green…' and the list is empty; after a too-early click, the red 'That was before the green' stays during the next wait.",
+    "suggestion": "Reset the status in arm() ('Try 1 of 5: wait for green…').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "refresh-rate-test",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "open and wait (60 Hz, 16.70 ms ±0.05, matches the headless 60 Hz); Measure again (resets to '– Hz', back to 60 within 1.5 s); keyboard; phone dark",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "Hz reading and status line",
+    "what": "Both are live regions (the big '60 Hz' has aria-live=polite, the status is role=status) and both are rewritten every 500 ms for as long as the page is open, the status with a changing jitter figure ('±0.05 ms', '±1.50 ms'…). A screen reader keeps announcing the measurement twice a second and talks over anything else.",
+    "suggestion": "Only write the text when it changes, and announce once when the reading settles (e.g. after the first 2 s or after Measure again); keep the running jitter figure out of the live region.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "remove-object",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "800x600 scene with a red square and a black dot: painted over the square, Remove; Remove with no marks (clear refusal); text file named .png (refused); phone dark",
+  "note": "Main job blocked locally. /vendor/lama/aee6d22f/inpainting_lama_2025jan.onnx on localhost:4500 returns the 19,949-byte SPA index.html (200 text/html), although vendor-build/lama/aee6d22f/ holds the right 92,591,623-byte file (it matches HF's x-linked-etag, the pinned SHA). The running vite preview seems to predate the lama vendor middleware, so it needs a restart. Removal, the result, Undo and Download are untested in the browser.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Undo after two removals, Download PNG",
+    "what": "From the code (vision-ai.ts): Undo puts the previous picture back but leaves save.href pointing to the newest result, and the link stays visible while history is not empty. After removing two things and pressing Undo once, the page shows the one-removal picture but Download PNG saves the two-removal one.",
+    "suggestion": "Keep a result URL per history step (or re-encode the shown photo) and point the link at what is shown after Undo.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status when the model file is missing or wrong",
+    "what": "When the model URL returns something else (here the site's HTML page), the message is 'The downloaded model file lama/inpainting_lama_2025jan.onnx did not match its pinned SHA-256, so it was not used'. That is jargon to a person and hides the real problem, that the model could not be downloaded.",
+    "suggestion": "Say 'The LaMa model could not be downloaded correctly (got an unexpected file). Try again later.' and keep the hash detail for the console; check the Content-Type or size first in checkedFile (web/src/vision-ai.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "before the first Remove",
+    "what": "Nothing on the page says that the first Remove downloads a ~93 MB model. The note only says 'The model is downloaded once', with no size, so someone on mobile data finds out only from the progress line.",
+    "suggestion": "Give the size in the opening status or the credit line (modelMegabytes(MODELS.lama) is already there for this).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "painting the mask",
+    "what": "Marks are drawn in red (#ff2d55 at 55%), so on a red object (the test square, a red shirt, a stop sign) you cannot see what you have already covered.",
+    "suggestion": "Use a colour with a contrasting outline, or a checker or striped overlay, for the marks.",
+    "fixed": true
+   }
+  ]
+ }
+]

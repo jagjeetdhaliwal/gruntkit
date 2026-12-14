@@ -73,6 +73,8 @@ export async function openPdf(file: File): Promise<OpenedPdf> {
 }
 
 export const baseName = (name: string | undefined): string => (name ?? 'document').replace(/\.pdf$/i, '');
+/** Name to save under: drops an -organised or -edited added by an earlier save, so round trips do not stack suffixes. */
+export const outputStem = (name: string | undefined): string => baseName(name).replace(/(?:-(?:organised|edited))+$/i, '') || 'document';
 export const isPdfFile = (file: File): boolean => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
 /** A labelled file input that reports every chosen file and can be chosen from again. */
@@ -438,7 +440,7 @@ export function mountOrganizer(root: HTMLElement, options: { handOff?: HandOff }
     }
     return out.save();
   };
-  const outputName = () => `${baseName(firstName)}-organised.pdf`;
+  const outputName = () => `${outputStem(firstName)}-organised.pdf`;
   const produce = async (then: (bytes: Uint8Array) => void) => {
     if (!pages.length) return say('There are no pages to save.', 'error');
     await guard(async () => {

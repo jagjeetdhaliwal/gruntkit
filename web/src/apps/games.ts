@@ -2,14 +2,11 @@
 // Counts and scores are kept in this browser only; draws use the device's secure
 // random generator; nothing is sent anywhere.
 import { KEYS, PREFIX, readSetting, writeSetting } from '../storage.ts';
-import { Scope, button, check, clock, field, h, note, numberInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, clock, controlKeys, field, h, note, numberInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
 import { bingoCallerMeta, chessClockMeta, scoreboardMeta, tallyCounterMeta } from './games-meta.ts';
 import { makeChime, titleKeeper } from './timers.ts';
 import type { WebApp } from './types.ts';
 import './games.css';
-
-/** Keys typed into a form control or pressed on a button belong to that control. */
-const ownKey = (event: KeyboardEvent) => event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a') !== null;
 
 function load<T>(key: string, check: (value: unknown) => value is T): T | undefined {
   try {
@@ -35,17 +32,28 @@ export const tallyCounter: WebApp = {
     const label = h('input', { type: 'text', maxLength: 60, value: saved.label, placeholder: 'Visitors' });
     const step = numberInput(1, 1, 1000);
     const status = statusLine('');
+    const ownKey = controlKeys(scope, root, 'input, textarea, select, button, a');
     const save = () => writeSetting(KEYS.tally, count === 0 && label.value === '' ? null : JSON.stringify({ count, label: label.value } satisfies Tally));
+    // Reset sits beside the minus button, so a mis-tap can be undone until the next count.
+    let beforeReset = 0;
+    const undo = button('Undo reset', () => { const was = beforeReset; set(was); setStatus(status, `Count put back to ${was}.`); });
+    undo.hidden = true;
     const set = (next: number) => {
       count = Math.max(-1_000_000_000, Math.min(1_000_000_000, next));
       display.textContent = String(count);
+      undo.hidden = true;
       save();
     };
     const add = button('+', () => set(count + readNumber(step, 1, 1, 1000)), 'primary wa-tally-add');
     add.setAttribute('aria-label', 'Add');
     const less = button('−', () => set(count - readNumber(step, 1, 1, 1000)));
     less.setAttribute('aria-label', 'Take one away');
-    const reset = button('Reset', () => { set(0); setStatus(status, 'Count reset to 0.'); });
+    const reset = button('Reset', () => {
+      const was = count;
+      set(0);
+      setStatus(status, 'Count reset to 0.');
+      if (was !== 0) { beforeReset = was; undo.hidden = false; }
+    });
     label.addEventListener('input', save);
     scope.on(window, 'keydown', (event: KeyboardEvent) => {
       if (ownKey(event)) return;
@@ -54,7 +62,7 @@ export const tallyCounter: WebApp = {
     });
     set(count);
     root.append(
-      display, row(add, less, reset), status,
+      display, row(add, less, reset, undo), status,
       h('div', { className: 'wa-row end' }, field('What you are counting', label), field('Step', step)),
       note('Space or the up arrow adds, the down arrow takes away. The count is kept in this browser until you reset it.'),
     );
@@ -78,32 +86,51 @@ export const scoreboard: WebApp = {
     const status = statusLine('');
     const players = select(['2', '3', '4', '5', '6'], String(board.names.length));
     const save = () => writeSetting(KEYS.scoreboard, JSON.stringify(board));
+    // A blank name still needs something to call the player.
+    const nameOf = (i: number) => board.names[i]!.trim() || `Player ${i + 1}`;
     const lead = () => {
       const best = Math.max(...board.scores);
-      const leaders = board.names.filter((_, i) => board.scores[i] === best);
+      const leaders = board.names.map((_, i) => nameOf(i)).filter((_, i) => board.scores[i] === best);
       setStatus(status, board.scores.every((s) => s === best) ? `All level on ${best}.` : leaders.length > 1 ? `${leaders.join(' and ')} lead with ${best}.` : `${leaders[0]} leads with ${best}.`);
     };
     const draw = () => {
       grid.replaceChildren(...board.names.map((name, i) => {
         const nameInput = h('input', { type: 'text', value: name, maxLength: 30, attrs: { 'aria-label': `Name of player ${i + 1}` } });
-        const score = h('div', { className: 'wa-score', textContent: String(board.scores[i]), attrs: { 'aria-label': `Score of player ${i + 1}` } });
-        nameInput.addEventListener('input', () => { board.names[i] = nameInput.value; save(); lead(); });
+        // Read out when it changes, so a screen reader hears the new score after a button press.
+        const score = h('div', { className: 'wa-score', textContent: String(board.scores[i]), attrs: { 'aria-live': 'polite', 'aria-atomic': 'true' } });
         const change = (by: number) => () => { board.scores[i]! += by; score.textContent = String(board.scores[i]); save(); lead(); };
-        const plus = (by: number) => { const b = button(`+${by}`, change(by), by === 1 ? 'primary' : ''); b.setAttribute('aria-label', `Add ${by} to player ${i + 1}`); return b; };
-        const minus = button('−1', change(-1));
-        minus.setAttribute('aria-label', `Take 1 from player ${i + 1}`);
-        return h('section', { className: 'wa-score-card' }, nameInput, score, row(plus(1), plus(2), plus(3), minus));
+        const plus = (by: number) => button(`+${by}`, change(by), by === 1 ? 'primary' : '');
+        const buttons: [HTMLButtonElement, string][] = [[plus(1), 'Add 1 to'], [plus(2), 'Add 2 to'], [plus(3), 'Add 3 to'], [button('−1', change(-1)), 'Take 1 from']];
+        const card = h('section', { className: 'wa-score-card', attrs: { role: 'group' } }, nameInput, score, row(...buttons.map(([b]) => b)));
+        const label = () => {
+          card.setAttribute('aria-label', nameOf(i));
+          for (const [b, words] of buttons) b.setAttribute('aria-label', `${words} ${nameOf(i)}`);
+        };
+        nameInput.addEventListener('input', () => { board.names[i] = nameInput.value; save(); label(); lead(); });
+        label();
+        return card;
       }));
       lead();
     };
     players.addEventListener('change', () => {
       const n = Number(players.value);
+      // Fewer players drops the last ones; ask first if that loses a score.
+      const lost = board.names.slice(n).map((_, j) => n + j).filter((i) => board.scores[i] !== 0);
+      if (lost.length && !confirm(`Remove ${lost.map(nameOf).join(' and ')} and ${lost.length === 1 ? 'that score' : 'their scores'}?`)) {
+        players.value = String(board.names.length);
+        return;
+      }
       const names = Array.from({ length: n }, (_, i) => board.names[i] ?? `Player ${i + 1}`);
       board = { names, scores: Array.from({ length: n }, (_, i) => board.scores[i] ?? 0) };
       save();
       draw();
     });
-    const reset = button('Reset scores', () => { board.scores = board.scores.map(() => 0); save(); draw(); });
+    const reset = button('Reset scores', () => {
+      if (board.scores.some((s) => s !== 0) && !confirm('Set every score back to 0?')) return;
+      board.scores = board.scores.map(() => 0);
+      save();
+      draw();
+    });
     draw();
     root.append(grid, status, h('div', { className: 'wa-row end' }, field('Players or teams', players), reset), note('Scores are kept in this browser, so a reload does not lose them.'));
     return scope.dispose;
@@ -227,6 +254,7 @@ export const chessClock: WebApp = {
       pausedTurn = null;
       reset();
     }));
+    const ownKey = controlKeys(scope, root, 'input, textarea, select, button, a');
     scope.on(window, 'keydown', (event: KeyboardEvent) => {
       // Space on a clock face counts as the clock's key too: a face keeps focus after it is tapped, and Space would
       // otherwise press that face again (the wrong player's) instead of ending the current turn.

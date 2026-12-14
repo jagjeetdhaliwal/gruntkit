@@ -51,6 +51,21 @@ export class Scope {
   };
 }
 
+/**
+ * For an app's window keydown handler: true when the key belongs to the focused control (typing in a box, or a key
+ * on a button or link reached by keyboard). A button in root that has focus only because it was clicked does not
+ * keep the keys, so the app's shortcuts still work after a mouse click.
+ */
+export function controlKeys(scope: Scope, root: HTMLElement, controls = 'input, textarea, select, button, a, [contenteditable]'): (event: KeyboardEvent) => boolean {
+  let clicked: Element | null = null;
+  scope.on(root, 'pointerdown', (event: PointerEvent) => { clicked = event.target instanceof Element ? event.target.closest('button') : null; });
+  scope.on(root, 'focusout', (event: FocusEvent) => { if (event.target === clicked) clicked = null; });
+  return (event) => {
+    const control = event.target instanceof HTMLElement ? event.target.closest(controls) : null;
+    return control !== null && control !== clicked;
+  };
+}
+
 export function field(label: string, control: HTMLElement, hint?: string): HTMLDivElement {
   control.id ||= uid();
   const box = h('div', { className: 'field' }, h('label', { htmlFor: control.id, textContent: label }), control);

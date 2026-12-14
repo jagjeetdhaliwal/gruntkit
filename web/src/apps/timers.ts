@@ -214,10 +214,12 @@ export const timer: WebApp = {
     };
     function sync() {
       startButton.textContent = countdown.running ? 'Pause' : pristine || countdown.remaining === 0 ? 'Start' : 'Resume';
+      // A mis-tap on a quick length would throw a running countdown away, so they wait until it is paused.
+      for (const preset of presets) preset.disabled = countdown.running;
     }
     for (const input of [hours, minutes, seconds]) input.addEventListener('input', () => { if (!countdown.running) reset(); });
     const presets = [1, 3, 5, 10, 15, 30].map((m) => button(`${m} min`, () => {
-      if (countdown.running) countdown.pause();
+      if (countdown.running) return;
       hours.value = '0';
       minutes.value = String(m);
       seconds.value = '0';
@@ -261,7 +263,9 @@ export const pomodoroTimer: WebApp = {
     const display = h('div', { className: 'wa-big', attrs: { role: 'timer', 'aria-label': 'Time left in this phase' } });
     const rounds = h('p', { className: 'wa-note' });
     const status = statusLine('Press Start to begin a focus round.');
-    const phaseLength = (p: Phase) => readNumber(lengths[p], p === 'focus' ? 25 : p === 'short' ? 5 : 15, 1, 600) * 60_000;
+    const DEFAULT_LENGTH: Record<Phase, number> = { focus: 25, short: 5, long: 15 };
+    // Each box keeps to its own range (focus up to 180 minutes, and so on).
+    const phaseLength = (p: Phase) => readNumber(lengths[p], DEFAULT_LENGTH[p], Number(lengths[p].min), Number(lengths[p].max)) * 60_000;
     const perSet = () => readNumber(every, 4, 2, 12);
 
     const countdown = makeCountdown(scope, (remaining) => {
@@ -322,9 +326,24 @@ export const pomodoroTimer: WebApp = {
       setStatus(status, 'Press Start to begin a focus round.');
       sync();
     });
+    /** Says so when a box held something outside its range, and shows the number used instead. */
+    const checkRange = (input: HTMLInputElement, what: string, fallback: number) => {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const value = Number(input.value);
+      if (input.value.trim() !== '' && Number.isFinite(value) && value >= min && value <= max) return;
+      const used = readNumber(input, fallback, min, max);
+      input.value = String(used);
+      setStatus(status, `Enter ${what} from ${min} to ${max}. Using ${used}.`, 'error');
+    };
     for (const p of ['focus', 'short', 'long'] as const) {
       lengths[p].addEventListener('input', () => { if (p === phase && fresh) load(phase); });
+      lengths[p].addEventListener('change', () => {
+        checkRange(lengths[p], `${PHASE_NAME[p].toLowerCase()} minutes`, DEFAULT_LENGTH[p]);
+        if (p === phase && fresh) load(phase);
+      });
     }
+    every.addEventListener('change', () => checkRange(every, 'a number of rounds', 4));
     every.addEventListener('input', () => { rounds.textContent = `Focus rounds finished: ${finished}. Long break after every ${perSet()}.`; });
     load('focus');
     sync();

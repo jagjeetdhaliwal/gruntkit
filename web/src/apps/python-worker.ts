@@ -53,7 +53,25 @@ function load(base: string): Promise<Pyodide> {
     send({ ready: py.version });
     return py;
   })();
+  // A failed download is not kept, so the next run tries again.
+  pyodide.catch(() => { pyodide = undefined; });
   return pyodide;
+}
+
+/** A traceback with Pyodide's own frames taken off the top, and the code's frames named in plain words. */
+export function tidyError(message: string): string {
+  const lines = message.split('\n');
+  const first = lines.findIndex((line) => line.startsWith('  File "<exec>"'));
+  const kept = first > 1 && lines[0]!.startsWith('Traceback') ? [lines[0]!, ...lines.slice(first)] : lines;
+  return kept.join('\n')
+    .replace(/^ {2}File "<exec>", line (\d+), in <module>$/gm, '  Line $1 of your code')
+    .replace(/^ {2}File "<exec>", line (\d+), in (.+)$/gm, '  Line $1 of your code, in $2')
+    .replace(/^ {2}File "<exec>", line (\d+)$/gm, '  Line $1 of your code')
+    // Pyodide's hint (micropip, loadPackage) does not work on this page.
+    // Pyodide writes "No module named 'x'" and then, on the next line, "The module 'x' is included in the
+    // Pyodide distribution…"; both forms are matched.
+    .replace(/ModuleNotFoundError: (?:No module named '[^']+'\s*\n\s*)?The module '([^']+)' is included in the Pyodide distribution[\s\S]*$/,
+      "ModuleNotFoundError: No module named '$1'. Only the Python standard library is available here; $1 and other packages cannot be installed.");
 }
 
 scope.onmessage = async (event) => {
@@ -66,6 +84,6 @@ scope.onmessage = async (event) => {
     (value as { destroy?: () => void } | null)?.destroy?.();
     send({ done: true, ok: true, result, ms: Math.round(performance.now() - started) });
   } catch (error) {
-    send({ done: true, ok: false, error: error instanceof Error ? error.message : String(error), ms: Math.round(performance.now() - started) });
+    send({ done: true, ok: false, error: tidyError(error instanceof Error ? error.message : String(error)), ms: Math.round(performance.now() - started) });
   }
 };

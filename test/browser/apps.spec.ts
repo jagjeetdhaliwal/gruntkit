@@ -61,8 +61,12 @@ test('pivot-table sums the sample, regroups on demand and saves CSV', async ({ p
   const table = page.getByRole('region', { name: 'Pivot table' });
   // The sample: revenue by month (rows) and region (columns).
   await expect(table.locator('thead th')).toHaveText(['month', 'North', 'South', 'Total']);
-  await expect(table.locator('tbody tr').first().locator('th, td')).toHaveText(['Feb', '36', '82', '118']);
+  // Labels keep the order of the data (Jan, Feb, Mar) unless sorted.
+  await expect(table.locator('tbody tr th:first-child')).toHaveText(['Jan', 'Feb', 'Mar', 'Total']);
+  await expect(table.locator('tbody tr').first().locator('th, td')).toHaveText(['Jan', '78', '28', '106']);
   await expect(table.locator('tbody tr').last().locator('th, td')).toHaveText(['Total', '162', '150', '312']);
+  await page.getByLabel('Order').selectOption({ label: 'Sorted A–Z, 1–9' });
+  await expect(table.locator('tbody tr').first().locator('th, td')).toHaveText(['Feb', '36', '82', '118']);
 
   await page.getByLabel('Columns').selectOption({ label: 'product' });
   await page.getByLabel('Summarise by').selectOption({ label: 'Count of rows' });
@@ -77,6 +81,15 @@ test('pivot-table sums the sample, regroups on demand and saves CSV', async ({ p
   const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
   expect(csv.name).toBe('pivot.csv');
   expect(csv.bytes.toString()).toBe('pet;mean of age\ncat;5\ndog;5\nTotal;5');
+
+  // Typing a table with other columns picks fresh fields rather than keeping the old ones by position.
+  await page.getByLabel('CSV text').fill('name,age,city,score\nAda,30,Oslo,7\nBob,40,Rome,9\nCy,50,Oslo,8');
+  await expect(page.getByText('3 rows, 4 columns.')).toBeVisible();
+  await expect(page.getByLabel('Rows', { exact: true })).toHaveValue('0');
+  await expect(page.getByLabel('Values')).toHaveValue('3');
+  await expect(page.locator('.app [role=status]').last()).toHaveAttribute('data-state', 'ok');
+  await page.getByLabel('CSV text').fill('pet,age\ncat,3');
+  await expect(page.getByText('1 row, 2 columns.')).toBeVisible();
 });
 
 test('csv-chart draws bars, lines and points, and saves them', async ({ page }) => {
@@ -215,6 +228,20 @@ test('sql-playground queries pasted CSV and opened SQL, then saves the result an
   await query.fill('SELEC 1');
   await page.getByRole('button', { name: 'Run query' }).click();
   await expect(page.locator('.app [role=status]').nth(1)).toHaveText('SQL error: near "SELEC": syntax error');
+  await page.getByRole('button', { name: 'Download CSV' }).click();
+  await expect(page.locator('.app [role=status]').nth(1)).toHaveText('Run a query that returns rows first.');
+  // A file named as a database that is not one is refused as such, not read as CSV.
+  await page.getByLabel(/Or open files/).setInputFiles({ name: 'fake.db', mimeType: 'application/octet-stream', buffer: Buffer.from('\x89PNG\r\n\x1a\nnot a database at all, just bytes', 'latin1') });
+  await expect(status(page)).toHaveText('fake.db is not a SQLite database file.');
+
+  // While the sample query is untouched, opening other data swaps it for one that reads the new table.
+  await page.reload();
+  await expect(results.locator('thead th')).toHaveText(['region', 'deals', 'total']);
+  await page.getByLabel(/Or open files/).setInputFiles({ name: 'shop.sql', mimeType: 'application/sql', buffer: Buffer.from("CREATE TABLE fruit(name TEXT, kg REAL); INSERT INTO fruit VALUES ('apple', 1.5), ('pear', 2);") });
+  await expect(query).toHaveValue('SELECT * FROM "fruit" LIMIT 100;');
+  await expect(results.locator('tbody tr')).toHaveCount(2);
+  const saved = await download(page, () => page.getByRole('button', { name: 'Download database' }).click());
+  expect(saved.name).toBe('shop.sqlite');
 });
 
 test('jq-playground filters JSON as you type, with raw output and errors', async ({ page }) => {
@@ -420,6 +447,17 @@ test('websocket-tester connects, sends text and JSON, and logs the replies', asy
   expect(saved.bytes.toString()).toContain('received 11B\techo: hello');
 });
 
+test('websocket-tester says plainly when nothing answers', async ({ page, problems }) => {
+  // The browser itself logs the refused connection; the page's own message is what is checked.
+  problems.allow.push(/WebSocket connection to 'ws:\/\/127\.0\.0\.1:47613\/' failed/);
+  await openPage(page, '/websocket-tester');
+  // A local port with, almost surely, nothing listening.
+  await page.getByLabel('Address').fill('ws://127.0.0.1:47613/');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(status(page)).toHaveText('Could not connect to 127.0.0.1:47613 (refused, wrong address, bad certificate, or not a WebSocket endpoint).');
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+});
+
 // ----- timers, on a fake clock -----
 
 // The fake clock is paused once the page has loaded, so it moves only when the test moves it.
@@ -461,7 +499,10 @@ test('timer counts down, pauses and announces the end', async ({ page }) => {
   await page.clock.runFor(20_500);
   await expect(display).toHaveText('00:40');
   await expect(page).toHaveTitle('00:40 · Countdown Timer · Gruntkit');
+  // A quick length cannot throw a running countdown away.
+  await expect(page.getByRole('button', { name: '3 min' })).toBeDisabled();
   await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('button', { name: '3 min' })).toBeEnabled();
   await page.clock.runFor(30_000);
   await expect(display).toHaveText('00:40');
   await page.getByRole('button', { name: 'Resume' }).click();
@@ -537,6 +578,19 @@ test('pomodoro-timer moves from focus to a break by itself', async ({ page }) =>
   await expect(status(page)).toHaveText('Skipped to focus.');
 });
 
+test('pomodoro-timer keeps lengths to each box\'s range and says so', async ({ page }) => {
+  await openPage(page, '/pomodoro-timer');
+  const focus = page.getByLabel('Focus (minutes)');
+  await focus.fill('1000');
+  await focus.press('Tab');
+  await expect(focus).toHaveValue('180');
+  await expect(status(page)).toHaveText('Enter focus minutes from 1 to 180. Using 180.');
+  await focus.fill('');
+  await focus.press('Tab');
+  await expect(focus).toHaveValue('25');
+  await expect(page.getByRole('timer', { name: 'Time left in this phase' })).toHaveText('25:00');
+});
+
 // ----- design -----
 
 test('font-pairing changes the specimen and the CSS', async ({ page }) => {
@@ -588,7 +642,15 @@ test('svg-tools draws SVG, reports its size and saves a PNG', async ({ page, pro
   await expect(status(page)).toHaveText('Saved a 400 × 200 PNG.');
 
   await page.getByLabel('SVG code').fill('<svg xmlns="http://www.w3.org/2000/svg"><g></svg>');
-  await expect(status(page)).toHaveText(/^Not valid SVG/);
+  await expect(status(page)).toHaveText(/^Not valid SVG: \S/);
+  await expect(status(page)).not.toContainText('This page contains');
+  // Neither the last good drawing nor the broken code can be saved.
+  await expect(page.getByRole('button', { name: 'Save as PNG' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save as SVG' })).toBeDisabled();
+  // Physical units are drawn at 96 pixels to the inch, as a browser does.
+  await page.getByLabel('SVG code').fill('<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297"/>');
+  await expect(fact('Drawn size')).toHaveText('793.7 × 1122.52 pixels');
+  await expect(page.getByRole('button', { name: 'Save as PNG' })).toBeEnabled();
   await page.getByLabel('SVG code').fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10" onload="alert(1)"><script>alert(2)</script></svg>');
   // With no width or height, the viewBox gives the size.
   await expect(fact('Drawn size')).toHaveText('30 × 10 pixels');
@@ -744,6 +806,9 @@ test('photo-editor crops, turns and exports at full size', async ({ page }) => {
   // The red part of the crop is now on top, the blue part below.
   near(pngPixel(file.bytes, 50, 20), [220, 30, 30, 255]);
   near(pngPixel(file.bytes, 50, 180), [30, 30, 220, 255]);
+  // A new format or a further edit takes the old download away.
+  await page.getByLabel('Format').selectOption('jpeg');
+  await expect(page.getByRole('link', { name: /^Download halves-edited/ })).toHaveCount(0);
 
   // Undo takes back the turn; a colour look keeps the size.
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -764,6 +829,16 @@ test('photo-editor crops, turns and exports at full size', async ({ page }) => {
   await expect(link).toHaveAttribute('download', 'halves-edited.webp');
   const head = await link.evaluate(async (a: HTMLAnchorElement) => [...new Uint8Array(await (await fetch(a.href)).arrayBuffer()).subarray(0, 12)]);
   expect(Buffer.from(head).toString('ascii', 8, 12)).toBe('WEBP');
+});
+
+test('photo-editor keeps letters outside ASCII in the file name', async ({ page }) => {
+  await openPage(page, '/photo-editor');
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'Café été.png', mimeType: 'image/png', buffer: makePng(40, 30) });
+  await expect(status(page)).toHaveText(/^Opened Café été: 40 × 30 pixels\./);
+  await page.getByRole('button', { name: 'Export at full size' }).click();
+  await expect(page.getByRole('link', { name: 'Download Café-été-edited.jpg' })).toHaveAttribute('download', 'Café-été-edited.jpg');
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await expect(page.getByRole('link', { name: /^Download / })).toHaveCount(0);
 });
 
 test('photo-editor exports real WebP and AVIF files, whatever the browser can encode itself', async ({ page }) => {
@@ -1141,7 +1216,7 @@ test('pdf-studio arranges pages, passes them to the editor and saves both steps'
   await page.getByRole('button', { name: 'Place in the middle' }).click();
   await page.getByLabel(/^Text of the selected object/).fill('Approved');
   const saved = await download(page, () => page.locator('.pe-pane:not([hidden])').getByRole('button', { name: 'Save as a new PDF' }).click());
-  expect(saved.name).toBe('report-organised-edited.pdf');
+  expect(saved.name).toBe('report-edited.pdf');
   expect((await pageWidths(saved.bytes)).map((p) => p.width)).toEqual([610, 600, 620]);
   expect(await pdfText(saved.bytes)).toEqual(['Page 2 Approved', 'Page 1', 'Page 3']);
 
@@ -1152,6 +1227,7 @@ test('pdf-studio arranges pages, passes them to the editor and saves both steps'
   await tiles.nth(2).click();
   await page.getByRole('button', { name: 'Turn left' }).click();
   const final = await download(page, () => page.locator('.pe-pane:not([hidden])').getByRole('button', { name: 'Save as a new PDF' }).click());
+  expect(final.name).toBe('report-organised.pdf');
   expect(await pageWidths(final.bytes)).toEqual([{ width: 610, turn: 0 }, { width: 600, turn: 0 }, { width: 620, turn: 270 }]);
   void degrees;
 });
@@ -1225,6 +1301,17 @@ test('symbols-copy-paste finds a symbol by name and collects the ones picked', a
   await expect(grid).toHaveText(['✔', '✅']);
   await grid.first().click();
   await expect(page.getByLabel('Your symbols')).toHaveValue('€✔');
+  // The arrow keys move between symbols.
+  await grid.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(grid.nth(1)).toBeFocused();
+  // A group that hides the matches says so and offers all groups.
+  await page.getByLabel('Group').selectOption('currency');
+  await page.getByLabel('Search symbols').fill('star');
+  await expect(status(page)).toHaveText(/^No symbols match "star" in Currency\. \d+ match in all groups\.$/);
+  await page.getByRole('button', { name: 'Search all groups' }).click();
+  await expect(page.getByLabel('Group')).toHaveValue('all');
+  await expect(grid.filter({ hasText: '★' }).first()).toBeVisible();
   // An alias page opens the app on its group.
   await openPage(page, '/star-symbols');
   await expect(page.getByLabel('Group')).toHaveValue('stars');
@@ -1247,6 +1334,19 @@ test('typing-test scores a timed run on a fake clock', async ({ page }) => {
   await page.getByRole('button', { name: 'Restart' }).click();
   await expect(page.getByLabel('Type here')).toHaveValue('');
   await expect(fact(page, 'Words per minute')).toHaveText('–');
+});
+
+test('typing-test counts a dropped letter as one error, not everything after it', async ({ page }) => {
+  await openPage(page, '/typing-test');
+  const passage = (await page.getByLabel('Passage to type').textContent())!;
+  const box = page.getByLabel('Type here');
+  // Forty characters with the sixth left out.
+  await box.pressSequentially(passage.slice(0, 5) + passage.slice(6, 40));
+  await expect(page.locator('.tt-passage .bad')).toHaveCount(1);
+  await expect(fact(page, 'Errors')).toHaveText('1');
+  // The whole passage with that one slip still ends the test.
+  await box.fill(passage.slice(0, 5) + passage.slice(6));
+  await expect(status(page)).toHaveText(/^Done: \d+ words per minute at 99\.\d% accuracy \(\d+ raw, 1 error\)\.$/);
 });
 
 test('click-speed-test counts clicks per second on a fake clock', async ({ page }) => {
@@ -1282,14 +1382,22 @@ test('times-table-practice asks the chosen tables and lists the facts to practis
     const text = (await question.textContent())!;
     const [, a, b] = /^(\d+) × (\d+) = \?$/.exec(text)!;
     expect(Number(a) === 7 || Number(b) === 7).toBe(true);
+    // Letters are refused and the same question stays.
+    if (i === 1) {
+      await answer.fill('abc');
+      await answer.press('Enter');
+      await expect(status(page)).toHaveText('Type a number, such as 42.');
+      await expect(question).toHaveText(text);
+    }
     // Get the first one wrong on purpose.
     await answer.fill(String(i === 0 ? Number(a) * Number(b) + 1 : Number(a) * Number(b)));
     await answer.press('Enter');
   }
-  await expect(status(page)).toHaveText(/^Finished: 9 of 10 right in \d+ s\.$/);
+  await expect(status(page)).toHaveText(/^Right: \d+ × \d+ = \d+\. Finished: 9 of 10 right in \d+ s\.$/);
   await expect(fact(page, 'Right')).toHaveText('9');
   await expect(page.locator('.mp-review li')).toHaveCount(1);
   await expect(page.getByLabel('Your answer')).toBeDisabled();
+  await expect(page.getByLabel('Your answer')).toHaveValue('');
 });
 
 test('flashcards turn over, mark known cards and remember them after a reload', async ({ page }) => {
@@ -1328,6 +1436,23 @@ test('periodic-table shows an element and finds others by name or category', asy
   await page.getByLabel('Find an element').fill('halogen');
   await expect(status(page)).toHaveText('6 elements match.');
   await expect(page.locator('.pt-grid button:not(.dim)')).toHaveCount(6);
+  // Clearing the search puts back the picked element's status.
+  await page.getByLabel('Find an element').fill('xyz');
+  await expect(status(page)).toHaveText('No element matches "xyz".');
+  await page.getByLabel('Find an element').fill('');
+  await expect(status(page)).toHaveText('Gold: atomic number 79.');
+  await expect(page.locator('.pt-grid button.dim')).toHaveCount(0);
+  // One Tab stop; arrow keys move between cells.
+  await page.getByRole('button', { name: '79 Gold (Au)' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: '80 Mercury (Hg)' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('button', { name: '48 Cadmium (Cd)' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(fact(page, 'Element')).toHaveText('Cadmium (Cd)');
+  await expect(page.locator('.pt-grid button[tabindex="0"]')).toHaveCount(1);
+  await page.getByRole('button', { name: '57 Lanthanum (La)' }).click();
+  await expect(fact(page, 'Group, period, block')).toHaveText('none (f-block), 6, f');
 });
 
 // ----- clocks, on a fake clock -----
@@ -1465,26 +1590,50 @@ test('tally-counter counts with buttons and keys and keeps the count after a rel
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(count).toHaveText('0');
   await expect(status(page)).toHaveText('Count reset to 0.');
+  // A reset by mistake can be undone.
+  await page.getByRole('button', { name: 'Undo reset' }).click();
+  await expect(count).toHaveText('7');
+  await expect(page.getByRole('button', { name: 'Undo reset' })).toBeHidden();
+  // After a mouse click on a button, the keys still count: Space adds rather than pressing that button again.
+  await page.getByLabel('Step').fill('1');
+  await page.getByRole('button', { name: 'Take one away' }).click();
+  await expect(count).toHaveText('6');
+  await page.keyboard.press('Space');
+  await expect(count).toHaveText('7');
+  await page.keyboard.press('ArrowUp');
+  await expect(count).toHaveText('8');
 });
 
 test('scoreboard adds points, names the leader and remembers the scores', async ({ page }) => {
   await openPage(page, '/scoreboard');
   await expect(status(page)).toHaveText('All level on 0.');
   await page.getByLabel('Name of player 1').fill('Reds');
-  await page.getByRole('button', { name: 'Add 3 to player 1' }).click();
-  await page.getByRole('button', { name: 'Add 2 to player 2' }).click();
-  await page.getByRole('button', { name: 'Take 1 from player 1' }).click();
+  await page.getByRole('button', { name: 'Add 3 to Reds' }).click();
+  await page.getByRole('button', { name: 'Add 2 to Away' }).click();
+  await page.getByRole('button', { name: 'Take 1 from Reds' }).click();
   await expect(status(page)).toHaveText('All level on 2.');
-  await page.getByRole('button', { name: 'Add 1 to player 1' }).click();
+  await page.getByRole('button', { name: 'Add 1 to Reds' }).click();
   await expect(status(page)).toHaveText('Reds leads with 3.');
+  // A blank name still gets a name in the leader line.
+  await page.getByLabel('Name of player 1').fill('');
+  await expect(status(page)).toHaveText('Player 1 leads with 3.');
+  await expect(page.getByRole('button', { name: 'Add 1 to Player 1' })).toBeVisible();
+  await page.getByLabel('Name of player 1').fill('Reds');
   await page.getByLabel('Players or teams').selectOption('3');
   await expect(page.getByLabel('Name of player 3')).toHaveValue('Player 3');
   await page.reload();
   await expect(page.locator('main .prerendered')).toHaveCount(0);
-  await expect(page.getByLabel('Score of player 1')).toHaveText('3');
+  await expect(page.getByRole('group', { name: 'Reds' }).locator('.wa-score')).toHaveText('3');
   await expect(page.getByLabel('Name of player 1')).toHaveValue('Reds');
+  // Dropping a player with points asks first; saying no keeps them.
+  await page.getByRole('button', { name: 'Add 1 to Player 3' }).click();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByLabel('Players or teams').selectOption('2');
+  await expect(page.getByLabel('Players or teams')).toHaveValue('3');
+  await expect(page.getByRole('group', { name: 'Player 3' }).locator('.wa-score')).toHaveText('1');
+  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Reset scores' }).click();
-  await expect(page.getByLabel('Score of player 1')).toHaveText('0');
+  await expect(page.getByRole('group', { name: 'Reds' }).locator('.wa-score')).toHaveText('0');
 });
 
 test('chess-clock runs each side in turn, adds the increment and flags at zero', async ({ page }) => {
@@ -1552,10 +1701,16 @@ test('ruler draws centimetres or inches and keeps a saved calibration', async ({
   await page.getByLabel('Card width on screen (CSS pixels)').fill('428');
   await page.getByRole('button', { name: 'Save calibration' }).click();
   await expect(status(page)).toHaveText('Saved: 1 cm is 50 CSS pixels on this screen.');
+  // Redrawing right after Save still knows the calibration is saved.
+  await page.getByLabel('Units').selectOption('cm');
+  await expect(status(page)).toHaveText('Calibrated: 1 cm is 50 CSS pixels on this screen.');
   await page.reload();
   await expect(status(page)).toHaveText('Calibrated: 1 cm is 50 CSS pixels on this screen.');
   await page.getByRole('button', { name: 'Forget calibration' }).click();
   await expect(status(page)).toHaveText(/^Not calibrated/);
+  // Typing the old width back is not a saved calibration.
+  await page.getByLabel('Card width on screen (CSS pixels)').fill('428');
+  await expect(status(page)).toHaveText(/^Not calibrated: 1 cm is drawn as 50 CSS pixels/);
 });
 
 test('protractor reads typed angles and moves with the arrow keys', async ({ page }) => {
@@ -1579,6 +1734,18 @@ test('protractor reads typed angles and moves with the arrow keys', async ({ pag
   await expect(reading).toHaveText('360°');
 });
 
+test('protractor turns on the full circle past 180° and shows the angle it used', async ({ page }) => {
+  await openPage(page, '/protractor');
+  const box = page.getByLabel('Angle (degrees)');
+  await box.fill('200');
+  await expect(page.locator('.wa-angle')).toHaveText('200°');
+  await expect(page.getByLabel('Full circle (0-360°)')).toBeChecked();
+  await box.fill('-5');
+  await box.press('Tab');
+  await expect(box).toHaveValue('0');
+  await expect(page.locator('.wa-angle')).toHaveText('0°');
+});
+
 test('reading-ruler shows pasted text and steps the band line by line', async ({ page }) => {
   await openPage(page, '/reading-ruler');
   await page.getByLabel('Text to read').fill('One\nTwo\nThree\nFour\nFive');
@@ -1594,6 +1761,24 @@ test('reading-ruler shows pasted text and steps the band line by line', async ({
   await expect(band).toHaveAttribute('data-line', '1');
 });
 
+test('reading-ruler keeps the band in view on a long text and pages through it', async ({ page }) => {
+  await openPage(page, '/reading-ruler');
+  await page.getByLabel('Text to read').fill(Array.from({ length: 80 }, (_, i) => `Line ${i + 1}`).join('\n'));
+  const area = page.getByLabel('Reading area; arrow keys move the band');
+  const band = page.locator('.wa-read-band');
+  await area.focus();
+  for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown');
+  await expect(band).toHaveAttribute('data-line', '41');
+  await expect(band).toBeInViewport();
+  await page.keyboard.press('PageDown');
+  expect(Number(await band.getAttribute('data-line'))).toBeGreaterThan(42);
+  await expect(band).toBeInViewport();
+  // The two-line band ends on the last line.
+  await page.keyboard.press('End');
+  await expect(band).toHaveAttribute('data-line', '79');
+  await expect(band).toBeInViewport();
+});
+
 test('responsive-tester shows the HTML at each chosen width in sandboxed frames', async ({ page }) => {
   await openPage(page, '/responsive-tester');
   await expect(status(page)).toHaveText('Showing 3 widths.');
@@ -1604,6 +1789,10 @@ test('responsive-tester shows the HTML at each chosen width in sandboxed frames'
   await page.getByLabel('Desktop 1280').uncheck();
   await expect(status(page)).toHaveText('Showing 2 widths.');
   await expect(page.getByTitle('Preview at 1280 pixels wide')).toHaveCount(0);
+  await page.getByLabel('Another width (px)').fill('150');
+  await expect(status(page)).toHaveText('Showing 2 widths. Widths under 200 px are not shown.');
+  await page.getByLabel('HTML to preview').fill('<p>No viewport tag</p>');
+  await expect(status(page)).toContainText('no viewport meta tag');
 });
 
 // ----- e-books, comics and 3D -----
@@ -1740,8 +1929,10 @@ test('step-viewer reads a STEP model with Open CASCADE, measures it and draws it
   await openPage(page, '/step-viewer');
   await page.getByLabel('Model file').setInputFiles({ name: 'box.step', mimeType: 'model/step', buffer: Buffer.from(stepBox(20, 10, 5, 'Block')) });
   await expect(status(page)).toHaveText('box.step (STEP): 12 triangles.', { timeout: 45_000 });
-  await expect(cell(page, 'Size')).toHaveText('20 × 10 × 5 units (mm for most 3D-printing files)');
-  await expect(cell(page, 'Volume')).toHaveText('1000 cubic units');
+  // A STEP file states its unit, and the converter keeps millimetres.
+  await expect(cell(page, 'Size')).toHaveText('20 × 10 × 5 mm');
+  await expect(cell(page, 'Volume')).toHaveText('1000 mm³');
+  await expect(cell(page, 'Surface area')).toHaveText('700 mm²');
   await expect(cell(page, 'Closed surface')).toHaveText('yes');
   await expect(page.getByText(/occt-import-js 0\.0\.23/)).toBeVisible();
   await page.getByLabel('Model file').setInputFiles({ name: 'notes.step', mimeType: 'model/step', buffer: Buffer.from('hello') });
@@ -1814,6 +2005,25 @@ test('todo-list adds, ticks, filters and keeps tasks after a reload', async ({ p
   await expect(status(page)).toHaveText('Cleared 1 done task.');
   await expect(tasks).toHaveCount(1);
   await expect(tasks).toHaveValue('Post the letter');
+});
+
+test('todo-list keeps keyboard focus in place when a task is ticked, edited or deleted', async ({ page }) => {
+  await openPage(page, '/todo-list');
+  for (const task of ['Buy milk', 'Post the letter']) {
+    await page.getByLabel('New task').fill(task);
+    await page.getByLabel('New task').press('Enter');
+  }
+  await page.getByLabel('Done: Buy milk').focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByLabel('Done: Buy milk')).toBeChecked();
+  await expect(page.getByLabel('Done: Buy milk')).toBeFocused();
+  const first = page.getByRole('textbox', { name: 'Task', exact: true }).first();
+  await first.fill('Buy bread');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Move up: Buy bread' })).toBeFocused();
+  await page.getByRole('button', { name: 'Delete: Buy bread' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Done: Post the letter')).toBeFocused();
 });
 
 test('kanban-board adds a card, moves it along and remembers the board', async ({ page }) => {
@@ -1969,6 +2179,30 @@ test('teleprompter counts the script and scrolls it once started', async ({ page
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Back to the top' }).click();
   await expect(text).toHaveAttribute('style', /translateY\(0px\)/);
+  // After a mouse click on Start, the arrow keys still change the speed.
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByLabel('Words a minute')).toHaveValue('140');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
+test('teleprompter scrolls until the last line reaches the reading band', async ({ page }) => {
+  await openPage(page, '/teleprompter');
+  await page.getByLabel('Script', { exact: true }).fill('First line.\nSecond line.\nThe very last line.');
+  await page.getByLabel('Words a minute').fill('400');
+  await page.getByLabel('Count down 3 seconds first').uncheck();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(status(page)).toHaveText('End of script.', { timeout: 10_000 });
+  // The last line ends at the bottom of the yellow band (give or take its line spacing), not rows below it.
+  const gap = await page.evaluate(() => {
+    const text = document.querySelector('.wa-prompter-text')!;
+    const band = document.querySelector('.wa-prompter-line')!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return Math.abs(range.getBoundingClientRect().bottom - band.bottom);
+  });
+  expect(gap).toBeLessThan(30);
 });
 
 test('markdown-slides previews each slide, strips scripts and saves a deck', async ({ page }) => {
@@ -2007,10 +2241,17 @@ test('reaction-time-test times a press after the panel turns green', async ({ pa
   await pad.click();
   await expect(status(page)).toHaveText('That was before the green. This try does not count.');
   await pad.click();
+  // A new wait clears the old message.
+  await expect(status(page)).toHaveText('Try 1 of 5: wait for green…');
   await expect(pad).toHaveAttribute('data-state', 'go', { timeout: 6000 });
   await pad.click();
   await expect(page.getByRole('list', { name: 'Times' }).getByRole('listitem')).toHaveCount(1);
   await expect(status(page)).toHaveText(/^Try 1 of 5: \d+ ms\.$/);
+  // Space works without the panel focused.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Space');
+  await expect(pad).toHaveAttribute('data-state', 'wait');
+  await expect(status(page)).toHaveText('Try 2 of 5: wait for green…');
 });
 
 test('dead-pixel-test fills the panel with each colour', async ({ page }) => {
@@ -2024,8 +2265,11 @@ test('dead-pixel-test fills the panel with each colour', async ({ page }) => {
 
 test('refresh-rate-test measures frames a second', async ({ page }) => {
   await openPage(page, '/refresh-rate-test');
-  await expect(status(page)).toHaveText(/^Frames arrive every [\d.]+ ms/);
+  await expect(page.getByText(/^Frames arrive every [\d.]+ ms/)).toBeVisible();
   await expect(page.locator('.wa-big')).toHaveText(/^\d+ Hz$/);
+  // Only the settled reading is announced, without the changing jitter figure.
+  await expect(status(page)).toHaveText(/^About \d+ frames a second(: a \d+ Hz screen)?\.$/, { timeout: 10_000 });
+  await expect(page.locator('.wa-big')).not.toHaveAttribute('aria-live');
 });
 
 test('mouse-test counts buttons and flags presses that come too fast', async ({ page }) => {

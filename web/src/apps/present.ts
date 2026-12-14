@@ -2,12 +2,10 @@
 // this browser's localStorage; nothing is sent anywhere.
 import { renderMarkdown } from '../../../src/engines/text/markdown.ts';
 import { KEYS, readSetting, writeSetting } from '../storage.ts';
-import { Scope, button, check, field, h, note, rangeInput, readNumber, numberInput, row, saveBlob, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, controlKeys, field, h, note, rangeInput, readNumber, numberInput, row, saveBlob, setStatus, statusLine } from './dom.ts';
 import { markdownSlidesMeta, teleprompterMeta } from './planner-meta.ts';
 import type { WebApp } from './types.ts';
 import './planner.css';
-
-const ownKey = (event: KeyboardEvent) => event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a, [contenteditable]') !== null;
 
 // ----- teleprompter -----
 
@@ -46,7 +44,8 @@ export const teleprompter: WebApp = {
     const countdown = check('Count down 3 seconds first', state.countdown);
     const text = h('div', { className: 'wa-prompter-text' });
     const count = h('div', { className: 'wa-prompter-count', hidden: true, attrs: { 'aria-live': 'assertive' } });
-    const stage = h('div', { className: 'wa-prompter', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Prompter' } }, text, h('div', { className: 'wa-prompter-line', attrs: { 'aria-hidden': 'true' } }), count);
+    const band = h('div', { className: 'wa-prompter-line', attrs: { 'aria-hidden': 'true' } });
+    const stage = h('div', { className: 'wa-prompter', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Prompter' } }, text, band, count);
     const status = statusLine('');
     let offset = 0;
     let running = false;
@@ -59,6 +58,8 @@ export const teleprompter: WebApp = {
       const style = getComputedStyle(text);
       return Math.max(1, text.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
     };
+    // The script ends when its last line has reached the bottom of the yellow reading band.
+    const end = () => Math.max(1, text.scrollHeight - parseFloat(getComputedStyle(text).paddingBottom) - band.offsetTop - band.offsetHeight);
     const place = () => { text.style.transform = `translateY(${-offset}px)`; };
     const describe = () => {
       const n = words(script.value);
@@ -70,7 +71,7 @@ export const teleprompter: WebApp = {
       text.style.fontSize = `${size.value}px`;
       stage.dataset.mirror = String(mirror.input.checked);
       stage.dataset.flip = String(flip.input.checked);
-      offset = Math.min(offset, travel());
+      offset = Math.min(offset, end());
       place();
       describe();
     };
@@ -78,10 +79,10 @@ export const teleprompter: WebApp = {
       if (!running) return;
       const n = Math.max(1, words(script.value));
       const perMs = (travel() / n) * (readNumber(wpm, 130, 40, 400) / 60000);
-      offset = Math.min(travel(), offset + perMs * (now - last));
+      offset = Math.min(end(), offset + perMs * (now - last));
       last = now;
       place();
-      if (offset >= travel()) { stop(); setStatus(status, 'End of script.'); return; }
+      if (offset >= end()) { stop(); setStatus(status, 'End of script.'); return; }
       frame = requestAnimationFrame(tick);
     };
     const go = () => {
@@ -93,7 +94,7 @@ export const teleprompter: WebApp = {
     };
     const start = () => {
       if (running || counting) return stop();
-      if (offset >= travel()) offset = 0;
+      if (offset >= end()) offset = 0;
       if (!countdown.input.checked) return go();
       let left = 3;
       count.hidden = false;
@@ -122,6 +123,7 @@ export const teleprompter: WebApp = {
     const top = button('Back to the top', () => { offset = 0; place(); });
     const full = button('Full screen', () => { if (document.fullscreenElement) void document.exitFullscreen(); else void stage.requestFullscreen?.().then(() => stage.focus()).catch(() => {}); });
     const nudge = (by: number) => { wpm.value = String(Math.min(400, Math.max(40, readNumber(wpm, 130, 40, 400) + by))); save(); describe(); };
+    const ownKey = controlKeys(scope, root);
     scope.on(window, 'keydown', (event: KeyboardEvent) => {
       if (ownKey(event) && event.target !== stage) return;
       if (event.key === ' ') { event.preventDefault(); start(); }
@@ -129,8 +131,15 @@ export const teleprompter: WebApp = {
       else if (event.key === 'ArrowDown') { event.preventDefault(); nudge(-10); }
       else if (event.key === 'Home') { event.preventDefault(); offset = 0; place(); }
     });
-    // While paused, the wheel or a drag moves the script by hand.
-    stage.addEventListener('wheel', (event) => { event.preventDefault(); offset = Math.min(travel(), Math.max(0, offset + event.deltaY * (flip.input.checked ? -1 : 1))); place(); }, { passive: false });
+    // While paused, the wheel moves the script by hand; at either end, or while it runs, the page scrolls instead.
+    stage.addEventListener('wheel', (event) => {
+      if (running || counting) return;
+      const next = Math.min(end(), Math.max(0, offset + event.deltaY * (flip.input.checked ? -1 : 1)));
+      if (next === offset) return;
+      event.preventDefault();
+      offset = next;
+      place();
+    }, { passive: false });
     for (const control of [script, wpm, size, mirror.input, flip.input, countdown.input]) control.addEventListener('input', () => { save(); paint(); });
     scope.on(window, 'resize', paint);
     queueMicrotask(paint);
@@ -250,6 +259,7 @@ export const markdownSlides: WebApp = {
       try { await show.requestFullscreen(); show.focus(); } catch { setStatus(status, 'Full screen was refused.', 'error'); }
     }, 'primary');
     show.addEventListener('click', (event) => { if (!(event.target as HTMLElement).closest('a')) go(event.clientX < innerWidth / 3 ? index - 1 : index + 1); });
+    const ownKey = controlKeys(scope, root);
     scope.on(window, 'keydown', (event: KeyboardEvent) => {
       if (document.fullscreenElement !== show && ownKey(event)) return;
       if (['ArrowRight', 'PageDown', ' '].includes(event.key) && (document.fullscreenElement === show || event.key !== ' ')) { event.preventDefault(); go(index + 1); }

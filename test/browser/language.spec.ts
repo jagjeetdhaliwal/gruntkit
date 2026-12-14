@@ -137,6 +137,23 @@ test('python-playground runs Python in a worker, and Stop ends an endless loop',
   await expect(status).toHaveText('Stopped with an error.', { timeout: 60_000 });
   await expect(output.locator('li').first()).toHaveText('45');
   await expect(output).toContainText('ZeroDivisionError: division by zero');
+  // The traceback starts at the person's own code, not Pyodide's frames.
+  await expect(output).toContainText('Line 4 of your code');
+  await expect(output).not.toContainText('_pyodide');
+
+  // A package that cannot be installed here says so, without Pyodide's micropip hint.
+  await page.getByLabel('Python code').fill('import numpy');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(status).toHaveText('Stopped with an error.', { timeout: 60_000 });
+  await expect(output).toContainText('Only the Python standard library is available here');
+  await expect(output).not.toContainText('micropip');
+
+  // Long output keeps the last 2000 lines and says how many went before.
+  await page.getByLabel('Python code').fill('for i in range(3000):\n    print(i)');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(status).toHaveText(/^Finished in \d+ ms\.$/, { timeout: 60_000 });
+  await expect(output.locator('li').first()).toHaveText('… 1,000 earlier lines not shown');
+  await expect(output.locator('li').nth(1)).toHaveText('1000');
   expect(net.paths.filter((p) => p.endsWith('pyodide.asm.wasm')).length).toBeGreaterThanOrEqual(1);
   expect(net.elsewhere).toEqual([]);
 });

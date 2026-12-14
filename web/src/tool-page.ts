@@ -3,7 +3,7 @@
 // Quick text tools run as you type; the others keep a Run button.
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
-import { fieldLabel, humanName } from './labels.ts';
+import { fieldLabel, forPeople, humanName } from './labels.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
@@ -102,14 +102,14 @@ const keptText = (box: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElemen
   return file && file.shown === box.value ? file.text : box.value;
 };
 
-function field(key: string, declared: Param, preset?: unknown): Field {
+function field(key: string, declared: Param, preset: unknown, params: Record<string, Param>): Field {
   // An alias page starts from the defaults its name implies (json-sort-keys ticks sortKeys).
   // A preset of "today" is shown as the visitor's own date: the engines read "today" in UTC,
   // which is already tomorrow in the evening in the Americas.
   if (preset === 'today' && declared.type === 'string') preset = localToday();
   const param: Param = preset === undefined ? declared : { ...declared, default: preset as Param['default'] };
   const id = `f-${key}`;
-  const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: param.description });
+  const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: forPeople(param.description, params, param.type === 'boolean') });
   const labelText = fieldLabel(key, param);
   if (param.type === 'file') {
     const input = h('input', { type: 'file', id, multiple: param.multiple === true, accept: param.accept?.join(',') ?? '', required: param.required === true });
@@ -275,7 +275,8 @@ function tiles(data: unknown): HTMLElement | '' {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return '';
   const pairs = Object.entries(data);
   if (pairs.length === 0 || pairs.length > 8 || !pairs.every(([, value]) => typeof value === 'number' && Number.isFinite(value))) return '';
-  const label = (key: string) => key.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/Utf8/i, 'UTF-8').toLowerCase();
+  // Data keys read as words: ltvToCac becomes "LTV to CAC" through the shared acronym list.
+  const label = (key: string) => humanName(key);
   return h('div', { className: 'tiles', attrs: { 'aria-hidden': 'true' } },
     ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: 'tile-value', textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
 }
@@ -284,11 +285,29 @@ function tiles(data: unknown): HTMLElement | '' {
  * A drawing a tool returns as SVG markup in `data.svg` (a plot, a diagram), shown as a picture.
  * It is loaded as an image, so nothing in it can run.
  */
-function diagram(data: unknown): HTMLElement | '' {
-  const svg = data && typeof data === 'object' ? (data as { svg?: unknown }).svg : undefined;
-  if (typeof svg !== 'string' || !svg.startsWith('<svg')) return '';
+/**
+ * The picture of an SVG answer: data.svg, or the text itself when the text is an SVG (the QR code makers
+ * answer with the SVG as text, for agents to save). A `payload` in data, the text the code holds, is shown
+ * under it so a person can check what a scanner will read.
+ */
+function diagram(data: unknown, text?: string): HTMLElement | '' {
+  const fields = data && typeof data === 'object' ? (data as { svg?: unknown; payload?: unknown }) : {};
+  const own = typeof fields.svg === 'string' ? fields.svg : undefined;
+  const svg = own ?? (text?.trimStart().replace(/^<\?xml[^>]*\?>\s*/, '').startsWith('<svg') ? text.trim() : undefined);
+  if (!svg || !svg.replace(/^<\?xml[^>]*\?>\s*/, '').startsWith('<svg')) return '';
   const title = /<title>([^<]*)<\/title>/.exec(svg)?.[1] ?? 'Diagram';
-  return h('img', { className: 'result-diagram', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
+  const img = h('img', { className: 'result-diagram', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
+  if (typeof fields.payload !== 'string' || !fields.payload) return img;
+  return h('div', { className: 'result-diagram-box' }, img,
+    h('p', { className: 'hint', textContent: 'The code holds this text:' }),
+    h('pre', { className: 'output-text keep-lines payload', textContent: fields.payload, tabIndex: 0, attrs: { 'aria-label': 'Text in the code' } }));
+}
+
+/** A picture of a result; formats the browser cannot show (TGA, DDS, PSD) get a note instead of a broken icon. */
+function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement {
+  const img = h('img', { src: url, alt: `Preview of ${name}`, className: crisp ? 'crisp' : '' });
+  img.addEventListener('error', () => img.replaceWith(h('p', { className: 'hint', textContent: `Browsers cannot show ${name.split('.').pop()?.toUpperCase() ?? 'this'} pictures, so there is no preview; the download is fine.` })), { once: true });
+  return img;
 }
 
 export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
@@ -297,7 +316,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const live = runsLive(tool);
   // Options that send something over the network are not on the form, which runs as you type;
   // the page offers them as a button of their own (see extras below). Options for agents only stay off too.
-  const fields = Object.entries(tool.params).filter(([, param]) => !param.online && !param.agentOnly).map(([key, param]) => field(key, param, alias?.preset?.[key]));
+  const fields = Object.entries(tool.params).filter(([, param]) => !param.online && !param.agentOnly).map(([key, param]) => field(key, param, alias?.preset?.[key], tool.params));
 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
   const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);
@@ -323,7 +342,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       objectUrls.push(url);
       const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
       return h('li', {},
-        file.type.startsWith('image/') && h('img', { src: url, alt: `Preview of ${file.name}`, className: tool.engine.display?.crisp ? 'crisp' : '' }),
+        file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
         file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
@@ -373,7 +392,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
-      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), diagram(result.data));
+      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), diagram(result.data, result.text));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
@@ -384,7 +403,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     } catch (error) {
       // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
       if (!(error instanceof ToolError)) console.error(error);
-      const message = error instanceof ToolError ? error.message : unexpectedMessage(tool.id, error);
+      const message = error instanceof ToolError ? forPeople(error.message, tool.params) : unexpectedMessage(tool.id, error);
       if (turn !== runs) return;
       last = undefined;
       showText(outputText, message);
@@ -527,7 +546,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: `cli agent-cli${tool.engine.display?.pre ? ' keep-lines' : ''}` }, agentCode),
+        h('pre', { className: `cli agent-cli${tool.engine.display?.pre ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',

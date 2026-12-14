@@ -99,13 +99,22 @@ export const toneGenerator: WebApp = {
     const apply = () => {
       const f = frequency();
       pitch.textContent = `Nearest note: ${nearestNote(f)}`;
+      slider.setAttribute('aria-valuetext', `${f} hertz`);
       if (osc && rig.ctx) osc.frequency.setTargetAtTime(f, rig.ctx.currentTime, 0.01);
     };
     hz.addEventListener('input', () => { slider.value = String(toSlider(frequency())); apply(); });
+    // Once the box is left, it shows the frequency that is really played.
+    hz.addEventListener('change', () => {
+      const typed = hz.value.trim();
+      const f = frequency();
+      if (typed !== '' && Number(typed) === f) return;
+      const why = typed === '' ? 'An empty box plays' : Number(typed) > 20000 ? 'The highest this plays is' : Number(typed) < 20 ? 'The lowest this plays is' : 'Playing';
+      hz.value = String(f);
+      setStatus(status, `${why} ${f} Hz.`);
+    });
     slider.addEventListener('input', () => {
       const f = fromSlider(Number(slider.value));
       hz.value = String(f < 100 ? Math.round(f * 10) / 10 : Math.round(f));
-      slider.setAttribute('aria-valuetext', `${hz.value} hertz`);
       apply();
     });
     wave.addEventListener('change', () => { if (osc) osc.type = wave.value as OscillatorType; });

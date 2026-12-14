@@ -32,6 +32,16 @@ test('remove-object paints a mark over the photo and fills it in with LaMa', asy
   const { name, bytes } = await download(page, () => page.getByRole('link', { name: 'Download PNG' }).click());
   expect(name).toMatch(/^astronaut-removed-\d{8}-\d{6}\.png$/);
   expect(pngSize(bytes)).toEqual({ width: 160, height: 160 });
+  // A second removal, then Undo: the download is the one-removal picture again, not the newest.
+  await page.getByLabel('Or rectangles (x,y,width,height; …)').fill('10,10,30,30');
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await expect(status).toContainText(/^Removed\. \d+ pixels filled by LaMa/, { timeout: 220_000 });
+  const second = await download(page, () => page.getByRole('link', { name: 'Download PNG' }).click());
+  expect(Buffer.compare(second.bytes, bytes)).not.toBe(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(status).toHaveText('Went back one step.');
+  const back = await download(page, () => page.getByRole('link', { name: 'Download PNG' }).click());
+  expect(Buffer.compare(back.bytes, bytes)).toBe(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(status).toHaveText('Went back one step.');
   await expect(page.getByRole('link', { name: 'Download PNG' })).toBeHidden();
@@ -64,4 +74,17 @@ test('webcam-virtual-background opens the camera only when asked, and draws each
   await page.getByRole('button', { name: 'Turn off camera' }).click();
   await expect(status).toHaveText('Camera off.');
   await expect(live).toBeHidden();
+});
+
+test('webcam-virtual-background clears a refused picture once a good one is chosen', async ({ page }) => {
+  await openPage(page, '/webcam-virtual-background');
+  const status = page.locator('.app [role=status]').first();
+  await page.getByLabel('Background', { exact: true }).selectOption('picture');
+  await expect(status).toHaveText('Choose a background picture below; until then the colour is used.');
+  const pick = page.getByLabel('Background picture', { exact: true });
+  await pick.setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(status).toHaveText('That file is not an image this browser can read.');
+  await pick.setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(PORTRAIT_JPEG, 'base64') });
+  await expect(status).toHaveText('Background picture ready (160 × 160).');
+  await expect(page.getByLabel('Background', { exact: true })).toHaveValue('picture');
 });

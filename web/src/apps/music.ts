@@ -5,6 +5,7 @@
 // nothing heard is recorded or sent anywhere.
 import type { WebApp } from './types.ts';
 import { speakerTestMeta, soundMeterMeta, hearingTestMeta, spectrumAnalyzerMeta, virtualPianoMeta, drumMachineMeta, earTrainerMeta } from './music-meta.ts';
+import { KEYS as STORED, readSetting, writeSetting } from '../storage.ts';
 import { Scope, button, check, cssVar, field, h, note, numberInput, rangeInput, readNumber, row, select, setStatus, statusLine, uid } from './dom.ts';
 import './music.css';
 
@@ -74,6 +75,7 @@ function explainMic(error: unknown): string {
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone permission was not given. Allow it in the browser prompt or the site settings, then try again.';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found.';
   if (name === 'NotReadableError' || name === 'AbortError') return 'The microphone could not be opened. Another program may be using it.';
+  if (name === 'NotSupportedError') return 'This browser cannot use a microphone here.';
   return `Could not start: ${error instanceof Error ? error.message : String(error)}`;
 }
 
@@ -131,7 +133,8 @@ function micControl(scope: Scope, status: HTMLElement, opts: { fftSize: number; 
   return power;
 }
 
-const readout = (label: string, className = 'wa-big') => h('output', { className, attrs: { 'aria-label': label } }, '–');
+// Readouts change many times a second, so they are not live regions: a screen reader would never stop talking.
+const readout = (label: string, className = 'wa-big') => h('output', { className, attrs: { 'aria-label': label, 'aria-live': 'off' } }, '–');
 
 // Speaker test
 
@@ -144,19 +147,24 @@ export const speakerTest: WebApp = {
     let stopAll: (() => void)[] = [];
     const halt = () => { stopAll.forEach((stop) => stop()); stopAll = []; };
     scope.add(halt);
-    const play = (label: string, run: (ctx: AudioContext, out: GainNode, at: number) => (() => void)[]) => button(label, () => {
+    // `seconds` is how long the sound lasts, so the status can say when it is over (0: the sound says so itself).
+    const play = (label: string, seconds: number, run: (ctx: AudioContext, out: GainNode, at: number) => (() => void)[]) => button(label, () => {
       halt();
       const { ctx, out } = speakers.open();
       stopAll = run(ctx, out, ctx.currentTime + 0.05);
+      if (seconds > 0) {
+        const done = window.setTimeout(() => setStatus(status, 'Done. Press a button to play another sound.'), (seconds + 0.1) * 1000);
+        stopAll.push(() => clearTimeout(done));
+      }
       setStatus(status, `Playing: ${label.toLowerCase()}.`);
     });
     // Three short bursts of a 440 Hz tone from one side.
     const side = (pan: number) => (ctx: AudioContext, out: GainNode, at: number) => [0, 0.5, 1].map((t) => tone(ctx, out, 440, at + t, 0.35, { pan }));
     root.append(
       note('Play each sound and check where it comes from. With headphones, start with the volume low.'),
-      row(play('Left', side(-1)), play('Centre', side(0)), play('Right', side(1))),
+      row(play('Left', 1.4, side(-1)), play('Centre', 1.4, side(0)), play('Right', 1.4, side(1))),
       row(
-        play('Sweep left to right', (ctx, out, at) => {
+        play('Sweep left to right', 3.1, (ctx, out, at) => {
           const osc = ctx.createOscillator();
           osc.frequency.value = 330;
           const pan = ctx.createStereoPanner();
@@ -174,10 +182,10 @@ export const speakerTest: WebApp = {
           return [() => { try { osc.stop(); } catch { /* done */ } }];
         }),
         // In phase, both sides push together and the sound seems centred; out of phase it sounds hollow and hard to place.
-        play('In phase', (ctx, out, at) => [tone(ctx, out, 110, at, 2, { pan: -1, type: 'sawtooth', level: 0.5 }), tone(ctx, out, 110, at, 2, { pan: 1, type: 'sawtooth', level: 0.5 })]),
-        play('Out of phase', (ctx, out, at) => [tone(ctx, out, 110, at, 2, { pan: -1, type: 'sawtooth', level: 0.5 }), tone(ctx, out, 110, at, 2, { pan: 1, type: 'sawtooth', level: 0.5, invert: true })]),
+        play('In phase', 2.1, (ctx, out, at) => [tone(ctx, out, 110, at, 2, { pan: -1, type: 'sawtooth', level: 0.5 }), tone(ctx, out, 110, at, 2, { pan: 1, type: 'sawtooth', level: 0.5 })]),
+        play('Out of phase', 2.1, (ctx, out, at) => [tone(ctx, out, 110, at, 2, { pan: -1, type: 'sawtooth', level: 0.5 }), tone(ctx, out, 110, at, 2, { pan: 1, type: 'sawtooth', level: 0.5, invert: true })]),
       ),
-      row(play('Bass sweep 200 to 20 Hz', (ctx, out, at) => {
+      row(play('Bass sweep 200 to 20 Hz', 0, (ctx, out, at) => {
         const osc = ctx.createOscillator();
         osc.frequency.setValueAtTime(200, at);
         osc.frequency.exponentialRampToValueAtTime(20, at + 8);
@@ -219,11 +227,19 @@ export const soundMeter: WebApp = {
     const fsOut = readout('Digital level', 'wa-mid');
     const bar = h('div', { className: 'wa-meter-fill' });
     const meter = h('div', { className: 'wa-meter', attrs: { role: 'meter', 'aria-label': 'Sound level', 'aria-valuemin': '0', 'aria-valuemax': '120', 'aria-valuenow': '0' } }, bar);
-    const offset = numberInput(100, 60, 140);
+    const SAVED = STORED.soundMeter;
+    const offset = numberInput(Number(readSetting(SAVED)) || 100, 60, 140);
+    // Keep the calibration, as the ruler keeps its own: it belongs to this device's microphone.
+    offset.addEventListener('change', () => { const value = readNumber(offset, 100, 60, 140); offset.value = String(value); writeSetting(SAVED, value === 100 ? null : String(value)); });
     const describe = h('p', { className: 'wa-hint' });
     let peak = -Infinity, energy = 0, blocks = 0;
     const reset = () => { peak = -Infinity; energy = 0; blocks = 0; peakOut.textContent = avgOut.textContent = '–'; };
-    const LOUD: [number, string][] = [[30, 'a quiet bedroom'], [45, 'a quiet office'], [60, 'normal conversation'], [70, 'a busy street'], [85, 'heavy traffic; long exposure can harm hearing'], [100, 'a loud concert'], [Infinity, 'painfully loud']];
+    // Typical levels; a reading is compared with the nearest one.
+    const LOUD: [number, string][] = [[10, 'near silence'], [30, 'a quiet bedroom'], [45, 'a quiet office'], [60, 'normal conversation'], [70, 'a busy street'], [85, 'heavy traffic'], [100, 'a loud concert'], [120, 'something painfully loud']];
+    const likeness = (db: number) => {
+      const [, like] = LOUD.reduce((best, entry) => (Math.abs(entry[0] - db) < Math.abs(best[0] - db) ? entry : best));
+      return `About as loud as ${like}.${db >= 85 ? ' Long exposure at this level can harm hearing.' : ''}`;
+    };
     let buffer = new Float32Array(0);
     const power = micControl(scope, status, {
       fftSize: 4096,
@@ -247,7 +263,7 @@ export const soundMeter: WebApp = {
         bar.style.width = `${Math.min(100, (db / 120) * 100)}%`;
         meter.setAttribute('aria-valuenow', String(Math.round(db)));
         meter.dataset.level = db >= 85 ? 'loud' : '';
-        describe.textContent = `About as loud as ${LOUD.find(([limit]) => db < limit)![1]}.`;
+        describe.textContent = likeness(db);
       },
       stopped() { now.textContent = fsOut.textContent = '–'; bar.style.width = '0'; describe.textContent = ''; },
     });
@@ -255,7 +271,7 @@ export const soundMeter: WebApp = {
       row(power, button('Reset peak and average', reset)), status,
       h('div', { className: 'wa-readouts' }, h('div', {}, h('span', {}, 'Now'), now), h('div', {}, h('span', {}, 'Peak'), peakOut), h('div', {}, h('span', {}, 'Average'), avgOut), h('div', {}, h('span', {}, 'Digital'), fsOut)),
       meter, describe,
-      field('Calibration (dB added to the digital level)', offset, 'Most phones read about 100 dB at full scale. Compare with a real meter and adjust.'),
+      field('Calibration (dB added to the digital level)', offset, 'Most phones read about 100 dB at full scale. Compare with a real meter and adjust; this browser remembers it.'),
       note('The average is an energy average (like Leq) since you pressed Start or Reset.'),
     );
     return scope.dispose;
@@ -354,10 +370,19 @@ export const spectrumAnalyzer: WebApp = {
     const hold = check('Hold peaks');
     let data = new Float32Array(0);
     let held = new Float32Array(0);
+    let lastRate = 0;
     const draw = (rate: number) => {
+      lastRate = rate;
       const g = canvas.getContext('2d');
       if (!g) return;
-      const w = canvas.width, hgt = canvas.height;
+      // Draw at the size shown, so the labels stay readable on a narrow screen.
+      const w = canvas.clientWidth || 720, hgt = Math.round((w * 260) / 720);
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(hgt * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(hgt * dpr);
+      }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = cssVar('--bg') || '#fff';
       g.fillRect(0, 0, w, hgt);
       const binHz = rate / 2 / data.length;
@@ -412,8 +437,12 @@ export const spectrumAnalyzer: WebApp = {
       },
       stopped() { peakOut.textContent = '–'; noteOut.textContent = ''; },
     });
+    // Once stopped, setting changes still redraw the last spectrum.
+    const redraw = () => { if (data.length && lastRate) draw(lastRate); };
+    scale.addEventListener('change', redraw);
+    hold.input.addEventListener('change', redraw);
     root.append(
-      row(power, field('Frequency scale', scale), hold.el, button('Clear peaks', () => held.fill(-200))), status,
+      row(power, field('Frequency scale', scale), hold.el, button('Clear peaks', () => { held.fill(-200); redraw(); })), status,
       h('div', { className: 'wa-readouts' }, h('div', {}, h('span', {}, 'Strongest'), peakOut), h('div', {}, h('span', {}, 'Note'), noteOut)),
       canvas,
       note('Levels are in dB relative to the loudest the microphone can take. Browsers may filter very low and very high frequencies.'),
@@ -512,6 +541,10 @@ export const virtualPiano: WebApp = {
     scope.on(document, 'keydown', typing);
     scope.on(document, 'keyup', typing);
     scope.add(() => { for (const i of voices.keys()) up(i, true); });
+    // A key held while the window loses focus never sends its keyup, so let every note go.
+    const releaseAll = () => { for (const i of [...voices.keys()]) up(i, true); };
+    scope.on(window, 'blur', releaseAll);
+    scope.on(document, 'visibilitychange', () => { if (document.hidden) releaseAll(); });
     octave.addEventListener('input', draw);
     sustainBox.input.addEventListener('change', () => { if (!sustainBox.input.checked) for (const i of [...voices.keys()]) up(i); });
     draw();
