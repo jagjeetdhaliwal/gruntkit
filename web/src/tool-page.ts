@@ -479,6 +479,19 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       showPreview(last?.data);
     });
   }
+  // Markdown to HTML also shows the page it makes, in a frame that may run no scripts and reach nothing of this
+  // site (an empty sandbox), so raw HTML in the Markdown can't act on the page.
+  if (tool.id === 'markdown-to-html') {
+    const frame = h('iframe', { className: 'html-preview', title: 'Rendered preview', attrs: { sandbox: '', referrerpolicy: 'no-referrer' } }) as HTMLIFrameElement;
+    const box = h('div', { className: 'html-preview-box' }, h('p', { className: 'hint', textContent: 'Rendered preview' }), frame);
+    // Called with undefined after an error, when last is cleared too.
+    showPreview = () => {
+      box.hidden = !last;
+      if (!box.hidden) frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#222;background:#fff}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}pre{background:#f4f4f4;padding:8px;overflow:auto}</style>${last!.text}`;
+    };
+    box.hidden = true;
+    preview.replaceChildren(box);
+  }
   // The grammar and spell checkers mark each problem in the text, with buttons that fix it.
   const proofreadInput = fields.find((f) => f.key === 'input')?.control;
   if ((tool.id === 'grammar-checker' || tool.id === 'spell-checker') && proofreadInput instanceof HTMLTextAreaElement) {

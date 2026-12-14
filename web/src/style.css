@@ -499,3 +499,7 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .picked-files:empty { display: none; }
 .picked-files li { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
 .picked-files li span { overflow-wrap: anywhere; }
+
+.html-preview-box { margin-bottom: 12px; }
+.html-preview-box .hint { margin: 0 0 6px; }
+.html-preview { width: 100%; height: min(60vh, 520px); border: 1px solid var(--line, #ddd); border-radius: 8px; background: #fff; }
