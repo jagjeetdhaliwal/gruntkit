@@ -61,7 +61,7 @@ test('unit, date and money aliases give the answer their name promises', async (
   const today = new Date().toISOString().slice(0, 10);
   const ninety = new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10);
   assert.equal(((await run('90-days-from-today', {})).data as { date: string }).date, ninety);
-  assert.match((await run('pst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+2026-07-01T12:00:00-04:00/);
+  assert.match((await run('pst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+Wed 1 Jul 2026, 12:00 pm EDT\s+2026-07-01T12:00:00-04:00/);
 });
 
 test('wave-1 presets give the answer their name promises', async () => {
@@ -101,14 +101,15 @@ test('wave-1 presets give the answer their name promises', async () => {
   assert.deepEqual(Object.keys(await data('mean-median-mode', { input: '1 2 2 3' })).filter((key) => ['mean', 'median', 'mode'].includes(key)), ['mean', 'median', 'mode']);
   const lottery = (await data('lottery-numbers', {})).numbers as number[];
   assert.equal(lottery.length, 6);
+  assert.deepEqual(lottery, [...lottery].sort((a, b) => a - b));
   assert.equal(new Set(lottery).size, 6);
   assert.ok(lottery.every((n) => n >= 1 && n <= 49));
   assert.match((await run('d20-roller', {})).text, /^1d20 \[\d+\] = \d+$/);
-  assert.match((await run('est-to-ist', { input: '2026-07-01T09:00' })).text, /Asia\/Kolkata\s+2026-07-01T18:30:00\+05:30/);
-  assert.match((await run('pst-to-ist', { input: '2026-01-15T09:00' })).text, /Asia\/Kolkata\s+2026-01-15T22:30:00\+05:30/);
-  assert.match((await run('cst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+2026-07-01T10:00:00-04:00/);
-  assert.match((await run('utc-to-est', { input: '2026-01-15T12:00' })).text, /America\/New_York\s+2026-01-15T07:00:00-05:00/);
-  assert.match((await run('gmt-to-ist', { input: '2026-07-01T12:00' })).text, /Asia\/Kolkata\s+2026-07-01T17:30:00\+05:30/);
+  assert.match((await run('est-to-ist', { input: '2026-07-01T09:00' })).text, /Asia\/Kolkata\s+Wed 1 Jul 2026, 6:30 pm IST\s+2026-07-01T18:30:00\+05:30/);
+  assert.match((await run('pst-to-ist', { input: '2026-01-15T09:00' })).text, /Asia\/Kolkata\s+Thu 15 Jan 2026, 10:30 pm IST\s+2026-01-15T22:30:00\+05:30/);
+  assert.match((await run('cst-to-est', { input: '2026-07-01T09:00' })).text, /America\/New_York\s+Wed 1 Jul 2026, 10:00 am EDT\s+2026-07-01T10:00:00-04:00/);
+  assert.match((await run('utc-to-est', { input: '2026-01-15T12:00' })).text, /America\/New_York\s+Thu 15 Jan 2026, 7:00 am EST\s+2026-01-15T07:00:00-05:00/);
+  assert.match((await run('gmt-to-ist', { input: '2026-07-01T12:00' })).text, /Asia\/Kolkata\s+Wed 1 Jul 2026, 5:30 pm IST\s+2026-07-01T17:30:00\+05:30/);
   const today = new Date().toISOString().slice(0, 10);
   const later = new Date(Date.parse(`${today}T00:00:00Z`) + 180 * 86_400_000).toISOString().slice(0, 10);
   assert.equal((await data('180-days-from-today', {})).date, later);
@@ -123,7 +124,7 @@ test('document aliases print the heading their name promises', async () => {
     const found = resolveTool(id)!;
     return runTool(found.tool, { ...found.preset, ...args }, platform);
   };
-  assert.match((await make('gst-invoice', { input: '[{"description": "Chair", "unitPrice": "100"}]' })).text, /^TAX INVOICE: 1 line, .*GST \(18%\) 18\.00, Total due \(USD\) 118\.00/m);
+  assert.match((await make('gst-invoice', { input: '[{"description": "Chair", "unitPrice": "100"}]' })).text, /^TAX INVOICE: 1 line, .*GST \(18%\) 18\.00, Total due \(INR\) 118\.00/m);
   assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]' })).text, /^DELIVERY NOTE: 1 line, total quantity 2/m);
   assert.match((await make('estimate-generator', { input: '[{"description": "Paint", "unitPrice": "10"}]' })).text, /^ESTIMATE: /m);
   assert.match((await make('cash-memo', { input: '[{"description": "Rice", "unitPrice": "10"}]' })).text, /^CASH MEMO: /m);
@@ -143,7 +144,7 @@ test('time aliases open with an answer in the visitor\'s terms', async () => {
   // pst-to-est opens on the current time, and a bare time of day is today in Pacific time.
   const pst = resolveTool('pst-to-est')!;
   assert.equal(pst.preset.input, 'now');
-  assert.match((await runOnNode(pst.tool, { ...pst.preset })).text, /^America\/Los_Angeles  \S+T\d{2}:\d{2}:\d{2}-0[78]:00/);
+  assert.match((await runOnNode(pst.tool, { ...pst.preset })).text, /^America\/Los_Angeles  \w{3} \d+ \w{3} \d{4}, \d+:\d{2} [ap]m P[DS]T +\S+T\d{2}:\d{2}:\d{2}-0[78]:00/);
   assert.match((await runOnNode(pst.tool, { ...pst.preset, input: '9am' })).text, /T09:00:00-0[78]:00[\s\S]*T12:00:00-0[45]:00/);
 });
 

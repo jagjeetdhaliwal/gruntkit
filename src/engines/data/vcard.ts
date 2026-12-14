@@ -662,9 +662,15 @@ export const vcfTools: Engine = {
     // A card joins the first group that shares any of its keys.
     const groups: { first: number; members: number[] }[] = [];
     const owner = new Map<string, number>();
+    // Why each later card was taken for a duplicate, by the key it shared.
+    const reasons = new Map<number, string>();
+    const REASON: Record<string, string> = { e: 'same email', p: 'same phone', n: 'same name' };
     cards.forEach((card, i) => {
       const keys = dedupe === 'none' ? [] : matchKeys(card.contact, card.raw, String(dedupe));
-      const hit = keys.map((k) => owner.get(k)).find((g) => g !== undefined);
+      const shared = keys.find((k) => owner.has(k));
+      const hit = shared === undefined ? undefined : owner.get(shared);
+      // Keys are "e:", "p:" or "n:" and the value; the exact rule's key is the whole sorted card.
+      if (shared !== undefined) reasons.set(i, (shared[1] === ':' ? REASON[shared[0]!] : undefined) ?? 'identical');
       const group = hit ?? groups.push({ first: i, members: [] }) - 1;
       groups[group]!.members.push(i);
       for (const k of keys) if (!owner.has(k)) owner.set(k, group);
@@ -676,12 +682,16 @@ export const vcfTools: Engine = {
       return writeVcard(merged, '3.0');
     });
     const removed = cards.length - groups.length;
-    const dupes = groups.filter((g) => g.members.length > 1).map((g) => ({ kept: displayName(cards[g.first]!.contact), copies: g.members.length - 1 }));
+    const dupes = groups.filter((g) => g.members.length > 1).map((g) => ({
+      kept: displayName(cards[g.first]!.contact), copies: g.members.length - 1,
+      others: g.members.slice(1).map((m) => ({ name: displayName(cards[m]!.contact), reason: reasons.get(m)! })),
+    }));
     const base = safeFile(String(name).replace(/\.vcf$/i, ''));
     const encoder = new TextEncoder();
     const s = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const head = `${s(cards.length, 'contact')} read from ${files.length === 1 ? files[0]!.name : `${files.length} files`}${dedupe === 'none' ? '' : `; ${s(removed, 'duplicate')} ${duplicates === 'combine' ? 'combined' : 'removed'}`}`;
-    const dupeLines = dupes.slice(0, 50).map((d) => `  ${d.kept || '(no name)'}: ${s(d.copies, 'more card')}`);
+    // Name every card dropped (or folded in) and why, so a contact taken for a duplicate by mistake is seen.
+    const dupeLines = dupes.slice(0, 50).map((d) => `  ${d.kept || '(no name)'}: ${duplicates === 'combine' ? 'combined with' : 'dropped'} ${d.others.map((o) => `${o.name || '(no name)'} (${o.reason})`).join(', ')}`);
     if (output === 'merge') {
       return {
         text: [`${head}; ${s(outCards.length, 'contact')} in ${base}.vcf`, ...dupeLines].join('\n'),

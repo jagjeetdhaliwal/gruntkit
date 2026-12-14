@@ -93,9 +93,10 @@ const decodeEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+
   return ENTITIES[body.toLowerCase()] ?? whole;
 });
 
-/** Keep <i>, <b> and <u>, drop every other tag (font, c, v, ruby, timestamps), decode entities. */
+/** Keep <i>, <b> and <u>, write a WebVTT voice tag <v Name> as "Name: ", drop every other tag (font, c, ruby, timestamps), decode entities. */
 function fromHtml(text: string): string {
-  const kept = text.replace(/<\s*(\/?)\s*([a-z0-9]+)(?:[.\s][^>]*)?>/gi, (_, close: string, name: string) => {
+  // Meeting captions (Teams, for one) name the speaker only in the voice tag.
+  const kept = text.replace(/<v(?:\.[^\s>]*)?\s+([^>]*[^\s>])\s*>/gi, '$1: ').replace(/<\s*(\/?)\s*([a-z0-9]+)(?:[.\s][^>]*)?>/gi, (_, close: string, name: string) => {
     const tag = name.toLowerCase();
     return tag === 'i' || tag === 'b' || tag === 'u' ? `<${close}${tag}>` : '';
   }).replace(/<\d[^>]*>/g, '');
@@ -666,6 +667,9 @@ export const subtitleShift: Engine = {
   },
 };
 
+/** A speaker label at the start of a line: "Priya Nair: ", "Speaker 2: " (up to four words, the first capitalised). */
+const SPEAKER = /^(\p{Lu}[\p{L}\p{N}'.-]*(?: [\p{L}\p{N}'.-]+){0,3}):\s/u;
+
 export const subtitleToText: Engine = {
   id: 'subtitle-to-text',
   outputsFiles: true,
@@ -673,7 +677,7 @@ export const subtitleToText: Engine = {
     input: inputParam,
     from: fromParam,
     timestamps: { type: 'boolean', default: false, description: 'Put the start time before each paragraph (each subtitle when paragraphs is off), as [0:01:02].' },
-    paragraphs: { type: 'boolean', default: true, description: 'Join the lines into running text, starting a new paragraph where there is a pause of 2 seconds or more. Off keeps one subtitle per line.' },
+    paragraphs: { type: 'boolean', default: true, description: 'Join the lines into running text, starting a new paragraph where there is a pause of 2 seconds or more or the speaker (a "Name:" at the start of a subtitle) changes. Off keeps one subtitle per line.' },
     keepTags: { type: 'boolean', default: false, description: 'Keep sound and speaker notes in square or round brackets, such as [Music] or (laughs). Off removes them.' },
     name: nameParam,
   },
@@ -686,6 +690,16 @@ export const subtitleToText: Engine = {
       const cueLines = plain(cue.text).split(/\n+/).map(clean).filter(Boolean);
       const full = cueLines.join(' ');
       if (!full) continue;
+      // Two or more speakers in one subtitle ("Sam: Hi" / "Ana: Hello") stay separate lines.
+      if (cueLines.filter((line) => SPEAKER.test(line)).length > 1) {
+        for (const line of cueLines) {
+          if (SPEAKER.test(line) || lines.length === 0) lines.push({ start: cue.start, end: cue.end, text: line });
+          else lines[lines.length - 1]!.text += ` ${line}`;
+        }
+        previous = full;
+        previousLast = cueLines[cueLines.length - 1]!;
+        continue;
+      }
       // Auto-generated captions repeat earlier text as they scroll; keep only what is new.
       // Either the whole previous caption starts this one (on a word boundary: "No" is not repeated in "Nobody"),
       // or, with two-line scrolling captions, this one's first line is the previous one's last line.
@@ -701,13 +715,15 @@ export const subtitleToText: Engine = {
     if (!args.paragraphs) out = lines.map((l) => (args.timestamps ? `${clockOf(l.start)} ${l.text}` : l.text)).join('\n');
     else {
       const paras: string[] = [];
-      let current = '';
+      let current = '', speaker = '';
       lines.forEach((l, i) => {
         const gap = i === 0 ? Infinity : l.start - lines[i - 1]!.end;
-        if (gap >= 2000) {
+        const who = SPEAKER.exec(l.text)?.[1];
+        if (gap >= 2000 || (who && who !== speaker)) {
           if (current) paras.push(current);
           current = args.timestamps ? `${clockOf(l.start)} ${l.text}` : l.text;
-        } else current += ` ${l.text}`;
+        } else current += ` ${who ? l.text.slice(who.length + 1).trim() : l.text}`; // the same speaker goes on without repeating the name
+        if (who) speaker = who;
       });
       paras.push(current);
       out = paras.join('\n\n');

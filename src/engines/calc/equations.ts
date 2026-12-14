@@ -387,6 +387,8 @@ export const equationSolver: Engine = {
         // "x^2 - 4" alone means "= 0", but a lone number (such as the 1 of "1,5x") is not an equation.
         need(parts.length === 1, `"${raw.trim()}" is not an equation: it has no "="; separate equations with new lines or semicolons, and write decimals with a point (1.5)`);
         need(/[A-Za-z]/.test(text), `"${raw.trim()}" is not an equation: it has no "=" and no unknown`);
+        // A word such as "hello" would otherwise be read as h·e·l·l·o and refused for its degree.
+        need(!/[A-Za-z]{2,}/.test(text), `"${raw.trim().slice(0, 40)}" is not an equation: it has no "=". Type one such as 2x + 3 = 7`);
       }
       const left = parseSide(sides[0]!, at);
       const right = sides.length === 2 ? parseSide(sides[1]!, at + sides[0]!.length + 1) : new Map<string, Q>();

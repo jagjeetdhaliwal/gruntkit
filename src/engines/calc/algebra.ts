@@ -833,7 +833,9 @@ export const vectorCalculator: Engine = {
       const diff = a.map((x, i) => qSub(x, b[i]!));
       const d = dot(a, b);
       steps.push(`a · b = ${a.map((x, i) => `${br(x)} × ${br(b[i]!)}`).join(' + ')} = ${qText(d)}`);
-      lines.push(`|b| = ${nb.n.rational ? nb.n.text : `${nb.n.text} ≈ ${nb.n.value}`}`, `a + b = ${vText(sum)}`, `a - b = ${vText(diff)}`, `a · b = ${qText(d)}`);
+      // The dot product, what two vectors are most often given for, comes first.
+      lines.unshift(`a · b = ${qText(d)}`);
+      lines.push(`|b| = ${nb.n.rational ? nb.n.text : `${nb.n.text} ≈ ${nb.n.value}`}`, `a + b = ${vText(sum)}`, `a - b = ${vText(diff)}`);
       Object.assign(data, { magnitudeB: nb.n.text, sum: sum.map(qText), difference: diff.map(qText), dot: qText(d) });
       if (a.length === 3 || a.length === 2) {
         const [a1, a2, a3 = ZERO] = a as [Q, Q, Q?];

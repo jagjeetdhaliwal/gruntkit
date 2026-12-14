@@ -182,6 +182,28 @@
    "expect": {
     "error": "second point"
    }
+  },
+  {
+   "id": "e-gradient-words",
+   "kind": "edge",
+   "title": "the gradient and c of y = mx + c are named",
+   "args": {
+    "x1": "1",
+    "y1": "2",
+    "x2": "3",
+    "y2": "8"
+   },
+   "expect": {
+    "contains": [
+     "slope (gradient) m: 3",
+     "y-intercept (c in y = mx + c, b in y = mx + b) = y1 - m·x1 = 2 - 3 × 1 = -1"
+    ],
+    "data": {
+     "slope": "3",
+     "yIntercept": "-1"
+    }
+   },
+   "source": "(8-2)/(3-1) = 3, c = 2 - 3 = -1 by hand. Added after the by-hand review (2026-12-14): the gradient page said only slope and b"
   }
  ]
 }

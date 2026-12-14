@@ -291,6 +291,44 @@
     "error": "could be megabits or megabytes"
    },
    "source": "Added after the by-hand review (2026-12-14): \"mb\" is refused naming both readings rather than guessed"
+  },
+  {
+   "id": "e-food-calories",
+   "kind": "edge",
+   "title": "250 Calories (capital C, as on food labels) is 250 kcal = 1046 kJ",
+   "args": {
+    "value": 250,
+    "from": "Calories",
+    "to": "kJ"
+   },
+   "expect": {
+    "data": {
+     "from": "kcal",
+     "result": "1046",
+     "exact": true
+    },
+    "contains": [
+     "food Calorie"
+    ]
+   },
+   "source": "250 x 4184 J = 1046000 J (thermochemical calorie, 4.184 J). Changed after the by-hand review (2026-12-14): Calories was read as the small calorie, 1000 times too small"
+  },
+  {
+   "id": "e-small-calorie",
+   "kind": "edge",
+   "title": "lower-case calories stay the small calorie",
+   "args": {
+    "value": 250,
+    "from": "calories",
+    "to": "kJ"
+   },
+   "expect": {
+    "data": {
+     "from": "cal",
+     "result": "1.046"
+    }
+   },
+   "source": "250 x 4.184 J. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

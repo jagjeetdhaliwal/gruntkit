@@ -137,7 +137,7 @@ export const slope: Engine = {
         steps.push(`run = x2 - x1 = ${qText(x2)} - ${qText(x1)} = 0, so the line is vertical and its slope is undefined`);
         const distance = root(qMul(rise, rise));
         return {
-          text: withSteps(`slope: undefined (vertical line)\nequation: x = ${qText(x1)}`, steps),
+          text: withSteps(`slope (gradient): undefined (vertical line)\nequation: x = ${qText(x1)}`, steps),
           data: { slope: null, vertical: true, equation: `x = ${qText(x1)}`, standardForm: standardForm(ONE, ZERO, x1), angleDegrees: 90, distance: report(distance) },
         };
       }
@@ -150,7 +150,8 @@ export const slope: Engine = {
       m = given;
     }
     const b = qSub(y1, qMul(m, x1));
-    steps.push(`y-intercept b = y1 - m·x1 = ${qText(y1)} - ${br(m)} × ${br(x1)} = ${qText(b)}`);
+    // c in y = mx + c (UK), b in y = mx + b (US).
+    steps.push(`y-intercept (c in y = mx + c, b in y = mx + b) = y1 - m·x1 = ${qText(y1)} - ${br(m)} × ${br(x1)} = ${qText(b)}`);
     const equation = lineText(m, b);
     steps.push(`So the line is ${equation}`);
     const xIntercept = m.n === 0n ? undefined : qDiv(qNeg(b), m);
@@ -159,7 +160,7 @@ export const slope: Engine = {
     const left = y1.n === 0n ? 'y' : `y ${y1.n < 0n ? '+' : '-'} ${qText(qAbs(y1))}`;
     const pointSlope = m.n === 0n ? `${left} = 0` : `${left} = ${mText}${shifted('x', x1)}`;
     const lines = [
-      `slope: ${qText(m)}${m.d === 1n ? '' : ` = ${qShow(m)}`}`,
+      `slope (gradient) m: ${qText(m)}${m.d === 1n ? '' : ` = ${qShow(m)}`}`,
       `equation: ${equation}`,
       `point-slope form: ${pointSlope}`,
       `standard form: ${standardForm(qNeg(m), ONE, b)}`,

@@ -18,11 +18,12 @@
      "decimal": 7.40220330082
     },
     "contains": [
-     "3*x^2*sin(x)",
-     "x^3*cos(x)"
+     "3x^2*sin(x)",
+     "x^3*cos(x)",
+     "3pi^2/4"
     ]
    },
-   "source": "sympy 1.14: 3x²sin x + x³cos x; at π/2 = 3π²/4 = 7.4022033008170185"
+   "source": "sympy 1.14: 3x²sin x + x³cos x; at π/2 = 3π²/4 = 7.4022033008170185. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "n-ln",
@@ -50,10 +51,10 @@
    },
    "expect": {
     "contains": [
-     "8*e^(2*x)"
+     "8e^(2x)"
     ]
    },
-   "source": "sympy 1.14"
+   "source": "sympy 1.14. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "n-sin",
@@ -125,10 +126,10 @@
    },
    "expect": {
     "contains": [
-     "2*a"
+     "= 2a"
     ]
    },
-   "source": "sympy 1.14"
+   "source": "sympy 1.14. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "e-other-variable",

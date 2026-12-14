@@ -256,6 +256,36 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-svg-vector",
+   "kind": "edge",
+   "title": "a viewBox-only SVG is drawn at the icon size: no soft-icon note",
+   "args": {
+    "input": {
+     "file": {
+      "name": "logo.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"#e11d48\"/></svg>"
+     }
+    },
+    "sizes": "16,32,48,256"
+   },
+   "expect": {
+    "matches": "^logo\\.ico \\(4 images: 16x16, 32x32, 48x48, 256x256; [\\d.]+ kB\\)$",
+    "data": {
+     "files": [
+      {
+       "sizes": [
+        16,
+        32,
+        48,
+        256
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: the 256 px icon edge goes 0, 40, 255 along row 128 (was 26, 98, 179, 247 when enlarged from 150 px). Added after the by-hand review (2026-12-14)"
   }
  ]
 }

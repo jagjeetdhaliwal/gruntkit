@@ -52,10 +52,12 @@ export const convertExamples: Examples = {
     { title: 'below absolute zero is an error', args: { value: -300, from: 'C', to: 'K' }, expect: { error: 'below absolute zero' } },
   ],
   'angle-converter': [
-    { args: { value: 180, from: 'deg', to: 'rad' }, expect: { text: '180 deg (degree) = 3.14159265359 rad (radian)' }, source: 'π to 12 digits' },
-    { title: 'a radian in degrees', args: { value: 1, from: 'rad', to: 'deg' }, expect: { data: { result: '57.2957795131' } }, source: 'Python math.degrees(1)' },
-    { title: 'gradians', args: { value: 90, from: 'degrees', to: 'grad' }, expect: { data: { result: '100', exact: true } }, source: 'by hand: 100 gradians to a right angle' },
-    { title: 'the degree sign and the prime for arcminutes', args: { value: 1.5, from: '°', to: '′' }, expect: { text: '1.5 deg (degree) = 90 arcmin (minute of arc)' }, source: 'by hand: 60 arcminutes to a degree' },
+    { args: { value: '180', from: 'deg', to: 'rad' }, expect: { text: '180 deg (degree) = 3.14159265359 rad (radian)\n= π rad exactly' }, source: 'π to 12 digits' },
+    { title: 'radians typed as a multiple of π', args: { value: 'π/3', from: 'rad', to: 'deg' }, expect: { text: 'π/3 rad (radian) = 60 deg (degree)' }, source: '180 / 3' },
+    { title: 'degrees to radians, also as a multiple of π', args: { value: '45', from: 'deg', to: 'rad' }, expect: { text: '45 deg (degree) = 0.785398163397 rad (radian)\n= π/4 rad exactly' }, source: '45 / 180 = 1/4' },
+    { title: 'a radian in degrees', args: { value: '1', from: 'rad', to: 'deg' }, expect: { data: { result: '57.2957795131' } }, source: 'Python math.degrees(1)' },
+    { title: 'gradians', args: { value: '90', from: 'degrees', to: 'grad' }, expect: { data: { result: '100', exact: true } }, source: 'by hand: 100 gradians to a right angle' },
+    { title: 'the degree sign and the prime for arcminutes', args: { value: '1.5', from: '°', to: '′' }, expect: { text: '1.5 deg (degree) = 90 arcmin (minute of arc)' }, source: 'by hand: 60 arcminutes to a degree' },
   ],
   'bytes-converter': [
     { args: { value: 1, from: 'GiB', to: 'MB' }, expect: { text: '1 GiB (gibibyte) = 1073.741824 MB (megabyte)' }, source: '2^30 / 10^6' },
@@ -124,21 +126,21 @@ export const convertExamples: Examples = {
   'timezone-converter': [
     {
       args: { input: '2026-07-01T09:00', from: 'America/New_York', to: 'Europe/London, Asia/Tokyo' },
-      expect: { text: 'America/New_York  2026-07-01T09:00:00-04:00  Wednesday\nEurope/London     2026-07-01T14:00:00+01:00  Wednesday\nAsia/Tokyo        2026-07-01T22:00:00+09:00  Wednesday', data: { utc: '2026-07-01T13:00:00.000Z' } },
+      expect: { matches: '^America/New_York  Wed 1 Jul 2026, 9:00 am EDT +2026-07-01T09:00:00-04:00\\nEurope/London     Wed 1 Jul 2026, 2:00 pm BST +2026-07-01T14:00:00\\+01:00\\nAsia/Tokyo        Wed 1 Jul 2026, 10:00 pm \\S+ +2026-07-01T22:00:00\\+09:00$', data: { utc: '2026-07-01T13:00:00.000Z', zones: [{ readable: 'Wed 1 Jul 2026, 9:00 am EDT', local: '2026-07-01T09:00:00-04:00', weekday: 'Wednesday' }, { abbreviation: 'BST' }, { local: '2026-07-01T22:00:00+09:00' }] } },
       source: 'Python zoneinfo',
     },
     { title: 'a time skipped by a DST change is an error', args: { input: '2026-03-08T02:30', from: 'America/New_York', to: 'UTC' }, expect: { error: 'does not exist' }, source: 'US clocks jump 02:00 -> 03:00 on 2026-03-08' },
     {
       title: 'abbreviations are read as the zones people mean, with daylight saving',
       args: { input: '2026-07-01T09:00', from: 'Europe/London', to: 'BST, EST' },
-      expect: { contains: ['America/New_York  2026-07-01T04:00:00-04:00  Wednesday', 'note: BST was read as Europe/London', 'EST names only half the year'], data: { zones: [{ timeZone: 'Europe/London', utcOffset: '+01:00' }, { timeZone: 'America/New_York', utcOffset: '-04:00' }] } },
+      expect: { contains: ['America/New_York  Wed 1 Jul 2026, 4:00 am EDT  2026-07-01T04:00:00-04:00', 'note: BST was read as Europe/London', 'EST names only half the year'], data: { zones: [{ timeZone: 'Europe/London', utcOffset: '+01:00' }, { timeZone: 'America/New_York', utcOffset: '-04:00' }] } },
       source: 'Python zoneinfo',
     },
     { title: 'an ambiguous abbreviation is refused with the choices', args: { input: '2026-07-01T09:00', from: 'IST', to: 'UTC' }, expect: { error: 'India (Asia/Kolkata' } },
     {
       title: 'a time of day alone is today in the from zone',
       args: { input: '9:30 pm', from: 'America/Los_Angeles', to: 'America/New_York' },
-      expect: { matches: '^America/Los_Angeles  \\d{4}-\\d{2}-\\d{2}T21:30:00-0[78]:00 .*\\nAmerica/New_York     \\d{4}-\\d{2}-\\d{2}T00:30:00-0[45]:00 .*\\nnote: 9:30 pm was read as today, \\d{4}-\\d{2}-\\d{2}, in America/Los_Angeles$' },
+      expect: { matches: '^America/Los_Angeles  \\w{3} \\d+ \\w{3} \\d{4}, 9:30 pm P[DS]T  +\\d{4}-\\d{2}-\\d{2}T21:30:00-0[78]:00\\nAmerica/New_York     \\w{3} \\d+ \\w{3} \\d{4}, 12:30 am E[DS]T  +\\d{4}-\\d{2}-\\d{2}T00:30:00-0[45]:00\\nnote: 9:30 pm was read as today, \\d{4}-\\d{2}-\\d{2}, in America/Los_Angeles$' },
       source: 'by hand: New York is 3 hours ahead of Los Angeles all year, so 21:30 there is 00:30 the next day',
     },
   ],

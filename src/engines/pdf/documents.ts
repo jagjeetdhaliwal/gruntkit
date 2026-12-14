@@ -634,7 +634,8 @@ export const documentGenerator: Engine = {
     }
 
     const slug = number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
-    const fileKind = args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind === 'work' ? 'work-order' : args.kind;
+    // A heading of one's own (ESTIMATE, CASH MEMO) names the file, so an estimate is not saved as quote.pdf.
+    const fileKind = title.toUpperCase() !== kind.title && nameSlug(title) ? nameSlug(title) : args.kind === 'hours' ? 'invoice' : args.kind === 'credit' ? 'credit-note' : args.kind === 'packing' ? 'packing-slip' : args.kind === 'purchase' ? 'purchase-order' : args.kind === 'expense' ? 'expense-report' : args.kind === 'work' ? 'work-order' : args.kind;
     const data = kind.table === 'packing'
       ? { kind: args.kind, number, items: dataItems, totalQuantity: formatDec(quantityTotal) }
       : {

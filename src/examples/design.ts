@@ -14,6 +14,7 @@ export const designExamples: Examples = {
       expect: { text: 'hex: #3366cc\nrgb: rgb(51, 102, 204)\nhsl: hsl(220, 60%, 50%)\nhsv: hsv(220, 75%, 80%)\nhwb: hwb(220 20% 20%)\ncmyk: cmyk(75%, 50%, 0%, 20%)\noklch: oklch(53.25% 0.1679 262.29)' },
       source: 'Python colorsys rgb_to_hls / rgb_to_hsv; HWB and CMYK by hand; OKLCH from Ottosson\'s matrices in Python',
     },
+    { title: 'red, green and blue as three numbers, as a design tool shows them', args: { input: '255, 99, 71' }, expect: { data: { hex: '#ff6347', rgb: { r: 255, g: 99, b: 71 } }, contains: ['hex: #ff6347'] }, source: 'CSS Color 4: tomato is rgb(255, 99, 71) = #ff6347' },
     { title: 'with alpha', args: { input: 'rgba(255, 0, 0, 0.5)' }, expect: { data: { hex: '#ff000080', hsl: { h: 0, s: 100, l: 50 }, alpha: 0.5 } }, source: '0.5 x 255 = 127.5, rounded to 128 = 0x80' },
     { title: 'CSS names and modern syntax', args: { input: 'cornflowerblue' }, expect: { data: { hex: '#6495ed' } }, source: 'CSS Color 4 named colours' },
     { args: { input: 'oklch(62.8% 0.2577 29.23)' }, expect: { data: { hex: '#ff0000' } }, source: 'CSS Color 4: red is oklch(62.8% 0.2577 29.23)' },

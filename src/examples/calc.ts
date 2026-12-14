@@ -170,6 +170,8 @@ export const calcExamples: Examples = {
       source: 'Python datetime.date subtraction; months by hand',
     },
     { title: 'leap-day birthday', args: { birthDate: '2000-02-29', asOf: '2023-02-28' }, expect: { data: { years: 23, months: 0, days: 0, totalDays: 8400, nextBirthday: '2024-02-29', daysUntilNextBirthday: 366 } }, source: 'Python datetime; month clamping per the tool description' },
+    { title: 'the days left until the next birthday first', args: { birthDate: '1990-03-05', asOf: '2026-12-14', lead: 'countdown' }, expect: { contains: ['81 days until the next birthday, Friday 2027-03-05 (turning 37).\n36 years, 9 months, 9 days'] }, source: 'Python date(2027, 3, 5) - date(2026, 12, 14) = 81 days; a Friday' },
+    { title: 'on the birthday itself', args: { birthDate: '1990-12-14', asOf: '2026-12-14' }, expect: { contains: ['Today is the birthday: 36 years old.'], data: { birthdayToday: true, daysUntilNextBirthday: 365 } }, source: 'by hand' },
     { title: 'asOf before the birth date is an error', args: { birthDate: '2000-01-02', asOf: '2000-01-01' }, expect: { error: 'must not be before' } },
   ],
   'bmi-calculator': [

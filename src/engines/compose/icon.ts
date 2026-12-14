@@ -2,6 +2,8 @@
 import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { need, type Graphics, type Surface } from '../../platform.ts';
 import { graphemeCount } from '../text/shared.ts';
+import { sniff } from '../images/formats.ts';
+import { renderSvg, svgSize } from '../images/svg.ts';
 import { IMAGE_ACCEPT, blank, color, drawFit, getPixels, kb, load, numberInRange, produce, roundedRect, stem, type Produced } from './util.ts';
 
 /** An ICO file whose entries are PNG images (supported since Windows Vista and by all browsers). Sizes are 1-256. */
@@ -122,15 +124,26 @@ export const iconSet: Engine = {
     const fill = color(args.background, 'background');
     const mode = args.mode as 'favicon' | 'ico' | 'app';
     const sizes = parseSizes(args.sizes, mode === 'app' ? DEFAULT_APP : DEFAULT_ICO, mode === 'app' ? 2048 : 256);
-    const source = await load(graphics, args.input);
     // Square master at the largest size needed, a power-of-two multiple where that helps halving.
     const largest = mode === 'favicon' ? 512 : Math.max(...sizes);
-    const side = Math.max(largest, Math.min(1024, Math.max(source.width, source.height)));
+    // An SVG has no pixel size of its own: it is drawn at the master's size, so even the largest icon is sharp.
+    const vector = sniff(args.input.bytes) === 'svg';
+    let source: Surface;
+    let side = largest;
+    if (vector) {
+      const own = svgSize(args.input);
+      const inner = side - Math.round(side * padding) * 2;
+      const scale = (args.fit === 'cover' ? Math.max : Math.min)(inner / own.width, inner / own.height);
+      source = await renderSvg(graphics, args.input, Math.max(1, Math.round(own.width * scale)), Math.max(1, Math.round(own.height * scale)));
+    } else {
+      source = await load(graphics, args.input);
+      side = Math.max(largest, Math.min(1024, Math.max(source.width, source.height)));
+    }
     const master = blank(graphics, side, side, fill);
     const inset = Math.round(side * padding);
     if (source.width === side && source.height === side && inset === 0) master.context.drawImage(source.source, 0, 0);
     else drawFit(master.context, source, { x: inset, y: inset, width: side - inset * 2, height: side - inset * 2 }, args.fit);
-    const note = Math.max(source.width, source.height) < largest ? `\nNote: the source is ${source.width}x${source.height}, smaller than the largest icon (${largest} px), so large sizes are enlarged and will look soft.` : '';
+    const note = !vector && Math.max(source.width, source.height) < largest ? `\nNote: the source is ${source.width}x${source.height}, smaller than the largest icon (${largest} px), so large sizes are enlarged and will look soft.` : '';
     const base = stem(args.input.name);
 
     if (mode === 'favicon') {

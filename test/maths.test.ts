@@ -148,5 +148,17 @@ test('symbolic maths: a job that runs away is stopped in its worker, with no ans
   await assert.rejects(nodeSymbolic('limit', { expression: '(sin(tan(x))-tan(sin(x)))/x^7', variable: 'x', approaches: '0', direction: 'both' }), /stopped and no answer is given/);
   assert.ok(Date.now() - started < 15_000);
   // A normal job through the same worker path.
-  assert.equal(((await nodeSymbolic('derivative', { expression: 'x^2', variable: 'x', order: 1, at: '' })).data as { result: string }).result, '2*x');
+  assert.equal(((await nodeSymbolic('derivative', { expression: 'x^2', variable: 'x', order: 1, at: '' })).data as { result: string }).result, '2x');
+});
+
+test('symbolic maths: antiderivatives take ln of an absolute value where the argument can be negative', async () => {
+  const integral = async (expression: string) => (await data('integral-calculator', { expression })) as { result: string; latex: string };
+  assert.deepEqual(await integral('1/x'), { input: '1/x', variable: 'x', found: true, result: 'ln|x|', latex: '\\ln\\left|x\\right|' });
+  assert.equal((await integral('tan(x)')).result, 'ln|sec(x)|');
+  assert.equal((await integral('1/(x^2-1)')).latex, '\\frac{\\ln\\left|x-1\\right|}{2}-\\frac{\\ln\\left|x+1\\right|}{2}');
+  // No bars where the argument is never negative, or where the integrand is real only for a positive one.
+  assert.equal((await integral('2x/(x^2+1)')).result, 'ln(x^2+1)');
+  assert.equal((await integral('ln(x)')).result, '-x+x*ln(x)');
+  // Definite integrals are unchanged.
+  assert.equal(((await data('integral-calculator', { expression: '1/x', lower: '1', upper: 'e' })) as { result: string }).result, '1');
 });

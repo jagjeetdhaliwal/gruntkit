@@ -8,10 +8,15 @@ const withAlpha = (name: string, body: string, a: number) => (a < 1 ? `${name}a(
 export const colorConvert: Engine = {
   id: 'color-convert',
   params: {
-    input: { type: 'string', description: 'A colour as hex (#36c, #3366cc, #3366cc80), a CSS name, rgb(), hsl(), hwb(), oklch(), oklab(), lab(), lch() or color().', required: true },
+    input: { type: 'string', description: 'A colour as hex (#36c, #3366cc, #3366cc80), a CSS name, rgb(), hsl(), hwb(), oklch(), oklab(), lab(), lch() or color(), or three numbers 0-255 for red, green and blue (255, 99, 71).', required: true },
   },
   run({ input }) {
-    const color = readCssColor(input).color;
+    // Three bare numbers, as copied from a design tool's R, G and B boxes ("255, 99, 71" or "255 99 71"), are rgb().
+    const bare = /^\s*(\d{1,3})\s*(?:,\s*|\s+)(\d{1,3})\s*(?:,\s*|\s+)(\d{1,3})\s*$/.exec(input);
+    const channels = bare?.slice(1).map(Number);
+    if (channels?.some((value) => value > 255)) throw new ToolError(`Red, green and blue each go from 0 to 255; "${input.trim()}" has ${channels.find((value) => value > 255)}`);
+    const asRgb = channels ? `rgb(${channels.join(', ')})` : undefined;
+    const color = readCssColor(asRgb ?? input).color;
     const [rn, gn, bn] = [color.r / 255, color.g / 255, color.b / 255];
     const max = Math.max(rn, gn, bn);
     const min = Math.min(rn, gn, bn);
@@ -39,7 +44,8 @@ export const colorConvert: Engine = {
       `cmyk: cmyk(${data.cmyk.c}%, ${data.cmyk.m}%, ${data.cmyk.y}%, ${data.cmyk.k}%)`,
       `oklch: oklch(${data.oklch.l}% ${data.oklch.c} ${data.oklch.h}${color.a < 1 ? ` / ${num(color.a)}` : ''})`,
     ].join('\n');
-    const note = color.clipped ? `${input.trim()} is outside the sRGB range screens show everywhere, so it was clipped to the nearest sRGB colour, ${toHex(color)}.` : undefined;
+    const note = color.clipped ? `${input.trim()} is outside the sRGB range screens show everywhere, so it was clipped to the nearest sRGB colour, ${toHex(color)}.`
+      : asRgb ? `Read the three numbers as red, green and blue from 0 to 255: ${asRgb}.` : undefined;
     return { text, data: { ...data, clipped: color.clipped === true, svg: swatch(color) }, ...(note ? { note } : {}) };
   },
 };

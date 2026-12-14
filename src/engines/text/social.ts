@@ -61,7 +61,12 @@ export const socialCount: Engine = {
     const found = extras(input);
     const lines = [`${count} / ${limit} (${verdict})`];
     if (details) {
-      const list = (label: string, items: string[]) => `${label}: ${items.length}${items.length ? ` (${[...new Set(items)].join(' ')})` : ''}`;
+      // Each different one once, with "x2" after those that appear more than once.
+      const list = (label: string, items: string[]) => {
+        const counts = new Map<string, number>();
+        for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
+        return `${label}: ${items.length}${items.length ? ` (${[...counts].map(([item, n]) => (n > 1 ? `${item} x${n}` : item)).join(', ')})` : ''}`;
+      };
       lines.push(list('Emoji', found.emoji), list('Hashtags', found.hashtags), list('Mentions', found.mentions));
     }
     return { text: lines.join('\n'), data: { ...data, emoji: found.emoji.length, hashtags: found.hashtags.length, mentions: found.mentions.length } };

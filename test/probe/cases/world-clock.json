@@ -14,13 +14,17 @@
    },
    "expect": {
     "contains": [
-     "2024-01-15T17:30:00+05:30  Monday",
-     "2024-01-15T17:45:00+05:45  Monday",
-     "2024-01-16T01:45:00+13:45  Tuesday",
-     "2024-01-15T08:30:00-03:30  Monday"
+     "Mon 15 Jan 2024, 5:30 pm",
+     "2024-01-15T17:30:00+05:30",
+     "Mon 15 Jan 2024, 5:45 pm",
+     "2024-01-15T17:45:00+05:45",
+     "Tue 16 Jan 2024, 1:45 am",
+     "2024-01-16T01:45:00+13:45",
+     "Mon 15 Jan 2024, 8:30 am",
+     "2024-01-15T08:30:00-03:30"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "n-summer",
@@ -32,12 +36,15 @@
    },
    "expect": {
     "contains": [
-     "2024-07-01T01:00:00+01:00  Monday",
-     "2024-06-30T20:00:00-04:00  Sunday",
-     "2024-07-01T10:00:00+10:00  Monday"
+     "Mon 1 Jul 2024, 1:00 am",
+     "2024-07-01T01:00:00+01:00",
+     "Sun 30 Jun 2024, 8:00 pm",
+     "2024-06-30T20:00:00-04:00",
+     "Mon 1 Jul 2024, 10:00 am",
+     "2024-07-01T10:00:00+10:00"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "n-date-line",
@@ -49,11 +56,13 @@
    },
    "expect": {
     "contains": [
-     "2024-03-02T01:00:00+14:00  Saturday",
-     "2024-03-01T00:00:00-11:00  Friday"
+     "Sat 2 Mar 2024, 1:00 am",
+     "2024-03-02T01:00:00+14:00",
+     "Fri 1 Mar 2024, 12:00 am",
+     "2024-03-01T00:00:00-11:00"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "e-unix",
@@ -65,11 +74,13 @@
    },
    "expect": {
     "contains": [
-     "1970-01-01T00:00:00+00:00  Thursday",
-     "1970-01-01T09:00:00+09:00  Thursday"
+     "Thu 1 Jan 1970, 12:00 am",
+     "1970-01-01T00:00:00+00:00",
+     "Thu 1 Jan 1970, 9:00 am",
+     "1970-01-01T09:00:00+09:00"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "e-offset-at",
@@ -81,10 +92,11 @@
    },
    "expect": {
     "contains": [
-     "2024-05-31T18:45:00+00:00  Friday"
+     "Fri 31 May 2024, 6:45 pm",
+     "2024-05-31T18:45:00+00:00"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "e-alias",
@@ -96,10 +108,11 @@
    },
    "expect": {
     "contains": [
-     "2024-07-01T05:30:00+05:30  Monday"
+     "Mon 1 Jul 2024, 5:30 am",
+     "2024-07-01T05:30:00+05:30"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "e-historic",
@@ -111,10 +124,11 @@
    },
    "expect": {
     "contains": [
-     "1985-06-01T05:30:00+05:30  Saturday"
+     "Sat 1 Jun 1985, 5:30 am",
+     "1985-06-01T05:30:00+05:30"
     ]
    },
-   "source": "Python 3.12 zoneinfo (IANA tz database)"
+   "source": "Python 3.12 zoneinfo (IANA tz database). Changed after the by-hand review (2026-12-14): each row now leads with a readable local time and the zone abbreviation, the ISO form after it"
   },
   {
    "id": "b-empty",

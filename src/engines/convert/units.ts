@@ -199,15 +199,20 @@ const BIT_SYMBOLS: Record<string, string> = { Kb: 'kbit', Mb: 'Mbit', Gb: 'Gbit'
 // All in lower case, "kb", "mb", "gb" and "tb" are written for both bits and bytes ("500kb" is usually a file
 // size, though kb is the SI kilobit), so they are refused, not guessed: either guess could be 8 times out.
 const EITHER = new Set(['kb', 'mb', 'gb', 'tb', 'pb']);
+const FOOD_CALORIE = /^Cal(orie)?s?$/;
 
 /** Units a caller's text could mean: an exact symbol wins, otherwise names and aliases without regard to case. */
 function candidates(text: string, category: string): Unit[] {
   const pool = UNITS.filter((unit) => category === 'any' || unit.category === category);
   const trimmed = text.trim();
+  // An empty unit is unknown, not the degree its dropped "°" alias would leave behind.
+  if (trimmed === '') return [];
   // A lone ° is the degree of angle; before a letter (°C, °F) it is dropped.
   const symbol = trimmed === '°' ? 'deg' : trimmed.replaceAll('²', '2').replaceAll('³', '3').replace(/^°/, '');
   const exact = pool.filter((unit) => unit.symbol === symbol);
   if (exact.length > 0) return exact;
+  // On food labels a Calorie with a capital C is the kilocalorie; "cal" and "calorie" in lower case stay the small one.
+  if (FOOD_CALORIE.test(trimmed)) return pool.filter((unit) => unit.symbol === 'kcal');
   const bit = BIT_SYMBOLS[symbol];
   if (bit !== undefined) return pool.filter((unit) => unit.symbol === bit);
   const key = loose(text);
@@ -260,29 +265,85 @@ function pick(from: string, to: string, category: string): [Unit, Unit] {
   return pairs[0]!;
 }
 
+const UNIT_PARAMS: Engine['params'] = {
+  value: { type: 'number', description: 'The quantity to convert.', required: true },
+  from: { type: 'string', description: 'Unit of the value: a symbol (case-sensitive, e.g. "in", "MB", "km/h"; a lower-case b is bits, so "Mb" is a megabit) or an English name (e.g. "inch", "square feet").', required: true },
+  to: { type: 'string', description: 'Unit to convert to, written the same way.', required: true },
+  category: { type: 'enum', values: ['any', ...UNIT_CATEGORIES], description: 'Restrict both units to one kind of quantity; "any" finds the kind from the units.', default: 'any' },
+  digits: { type: 'number', description: 'Significant digits to keep in the result (1-30).', default: 12 },
+};
+
+/** Convert an exact amount; `value` is what the caller gave, shown as given. */
+function convert(amount: Rational, value: number | string, args: { from: string; to: string; category: string; digits: number }) {
+  const { from, to, category, digits } = args;
+  if (!Number.isInteger(digits) || digits < 1 || digits > 30) throw new ToolError('digits must be a whole number from 1 to 30');
+  const [source, target] = pick(from, to, category);
+  const base = mul(add(amount, source.shift), source.scale);
+  if (source.category === 'temperature' && base.n < 0n) throw new ToolError(`${value} ${source.symbol} is below absolute zero`);
+  const converted = sub(div(base, target.scale), target.shift);
+  const { text: result, exact } = formatRational(converted, digits);
+  const food = [from, to].find((unit) => FOOD_CALORIE.test(unit.trim()));
+  const note = food === undefined ? '' : `\nRead "${food.trim()}" with a capital C as the food Calorie, the kilocalorie (1 kcal = 1000 cal = 4184 J); write cal for the small calorie.`;
+  // Past the range of a double (1e400 km in mm) the number would be Infinity or 0; result keeps the text.
+  const asNumber = Number(result.replace(/\s/g, ''));
+  const resultNumber = Number.isFinite(asNumber) && (asNumber !== 0 || converted.n === 0n) ? asNumber : undefined;
+  return {
+    text: `${value} ${source.symbol} (${source.name}) = ${result} ${target.symbol} (${target.name})${note}`,
+    data: { category: source.category, value, from: source.symbol, to: target.symbol, result, resultNumber, exact } as Record<string, unknown>,
+    degrees: source.category === 'angle' ? base : undefined,
+    target,
+  };
+}
+
 export const unitConvert: Engine = {
   id: 'unit-convert',
-  params: {
-    value: { type: 'number', description: 'The quantity to convert.', required: true },
-    from: { type: 'string', description: 'Unit of the value: a symbol (case-sensitive, e.g. "in", "MB", "km/h"; a lower-case b is bits, so "Mb" is a megabit) or an English name (e.g. "inch", "square feet").', required: true },
-    to: { type: 'string', description: 'Unit to convert to, written the same way.', required: true },
-    category: { type: 'enum', values: ['any', ...UNIT_CATEGORIES], description: 'Restrict both units to one kind of quantity; "any" finds the kind from the units.', default: 'any' },
-    digits: { type: 'number', description: 'Significant digits to keep in the result (1-30).', default: 12 },
-  },
+  params: UNIT_PARAMS,
   run({ value, from, to, category, digits }) {
-    if (!Number.isInteger(digits) || digits < 1 || digits > 30) throw new ToolError('digits must be a whole number from 1 to 30');
-    const [source, target] = pick(from, to, category);
-    const amount = parseDecimal(String(value))!;
-    const base = mul(add(amount, source.shift), source.scale);
-    if (source.category === 'temperature' && base.n < 0n) throw new ToolError(`${value} ${source.symbol} is below absolute zero`);
-    const converted = sub(div(base, target.scale), target.shift);
-    const { text: result, exact } = formatRational(converted, digits);
-    // Past the range of a double (1e400 km in mm) the number would be Infinity or 0; result keeps the text.
-    const asNumber = Number(result.replace(/\s/g, ''));
-    const resultNumber = Number.isFinite(asNumber) && (asNumber !== 0 || converted.n === 0n) ? asNumber : undefined;
-    return {
-      text: `${value} ${source.symbol} (${source.name}) = ${result} ${target.symbol} (${target.name})`,
-      data: { category: source.category, value, from: source.symbol, to: target.symbol, result, resultNumber, exact },
-    };
+    const { text, data } = convert(parseDecimal(String(value))!, value, { from, to, category, digits });
+    return { text, data };
+  },
+};
+
+const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+
+/** k·π written as a person would: π/4, 2π/3, -π/2, π, 0. */
+function piText(k: Rational): string {
+  if (k.n === 0n) return '0';
+  const coefficient = k.n === 1n ? '' : k.n === -1n ? '-' : String(k.n);
+  return `${coefficient}π${k.d === 1n ? '' : `/${k.d}`}`;
+}
+
+/**
+ * An angle as typed: a number, or a multiple of π such as π/3, pi/4, 2π, 3pi/2 or -π/2 (π to 60 digits,
+ * so π/3 rad comes out as exactly 60 degrees).
+ */
+function readAngle(text: string): Rational {
+  const plain = parseDecimal(text);
+  if (plain) return plain;
+  const match = /^([+-]?)(\d*\.?\d*)\*?(?:π|pi)(?:\/(\d*\.?\d+))?$/i.exec(text.replace(/\s+/g, ''));
+  const coefficient = match && (match[2] === '' ? { n: 1n, d: 1n } : parseDecimal(match[2]!));
+  const divisor = match?.[3] === undefined ? { n: 1n, d: 1n } : parseDecimal(match[3]);
+  if (!match || !coefficient || !divisor || divisor.n === 0n) throw new ToolError(`Cannot read the angle "${text}": give a number such as 45 or 1.0472, or a multiple of π such as π/3, pi/4 or 2π`);
+  const k = div(coefficient, divisor);
+  return mul(match[1] === '-' ? { n: -k.n, d: k.d } : k, parseFactor(PI_60));
+}
+
+export const angleConvert: Engine = {
+  id: 'angle-convert',
+  params: { ...UNIT_PARAMS, value: { type: 'string', description: 'The angle: a number, or for radians a multiple of π such as π/3, pi/4, 2π or 3pi/2.', required: true } },
+  run({ value, from, to, category, digits }) {
+    const shown = String(value).trim();
+    const { text, data, degrees, target } = convert(readAngle(shown), shown, { from, to, category, digits });
+    // Radians are usually written as a multiple of π: 45° is π/4. Given when that multiple is a simple fraction.
+    if (degrees && target.symbol === 'rad') {
+      const k = div(degrees, { n: 180n, d: 1n });
+      const common = gcd(k.n, k.d);
+      const reduced = { n: k.n / common, d: k.d / common };
+      if (reduced.d <= 360n && (reduced.n < 0n ? -reduced.n : reduced.n) <= 100000n) {
+        data.piMultiple = piText(reduced);
+        return { text: `${text}\n= ${piText(reduced)} rad exactly`, data };
+      }
+    }
+    return { text, data };
   },
 };

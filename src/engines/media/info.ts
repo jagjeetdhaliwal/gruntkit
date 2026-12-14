@@ -210,8 +210,9 @@ const STILL_CODECS = new Set(['png', 'mjpeg', 'jpegls', 'webp', 'bmp', 'tiff', '
 
 export function needVideo(info: MediaInfo, name: string): { video: VideoInfo; duration: number } {
   if (!info.video) throw new ToolError(`${name} has no video stream`);
-  // A still picture reads as one video frame with no length.
-  if (!info.duration && STILL_CODECS.has(info.video.codec)) throw new ToolError(`${name} is a picture, not a video`);
+  // A still picture reads as one video frame with no length, or (JPEG, PNG through the image readers) one 0.04 s frame.
+  const still = STILL_CODECS.has(info.video.codec) && (!info.duration || /^image2$|_pipe$/.test(info.container));
+  if (still) throw new ToolError(`${name} is a picture, not a video: choose a video file, such as an MP4`);
   if (!info.duration) throw new ToolError(`${name}: the length of the video could not be read`);
   return { video: info.video, duration: info.duration };
 }

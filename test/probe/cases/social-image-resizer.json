@@ -1,7 +1,7 @@
 {
  "tool": "social-image-resizer",
  "testedBy": "social tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Shared image-fit engine. Test images built with Pillow (two-colour PNGs, an EXIF-rotated JPEG, CMYK JPEG, 16-bit grey PNG, animated GIF, palette PNG, lossless WebP, a 20000x20000 decompression bomb) and read back with Pillow before use; expected pixels worked out from the cover/contain geometry. Open (medium): a PNG cut off after 300 of 742 bytes (no IEND, partial IDAT) is fitted without any warning; the output is red at the top and transparent everywhere else (b-truncated). Pillow refuses the same file with 'image file is truncated'.",
  "cases": [
   {
@@ -666,6 +666,57 @@
    "expect": {
     "error": "Cannot read background"
    }
+  },
+  {
+   "id": "e-custom-named-by-size",
+   "kind": "edge",
+   "title": "platform custom names the result by its size, and the note says how much a one-side-short image was enlarged",
+   "args": {
+    "platform": "custom",
+    "input": {
+     "file": {
+      "name": "wide.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
+     }
+    },
+    "width": 300,
+    "height": 250
+   },
+   "expect": {
+    "contains": [
+     "Fitted 400x200 to 300x250 (custom 300x250, cover). The image was enlarged 1.25x to fill the canvas, so it may look soft."
+    ],
+    "data": {
+     "platform": "custom",
+     "width": 300,
+     "height": 250
+    },
+    "files": {
+     "image": {
+      "width": 300,
+      "height": 250
+     }
+    }
+   },
+   "source": "cover scale max(300/400, 250/200) = 1.25 by hand; the source is wider than the canvas, so it is not 'smaller than the canvas'. Added after the by-hand review (2026-12-14): Facebook/Twitch/etc. alias pages were named after instagram-post."
+  },
+  {
+   "id": "b-custom-without-size",
+   "kind": "breaking",
+   "title": "platform custom with no width or height",
+   "args": {
+    "platform": "custom",
+    "input": {
+     "file": {
+      "name": "wide.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAACrUlEQVR4nO3UsQ0AIBADsYf9d4YloDjJHiBVdOsMvLfGs3hvf9gE+EKwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIECwgQ7CADMECMgQLyBAsIEOwgAzBAjIEC8gQLCBDsIAMwQKm4gLVBAOPq0nVDgAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "A custom size needs both width and height"
+   },
+   "source": "Added after the by-hand review (2026-12-14): custom has no size of its own."
   }
  ]
 }

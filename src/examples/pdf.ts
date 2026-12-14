@@ -282,6 +282,12 @@ export const pdfExamples: Examples = {
   ],
   'bill-generator': [
     { title: 'half a cent rounds away from zero', args: { input: '[{"description": "Electricity", "unitPrice": "84.335"}, {"description": "Water", "unitPrice": "20"}]' }, expect: { data: { items: [{ amount: '84.34' }, { amount: '20.00' }], total: '104.34' } }, source: 'Python decimal, ROUND_HALF_UP' },
+    {
+      title: 'a cash memo for a shop sale',
+      args: { input: '[{"description": "Notebook", "quantity": 3, "unitPrice": "2.50"}, {"description": "Ballpoint pen", "quantity": 10, "unitPrice": "0.80"}, {"description": "Stapler", "unitPrice": "6.95"}]', from: 'Corner Stationers\n14 Market Road', number: '0231', date: '2026-03-12', title: 'CASH MEMO' },
+      expect: { contains: ['CASH MEMO: 3 lines, Total (USD) 22.45'], data: { items: [{ amount: '7.50' }, { amount: '8.00' }, { amount: '6.95' }], total: '22.45', file: 'cash-memo-0231.pdf' }, files: { count: 1, type: 'application/pdf', pdfText: ['CASH MEMO', 'Bill no.: 0231'] } },
+      source: 'by hand: 7.50 + 8.00 + 6.95',
+    },
   ],
   'proforma-invoice': [
     { args: { input: '[{"description": "Washer", "quantity": 3, "unitPrice": "0.335"}, {"description": "Bracket", "quantity": 10, "unitPrice": "12.5"}]', currency: 'EUR' }, expect: { contains: ['Total (EUR) 126.01'], data: { currency: 'EUR', items: [{ amount: '1.01' }, { amount: '125.00' }], total: '126.01' } }, source: 'Python decimal, ROUND_HALF_UP' },
@@ -297,6 +303,12 @@ export const pdfExamples: Examples = {
   ],
   'receipt-generator': [
     { args: { input: '[{"description": "Coffee", "unitPrice": "4.50"}, {"description": "Muffin", "quantity": 2, "unitPrice": "3.25"}]', taxPercent: 7 }, expect: { data: { subtotal: '11.00', tax: '0.77', total: '11.77' } }, source: 'Python decimal, ROUND_HALF_UP' },
+    {
+      title: 'a donation receipt: one gift, no tax',
+      args: { input: '[{"description": "Donation to the food bank appeal", "unitPrice": "250.00"}]', from: 'Riverside Food Bank\n8 Mill Lane', to: 'Sam Patel', number: 'D-2026-014', date: '2026-03-12', notes: 'No goods or services were provided in return for this gift.', title: 'DONATION RECEIPT' },
+      expect: { contains: ['DONATION RECEIPT: 1 line, Total paid (USD) 250.00'], data: { total: '250.00', file: 'donation-receipt-D-2026-014.pdf' }, files: { count: 1, type: 'application/pdf', pdfText: ['DONATION RECEIPT', 'RECEIVED FROM', 'Sam Patel', 'No goods or services were provided in return for this gift.'] } },
+      source: 'by hand',
+    },
   ],
   'credit-note': [
     { args: { input: '[{"description": "Returned widget", "unitPrice": "19.99"}]', taxPercent: 20, reference: 'INV-001' }, expect: { contains: ['CREDIT NOTE: 1 line,', 'Total credit (USD) 23.99'], data: { tax: '4.00', total: '23.99' } }, source: 'Python decimal, ROUND_HALF_UP' },
@@ -339,6 +351,36 @@ export const pdfExamples: Examples = {
         files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Ada Lovelace', 'Tax code: 1257L', '2,559.29 GBP'] },
       },
       source: 'Python decimal, ROUND_HALF_UP (5.5 x 22.125 = 121.6875)',
+    },
+    {
+      title: 'an Indian salary slip: rupees, lakh grouping',
+      args: {
+        input: '[{"description": "Basic", "amount": "60000"}, {"description": "HRA", "amount": "30000"}, {"description": "Special allowance", "amount": "25500.50"}]',
+        deductions: '[{"description": "Provident fund (PF)", "amount": "7200"}, {"description": "Professional tax", "amount": "200"}, {"description": "TDS", "amount": "11450"}]',
+        employer: 'Kaveri Software Pvt Ltd\nBengaluru', employee: 'Priya Sharma', details: 'Employee no.: 1042\nPAN: ABCDE1234F', payPeriod: 'March 2026', payDate: '2026-03-31',
+        currency: 'INR', numberFormat: '1,23,456.78', title: 'SALARY SLIP',
+      },
+      expect: {
+        contains: ['salary-slip-priya-sharma-March-2026.pdf (1 page, ', 'SALARY SLIP: gross pay 1,15,500.50, deductions 18,850.00, net pay 96,650.50 INR'],
+        data: { gross: '115500.50', totalDeductions: '18850.00', net: '96650.50' },
+        files: { count: 1, type: 'application/pdf', pdfText: ['SALARY SLIP', 'Priya Sharma', '96,650.50 INR'] },
+      },
+      source: 'by hand: 60000 + 30000 + 25500.50; PF is 12% of basic',
+    },
+    {
+      title: 'a US pay stub: hourly pay, federal and state tax, Social Security and Medicare, on Letter paper',
+      args: {
+        input: '[{"description": "Regular pay", "hours": 80, "rate": "25.00", "ytd": "10000.00"}, {"description": "Overtime", "hours": 4, "rate": "37.50", "ytd": "600.00"}]',
+        deductions: '[{"description": "Federal income tax", "amount": "215.00", "ytd": "1075.00"}, {"description": "Social Security", "amount": "133.30", "ytd": "657.20"}, {"description": "Medicare", "amount": "31.18", "ytd": "153.70"}, {"description": "State income tax", "amount": "86.00", "ytd": "430.00"}]',
+        employer: 'Hilltop Bakery LLC\n200 Main St, Springfield, IL 62701', employee: 'Jordan Lee', details: 'Employee ID: 0187\nPay frequency: Biweekly', payPeriod: '2026-03-01 to 2026-03-14', payDate: '2026-03-20',
+        currency: 'USD', numberFormat: '1,234.56', pageSize: 'letter', title: 'PAY STUB',
+      },
+      expect: {
+        contains: ['pay-stub-jordan-lee-2026-03-01-to-2026-03-14.pdf (1 page, ', 'PAY STUB: gross pay 2,150.00, deductions 465.48, net pay 1,684.52 USD'],
+        data: { gross: '2150.00', totalDeductions: '465.48', net: '1684.52', grossYtd: '10600.00', totalDeductionsYtd: '2315.90', netYtd: '8284.10' },
+        files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['PAY STUB', 'Social Security', '1,684.52 USD'] },
+      },
+      source: 'Python decimal: 80 x 25.00 + 4 x 37.50; Social Security 6.2% and Medicare 1.45% of 2,150.00 (31.175 rounds half up); pdfinfo: 612 x 792 pt (Letter)',
     },
     {
       title: 'Indian digit grouping',

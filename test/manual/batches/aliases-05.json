@@ -1,0 +1,820 @@
+[
+ {
+  "page": "svg-to-jpg",
+  "status": "issues",
+  "tried": "logo SVG (blue circle + text, 200x100) at width 800 -> logo.jpg 800x400 JPEG on white (checked with exiftool on the CLI output); preset visible (Format jpeg, Background #ffffff); MP3 renamed nothing -> clear 'does not start with an <svg> element' refusal. Related: svg-to-png first, SVG kin",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box, before a run",
+    "what": "The agent box says 'npx -y gruntkit describe svg-to-png' and the intro says agents call it as svg-to-png. An agent following that sees format png and no background, not this page's JPG-on-white preset; 'gruntkit describe svg-to-jpg' would show the preset (the CLI accepts the alias). Same on every file-based preset alias page in this batch (svg-to-webp, social resizers, pdf-stamp, audio/video converters...).",
+    "suggestion": "On preset alias pages, show 'describe <alias id>' (or the target command with the preset flags) in the agent box."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "svg-to-webp",
+  "status": "pass",
+  "tried": "logo SVG -> logo.webp 200x100 WebP, transparent background kept (preset Format webp, Background empty, visible); JPG photo -> clear 'not an SVG' refusal. Related as svg-to-jpg. Agent box shows describe svg-to-png (reported on svg-to-jpg)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "carousel-splitter",
+  "status": "issues",
+  "tried": "1920x600 panorama PNG -> 3 tiles pano-r1-c1..c3.png (preset Rows 1, Columns 3 visible), 640x600 each per the result. Related: image-split first, but name-splitter and file-splitter (text/file tools) follow on the word 'splitter'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists name-splitter (splits people's names) and file-splitter after image-split, matched only on 'splitter'; nothing about Instagram carousels or panoramas.",
+    "suggestion": "Weigh 'splitter' as a generic word; prefer instagram-grid / image-crop kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "facebook-cover-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 851x315 PNG (checked with exiftool on the CLI output); SVG logo also accepted and enlarged. Preset Width 851 / Height 315 visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "The file downloads as photo-instagram-post.png and the result says 'Fitted 1600x1200 to 851x315 (instagram-post, cover)' on the Facebook cover page. The alias presets only width/height, so platform stays at its default instagram-post, and src/engines/compose/social.ts:56-58 names the file and the summary after args.platform even when width and height override it. Same on facebook-post-image, twitch-banner-image, discord-banner-image, podcast-cover-image, tiktok-profile-image, spotify-playlist-cover and reddit-banner-image.",
+    "suggestion": "When width/height override the preset, name the file and summary by size (photo-851x315.png), or let aliases set a platform label.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Platform",
+    "what": "The first field on the Facebook cover page reads Platform: instagram-post, with a hint listing Instagram/LinkedIn sizes, although the size actually used comes from the Width/Height boxes below. A person may think the page is set up for Instagram.",
+    "suggestion": "Hide or blank Platform when the alias sets width/height, or add a 'custom' platform value.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "facebook-post-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 1080x1080 PNG (crop centred, preview right); Width/Height 1080 preset visible. (One phone run failed once with 'Failed to fetch dynamically imported module encode-*.js' while the site was being rebuilt; fine on retry.)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download is photo-instagram-post.png and the summary says '(instagram-post, cover)', with Platform showing instagram-post on a Facebook page (cause in src/engines/compose/social.ts, see facebook-cover-image).",
+    "suggestion": "Name by size when width/height override the platform.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pinterest-pin-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> photo-pinterest-pin.png 1000x1500 (preset Platform pinterest-pin, Width/Height 0); SVG accepted. Related: social-image-resizer then Instagram/LinkedIn kin",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result note",
+    "what": "For a 1600x1200 photo going to 1000x1500 it says 'The source is smaller than the canvas, so it was enlarged.' The source is wider than the canvas; only its height is short, and cover scales by 1.25 to fill. Same wording on reddit-banner-image (1600x1200 -> 1920x384). Source: src/engines/compose/social.ts:55.",
+    "suggestion": "'The image was enlarged 1.25x to fill the canvas, so it may look soft.'",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "twitch-banner-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 1200x480 PNG; preset Width/Height visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.png, summary '(instagram-post, cover)' on the Twitch banner page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "discord-banner-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 960x540 PNG; preset visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.png, summary '(instagram-post, cover)' on the Discord banner page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "podcast-cover-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 3000x3000 JPEG 182 kB, enlarged note shown; preset Width/Height 3000, Format jpeg visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.jpg, summary '(instagram-post, cover)' on the podcast cover page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "tiktok-profile-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 200x200 PNG; preset visible. Shape stays rectangle though the blurb says TikTok shows it as a circle (circle preview is available via Shape)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.png, summary '(instagram-post, cover)' on the TikTok profile page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "spotify-playlist-cover",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 640x640 JPEG 21 kB; preset Width/Height 640, Format jpeg visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.jpg, summary '(instagram-post, cover)' on the Spotify cover page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "reddit-banner-image",
+  "status": "issues",
+  "tried": "1600x1200 JPG -> 1920x384 PNG; 200x100 SVG -> enlarged to 1920x384 with the note; preset visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and download name",
+    "what": "Download photo-instagram-post.png, summary '(instagram-post, cover)' on the Reddit banner page (see facebook-cover-image).",
+    "suggestion": "Name by size.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-gif",
+  "status": "issues",
+  "tried": "640x360 30 fps MP4, 1-3 s -> clip.gif 480x270, ~20 frames at 10 fps, loops (defaults FPS 10, Width 480 visible); JPG photo -> 'ffmpeg produced no output for this input'. Not a duplicate in effect (plain name for video-to-gif). Related: video-to-gif first, video kin",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, wrong file",
+    "what": "Giving a JPG photo instead of a video ends with 'ffmpeg produced no output for this input', which names the internal program and does not say what to do.",
+    "suggestion": "Say 'photo.jpg has no video stream; choose a video such as an MP4' (probe the input for a video stream first).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "emoji-counter",
+  "status": "issues",
+  "tried": "'Big news 🎉🎉 from @ada and @bob! #launch #team 👨‍👩‍👧 🇬🇧' -> 49/280 (checked in Python, family and flag as one character each), Emoji 4, Hashtags 2, Mentions 2; preset Details ticked; agent box example fits the job; whitespace only -> 3/280 (known blank-ish case). Related fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, Emoji line",
+    "what": "'Emoji: 4 (🎉 👨‍👩‍👧 🇬🇧)' lists three emoji for a count of four: the repeated 🎉 is shown once with no count, though the Details hint promises 'with counts'.",
+    "suggestion": "Show repeats, e.g. 'Emoji: 4 (🎉 x2, 👨‍👩‍👧, 🇬🇧)'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pdf-a4-to-letter",
+  "status": "pass",
+  "tried": "2-page A4 PDF (595x842 pt, page border) -> a4-resized.pdf; pdfinfo: 612 x 792 pt (letter), border scaled and centred (rendered with pdftoppm); a Letter PDF goes through unchanged; JPG -> 'photo.jpg is not a PDF file; choose a PDF'. Preset Size letter visible (Width/Height show A4 custom numbers, known 'fields for unused modes')",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pdf-stamp",
+  "status": "pass",
+  "tried": "2-page A4 PDF -> a4-watermarked.pdf, red PAID at 30 degrees, 35% opacity on both pages (rendered with pdftoppm); preset Text/Angle/Opacity/Colour visible; empty text -> clear refusal. Related: pdf-watermark first, PDF stamping kin",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "gst-invoice",
+  "status": "issues",
+  "tried": "'Website design, 1, 25000' + 'Hosting (12 months), 12, 499.99', GSTIN in From, currency INR -> TAX INVOICE subtotal 30,999.88, GST (18%) 5,579.98, total 36,579.86 (checked by hand); bad quantity 'one' -> clear line-item refusal. Preset Title/Tax label/Tax percent visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Currency",
+    "what": "The GST invoice page (whose blurb talks about GSTIN, CGST and SGST) starts with Currency USD, so a first run prints 'Total due (USD)' on an Indian tax invoice. The preset sets the GST rate but not the currency.",
+    "suggestion": "Add currency: 'INR' to the gst-invoice preset in src/aliases.ts (as salary-slip does).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "estimate-generator",
+  "status": "issues",
+  "tried": "'Kitchen tiling, 14, 32.50' + 'Labour, 2, 280' -> ESTIMATE, Total (USD) 1,015.00 (checked by hand; pdftotext shows the ESTIMATE heading). Due date hint says it prints as 'Valid until', matching the blurb. Downloads as quote.pdf (see cash-memo). Agent example (consulting days, discount, tax) fits",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "download name",
+    "what": "The estimate downloads as quote.pdf: the file name comes from the main tool, not the ESTIMATE title the page is about.",
+    "suggestion": "Name the file from the title when an alias sets one (estimate.pdf).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cash-memo",
+  "status": "issues",
+  "tried": "'Rice 5kg, 2, 450' + 'Cooking oil 1L, 3, 165.5' -> CASH MEMO, Total (USD) 1,396.50 (checked by hand and pdftotext). Agent box example is an electricity/water bill, not a cash sale",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "download name",
+    "what": "The cash memo downloads as bill.pdf (from bill-generator), not cash-memo.pdf. Same pattern: estimate-generator -> quote.pdf, delivery-note -> packing-slip.pdf, donation-receipt -> receipt.pdf.",
+    "suggestion": "Derive the file name from the title preset.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The only example is the bill-generator one, 'Electricity 84.335, Water 20', retitled CASH MEMO: a utility bill, not a cash sale of goods.",
+    "suggestion": "Give the alias a shop-sale example (a few items with quantities).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "delivery-note",
+  "status": "issues",
+  "tried": "'Office chair, 4' + 'Desk lamp, 2' -> DELIVERY NOTE, no prices, total quantity 6 (pdftotext). Examples fit (widgets with quantities). Related: packing-slip first, then credit-note, frequency-to-note, offer-letter",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "download name",
+    "what": "Downloads as packing-slip.pdf on the Delivery Note page.",
+    "suggestion": "Name it delivery-note.pdf from the title.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists frequency-to-note (a music tool converting Hz to a note name) on a delivery note page, matched on the word 'note'.",
+    "suggestion": "Treat 'note' as generic here; prefer purchase-order, invoice kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "donation-receipt",
+  "status": "issues",
+  "tried": "'Donation to building fund, 1, 250' -> DONATION RECEIPT, Total paid (USD) 250.00 (pdftotext)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The only example is the receipt-generator's café sale ('Coffee 4.50, Muffin x2 3.25' with 7% tax) retitled DONATION RECEIPT: a donation with sales tax and a muffin teaches the wrong use.",
+    "suggestion": "Make an alias example of one gift with no tax and a note line (e.g. 'No goods or services were provided in return').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "download name",
+    "what": "Downloads as receipt.pdf, not donation-receipt.pdf.",
+    "suggestion": "Name from the title preset.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "salary-slip",
+  "status": "issues",
+  "tried": "Basic 45000, HRA 18000, Special allowance 62000.50; PF 5400, TDS 12500, Professional tax 200 -> gross 1,25,000.50, deductions 18,100.00, net 1,06,900.50 INR (checked by hand; Indian grouping right). Preset Currency INR, Number format 1,23,456.78, Title visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The agent box example is the UK payslip (Income tax, Pension, 'Tax code: 1257L', Acme Ltd, gross 3,121.69) with --currency INR added: a UK tax code on a rupee salary slip. The fitting Indian example (Basic, HRA, TDS) is only second, under 'Another example'.",
+    "suggestion": "Put the INR/TDS example first for this alias, and drop the UK one.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pay-stub-generator",
+  "status": "issues",
+  "tried": "Regular 80 h @ 31.25, Overtime 6.5 h @ 46.875; Federal income tax 412.40, Social Security 173.90, Medicare 40.67 -> gross 2,804.69, deductions 626.97, net 2,177.72 USD (checked by hand). Preset Title PAY STUB, Currency USD visible",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'Another example'",
+    "what": "The second example reads '--currency USD --number-format 1,23,456.78 --title PAY STUB' and shows 'gross pay 1,75,000.50 ... net pay 1,56,750.50 USD': the salary-slip example with the currency swapped but the Indian lakh grouping kept, on a US pay stub. The alias preset overrides currency but not numberFormat.",
+    "suggestion": "Add numberFormat '1,234.56' to the pay-stub preset or drop examples whose other args clash with the alias (Basic/HRA/TDS is an Indian slip).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "The first example is the UK payslip ('Tax code: 1257L', Income tax, Pension) relabelled USD.",
+    "suggestion": "Use a US example (hourly pay, federal tax, Social Security, Medicare).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, Page size",
+    "what": "A US pay stub defaults to A4 paper; printed on US Letter it will be scaled or clipped.",
+    "suggestion": "Add pageSize: 'letter' to the pay-stub preset.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "avery-5160-template",
+  "status": "pass",
+  "tried": "2 US addresses with bold first line -> labels-avery-5160.pdf on Letter; pdftotext -bbox: first label text at x 22.5 pt (13.5 pt margin + padding), second column at 220.5 pt = 198 pt pitch (2.75 in), rows from 36 pt (0.5 in top margin) - matches the Avery 5160 layout. Agent example (FRAGILE x31) shows the template, though not addresses",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "avery-l7160-template",
+  "status": "pass",
+  "tried": "UK address -> labels-avery-l7160.pdf, 1 label on an A4 sheet; empty input -> 'There are no labels: write each label as lines of text, with a blank line between labels'. Preset template visible; agent example is two UK addresses on L7160, fits",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-to-ogg",
+  "status": "pass",
+  "tried": "8 s MP3 -> song-converted.ogg, Ogg Opus 128 kbit/s (preset Format ogg visible, matching the blurb's 'Opus codec'). Related: audio-converter first, media kin. Agent box describe audio-converter (see svg-to-jpg)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-wav",
+  "status": "pass",
+  "tried": "MP4 1-3 s -> clip-audio.wav; ffprobe on the CLI output: pcm_s16le 44.1 kHz, 2.000 s; preset Format wav visible; an MP3 given instead is accepted and saved as WAV (fine for extract-audio). Related fine",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "m4a-to-mp3",
+  "status": "pass",
+  "tried": "AAC .m4a -> song-converted.mp3; capped at the source's 125 kbit/s with a clear note; ffprobe on CLI output: mp3 44.1 kHz stereo 8.0 s. Duplicate of audio-converter with format mp3 (search name)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "flac-to-mp3",
+  "status": "pass",
+  "tried": "FLAC -> MP3 192 kbit/s, 'From flac (44100 Hz, stereo)'; note that the result is not smaller (synthetic tone FLAC compresses unusually well). Same preset as other *-to-mp3 aliases (search name)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ogg-to-mp3",
+  "status": "pass",
+  "tried": "Ogg Opus -> MP3 192 kbit/s, 'From opus (48000 Hz, stereo)'. Search-name duplicate of audio-converter mp3",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "aac-to-mp3",
+  "status": "pass",
+  "tried": "raw ADTS .aac -> MP3, capped at source 104 kbit/s with note. Search-name duplicate",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "opus-to-mp3",
+  "status": "pass",
+  "tried": ".opus voice-note style file -> MP3 192 kbit/s at 48 kHz. Search-name duplicate",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "wma-to-mp3",
+  "status": "pass",
+  "tried": "WMA (wmav2) -> MP3 128 kbit/s, capped with note. Search-name duplicate",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "amr-to-mp3",
+  "status": "pass",
+  "tried": "no AMR encoder on this machine, so no real .amr sample; the site's ffmpeg-core.wasm contains the amrnb/amrwb decoders (checked in node_modules/@ffmpeg/core); a JPG -> 'photo.jpg has no audio stream'. Preset mp3 visible. Search-name duplicate",
+  "note": "Real AMR decoding not exercised end to end.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "aiff-to-wav",
+  "status": "pass",
+  "tried": "AIFF (pcm_s16be) -> WAV 16-bit 44.1 kHz stereo, 1.41 MB (same size as the source WAV it was made from). Preset Format wav visible; Related includes midi-to-wav",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "wmv-to-mp4",
+  "status": "pass",
+  "tried": "WMV (wmv2/wmav2) -> MP4 H.264/AAC, 640x360, 4.09 s; MP3 -> 'song.mp3 has no video stream'. Preset Format mp4 visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "flv-to-mp4",
+  "status": "pass",
+  "tried": "FLV (flv1/mp3) -> MP4 H.264/AAC, re-encoded, 4.03 s",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "3gp-to-mp4",
+  "status": "pass",
+  "tried": "3GP (h263/aac 352x288) -> MP4 H.264/AAC 352x288",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mts-to-mp4",
+  "status": "pass",
+  "tried": "MPEG-TS .mts (h264/ac3) -> MP4 H.264/AAC, AC-3 re-encoded to AAC",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-mov",
+  "status": "pass",
+  "tried": "H.264/AAC MP4 -> clip-converted.mov copied without re-encoding (clear note, with how to force a re-encode). Preset Format mov visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "video-to-mov",
+  "status": "pass",
+  "tried": "FLV -> MOV H.264/AAC, re-encoded. Near-duplicate of mp4-to-mov (same preset), fine as a search name",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp4-to-webp",
+  "status": "pass",
+  "tried": "4 s MP4 -> clip.webp 480x270 animated, 48 frames at 12 fps, loops (defaults visible). Related: video-to-webp first, gif kin",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "reverse-video-loop",
+  "status": "pass",
+  "tried": "4 s MP4 -> clip-boomerang.mp4, forwards and back 3 times at 1.5x, ~16 s, says 'no sound' plainly. Plain name for boomerang-video",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "black-and-white-video",
+  "status": "pass",
+  "tried": "colour test pattern MP4 -> clip-grayscale.mp4; ffmpeg signalstats on the CLI output: SATAVG 0, SATMAX 0 (truly grey); preset Look grayscale visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "60fps-to-30fps",
+  "status": "pass",
+  "tried": "1280x720 60 fps 4 s MP4 (2.1 MB) -> clip60-30fps.mp4 1.34 MB; ffprobe on CLI output: 30/1 fps, 120 frames, 4.000 s (length kept, smaller file as promised). Preset FPS 30 visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "landscape-to-portrait-video",
+  "status": "pass",
+  "tried": "640x360 MP4 -> clip-vertical.mp4 1080x1920 (9:16), whole picture over blurred copy; took ~35 s in the browser with no progress (known)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "censor-video",
+  "status": "pass",
+  "tried": "rect 10%,70%,30%,10% from 1 to 3 s -> 'Pixelated (10-pixel blocks) the 192 x 36 area at (64, 252)' = 10%/70%/30%/10% of 640x360, correct; 'left corner' -> refusal with examples (names rect, known). Preset Style pixelate visible. File is named clip-blurred.mp4 though pixelated (minor)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "add-subtitles-text-to-video",
+  "status": "pass",
+  "tried": "'Summer in Lisbon ☀️' at the bottom -> clip-text.mp4, whole video. Plain name for video-add-text; the id says 'subtitles' but the page is about a caption line, which is what it does",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "split-screen-video",
+  "status": "issues",
+  "tried": "MP4 + WMV -> clip-side-by-side.mp4 1280x360, 4 s, sound from the first; one video only -> 'Give between 2 and 4 videos'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists pdf-split-in-half (a PDF page tool) on the split-screen video page, matched on 'split'.",
+    "suggestion": "Treat 'split' as generic; prefer picture-in-picture or video-stack kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mkv-subtitle-extractor",
+  "status": "pass",
+  "tried": "MKV with an English SRT track and a French ASS track -> clip-1-eng.srt and clip-2-fra.srt, 2 subtitles each, named by language as promised; MP4 without subtitles -> 'clip.mp4 has no subtitle tracks'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ass-to-srt",
+  "status": "pass",
+  "tried": "ASS with {\\i1}, {\\b1}, {\\an8} and \\N -> SRT with <i>, <b>, the line break kept and the position code dropped (CLI and page agree). Preset From ass / To srt visible; agent box example is an ASS script",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sbv-to-srt",
+  "status": "pass",
+  "tried": "YouTube SBV (two cues, one two-line) -> SRT with comma milliseconds and numbered cues, times exact",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "srt-to-vtt",
+  "status": "pass",
+  "tried": "SRT with italics -> WEBVTT header, dot milliseconds, <i> kept",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "vtt-to-srt",
+  "status": "issues",
+  "tried": "VTT with <i>, a cue setting and a <v Sam> voice span -> SRT; times and italics right, cue setting dropped",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "A cue '<v Sam>Home.</v>' comes out as plain 'Home.': the speaker name in a WebVTT voice tag is thrown away (src/engines/media/subtitles.ts:98 strips every tag but i/b/u). Teams and other meeting captions carry the speaker only this way.",
+    "suggestion": "Turn <v Name> into 'Name: ' (or a '- Name:' prefix) when the target format has no voice markup.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "srt-to-ass",
+  "status": "pass",
+  "tried": "SRT -> ASS with Script Info, a Default style, {\\i1} italics and \\N line breaks; centiseconds right (1.50, 4.00)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "scc-to-srt",
+  "status": "pass",
+  "tried": "SCC made by srt-to-scc decoded back to 'Where are you going?' / 'Home. It's late.' at 1.502-4.204 and 4.204-7.841 s; ffmpeg's own SCC decoder reads the same text from that file. Agent box shows describe (no SCC example)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "srt-to-scc",
+  "status": "pass",
+  "tried": "2-cue SRT -> Scenarist_SCC V1.0 pop-on captions at 29.97 drop-frame; ffmpeg decodes the text correctly; note that italics are not kept. (The first caption stays up until the second replaces it at 4.2 s instead of clearing at 4.0 s; within SCC practice.)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ttml-to-srt",
+  "status": "pass",
+  "tried": "TTML with clock times and '4.2s' offset times, a fontStyle italic span and <br/> -> SRT with <i> and the line break, times exact",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "srt-to-ttml",
+  "status": "pass",
+  "tried": "SRT -> well-formed TTML with tts:fontStyle italic span and <br/>; xml:lang 'und' (no language given)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "subtitle-sync",
+  "status": "pass",
+  "tried": "SRT shifted -1.25 s -> 1.500 becomes 0.250, 4.200 becomes 2.950, '2 subtitles moved earlier by 1.25 s'. Agent examples (shift; 25 to 23.976 fps) fit",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "vtt-to-text",
+  "status": "issues",
+  "tried": "Zoom-style VTT ('Priya Nair: ...' lines) and a Teams-style VTT (<v Priya Nair>...</v>) -> transcript.txt",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "A Teams transcript, which marks speakers only with WebVTT voice tags, loses every speaker name: three cues by two people become 'Good morning everyone, let's get started. I have the numbers here. Great, go ahead.' Keep tags does not help. The page's own keywords are 'teams transcript' and 'zoom transcript to text'. Cause: src/engines/media/subtitles.ts:98 strips <v ...> with the other tags.",
+    "suggestion": "Write '<v Name>' as 'Name: ' and start a new paragraph when the speaker changes.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "With Zoom-style 'Name: text' cues 1 s apart, all speakers are joined into one paragraph ('Priya Nair: Good morning ... Priya Nair: First item ... Tom Lee: I have the numbers here.'), since paragraphs break only on 2 s pauses. A meeting transcript is hard to read this way.",
+    "suggestion": "Start a new paragraph when the 'Name:' prefix changes.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists alt-text-generator and gif-add-text (matched on 'text') next to srt-to-text.",
+    "suggestion": "Prefer subtitle kin (subtitle-converter, vtt-to-srt)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ringtone-maker",
+  "status": "issues",
+  "tried": "8 s MP3, start 2 -> 0:02-0:08 kept as MP3; 90 s MP3 with defaults -> first 30 s; 90 s MP3 with start 45 -> error",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, End preset",
+    "what": "The preset sets End to the absolute time 30, so as soon as someone picks the chorus (Start 45 of a 90 s song) the run fails with 'end (0:30.000) must be after start (0:45.000)'. The page promises 'cut up to 30 seconds from a song', but only works for the song's first 30 seconds unless End is also changed by hand.",
+    "suggestion": "Preset a length (30 s from Start) instead of an absolute End, or default End to Start + 30 when Start is set.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "audio-to-video",
+  "status": "pass",
+  "tried": "8 s MP3 + 1600x1200 photo -> song.mp4 1280x720 H.264/AAC 192 kbit/s, 8.000 s, blurred-fill; plain name for mp3-to-mp4 (Related: mp3-to-mp4 first, audiogram-maker, slideshow-maker)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "images-to-video",
+  "status": "pass",
+  "tried": "two photos at 2 s each -> photo-slideshow.mp4 1280x720 25 fps, 3.5 s (2+2-0.5 crossfade, correct), 'no audio' said plainly. Plain name for slideshow-maker",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "bass-booster",
+  "status": "issues",
+  "tried": "60 Hz + 3 kHz test tone -> CLI output measured with ffmpeg: below-150 Hz level -27.2 -> -19.6 dB (+7.6, i.e. the promised 8 dB shelf), above-1.5 kHz unchanged; 8 s song MP3 -> song-eq.wav 1.41 MB with clipping hint. Preset 'bass-boost' visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Format",
+    "what": "Boosting the bass of an MP3 song (the page's own keyword is 'bass boost mp3') gives a WAV ten times the size, since the alias keeps audio-equalizer's default format wav.",
+    "suggestion": "Add format: 'mp3' to the bass-booster preset, or keep the input's format.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "echo-effect",
+  "status": "issues",
+  "tried": "8 s MP3 -> song-echo.wav, echo every 400 ms decaying x0.5, 2.8 s tail added and explained; preset Effect echo visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists vignette-effect (an image tool) on the audio echo page, matched on 'effect'.",
+    "suggestion": "Treat 'effect' as generic; prefer audio-reverb-echo, voice-changer, audio-mix only."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "robot-voice",
+  "status": "issues",
+  "tried": "8 s MP3 -> song-robot.wav, 'phase of every frequency is flattened' (robotisation); JPG -> 'photo.jpg has no audio stream'. Preset Voice robot visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists passive-voice-finder (a grammar tool) on the robot voice changer page, matched on 'voice'.",
+    "suggestion": "Treat 'voice' as ambiguous across text and audio; prefer audio kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "add-background-music",
+  "status": "issues",
+  "tried": "8 s voice MP3 + 90 s music MP3 -> song-mix.wav 8 s, music at -12 dB, fading out over the last 2 s (as promised); clipping hint shown",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists video-add-text and gif-add-text (matched on 'add') alongside audio-mix.",
+    "suggestion": "Treat 'add' as generic; prefer audio-ducking/normalize kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-splitter",
+  "status": "issues",
+  "tried": "90 s MP3, Parts 3 -> long-part01..03.mp3, 0-30, 30-60, 60-90 s (sizes equal); nothing set -> 'Give every (seconds per part), at (times to cut at) or parts ...' (names params, known). Preset Format mp3 visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists name-splitter (splits people's names) on the MP3 splitter page.",
+    "suggestion": "Treat 'splitter' as generic."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-tag-editor",
+  "status": "pass",
+  "tried": "MP3 + JPG cover, title 'Morning Song', artist Ada, year 2024 -> song.mp3 with sound copied; ffprobe on the CLI output: title/artist/date tags and an attached mjpeg cover stream",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "tap-tempo",
+  "status": "issues",
+  "tried": "taps '0, 0.52, 1.03, 1.55, 2.06, 2.58, 3.1' -> 116.3 BPM (mean interval gives 116.1 by hand); '0' -> 'Give at least 4 taps'. Agent box example fits",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "whole page",
+    "what": "The Tap Tempo page has no button to tap: it is the bpm-detector form, where the person must type the times of their taps in seconds ('0, 0.52, 1.01, 1.49') or upload a song. Nobody can tap along to music by typing timestamps, so the page does not do what its name and blurb ('from the times you tap along to a song') promise.",
+    "suggestion": "Add a Tap button (and Space key) that records performance.now() times into the Taps field and shows the running BPM, or point this alias at a small tap app.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "bass-tuner",
+  "status": "pass",
+  "tried": "opened (no microphone in headless Chromium, so not tuned): Tuning preset 'Bass, standard (E A D G)' chosen, string buttons E1 41.2, A1 55.0, D2 73.4, G2 98.0 Hz (equal-temperament values right), mic stays off until Start; desktop and phone fine. Related: guitar-tuner, frequency-to-note",
+  "note": "Pitch detection not exercised: needs a microphone.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ukulele-tuner",
+  "status": "pass",
+  "tried": "opened: Tuning 'Ukulele, standard' chosen, strings G4 392.0, C4 261.6, E4 329.6, A4 440.0 Hz (re-entrant GCEA, right); phone dark layout fine",
+  "note": "Pitch detection not exercised: needs a microphone.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "midi-to-wav-soundfont",
+  "status": "pass",
+  "tried": "hand-made 5-note MIDI (C D E F G, 480 ticks each, default 120 BPM) -> tune.wav, '2.5 s of music plus 2 s to ring out' (5 x 0.5 s, right), SoundFont and licence named; MP3 -> 'This is not a MIDI file: it should start with \"MThd\"'. Preset Format wav visible; Related: midi-to-mp3 first, midi-to-wav",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "text-to-mp3",
+  "status": "issues",
+  "tried": "two-sentence bakery podcast intro -> speech.mp3, 5 s, Kokoro Heart voice, 24 kHz mono, explains why 160 not 192 kbit/s, phonemes and 'listen before you publish' note; ~12 s first run. Preset Format mp3 visible; agent example fits",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists alt-text-generator (image captions) and midi-to-mp3 on a voice-over page, matched on 'text' and 'mp3'.",
+    "suggestion": "Prefer speech kin (voice-changer, audio-mix for music under the voice-over)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "remove-background-noise",
+  "status": "issues",
+  "tried": "macOS 'say' voice + white noise (6 s WAV) -> noisy-denoised.wav; tool reports noise floor -31.65 -> -66.94 dBFS; independently with ffmpeg volumedetect in a speech gap (1.7-2.2 s) of the CLI output: -31.4 -> -66.8 dB, speech level kept. Pure tones -> tool honestly says little changed and warns music may be dulled. Related lists remove-background (an image tool) and video-remove-metadata next to noise kin",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists remove-background (cuts the background out of photos) and video-remove-metadata on the audio noise page, matched on 'remove'/'background'.",
+    "suggestion": "Weigh 'remove'/'background' lightly; prefer audio kin (audio-equalizer, normalize-audio)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mp3-to-midi",
+  "status": "pass",
+  "tried": "3 s WAV of 440/554/659 Hz tones -> melody.mid with A4 (69), C#5 (73), E5 (76) at 0-1, 1-2, 2-3 s (right notes for those frequencies); Basic Pitch model named with a 'check by ear' note. Plain name for audio-to-midi",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "karaoke-maker",
+  "status": "pass",
+  "tried": "8 s instrumental-only tone MP3 -> song-accompaniment.mp3; the note says the model heard little or no singing (vocals 0 % of power), stems add back to the original. Preset Stems accompaniment, Format mp3 visible. (No real sung song available to judge separation quality.)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "acapella-extractor",
+  "status": "issues",
+  "tried": "same MP3 -> song-vocals.mp3, vocals peak -65 dBFS with the 'little or no singing' note. Preset Stems vocals visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists signature-extractor and color-extractor (image tools) on the a cappella page, matched on 'extractor'.",
+    "suggestion": "Treat 'extractor' as generic; prefer karaoke-maker, audio kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ }
+]

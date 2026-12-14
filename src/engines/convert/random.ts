@@ -38,8 +38,9 @@ export const randomNumber: Engine = {
     max: { type: 'number', description: 'Largest value allowed (whole number).', default: 100 },
     count: { type: 'number', description: 'How many numbers to draw (1-1000).', default: 1 },
     unique: { type: 'boolean', description: 'Never repeat a number within one result.', default: false },
+    sorted: { type: 'boolean', description: 'List the numbers from smallest to largest, as lottery numbers are written, rather than in the order drawn.', default: false },
   },
-  run({ min, max, count, unique }) {
+  run({ min, max, count, unique, sorted }) {
     if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max)) throw new ToolError('min and max must be whole numbers within ±9007199254740991');
     if (max < min) throw new ToolError('max must not be smaller than min');
     checkCount(count, 1000);
@@ -54,6 +55,7 @@ export const randomNumber: Engine = {
       while (seen.size < count) seen.add(draw());
       numbers = [...seen];
     }
+    if (sorted) numbers.sort((a, b) => a - b);
     return { text: numbers.join('\n'), data: { numbers, min, max } };
   },
 };

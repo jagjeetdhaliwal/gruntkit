@@ -319,6 +319,51 @@
     "error": "without a slash"
    },
    "source": "Added after the by-hand review (2026-12-14): CSS Color 4: in the space-separated form the alpha must follow a \"/\""
+  },
+  {
+   "id": "e-bare-numbers-comma",
+   "kind": "edge",
+   "title": "three bare numbers with commas are rgb()",
+   "args": {
+    "input": "255, 99, 71"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff6347",
+     "rgb": {
+      "r": 255,
+      "g": 99,
+      "b": 71
+     }
+    }
+   },
+   "source": "tomato = rgb(255, 99, 71) = #ff6347 (CSS Color 4). Added after the by-hand review (2026-12-14): bare numbers were refused"
+  },
+  {
+   "id": "e-bare-numbers-space",
+   "kind": "edge",
+   "title": "three bare numbers with spaces are rgb()",
+   "args": {
+    "input": "255 99 71"
+   },
+   "expect": {
+    "data": {
+     "hex": "#ff6347"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-bare-over-255",
+   "kind": "breaking",
+   "title": "a channel over 255",
+   "args": {
+    "input": "256 1 1"
+   },
+   "expect": {
+    "error": "0 to 255"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -189,6 +189,22 @@
     "a": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-dot-first",
+   "kind": "edge",
+   "title": "with b given, the dot product is the first line",
+   "args": {
+    "a": "1,2,3",
+    "b": "4,-5,6"
+   },
+   "expect": {
+    "matches": "^a · b = 12\\n",
+    "data": {
+     "dot": "12"
+    }
+   },
+   "source": "4 - 10 + 18 = 12 by hand. Added after the by-hand review (2026-12-14): the dot product was the sixth line"
   }
  ]
 }

@@ -41,8 +41,10 @@ export function useNerdamer(load: () => Promise<unknown>): void {
   source = load;
   loading = undefined;
 }
+// The loaded engine, for the printer below, which has only an expression in hand.
+let loaded: Nerdamer | undefined;
 function cas(): Promise<Nerdamer> {
-  loading ??= source().then((mod) => ((mod as { default?: unknown }).default ?? mod) as Nerdamer).catch((error: unknown) => {
+  loading ??= source().then((mod) => (loaded = ((mod as { default?: unknown }).default ?? mod) as Nerdamer)).catch((error: unknown) => {
     loading = undefined;
     throw new ToolError(`The algebra engine (nerdamer) could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
   });
@@ -101,9 +103,131 @@ function point(text: string, what: string): string {
 
 // ----- output -----
 
-/** Plain text: nerdamer's form with ln for the natural log and ∞ spelled out. */
-const plain = (e: Expr): string => e.toString().replace(/\blog\(/g, 'ln(').replace(/\bInf\b/g, 'Infinity');
-const latex = (e: Expr): string => e.toTeX().replace(/\\mathrm\{log\}/g, '\\ln').replace(/\\operatorname\{arsinh\}/g, '\\operatorname{arsinh}');
+/** LaTeX with ln for the natural log, and ln|u| rather than ln(|u|). */
+const latex = (e: Expr): string => {
+  let tex = e.toTeX().replace(/\\mathrm\{log\}/g, '\\ln');
+  const head = '\\ln\\left(\\left|';
+  for (let at = tex.indexOf(head); at >= 0; at = tex.indexOf(head, at + 1)) {
+    const end = closing(tex, at + head.length);
+    if (end >= 0 && tex.startsWith('\\right|\\right)', end)) tex = `${tex.slice(0, at)}\\ln\\left|${tex.slice(at + head.length, end)}\\right|${tex.slice(end + '\\right|\\right)'.length)}`;
+  }
+  return tex;
+};
+
+/** Where the \right| closing a \left| opened before `from` starts, or -1. */
+function closing(tex: string, from: number): number {
+  let depth = 1;
+  for (let i = from; i < tex.length; i++) {
+    if (tex.startsWith('\\left|', i)) depth++;
+    else if (tex.startsWith('\\right|', i) && --depth === 0) return i;
+  }
+  return -1;
+}
+
+// Function names in nerdamer's LaTeX, back to the names typed.
+const TEX_NAMES: Record<string, string> = {
+  ln: 'ln', sin: 'sin', cos: 'cos', tan: 'tan', sec: 'sec', csc: 'csc', cot: 'cot', arcsin: 'asin', arccos: 'acos', arctan: 'atan',
+  arcsec: 'asec', arccsc: 'acsc', arccot: 'acot', sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', sech: 'sech', csch: 'csch', coth: 'coth',
+  arsinh: 'asinh', arcosh: 'acosh', artanh: 'atanh', pi: 'pi', infty: 'Infinity',
+};
+
+/**
+ * Plain text read off nerdamer's LaTeX, which writes polynomials in descending powers ((x-3)(x-2),
+ * x^3+3x^2+3x+1) where its plain form puts constants first. Throws on anything it does not know.
+ */
+function texToText(tex: string): string {
+  let i = 0;
+  const group = (): string => {
+    if (tex[i] !== '{') throw new Error('expected {');
+    i++;
+    const inner = sequence('}');
+    i++;
+    return inner;
+  };
+  // A part of a fraction or a power keeps brackets unless it is one number, name or call.
+  const atom = (t: string) => /^-?[\w.]+$/.test(t) || /^[a-z]\w*\((?:[^()]|\([^()]*\))*\)$/i.test(t) || /^\((?:[^()]|\([^()]*\))*\)$/.test(t) || /^\|[^|]*\|$/.test(t);
+  const bracketed = String.raw`(?:\w+|\((?:[^()]|\([^()]*\))*\))`;
+  const power = new RegExp(`^${bracketed}\\^${bracketed}$`);
+  const wrap = (t: string) => (atom(t) || power.test(t) ? t : `(${t})`);
+  // True when t has a + or - outside brackets and bars, after its first character.
+  const sum = (t: string) => {
+    let depth = 0;
+    let bars = false;
+    for (let k = 0; k < t.length; k++) {
+      const ch = t[k]!;
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === '|') bars = !bars;
+      else if (k > 0 && depth === 0 && !bars && (ch === '+' || ch === '-') && t[k - 1] !== '^') return true;
+    }
+    return false;
+  };
+  const sequence = (end: string): string => {
+    let out = '';
+    while (i < tex.length && !tex.startsWith(end, i)) {
+      const c = tex[i]!;
+      if (c === ' ') { i++; continue; }
+      if (c === '{') { out += group(); continue; }
+      if (c === '^') { i++; const exponent = tex[i] === '{' ? group() : tex[i++]!; out += `^${atom(exponent) ? exponent : `(${exponent})`}`; continue; }
+      if (c !== '\\') { out += c; i++; continue; }
+      const name = /^\\([A-Za-z]+)/.exec(tex.slice(i))?.[1];
+      if (!name) throw new Error(`unknown ${tex.slice(i, i + 2)}`);
+      i += name.length + 1;
+      if (name === 'left') {
+        const kind = tex[i++];
+        const inner = sequence(kind === '|' ? '\\right|' : '\\right)');
+        i += 7;
+        out += kind === '|' ? `|${inner}|` : `(${inner})`;
+      } else if (name === 'cdot') out += '*';
+      else if (name === 'frac') { const top = group(); const bottom = group(); out += `${sum(top) ? `(${top})` : top}/${wrap(bottom)}`; }
+      else if (name === 'sqrt') {
+        if (tex[i] === '[') { const close = tex.indexOf(']', i); const n = tex.slice(i + 1, close); i = close + 1; out += n === '3' ? `cbrt(${group()})` : `${wrap(group())}^(1/${n})`; }
+        else out += `sqrt(${group()})`;
+      } else if (name === 'operatorname' || name === 'mathrm') { const inner = group(); out += TEX_NAMES[inner] ?? inner; }
+      else if (Object.hasOwn(TEX_NAMES, name)) out += TEX_NAMES[name];
+      else throw new Error(`unknown \\${name}`);
+    }
+    return out;
+  };
+  const text = sequence('\u0000');
+  // Drop * after a number (3x^2, 2(x+1)) and between brackets ((x-3)(x-2)), but not after an exponent (x^2*y).
+  return text.replace(/(?<![\w.^])(\d+(?:\.\d+)?)\*(?=[A-Za-z(])/g, '$1').replaceAll(')*(', ')(').replaceAll('|*(', '|(');
+}
+
+/** Whether two forms are the same expression: the same to nerdamer, or equal at every sample point where both are real. */
+function sameExpression(a: Expr, b: Expr): boolean {
+  if (a.toString() === b.toString()) return true;
+  const vars = [...new Set([...a.variables(), ...b.variables()])].sort();
+  let fa: (...args: number[]) => number;
+  let fb: (...args: number[]) => number;
+  try {
+    [fa, fb] = [a.buildFunction(vars), b.buildFunction(vars)];
+  } catch {
+    return false;
+  }
+  let agreed = 0;
+  for (const [k, x] of SAMPLES.entries()) {
+    const point = vars.map((_, j) => (j === 0 ? x : OTHERS[(k + j) % OTHERS.length]!));
+    const [u, w] = [fa(...point), fb(...point)];
+    if (!Number.isFinite(u) && !Number.isFinite(w)) continue;
+    if (!close(u, w, 1e-9)) return false;
+    agreed++;
+  }
+  return agreed >= 3;
+}
+
+/** Plain text, as the LaTeX line orders it, with ln for the natural log and ln|u| for ln(abs(u)); nerdamer's own form if that fails. */
+const plain = (e: Expr): string => {
+  const fallback = e.toString().replace(/\blog\(/g, 'ln(').replace(/\bInf\b/g, 'Infinity');
+  try {
+    const text = texToText(latex(e));
+    // Read back, it must be the same expression; the printer is only trusted when nerdamer agrees.
+    const back = loaded?.(text.replace(/\bln\|([^|]*)\|/g, 'log(abs($1))').replace(/\|([^|]*)\|/g, 'abs($1)').replace(/\bln\(/g, 'log('));
+    return back !== undefined && sameExpression(back, e) ? text : fallback;
+  } catch {
+    return fallback;
+  }
+};
 /** The input as typed (after normalising), with ln for the natural log. */
 const shown = (text: string): string => text.replace(/\s+/g, '').replace(/\blog\(/g, 'ln(');
 const unevaluated = (e: Expr, fn: string): boolean => new RegExp(`\\b${fn}\\(`).test(e.toString());
@@ -343,6 +467,37 @@ const derivativeInline: Engine = {
 
 // ----- integral -----
 
+/**
+ * ∫ 1/x dx is ln|x| + C, not ln(x) + C: nerdamer leaves out the bars, so each log in an antiderivative
+ * whose argument can be negative gets them (ln|sec(x)|, ln|x-1|). Logs inside another log's argument are
+ * left alone (ln|ln(x)|). The new form is kept only if it still differentiates back to the integrand.
+ */
+function absoluteLogs(N: Nerdamer, F: Expr, v: string, others: string[], fx: (x: number) => number): Expr {
+  const text = F.toString();
+  let out = '';
+  let at = 0;
+  for (const match of text.matchAll(/\blog\(/g)) {
+    const start = match.index;
+    if (start < at) continue;
+    let depth = 0;
+    let end = start + 3;
+    for (; end < text.length; end++) {
+      if (text[end] === '(') depth++;
+      else if (text[end] === ')' && --depth === 0) break;
+    }
+    const inner = text.slice(start + 4, end);
+    // Bars only where they matter: somewhere the integrand is real but the argument below zero. So
+    // ∫ 2x/(x^2+1) dx stays ln(x^2+1), and ∫ ln(x) dx (real only for x > 0) stays x*ln(x)-x.
+    const g = numeric(N(inner), v, others);
+    const negative = !/^abs\(/.test(inner) && Array.from({ length: 81 }, (_, k) => -10 + k * 0.25 + 0.013).some((x) => g(x) < 0 && Number.isFinite(fx(x)));
+    out += `${text.slice(at, start)}log(${negative ? `abs(${inner})` : inner})`;
+    at = end + 1;
+  }
+  if (at === 0) return F;
+  const G = N(out + text.slice(at));
+  return derivativeAgrees(numeric(G, v, others), fx) < 0 ? F : G;
+}
+
 const integralInline: Engine = {
   id: 'cas-integral',
   params: {
@@ -374,6 +529,7 @@ const integralInline: Engine = {
     }
 
     if (!definite) {
+      if (F) F = absoluteLogs(N, F, v, others, fx);
       if (!F) {
         return {
           text: `∫ ${shown(text)} d${v}: no closed form found.\nNerdamer could not integrate this in terms of standard functions. Many integrals, such as ∫ e^(x^2) dx, have no elementary antiderivative; this one may be one of them, or may simply be beyond the engine.`,

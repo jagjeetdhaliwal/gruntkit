@@ -9,7 +9,7 @@
    "kind": "normal",
    "title": "180 degrees is pi radians",
    "args": {
-    "value": 180,
+    "value": "180",
     "from": "deg",
     "to": "rad"
    },
@@ -18,14 +18,14 @@
      "result": "3.14159265359"
     }
    },
-   "source": "pi to 100 digits"
+   "source": "pi to 100 digits. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-turn-arcsec",
    "kind": "normal",
    "title": "a turn is 1,296,000 arcseconds",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "turn",
     "to": "arcsec"
    },
@@ -35,14 +35,14 @@
      "exact": true
     }
    },
-   "source": "definition"
+   "source": "definition. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-grad-turn",
    "kind": "normal",
    "title": "400 gradians is one turn",
    "args": {
-    "value": 400,
+    "value": "400",
     "from": "grad",
     "to": "turn"
    },
@@ -52,14 +52,14 @@
      "exact": true
     }
    },
-   "source": "definition"
+   "source": "definition. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-90-grad",
    "kind": "normal",
    "title": "90 degrees is 100 gradians",
    "args": {
-    "value": 90,
+    "value": "90",
     "from": "deg",
     "to": "grad"
    },
@@ -69,14 +69,14 @@
      "exact": true
     }
    },
-   "source": "definition"
+   "source": "definition. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-mrad-arcmin",
    "kind": "normal",
    "title": "milliradian in arcminutes",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "mrad",
     "to": "arcmin"
    },
@@ -85,14 +85,14 @@
      "result": "3.43774677078"
     }
    },
-   "source": "pi to 100 digits"
+   "source": "pi to 100 digits. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "e-rad-30",
    "kind": "edge",
    "title": "1 radian in degrees to 30 digits",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "rad",
     "to": "deg",
     "digits": 30
@@ -102,14 +102,14 @@
      "result": "57.2957795130823208767981548141"
     }
    },
-   "source": "pi to 100 digits"
+   "source": "pi to 100 digits. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "e-negative",
    "kind": "edge",
    "title": "-720 degrees is -2 turns",
    "args": {
-    "value": -720,
+    "value": "-720",
     "from": "deg",
     "to": "turn"
    },
@@ -119,14 +119,14 @@
      "exact": true
     }
    },
-   "source": "definition"
+   "source": "definition. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "e-names",
    "kind": "edge",
    "title": "plural names",
    "args": {
-    "value": 3,
+    "value": "3",
     "from": "radians",
     "to": "degrees"
    },
@@ -135,14 +135,14 @@
      "result": "171.887338539"
     }
    },
-   "source": "pi to 100 digits"
+   "source": "pi to 100 digits. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "e-big",
    "kind": "edge",
    "title": "1e15 arcsec in turns",
    "args": {
-    "value": 1000000000000000.0,
+    "value": "1000000000000000",
     "from": "arcsec",
     "to": "turn"
    },
@@ -151,41 +151,43 @@
      "result": "771604938.272"
     }
    },
-   "source": "definition"
+   "source": "definition. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "b-length",
    "kind": "breaking",
    "title": "metres are not an angle",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "deg",
     "to": "m"
    },
    "expect": {
     "error": "Unknown angle unit"
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "b-digits",
    "kind": "breaking",
    "title": "digits -1",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "deg",
     "to": "rad",
     "digits": -1
    },
    "expect": {
     "error": "digits must be a whole number"
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-degree-sign",
    "kind": "normal",
    "title": "the degree sign",
    "args": {
-    "value": 180,
+    "value": "180",
     "from": "°",
     "to": "rad"
    },
@@ -194,14 +196,14 @@
      "result": "3.14159265359"
     }
    },
-   "source": "Added after the by-hand review (2026-12-14): π"
+   "source": "Added after the by-hand review (2026-12-14): π. Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
   },
   {
    "id": "n-primes",
    "kind": "normal",
    "title": "prime and double prime",
    "args": {
-    "value": 1,
+    "value": "1",
     "from": "′",
     "to": "″"
    },
@@ -210,6 +212,107 @@
      "result": "60",
      "exact": true
     }
+   },
+   "source": "Added after the by-hand review (2026-12-14). Changed after the by-hand review (2026-12-14): value is now text, so radians can be typed as π/3"
+  },
+  {
+   "id": "e-pi-third",
+   "kind": "edge",
+   "title": "π/3 radians is exactly 60 degrees",
+   "args": {
+    "value": "π/3",
+    "from": "rad",
+    "to": "deg"
+   },
+   "expect": {
+    "data": {
+     "result": "60",
+     "exact": true
+    }
+   },
+   "source": "180/3. Added after the by-hand review (2026-12-14): π/3 could not be typed"
+  },
+  {
+   "id": "e-pi-words",
+   "kind": "edge",
+   "title": "pi written out, 3pi/4 and 2π",
+   "args": {
+    "value": "3pi/4",
+    "from": "rad",
+    "to": "deg"
+   },
+   "expect": {
+    "data": {
+     "result": "135",
+     "exact": true
+    }
+   },
+   "source": "3 x 180 / 4. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-two-pi",
+   "kind": "edge",
+   "title": "2π radians is a turn",
+   "args": {
+    "value": "2π",
+    "from": "rad",
+    "to": "turn"
+   },
+   "expect": {
+    "data": {
+     "result": "1",
+     "exact": true
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-deg-pi-multiple",
+   "kind": "edge",
+   "title": "45 degrees is π/4 radians",
+   "args": {
+    "value": "45",
+    "from": "deg",
+    "to": "rad"
+   },
+   "expect": {
+    "data": {
+     "result": "0.785398163397",
+     "piMultiple": "π/4"
+    },
+    "contains": [
+     "= π/4 rad exactly"
+    ]
+   },
+   "source": "45/180 = 1/4. Added after the by-hand review (2026-12-14): the answer was only a decimal"
+  },
+  {
+   "id": "e-deg-pi-multiple-120",
+   "kind": "edge",
+   "title": "120 degrees is 2π/3 radians",
+   "args": {
+    "value": "120",
+    "from": "deg",
+    "to": "rad"
+   },
+   "expect": {
+    "data": {
+     "piMultiple": "2π/3"
+    }
+   },
+   "source": "120/180 = 2/3. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-not-an-angle",
+   "kind": "breaking",
+   "title": "text that is not an angle",
+   "args": {
+    "value": "x/3",
+    "from": "rad",
+    "to": "deg"
+   },
+   "expect": {
+    "error": "multiple of π"
    },
    "source": "Added after the by-hand review (2026-12-14)"
   }

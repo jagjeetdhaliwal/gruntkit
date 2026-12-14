@@ -16,6 +16,7 @@
   {"id": "b-reversed", "kind": "breaking", "title": "min > max", "args": {"min": 6, "max": 5}, "expect": {"error": "must not be smaller"}},
   {"id": "b-unique-too-many", "kind": "breaking", "title": "11 unique from 10", "args": {"min": 1, "max": 10, "count": 11, "unique": true}, "expect": {"error": "Only 10 different numbers"}},
   {"id": "b-fraction", "kind": "breaking", "title": "fractional min", "args": {"min": 1.5, "max": 3}, "expect": {"error": "whole numbers"}},
-  {"id": "b-count", "kind": "breaking", "title": "count 1001", "args": {"count": 1001}, "expect": {"error": "from 1 to 1000"}}
+  {"id": "b-count", "kind": "breaking", "title": "count 1001", "args": {"count": 1001}, "expect": {"error": "from 1 to 1000"}},
+  {"id": "e-sorted", "kind": "edge", "title": "sorted lists the draw smallest first", "args": {"min": 1, "max": 6, "count": 6, "unique": true, "sorted": true}, "expect": {"text": "1\n2\n3\n4\n5\n6", "data": {"numbers": [1, 2, 3, 4, 5, 6]}}, "source": "all six of 1-6, in order. Added after the by-hand review (2026-12-14): the lottery draw was listed in drawing order"}
  ]
 }

@@ -47,8 +47,9 @@ export const age: Engine = {
     birthDate: { type: 'string', description: 'Date of birth as an ISO date, for example 1990-05-15.', required: true },
     asOf: { type: 'string', description: 'Date to measure the age on, as an ISO date. Left blank (or "today"), it is today\'s date in timeZone.' },
     timeZone: { type: 'string', description: 'Time zone that decides what "today" is when asOf is blank: "local" (this device), UTC, or an IANA name such as Pacific/Auckland.', default: 'local' },
+    lead: { type: 'enum', values: ['age', 'countdown'], default: 'age', description: 'What the first line gives: the age, or the days left until the next birthday.' },
   },
-  run({ birthDate, asOf, timeZone }) {
+  run({ birthDate, asOf, timeZone, lead }) {
     const birth = parseDate(birthDate, 'birthDate');
     // A blank asOf is the person's own today, not UTC's: on their birthday the age must turn over.
     const today = asOf === undefined || ['', 'today'].includes(asOf.trim().toLowerCase());
@@ -71,7 +72,14 @@ export const age: Engine = {
     // Say which date "today" was, and where.
     const { text } = out({ ...data, asOf: zone ? `${data.asOf} (today in ${zone})` : data.asOf });
     const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-    return { text: `${unit(years, 'year')}, ${unit(months, 'month')}, ${unit(days, 'day')}\n${text}`, data: zone ? { ...data, timeZone: zone } : data };
+    const lines = [`${unit(years, 'year')}, ${unit(months, 'month')}, ${unit(days, 'day')}`, text];
+    // On the birthday itself the next one is a year away; say first that today is the day.
+    const birthdayToday = years > 0 && months === 0 && days === 0;
+    const weekday = new Date(toMs(nextBirthday)).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    if (birthdayToday) lines.unshift(`Today is the birthday: ${unit(years, 'year')} old.`);
+    else if (lead === 'countdown') lines.unshift(`${unit(data.daysUntilNextBirthday, 'day')} until the next birthday, ${weekday} ${data.nextBirthday} (turning ${years + 1}).`);
+    const result = { ...data, birthdayToday };
+    return { text: lines.join('\n'), data: zone ? { ...result, timeZone: zone } : result };
   },
 };
 

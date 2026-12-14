@@ -18,9 +18,34 @@ function zoneList(text: string, label: string, notes: string[]): string[] {
   return zones;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * The zone's abbreviation at that instant (EST, EDT, IST, CET, AEDT), where English usage has one;
+ * otherwise the GMT offset ICU gives (GMT+9). Each English locale knows only its own region's names.
+ */
+function abbreviation(ms: number, zone: string): string {
+  let fallback = '';
+  for (const locale of ['en-US', 'en-GB', 'en-IN', 'en-AU', 'en-NZ']) {
+    try {
+      const name = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'short' }).formatToParts(ms).find((part) => part.type === 'timeZoneName')?.value ?? '';
+      if (name && !/^(GMT|UTC)[+\-−]/.test(name)) return name;
+      fallback ||= name;
+    } catch {
+      return '';
+    }
+  }
+  return fallback;
+}
+
 function describe(ms: number, zone: string) {
   const { wall, offsetSeconds } = wallInZone(ms, zone);
+  const zoneName = abbreviation(ms, zone);
+  // Read the way people write a time: "Mon 14 Dec 2026, 9:33 pm IST".
+  const readable = `${weekdayName(wall).slice(0, 3)} ${wall.day} ${MONTHS[wall.month - 1]} ${wall.year}, ${wall.hour % 12 || 12}:${String(wall.minute).padStart(2, '0')} ${wall.hour < 12 ? 'am' : 'pm'}${zoneName ? ` ${zoneName}` : ''}`;
   return {
+    readable,
+    abbreviation: zoneName,
     timeZone: zone,
     local: `${formatDate(wall)}T${formatTime(wall)}${isoOffset(offsetSeconds)}`,
     date: formatDate(wall),
@@ -33,8 +58,9 @@ function describe(ms: number, zone: string) {
 function report(ms: number, zones: string[], extra: Record<string, unknown>, notes: string[]): ToolResult {
   const rows = zones.map((zone) => describe(ms, zone));
   const width = Math.max(...rows.map((row) => row.timeZone.length));
+  const readableWidth = Math.max(...rows.map((row) => row.readable.length));
   return {
-    text: [...rows.map((row) => `${row.timeZone.padEnd(width)}  ${row.local}  ${row.weekday}`), ...notes].join('\n'),
+    text: [...rows.map((row) => `${row.timeZone.padEnd(width)}  ${row.readable.padEnd(readableWidth)}  ${row.local}`), ...notes].join('\n'),
     data: { utc: new Date(ms).toISOString(), ...extra, zones: rows },
   };
 }

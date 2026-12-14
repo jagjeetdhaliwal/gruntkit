@@ -13,11 +13,11 @@
    },
    "expect": {
     "data": {
-     "result": "1+x",
+     "result": "x+1",
      "unchanged": false
     }
    },
-   "source": "sympy 1.14 cancel"
+   "source": "sympy 1.14 cancel. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "n-expand",
@@ -29,10 +29,10 @@
    },
    "expect": {
     "data": {
-     "result": "1+3*x+3*x^2+x^3"
+     "result": "x^3+3x^2+3x+1"
     }
    },
-   "source": "sympy 1.14 expand"
+   "source": "sympy 1.14 expand. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "n-factor",
@@ -44,10 +44,10 @@
    },
    "expect": {
     "data": {
-     "result": "(-3+x)*(-2+x)"
+     "result": "(x-2)(x-3)"
     }
    },
-   "source": "sympy 1.14 factor = (x - 2)(x - 3)"
+   "source": "sympy 1.14 factor = (x - 2)(x - 3). Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "n-pythagoras",
@@ -73,10 +73,10 @@
    },
    "expect": {
     "data": {
-     "result": "2*(-2+x)*(2+x)"
+     "result": "2(x-2)(x+2)"
     }
    },
-   "source": "sympy 1.14 factor"
+   "source": "sympy 1.14 factor. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "e-irreducible",
@@ -106,10 +106,10 @@
    },
    "expect": {
     "data": {
-     "result": "(1+x)*(-1+x)*(1+x^2)"
+     "result": "(x^2+1)(x-1)(x+1)"
     }
    },
-   "source": "sympy 1.14"
+   "source": "sympy 1.14. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "e-expand-20",
@@ -121,10 +121,11 @@
    },
    "expect": {
     "contains": [
-     "184756*x^10"
+     "184756x^10",
+     "x^20+20x^19"
     ]
    },
-   "source": "C(20, 10) = 184756"
+   "source": "C(20, 10) = 184756. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "e-expand-30",
@@ -136,11 +137,11 @@
    },
    "expect": {
     "contains": [
-     "155117520*x^15",
+     "155117520x^15",
      "x^30"
     ]
    },
-   "source": "C(30, 15) = 155117520"
+   "source": "C(30, 15) = 155117520. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number)"
   },
   {
    "id": "e-sqrt-square",
@@ -151,10 +152,10 @@
    },
    "expect": {
     "data": {
-     "result": "abs(x)"
+     "result": "|x|"
     }
    },
-   "source": "for real x"
+   "source": "for real x. Changed after the by-hand review (2026-12-14): the plain line now follows the LaTeX order (descending powers, no * after a number); abs(x) is written |x|"
   },
   {
    "id": "b-div-zero",
@@ -186,6 +187,25 @@
     "expression": "../../../etc/passwd"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-irreducible-note",
+   "kind": "edge",
+   "title": "x^2+1 does not factor over the rationals",
+   "args": {
+    "expression": "x^2+1",
+    "operation": "factor"
+   },
+   "expect": {
+    "data": {
+     "result": "x^2+1",
+     "unchanged": true
+    },
+    "contains": [
+     "does not factor over the rationals"
+    ]
+   },
+   "source": "x^2+1 has no real roots. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

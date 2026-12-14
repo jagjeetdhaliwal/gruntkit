@@ -515,6 +515,14 @@ export const dataExamples: Examples = {
       },
       source: 'Python statistics: pvariance, variance, stdev, quantiles(method="inclusive")',
     },
+    // Everyday lists first: these are what the mean-median-mode page shows; the edge cases follow.
+    {
+      title: 'test scores for a class of ten, with one score most common',
+      args: { input: '72, 85, 85, 90, 64, 85, 78, 91, 70, 88' },
+      expect: { data: { count: 10, mean: 80.8, median: 85, mode: [85], range: 27, q1: 73.5, q3: 87.25, populationVariance: 77.76, sampleVariance: 86.4 } },
+      source: 'Python statistics: mean, median, multimode, pvariance, variance, quantiles(method="inclusive")',
+    },
+    { title: 'a list with two modes', args: { input: '3, 7, 7, 2, 9, 3, 5' }, expect: { data: { mean: 5.14285714286, median: 5, mode: [3, 7], range: 7 }, contains: ['mode: 3, 7'] }, source: 'Python statistics.multimode' },
     {
       title: 'numbers near the top of the double range: squares would overflow, the results do not',
       args: { input: '1e154 1e154 -1e154' },

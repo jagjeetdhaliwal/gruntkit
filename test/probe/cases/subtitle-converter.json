@@ -1,7 +1,7 @@
 {
  "tool": "subtitle-converter",
  "testedBy": "audio-video tester 2 (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected texts written by hand from the format specifications (SubRip, W3C WebVTT, ASS v4.00+, TTML 2, CEA-608 SCC). Open: (1) e-backslash-ass: text with a backslash is written to ASS unchanged, so \"C:\\Users\\Nina\\notes\" reads back with line breaks where \\N and \\n were; (2) e-ass-blank-row: an ASS line with an empty row (\\N\\N) is written to SRT with a blank line inside the cue, which ends the cue for any SRT reader, so the second row is lost (WebVTT output already collapses such blank lines).",
  "cases": [
   {
@@ -34,13 +34,13 @@
     "to": "srt"
    },
    "expect": {
-    "text": "1\n00:00:01,000 --> 00:00:02,000\nHi <3\n",
+    "text": "1\n00:00:01,000 --> 00:00:02,000\nBob: Hi <3\n",
     "data": {
      "from": "vtt",
      "cues": 1
     }
    },
-   "source": "W3C WebVTT: STYLE and NOTE blocks are not cues; <v> is a voice span; &lt; is <"
+   "source": "W3C WebVTT: STYLE and NOTE blocks are not cues; <v> is a voice span; &lt; is < Changed after the by-hand review (2026-12-14): the <v Bob> voice tag is now kept as the speaker label \"Bob: \", as SRT has no voice markup."
   },
   {
    "id": "n-ass-srt",

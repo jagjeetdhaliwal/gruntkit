@@ -327,6 +327,124 @@
     "algorithm": "all"
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-verify-md5-by-length",
+   "kind": "edge",
+   "title": "an MD5 pasted with the algorithm left at SHA-256 is checked as MD5",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "b1946ac92492d2347c6235b4d2611184"
+   },
+   "expect": {
+    "data": {
+     "algorithm": "MD5",
+     "allMatch": true
+    },
+    "contains": [
+     "b1946ac92492d2347c6235b4d2611184  hello.txt  OK"
+    ]
+   },
+   "source": "md5 -q of \"hello\\n\". Added after the by-hand review (2026-12-14): 32 hex digits were refused as a wrong-length SHA-256"
+  },
+  {
+   "id": "e-verify-sha512-by-length",
+   "kind": "edge",
+   "title": "a SHA-512 pasted with the algorithm left at default",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "abc.txt",
+       "text": "abc"
+      }
+     }
+    ],
+    "expected": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+   },
+   "expect": {
+    "data": {
+     "algorithm": "SHA-512",
+     "allMatch": true
+    }
+   },
+   "source": "FIPS 180-2 SHA-512 test vector for abc. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-verify-sums-line",
+   "kind": "edge",
+   "title": "a line copied from SHA256SUMS: the one naming the file is used",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty.txt\n5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03 *hello.txt"
+   },
+   "expect": {
+    "data": {
+     "algorithm": "SHA-256",
+     "allMatch": true
+    },
+    "contains": [
+     "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  hello.txt  OK"
+    ]
+   },
+   "source": "shasum -a 256 of \"hello\\n\". Added after the by-hand review (2026-12-14): a \"hash  filename\" line was refused as 78 characters"
+  },
+  {
+   "id": "e-verify-bsd-line",
+   "kind": "edge",
+   "title": "a BSD-style SHA256 (name) = hash line",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "expected": "SHA256 (hello.txt) = 5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+   },
+   "expect": {
+    "data": {
+     "allMatch": true
+    }
+   },
+   "source": "shasum -a 256 --tag. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-md5-length-sha256-chosen",
+   "kind": "breaking",
+   "title": "MD5 chosen but a SHA-256 pasted: the error names SHA-256",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "hello.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "algorithm": "MD5",
+    "expected": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+   },
+   "expect": {
+    "error": "looks like SHA-256"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

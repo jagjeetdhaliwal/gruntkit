@@ -1,7 +1,7 @@
 {
  "tool": "payslip-generator",
  "testedBy": "business tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Totals by hand / Python decimal (lines rounded half away from zero to cents). Number styles checked against the usual national conventions (Indian lakh grouping, German, French).",
  "cases": [
   {
@@ -312,6 +312,23 @@
     "error": "cannot be negative"
    },
    "source": "Changed after the by-hand review (2026-12-14): gross pay -1,000.00 was printed without a word."
+  },
+  {
+   "id": "e-title-names-file",
+   "kind": "edge",
+   "title": "a heading of your own names the file (PAY STUB gives pay-stub-....pdf)",
+   "args": {
+    "input": "Salary, 1000",
+    "employee": "Jo Doe",
+    "title": "PAY STUB"
+   },
+   "expect": {
+    "contains": [
+     "pay-stub-jo-doe.pdf (1 page, ",
+     "PAY STUB: gross pay 1,000.00"
+    ]
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14): pay stub and salary slip pages saved as payslip.pdf."
   }
  ]
 }

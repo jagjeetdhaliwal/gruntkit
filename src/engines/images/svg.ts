@@ -1,7 +1,7 @@
 // SVG to PNG. The SVG's root element is given the requested pixel size before
 // it is handed to the platform's renderer, so the drawing is rasterised at
 // that size rather than scaled up from a small bitmap.
-import { need } from '../../platform.ts';
+import { need, type Graphics, type Surface } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { checkSize, encode, opaqueColor, outputName } from './io.ts';
 
@@ -57,6 +57,46 @@ const pixels = (value: string | undefined): number | undefined => {
   return n > 0 && Number.isFinite(n) ? n : undefined;
 };
 
+/** An SVG's own size in CSS pixels, from width and height or its viewBox. */
+export function svgSize(file: FileData): { width: number; height: number } {
+  const root = findRoot(new TextDecoder().decode(file.bytes));
+  const box = viewBoxOf(root);
+  let width = pixels(root.attrs.get('width'));
+  let height = pixels(root.attrs.get('height'));
+  if (box) {
+    // A missing or relative size falls back to the viewBox, keeping its aspect ratio.
+    if (width === undefined && height === undefined) [width, height] = [box[2]!, box[3]!];
+    else if (width === undefined) width = (height! * box[2]!) / box[3]!;
+    else if (height === undefined) height = (width * box[3]!) / box[2]!;
+  }
+  if (width === undefined || height === undefined) {
+    throw new ToolError('This SVG has no usable size: its root element needs a viewBox, or width and height in px, mm, cm, in, pt or pc');
+  }
+  return { width, height };
+}
+
+function viewBoxOf(root: Root): number[] | undefined {
+  const viewBox = root.attrs.get('viewBox')?.trim().split(/[\s,]+/).map(Number);
+  return viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2]! > 0 && viewBox[3]! > 0 ? viewBox : undefined;
+}
+
+/** Decode an SVG drawn at width x height pixels: the root element is given that size, so it is rasterised there, not enlarged. */
+export async function renderSvg(graphics: Graphics, file: FileData, width: number, height: number): Promise<Surface> {
+  const source = new TextDecoder().decode(file.bytes);
+  const root = findRoot(source);
+  const own = svgSize(file);
+  // Rewrite the root tag: the target size as width/height, and a viewBox so the drawing scales to it.
+  let tag = root.tag.replace(/\s(width|height)\s*=\s*(?:"[^"]*"|'[^']*')/g, '');
+  const close = tag.endsWith('/>') ? '/>' : '>';
+  tag = `${tag.slice(0, tag.length - close.length).trimEnd()} width="${width}" height="${height}"${viewBoxOf(root) ? '' : ` viewBox="0 0 ${own.width} ${own.height}"`}${close}`;
+  try {
+    return await graphics.decode(new TextEncoder().encode(source.slice(0, root.start) + tag + source.slice(root.end)));
+  } catch (error) {
+    if (!(error instanceof ToolError)) throw error;
+    throw new ToolError(`${file.name} could not be rendered: the SVG is malformed or this platform cannot draw SVG`);
+  }
+}
+
 export const svgToPng: Engine = {
   id: 'svg-to-png',
   outputsFiles: true,
@@ -72,21 +112,7 @@ export const svgToPng: Engine = {
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
     const file: FileData = args.input;
-    const source = new TextDecoder().decode(file.bytes);
-    const root = findRoot(source);
-    const viewBox = root.attrs.get('viewBox')?.trim().split(/[\s,]+/).map(Number);
-    const box = viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2]! > 0 && viewBox[3]! > 0 ? viewBox : undefined;
-    let ownWidth = pixels(root.attrs.get('width'));
-    let ownHeight = pixels(root.attrs.get('height'));
-    if (box) {
-      // A missing or relative size falls back to the viewBox, keeping its aspect ratio.
-      if (ownWidth === undefined && ownHeight === undefined) [ownWidth, ownHeight] = [box[2]!, box[3]!];
-      else if (ownWidth === undefined) ownWidth = (ownHeight! * box[2]!) / box[3]!;
-      else if (ownHeight === undefined) ownHeight = (ownWidth * box[3]!) / box[2]!;
-    }
-    if (ownWidth === undefined || ownHeight === undefined) {
-      throw new ToolError('This SVG has no usable size: its root element needs a viewBox, or width and height in px, mm, cm, in, pt or pc');
-    }
+    const { width: ownWidth, height: ownHeight } = svgSize(file);
     for (const key of ['width', 'height'] as const) {
       if (args[key] !== undefined && !(Number.isInteger(args[key]) && args[key] >= 1)) throw new ToolError(`"${key}" must be a whole number of pixels, 1 or more`);
     }
@@ -100,19 +126,7 @@ export const svgToPng: Engine = {
     else [width, height] = [size(ownWidth * args.scale), size(ownHeight * args.scale)];
     checkSize(width, height);
 
-    // Rewrite the root tag: the target size as width/height, and a viewBox so the drawing scales to it.
-    let tag = root.tag.replace(/\s(width|height)\s*=\s*(?:"[^"]*"|'[^']*')/g, '');
-    const close = tag.endsWith('/>') ? '/>' : '>';
-    tag = `${tag.slice(0, tag.length - close.length).trimEnd()} width="${width}" height="${height}"${box ? '' : ` viewBox="0 0 ${ownWidth} ${ownHeight}"`}${close}`;
-    const sized = new TextEncoder().encode(source.slice(0, root.start) + tag + source.slice(root.end));
-
-    let drawing;
-    try {
-      drawing = await graphics.decode(sized);
-    } catch (error) {
-      if (!(error instanceof ToolError)) throw error;
-      throw new ToolError(`${file.name} could not be rendered: the SVG is malformed or this platform cannot draw SVG`);
-    }
+    const drawing = await renderSvg(graphics, file, width, height);
     const surface = graphics.create(width, height);
     if (args.background) {
       surface.context.fillStyle = opaqueColor(args.background);

@@ -78,8 +78,9 @@ export function pickFormat(format: string, source?: FileData): ImageFormat {
 
 const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif' };
 
+/** A file size in decimal units (1 kB = 1000 bytes), as the site writes sizes everywhere. */
 export function kb(bytes: number): string {
-  return bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  return bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} kB` : `${(bytes / 1e6).toFixed(2)} MB`;
 }
 
 export interface Produced { file: FileData; width: number; height: number; line: string; info: { name: string; width: number; height: number; bytes: number } }

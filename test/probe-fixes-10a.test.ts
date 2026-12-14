@@ -105,7 +105,7 @@ test('long sums of whole numbers, whole powers and averages stay exact', async (
 });
 
 test('simplify: exact check for large coefficients, and forms read differently', async () => {
-  assert.match(await text('simplify-expression', { expression: '(x+1)^30', operation: 'expand' }), /155117520\*x\^15/);
+  assert.match(await text('simplify-expression', { expression: '(x+1)^30', operation: 'expand' }), /155117520x\^15/);
   const root = await data('simplify-expression', { expression: 'sqrt(x^2)' });
   assert.equal(root.unchanged, false);
 });

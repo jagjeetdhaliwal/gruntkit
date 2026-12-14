@@ -1,0 +1,789 @@
+[
+ {
+  "page": "phone-number-extractor",
+  "status": "pass",
+  "tried": "worked example (UK text, GB) -> +442079460958, +447400123456, +12125550199 (E.164 forms checked by hand; fictional +1 555-123 dropped); Indian numbers with country IN, international format -> +91 98765 43210, +91 22 2345 6789; country ZZ -> clear refusal naming valid codes. Related: main tool first, then extract-* kin",
+  "note": "Plain name for extract-phone-numbers, no preset; fine as a search name.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "remove-duplicate-contacts",
+  "status": "issues",
+  "tried": "4-card .vcf (Anna Smith; Bob Jones; 'Anna S.' with the same email in capitals; Chris Lee whose 07400 123456 matches Anna's +44 7400 123456) -> 2 kept, contacts.vcf 202 B (checked with wc and cat via the CLI: Anna Smith and Bob Jones, CRLF); notes.txt -> clear 'holds no vCard' refusal. Related: main tool first, CSV/VCF kin",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result summary",
+    "what": "The summary says only 'Anna Smith: 2 more cards'. It does not say which cards were dropped, so a person cleaning contacts cannot see that 'Chris Lee' disappeared (matched on the last 9 phone digits) and may lose a real contact without noticing. Source: src/engines/data/vcard.ts:684 prints only the kept name and a count.",
+    "suggestion": "Name the dropped cards, e.g. 'Anna Smith: also Anna S. (same email), Chris Lee (same phone)'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "split-vcf",
+  "status": "pass",
+  "tried": "same 4-card .vcf -> 4 files Anna Smith.vcf, Bob Jones.vcf, Anna S..vcf, Chris Lee.vcf (sizes 114/88/87/85 B match the CLI output, checked with wc); preset visible (Output split, Dedupe none); notes.txt -> clear refusal. Related fine",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "box-plot-maker",
+  "status": "issues",
+  "tried": "first view: Chart tab open with 'Box plot' chosen, 4 boxes of orders by month; own table A=[1,2,3,4,100], B=[10..18 step 2] -> A median 3, quartiles 2 and 4, whiskers 1-4, 100 an outlier; B median 14, quartiles 12/16 (checked with numpy percentile and the 1.5 IQR rule); Y set to the text column -> 'Nothing to draw: \"group\" needs numbers.' Phone: chart scrolls sideways inside its box (intended). Related: CSV Chart first",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first view, sample table",
+    "what": "The box-plot alias starts on the shared sample with X = month, so every box is drawn from just 2 numbers (one North, one South row per month). A box, quartiles and whiskers from two values show nothing a box plot is for; the first picture teaches the wrong use.",
+    "suggestion": "When the preset kind is box, start X on a column with fewer groups (region, 4 values each), or give the box alias its own sample with several values per group."
+   },
+   {
+    "severity": "a11y",
+    "where": "chart's accessible title (SVG <title>)",
+    "what": "The chart title reads 'box plot of score by group, 2 values' for 10 numbers in 2 boxes: for a box plot spec.ys.length counts boxes, not values. Source: src/engines/data/chart.ts:97.",
+    "suggestion": "Say '2 groups, 10 values' (or 'boxes') for kind box."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mean-median-mode",
+  "status": "issues",
+  "tried": "4, 8, 15, 16, 23, 42, 8 -> mean 16.5714285714, median 15, mode 8, range 38, q1 8, q3 19.5 (checked with Python statistics and numpy); '1 2 3' -> mode none; '1 1 2 2 3' -> mode 1, 2; '4, 8, abc' -> clear refusal. Related: Statistics Calculator first",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'More examples'",
+    "what": "The only worked examples on this school-maths page are engine edge cases borrowed from statistics-calculator: '1e154 1e154 -1e154' (results near the double overflow, e.g. populationVariance 8.89e+307) and a single value. Nobody looking for mean, median and mode learns anything from them, and there is no example of a typical list with a repeated value.",
+    "suggestion": "Give the alias its own examples: a class's test scores with a clear mode, and a list with two modes.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mixed-number-calculator",
+  "status": "pass",
+  "tried": "1 1/2 + 2 3/4 -> 17/4 = 4 1/4 = 4.25 (by hand); 1 1/2 - 2 3/4 -> -1 1/4; '-1 1/2' read as -3/2 (not -1/2); divide by 0 -> 'Cannot divide by a fraction equal to 0'. Related fine",
+  "note": "No preset; plain search name for fraction-calculator.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "fraction-to-percent",
+  "status": "pass",
+  "tried": "5/16 -> 31.25%, 0.3125; 3/8 -> 37.5%; 1/3 -> 0.(3), 33.(3)%; '37.5%' -> 3/8; 'abc' -> clear refusal. Preset Operation 'simplify' visible. Related: Fraction Calculator first, then percentage tools",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "marks-percentage",
+  "status": "pass",
+  "tried": "437 of 500 -> 87.4 (437/500*100, by hand); total 0 -> '“Y” (the whole) must not be 0'. Preset what-percent visible; description explains x and y. Related: Percentage Calculator first, CGPA to Percentage useful",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "circle-calculator",
+  "status": "issues",
+  "tried": "radius 5 cm -> area 25π ≈ 78.5398163397 cm², C 10π ≈ 31.4159265359 (Python math.pi); circumference 31.4159 -> r ≈ 4.99999577668; radius -3 -> 'must be greater than 0'; nothing given -> 'A circle needs one of Radius, Diameter or Circumference'. Worked example (circumference 10) fits. Related: Area Calculator first, Unit Circle next",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, first view (notably worse case of the known 'fields for modes not in use')",
+    "what": "The Circle Calculator form shows all 15 area-calculator fields (side, length, width, base, height, a, b, c, angle, sides, inner radius...) with the only three that matter, Radius, Diameter and Circumference, in the middle below Shape/Side/Length/Width/Base/Height; on a phone they are well below the fold. For a page named for circles, 12 of the 15 boxes are irrelevant.",
+    "suggestion": "Hide fields whose hint does not mention the chosen shape (or give params a 'shapes' list), at least on preset alias pages."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "degrees-to-radians",
+  "status": "issues",
+  "tried": "45 deg -> 0.785398163397 rad (Python math.radians); 'abc' refused by the number box. Preset from deg to rad visible. Related same as radians-to-degrees",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The answer is only a decimal (45° = 0.785398163397 rad). Students who search 'degrees to radians' expect the answer as a multiple of π (45° = π/4, 120° = 2π/3); the page never gives it, and the blurb does not say it won't.",
+    "suggestion": "For deg -> rad, add a line 'exactly: π/4' when degrees/180 is a simple fraction (the fraction engine already exists).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "radians-to-degrees",
+  "status": "issues",
+  "tried": "1 rad -> 57.2957795131 deg (Python math.degrees). Preset rad -> deg visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Value field",
+    "what": "Radians are usually written with π (π/3, 3π/4), but Value is a number box that takes only plain decimals, so 'π/3' or 'pi/3' cannot be entered and the visitor must work out 1.0471975512 first.",
+    "suggestion": "Make value a text field on angle-converter that accepts 'pi' and 'π' multiples and simple fractions of them.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Bytes Converter, Aspect Ratio Calculator and Fuel Economy Converter after Angle Converter, but not the reverse page (degrees-to-radians) or the Unit Circle Calculator, the close kin for this job.",
+    "suggestion": "Weigh the angle/trig kin (unit-circle, degrees-to-radians) above generic 'converter' matches."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cube-root-calculator",
+  "status": "issues",
+  "tried": "54 -> ∛54 = 3∛2 ≈ 3.77976314968461949 (Python 54**(1/3) = 3*2**(1/3) = 3.7797631496846193); -27 -> -3 with a step explaining odd roots; 'x' -> clear refusal. Preset Index 3 visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'More examples'",
+    "what": "The Cube Root Calculator's worked examples are the main tool's square roots: 'square-root-calculator --value 72' -> √72 = 6√2 and '--value 144' -> √144 = 12. A cube-root page shows no cube-root example, and the commands it shows would not give a cube root if copied. The preset-direction filter keeps examples that leave index unset (default 2) although the alias fixes index 3.",
+    "suggestion": "Treat an example as matching the alias only if its args agree with the preset taking the tool default into account (index unset = 2 ≠ 3), and give cube-root-calculator its own examples (∛54, ∛-27, ∛(8/27)).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "simplify-radicals",
+  "status": "pass",
+  "tried": "72 -> √72 = 6√2 ≈ 8.48528137423857 (by hand 6*1.41421356); -8 -> 2i√2; steps show the prime factors. Related fine",
+  "note": "No preset; plain search name for square-root-calculator, examples (√72, √144) fit.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sig-fig-calculator",
+  "status": "pass",
+  "tried": "0.004050 -> 4 sig figs, 4.050 × 10^-3; 2.50 * 3.1 + 4.0 -> 11.8 with mult/add rules in steps (by hand: 7.75 + 4.0 = 11.75 -> 11.8); 1234.5 round 3 -> 1230; 1200 -> 2 with the 2-to-4 range explained; '12..3' -> clear refusal. Related fine",
+  "note": "No preset; search name for significant-figures.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "standard-form-calculator",
+  "status": "pass",
+  "tried": "0.000345 -> 3.45 × 10^-4 (superscript, e-notation, engineering 345 × 10^-6 alongside); '3.2 × 10^5' -> 320000 back; 'ten' -> clear refusal",
+  "note": "No preset; search name for scientific-notation (UK 'standard form').",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hypotenuse-calculator",
+  "status": "pass",
+  "tried": "legs 5 and 7 -> c = √74 ≈ 8.60232526704, A = 35.5377° (Python math.hypot and atan); only a given -> 'Give exactly two of a, b and c'; a = -3 -> 'must be greater than 0'. Related: Pythagorean first",
+  "note": "No preset; search name for pythagorean-calculator. The c field is still shown and could be filled (finds a leg instead), fine.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "gradient-calculator",
+  "status": "issues",
+  "tried": "(1,2) and (4,11) -> slope 3, y = 3x - 1, perpendicular -1/3, distance 3√10 (by hand); vertical (2,1)-(2,5) -> 'undefined (vertical line)', x = 2",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "The page is named and described for UK learners ('gradient', 'y = mx + c'), but the result says 'slope: 3' and step 4 calls the intercept 'y-intercept b = y1 - m·x1', the US y = mx + b letter. A student who learned y = mx + c sees a different letter than the page promised.",
+    "suggestion": "On the gradient alias label the first line 'gradient' and write c in the step, or write 'y-intercept (c in y = mx + c, b in y = mx + b)'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "determinant-calculator",
+  "status": "pass",
+  "tried": "[[2,-3,1],[2,0,-1],[1,4,5]] -> 49 with cofactor steps (numpy det 49.0); 2 × 3 -> 'determinant needs a square matrix; A is 2 × 3'. Related: Matrix Calculator first",
+  "note": "The preset (operation determinant) is matrix-calculator's own default, so the page is the main tool under another name; fine as a search name.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "inverse-matrix-calculator",
+  "status": "pass",
+  "tried": "[[4,7],[2,6]] -> [3/5 -7/10; -1/5 2/5] (numpy inv); 3 × 3 -> /49 entries matching numpy, row operations listed; singular [[1,2],[2,4]] -> 'determinant is 0, so the matrix is singular and has no inverse'. Preset inverse visible",
+  "note": "For 2 × 2 the steps use the (1/det)[d -b; -c a] formula rather than the Gauss-Jordan the blurb names; both are fine.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "antiderivative-calculator",
+  "status": "issues",
+  "tried": "x*cos(x) -> cos(x)+x*sin(x) + C (differentiated by hand); exp(-x^2) -> (√π/2)·erf(x) + C; sin(x^2) -> plain 'no closed form found' note; 'x^^2' -> parse error; 1/x; tan(x). Related: Integral, Derivative, Limit calculators",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result for logarithmic antiderivatives",
+    "what": "Antiderivatives that need an absolute value are given without one: ∫ 1/x dx = ln(x) + C, ∫ tan(x) dx = ln(sec(x)) + C, and the page's own worked example ∫ 1/(x^2-1) dx = (-1/2)ln(1+x) + (1/2)ln(-1+x) + C. These are undefined for x < 0 (or |x| < 1), and every textbook and marking scheme writes ln|x| + C, ln|sec x| + C, ½ln|(x-1)/(x+1)| + C. A student copying the answer loses the mark. Cause: nerdamer's integrate output is passed through as is (src/engines/calc/cas.ts).",
+    "suggestion": "For indefinite integrals, wrap the arguments of ln(...) from nerdamer in |...| (text and LaTeX), or add a note 'ln here means ln|…| on real numbers'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "factoring-calculator",
+  "status": "issues",
+  "tried": "2x^2+7x+3 -> (3+x)*(1+2*x) (expanded by hand: 2x²+7x+3); x^2-5x+6 -> (-3+x)*(-2+x); x^4-16 -> (-2+x)*(2+x)*(4+x^2); x^2+1 -> '1+x^2'; '(x+' -> 'Missing closing bracket'. Preset factor visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, plain-text line",
+    "what": "The plain answer is written constant-first with explicit *: 'x^2-5x+6 = (-3+x)*(-2+x)', while the page's own blurb promises '(x - 2)(x - 3)' and the LaTeX line below is in the usual order. Students compare against textbook form and '(-3+x)' looks wrong at a glance. Cause: src/engines/calc/cas.ts:105 plain() prints nerdamer's toString() as is (ascending order).",
+    "suggestion": "Build the plain line from the LaTeX ordering (or sort terms by descending power) and drop '*' between a number and a letter/bracket.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result for a polynomial that does not factor",
+    "what": "x^2+1 gives 'x^2+1 = 1+x^2' with no word that it cannot be factored over the rationals; it looks like the tool did nothing or failed.",
+    "suggestion": "When the factored form equals the input, say 'x^2 + 1 does not factor over the rationals (irreducible).'",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "expand-calculator",
+  "status": "issues",
+  "tried": "(2x-3)^3 -> -27+54*x-36*x^2+8*x^3 (by hand: 8x³-36x²+54x-27); (x+1)^3 -> 1+3*x+3*x^2+x^3; '(x+' -> clear refusal. Preset expand visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, plain-text line",
+    "what": "The expansion is given in ascending powers: '(x+1)^3 = 1+3*x+3*x^2+x^3', while the blurb shows the expected 'x^3 + 3x^2 + 3x + 1' and the LaTeX line is descending. Same cause as on factoring-calculator (src/engines/calc/cas.ts:105 uses nerdamer's toString order).",
+    "suggestion": "Print the plain line in descending powers, matching the LaTeX and the blurb.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "dot-product-calculator",
+  "status": "issues",
+  "tried": "(1,2,3)·(4,-5,6) -> 12, cross (27,6,-13), angle 68.5624469664° (numpy dot, cross, arccos); lengths 3 and 2 -> 'a and b must have the same number of components (3 and 2)'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "On the page named Dot Product Calculator the dot product is the sixth line, after |a|, the unit vector of a, |b|, a + b and a - b; the answer the visitor came for is buried mid-list in the same type as the rest.",
+    "suggestion": "On this alias (or always when b is given) put 'a · b = 12' first, or show it as the result tile.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "times-tables-chart",
+  "status": "issues",
+  "tried": "first view runs at once with grid preset: 12 × 12 chart, all 144 entries correct (checked 7×8=56, 9×12=108, 12×12=144 and the diagonal of squares); result box scrolls sideways on phone, keeping columns",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, 'Use it from an AI agent' box",
+    "what": "In the agent box the 12-column grid wraps: each row of the chart breaks after the 8 column, so '9 10 11 12' and the dashed rule continue on the next line and the square chart becomes unreadable. The result box above keeps its lines and scrolls; the agent box does not.",
+    "suggestion": "Give the agent box's output the same no-wrap, scroll-sideways rule as laid-out result text."
+   },
+   {
+    "severity": "ux",
+    "where": "'Another example'",
+    "what": "The only worked example is 'multiplication-table --tables 7 --to 5', a list of 7 × 1 = 7 ... lines, not a chart: it drops the alias's grid preset, so the times-tables-chart page shows an example that is not a chart.",
+    "suggestion": "Filter out examples whose layout differs from the preset, and give the alias a grid example (e.g. tables 1-10, to 10).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "After Multiplication Table and Times Table Practice, Related lists Currency Chart, Chart Maker and CSV Chart, matched only on the word 'chart'.",
+    "suggestion": "Weigh 'chart' as a generic word here so maths kin (e.g. prime/factor tools) rank above graph-drawing tools."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "days-from-today",
+  "status": "pass",
+  "tried": "first view: Input filled with today's local date (2026-12-14), Amount empty, Unit days; 100 -> 2027-03-24 (Wednesday); -30 -> 2026-11-14 (Saturday) (Python datetime); 1.5 -> 'must be a whole number'; 2026-02-30 -> '2026-02 has no day 30'. Related: Add or Subtract Days first, Today's Date, Working Days",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "180-days-from-today",
+  "status": "pass",
+  "tried": "opens with today and 180 filled and the answer shown at once: 2027-06-12 (Saturday) (Python: 2026-12-14 + 180 days = 2027-06-12, a Saturday)",
+  "note": "One of several N-days-from-today aliases on add-days; fine as search names.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "birthday-countdown",
+  "status": "issues",
+  "tried": "1990-03-05 -> 36 years 9 months 9 days, next 2027-03-05 in 81 days (Python: 2027-03-05 - 2026-12-14 = 81); leap-day 2000-02-29 -> next 2027-02-28, 76 days; birth date in 2030 -> clear 'is in the future' refusal; as-of on the birthday (1990-03-05 as of 2026-03-05). Related: Age Calculator first, Event Countdown, Days Until",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, on the birthday itself",
+    "what": "On the day of the birthday the countdown says 'nextBirthday: 2027-03-05, daysUntilNextBirthday: 365' and never says that today is the birthday; the page's own leap-day example shows the same (as of 2023-02-28 it gives age '23 years, 0 months, 0 days' yet 366 days to 2024-02-29). For a page called Birthday Countdown the one day that matters reads as a full year away. Source: src/engines/calc/everyday.ts:69.",
+    "suggestion": "When months and days are both 0, add 'Today is the birthday (turns 36)' as the first line, keeping the next-year date after it.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result order",
+    "what": "The countdown the page is named for is the last of 9 lines (daysUntilNextBirthday: 81), below the age breakdown, totalMonths and totalDays.",
+    "suggestion": "On this alias put '81 days until the next birthday (Friday 2027-03-05)' first.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "est-to-ist",
+  "status": "issues",
+  "tried": "first view runs 'now' New York -> Kolkata (10:30 apart in December, correct); 2026-07-01T09:00 -> 18:30 IST with -04:00 EDT (checked with macOS date and TZ); '9am' -> today with a note; '25:00' -> 'the hour must be 00 to 23'. Related: Time Zone Converter first, World Clock",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box, desktop and phone (same on pst-to-ist, cst-to-est, utc-to-est, gmt-to-ist)",
+    "what": "The result is a two-column table ('America/New_York  2026-12-14T11:03:49-05:00  Monday') but it wraps like prose: in the 1280px result box the timestamps break mid-token ('2026-12-' / '14T21:33:49+05:30'), so the columns fall apart.",
+    "suggestion": "Treat the timezone-converter table as laid-out text (no wrap, scroll sideways), as is done for other aligned results."
+   },
+   {
+    "severity": "ux",
+    "where": "result wording",
+    "what": "The answer is given only as raw ISO 8601 with seconds and offsets ('2026-12-14T21:33:49+05:30'). Someone searching 'EST to IST' wants '9:33 pm IST, Monday 14 Dec'; the 'T', seconds and '+05:30' are developer notation, and the zone is shown as 'Asia/Kolkata' rather than IST/EST/EDT.",
+    "suggestion": "Lead each row with a readable local time and the abbreviation in force (e.g. 'Mon 14 Dec, 9:33 pm IST'), keeping the ISO form after it or in the JSON.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pst-to-ist",
+  "status": "pass",
+  "tried": "2026-07-01T09:00 Los Angeles (PDT -07:00) -> 21:30 IST (16.5 h ahead, correct); 'now' first view fine",
+  "note": "Result layout and ISO wording as reported on est-to-ist.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cst-to-est",
+  "status": "pass",
+  "tried": "2026-07-01T09:00 Chicago (CDT -05:00) -> 10:00 New York (EDT -04:00), correct",
+  "note": "Result layout and ISO wording as reported on est-to-ist.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "utc-to-est",
+  "status": "pass",
+  "tried": "2026-07-01T09:00 UTC -> 05:00 EDT (-04:00); December 'now' at -05:00 EST, correct",
+  "note": "Result layout and ISO wording as reported on est-to-ist.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "gmt-to-ist",
+  "status": "pass",
+  "tried": "2026-07-01T09:00 GMT -> 14:30 IST; from BST -> read as Europe/London +01:00 -> 13:30 IST with a clear note, as the blurb advises",
+  "note": "Result layout and ISO wording as reported on est-to-ist.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "5-minute-timer",
+  "status": "pass",
+  "tried": "opens at 05:00 (0 h 5 min 0 s); Start -> 04:58 after 2.3 s with the time in the tab title; Pause -> 'Paused.', button becomes Resume. Related: Countdown Timer first, Pomodoro, Interval, Stopwatch",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "10-minute-timer",
+  "status": "pass",
+  "tried": "opens at 10:00; Start -> 09:58 after 2.3 s, tab title counts; Pause works",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "30-minute-timer",
+  "status": "pass",
+  "tried": "opens at 30:00; Start -> 29:58 after 2.3 s, tab title counts; Pause works",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "1-hour-timer",
+  "status": "pass",
+  "tried": "opens at 01:00:00 (1 h 0 min); Start -> 59:58 after 2.3 s; Pause works",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "meditation-timer",
+  "status": "pass",
+  "tried": "opens at 10:00; Start/Pause work; all zero -> 'Set a time longer than zero.'; 2 s run -> 00:00, 'Time is up.', tab title 'Time is up' (chime is played; sound not audible headless)",
+  "note": "Same preset as 10-minute-timer (minutes 10) on the same Countdown Timer; differs only in words. Fine as a search name.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "salary-to-hourly",
+  "status": "pass",
+  "tried": "65000 annual, 40 h × 52 wk -> 31.25/h, 250/day, 1,250/wk, 5,416.67/month (65000/2080 = 31.25, /12 = 5416.67 by hand); -5 -> 'must be 0 or greater'. Preset Period annual visible. Related: Salary Converter first, Pro Rata Salary next",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "reverse-sales-tax",
+  "status": "issues",
+  "tried": "107.25 incl. 7.25% -> net 100, tax 7.25 (107.25/1.0725 = 100 by hand); rate -3 -> 'must be 0 or greater'. Preset 'Amount includes tax' ticked",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'Another example'",
+    "what": "The only worked example on the Reverse Sales Tax page is 'Add 20%' (vat-calculator --amount 100 --rate-percent 20 -> gross 120): the forward direction, the opposite of what the page is for. The example leaves amountIncludesTax unset (default false), so the preset-direction filter lets it through. Same cause as the square-root examples on cube-root-calculator.",
+    "suggestion": "Compare examples to the preset with unset keys read as the tool default, and give the alias a reverse example (e.g. 53.63 including 7.25%).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Reverse a GIF' and 'Reverse PDF Pages' second and third, matched only on the word 'reverse'; sales-tax kin (sales-tax-calculator, discount, percentage) rank lower or are missing.",
+    "suggestion": "Weigh 'reverse' as a generic word in Related scoring, like 'converter' and 'chart'."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "fd-calculator",
+  "status": "pass",
+  "tried": "₹100000 at 7% for 5 years, quarterly preset -> 141,477.82, interest 41,477.82, effective 7.186% (Python 100000*(1+0.07/4)**20 = 141477.82). Preset compounds 4, contribution 0 visible. Related: Compound Interest first, CD/Term deposit, RD, PPF - good",
+  "note": "Contribution field and a 'Total contributions 0' tile are shown though a fixed deposit has none; harmless.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mm-to-inches",
+  "status": "pass",
+  "tried": "25.4 mm -> 1 in (exact by definition); preset mm -> in visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "inches-to-feet",
+  "status": "pass",
+  "tried": "30 in -> 2.5 ft (30/12)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "feet-to-meters",
+  "status": "pass",
+  "tried": "5280 ft -> 1609.344 m (one mile, exact)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "miles-to-km",
+  "status": "pass",
+  "tried": "26.2 mi -> 42.1648128 km (26.2 × 1.609344)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "oz-to-grams",
+  "status": "pass",
+  "tried": "16 oz -> 453.59237 g (exactly 1 lb)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "stone-to-kg",
+  "status": "pass",
+  "tried": "11.5 st (11 st 7 lb, as the blurb advises) -> 73.02837157 kg (11.5 × 6.35029318)",
+  "note": "Stone and pounds cannot be entered together; the blurb says to add pounds as a fraction of 14, which works but asks the visitor to do arithmetic.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cups-to-ml",
+  "status": "pass",
+  "tried": "1 cup -> 236.5882365 mL (US cup = 8 US fl oz, exact); 0.75 cup -> 177.441177375 mL. Related: Volume Converter, Grams to Cups next (good)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "liters-to-gallons",
+  "status": "pass",
+  "tried": "3.785411784 L -> 1 US gal (exact); 10 L to impgal and to 'uk gallon' -> 2.19969248299 (10/4.54609)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mph-to-kmh",
+  "status": "pass",
+  "tried": "70 mph -> 112.65408 km/h (70 × 1.609344)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "sqft-to-sqm",
+  "status": "pass",
+  "tried": "1000 ft² -> 92.90304 m² (exact)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "acres-to-hectares",
+  "status": "pass",
+  "tried": "640 ac (1 sq mi) -> 258.998811034 ha (640 × 0.40468564224 = 258.9988110336)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pressure-converter",
+  "status": "pass",
+  "tried": "32 psi -> 2.20632233381 bar (32 × 0.0689475729); 760 torr -> 1 atm; 1 'KPA' -> 0.14503773773 psi; 'kg/cm2' -> clear refusal listing Pa, hPa, kPa, bar, atm, psi, Torr, mmHg. Preset category pressure psi -> bar visible",
+  "note": "kgf/cm² (common on tyre gauges and in India) is not offered; the refusal says so plainly.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "energy-converter",
+  "status": "issues",
+  "tried": "1 kWh -> 3412.14163313 BTU (3.6e6/1055.05585262); 2000 kcal -> 8368 kJ (× 4.184); 1 cal -> 4.184 J; 'Cal' and 'Calories'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "From/To unit parsing",
+    "what": "'250 Calories' (as written on food labels, where Calorie with a capital C is the kilocalorie) is read as the small calorie: 'energy-converter --value 250 --from Calories --to kJ' gives 1.046 kJ instead of 1046 kJ, 1000 times too small, with no note. '1 Cal' to kcal gives 0.001. The page names calories and kcal for diet use. Cause: src/engines/convert/units.ts loose() lower-cases every unit, so 'Cal'/'Calories' fall onto u('cal', ..., 'calorie'); only 'food calorie' reaches kcal.",
+    "suggestion": "Map 'Cal', 'Calorie(s)' with a capital C to kcal, or refuse them as ambiguous ('Calorie on food labels means kcal; write kcal or cal'), as is done for kb/mb.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "flip-a-coin",
+  "status": "issues",
+  "tried": "first view flips once ('heads'), Generate again present; 1000 flips -> summary 'heads: 496, tails: 504' matches a count of the lines (grep); 1001 -> 'count must be a whole number from 1 to 1000'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Image Flip (mirror an image) is listed second, right after Coin Flip, matched only on the word 'flip'.",
+    "suggestion": "Weigh 'flip' as a generic word; rank random kin (dice-roller, random-picker, answer-ball) above it."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "magic-8-ball",
+  "status": "pass",
+  "tried": "'Will it rain tomorrow?' -> 'Go for it.' (yes; seed reported); seed abc twice -> the same 'Ask me after lunch.' (maybe); a 5000-character question accepted",
+  "note": "Name avoids the trademark ('Ask the Answer Ball: 8-Ball Style'); h1 matches.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "randomizer",
+  "status": "pass",
+  "tried": "5 names, count 2 -> 2 different names; 8000 picks from A-D with repeats -> 2040/1964/2039/1957 (uniform within noise); 5 unique from 2 -> 'Cannot pick 5 different options from 2; lower count or turn off unique'",
+  "note": "No preset; search name for random-picker.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "d20-roller",
+  "status": "pass",
+  "tried": "first view rolls 1d20 at once with Generate again; 4d6+2 -> every roll and total (13 = 4+3+2+2+2); 1000d20 -> all 1-20, mean 10.38 (expected 10.5), total = sum of the listed rolls (Python); 'd0' -> 'A die needs 2 to 1,000,000 sides'. Related: Dice Roller first",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "lottery-numbers",
+  "status": "issues",
+  "tried": "first view draws 6 unique numbers from 1-49 at once (27, 30, 37, 6, 42, 43: all distinct and in range); 6 from 1-5 -> 'Only 5 different numbers exist from 1 to 5; lower count or turn off unique'. Preset min 1, max 49, count 6, unique visible",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The draw is listed in drawing order (27, 30, 37, 6, 42, 43), so a low number can sit in the middle. Lottery numbers are always read and filled in on a slip in ascending order; an unsorted list is harder to copy onto a ticket and looks like a sorting mistake.",
+    "suggestion": "On the lottery alias (or random-number with unique on) add a 'sorted' preset/option and list the draw ascending.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Line Numbers' and 'Add PDF Page Numbers' second and third, matched on the word 'numbers'; dice-roller and coin-flip are missing.",
+    "suggestion": "Weigh 'numbers' as a generic word; prefer random-* kin."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "random-last-name",
+  "status": "pass",
+  "tried": "count 5 -> 5 surnames only (Silva, Jones, Martin, Young, Rivera); 100 -> 51 distinct with repeats (list of 64, drawn with replacement); 0 -> 'count must be a whole number from 1 to 100'. Preset part last visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "password-list-generator",
+  "status": "pass",
+  "tried": "first view: 20 passwords of 20 characters at once with Generate again; 100 × 20 -> all distinct, alphabet of 75 characters (26+26+10+13 symbols), note '≈ 124.5 bits' = 20 × log2(75) (Python); length 3 -> 'length must be a whole number from 4 to 256'. Preset count 20 visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "backup-codes",
+  "status": "pass",
+  "tried": "first view: ten 10-character codes at once; 100 codes -> only A-Z and 2-7 used, all length 10, note '50 bits of entropy each' (10 × log2 32); length 0 -> 'must be a whole number from 1 to 4096'. Preset length 10, count 10, base32 visible",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "checksum-verify",
+  "status": "issues",
+  "tried": "300 kB random file; its SHA-256 in capitals (from shasum -a 256) -> 'download.bin  OK'; last digit changed -> MISMATCH with a clear note; surrounding spaces trimmed fine; the file's MD5 (from md5) pasted with the default algorithm; a SHA256SUMS line 'hash  download.bin'. Related: File Hash, SHA256SUMS, MD5/SHA-1/SHA-512 hash pages - good",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Expected field with an MD5/SHA-1/SHA-512 checksum",
+    "what": "The page promises 'SHA-256 by default, MD5, SHA-1 and SHA-512 too', but pasting the MD5 a site lists gives only 'expected must be the 64 hex digits of a SHA-256 checksum (got 32 characters)'. A person checking a download rarely knows which algorithm the site used; the message does not say that 32 hex digits is an MD5 or that the Algorithm box must be changed. Likewise a line copied from a SHA256SUMS file ('<hash>  download.bin') is refused as '78 characters'.",
+    "suggestion": "On this page, when algorithm is left at its default, pick the algorithm from the hex length (32 MD5, 40 SHA-1, 64 SHA-256, 96 SHA-384, 128 SHA-512) and say so in the note; at least name it in the error ('32 hex digits looks like MD5: choose MD5 under Algorithm'). Take the first hex run from a pasted 'hash  filename' line.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "color-palette",
+  "status": "pass",
+  "tried": "#3366cc triadic -> #3366cc, #cc3366, #66cc33 (hue ±120°, by hand); '#33g' -> refusal listing accepted forms. Related: Palette Generator first",
+  "note": "No preset; search name for palette-generator.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "tints-shades",
+  "status": "pass",
+  "tried": "#3366cc, monochromatic preset, 4 steps -> shades #0a1429 … #2952a3, base, tints #5c85d6 … #d6e0f5 with a swatch strip (checked: 20% towards white 51+0.2×204 = 92 = 0x5c; 20% towards black 0.8×51 = 41 = 0x29). Related: 50-950 Colour Scale, Colour Mixer - good",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "color-generator",
+  "status": "pass",
+  "tried": "5 hex colours at once with Generate again; rgb and hsl formats give rgb(…)/hsl(…) lines; 101 -> 'count must be a whole number from 1 to 100'",
+  "note": "No preset; search name for random-color.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hex-to-rgb",
+  "status": "pass",
+  "tried": "#1e90ff -> rgb(30, 144, 255), hsl(210, 100%, 56%), cmyk(88%, 44%, 0%, 0%) (dodgerblue, checked by hand); 'ff6347' without # accepted",
+  "note": "No preset; search name for color-convert.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "rgb-to-hex",
+  "status": "issues",
+  "tried": "rgb(255, 99, 71) -> #ff6347 (tomato, checked by hand); '255, 99, 71' and '255 99 71'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input",
+    "what": "On the RGB to Hex page, typing the three numbers as people have them ('255, 99, 71' or '255 99 71', as copied from a design tool's R/G/B boxes) is refused with 'Cannot read colour \"255, 99, 71\"'. Only the CSS form rgb(255, 99, 71) works, and the page gives no field hint or example in that form for this alias.",
+    "suggestion": "Accept three bare numbers 0-255 (comma or space separated) as rgb(), at least on rgb-to-hex; or name 'rgb(255, 99, 71)' in the error's first words.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "hex-to-cmyk",
+  "status": "pass",
+  "tried": "#ff6347 -> cmyk(0%, 61%, 72%, 0%) (1-99/255 = 61%, 1-71/255 = 72% by the simple formula, as the blurb says)",
+  "note": "CMYK is the 6th line of 7; fine since all forms are shown.",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "screen-resolution",
+  "status": "issues",
+  "tried": "opened desktop and phone: Browser Info app; Screen and Window table shows 1280 × 2977 CSS pixels, DPR 1 (headless window size, consistent with the viewport); no console errors",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first view",
+    "what": "The page named 'What Is My Screen Resolution' opens on the full Browser Info dump: the Browser table (user agent, brands, languages, cookies...) comes first, and the screen size is a row in the second table. The answer people come for, the physical resolution, is never shown; the blurb asks the visitor to multiply CSS pixels by the device pixel ratio themselves (e.g. 1440 × 900 × 2 = 2880 × 1800 on a Retina Mac).",
+    "suggestion": "On this alias, show a big line first: 'Your screen: 2880 × 1800 pixels (1440 × 900 CSS pixels at 2×)', computed as screen.width × devicePixelRatio, then the tables."
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "After Browser Info and Device Screen Sizes, Related lists Green Screen Remover (matched on 'screen'), Python Playground and Keyboard Tester.",
+    "suggestion": "Weigh 'screen' lightly; prefer viewport/aspect-ratio/PPI tools (e.g. aspect-ratio, a PPI calculator if one exists)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "woff2-to-ttf",
+  "status": "pass",
+  "tried": "Andale Mono .woff2 (made with the CLI from the macOS TTF) -> andale.ttf 100652 bytes, 14 tables, 659 glyphs like the original (font-inspector; only the DSIG signature table is gone, as WOFF2 drops it); a .ttf given -> 'already a TrueType font, so there is nothing to unpack'. Related: WOFF and WOFF2 to TTF first",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "otf-to-woff2",
+  "status": "pass",
+  "tried": "STIXGeneralItalic.otf (CFF) -> stix.woff2 83324 bytes, 41.3% smaller; font-inspector: WOFF 2.0, CFF outlines, 1063 glyphs as in the OTF; notes.txt -> 'not a TrueType or OpenType font'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "woff-to-woff2",
+  "status": "pass",
+  "tried": "Andale Mono .woff (WOFF 1 built with a Python script) -> andale.woff2 49336 bytes, 26% smaller, identical size to packing the TTF directly; a .woff2 given -> 'already a WOFF2 font'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "png-to-avif",
+  "status": "pass",
+  "tried": "400 × 300 PNG with transparent background and a 50%-alpha rectangle -> logo.avif 400 × 300; decoded with ffmpeg and PIL: corner alpha 0, rectangle alpha 128, circle opaque (transparency kept); 2100 -> 1997 bytes (a flat logo does not shrink much)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "jpg-to-avif",
+  "status": "pass",
+  "tried": "800 × 600 JPEG photo 35212 bytes -> photo.avif 12695 bytes at quality 90; CLI at quality 60 -> 7803 bytes, ffprobe reads it as 800 × 600 AVIF; an SVG given is also converted (150 × 150), not refused, which is fine for the shared tool",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "avif-to-webp",
+  "status": "pass",
+  "tried": "real AVIF (made by the CLI) -> real.webp 800 × 600, ffprobe: webp 800 × 600; a JPEG renamed .avif is detected and named as JPEG in the result line; scan.bmp also converts. Related: Image to WebP first",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "bmp-to-jpg",
+  "status": "pass",
+  "tried": "800 × 600 24-bit BMP 1.44 MB -> scan.jpg 28387 bytes; PIL: JPEG 800 × 600, centre pixel (127,127,188) vs (127,127,189) in the BMP; notes.txt -> 'cannot be read as an image here (the format was not recognised)'",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "png-to-ico",
+  "status": "issues",
+  "tried": "400 × 300 transparent PNG -> logo.ico with 16, 32, 48 (PIL reads ICO sizes 16/32/48, RGBA, transparent corner); sizes '0,300' -> 'sizes must be whole numbers from 1 to 256'",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line vs download size (also svg-to-ico)",
+    "what": "The result says 'logo.ico (3 images: 16x16, 32x32, 48x48; 3.4 kB)' while the download button beside it says 3.5 kB for the same 3462-byte file (and 23.2 kB vs 23.8 kB for 23775 bytes on svg-to-ico). The result line divides by 1024 but writes 'kB'. Source: src/engines/compose/util.ts:82.",
+    "suggestion": "Use decimal kB (bytes / 1000) there, like the download sizes and src/engines/media/core.ts size().",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "svg-to-ico",
+  "status": "issues",
+  "tried": "viewBox-only SVG logo (no width/height), sizes 16,32,48,256 -> logo.ico with 4 images (PIL confirms 16/32/48/256, transparent corner, orange centre); page shows the note 'the source is 150x150, smaller than the largest icon (256 px), so large sizes are enlarged and will look soft'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "256 px icon from an SVG",
+    "what": "An SVG has no pixel size, but the tool decodes it at the browser's default 150 × 150 (no width/height attributes) and then enlarges that bitmap: the 256 × 256 icon's circle edge fades over 4 pixels (alpha 26, 98, 179, 247 along a row, measured with PIL on the CLI output), i.e. blurry, and the page warns it 'will look soft'. The SVG to ICO page promises sharp icons, and vector input is exactly the case where every size can be sharp. Cause: src/engines/compose/icon.ts run() loads the SVG once at its intrinsic size and draws it scaled with drawFit.",
+    "suggestion": "For SVG input, set width/height on the SVG (or decode it) at the master side (largest size) before drawing, and drop the 'smaller than the largest icon' note for vector sources.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "cm-to-feet-and-inches",
+  "status": "issues",
+  "tried": "165 cm -> 5 ft 5 in (= 5 ft 4.96 in; Python 165/2.54 = 64.96 in); 182.8 cm -> 6 ft 0 in (carry from 11.97 in done right); 152.3 cm -> 5 ft 0 in; -5 -> '“Cm” must be 0 or more'. Related: Feet and Inches to cm first, Length Converter",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first view",
+    "what": "The page opens with the result box marked 'Error' in red and 'Give a height in feet and inches, or in cm', and the agent box repeats that error, before the visitor has typed anything: Feet and Inches are prefilled with 0 so the form auto-runs with nothing to convert. The Cm box, the one this page is named for, is the last of the three, below two boxes for the opposite direction.",
+    "suggestion": "Give the alias a preset that puts the page in cm mode (e.g. cm: 180, or blank feet/inches so it waits for input), and show the Cm field first on this alias.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "'More examples'",
+    "what": "The first worked example on the cm-to-feet page is the opposite direction ('--feet 6 --inches 0.5' -> 184.15 cm); only the second is cm -> feet and inches. The alias has no preset, so the own-direction filter does not apply.",
+    "suggestion": "Mark the alias's direction (a preset or an example filter) so only the cm -> ft/in example shows, or list it first.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ }
+]

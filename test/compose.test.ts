@@ -805,7 +805,7 @@ test('social image presets: every tool makes the size its description states', a
   const square = await only('instagram-post-image', { input, width: 100, height: 100 });
   assert.deepEqual(pixel(square.image, 10, 50), RED);
   assert.deepEqual(pixel(square.image, 90, 50), BLUE);
-  assert.equal(square.file.name, 'wide-instagram-post.png');
+  assert.equal(square.file.name, 'wide-100x100.png');
   assert.deepEqual(pixel((await only('instagram-post-image', { input, width: 100, height: 100, gravity: 'left' })).image, 90, 50), RED);
   const contained = await only('instagram-post-image', { input, width: 100, height: 100, fit: 'contain', background: '#00ff00' });
   assert.deepEqual(pixel(contained.image, 50, 5), GREEN);

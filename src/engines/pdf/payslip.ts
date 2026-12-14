@@ -329,6 +329,8 @@ export const payslip: Engine = {
     };
     const data = { currency, earnings: earnings.map(asData), deductions: deductions.map(asData), gross: plain(gross), totalDeductions: plain(deducted), net: plain(net), ...ytdData };
     const summary = `${title}: gross pay ${money(gross)}, deductions ${money(deducted)}, net pay ${money(net)}${currency ? ` ${currency}` : ''}`;
-    return pdfResult(doc, `payslip${slug ? `-${slug}` : ''}.pdf`, data, summary);
+    // A heading of one's own (PAY STUB, SALARY SLIP) names the file.
+    const fileKind = title.toUpperCase() !== 'PAYSLIP' && nameSlug(title) ? nameSlug(title) : 'payslip';
+    return pdfResult(doc, `${fileKind}${slug ? `-${slug}` : ''}.pdf`, data, summary);
   },
 };

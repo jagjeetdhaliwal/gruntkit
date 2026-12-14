@@ -8,7 +8,7 @@ import { passphrase, pin, randomHex, randomString, secret } from '../engines/con
 import { passwordStrength } from '../engines/convert/strength.ts';
 import { timezoneConvert, worldClock } from '../engines/convert/timezone.ts';
 import { totp } from '../engines/convert/totp.ts';
-import { unitConvert, unitHint } from '../engines/convert/units.ts';
+import { angleConvert, unitConvert, unitHint } from '../engines/convert/units.ts';
 import { heightConvert } from '../engines/convert/height.ts';
 
 const EXACT = 'computed with exact fractions from the units\' definitions and rounded only at the end';
@@ -38,8 +38,8 @@ export const convertTools: Tool[] = [
   defineTool(unitConvert, { id: 'temperature-converter', name: 'Temperature Converter', category: 'utilities', preset: { category: 'temperature' }, paramDescriptions: { from: unitHint('temperature') },
     description: 'Convert a temperature between C, F, K and R (Rankine) using F = C x 9/5 + 32 and K = C + 273.15, in exact fractions; rejects values below absolute zero.',
     keywords: ['celsius', 'fahrenheit', 'kelvin'] }),
-  defineTool(unitConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' }, paramDescriptions: { from: unitHint('angle') },
-    description: 'Convert an angle between degrees (deg or °), radians, gradians, turns, arcminutes (′), arcseconds (″) and milliradians (a radian is 180/π degrees, with π to 60 digits). "mil" is read as the milliradian (1/1000 rad), not the NATO mil of 1/6400 turn, which is about 1.8% smaller.',
+  defineTool(angleConvert, { id: 'angle-converter', name: 'Angle Converter', category: 'utilities', preset: { category: 'angle' }, paramDescriptions: { from: unitHint('angle') },
+    description: 'Convert an angle between degrees (deg or °), radians, gradians, turns, arcminutes (′), arcseconds (″) and milliradians (a radian is 180/π degrees, with π to 60 digits). Radians can be typed as a multiple of π (π/3, pi/4, 2π), and an answer in radians is also given as one when it is a simple fraction of π (45° = π/4). "mil" is read as the milliradian (1/1000 rad), not the NATO mil of 1/6400 turn, which is about 1.8% smaller.',
     keywords: ['degrees to radians', 'radians to degrees', 'deg to rad', 'gradians', 'arcminutes', 'angle units'] }),
   defineTool(unitConvert, { id: 'bytes-converter', name: 'Bytes Converter', category: 'utilities', preset: { category: 'data' }, paramDescriptions: { from: unitHint('data') },
     description: 'Convert a data size between bit, B, decimal kB/MB/GB/TB/PB/EB/ZB (powers of 1000), binary KiB/MiB/GiB/TiB/PiB/EiB/ZiB (powers of 1024) and kbit/Mbit/Gbit/Tbit/Pbit (Mb or Gb with a lower-case b are bits; all-lower-case kb, mb, gb are refused as either), exactly.',

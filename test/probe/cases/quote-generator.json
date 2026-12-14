@@ -1,7 +1,7 @@
 {
  "tool": "quote-generator",
  "testedBy": "business tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Totals computed independently with Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed. The documented rounding is half away from zero; Python ROUND_HALF_EVEN would differ on e-half-cent (0.04) and n-all-totals (discount 0.02). PDFs read back with pdf.js (pdfText) and, for n-basic, pdftotext/pdffonts: Helvetica WinAnsi standard fonts, totals as computed. Tabs and line breaks in single-line fields (fuzz F0023-F0083) now print as spaces (e-tab-number), confirmed with pdftotext. Not caught by a case: a single line item taller than a page (a description of about 60 or more wrapped lines), or a from/to block taller than the page, is drawn past the bottom edge of the page and lost on paper (a 120-line description: pdftotext shows rows 1-59 only, and page 1 holds just the table header); pdf.js still extracts text drawn off the page, so pdfText cannot show it.",
  "cases": [
   {
@@ -342,6 +342,27 @@
     }
    },
    "source": "Changed after the by-hand review (2026-12-14): only text written as a date is checked"
+  },
+  {
+   "id": "e-title-names-file",
+   "kind": "edge",
+   "title": "a heading of your own names the file (ESTIMATE gives estimate-7.pdf, not quote-7.pdf)",
+   "args": {
+    "input": "[{\"description\": \"Paint\", \"quantity\": 2, \"unitPrice\": \"30\"}]",
+    "number": "7",
+    "title": "ESTIMATE"
+   },
+   "expect": {
+    "contains": [
+     "estimate-7.pdf (1 page, ",
+     "ESTIMATE: 1 line, Total (USD) 60.00"
+    ],
+    "data": {
+     "file": "estimate-7.pdf",
+     "total": "60.00"
+    }
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14): estimate, cash memo, delivery note and donation receipt pages saved under the main tool's name."
   }
  ]
 }

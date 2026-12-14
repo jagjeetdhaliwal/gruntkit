@@ -1,7 +1,7 @@
 {
  "tool": "srt-to-text",
  "testedBy": "audio-video tester 2 (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Open: a cue whose text starts with the letters of the one before is cut as if it were a scrolling repeat (e-prefix-word: \"No\" then \"Nobody knows.\" gives \"No body knows.\"), losing letters mid-word.",
  "cases": [
   {
@@ -95,11 +95,12 @@
     "input": "﻿WEBVTT\r\n\r\n00:01.000 --> 00:02.000\r\n<v Ann>Hi Bob</v>\r\n"
    },
    "expect": {
-    "text": "Hi Bob",
+    "text": "Ann: Hi Bob",
     "data": {
      "from": "vtt"
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the <v Ann> voice tag is now kept as the speaker label \"Ann: \"."
   },
   {
    "id": "e-hours",
@@ -182,6 +183,30 @@
     "text": "we are going to the shop\nnow\nand back"
    },
    "source": "by-hand review 2026-12-14: the third cue (only the repeated line) gives nothing; the others keep only their new line"
+  },
+  {
+   "id": "n-teams-voice-speakers",
+   "kind": "normal",
+   "title": "a Teams-style transcript: speakers only in <v> tags, a new paragraph for each change of speaker",
+   "args": {
+    "input": "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v Priya Nair>Good morning everyone, let's get started.</v>\n\n00:00:03.500 --> 00:00:05.000\n<v Tom Lee>I have the numbers here.</v>\n\n00:00:05.500 --> 00:00:07.000\n<v.loud Priya Nair>Great, go ahead.</v>\n"
+   },
+   "expect": {
+    "text": "Priya Nair: Good morning everyone, let's get started.\n\nTom Lee: I have the numbers here.\n\nPriya Nair: Great, go ahead."
+   },
+   "source": "W3C WebVTT: <v Name> is a voice span naming the speaker (annotation after the class list). Added after the by-hand review (2026-12-14): speaker names were dropped."
+  },
+  {
+   "id": "n-zoom-name-speakers",
+   "kind": "normal",
+   "title": "Zoom-style Name: cues 1 s apart: paragraphs follow the speaker, the same speaker is not repeated, two speakers in one cue are split",
+   "args": {
+    "input": "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nPriya Nair: Good morning\n\n00:00:04.000 --> 00:00:05.000\nPriya Nair: First item\n\n00:00:06.000 --> 00:00:07.000\nTom Lee: I have the numbers here.\n\n00:00:08.000 --> 00:00:09.000\nSam: Hi\nAna: Hello\n"
+   },
+   "expect": {
+    "text": "Priya Nair: Good morning First item\n\nTom Lee: I have the numbers here.\n\nSam: Hi\n\nAna: Hello"
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14): all speakers ran into one paragraph."
   }
  ]
 }

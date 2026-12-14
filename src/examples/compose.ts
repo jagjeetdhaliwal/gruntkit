@@ -260,7 +260,8 @@ export const composeExamples: Examples = {
 
   'social-image-resizer': [
     { args: { input: png, platform: 'pinterest-pin' }, expect: { ...sized(1000, 1500), data: { platform: 'pinterest-pin', width: 1000, height: 1500 } } },
-    { title: 'custom size, letterboxed', args: { input: png, width: 300, height: 100, fit: 'contain', format: 'jpeg' }, expect: { ...sized(300, 100, 'image/jpeg'), contains: ['Fitted 64x48 to 300x100 (instagram-post, contain).'] } },
+    { title: 'custom size, letterboxed', args: { input: png, width: 300, height: 100, fit: 'contain', format: 'jpeg' }, expect: { ...sized(300, 100, 'image/jpeg'), data: { platform: 'custom' }, contains: ['Fitted 64x48 to 300x100 (custom 300x100, contain).'] } },
+    { title: 'a custom platform without a size is an error', args: { input: png, platform: 'custom' }, expect: { error: 'A custom size needs both width and height' } },
     { title: 'width above 8000 is an error', args: { input: png, width: 9000 }, expect: { error: 'width must be a whole number from 0 to 8000' } },
   ],
   'instagram-post-image': social('instagram-post', 1080, 1080),

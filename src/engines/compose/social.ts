@@ -26,7 +26,7 @@ export const socialImage: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to fit.', required: true },
-    platform: { type: 'enum', values: SOCIAL_PLATFORMS, description: `Target canvas: ${Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => `${key} ${w}x${h}`).join(', ')}.`, default: 'instagram-post' },
+    platform: { type: 'enum', values: [...SOCIAL_PLATFORMS, 'custom'], description: `Target canvas: ${Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => `${key} ${w}x${h}`).join(', ')}, or custom (set width and height).`, default: 'instagram-post' },
     width: { type: 'number', description: 'Override the canvas width in pixels (1-8000); 0 uses the preset. Platforms revise their sizes, so check the current recommendation when it matters.', default: 0 },
     height: { type: 'number', description: 'Override the canvas height in pixels (1-8000); 0 uses the preset.', default: 0 },
     fit: { type: 'enum', values: ['cover', 'contain', 'stretch'], description: 'cover fills the canvas and crops the overflow, contain shows the whole image with background bars, stretch distorts it to fill.', default: 'cover' },
@@ -37,9 +37,13 @@ export const socialImage: Engine = {
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
-    const preset = SOCIAL_SIZES[args.platform as keyof typeof SOCIAL_SIZES];
-    const width = wholeInRange('width', args.width, 0, 8000) || preset[0];
-    const height = wholeInRange('height', args.height, 0, 8000) || preset[1];
+    const preset: readonly number[] = args.platform === 'custom' ? [0, 0] : SOCIAL_SIZES[args.platform as keyof typeof SOCIAL_SIZES];
+    const width = wholeInRange('width', args.width, 0, 8000) || preset[0]!;
+    const height = wholeInRange('height', args.height, 0, 8000) || preset[1]!;
+    if (!width || !height) throw new ToolError('A custom size needs both width and height (1-8000 pixels)');
+    // Once width or height replace the platform's size, the platform name no longer describes the file.
+    const custom = width !== preset[0] || height !== preset[1];
+    const label = custom ? `${width}x${height}` : args.platform;
     const fill = color(args.background, 'background');
     const source = await load(graphics, args.input);
     if (source.width < 1 || source.height < 1) throw new ToolError('The image has no pixels');
@@ -53,8 +57,11 @@ export const socialImage: Engine = {
     if (args.fit === 'contain' && fill !== 'transparent') { context.fillStyle = fill; context.fillRect(0, 0, width, height); }
     if (source.width === width && source.height === height) context.drawImage(source.source, 0, 0);
     else drawFit(context, source, { x: 0, y: 0, width, height }, args.fit, args.gravity);
-    const enlarged = Math.max(width / source.width, height / source.height) > 1 && args.fit !== 'contain' ? ' The source is smaller than the canvas, so it was enlarged.' : '';
-    const produced = await produce(graphics, out, `${stem(args.input.name)}-${args.platform}`, pickFormat(args.format), args.quality);
-    return result(`Fitted ${source.width}x${source.height} to ${width}x${height} (${args.platform}, ${args.fit}).${enlarged}`, [produced], { platform: args.platform, width, height, fit: args.fit });
+    const scale = Math.max(width / source.width, height / source.height);
+    const enlarged = scale <= 1 || args.fit === 'contain' ? ''
+      : source.width < width && source.height < height ? ' The source is smaller than the canvas, so it was enlarged.'
+      : ` The image was enlarged ${Number(scale.toFixed(2))}x to fill the canvas, so it may look soft.`;
+    const produced = await produce(graphics, out, `${stem(args.input.name)}-${label}`, pickFormat(args.format), args.quality);
+    return result(`Fitted ${source.width}x${source.height} to ${width}x${height} (${custom ? `custom ${label}` : label}, ${args.fit}).${enlarged}`, [produced], { platform: custom ? 'custom' : args.platform, width, height, fit: args.fit });
   },
 };

@@ -367,6 +367,48 @@
     ]
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-dropped-named",
+   "kind": "edge",
+   "title": "the summary names each dropped card and why",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "contacts.vcf",
+       "text": "BEGIN:VCARD\nVERSION:3.0\nFN:Anna Smith\nN:Smith;Anna;;;\nEMAIL:anna@example.com\nTEL:+44 7400 123456\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:Bob Jones\nN:Jones;Bob;;;\nTEL:+1 212 555 0199\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:Anna S.\nN:S.;Anna;;;\nEMAIL:ANNA@example.com\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:Chris Lee\nN:Lee;Chris;;;\nTEL:07400 123456\nEND:VCARD\n"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "2 duplicates removed",
+     "  Anna Smith: dropped Anna S. (same email), Chris Lee (same phone)"
+    ],
+    "data": {
+     "read": 4,
+     "written": 2,
+     "duplicates": [
+      {
+       "kept": "Anna Smith",
+       "copies": 2,
+       "others": [
+        {
+         "name": "Anna S.",
+         "reason": "same email"
+        },
+        {
+         "name": "Chris Lee",
+         "reason": "same phone"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "source": "by hand: ANNA@example.com = anna@example.com; 07400 123456 and +44 7400 123456 share the last 9 digits. Added after the by-hand review (2026-12-14): the summary said only '2 more cards'"
   }
  ]
 }
