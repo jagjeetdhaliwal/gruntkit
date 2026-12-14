@@ -521,7 +521,7 @@ test('timer alias pages start at their own length', async ({ page }) => {
   const display = page.getByRole('timer', { name: 'Time left' });
   await expect(display).toHaveText('30:00');
   await expect(page.getByLabel('Minutes')).toHaveValue('30');
-  await expect(page.locator('main').getByRole('link', { name: 'Countdown Timer' })).toHaveAttribute('href', '/timer');
+  await expect(page.locator('main').getByRole('link', { name: 'Countdown Timer' }).first()).toHaveAttribute('href', '/timer');
   await openPage(page, '/1-hour-timer');
   await expect(page.getByLabel('Hours')).toHaveValue('1');
   await expect(page.getByLabel('Minutes')).toHaveValue('0');

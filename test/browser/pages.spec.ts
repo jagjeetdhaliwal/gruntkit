@@ -41,7 +41,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       path: '/word-counter', h1: 'Word Counter', title: 'Word Counter · Gruntkit', description: alias('word-counter').blurb,
       then: async () => {
         await expect(page.getByLabel('input (required)')).toBeVisible();
-        await expect(page.locator('main').getByRole('link', { name: 'text-stats' })).toHaveAttribute('href', '/text-stats');
+        await expect(page.locator('main').getByRole('link', { name: 'text-stats' }).first()).toHaveAttribute('href', '/text-stats');
       },
     },
     {
@@ -52,7 +52,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       path: '/pdf-screenshot', h1: 'PDF Screenshot', title: 'PDF Screenshot · Gruntkit', description: alias('pdf-screenshot').blurb,
       then: async () => {
         await expect(page.getByLabel('PDF file')).toBeAttached();
-        await expect(page.locator('main').getByRole('link', { name: 'PDF Viewer' })).toHaveAttribute('href', '/pdf-viewer');
+        await expect(page.locator('main').getByRole('link', { name: 'PDF Viewer' }).first()).toHaveAttribute('href', '/pdf-viewer');
       },
     },
     {
@@ -78,7 +78,7 @@ test('links inside the site change the page without reloading it, and back and f
   await openPage(page, '/word-counter');
   await mark(page);
 
-  await page.locator('main').getByRole('link', { name: 'text-stats' }).click();
+  await page.locator('main').getByRole('link', { name: 'text-stats' }).first().click();
   await expect(page).toHaveURL('/text-stats');
   await expect(page.locator('main h1')).toHaveText('Text Stats');
   await expect(page).toHaveTitle('Text Stats · Gruntkit');
