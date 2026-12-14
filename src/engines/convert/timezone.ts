@@ -67,6 +67,8 @@ function report(ms: number, zones: string[], extra: Record<string, unknown>, not
 
 export const timezoneConvert: Engine = {
   id: 'timezone-convert',
+  // The result is a table in columns: wrapping would break the timestamps mid-token.
+  display: { pre: true },
   params: {
     input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), a time of day such as 9am, 9:30 pm or 21:30 (today in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
     from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York, or UTC, GMT or an offset such as +05:30. Common abbreviations (EST, PST, BST, CET, AEST…) are read as the zone people mean, with daylight saving, and a note says so; ambiguous ones (IST, CST) are refused with the choices.', default: 'UTC' },

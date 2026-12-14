@@ -1008,6 +1008,153 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-strength-0",
+   "kind": "normal",
+   "title": "strength 0 leaves the picture as it is",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "strength": 0
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 4,
+      "height": 3
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        128,
+        128,
+        128,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rgba": [
+        200,
+        100,
+        50,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rgba": [
+        10,
+        220,
+        130,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 2,
+       "rgba": [
+        127,
+        128,
+        129,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 2,
+       "rgba": [
+        255,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        30,
+        60,
+        90,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        240,
+        15,
+        180,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "kernel [0 0 0; 0 1 0; 0 0 0] at strength 0; pixels read from the input with Pillow. Added after the by-hand review (2026-12-14): emboss gained strength and size options"
   }
  ]
 }

@@ -1,62 +1,279 @@
 [
- {"page": "angle-converter", "status": "issues", "checked": "2026-12-14", "tried": "example 180 deg->rad (π checked); 45 deg->mil; 1 turn->arcsec (1296000); -90 deg->grad; 1e3 mrad->deg; '°' as unit; 'MB'/'kg' as unit; empty value; digits 40; desktop light + phone dark",
+ {
+  "page": "angle-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 180 deg->rad (π checked); 45 deg->mil; 1 turn->arcsec (1296000); -90 deg->grad; 1e3 mrad->deg; '°' as unit; 'MB'/'kg' as unit; empty value; digits 40; desktop light + phone dark",
   "issues": [
-   {"severity": "ux", "where": "From/To fields", "what": "The degree sign \"°\" is refused as a unit (Unknown angle unit \"°\"), though it is the commonest way to write degrees. candidates() in src/engines/convert/units.ts strips a leading ° and then finds no symbol; loose() also removes ° so it becomes empty.", "suggestion": "Add \"°\" (and \"′\", \"″\" for arcmin/arcsec) as aliases of deg/arcmin/arcsec.", "fixed": true},
-   {"severity": "copy", "where": "From hint", "what": "The From hint on the angle page gives examples \"in\", \"MB\", \"km/h\", \"inch\", \"square feet\": none of them are angles (the generic unitConvert param description is used on the preset page).", "suggestion": "Give preset pages their own example units (e.g. deg, rad, grad, \"degrees\").", "fixed": true}
-  ]},
- {"page": "bytes-converter", "status": "issues", "checked": "2026-12-14", "tried": "example 1 GiB->MB; 1 GB->GiB (0.9313 checked); 500 GB->TiB; 100 Mbit->MB (12.5); 'gigabytes'; KB/kb; Gb; EB; desktop + phone",
+   {
+    "severity": "ux",
+    "where": "From/To fields",
+    "what": "The degree sign \"°\" is refused as a unit (Unknown angle unit \"°\"), though it is the commonest way to write degrees. candidates() in src/engines/convert/units.ts strips a leading ° and then finds no symbol; loose() also removes ° so it becomes empty.",
+    "suggestion": "Add \"°\" (and \"′\", \"″\" for arcmin/arcsec) as aliases of deg/arcmin/arcsec.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "From hint",
+    "what": "The From hint on the angle page gives examples \"in\", \"MB\", \"km/h\", \"inch\", \"square feet\": none of them are angles (the generic unitConvert param description is used on the preset page).",
+    "suggestion": "Give preset pages their own example units (e.g. deg, rad, grad, \"degrees\").",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "bytes-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 GiB->MB; 1 GB->GiB (0.9313 checked); 500 GB->TiB; 100 Mbit->MB (12.5); 'gigabytes'; KB/kb; Gb; EB; desktop + phone",
   "issues": [
-   {"severity": "bug", "where": "From/To: lowercase-b symbols", "what": "\"Gb\" (the usual symbol for gigabit, as in \"1 Gb Ethernet\") is read as gigabyte: 1 Gb -> MB gives \"1 GB (gigabyte) = 1000 MB\", 8x too big; \"kb\"/\"Mb\" likewise become kB/MB. The hint says symbols are case-sensitive, but candidates() in src/engines/convert/units.ts falls back to loose() (lower-cased) matching, so Gb matches GB. Seen on the page and CLI.", "suggestion": "Map Gb/Mb/kb/Tb to Gbit/Mbit/kbit/Tbit (b = bit), or refuse them as ambiguous with the two choices, rather than case-folding a data symbol.", "fixed": true},
-   {"severity": "ux", "where": "units", "what": "EB/EiB and Tbit are refused (Unknown data unit \"EB\"), so sizes past petabytes cannot be converted.", "suggestion": "Add EB, EiB, Tbit (and ZB/ZiB if cheap).", "fixed": true}
-  ]},
- {"page": "time-calculator", "status": "issues", "checked": "2026-12-14", "tried": "example; timesheet 8:45+7:30+9:15+8:00+6:50 (40:20:00 checked); 2h15m + 90 min - 0:05; 1.5h + 30m; '1 hour 20 minutes'; '2 mins + 3 hrs'; one duration per line; empty; abc; 1:75; '1h ++ 2h'",
+   {
+    "severity": "bug",
+    "where": "From/To: lowercase-b symbols",
+    "what": "\"Gb\" (the usual symbol for gigabit, as in \"1 Gb Ethernet\") is read as gigabyte: 1 Gb -> MB gives \"1 GB (gigabyte) = 1000 MB\", 8x too big; \"kb\"/\"Mb\" likewise become kB/MB. The hint says symbols are case-sensitive, but candidates() in src/engines/convert/units.ts falls back to loose() (lower-cased) matching, so Gb matches GB. Seen on the page and CLI.",
+    "suggestion": "Map Gb/Mb/kb/Tb to Gbit/Mbit/kbit/Tbit (b = bit), or refuse them as ambiguous with the two choices, rather than case-folding a data symbol.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "units",
+    "what": "EB/EiB and Tbit are refused (Unknown data unit \"EB\"), so sizes past petabytes cannot be converted.",
+    "suggestion": "Add EB, EiB, Tbit (and ZB/ZiB if cheap).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "time-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; timesheet 8:45+7:30+9:15+8:00+6:50 (40:20:00 checked); 2h15m + 90 min - 0:05; 1.5h + 30m; '1 hour 20 minutes'; '2 mins + 3 hrs'; one duration per line; empty; abc; 1:75; '1h ++ 2h'",
   "issues": [
-   {"severity": "ux", "where": "input (textarea)", "what": "A timesheet pasted one duration per line (\"8:45\\n7:30\\n9:15\") is refused with \"Could not read … as a duration\", although the field is a multi-line box and the tool is keyworded 'timesheet'.", "suggestion": "Treat line breaks as + (in timeCalc, src/engines/convert/dates.ts), or say in the error that lines must be joined with +.", "fixed": true},
-   {"severity": "ux", "where": "input units", "what": "\"min\", \"hr\" and \"sec\" are accepted but \"hour\", \"hours\", \"minutes\", \"mins\", \"hrs\", \"secs\" are refused (Unknown duration unit \"hour\"), so the natural \"1 hour 20 minutes + 2 hours\" fails. UNIT_MS in src/engines/convert/dates.ts lists only short forms.", "suggestion": "Accept full and plural unit words.", "fixed": true}
-  ]},
- {"page": "date-difference", "status": "pass", "checked": "2026-12-14", "tried": "example 2000-01-01..2024-03-15; 1990-05-17..2026-12-14 (13360 days, checked with Python); leap day 2024-02-29..2025-02-28; Jan 31..Mar 1; 2026-02-30; 14/12/2026; same day. Refusals clear."},
- {"page": "add-days", "status": "pass", "checked": "2026-12-14", "tried": "example; 2026-12-14 + 90 days = 2027-03-14 Sunday (Python); 2024-02-29 + 1 year clamps to 2025-02-28; today - 1 week; 1.5; 100000000; 0001-01-01 - 1. Refusals clear."},
- {"page": "duration-calculator", "status": "pass", "checked": "2026-12-14", "tried": "example; offsets across a DST date (PT2H right); end blank start=now to 2027-01-01; end before start (-P10D, labelled); '2026-12-14 09:00' to 17:30; Unix seconds. Results right."},
- {"page": "relative-time", "status": "pass", "checked": "2026-12-14", "tried": "example; 10.5 days ahead -> 'in 1 week'; one year back; identical -> 'now'; +1 s; Unix 1700000000; 'yesterday' (clear refusal); Jan 31 -> Mar 1."},
- {"page": "week-number", "status": "pass", "checked": "2026-12-14", "tried": "example 2026-12-10 (W50-4, day 344); 2027-01-01 (2026-W53-5); 2026-12-31; 2024-12-30 (2025-W01); 2020-12-31 (W53, day 366); 2026-13-01. All match Python isocalendar."},
- {"page": "iso-8601-formatter", "status": "pass", "checked": "2026-12-14", "tried": "example 1700000000 Tokyo; 2026-03-08T07:30Z in New York (just after DST start, -04:00 right); ms timestamp in Asia/Kolkata (Python checked); +05:45 Kathmandu; misspelt zone; 'Dec 14 2026'; -1; microseconds (truncated to ms). Zone abbreviation issue reported under timezone-converter applies here too."},
- {"page": "working-days", "status": "pass", "checked": "2026-12-14", "tried": "example Dec 2026 with 25th; whole 2026 with duplicate and weekend holidays (259, Python checked); fri-sat April 2026 (22, checked); reversed dates; 25/12/2026 holiday; holiday outside range. Refusals clear."},
- {"page": "timezone-converter", "status": "issues", "checked": "2026-12-14", "tried": "example NY->London/Tokyo; 2026-03-08T02:30 New York (skipped time, refused clearly); 2026-11-01T01:30 (repeated time, note shown); Kolkata -> LA/Sydney/Kathmandu/Chatham (all match Python zoneinfo); abbreviations IST, PST, EST, BST, AEST; lowercase zone names; '3pm'; input with offset",
+   {
+    "severity": "ux",
+    "where": "input (textarea)",
+    "what": "A timesheet pasted one duration per line (\"8:45\\n7:30\\n9:15\") is refused with \"Could not read … as a duration\", although the field is a multi-line box and the tool is keyworded 'timesheet'.",
+    "suggestion": "Treat line breaks as + (in timeCalc, src/engines/convert/dates.ts), or say in the error that lines must be joined with +.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input units",
+    "what": "\"min\", \"hr\" and \"sec\" are accepted but \"hour\", \"hours\", \"minutes\", \"mins\", \"hrs\", \"secs\" are refused (Unknown duration unit \"hour\"), so the natural \"1 hour 20 minutes + 2 hours\" fails. UNIT_MS in src/engines/convert/dates.ts lists only short forms.",
+    "suggestion": "Accept full and plural unit words.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "date-difference",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 2000-01-01..2024-03-15; 1990-05-17..2026-12-14 (13360 days, checked with Python); leap day 2024-02-29..2025-02-28; Jan 31..Mar 1; 2026-02-30; 14/12/2026; same day. Refusals clear."
+ },
+ {
+  "page": "add-days",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 2026-12-14 + 90 days = 2027-03-14 Sunday (Python); 2024-02-29 + 1 year clamps to 2025-02-28; today - 1 week; 1.5; 100000000; 0001-01-01 - 1. Refusals clear."
+ },
+ {
+  "page": "duration-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; offsets across a DST date (PT2H right); end blank start=now to 2027-01-01; end before start (-P10D, labelled); '2026-12-14 09:00' to 17:30; Unix seconds. Results right."
+ },
+ {
+  "page": "relative-time",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 10.5 days ahead -> 'in 1 week'; one year back; identical -> 'now'; +1 s; Unix 1700000000; 'yesterday' (clear refusal); Jan 31 -> Mar 1."
+ },
+ {
+  "page": "week-number",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 2026-12-10 (W50-4, day 344); 2027-01-01 (2026-W53-5); 2026-12-31; 2024-12-30 (2025-W01); 2020-12-31 (W53, day 366); 2026-13-01. All match Python isocalendar."
+ },
+ {
+  "page": "iso-8601-formatter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1700000000 Tokyo; 2026-03-08T07:30Z in New York (just after DST start, -04:00 right); ms timestamp in Asia/Kolkata (Python checked); +05:45 Kathmandu; misspelt zone; 'Dec 14 2026'; -1; microseconds (truncated to ms). Zone abbreviation issue reported under timezone-converter applies here too."
+ },
+ {
+  "page": "working-days",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example Dec 2026 with 25th; whole 2026 with duplicate and weekend holidays (259, Python checked); fri-sat April 2026 (22, checked); reversed dates; 25/12/2026 holiday; holiday outside range. Refusals clear."
+ },
+ {
+  "page": "timezone-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example NY->London/Tokyo; 2026-03-08T02:30 New York (skipped time, refused clearly); 2026-11-01T01:30 (repeated time, note shown); Kolkata -> LA/Sydney/Kathmandu/Chatham (all match Python zoneinfo); abbreviations IST, PST, EST, BST, AEST; lowercase zone names; '3pm'; input with offset",
   "issues": [
-   {"severity": "bug", "where": "From/To zone names", "what": "Time zone abbreviations are accepted silently and give wrong answers for what people mean: 9:00 London in July to \"BST\" shows 14:00 +06:00 (ICU reads BST as Bangladesh, not British Summer Time); \"EST\" in July is fixed -05:00 (New Yorkers are on -04:00); \"PST\" shows -07:00 labelled PST; \"IST\" is taken as India (could be Israel or Ireland). \"AEST\" is refused. Seen on the page and CLI. canonicalZone()/formatterFor() in src/engines/convert/time-core.ts accept anything Intl.DateTimeFormat accepts, including ICU legacy aliases. Also affects world-clock and iso-8601-formatter.", "suggestion": "Accept only Area/Location names plus UTC/GMT/Etc/*; for a bare abbreviation refuse with suggestions (BST -> Europe/London, EST -> America/New_York, IST -> Asia/Kolkata…), or at least add a note naming the zone it resolved to.", "fixed": true},
-   {"severity": "copy", "where": "result", "what": "Zone names typed in lower case are fixed in the To rows (europe/berlin -> Europe/Berlin) but the From row keeps the typed spelling (\"asia/kolkata\").", "suggestion": "Canonicalise the from zone's letter case too.", "fixed": true}
-  ]},
- {"page": "world-clock", "status": "pass", "checked": "2026-12-14", "tried": "example Paris/Kolkata at 2026-01-01T12:00Z; London/Tokyo/Sao_Paulo now; London at 2026-07-01T12:00 (+01:00 right); Mars/Olympus; empty; 'London' (clear refusal). Abbreviation problem is reported under timezone-converter (same code)."},
- {"page": "random-number", "status": "pass", "checked": "2026-12-14", "tried": "example 1-6 x3; lottery 6 unique of 1-49; -5..5; min>max; 1e20; 1.5; count 0; Generate again works. Refusals clear."},
- {"page": "random-color", "status": "issues", "checked": "2026-12-14", "tried": "example 2 hex; rgb x3; hsl example; count 101; desktop + phone dark",
+   {
+    "severity": "bug",
+    "where": "From/To zone names",
+    "what": "Time zone abbreviations are accepted silently and give wrong answers for what people mean: 9:00 London in July to \"BST\" shows 14:00 +06:00 (ICU reads BST as Bangladesh, not British Summer Time); \"EST\" in July is fixed -05:00 (New Yorkers are on -04:00); \"PST\" shows -07:00 labelled PST; \"IST\" is taken as India (could be Israel or Ireland). \"AEST\" is refused. Seen on the page and CLI. canonicalZone()/formatterFor() in src/engines/convert/time-core.ts accept anything Intl.DateTimeFormat accepts, including ICU legacy aliases. Also affects world-clock and iso-8601-formatter.",
+    "suggestion": "Accept only Area/Location names plus UTC/GMT/Etc/*; for a bare abbreviation refuse with suggestions (BST -> Europe/London, EST -> America/New_York, IST -> Asia/Kolkata…), or at least add a note naming the zone it resolved to.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "Zone names typed in lower case are fixed in the To rows (europe/berlin -> Europe/Berlin) but the From row keeps the typed spelling (\"asia/kolkata\").",
+    "suggestion": "Canonicalise the from zone's letter case too.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "world-clock",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example Paris/Kolkata at 2026-01-01T12:00Z; London/Tokyo/Sao_Paulo now; London at 2026-07-01T12:00 (+01:00 right); Mars/Olympus; empty; 'London' (clear refusal). Abbreviation problem is reported under timezone-converter (same code)."
+ },
+ {
+  "page": "random-number",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1-6 x3; lottery 6 unique of 1-49; -5..5; min>max; 1e20; 1.5; count 0; Generate again works. Refusals clear."
+ },
+ {
+  "page": "random-color",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2 hex; rgb x3; hsl example; count 101; desktop + phone dark",
   "issues": [
-   {"severity": "ux", "where": "result", "what": "The result is only text (#c2ecdc, #b37ba6): a person picking a random colour cannot see the colours without pasting them elsewhere.", "suggestion": "Show a swatch next to each value (e.g. an SVG strip in the result)."}
-  ]},
- {"page": "random-name", "status": "pass", "checked": "2026-12-14", "tried": "example 2 full names; 3 first names; Generate again; layout desktop + phone."},
- {"page": "random-picker", "status": "issues", "checked": "2026-12-14", "tried": "example Ada/Alan/Grace pick 2; Unicode list with padding, blank line and duplicate (trimmed, fine); 5 unique from 4 (clear refusal); with replacement; empty",
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The result is only text (#c2ecdc, #b37ba6): a person picking a random colour cannot see the colours without pasting them elsewhere.",
+    "suggestion": "Show a swatch next to each value (e.g. an SVG strip in the result).",
+    "fixed": "random-color now returns data.svg, a strip of labelled swatches (shared swatches() from the palette tools), which the page shows as a preview."
+   }
+  ]
+ },
+ {
+  "page": "random-name",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 2 full names; 3 first names; Generate again; layout desktop + phone."
+ },
+ {
+  "page": "random-picker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example Ada/Alan/Grace pick 2; Unicode list with padding, blank line and duplicate (trimmed, fine); 5 unique from 4 (clear refusal); with replacement; empty",
   "issues": [
-   {"severity": "copy", "where": "Another example", "what": "The second example (\"One option is always picked\", input '\\nonly\\n\\n') is a test case: on the page it renders as a command with a lone quote on its own line and blank lines, which looks broken and shows nothing useful. src/examples/convert.ts line ~138.", "suggestion": "Show a realistic example instead (e.g. pick 3 raffle winners from a list) and keep the blank-line case as a test only.", "fixed": true}
-  ]},
- {"page": "dice-roller", "status": "pass", "checked": "2026-12-14", "tried": "example 2d6+3; 4d6; d%; 2D6; 1000d1000 (long result wraps); d0; 4d6kh3 and '3d6 * 2' (clear refusals naming valid forms)."},
- {"page": "coin-flip", "status": "pass", "checked": "2026-12-14", "tried": "example 3 flips; 1000 flips (503/497); 0 (clear refusal); Generate again."},
- {"page": "number-base-converter", "status": "issues", "checked": "2026-12-14", "tried": "example 255; -0b1010; DEADBEEF 16->2 (Python bin checked); 0xdead_beef; zz base 36 (1295); '1 000 000' -> f4240; 12.5; ff without base; #ff8800; to 37",
+   {
+    "severity": "copy",
+    "where": "Another example",
+    "what": "The second example (\"One option is always picked\", input '\\nonly\\n\\n') is a test case: on the page it renders as a command with a lone quote on its own line and blank lines, which looks broken and shows nothing useful. src/examples/convert.ts line ~138.",
+    "suggestion": "Show a realistic example instead (e.g. pick 3 raffle winners from a list) and keep the blank-line case as a test only.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "dice-roller",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 2d6+3; 4d6; d%; 2D6; 1000d1000 (long result wraps); d0; 4d6kh3 and '3d6 * 2' (clear refusals naming valid forms)."
+ },
+ {
+  "page": "coin-flip",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 3 flips; 1000 flips (503/497); 0 (clear refusal); Generate again."
+ },
+ {
+  "page": "number-base-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 255; -0b1010; DEADBEEF 16->2 (Python bin checked); 0xdead_beef; zz base 36 (1295); '1 000 000' -> f4240; 12.5; ff without base; #ff8800; to 37",
   "issues": [
-   {"severity": "copy", "where": "error for a fraction", "what": "\"12.5\" gives '\".\" is not a digit in base 10; pass the right base in \"from\"', which points the person at the wrong fix: no base will accept it, the tool only takes whole numbers.", "suggestion": "Detect a decimal point and say \"Only whole numbers can be converted\".", "fixed": true}
-  ]},
- {"page": "roman-numerals", "status": "pass", "checked": "2026-12-14", "tried": "example 1994; 3999 both ways; 4000; 0; IC; Unicode Ⅻ; ' xiv '; '1,000'. Refusals clear."},
- {"page": "number-to-words", "status": "issues", "checked": "2026-12-14", "tried": "example 1234; 10^36; 1e6; 0; -0; 101; 3.14159; '12 345'; '10.50'; '1,23'; '1.234,56'; abc",
+   {
+    "severity": "copy",
+    "where": "error for a fraction",
+    "what": "\"12.5\" gives '\".\" is not a digit in base 10; pass the right base in \"from\"', which points the person at the wrong fix: no base will accept it, the tool only takes whole numbers.",
+    "suggestion": "Detect a decimal point and say \"Only whole numbers can be converted\".",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "roman-numerals",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1994; 3999 both ways; 4000; 0; IC; Unicode Ⅻ; ' xiv '; '1,000'. Refusals clear."
+ },
+ {
+  "page": "number-to-words",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1234; 10^36; 1e6; 0; -0; 101; 3.14159; '12 345'; '10.50'; '1,23'; '1.234,56'; abc",
   "issues": [
-   {"severity": "bug", "where": "input with a decimal comma", "what": "Commas are stripped anywhere, so European-style numbers give silently wrong words: \"1,23\" -> \"one hundred twenty-three\", \"1.234,56\" -> \"one point two three four five six\". src/engines/convert/numbers.ts: input.trim().replace(/[,\\s_]/g, '') does not check that a comma separates a 3-digit group before the decimal point.", "suggestion": "Accept a comma only between 3-digit groups in the whole part; otherwise refuse (\"use a point for decimals\").", "fixed": true}
-  ]},
- {"page": "amount-in-words", "status": "issues", "checked": "2026-12-14", "tried": "example 1234.56; 0.99; 100; 2500000.05 rupees; 1,234.5; -5; '$1,234.56'; empty currency; '12,50' euros; '1.234,56'",
+   {
+    "severity": "bug",
+    "where": "input with a decimal comma",
+    "what": "Commas are stripped anywhere, so European-style numbers give silently wrong words: \"1,23\" -> \"one hundred twenty-three\", \"1.234,56\" -> \"one point two three four five six\". src/engines/convert/numbers.ts: input.trim().replace(/[,\\s_]/g, '') does not check that a comma separates a 3-digit group before the decimal point.",
+    "suggestion": "Accept a comma only between 3-digit groups in the whole part; otherwise refuse (\"use a point for decimals\").",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "amount-in-words",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1234.56; 0.99; 100; 2500000.05 rupees; 1,234.5; -5; '$1,234.56'; empty currency; '12,50' euros; '1.234,56'",
   "issues": [
-   {"severity": "bug", "where": "amount with a decimal comma", "what": "\"12,50\" euros (twelve euros fifty, as written across most of Europe) gives \"One thousand two hundred fifty and 00/100 euros\": a cheque for 100x the amount, with no warning (seen on the page). \"1.234,56\" is refused with the misleading \"at most two decimal places\". Same comma stripping as number-to-words (src/engines/convert/numbers.ts).", "suggestion": "Only treat commas as thousands separators between 3-digit groups; refuse anything else with \"use a point for the decimals\".", "fixed": true},
-   {"severity": "ux", "where": "input", "what": "\"$1,234.56\" is refused (\"must be a number written in digits\"); a currency sign is the most natural way to type an amount for a cheque.", "suggestion": "Ignore a leading or trailing currency symbol ($, €, £, ₹).", "fixed": true},
-   {"severity": "ux", "where": "currency 'rupees'", "what": "2500000.05 rupees gives \"Two million five hundred thousand…\"; Indian cheques are written in lakh and crore (\"Twenty-five lakh…\"), so the result cannot go on an Indian cheque.", "suggestion": "Offer an Indian numbering option (lakh/crore), at least when the currency is rupees.", "fixed": true}
-  ]},
- {"page": "qr-generator", "status": "issues", "checked": "2026-12-14", "tried": "example https://example.com; Wi-Fi payload with Unicode (Café Zoë, 東京) at level H, decoded back exactly with the qr-scanner tool after magick SVG->PNG; 2953 and 3000 bytes at L (clear limit message); empty; dark/light swapped; #eeeeee on white; 'red'; scale 0; desktop + phone dark",
+   {
+    "severity": "bug",
+    "where": "amount with a decimal comma",
+    "what": "\"12,50\" euros (twelve euros fifty, as written across most of Europe) gives \"One thousand two hundred fifty and 00/100 euros\": a cheque for 100x the amount, with no warning (seen on the page). \"1.234,56\" is refused with the misleading \"at most two decimal places\". Same comma stripping as number-to-words (src/engines/convert/numbers.ts).",
+    "suggestion": "Only treat commas as thousands separators between 3-digit groups; refuse anything else with \"use a point for the decimals\".",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "\"$1,234.56\" is refused (\"must be a number written in digits\"); a currency sign is the most natural way to type an amount for a cheque.",
+    "suggestion": "Ignore a leading or trailing currency symbol ($, €, £, ₹).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "currency 'rupees'",
+    "what": "2500000.05 rupees gives \"Two million five hundred thousand…\"; Indian cheques are written in lakh and crore (\"Twenty-five lakh…\"), so the result cannot go on an Indian cheque.",
+    "suggestion": "Offer an Indian numbering option (lakh/crore), at least when the currency is rupees.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "qr-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example https://example.com; Wi-Fi payload with Unicode (Café Zoë, 東京) at level H, decoded back exactly with the qr-scanner tool after magick SVG->PNG; 2953 and 3000 bytes at L (clear limit message); empty; dark/light swapped; #eeeeee on white; 'red'; scale 0; desktop + phone dark",
   "issues": [
-   {"severity": "ux", "where": "result, phone and desktop", "what": "Under the QR picture the result box also prints the full SVG source (a wall of path data, 2,368 characters), which pushes Copy result far down and means nothing to most people.", "suggestion": "Show the picture and 'The code holds this text' only; keep the SVG source for Copy result / a download.", "fixed": true},
-   {"severity": "ux", "where": "Dark/Light colours", "what": "No warning for codes many scanners cannot read: light-on-dark (dark #ffffff, light #000000) or very low contrast (#eeeeee on #ffffff) are produced silently.", "suggestion": "Add a note when dark is lighter than light or the contrast ratio is low (e.g. under 4:1).", "fixed": true}
-  ]}
+   {
+    "severity": "ux",
+    "where": "result, phone and desktop",
+    "what": "Under the QR picture the result box also prints the full SVG source (a wall of path data, 2,368 characters), which pushes Copy result far down and means nothing to most people.",
+    "suggestion": "Show the picture and 'The code holds this text' only; keep the SVG source for Copy result / a download.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Dark/Light colours",
+    "what": "No warning for codes many scanners cannot read: light-on-dark (dark #ffffff, light #000000) or very low contrast (#eeeeee on #ffffff) are produced silently.",
+    "suggestion": "Add a note when dark is lighter than light or the contrast ratio is low (e.g. under 4:1).",
+    "fixed": true
+   }
+  ]
+ }
 ]

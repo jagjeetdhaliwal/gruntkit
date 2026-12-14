@@ -128,7 +128,7 @@ export const gifMaker: Engine = {
   params: {
     inputs: { type: 'file', multiple: true, accept: IMAGE_ACCEPT, description: 'Frames in playing order (1-500 images). The first sets the frame size; others are scaled to fit inside it and centred.', required: true },
     delay: { type: 'number', description: 'Time each frame is shown, in milliseconds (20-60000); GIF stores it in hundredths of a second, so it is rounded to 10 ms.', default: 500 },
-    loop: { type: 'boolean', description: 'Repeat forever; when false the animation plays once.', default: true },
+    loop: { type: 'boolean', description: 'Repeat forever; untick (false) to play it once.', default: true },
     width: { type: 'number', description: 'Output width in pixels (1-4000); the height follows the first frame\'s aspect ratio. 0 keeps the first frame\'s size.', default: 0 },
     background: { type: 'string', description: 'Colour behind frames that do not fill the canvas or have transparency, as hex, rgb() or hsl(); "transparent" keeps transparency (GIF pixels are either fully clear or fully opaque, split at 50% alpha).', default: 'transparent' },
   },

@@ -8,60 +8,97 @@
    "id": "n-minified",
    "kind": "normal",
    "title": "minified code laid out",
-   "args": { "input": "function f(a,b){if(a>b){return a-b}else{return b-a}}console.log(f(1,2));" },
-   "expect": { "text": "function f(a, b) {\n  if (a > b) {\n    return a - b\n  } else {\n    return b - a\n  }\n}\nconsole.log(f(1, 2));" },
+   "args": {
+    "input": "function f(a,b){if(a>b){return a-b}else{return b-a}}console.log(f(1,2));"
+   },
+   "expect": {
+    "text": "function f(a, b) {\n  if (a > b) {\n    return a - b\n  } else {\n    return b - a\n  }\n}\nconsole.log(f(1, 2));"
+   },
    "source": "the usual one-statement-per-line layout (as js-beautify/Prettier); Node prints 1 for both"
   },
   {
    "id": "n-class",
    "kind": "normal",
    "title": "a class with private fields, 4-space indent",
-   "args": { "input": "class A{#x=1;get x(){return this.#x;}}", "indent": "4" },
-   "expect": { "text": "class A {\n    #x = 1;\n    get x() {\n        return this.#x;\n    }\n}" }
+   "args": {
+    "input": "class A{#x=1;get x(){return this.#x;}}",
+    "indent": "4"
+   },
+   "expect": {
+    "text": "class A {\n    #x = 1;\n    get x() {\n        return this.#x;\n    }\n}"
+   }
   },
   {
    "id": "n-regex-and-templates",
    "kind": "normal",
    "title": "regexes and templates stay untouched",
-   "args": { "input": "const re=/\\/\\//g,t=`a${ {x:1}.x }b`;console.log(\"a//b\".replace(re,\"-\"),t);" },
-   "expect": { "contains": ["re = /\\/\\//g", "t = `a${ {x:1}.x }b`"] },
+   "args": {
+    "input": "const re=/\\/\\//g,t=`a${ {x:1}.x }b`;console.log(\"a//b\".replace(re,\"-\"),t);"
+   },
+   "expect": {
+    "contains": [
+     "re = /\\/\\//g",
+     "t = `a${ {x:1}.x }b`"
+    ]
+   },
    "source": "template and regex contents are not whitespace to lay out"
   },
   {
    "id": "n-tabs",
    "kind": "normal",
    "title": "tab indentation",
-   "args": { "input": "if(a){b()}", "indent": "tab" },
-   "expect": { "text": "if (a) {\n\tb()\n}" }
+   "args": {
+    "input": "if(a){b()}",
+    "indent": "tab"
+   },
+   "expect": {
+    "text": "if (a) {\n\tb()\n}"
+   }
   },
   {
    "id": "e-asi-return-kept",
    "kind": "edge",
    "title": "the break after return survives",
-   "args": { "input": "function f(){return\n42}" },
-   "expect": { "matches": "return\\n" },
+   "args": {
+    "input": "function f(){return\n42}"
+   },
+   "expect": {
+    "matches": "return\\n"
+   },
    "source": "ECMAScript restricted production"
   },
   {
    "id": "e-no-semicolons",
    "kind": "edge",
    "title": "semicolon-free code is not indented as a continuation",
-   "args": { "input": "let x = 5\nlet y = x\nconsole.log(y)" },
-   "expect": { "text": "let x = 5\nlet y = x\nconsole.log(y)" },
+   "args": {
+    "input": "let x = 5\nlet y = x\nconsole.log(y)"
+   },
+   "expect": {
+    "text": "let x = 5\nlet y = x\nconsole.log(y)"
+   },
    "source": "each line is its own statement by ASI"
   },
   {
    "id": "e-empty-for",
    "kind": "edge",
    "title": "for (;;) stays on one line",
-   "args": { "input": "for(;;){break}" },
-   "expect": { "contains": ["for (;;) {"] }
+   "args": {
+    "input": "for(;;){break}"
+   },
+   "expect": {
+    "contains": [
+     "for (;;) {"
+    ]
+   }
   },
   {
    "id": "e-regex-after-function",
    "kind": "edge",
    "title": "a regex after a function declaration",
-   "args": { "input": "function f(){}\n/'/.test(\"'\")" },
+   "args": {
+    "input": "function f(){}\n/'/.test(\"'\")"
+   },
    "outcome": "ok",
    "source": "ECMAScript: a statement starts after a declaration, so / begins a regex"
   },
@@ -69,23 +106,60 @@
    "id": "b-regex-after-if",
    "kind": "breaking",
    "title": "a regex right after if (...) keeps its exact text",
-   "args": { "input": "if (x) /re/.test(\"re\") && console.log(\"hit\");" },
-   "expect": { "contains": ["/re/.test(\"re\")"] },
+   "args": {
+    "input": "if (x) /re/.test(\"re\") && console.log(\"hit\");"
+   },
+   "expect": {
+    "contains": [
+     "/re/.test(\"re\")"
+    ]
+   },
    "source": "ECMAScript lexical goal InputElementRegExp after if (...); Node prints 'hit' for the input, nothing for '/ re /'"
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "an unclosed comment",
-   "args": { "input": "a = 1 /* never closed" },
+   "args": {
+    "input": "a = 1 /* never closed"
+   },
    "outcome": "refused"
   },
   {
    "id": "b-deep-nesting",
    "kind": "breaking",
    "title": "5,000 nested blocks",
-   "args": { "input": { "repeat": "{", "times": 5000 } },
+   "args": {
+    "input": {
+     "repeat": "{",
+     "times": 5000
+    }
+   },
    "outcome": "either"
+  },
+  {
+   "id": "n-switch-cases",
+   "kind": "normal",
+   "title": "each case label on its own line, its statements one level in; a case block stays on the label's line",
+   "args": {
+    "input": "switch(k){case 1:case 2:doIt();break;default:{nope()}}"
+   },
+   "expect": {
+    "text": "switch (k) {\n  case 1:\n  case 2:\n    doIt();\n    break;\n  default: { nope() }\n}"
+   },
+   "source": "Laid out by hand in the Prettier/js-beautify convention (labels at the body's level, statements one deeper), whitespace only. Changed after the by-hand review (2026-12-14): case labels and statements ran together on one line."
+  },
+  {
+   "id": "n-object-multiline",
+   "kind": "normal",
+   "title": "an object literal broken over lines gets one property a line",
+   "args": {
+    "input": "const o={'a-b':1,[k]:2,f(){},get g(){return 1},async *h(){}};"
+   },
+   "expect": {
+    "text": "const o = {\n  'a-b': 1,\n  [k]: 2,\n  f() {},\n  get g() {\n    return 1\n  },\n  async * h() {}\n};"
+   },
+   "source": "Laid out by hand: once the getter body breaks the object over lines, each property takes its own line (as Prettier does). Changed after the by-hand review (2026-12-14): properties stayed on one line around a broken-out getter."
   }
  ]
 }

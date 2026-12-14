@@ -170,6 +170,16 @@ function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'descriptio
       scope.add(() => clearTimeout(pending));
       scope.on(window, 'blur', () => window.setTimeout(markFocus));
       scope.on(window, 'focus', markFocus);
+      // Someone pasting their own page over the demo HTML does not want the demo's styles and script run on it (the
+      // script then fails on a button that is gone): the demo CSS and JavaScript go too, unless they were edited.
+      let demo = focus === 'html';
+      html.addEventListener('input', () => {
+        if (!demo || html.value.includes('id="count"')) return;
+        demo = false;
+        if (css.value === sample.css) css.value = '';
+        if (js.value === sample.js) js.value = '';
+        setStatus(status, 'Your HTML replaced the example, so the example CSS and JavaScript were cleared.', 'ok');
+      });
       for (const area of [html, css, js]) {
         area.addEventListener('input', () => {
           if (!auto.input.checked) return;

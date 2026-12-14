@@ -126,7 +126,7 @@ test('image-split: tiles cover the image exactly', async () => {
 test('image-combine and stitch presets: placement, gap, alignment and matching', async () => {
   const red = await flat('red.png', 2, 2, '#f00');
   const blue = await flat('blue.png', 4, 1, '#00f');
-  const v = await only('screenshot-stitch-vertical', { inputs: [red, blue], align: 'start' });
+  const v = await only('screenshot-stitch-vertical', { inputs: [red, blue], align: 'start', match: 'none', background: 'transparent' });
   assert.deepEqual([v.image.width, v.image.height], [4, 3]);
   assert.deepEqual(pixel(v.image, 1, 1), RED);
   assert.deepEqual(pixel(v.image, 3, 0), CLEAR);
@@ -138,7 +138,7 @@ test('image-combine and stitch presets: placement, gap, alignment and matching',
   assert.deepEqual(pixel(centred.image, 1, 0), RED);
   assert.deepEqual(pixel(centred.image, 1, 2), WHITE);
   assert.deepEqual(pixel(centred.image, 0, 3), BLUE);
-  const h = await only('screenshot-stitch-horizontal', { inputs: [red, blue], align: 'end' });
+  const h = await only('screenshot-stitch-horizontal', { inputs: [red, blue], align: 'end', match: 'none', background: 'transparent' });
   assert.deepEqual([h.image.width, h.image.height], [6, 2]);
   assert.deepEqual(pixel(h.image, 2, 0), CLEAR);
   assert.deepEqual(pixel(h.image, 2, 1), BLUE);

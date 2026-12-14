@@ -133,7 +133,8 @@
     "severity": "ux",
     "where": "result, phone pattern",
     "what": "Dates and other digit runs are labelled [PHONE]: 'shipped 2025-12-06' becomes 'shipped [PHONE]', 'Order #20231215' becomes 'Order #[PHONE]', an SSN and part of an IBAN become [PHONE]. The label then misdescribes what was removed and a reviewer may restore a 'phone' that was really a date.",
-    "suggestion": "Skip ISO dates (\\d{4}-\\d{2}-\\d{2}) in the phone pattern, or label the generic catch [NUMBER]."
+    "suggestion": "Skip ISO dates (\\d{4}-\\d{2}-\\d{2}) in the phone pattern, or label the generic catch [NUMBER].",
+    "fixed": "Redactor: ISO and dd.mm.yyyy dates are no longer redacted as phones; digit runs that do not look like a phone (order numbers, US SSNs) are labelled [NUMBER]; +, (), separators or a leading-0 10-11 digit run stay [PHONE]. Probe case added."
    }
   ]
  },

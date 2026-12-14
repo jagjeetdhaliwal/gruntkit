@@ -1,69 +1,305 @@
 [
- {"page": "extract-phone-numbers", "status": "issues", "checked": "2026-12-13", "tried": "worked example (GB); French prose with accents and emoji, country FR, international format; US number with extension, rfc3966; country UK; country ZZ; text with no numbers",
+ {
+  "page": "extract-phone-numbers",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example (GB); French prose with accents and emoji, country FR, international format; US number with extension, rfc3966; country UK; country ZZ; text with no numbers",
   "issues": [
-   {"severity": "ux", "where": "country field", "what": "Typing \"UK\" (the code most British people reach for) is refused with 'Unknown country \"UK\"'. The message is clear, but this is the most likely wrong value on a page whose default example is British.", "suggestion": "Accept UK as an alias for GB (as many libraries do), or mention \"GB, not UK\" in the hint.", "fixed": true}
-  ]},
- {"page": "extract-numbers", "status": "issues", "checked": "2026-12-13", "tried": "worked example; French prose with '1 234,56 €', '1.5e3', a date, version 2.1.0, '−4 °C' (Unicode minus), ½, emoji, thousands on; text with no digits",
+   {
+    "severity": "ux",
+    "where": "country field",
+    "what": "Typing \"UK\" (the code most British people reach for) is refused with 'Unknown country \"UK\"'. The message is clear, but this is the most likely wrong value on a page whose default example is British.",
+    "suggestion": "Accept UK as an alias for GB (as many libraries do), or mention \"GB, not UK\" in the hint.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "extract-numbers",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; French prose with '1 234,56 €', '1.5e3', a date, version 2.1.0, '−4 °C' (Unicode minus), ½, emoji, thousands on; text with no digits",
   "issues": [
-   {"severity": "bug", "where": "result", "what": "A number written with the typographic minus sign U+2212 ('temp −4 °C', common in text pasted from Word, Wikipedia or typeset documents) comes out as 4: the sign is silently lost, so the value is wrong.", "suggestion": "Treat U+2212 (and perhaps U+2013 directly before a digit) as a minus, like '-'.", "fixed": true},
-   {"severity": "ux", "where": "options", "what": "European numbers with a decimal comma and space or dot grouping ('1 234,56 €', '1.234,56') are split into 1 / 234 / 56; there is no option for a decimal comma, and 'thousands' only knows commas. '1.5e3' also splits into 1.5 and 3.", "suggestion": "Add a decimal separator option (dot or comma) with matching grouping, or say plainly in the description that only 1,234.56-style numbers are understood.", "fixed": true}
-  ]},
- {"page": "duplicate-word-finder", "status": "pass", "checked": "2026-12-13", "tried": "worked example; prose with 'the' across a line break, 'Café café CAFÉ', repeated emoji, 'had had'/'that that'; empty input; text with no repeats (clear 'No repeated words found.')"},
- {"page": "repeated-phrase-finder", "status": "pass", "checked": "2026-12-13", "tried": "worked example; several sentences of business clichés with accents and emoji over two lines; maxWords below minWords (clear error); text with no repeats ('No repeated phrases found.')"},
- {"page": "markdown-formatter", "status": "pass", "checked": "2026-12-13", "tried": "worked example; French recipe with a setext heading, * bullets, 1) list, a cramped table, extra blank lines and a fenced code block with trailing spaces (headings, bullets and table normalised, code untouched); whitespace-only input"},
- {"page": "glitch-text", "status": "issues", "checked": "2026-12-13", "tried": "seeded worked example (Hi you, 2, demo); 'Café crème 😀 Zażółć gęślą jaźń 日本語' at intensity 20, desktop and phone; intensity 0 (clear error); empty input",
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "A number written with the typographic minus sign U+2212 ('temp −4 °C', common in text pasted from Word, Wikipedia or typeset documents) comes out as 4: the sign is silently lost, so the value is wrong.",
+    "suggestion": "Treat U+2212 (and perhaps U+2013 directly before a digit) as a minus, like '-'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "options",
+    "what": "European numbers with a decimal comma and space or dot grouping ('1 234,56 €', '1.234,56') are split into 1 / 234 / 56; there is no option for a decimal comma, and 'thousands' only knows commas. '1.5e3' also splits into 1.5 and 3.",
+    "suggestion": "Add a decimal separator option (dot or comma) with matching grouping, or say plainly in the description that only 1,234.56-style numbers are understood.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "duplicate-word-finder",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; prose with 'the' across a line break, 'Café café CAFÉ', repeated emoji, 'had had'/'that that'; empty input; text with no repeats (clear 'No repeated words found.')"
+ },
+ {
+  "page": "repeated-phrase-finder",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; several sentences of business clichés with accents and emoji over two lines; maxWords below minWords (clear error); text with no repeats ('No repeated phrases found.')"
+ },
+ {
+  "page": "markdown-formatter",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; French recipe with a setext heading, * bullets, 1) list, a cramped table, extra blank lines and a fenced code block with trailing spaces (headings, bullets and table normalised, code untouched); whitespace-only input"
+ },
+ {
+  "page": "glitch-text",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "seeded worked example (Hi you, 2, demo); 'Café crème 😀 Zażółć gęślą jaźń 日本語' at intensity 20, desktop and phone; intensity 0 (clear error); empty input",
   "issues": [
-   {"severity": "bug", "where": "result pane and the 'Use it from an AI agent' box, desktop and phone", "what": "At high intensity (try 20 on 'Café crème') the result is drawn mostly as rows of empty boxes (missing-glyph tofu) instead of stacked marks: the result pane uses the monospace stack (JetBrains Mono, ui-monospace, SF Mono, Menlo…), which lacks most combining marks U+0300–U+036F, and a long stack of marks then fails to fall back. Rendering the same text with font-family: sans-serif shows proper zalgo. The copied text is fine; only the preview, which is the whole point of the page, looks broken.", "suggestion": "Show this tool's result (and the agent box sample) in a proportional font with good combining-mark coverage (system-ui/sans-serif), or drop the monospace webfont for text results that contain combining marks."}
-  ]},
- {"page": "glitch-text-remover", "status": "issues", "checked": "2026-12-13", "tried": "worked example; heavily glitched French/Polish text with emoji, Thai, Devanagari, Vietnamese, skin-tone and ZWJ emoji (all kept); plain text; decomposed (NFD) 'Café crème Tiếng Việt' as macOS file names and some PDFs give it",
+   {
+    "severity": "bug",
+    "where": "result pane and the 'Use it from an AI agent' box, desktop and phone",
+    "what": "At high intensity (try 20 on 'Café crème') the result is drawn mostly as rows of empty boxes (missing-glyph tofu) instead of stacked marks: the result pane uses the monospace stack (JetBrains Mono, ui-monospace, SF Mono, Menlo…), which lacks most combining marks U+0300–U+036F, and a long stack of marks then fails to fall back. Rendering the same text with font-family: sans-serif shows proper zalgo. The copied text is fine; only the preview, which is the whole point of the page, looks broken.",
+    "suggestion": "Show this tool's result (and the agent box sample) in a proportional font with good combining-mark coverage (system-ui/sans-serif), or drop the monospace webfont for text results that contain combining marks.",
+    "fixed": "Stacked combining marks switch the result to a sans font that has them."
+   }
+  ]
+ },
+ {
+  "page": "glitch-text-remover",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; heavily glitched French/Polish text with emoji, Thai, Devanagari, Vietnamese, skin-tone and ZWJ emoji (all kept); plain text; decomposed (NFD) 'Café crème Tiếng Việt' as macOS file names and some PDFs give it",
   "issues": [
-   {"severity": "bug", "where": "result", "what": "Ordinary accents written as base letter + combining mark (NFD text, common when copying macOS file names, some PDFs and Vietnamese keyboards) are stripped: 'Cafe\\u0301 cre\\u0300me Tie\\u0302\\u0301ng Vie\\u0323\\u0302t' comes out 'Cafe creme Tieng Viet', while the page promises to clean glitch marks only (its own example keeps 'café'). Conversely, glitch text that a platform has NFC-normalised keeps a glitch accent composed into the letter (C+U+0302 → 'Ĉ' stays).", "suggestion": "Normalise to NFC first so real accents compose and survive, then strip the remaining marks; or strip only letters carrying more than one or two stacked marks.", "fixed": true}
-  ]},
- {"page": "symbol-search", "status": "issues", "checked": "2026-12-13", "tried": "worked example (euro); 'arrow right'; 'degree'; '→' (gives its name); 'zebra' (clear 'No symbols match'); empty query (lists all, cut at the limit); 'arrow' desktop and phone screenshots",
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "Ordinary accents written as base letter + combining mark (NFD text, common when copying macOS file names, some PDFs and Vietnamese keyboards) are stripped: 'Cafe\\u0301 cre\\u0300me Tie\\u0302\\u0301ng Vie\\u0323\\u0302t' comes out 'Cafe creme Tieng Viet', while the page promises to clean glitch marks only (its own example keeps 'café'). Conversely, glitch text that a platform has NFC-normalised keeps a glitch accent composed into the letter (C+U+0302 → 'Ĉ' stays).",
+    "suggestion": "Normalise to NFC first so real accents compose and survive, then strip the remaining marks; or strip only letters carrying more than one or two stacked marks.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "symbol-search",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example (euro); 'arrow right'; 'degree'; '→' (gives its name); 'zebra' (clear 'No symbols match'); empty query (lists all, cut at the limit); 'arrow' desktop and phone screenshots",
   "issues": [
-   {"severity": "ux", "where": "result pane", "what": "The tool exists to find a symbol to copy, but results are tab-separated text lines in small monospace type: the symbols are tiny (arrows such as ⇐ ⇒ ⇑ are barely distinguishable at 1280 px) and there is no way to copy one symbol; 'Copy result' copies every line with code points and names, so the person has to drag-select a single character out of a <pre>.", "suggestion": "Show each result as a large clickable symbol (button with the name as its accessible label) that copies just that character, as Symbols to Copy and Paste presumably does, keeping the text list for agents."},
-   {"severity": "ux", "where": "phone, result", "what": "At 390 px long names wrap back to the left edge under the symbol column ('rightwards double / arrow', 'leftwards arrow with / hook'), breaking the columns so the wrapped word looks like a separate entry.", "suggestion": "Use a grid or table for the result, or a hanging indent so wrapped names stay in their column."}
-  ]},
- {"page": "remove-line-breaks", "status": "issues", "checked": "2026-12-13", "tried": "worked example; French prose with a hyphen-broken word, 'self-' at a line end, a whitespace-only line between paragraphs, emoji and a two-item '- ' list, joinHyphens on and off; keepParagraphs off; empty input",
+   {
+    "severity": "ux",
+    "where": "result pane",
+    "what": "The tool exists to find a symbol to copy, but results are tab-separated text lines in small monospace type: the symbols are tiny (arrows such as ⇐ ⇒ ⇑ are barely distinguishable at 1280 px) and there is no way to copy one symbol; 'Copy result' copies every line with code points and names, so the person has to drag-select a single character out of a <pre>.",
+    "suggestion": "Show each result as a large clickable symbol (button with the name as its accessible label) that copies just that character, as Symbols to Copy and Paste presumably does, keeping the text list for agents.",
+    "fixed": "Symbols show as a grid of big tappable copy buttons."
+   },
+   {
+    "severity": "ux",
+    "where": "phone, result",
+    "what": "At 390 px long names wrap back to the left edge under the symbol column ('rightwards double / arrow', 'leftwards arrow with / hook'), breaking the columns so the wrapped word looks like a separate entry.",
+    "suggestion": "Use a grid or table for the result, or a hanging indent so wrapped names stay in their column.",
+    "fixed": "Symbols show as a grid of big tappable copy buttons."
+   }
+  ]
+ },
+ {
+  "page": "remove-line-breaks",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; French prose with a hyphen-broken word, 'self-' at a line end, a whitespace-only line between paragraphs, emoji and a two-item '- ' list, joinHyphens on and off; keepParagraphs off; empty input",
   "issues": [
-   {"severity": "bug", "where": "result, default settings", "what": "With the default (joinHyphens off) a line ending in a hyphen gets a space after it: 'nous som-\\nmes ici, self-\\nservice' becomes 'nous som- mes ici, self- service'. That is wrong whichever kind of hyphen it was: a real compound should become 'self-service', a broken word 'sommes'. With joinHyphens on, 'self-\\nservice' becomes 'selfservice'.", "suggestion": "When not joining, keep the hyphen and add no space ('self-service', 'som-mes'), so the default never inserts a stray space; mention the trade-off in the joinHyphens hint.", "fixed": true},
-   {"severity": "ux", "where": "result", "what": "Bullet lists are merged into the paragraph above: 'ici.\\n- item one\\n- item two' becomes 'ici. - item one - item two'. Text copied from PDFs often contains such lists.", "suggestion": "Keep a line break before lines that start with a list marker (-, *, •, 1., a)) or offer an option for it.", "fixed": true}
-  ]},
- {"page": "list-to-comma", "status": "pass", "checked": "2026-12-13", "tried": "worked example; names with accents, an apostrophe, a comma inside an item, a repeat and an emoji, double quotes and unique on (quoted correctly, repeat dropped); empty separator (clear error)"},
- {"page": "comma-to-list", "status": "pass", "checked": "2026-12-13", "tried": "worked example; quoted names with commas and doubled quotes, accents, emoji and a semicolon inside an item; tab separator; an unclosed quote (kept as text); only commas and spaces"},
- {"page": "citation-generator", "status": "issues", "checked": "2026-12-13", "tried": "APA book worked example, desktop and phone; APA journal with four accented and particle names (García Márquez, Østergaard, van der Berg, O'Neil Mary-Jane), en-dash pages and a DOI given as a full URL (all handled well); MLA web page by an organisation with emoji in the title; date 2020-02-30, 'May 2020', empty title (clear errors)",
+   {
+    "severity": "bug",
+    "where": "result, default settings",
+    "what": "With the default (joinHyphens off) a line ending in a hyphen gets a space after it: 'nous som-\\nmes ici, self-\\nservice' becomes 'nous som- mes ici, self- service'. That is wrong whichever kind of hyphen it was: a real compound should become 'self-service', a broken word 'sommes'. With joinHyphens on, 'self-\\nservice' becomes 'selfservice'.",
+    "suggestion": "When not joining, keep the hyphen and add no space ('self-service', 'som-mes'), so the default never inserts a stray space; mention the trade-off in the joinHyphens hint.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Bullet lists are merged into the paragraph above: 'ici.\\n- item one\\n- item two' becomes 'ici. - item one - item two'. Text copied from PDFs often contains such lists.",
+    "suggestion": "Keep a line break before lines that start with a list marker (-, *, •, 1., a)) or offer an option for it.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "list-to-comma",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; names with accents, an apostrophe, a comma inside an item, a repeat and an emoji, double quotes and unique on (quoted correctly, repeat dropped); empty separator (clear error)"
+ },
+ {
+  "page": "comma-to-list",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; quoted names with commas and doubled quotes, accents, emoji and a semicolon inside an item; tab separator; an unclosed quote (kept as text); only commas and spaces"
+ },
+ {
+  "page": "citation-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "APA book worked example, desktop and phone; APA journal with four accented and particle names (García Márquez, Østergaard, van der Berg, O'Neil Mary-Jane), en-dash pages and a DOI given as a full URL (all handled well); MLA web page by an organisation with emoji in the title; date 2020-02-30, 'May 2020', empty title (clear errors)",
   "issues": [
-   {"severity": "ux", "where": "result, Format option", "what": "The default 'text' format drops the italics that every one of these styles requires (book titles, journal names and volumes), and the other formats give *asterisks* or <i>tags</i>. Someone pasting into Word or Google Docs (the usual destination) gets either no italics or literal markup, and must fix each reference by hand.", "suggestion": "Show the formatted reference as rich text with a 'Copy' that puts text/html on the clipboard (italics survive pasting into Word/Docs), keeping the plain formats for agents."},
-   {"severity": "ux", "where": "form", "what": "All sixteen fields are shown whatever the type: a book shows Volume, Issue, Pages, DOI, URL and Accessed; a website shows Edition and Place. The form is long (on desktop the result pane is far above the Format field) and it is unclear which fields matter.", "suggestion": "Show only the fields used by the chosen type (and style), or group the rest under 'More details'."},
-   {"severity": "copy", "where": "form label", "what": "The DOI field is labelled 'Doi'.", "suggestion": "Label it 'DOI'."}
-  ]},
- {"page": "word-unscrambler", "status": "pass", "checked": "2026-12-13", "tried": "worked example (listen, useAll); 'retains' (all lengths, long lists cut with '… and N more'); 'café' and 'ab1' (clear refusal: only a-z and ?); ten blanks (20,000+ results, returns in 0.6 s, list truncated sensibly)", "note": "Minor: the 'common' ranking looks film-subtitle based: for 'retains' every 7-letter word, including retains, retinas and nastier, is marked 'rarer'. See wordle-helper for the more visible effect."},
- {"page": "wordle-helper", "status": "issues", "checked": "2026-12-13", "tried": "worked example; upper-case 'CRANE YBBBB'; a solved row (ggggg gives just the word); marks pasted as Wordle share squares '🟨⬛⬛⬛⬛' (refused with a clear example); wrong mark length (clear error); simple pattern/absent fields; desktop and phone screenshots",
+   {
+    "severity": "ux",
+    "where": "result, Format option",
+    "what": "The default 'text' format drops the italics that every one of these styles requires (book titles, journal names and volumes), and the other formats give *asterisks* or <i>tags</i>. Someone pasting into Word or Google Docs (the usual destination) gets either no italics or literal markup, and must fix each reference by hand.",
+    "suggestion": "Show the formatted reference as rich text with a 'Copy' that puts text/html on the clipboard (italics survive pasting into Word/Docs), keeping the plain formats for agents.",
+    "fixed": "\"Copy with italics (for Word or Docs)\" copies HTML and text."
+   },
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "All sixteen fields are shown whatever the type: a book shows Volume, Issue, Pages, DOI, URL and Accessed; a website shows Edition and Place. The form is long (on desktop the result pane is far above the Format field) and it is unclear which fields matter.",
+    "suggestion": "Show only the fields used by the chosen type (and style), or group the rest under 'More details'.",
+    "fixed": "Fields not used by the chosen type are hidden where the descriptions say so."
+   },
+   {
+    "severity": "copy",
+    "where": "form label",
+    "what": "The DOI field is labelled 'Doi'.",
+    "suggestion": "Label it 'DOI'.",
+    "fixed": "doi param has label \"DOI\"."
+   }
+  ]
+ },
+ {
+  "page": "word-unscrambler",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example (listen, useAll); 'retains' (all lengths, long lists cut with '… and N more'); 'café' and 'ab1' (clear refusal: only a-z and ?); ten blanks (20,000+ results, returns in 0.6 s, list truncated sensibly)",
+  "note": "Minor: the 'common' ranking looks film-subtitle based: for 'retains' every 7-letter word, including retains, retinas and nastier, is marked 'rarer'. See wordle-helper for the more visible effect."
+ },
+ {
+  "page": "wordle-helper",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example; upper-case 'CRANE YBBBB'; a solved row (ggggg gives just the word); marks pasted as Wordle share squares '🟨⬛⬛⬛⬛' (refused with a clear example); wrong mark length (clear error); simple pattern/absent fields; desktop and phone screenshots",
   "issues": [
-   {"severity": "ux", "where": "result ordering", "what": "The 'common words first' order puts vulgar words and names at the top: for 'CRANE YBBBB' the first 30 candidates include bitch, fucks, dicks, pubic, hicks, hotch, fitch and dutch, ahead of ordinary answers. Wordle never uses these, so the 'common' list sends players towards poor guesses and looks unpleasant on a general-audience page.", "suggestion": "Rank by a frequency list without profanity and proper nouns (or boost words in a list of plausible answers), and move offensive words to the 'rarer' tail.", "fixed": true}
-  ]},
- {"page": "emoji-search", "status": "issues", "checked": "2026-12-13", "tried": "worked example (thumbs up); heart, pizza, happy, crying, family, rocket, flag, france, 'red heart'; pasting 👍, 👋🏽 and 🇫🇷; zzqx",
+   {
+    "severity": "ux",
+    "where": "result ordering",
+    "what": "The 'common words first' order puts vulgar words and names at the top: for 'CRANE YBBBB' the first 30 candidates include bitch, fucks, dicks, pubic, hicks, hotch, fitch and dutch, ahead of ordinary answers. Wordle never uses these, so the 'common' list sends players towards poor guesses and looks unpleasant on a general-audience page.",
+    "suggestion": "Rank by a frequency list without profanity and proper nouns (or boost words in a list of plausible answers), and move offensive words to the 'rarer' tail.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "emoji-search",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example (thumbs up); heart, pizza, happy, crying, family, rocket, flag, france, 'red heart'; pasting 👍, 👋🏽 and 🇫🇷; zzqx",
   "issues": [
-   {"severity": "copy", "where": "result names", "what": "Results use the old Unicode character names rather than the names people know: ❤️ is 'heavy black heart', ♥️ 'black heart suit', 😃 'smiling face with open mouth', 🍕 'slice of pizza'. A red heart labelled 'black heart' (next to 🖤, which is also 'black heart') is confusing.", "suggestion": "Show the CLDR short names (red heart, grinning face with big eyes, pizza) and keep the Unicode name as a search alias.", "fixed": true},
-   {"severity": "ux", "where": "nothing-found message", "what": "Pasting an emoji with a skin tone (👋🏽) or a flag (🇫🇷), or searching 'france', just says 'No emoji match \"👋🏽\".' The limitation is stated only at the end of the description, so the person thinks the emoji is unknown.", "suggestion": "For a pasted sequence, name its base emoji (👋 waving hand sign + medium skin tone) or say 'skin-tone, flag and joined emoji are not covered'.", "fixed": true}
-  ]},
- {"page": "kaomoji", "status": "pass", "checked": "2026-12-13", "tried": "worked example (shrug); happy; cat; xyzzy (the no-match message usefully lists every group)"},
- {"page": "ascii-art-text", "status": "issues", "checked": "2026-12-13", "tried": "worked example 'Hi 42!'; 'Café ünïcode 😀' plus a second line in shadow style (accents folded to plain letters, emoji drawn as ?); 'Gruntkit tools are free' in block style, desktop and phone screenshots",
+   {
+    "severity": "copy",
+    "where": "result names",
+    "what": "Results use the old Unicode character names rather than the names people know: ❤️ is 'heavy black heart', ♥️ 'black heart suit', 😃 'smiling face with open mouth', 🍕 'slice of pizza'. A red heart labelled 'black heart' (next to 🖤, which is also 'black heart') is confusing.",
+    "suggestion": "Show the CLDR short names (red heart, grinning face with big eyes, pizza) and keep the Unicode name as a search alias.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "nothing-found message",
+    "what": "Pasting an emoji with a skin tone (👋🏽) or a flag (🇫🇷), or searching 'france', just says 'No emoji match \"👋🏽\".' The limitation is stated only at the end of the description, so the person thinks the emoji is unknown.",
+    "suggestion": "For a pasted sequence, name its base emoji (👋 waving hand sign + medium skin tone) or say 'skin-tone, flag and joined emoji are not covered'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "kaomoji",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example (shrug); happy; cat; xyzzy (the no-match message usefully lists every group)"
+ },
+ {
+  "page": "ascii-art-text",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example 'Hi 42!'; 'Café ünïcode 😀' plus a second line in shadow style (accents folded to plain letters, emoji drawn as ?); 'Gruntkit tools are free' in block style, desktop and phone screenshots",
   "issues": [
-   {"severity": "bug", "where": "result pane and the 'Use it from an AI agent' box, desktop and phone", "what": "A banner wider than the pane (any phrase of more than about 8 letters on desktop, 3 on phone; try 'Gruntkit tools are free', block) wraps each row at the pane edge because the result uses white-space: pre-wrap, so the rows interleave and the letters become unreadable scattered blocks. Width defaults to 0 ('never wraps'), so the page's default output is broken for ordinary input. The copied text is correct.", "suggestion": "Show this result with white-space: pre and horizontal scrolling (overflow-x: auto), and perhaps default Width to fit the pane.", "fixed": true}
-  ]},
- {"page": "invisible-text", "status": "issues", "checked": "2026-12-13", "tried": "worked example (3 Hangul fillers); braille-blank; count 0 and 100000 (clear range error); desktop and phone screenshots",
+   {
+    "severity": "bug",
+    "where": "result pane and the 'Use it from an AI agent' box, desktop and phone",
+    "what": "A banner wider than the pane (any phrase of more than about 8 letters on desktop, 3 on phone; try 'Gruntkit tools are free', block) wraps each row at the pane edge because the result uses white-space: pre-wrap, so the rows interleave and the letters become unreadable scattered blocks. Width defaults to 0 ('never wraps'), so the page's default output is broken for ordinary input. The copied text is correct.",
+    "suggestion": "Show this result with white-space: pre and horizontal scrolling (overflow-x: auto), and perhaps default Width to fit the pane.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "invisible-text",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example (3 Hangul fillers); braille-blank; count 0 and 100000 (clear range error); desktop and phone screenshots",
   "issues": [
-   {"severity": "ux", "where": "result pane", "what": "The result is, by nature, invisible: after running, the pane is empty apart from 'Done', with no sign of what was made or that anything was made (the character name and code point are only in Copy as JSON). The Examples blocks also show an empty output line.", "suggestion": "Add a visible line under the result such as '3 × Hangul filler (U+3164) ready: use Copy result', or show the characters with a visible outline.", "fixed": true}
-  ]},
- {"page": "remove-emojis", "status": "pass", "checked": "2026-12-13", "tried": "worked example; French prose with ❤️ ⏰ ☕, keycaps 1️⃣ #️⃣, the Scotland tag flag, ™ ®, an arrow, ½, Japanese and 🇯🇵 (all emoji removed, spaces tidied, arrow and ½ kept; ™ and ® removed by default as documented, keepSymbols keeps them); text with no emoji"},
- {"page": "text-repeater", "status": "pass", "checked": "2026-12-13", "tried": "worked example; French birthday line with emoji, ' | ' separator, numbered; count 0 (clear error); a 41-character line 100,000 times (4.2 MB, 0.4 s, result shown cut with the full text kept for copying)"},
- {"page": "reverse-text", "status": "pass", "checked": "2026-12-13", "tried": "worked example (skin tone kept); accents, curly apostrophe, family ZWJ emoji, flag, Devanagari and Hebrew lines (graphemes kept whole); mirror with Ç; letters-in-words with punctuation"},
- {"page": "add-prefix-suffix", "status": "pass", "checked": "2026-12-13", "tried": "worked example; dessert list with accents, emoji, leading spaces and a blank line using '{n}) ' and ';'; both empty (text unchanged); empty input"},
- {"page": "rtf-to-html", "status": "issues", "checked": "2026-12-13", "tried": "worked example (sample.rtf), desktop and phone; my own French memo (centred bold heading, italic, colour, \\u emoji, bullet list, 2x2 table, Courier text, line break) with Save on (memo.html, UTF-8 with meta charset, opens correctly); a truncated RTF (converted leniently); a plain-text .rtf and package.json (clear 'not RTF' refusal)",
+   {
+    "severity": "ux",
+    "where": "result pane",
+    "what": "The result is, by nature, invisible: after running, the pane is empty apart from 'Done', with no sign of what was made or that anything was made (the character name and code point are only in Copy as JSON). The Examples blocks also show an empty output line.",
+    "suggestion": "Add a visible line under the result such as '3 × Hangul filler (U+3164) ready: use Copy result', or show the characters with a visible outline.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "remove-emojis",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; French prose with ❤️ ⏰ ☕, keycaps 1️⃣ #️⃣, the Scotland tag flag, ™ ®, an arrow, ½, Japanese and 🇯🇵 (all emoji removed, spaces tidied, arrow and ½ kept; ™ and ® removed by default as documented, keepSymbols keeps them); text with no emoji"
+ },
+ {
+  "page": "text-repeater",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; French birthday line with emoji, ' | ' separator, numbered; count 0 (clear error); a 41-character line 100,000 times (4.2 MB, 0.4 s, result shown cut with the full text kept for copying)"
+ },
+ {
+  "page": "reverse-text",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example (skin tone kept); accents, curly apostrophe, family ZWJ emoji, flag, Devanagari and Hebrew lines (graphemes kept whole); mirror with Ç; letters-in-words with punctuation"
+ },
+ {
+  "page": "add-prefix-suffix",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "worked example; dessert list with accents, emoji, leading spaces and a blank line using '{n}) ' and ';'; both empty (text unchanged); empty input"
+ },
+ {
+  "page": "rtf-to-html",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "worked example (sample.rtf), desktop and phone; my own French memo (centred bold heading, italic, colour, \\u emoji, bullet list, 2x2 table, Courier text, line break) with Save on (memo.html, UTF-8 with meta charset, opens correctly); a truncated RTF (converted leniently); a plain-text .rtf and package.json (clear 'not RTF' refusal)",
   "issues": [
-   {"severity": "copy", "where": "page description", "what": "The visible description is a 330-word paragraph (inline style attributes, \\'hh and \\u characters, Windows 1250 to 1258, LZFu or MELA, \\fromhtml1, event handlers…) that pushes the tool below the first screen on laptops and far down on phones, and is mostly jargon to someone who just has an .rtf file.", "suggestion": "Keep one or two plain sentences at the top (what it converts and that formatting, lists, tables and pictures are kept) and move the detail to the Options/notes section below.", "fixed": true},
-   {"severity": "copy", "where": "Input hint and Encapsulated option (also on rtf-to-text)", "what": "The file hint talks about 'a compressed RTF body (\"LZFu\" or \"MELA\" header, as stored in an Outlook message's PR_RTF_COMPRESSED property)' and the 'Encapsulated' checkbox about \\fromhtml1/\\fromtext; neither says in plain words what a normal user should do.", "suggestion": "Hint: 'An .rtf file (from Word, WordPad or an Outlook email).'; rename Encapsulated to something like 'Use the original email HTML when Outlook kept it' and leave the technical terms to the Options section.", "fixed": true}
-  ]},
- {"page": "rtf-to-text", "status": "pass", "checked": "2026-12-13", "tried": "same French memo with Save on (bullets, tab-separated table, line break, emoji; memo.txt offered); plain-text .rtf (clear refusal); desktop and phone screenshots", "note": "The jargon in the input hint and Encapsulated option is reported under rtf-to-html."}
+   {
+    "severity": "copy",
+    "where": "page description",
+    "what": "The visible description is a 330-word paragraph (inline style attributes, \\'hh and \\u characters, Windows 1250 to 1258, LZFu or MELA, \\fromhtml1, event handlers…) that pushes the tool below the first screen on laptops and far down on phones, and is mostly jargon to someone who just has an .rtf file.",
+    "suggestion": "Keep one or two plain sentences at the top (what it converts and that formatting, lists, tables and pictures are kept) and move the detail to the Options/notes section below.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint and Encapsulated option (also on rtf-to-text)",
+    "what": "The file hint talks about 'a compressed RTF body (\"LZFu\" or \"MELA\" header, as stored in an Outlook message's PR_RTF_COMPRESSED property)' and the 'Encapsulated' checkbox about \\fromhtml1/\\fromtext; neither says in plain words what a normal user should do.",
+    "suggestion": "Hint: 'An .rtf file (from Word, WordPad or an Outlook email).'; rename Encapsulated to something like 'Use the original email HTML when Outlook kept it' and leave the technical terms to the Options section.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rtf-to-text",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "same French memo with Save on (bullets, tab-separated table, line break, emoji; memo.txt offered); plain-text .rtf (clear refusal); desktop and phone screenshots",
+  "note": "The jargon in the input hint and Encapsulated option is reported under rtf-to-html."
+ }
 ]

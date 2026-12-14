@@ -1519,13 +1519,23 @@
       {
        "x": 2,
        "y": 0,
-       "rgba": [114, 155, 47, 59],
+       "rgba": [
+        114,
+        155,
+        47,
+        59
+       ],
        "tolerance": 1
       },
       {
        "x": 3,
        "y": 0,
-       "rgba": [180, 113, 72, 12],
+       "rgba": [
+        180,
+        113,
+        72,
+        12
+       ],
        "tolerance": 1
       },
       {
@@ -1553,13 +1563,23 @@
       {
        "x": 2,
        "y": 1,
-       "rgba": [140, 100, 79, 140],
+       "rgba": [
+        140,
+        100,
+        79,
+        140
+       ],
        "tolerance": 1
       },
       {
        "x": 3,
        "y": 1,
-       "rgba": [179, 63, 108, 58],
+       "rgba": [
+        179,
+        63,
+        108,
+        58
+       ],
        "tolerance": 1
       },
       {
@@ -1598,7 +1618,12 @@
       {
        "x": 3,
        "y": 2,
-       "rgba": [170, 36, 142, 129],
+       "rgba": [
+        170,
+        36,
+        142,
+        129
+       ],
        "tolerance": 1
       }
      ]
@@ -2085,6 +2110,88 @@
    "expect": {
     "error": "\"radius\""
    }
+  },
+  {
+   "id": "n-large-sigma",
+   "kind": "normal",
+   "title": "radius 30 on a black/white edge: the box approximation stays within a few levels of a true Gaussian",
+   "args": {
+    "input": {
+     "file": {
+      "name": "edge.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAAAUCAIAAABHxuWdAAAAVklEQVR4nO3SsRHAMAwDMSv77yyv4BTfATUr3s/uHt7MjKsefa9D+ENYJIRFQlgkhEVCWCSERUJYJIRFQlgkhEVCWCSERUJYJIRFQlgkhEVCWCSExSlctPADKAPXRzsAAAAASUVORK5CYII="
+     }
+    },
+    "radius": 30
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 200,
+      "height": 20
+     },
+     "pixels": [
+      {
+       "x": 60,
+       "y": 10,
+       "rgba": [
+        231,
+        231,
+        231,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 90,
+       "y": 10,
+       "rgba": [
+        159,
+        159,
+        159,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 100,
+       "y": 10,
+       "rgba": [
+        126,
+        126,
+        126,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 110,
+       "y": 10,
+       "rgba": [
+        93,
+        93,
+        93,
+        255
+       ],
+       "tolerance": 4
+      },
+      {
+       "x": 140,
+       "y": 10,
+       "rgba": [
+        22,
+        22,
+        22,
+        255
+       ],
+       "tolerance": 4
+      }
+     ]
+    }
+   },
+   "source": "numpy: the row convolved with a normalised Gaussian kernel of sigma 30 (radius 90), edges repeated. Added after the by-hand review (2026-12-14): large blurs now use three box passes so the time does not grow with the radius"
   }
  ]
 }

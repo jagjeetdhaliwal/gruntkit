@@ -16,7 +16,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Three of the five related tools are BPM Detector, Audio Spectrum Analyser and Hearing Frequency Test, which have nothing to do with bit rates or file sizes; Video Converter / Video Trim / Audio Compress would fit.",
-    "suggestion": "Give the tool related ids or keywords so encoding tools rank above audio analysis ones."
+    "suggestion": "Give the tool related ids or keywords so encoding tools rank above audio analysis ones.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (video compress, audio converter)"
    }
   ]
  },
@@ -107,7 +108,8 @@
     "severity": "ux",
     "where": "Color field",
     "what": "Text colour is a plain text box that only takes #rrggbb: there is no colour picker, and the common short form #abc is refused ('color must be #rrggbb, not \"#abc\"'), so a non-expert has to know hex codes to change the colour.",
-    "suggestion": "Show a colour swatch/picker (input type=color) next to the box for colour params, and accept #rgb by expanding it."
+    "suggestion": "Show a colour swatch/picker (input type=color) next to the box for colour params, and accept #rgb by expanding it.",
+    "fixed": "The engine already accepts #abc (expanded to #aabbcc) and the hint says so; a colour picker is page code."
    }
   ]
  },

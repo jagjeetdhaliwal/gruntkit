@@ -330,8 +330,10 @@ export const paymentReminder: Engine = {
     if (textOf(args.paymentDetails)) paras.push(`How to pay:\n${textOf(args.paymentDetails)}`);
     const sign = args.stage === 'friendly' ? 'Many thanks,' : args.stage === 'firm' ? 'Kind regards,' : 'Yours sincerely,';
     const letter = [`Subject: ${subject}`, '', longDate(today), '', `Dear ${name},`, '', paras.join('\n\n'), '', sign, textOf(args.yourName)].join('\n');
-    const note = args.stage === 'final' ? 'A template, not legal advice: before starting a court claim, check the steps the law where the customer is requires first.' : undefined;
-    return { text: letter, data: { subject, daysOverdue: late, amountDue: Number(formatMinor(total, places, false)), payBy: payBy || undefined, ...(note ? { note } : {}) } };
+    const note = args.stage === 'final'
+      ? 'A template, not legal advice: before starting a court claim, check the steps the law where the customer is requires first. In England and Wales, a claim against an individual or sole trader first needs a Letter of Claim giving them 30 days to reply (Pre-Action Protocol for Debt Claims).'
+      : undefined;
+    return { text: letter, data: { subject, daysOverdue: late, amountDue: Number(formatMinor(total, places, false)), payBy: payBy || undefined, ...(note ? { note } : {}) }, ...(note ? { note } : {}) };
   },
 };
 

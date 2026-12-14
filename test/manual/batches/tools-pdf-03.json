@@ -1,93 +1,294 @@
 [
- {"page": "pdf-size-analyzer", "status": "issues", "checked": "2026-12-14",
+ {
+  "page": "pdf-size-analyzer",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with 3 attachments, XMP and JS (images/attachments/metadata counted, matches pdfimages/pdfdetach); macOS-printed Unicode PDF (fonts 67%); scan; zero-page PDF; encrypted, empty, text renamed .pdf, PNG renamed .pdf, truncated",
   "issues": [
-   {"severity": "ux", "where": "Related", "what": "A page for 'why is my PDF big' does not link to the tools that make it smaller. Related lists PDF Page Sizes, PDF Image Colour Spaces, PDF Reading Time, PDF Fonts and Compare PDFs Visually, but not Compress PDF (pdf-compress) or Re-pack PDF (pdf-repack).", "suggestion": "Rank pdf-compress and pdf-repack first in Related here (and link to them from the result when images or unused space are large)."},
-   {"severity": "copy", "where": "error for an empty (0-byte) file, all loadPdf tools", "what": "An empty file is refused as 'empty.pdf is not a PDF (no %PDF- header); pass a PDF file'. The file is empty, and '%PDF- header' means nothing to most people. The render tools say 'could not be read as a PDF; the file is damaged or is not a PDF' for the same file. Source: src/engines/pdf/util.ts (header check in loadPdf).", "suggestion": "For 0 bytes say 'empty.pdf is empty (0 bytes); choose the PDF again'. Otherwise say 'is not a PDF file'.", "fixed": true}
-  ]},
- {"page": "pdf-attachments", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf with photo.jpg, 'données été.csv', setup.exe (bytes identical to the originals, checked with cmp; pdfdetach agrees); attachments named '../../evil.txt', 'C:\\Users\\bob\\secret.txt' and two 'notes.txt' (saved as evil.txt, secret.txt, notes.txt and notes-2.txt); PDF with no attachments; zero-page PDF; encrypted. Minor: the result list shows 'notes.txt' twice while the downloads are notes.txt and notes-2.txt"},
- {"page": "pdf-images", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf with RGB JPEG, CMYK JPEG and Flate PNG (JPEG bytes identical to the source; sizes match pdfimages -list); scan PDF using one image on 2 pages (extracted once); macOS Unicode PDF with no images ('has no image objects')"},
- {"page": "pdf-remove-metadata", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "A page for 'why is my PDF big' does not link to the tools that make it smaller. Related lists PDF Page Sizes, PDF Image Colour Spaces, PDF Reading Time, PDF Fonts and Compare PDFs Visually, but not Compress PDF (pdf-compress) or Re-pack PDF (pdf-repack).",
+    "suggestion": "Rank pdf-compress and pdf-repack first in Related here (and link to them from the result when images or unused space are large).",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (PDF compress, repack)"
+   },
+   {
+    "severity": "copy",
+    "where": "error for an empty (0-byte) file, all loadPdf tools",
+    "what": "An empty file is refused as 'empty.pdf is not a PDF (no %PDF- header); pass a PDF file'. The file is empty, and '%PDF- header' means nothing to most people. The render tools say 'could not be read as a PDF; the file is damaged or is not a PDF' for the same file. Source: src/engines/pdf/util.ts (header check in loadPdf).",
+    "suggestion": "For 0 bytes say 'empty.pdf is empty (0 bytes); choose the PDF again'. Otherwise say 'is not a PDF file'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-attachments",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf with photo.jpg, 'données été.csv', setup.exe (bytes identical to the originals, checked with cmp; pdfdetach agrees); attachments named '../../evil.txt', 'C:\\Users\\bob\\secret.txt' and two 'notes.txt' (saved as evil.txt, secret.txt, notes.txt and notes-2.txt); PDF with no attachments; zero-page PDF; encrypted. Minor: the result list shows 'notes.txt' twice while the downloads are notes.txt and notes-2.txt"
+ },
+ {
+  "page": "pdf-images",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf with RGB JPEG, CMYK JPEG and Flate PNG (JPEG bytes identical to the source; sizes match pdfimages -list); scan PDF using one image on 2 pages (extracted once); macOS Unicode PDF with no images ('has no image objects')"
+ },
+ {
+  "page": "pdf-remove-metadata",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with 8 Info entries + XMP + JS + attachments (pdfinfo: all Info gone, no Metadata stream, strings find no author); macOS PDF (3 entries); re-running on the cleaned file (0 removed)",
   "issues": [
-   {"severity": "ux", "where": "result", "what": "A person removing metadata for privacy is not told about other identifying data that stays in the file: comment author names ('Reviewer A', 'Bob'), filled-in form values and 3 attached files (pdfdetach still lists them). The result reports only what was removed.", "suggestion": "When the file still has comments with author names, attachments or form values, add a line saying so, linking Remove PDF Comments, Sanitise PDF and Flatten PDF Form.", "fixed": true}
-  ]},
- {"page": "pdf-flatten", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "A person removing metadata for privacy is not told about other identifying data that stays in the file: comment author names ('Reviewer A', 'Bob'), filled-in form values and 3 attached files (pdfdetach still lists them). The result reports only what was removed.",
+    "suggestion": "When the file still has comments with author names, attachments or form values, add a line saying so, linking Remove PDF Comments, Sanitise PDF and Flatten PDF Form.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-flatten",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with text, checkbox, dropdown and empty field (5 fields flattened; values drawn, checked tick shown; AcroForm left with empty /Fields; pdftotext shows the values); the same form after saving in macOS PDFKit/Preview with highlights added; PDF with no form",
   "issues": [
-   {"severity": "bug", "where": "result, a form saved by macOS Preview/PDFKit", "what": "Flattening a form that was opened and saved in macOS Preview fails with 'The form in annot.pdf could not be flattened: Could not find page for PDFRef 108 0 R'. When Preview saves a file it writes new widget annotations onto the pages but leaves the old field objects in /AcroForm /Fields. Those objects have no /P and are not in any page's /Annots, and pdf-lib's form.flatten() throws on the first one. People often fill a form in Preview and then want to lock it, so this is a common case. The message is also pdf-lib internals. Source: src/engines/pdf/inspect.ts pdfFlatten, line 737 (form.flatten()). Test file: report.pdf re-saved by PDFKit (see review-tools-pdf-02/annot.swift).", "suggestion": "Before flattening, remove from the form any field whose widgets are on no page (or catch the error per field). Then flatten what is visible and report the skipped fields in plain words.", "fixed": true}
-  ]},
- {"page": "pdf-remove-annotations", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "bug",
+    "where": "result, a form saved by macOS Preview/PDFKit",
+    "what": "Flattening a form that was opened and saved in macOS Preview fails with 'The form in annot.pdf could not be flattened: Could not find page for PDFRef 108 0 R'. When Preview saves a file it writes new widget annotations onto the pages but leaves the old field objects in /AcroForm /Fields. Those objects have no /P and are not in any page's /Annots, and pdf-lib's form.flatten() throws on the first one. People often fill a form in Preview and then want to lock it, so this is a common case. The message is also pdf-lib internals. Source: src/engines/pdf/inspect.ts pdfFlatten, line 737 (form.flatten()). Test file: report.pdf re-saved by PDFKit (see review-tools-pdf-02/annot.swift).",
+    "suggestion": "Before flattening, remove from the form any field whose widgets are on no page (or catch the error per field). Then flatten what is visible and report the skipped fields in plain words.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-remove-annotations",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; macOS-annotated report (Highlight x2, Underline, FreeText, Text x2, Popup removed; widgets and link kept, checked by walking /Annots before and after); pdf-lib report (2 removed); PDF with no annotations",
   "issues": [
-   {"severity": "copy", "where": "result line", "what": "Removed annotations are listed by PDF subtype names: 'Removed 7 annotations (FreeText 1, Highlight 2, Popup 1, Text 2, Underline 1)'. A person does not know that 'Text' means sticky notes or 'FreeText' means text boxes, and 'Popup' is the hidden part of a note, not something they added. With nothing to remove it says 'No annotations to remove; kept 0.' and still offers a download.", "suggestion": "Use words such as '2 sticky notes, 2 highlights, 1 underline, 1 text box' (and fold popups into their notes). When nothing is found, say 'This PDF has no comments or markup' without the 'kept 0'.", "fixed": true}
-  ]},
- {"page": "pdf-sanitize", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "Removed annotations are listed by PDF subtype names: 'Removed 7 annotations (FreeText 1, Highlight 2, Popup 1, Text 2, Underline 1)'. A person does not know that 'Text' means sticky notes or 'FreeText' means text boxes, and 'Popup' is the hidden part of a note, not something they added. With nothing to remove it says 'No annotations to remove; kept 0.' and still offers a download.",
+    "suggestion": "Use words such as '2 sticky notes, 2 highlights, 1 underline, 1 text box' (and fold popups into their notes). When nothing is found, say 'This PDF has no comments or markup' without the 'kept 0'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-sanitize",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with JavaScript OpenAction, 3 embedded files, URI link, form (pdfinfo JavaScript: no, pdfdetach 0 files, link removed, highlight/note/widgets kept, text intact); clean macOS PDF ('Found no JavaScript…; the file was re-saved'); encrypted, empty, damaged, zero-page",
   "issues": [
-   {"severity": "copy", "where": "result list", "what": "Removing 3 attached files is reported as 'associated file list: 1' and 'embedded file list: 1'. That is PDF structure jargon, and it counts lists, not files, so a person cannot tell that photo.jpg, données été.csv and setup.exe were removed.", "suggestion": "Report 'attached files: 3 (photo.jpg, données été.csv, setup.exe)' and fold the list objects into that line.", "fixed": true}
-  ]},
- {"page": "pdf-compress", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "copy",
+    "where": "result list",
+    "what": "Removing 3 attached files is reported as 'associated file list: 1' and 'embedded file list: 1'. That is PDF structure jargon, and it counts lists, not files, so a person cannot tell that photo.jpg, données été.csv and setup.exe were removed.",
+    "suggestion": "Report 'attached files: 3 (photo.jpg, données été.csv, setup.exe)' and fold the list objects into that line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-compress",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; 3-page A4 PDF of a 3000x2000 photo, EXIF-rotated JPEG and alpha PNG (3.1 MB to 500 KB balanced, 194 KB strong; pdfimages shows 1754x1169 at 150 ppi); 6-page mixed PDF incl. 2.6 MB CMYK JPEG (skipped as described); report.pdf; text-only macOS PDF; scan (unchanged); targetKb 200 / 10 / 0.5 / -5; lossless",
   "issues": [
-   {"severity": "bug", "where": "result when the size target cannot be reached", "what": "With targetKb 10 on the photo PDF the result is 25.6 KB and says 'Could not reach the target of 10 KB … even at JPEG quality 25 and 50 pixels per inch; the rest of the file (text, fonts, other content) is larger than that.' That is false: the pictures alone are 21.0 KB at those settings and the rest is only about 5 KB, which is under the target. The person is told the pictures are not the problem when they are. Source: src/engines/pdf/compress.ts line 388 (fixed wording, whatever the actual split).", "suggestion": "Compute the non-picture bytes (after minus imageBytesAfter). Blame 'the rest of the file' only when that alone is over the target. Otherwise say the pictures still take N KB at the lowest setting.", "fixed": true},
-   {"severity": "copy", "where": "result for a PDF with no pictures", "what": "A text-only PDF reports 'Pictures: 0 of 0 re-encoded as JPEG quality 70 at up to 150 pixels per inch.' followed by 'Text and drawings are kept as they were'.", "suggestion": "Say 'This PDF has no pictures to shrink; only the file structure was re-packed (8% smaller).'", "fixed": true},
-   {"severity": "copy", "where": "page introduction (phone)", "what": "The introduction is an 11-line block on a phone, filled with implementation detail ('each JPEG or Flate image is decoded', 'masks, colour-keyed, CMYK, JPEG 2000, JBIG2 and CCITT images', '\"targetKb\"'), and it pushes the file picker below the first screen. The one thing a person needs (pictures shrink, text stays sharp, pick a level or a target size) is hard to find in it. Source: src/tools/pdf.ts line 201.", "suggestion": "Keep a two-sentence introduction and move the skip list and encoder details into the Options section or the result's 'left as they were' line, which already explains skips per file.", "fixed": true}
-  ]},
- {"page": "pdf-repack", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "bug",
+    "where": "result when the size target cannot be reached",
+    "what": "With targetKb 10 on the photo PDF the result is 25.6 KB and says 'Could not reach the target of 10 KB … even at JPEG quality 25 and 50 pixels per inch; the rest of the file (text, fonts, other content) is larger than that.' That is false: the pictures alone are 21.0 KB at those settings and the rest is only about 5 KB, which is under the target. The person is told the pictures are not the problem when they are. Source: src/engines/pdf/compress.ts line 388 (fixed wording, whatever the actual split).",
+    "suggestion": "Compute the non-picture bytes (after minus imageBytesAfter). Blame 'the rest of the file' only when that alone is over the target. Otherwise say the pictures still take N KB at the lowest setting.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result for a PDF with no pictures",
+    "what": "A text-only PDF reports 'Pictures: 0 of 0 re-encoded as JPEG quality 70 at up to 150 pixels per inch.' followed by 'Text and drawings are kept as they were'.",
+    "suggestion": "Say 'This PDF has no pictures to shrink; only the file structure was re-packed (8% smaller).'",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page introduction (phone)",
+    "what": "The introduction is an 11-line block on a phone, filled with implementation detail ('each JPEG or Flate image is decoded', 'masks, colour-keyed, CMYK, JPEG 2000, JBIG2 and CCITT images', '\"targetKb\"'), and it pushes the file picker below the first screen. The one thing a person needs (pictures shrink, text stays sharp, pick a level or a target size) is hard to find in it. Source: src/tools/pdf.ts line 201.",
+    "suggestion": "Keep a two-sentence introduction and move the skip list and encoder details into the Options section or the result's 'left as they were' line, which already explains skips per file.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-repack",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; macOS-saved annotated report (21% smaller; every page renders pixel-identical with pdftoppm; annotations and form kept); report with attachments/JS (all kept); 120-page pdf-lib file (already packed: original returned); macOS Unicode PDF",
   "issues": [
-   {"severity": "copy", "where": "download name", "what": "The re-packed file is named report-compressed.pdf, the same suffix Compress PDF uses. Someone who runs both cannot tell the lossless file from the one with recompressed pictures, and the page itself says it does not compress images.", "suggestion": "Name it report-repacked.pdf.", "fixed": true}
-  ]},
- {"page": "images-to-pdf", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "copy",
+    "where": "download name",
+    "what": "The re-packed file is named report-compressed.pdf, the same suffix Compress PDF uses. Someone who runs both cannot tell the lossless file from the one with recompressed pictures, and the page itself says it does not compress images.",
+    "suggestion": "Name it report-repacked.pdf.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "images-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; EXIF orientation-6 JPEG (placed upright, checked by rendering), alpha PNG (soft mask kept), WebP, GIF, 16-bit PNG, CMYK JPEG (colours checked against the source) on A4 with margin 36; 3000x2000 JPEG + GIF on letter with margin 20 in the browser (reorder buttons shown); a text file renamed .png among good images (refused by name)",
   "issues": [
-   {"severity": "ux", "where": "defaults (Page size 'fit', DPI 72)", "what": "With the defaults, each pixel becomes one point, so a phone photo makes a huge page: a 3000x2000 image gives a 41.7 x 27.8 inch page, and a 12 MP phone photo (4032x3024) gives 56 x 42 inches. The PDF opens tiny-zoomed and prints at the wrong size. A person turning photos or scans into a PDF to send or print almost always wants a paper size.", "suggestion": "Default Page size to A4/Letter by locale, or default 'fit' to a print resolution (e.g. 300 DPI) and show the resulting page size in inches/mm in the result.", "fixed": true}
-  ]},
- {"page": "text-to-pdf", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; 200-line notes with smart quotes, €, ½, …, a tab, indent, a 300-character word and a 2000-character line, form feed (5 pages; pdftotext -layout keeps indents and wraps); CR LF text; Cyrillic (refused with character and line); ✓ and emoji (refused, though without a line number); empty input (blank 1-page PDF)"},
- {"page": "markdown-to-pdf", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "defaults (Page size 'fit', DPI 72)",
+    "what": "With the defaults, each pixel becomes one point, so a phone photo makes a huge page: a 3000x2000 image gives a 41.7 x 27.8 inch page, and a 12 MP phone photo (4032x3024) gives 56 x 42 inches. The PDF opens tiny-zoomed and prints at the wrong size. A person turning photos or scans into a PDF to send or print almost always wants a paper size.",
+    "suggestion": "Default Page size to A4/Letter by locale, or default 'fit' to a print resolution (e.g. 300 DPI) and show the resulting page size in inches/mm in the result.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "text-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 200-line notes with smart quotes, €, ½, …, a tab, indent, a 300-character word and a 2000-character line, form feed (5 pages; pdftotext -layout keeps indents and wraps); CR LF text; Cyrillic (refused with character and line); ✓ and emoji (refused, though without a line number); empty input (blank 1-page PDF)"
+ },
+ {
+  "page": "markdown-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; README with bold/italic/both, inline code, long link, nested bullet and numbered lists, block quote, fenced code with a long line, rule, table, setext heading, task list, hard line break, escapes (rendered and checked with pdftotext/pdffonts); empty input",
   "issues": [
-   {"severity": "ux", "where": "output, tables", "what": "A Markdown table is printed as one run-together paragraph: '| Col A | Col B | |-------|-------| | 1 | 2 |'. Rows are merged, so even a small table can't be read. The description says tables are 'printed as plain text', which a person would read as keeping the rows. A setext heading also comes out as 'Setext heading ==============' on one line.", "suggestion": "Until tables are supported, print table lines (and other unsupported blocks) as preformatted text, one source line per line, as code blocks already are.", "fixed": true}
-  ]},
- {"page": "pdf-mail-merge", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "output, tables",
+    "what": "A Markdown table is printed as one run-together paragraph: '| Col A | Col B | |-------|-------| | 1 | 2 |'. Rows are merged, so even a small table can't be read. The description says tables are 'printed as plain text', which a person would read as keeping the rows. A setext heading also comes out as 'Setext heading ==============' on one line.",
+    "suggestion": "Until tables are supported, print table lines (and other unsupported blocks) as preformatted text, one source line per line, as code blocks already are.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-mail-merge",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; 6-page form (text, checkbox, dropdown) + CSV with quoted comma, doubled quotes, Unicode, yes/no/true, an unknown column (one-pdf: 18 pages, rotation, highlights and links kept, values and ticks rendered); separate with 'letter-{applicant_name}' ('/' becomes '_'); a dropdown value not in the list (clear error naming row, field and choices); PDF with no fields; CSV with no matching column",
   "issues": [
-   {"severity": "ux", "where": "Related", "what": "To write the CSV a person must know the template's field names, but Related lists Add Letterhead, PDF Studio, PDF Editor, Edit PDF Metadata and Edit PDF Bookmarks. It does not list Export PDF Form Data (pdf-form-data-export), which lists the fields, or Flatten PDF Form. The field names only appear after a failed run ('No CSV column matches… Fields: …').", "suggestion": "Put pdf-form-data-export (and pdf-flatten) at the top of Related. The hint for 'Data' could also say where to find the field names."}
-  ]},
- {"page": "pdf-to-images", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "To write the CSV a person must know the template's field names, but Related lists Add Letterhead, PDF Studio, PDF Editor, Edit PDF Metadata and Edit PDF Bookmarks. It does not list Export PDF Form Data (pdf-form-data-export), which lists the fields, or Flatten PDF Form. The field names only appear after a failed run ('No CSV column matches… Fields: …').",
+    "suggestion": "Put pdf-form-data-export (and pdf-flatten) at the top of Related. The hint for 'Data' could also say where to find the field names.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (PDF form data export, flatten)"
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-images",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with A4/Letter/Legal/landscape pages rotated 90 and 180 at 100 DPI (pixel sizes = round(W*dpi/72), rotation applied; renders match pdftoppm); macOS-annotated PDF (highlights, free text, form shown as in pdftoppm); Cyrillic/Greek/CJK PDF (matches pdftoppm); pages '9', '2 5', '5-2'; zero-page PDF",
   "issues": [
-   {"severity": "bug", "where": "all render-based tools (pdf-to-images, -png, -jpg, -webp, -cbz, -tiff, -long-image, pdf-visual-compare)", "what": "A PDF with an empty page tree is not refused on the render path, though other PDF tools now refuse it ('has no pages'). Results: pdf-to-images/-jpg '0 pages of zeropage.pdf rendered at 150 DPI:' marked Done with nothing to download; pdf-to-cbz a 22-byte empty CBZ; pdf-to-tiff an 8-byte TIFF that no reader opens; pdf-to-long-image 'The image would be -Infinity x -16 pixels, over the limit (64 megapixels); use -409594 DPI or less'; pdf-visual-compare '6 of 6 pages look different (0 in zeropage.pdf…)'. Source: openPdfRenderer in src/engines/pdf/render.ts never checks doc.numPages === 0 (src/engines/pdf/util.ts has noPages()).", "suggestion": "In openPdfRenderer, throw noPages(file.name) when numPages is 0.", "fixed": true},
-   {"severity": "ux", "where": "result while rendering (all render tools)", "what": "Rendering a 120-page PDF at the default 150 DPI took 6.7 s on this laptop, with only 'Working…' and no page count. On a phone or a 500-page file it takes much longer, and the person cannot tell whether it is progressing.", "suggestion": "Show 'Rendering page 37 of 120' while working."}
-  ]},
- {"page": "pdf-to-png", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf page 1 transparent; 120-page PDF in the browser (120 files, ZIP bundle option offered); dpi 2000, background 'red' (clear refusals); zero-page PDF (see pdf-to-images)"},
- {"page": "pdf-to-jpg", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; macOS Unicode PDF; background 'transparent' (refused: 'JPEG has no transparency'); encrypted, empty, not a PDF, truncated (clear refusals); zero-page PDF (see pdf-to-images)"},
- {"page": "pdf-to-webp", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf, all 6 mixed-size/rotated pages, transparent background; quality 0 (refused)"},
- {"page": "pdf-to-cbz", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf (6 JPEG pages in order, sizes follow each page; unzip -l lists them); 120-page PDF names pages p001..; zero-page PDF gives an empty 22-byte CBZ (reported under pdf-to-images)"},
- {"page": "pdf-to-tiff", "status": "pass", "checked": "2026-12-14",
-  "tried": "example; report.pdf bw 200 DPI multi-page (tiffinfo: 6 directories, 1-bit, LZW, 200 ppi, rotated/landscape sizes right; page 3 inspected); scan gray Deflate one file per page; zero-page PDF gives an 8-byte TIFF (reported under pdf-to-images)"},
- {"page": "pdf-to-long-image", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "bug",
+    "where": "all render-based tools (pdf-to-images, -png, -jpg, -webp, -cbz, -tiff, -long-image, pdf-visual-compare)",
+    "what": "A PDF with an empty page tree is not refused on the render path, though other PDF tools now refuse it ('has no pages'). Results: pdf-to-images/-jpg '0 pages of zeropage.pdf rendered at 150 DPI:' marked Done with nothing to download; pdf-to-cbz a 22-byte empty CBZ; pdf-to-tiff an 8-byte TIFF that no reader opens; pdf-to-long-image 'The image would be -Infinity x -16 pixels, over the limit (64 megapixels); use -409594 DPI or less'; pdf-visual-compare '6 of 6 pages look different (0 in zeropage.pdf…)'. Source: openPdfRenderer in src/engines/pdf/render.ts never checks doc.numPages === 0 (src/engines/pdf/util.ts has noPages()).",
+    "suggestion": "In openPdfRenderer, throw noPages(file.name) when numPages is 0.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result while rendering (all render tools)",
+    "what": "Rendering a 120-page PDF at the default 150 DPI took 6.7 s on this laptop, with only 'Working…' and no page count. On a phone or a 500-page file it takes much longer, and the person cannot tell whether it is progressing.",
+    "suggestion": "Show 'Rendering page 37 of 120' while working."
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf page 1 transparent; 120-page PDF in the browser (120 files, ZIP bundle option offered); dpi 2000, background 'red' (clear refusals); zero-page PDF (see pdf-to-images)"
+ },
+ {
+  "page": "pdf-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; macOS Unicode PDF; background 'transparent' (refused: 'JPEG has no transparency'); encrypted, empty, not a PDF, truncated (clear refusals); zero-page PDF (see pdf-to-images)"
+ },
+ {
+  "page": "pdf-to-webp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf, all 6 mixed-size/rotated pages, transparent background; quality 0 (refused)"
+ },
+ {
+  "page": "pdf-to-cbz",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf (6 JPEG pages in order, sizes follow each page; unzip -l lists them); 120-page PDF names pages p001..; zero-page PDF gives an empty 22-byte CBZ (reported under pdf-to-images)"
+ },
+ {
+  "page": "pdf-to-tiff",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; report.pdf bw 200 DPI multi-page (tiffinfo: 6 directories, 1-bit, LZW, 200 ppi, rotated/landscape sizes right; page 3 inspected); scan gray Deflate one file per page; zero-page PDF gives an 8-byte TIFF (reported under pdf-to-images)"
+ },
+ {
+  "page": "pdf-to-long-image",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf with mixed widths and rotations at 40 and 60 DPI (6 pages stacked, gaps); 120-page PDF at default DPI and at 46 DPI (refused); jpeg; zero-page PDF",
   "issues": [
-   {"severity": "bug", "where": "refusal for a tall document", "what": "The suggested DPI does not work. For the 120-page PDF the CLI (default 150 DPI) says 'use 46 DPI or less'. At 46 the page says 'The image would be 380 x 66464 pixels, over the limit (64 megapixels); use 45 DPI or less'. The message is also wrong about the cause: 380 x 66464 is 25 megapixels, under 64. The real limit is 65,535 pixels tall. Source: src/engines/pdf/raster.ts lines 91-94. `most` scales the whole height, including the fixed gaps (gap x 119 pages), by limit/height and rounds down, and the text names only the megapixel limit.", "suggestion": "Work out the DPI from (limit - gaps) / page heights. Name the limit that was hit ('taller than 65,535 pixels, the most a PNG/JPEG can be here') and say how many pages fit at the current DPI.", "fixed": true},
-   {"severity": "ux", "where": "result preview", "what": "The tall result is shown squeezed into the result box (a 702 x 3976 image shown about 45 px wide per page), so the pages can't be read and the person can't check the stacking before downloading.", "suggestion": "Show tall images at their width with the box scrolling vertically, or let the preview open full size."}
-  ]},
- {"page": "pdf-visual-compare", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "bug",
+    "where": "refusal for a tall document",
+    "what": "The suggested DPI does not work. For the 120-page PDF the CLI (default 150 DPI) says 'use 46 DPI or less'. At 46 the page says 'The image would be 380 x 66464 pixels, over the limit (64 megapixels); use 45 DPI or less'. The message is also wrong about the cause: 380 x 66464 is 25 megapixels, under 64. The real limit is 65,535 pixels tall. Source: src/engines/pdf/raster.ts lines 91-94. `most` scales the whole height, including the fixed gaps (gap x 119 pages), by limit/height and rounds down, and the text names only the megapixel limit.",
+    "suggestion": "Work out the DPI from (limit - gaps) / page heights. Name the limit that was hit ('taller than 65,535 pixels, the most a PNG/JPEG can be here') and say how many pages fit at the current DPI.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result preview",
+    "what": "The tall result is shown squeezed into the result box (a 702 x 3976 image shown about 45 px wide per page), so the pages can't be read and the person can't check the stacking before downloading.",
+    "suggestion": "Show tall images at their width with the box scrolling vertically, or let the preview open full size.",
+    "fixed": "Very tall pictures are shown at the panel width in a scrolling box."
+   }
+  ]
+ },
+ {
+  "page": "pdf-visual-compare",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; report.pdf vs report-v2.pdf (changed line on the 90-degree-rotated page 3 and an added page 7: found, location right); same file twice ('look the same'); report vs a 2-page scan; one file ('Give exactly two PDF files'); zero-page PDF as original (reported under pdf-to-images)",
   "issues": [
-   {"severity": "ux", "where": "result", "what": "The change is hard to find. The location is given only as '711, 109 pt from the top-left', which most people can't use. The diff picture is shown shrunk to the result box width, so a one-line change shows as a few coloured pixels (desktop screenshot). An added page ('page 7: only in the new version') gets no picture, so the person can't see what was added without opening the PDF.", "suggestion": "Give the location as a share of the page ('upper right, about 15% down'), or crop/zoom the preview to the changed area. Include a picture of pages that are only in one version."}
-  ]},
- {"page": "pdf-redact", "status": "issues", "checked": "2026-12-14",
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The change is hard to find. The location is given only as '711, 109 pt from the top-left', which most people can't use. The diff picture is shown shrunk to the result box width, so a one-line change shows as a few coloured pixels (desktop screenshot). An added page ('page 7: only in the new version') gets no picture, so the person can't see what was added without opening the PDF.",
+    "suggestion": "Give the location as a share of the page ('upper right, about 15% down'), or crop/zoom the preview to the changed area. Include a picture of pages that are only in one version.",
+    "fixed": "Locations are now given in words (placeOf, e.g. \"upper right\") and a page in only one version is drawn whole; cropping/zooming the preview is page code."
+   }
+  ]
+ },
+ {
+  "page": "pdf-redact",
+  "status": "issues",
+  "checked": "2026-12-14",
   "tried": "example; search 'Zürich' (6 pages rasterised; pdftotext finds no 'Zürich'; boxes in the right places, incl. the rotated page), 'café' with pages 2-3; region '3 0 0 200 100' top-left on a 90-degree-rotated page (box drawn at the displayed top-left); bad regions (page 9, negative size, words), nothing to redact; search for an e-mail shown in a form field",
   "issues": [
-   {"severity": "bug", "where": "search, text in form fields", "what": "Text shown in a form field is never found, but it is burned into the redacted page image. Searching 'zoe@example.com', which is visible in a filled field on page 1, gives '0 matches'. The warning says the text 'is in a picture or split differently'. Page 1 was rasterised for another term, so the e-mail is now part of the page picture, visible and not blacked out. A person relying on search to remove an address from a filled form would publish it. The note at the end ('form fields … are not carried into the output') suggests the fields are gone, but their values are still visible.", "suggestion": "Search form field values (and widget appearance text) too and black out the matching widgets. At least name form fields in the no-match warning ('it may be in a form field, which search does not cover; use a region').", "fixed": true}
-  ]}
+   {
+    "severity": "bug",
+    "where": "search, text in form fields",
+    "what": "Text shown in a form field is never found, but it is burned into the redacted page image. Searching 'zoe@example.com', which is visible in a filled field on page 1, gives '0 matches'. The warning says the text 'is in a picture or split differently'. Page 1 was rasterised for another term, so the e-mail is now part of the page picture, visible and not blacked out. A person relying on search to remove an address from a filled form would publish it. The note at the end ('form fields … are not carried into the output') suggests the fields are gone, but their values are still visible.",
+    "suggestion": "Search form field values (and widget appearance text) too and black out the matching widgets. At least name form fields in the no-match warning ('it may be in a form field, which search does not cover; use a region').",
+    "fixed": true
+   }
+  ]
+ }
 ]

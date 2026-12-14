@@ -57,6 +57,29 @@ addFixture('images-cutout', async (platform) => {
   return { name: 'cutout.png', type: 'image/png', bytes: await graphics.encode(surface, 'png') };
 });
 
+// 480 x 320, a photo-like PNG: smooth colour gradients with a little fixed grain, as a camera picture saved
+// losslessly. Large as PNG (hundreds of KB), small as WebP or JPEG.
+addFixture('images-photo', async (platform) => {
+  const graphics = platform.graphics!;
+  const [width, height] = [480, 320];
+  const surface = graphics.create(width, height);
+  const image = surface.context.createImageData(width, height);
+  let seed = 7;
+  const grain = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed % 9) - 4; };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const sky = y < height * 0.6;
+      image.data[i] = (sky ? 90 + y / 3 : 70 + x / 8) + grain();
+      image.data[i + 1] = (sky ? 150 + y / 4 : 110 + Math.sin(x / 23) * 20) + grain();
+      image.data[i + 2] = (sky ? 230 - y / 5 : 50 + y / 10) + grain();
+      image.data[i + 3] = 255;
+    }
+  }
+  surface.context.putImageData(image, 0, 0);
+  return { name: 'landscape.png', type: 'image/png', bytes: await graphics.encode(surface, 'png') };
+});
+
 const png = { fixture: 'png' };
 const cutout = { fixture: 'images-cutout' };
 const sized = (width: number, height: number, type = 'image/png') => ({ files: { count: 1, type, image: { width, height } } });
@@ -70,7 +93,7 @@ const effect = (key: string, args: Record<string, unknown> = {}) => ({
 
 export const imagesExamples: Examples = {
   'image-convert': [
-    { args: { input: png, format: 'jpeg', quality: 85 }, expect: { ...sized(64, 48, 'image/jpeg'), data: { name: 'sample.jpg', format: 'jpeg' }, matches: '^sample\\.jpg: 64 x 48 JPEG, \\d+ bytes \\(from sample\\.png: 64 x 48 PNG, \\d+ bytes\\)$' } },
+    { args: { input: png, format: 'jpeg', quality: 85 }, expect: { ...sized(64, 48, 'image/jpeg'), data: { name: 'sample.jpg', format: 'jpeg' }, matches: '^sample\\.jpg: 64 x 48 JPEG, \\d+ bytes \\(from sample\\.png: 64 x 48 PNG, \\d+ bytes\\)\\. \\d+% (larger|smaller) than the original\\.$' } },
     { title: 'JPEG with EXIF orientation 6 is turned upright', args: { input: { fixture: 'images-exif-jpeg' }, format: 'png' }, expect: { ...sized(48, 64), contains: ['EXIF orientation 6 was applied to the pixels'] }, source: 'exiftool reads Orientation "Rotate 90 CW" from the fixture' },
     { title: 'unknown format is an error', args: { input: png, format: 'gif' }, expect: { error: 'format' } },
   ],
@@ -97,7 +120,13 @@ export const imagesExamples: Examples = {
     { title: 'a limit below what any JPEG can be', args: { input: { fixture: 'jpeg' }, maxKb: 0.2 }, expect: { error: 'cannot be made as small as 0.2 KB' },
       source: 'a baseline JPEG needs its quantisation and Huffman tables, several hundred bytes, before any picture data' },
   ],
-  'image-optimizer': [{ title: 'never enlarged: 64x48 stays 64x48', args: { input: png }, expect: { ...sized(64, 48, 'image/webp'), data: { name: 'sample-compressed.webp', format: 'webp' } } }],
+  'image-optimizer': [
+    { title: 'a photo saved as PNG made into a much smaller WebP at the same size', args: { input: { fixture: 'images-photo' } },
+      expect: { ...sized(480, 320, 'image/webp'), data: { name: 'landscape-compressed.webp', format: 'webp', smaller: true }, contains: ['% smaller'] },
+      source: 'a 480 x 320 picture of gradients and grain is several hundred KB as PNG and a few tens of KB as WebP at quality 80; under 2560 px it is not resized' },
+    { title: 'a small flat-colour PNG that WebP cannot beat comes back as it was', args: { input: png },
+      expect: { ...sized(64, 48), data: { name: 'sample-compressed.png', keptOriginal: true }, contains: ['the original PNG is returned unchanged'] } },
+  ],
   'image-resize': [
     { args: { input: png, width: 32 }, expect: { ...sized(32, 24), data: { width: 32, height: 24, limitedBySource: false } }, source: HAND },
     { title: 'cover fills the box and crops', args: { input: png, width: 30, height: 30, fit: 'cover' }, expect: sized(30, 30) },

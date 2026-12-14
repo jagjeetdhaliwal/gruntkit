@@ -118,7 +118,7 @@ export const colorPalette: Engine = {
 };
 
 /** A row of swatches, each labelled with its hex when there is room. */
-function swatches(colors: Rgba[], title: string): string {
+export function swatches(colors: Rgba[], title: string): string {
   const width = Math.max(24, Math.min(120, Math.floor(720 / colors.length)));
   const labelled = width >= 72;
   const body = colors.map((color, i) => `<rect x="${i * width}" width="${width}" height="96" ${fill(color)}/>`

@@ -257,6 +257,8 @@ function dHash(grey: Float64Array, W: number, H: number): string {
 
 export const perceptualHash: Engine = {
   id: 'perceptual-hash',
+  // A table of hashes: wrapped rows on a phone would no longer line up with their columns.
+  display: { pre: true },
   params: {
     inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'One or more images (up to 500) to fingerprint and compare' },
     threshold: { type: 'number', default: 10, description: 'Most bits (of 64) two pHashes may differ by to count as near-duplicates, 0-32; 0 to 5 is nearly identical, about 10 still catches resized or recompressed copies' },
@@ -287,13 +289,15 @@ export const perceptualHash: Engine = {
       }
     }
     const groups = [...hashes.reduce((map, h, i) => map.set(find(i), [...(map.get(find(i)) ?? []), h.name]), new Map<number, string[]>()).values()].filter((g) => g.length > 1);
-    const table = hashes.map((h) => `${h.phash}  ${h.dhash}  ${h.width} x ${h.height}  ${h.name}`).join('\n');
+    const sizes = hashes.map((h) => `${h.width} x ${h.height}`);
+    const sizeWidth = Math.max(4, ...sizes.map((size) => size.length));
+    const table = hashes.map((h, i) => `${h.phash}  ${h.dhash}  ${sizes[i]!.padEnd(sizeWidth)}  ${h.name}`).join('\n');
     const close = pairs.map((p) => `  ${p.a} ~ ${p.b}: ${p.distance === 0 ? 'identical hashes' : `${p.distance} of 64 bits differ`}`).join('\n');
     const summary = hashes.length < 2 ? '\nAdd two or more images to look for near-duplicates.' : groups.length === 0
       ? `\nNo near-duplicates within ${threshold} bits.`
       : `\n${groups.length} group${groups.length === 1 ? '' : 's'} of near-duplicates (within ${threshold} of 64 bits):\n${groups.map((g) => `- ${g.join(', ')}`).join('\n')}\nClose pairs:\n${close}`;
     return {
-      text: `pHash             dHash             size  file\n${table}${summary}`,
+      text: `pHash             dHash             ${'size'.padEnd(sizeWidth)}  file\n${table}${summary}`,
       data: { images: hashes, pairs, groups, threshold },
     };
   },
@@ -475,8 +479,9 @@ export const letterAvatar: Engine = {
     shape: { type: 'enum', values: ['circle', 'rounded', 'square'], default: 'circle', description: 'Shape of the avatar' },
     background: { type: 'string', default: 'auto', description: 'Background colour as hex, or "auto" to pick one of 12 colours from the name, so the same name always gets the same colour' },
     color: { type: 'string', default: '#ffffff', description: 'Colour of the letters' },
+    format: { type: 'enum', values: ['svg', 'png'], default: 'svg', description: 'svg is tiny and sharp at every size; png is a picture most profile-photo uploads (Google, Slack, GitHub, Gravatar) accept, drawn with this device\'s sans-serif font' },
   },
-  run(args) {
+  async run(args, platform) {
     const name = String(args.name).trim();
     const letters = whole(args.letters, 'letters', 1, 3);
     const size = whole(args.size, 'size', 16, 2048);
@@ -492,9 +497,35 @@ export const letterAvatar: Engine = {
     const fontSize = [...initials].length >= 3 ? 34 : [...initials].length === 2 ? 42 : 52;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${esc(name)}">${shape} fill="${background}"/>`
       + `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" fill="${ink}" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="${fontSize}" font-weight="600">${esc(initials)}</text></svg>`;
-    const fileName = `avatar-${initials.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || 'x'}.svg`;
+    const stem = `avatar-${initials.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || 'x'}`;
+    const summary = `${initials} on ${background}${auto ? ' (picked from the name)' : ''}, ${size} x ${size}`;
+    if (args.format === 'png') {
+      // The same drawing on a canvas, in the 100-unit box of the SVG scaled to the size.
+      const graphics = need(platform, 'graphics');
+      const surface = graphics.create(size, size);
+      const c = surface.context;
+      const unit = size / 100;
+      c.fillStyle = background;
+      c.beginPath();
+      if (args.shape === 'circle') c.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      else if (args.shape === 'rounded') c.roundRect(0, 0, size, size, 16 * unit);
+      else c.rect(0, 0, size, size);
+      c.fill();
+      c.fillStyle = ink;
+      c.font = `600 ${Math.round(fontSize * unit)}px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(initials, size / 2, size / 2);
+      const fileName = `${stem}.png`;
+      return {
+        text: `${fileName}: ${summary}, drawn with this device's sans-serif font.`,
+        data: { initials, background, color: ink, name: fileName, width: size, height: size },
+        files: [{ name: fileName, type: 'image/png', bytes: await graphics.encode(surface, 'png') }],
+      };
+    }
+    const fileName = `${stem}.svg`;
     return {
-      text: `${initials} on ${background}${auto ? ' (picked from the name)' : ''}, ${size} x ${size}.\n\n${svg}`,
+      text: `${summary}.\n\n${svg}`,
       data: { initials, background, color: ink, svg, name: fileName },
       files: [{ name: fileName, type: 'image/svg+xml', bytes: enc(svg) }],
     };

@@ -98,9 +98,9 @@ export const placeholder: Engine = {
   params: {
     width: { type: 'number', description: 'Width in px (1-10000).', default: 600 },
     height: { type: 'number', description: 'Height in px (1-10000).', default: 400 },
-    input: { type: 'text', description: 'Label drawn in the centre; defaults to the dimensions, e.g. "600 × 400".', default: '' },
-    background: { type: 'string', description: 'Background colour as hex, rgb() or hsl().', default: '#cccccc' },
-    color: { type: 'string', description: 'Label colour as hex, rgb() or hsl().', default: '#666666' },
+    input: { type: 'text', label: 'Label text', description: 'Label drawn in the centre; defaults to the dimensions, e.g. "600 × 400".', default: '' },
+    background: { type: 'string', label: 'Background colour', description: 'Background colour as hex, rgb() or hsl().', default: '#cccccc' },
+    color: { type: 'string', label: 'Text colour', description: 'Label colour as hex, rgb() or hsl().', default: '#666666' },
     fontSize: { type: 'number', description: 'Label size in px; 0 picks one that fits (a fifth of the shorter side, narrowed for long labels).', default: 0 },
     format: { type: 'enum', values: ['svg', 'data-uri'], description: 'Raw SVG markup, or a data: URI usable as an image source.', default: 'svg' },
   },
@@ -116,6 +116,7 @@ export const placeholder: Engine = {
       + `<rect width="100%" height="100%" fill="${toHex(parseColor(background, 'background'))}"/>`
       + `<text x="50%" y="50%" fill="${toHex(parseColor(color, 'color'))}" font-family="sans-serif" font-size="${num(size)}" text-anchor="middle" dominant-baseline="central">${escapeXml(label)}</text></svg>`;
     const text = format === 'svg' ? svg : `data:image/svg+xml,${encodeComponent(svg, 'The label')}`;
-    return { text, data: { width, height, label, fontSize: size, format } };
+    // data.svg lets the page show the picture for a data: URI too.
+    return { text, data: { width, height, label, fontSize: size, format, svg } };
   },
 };

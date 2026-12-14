@@ -23,6 +23,7 @@ export const KEYS = {
   diagram: `${PREFIX}diagram`,
   latex: `${PREFIX}latex`,
   soundMeter: `${PREFIX}sound-meter`,
+  epubReader: `${PREFIX}epub-reader`,
 } as const;
 
 export const RECENT_LIMIT = 20;

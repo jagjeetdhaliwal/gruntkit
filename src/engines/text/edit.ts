@@ -7,15 +7,15 @@ export const findReplace: Engine = {
   id: 'find-replace',
   params: {
     input: { type: 'text', description: 'The text to search.', required: true },
-    find: { type: 'string', description: 'What to look for: literal text, or a JavaScript regular expression when "regex" is true.', required: true },
+    find: { type: 'string', description: 'What to look for: plain text, or a JavaScript regular expression when regular expressions are on.', required: true },
     replace: { type: 'string', description: 'The replacement. In regex mode $1, $<name> and $& refer to the match; otherwise it is inserted literally.', default: '' },
-    regex: { type: 'boolean', description: 'Treat "find" as a regular expression (flags u and m: Unicode mode, ^ and $ match at line breaks; CRLF counts as one break).', default: false },
-    caseSensitive: { type: 'boolean', description: 'Match upper and lower case exactly.', default: true },
-    wholeWord: { type: 'boolean', description: 'Only match when not touching a letter, digit or underscore on either side.', default: false },
-    firstOnly: { type: 'boolean', description: 'Replace only the first match instead of all.', default: false },
+    regex: { type: 'boolean', label: 'Use a regular expression', description: 'Read "find" as a JavaScript regular expression, in Unicode mode; ^ and $ match at each line break (CRLF counts as one).', default: false },
+    caseSensitive: { type: 'boolean', label: 'Match case', description: 'Match upper and lower case exactly.', default: true },
+    wholeWord: { type: 'boolean', label: 'Whole words only', description: 'Only match when not touching a letter, digit or underscore on either side.', default: false },
+    firstOnly: { type: 'boolean', label: 'Replace only the first match', description: 'Replace only the first match instead of all.', default: false },
   },
   async run({ input, find, replace, regex, caseSensitive, wholeWord, firstOnly }, platform) {
-    if (find === '') throw new ToolError('"find" is empty; pass the text or pattern to look for');
+    if (find === '') throw new ToolError('Type what to find: "find" is empty.');
     let source: string = regex ? find : find.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
     if (wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
     const flags = `gmu${caseSensitive ? '' : 'i'}`;
@@ -28,7 +28,8 @@ export const findReplace: Engine = {
     const target = firstOnly ? new RegExp(source, pattern.flags.replace('g', '')) : pattern;
     // In regex mode the replacement string keeps its $-references; otherwise it is inserted as written.
     const text: string = regex ? input.replace(target, replace) : input.replace(target, () => replace);
-    return { text, data: { replacements: firstOnly ? Math.min(1, matches) : matches } };
+    const note = matches === 0 ? `No match for “${find}”: the text is unchanged.` : undefined;
+    return { text, data: { replacements: firstOnly ? Math.min(1, matches) : matches }, ...(note ? { note } : {}) };
   },
 };
 
@@ -130,7 +131,7 @@ export const loremIpsum: Engine = {
     count: { type: 'number', description: 'How many units to produce.', default: 3 },
     unit: { type: 'enum', values: ['paragraphs', 'sentences', 'words'], description: 'What "count" counts.', default: 'paragraphs' },
     startWithLorem: { type: 'boolean', description: 'Begin with the words "Lorem ipsum dolor sit amet consectetur adipiscing elit".', default: true },
-    seed: { type: 'number', description: 'Seed for the word choice; the same seed and options always give the same text.', default: 1 },
+    seed: { type: 'number', description: 'Change this number for different text; the same number and options always give the same text.', default: 1 },
   },
   run({ count, unit, startWithLorem, seed }) {
     wholeNumber(count, 'count', 1, unit === 'words' ? 10_000 : 1_000);

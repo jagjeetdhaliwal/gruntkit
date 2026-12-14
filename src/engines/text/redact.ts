@@ -59,13 +59,21 @@ function normalised(text: string): { text: string; from: (i: number) => number; 
 
 const flag = (description: string, enabled: boolean) => ({ type: 'boolean', description, default: enabled }) as const;
 
+// Digit runs the phone pattern finds: dates are left alone, and runs that do not look like a phone number (an order
+// number, a US social security number) are still redacted but labelled NUMBER, so the label does not mislead.
+const DATE = /^(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|(?:0[1-9]|[12]\d|3[01])[.-](?:0[1-9]|1[0-2])[.-]\d{4})$/;
+const phoneLike = (text: string): boolean =>
+  /^[+(]/.test(text) || (!/^\d{3}-\d{2}-\d{4}$/.test(text) && /[ .()-]/.test(text)) || /^0\d{9,10}$/.test(text);
+const digitRuns = (text: string): Found[] => findPhones(text).filter((m) => !DATE.test(m.text));
+
 // Labels in order of precedence: when matches overlap, the first kind listed names the whole span.
 const KINDS = [
   { key: 'url', label: 'URL', option: 'urls', find: findUrls },
   { key: 'email', label: 'EMAIL', option: 'emails', find: findEmails },
   { key: 'card', label: 'CARD', option: 'cards', find: findCards },
   { key: 'ip', label: 'IP', option: 'ips', find: findIps },
-  { key: 'phone', label: 'PHONE', option: 'phones', find: findPhones },
+  { key: 'phone', label: 'PHONE', option: 'phones', find: (text: string) => digitRuns(text).filter((m) => phoneLike(m.text)) },
+  { key: 'number', label: 'NUMBER', option: 'phones', find: (text: string) => digitRuns(text).filter((m) => !phoneLike(m.text)) },
 ] as const;
 
 export const redact: Engine = {
@@ -78,7 +86,7 @@ export const redact: Engine = {
     urls: flag('Redact http, https, ftp and www links.', false),
     cards: flag('Redact runs of 13 to 19 digits (spaces or hyphens allowed) that pass the Luhn check.', true),
     ips: flag('Redact IPv4 addresses.', true),
-    phones: flag('Redact phone-like digit groups of 7 to 15 digits.', true),
+    phones: flag('Redact phone-like digit groups of 7 to 15 digits. Runs that do not look like a phone number (an order number, a US SSN) are labelled [NUMBER]; dates such as 2025-12-06 are left as they are.', true),
     style: { type: 'enum', values: ['label', 'block'], description: 'label: replace with a tag such as [EMAIL]; block: replace each character with a full block.', default: 'label' },
   },
   run(args) {

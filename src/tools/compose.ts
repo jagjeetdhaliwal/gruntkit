@@ -1,4 +1,4 @@
-import { defineTool, type Tool } from '../registry.ts';
+import { defineTool, type Param, type Tool } from '../registry.ts';
 import { chromaKey, inkExtract, removeBackground, removeEverywhere } from '../engines/compose/background.ts';
 import { colorBlindness, colorExtract, compare, paletteImage } from '../engines/compose/color.ts';
 import { collage, squareImage } from '../engines/compose/collage.ts';
@@ -13,7 +13,20 @@ import { redact } from '../engines/compose/redact.ts';
 import { SOCIAL_SIZES, socialImage } from '../engines/compose/social.ts';
 import { ascii, caption, codeImage, meme, textOverlay, watermark } from '../engines/compose/text.ts';
 
+/**
+ * A tool with some of its params changed: other defaults for this job, or kept off the web form where the preset makes
+ * them do nothing (still accepted, so calls shared with sibling tools work). The engine itself stays shared.
+ */
+function adjust(tool: Tool, changes: Record<string, Partial<Param>>): Tool {
+  for (const key of Object.keys(changes)) if (!(key in tool.params)) throw new Error(`${tool.id}: no param "${key}" to adjust`);
+  return { ...tool, params: Object.fromEntries(Object.entries(tool.params).map(([key, param]) => [key, key in changes ? { ...param, ...changes[key] } : param])) };
+}
+
 const GENERIC_FRAME = 'The frame is a simple generic drawing, not a copy of any real product.';
+/** Stitching: match sizes to the first image and fill any gap with white (the general Combine keeps none and transparent). */
+const STITCH: Record<string, Partial<Param>> = { match: { default: 'first' }, background: { default: '#ffffff' } };
+/** The phone and laptop drawings have no title bar and their own corners: those fields stay off their forms. */
+const UNUSED_FRAME: Record<string, Partial<Param>> = { title: { agentOnly: true }, radius: { agentOnly: true } };
 
 const social = (id: string, name: string, platform: keyof typeof SOCIAL_SIZES, use: string, keywords: string[]): Tool => {
   const [width, height] = SOCIAL_SIZES[platform];
@@ -31,10 +44,10 @@ export const composeTools: Tool[] = [
   defineTool(redact, { id: 'image-redact', name: 'Blur or Redact Regions', category: 'images',
     description: 'Hide rectangular regions of an image (x,y,width,height in pixels or percent) by blurring, pixelating or covering them with a solid colour; only solid removes the content beyond recovery. Returns the edited file.',
     keywords: ['redact', 'blur', 'censor', 'hide', 'privacy', 'black box', 'anonymize'] }),
-  defineTool(redact, { id: 'image-pixelate', name: 'Pixelate Image', category: 'images', preset: { method: 'pixelate' },
-    paramDescriptions: { regions: 'Areas to pixelate, one per line or separated by semicolons, each as x,y,width,height in pixels (10,20,200,50) or percent (10%,20%,50%,25%); leave empty to pixelate the whole image.', color: 'Not used: pixelating fills nothing (the colour is for image-redact\'s solid method; accepted so shared calls work).', strength: 'Pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.' },
+  adjust(defineTool(redact, { id: 'image-pixelate', name: 'Pixelate Image', category: 'images', preset: { method: 'pixelate' },
+    paramDescriptions: { regions: 'Areas to pixelate, one per line or separated by semicolons, each as x,y,width,height in pixels (10,20,200,50) or percent (10%,20%,50%,25%); leave empty to pixelate the whole image.', color: 'Not used here: pixelating fills nothing. (The colour belongs to the solid boxes of Redact Image; it is accepted so calls shared with that tool work.)', strength: 'Pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.' },
     description: 'Pixelate a whole image or chosen regions: each block of the given size is replaced by its average colour. Returns the pixelated file.',
-    keywords: ['pixelate', 'mosaic', 'blocks', 'censor', 'pixel art'] }),
+    keywords: ['pixelate', 'mosaic', 'blocks', 'censor', 'pixel art'] }), { color: { agentOnly: true } }),
 
   // Arranging images.
   defineTool(split, { id: 'image-split', name: 'Split Image into Tiles', category: 'images',
@@ -43,12 +56,13 @@ export const composeTools: Tool[] = [
   defineTool(combine, { id: 'image-combine', name: 'Combine Images', category: 'images',
     description: 'Join several images into one, stacked vertically, side by side or in a grid, with optional gap, background and size matching; returns the combined file and where each image was placed.',
     keywords: ['merge', 'join', 'stitch', 'collage', 'concatenate', 'side by side'] }),
-  defineTool(combine, { id: 'screenshot-stitch-vertical', name: 'Stitch Images Vertically', category: 'images', preset: { direction: 'vertical', columns: 2 },
+  // Screenshots and before/after pairs want equal widths (heights) and no transparent bands, which chat apps show as black.
+  adjust(defineTool(combine, { id: 'screenshot-stitch-vertical', name: 'Stitch Images Vertically', category: 'images', preset: { direction: 'vertical', columns: 2 },
     description: 'Stack images top to bottom into one tall image, in the order given, for example consecutive screenshots of a long page; images are placed edge to edge without detecting overlap. Returns the stitched file.',
-    keywords: ['stitch', 'screenshots', 'long screenshot', 'vertical', 'stack', 'append'] }),
-  defineTool(combine, { id: 'screenshot-stitch-horizontal', name: 'Stitch Images Side by Side', category: 'images', preset: { direction: 'horizontal', columns: 2 },
+    keywords: ['stitch', 'screenshots', 'long screenshot', 'vertical', 'stack', 'append'] }), STITCH),
+  adjust(defineTool(combine, { id: 'screenshot-stitch-horizontal', name: 'Stitch Images Side by Side', category: 'images', preset: { direction: 'horizontal', columns: 2 },
     description: 'Place images left to right in one wide image, in the order given, for example a before and after pair. Returns the stitched file.',
-    keywords: ['stitch', 'side by side', 'horizontal', 'before after', 'append'] }),
+    keywords: ['stitch', 'side by side', 'horizontal', 'before after', 'append'] }), STITCH),
   defineTool(collage, { id: 'image-collage-maker', name: 'Photo Collage Maker', category: 'images',
     description: 'Lay out 2 to 9 photos on a collage template (balanced rows, grid, one row or column, or one big photo with the rest beside or below) at a chosen aspect such as 1:1, 4:5 or 9:16, with gaps, a border and a background colour; returns the image and each photo\'s cell.',
     keywords: ['collage', 'photo collage', 'photo grid', 'layout', 'template', 'instagram', 'story', 'picture collage'] }),
@@ -118,14 +132,14 @@ export const composeTools: Tool[] = [
     description: `Put a screenshot inside a window with a left-aligned title and minimise, maximise and close glyphs at the right, the layout used on Windows, on a backdrop; returns the image. ${GENERIC_FRAME}`,
     keywords: ['window frame', 'title bar', 'screenshot', 'mockup', 'desktop app'] }),
   // Title and corner radius are for the window and browser frames; the phone and laptop drawings have their own.
-  defineTool(screenshotFrame, { id: 'phone-mockup', name: 'Phone Mockup', category: 'images', preset: { frame: 'phone' },
+  adjust(defineTool(screenshotFrame, { id: 'phone-mockup', name: 'Phone Mockup', category: 'images', preset: { frame: 'phone' },
     paramDescriptions: { title: 'Not used: the phone drawing has no title bar (accepted so calls shared with the other frames work).', radius: 'Not used: the phone drawing has its own corner radius (accepted so calls shared with the other frames work).' },
     description: `Put a screenshot inside a plain phone body with rounded corners and an even bezel, on a backdrop; returns the image. ${GENERIC_FRAME}`,
-    keywords: ['phone frame', 'mobile', 'device mockup', 'app screenshot', 'smartphone'] }),
-  defineTool(screenshotFrame, { id: 'laptop-mockup', name: 'Laptop Mockup', category: 'images', preset: { frame: 'laptop' },
+    keywords: ['phone frame', 'mobile', 'device mockup', 'app screenshot', 'smartphone'] }), UNUSED_FRAME),
+  adjust(defineTool(screenshotFrame, { id: 'laptop-mockup', name: 'Laptop Mockup', category: 'images', preset: { frame: 'laptop' },
     paramDescriptions: { title: 'Not used: the laptop drawing has no title bar (accepted so calls shared with the other frames work).', radius: 'Not used: the laptop drawing has its own corner radius (accepted so calls shared with the other frames work).' },
     description: `Put a screenshot on the screen of a plain laptop drawing (lid with bezel on a thin base), on a backdrop; returns the image. ${GENERIC_FRAME}`,
-    keywords: ['laptop frame', 'device mockup', 'notebook', 'screenshot'] }),
+    keywords: ['laptop frame', 'device mockup', 'notebook', 'screenshot'] }), UNUSED_FRAME),
 
   // Icons and animation.
   defineTool(iconSet, { id: 'favicon-generator', name: 'Favicon Set', category: 'images', preset: { mode: 'favicon' },

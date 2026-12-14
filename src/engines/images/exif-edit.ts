@@ -188,6 +188,57 @@ function locateExif(file: FileData): Located {
   throw new ToolError(`${file.name}: EXIF can be edited in JPEG and PNG files${kind === 'unknown' ? '; this file was not recognised as an image' : `, not ${kind.toUpperCase()}`}`);
 }
 
+/**
+ * The EXIF block of `source` (a JPEG or PNG), ready to go into a re-encoded copy: the Orientation tag is set to 1,
+ * as the copy's pixels are already upright. Undefined when the source has none or it cannot be read.
+ */
+export function carriedExif(source: FileData): Uint8Array | undefined {
+  const kind = sniff(source.bytes);
+  if (kind !== 'jpeg' && kind !== 'png') return undefined;
+  try {
+    const tiff = locateExif(source).tiff;
+    if (!tiff || tiff.length < 8) return undefined;
+    const exif = parseTiff(tiff);
+    if (!exif) return undefined;
+    const copy = tiff.slice();
+    // Orientation is a SHORT held in the entry itself: set it to 1 in place.
+    if (exif.orientationAt !== undefined) new DataView(copy.buffer).setUint16(exif.orientationAt, 1, exif.littleEndian);
+    return copy;
+  } catch {
+    // A damaged block is left behind rather than failing the whole tool.
+    return undefined;
+  }
+}
+
+/** Shot details for a new EXIF block (a photo developed from a camera raw file). */
+export interface ShotExif { make?: string; model?: string; taken?: string; exposure?: string; fNumber?: number; iso?: number; focalLength?: number; lens?: string }
+
+/** A new EXIF block holding the given details; Orientation 1. */
+export function exifBlock(shot: ShotExif): Uint8Array {
+  const le = false;
+  const ifd0 = new Map<number, Value | null>([[0x0112, tiffValue.short(1, le)]]);
+  const exif = new Map<number, Value | null>();
+  if (shot.make) ifd0.set(0x010f, tiffValue.ascii(shot.make));
+  if (shot.model) ifd0.set(0x0110, tiffValue.ascii(shot.model));
+  const taken = shot.taken && /^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(shot.taken) ? shot.taken : undefined;
+  if (taken) { exif.set(0x9003, tiffValue.ascii(taken)); exif.set(0x9004, tiffValue.ascii(taken)); }
+  // "1/250 s" or "2 s" as a rational.
+  const exposure = shot.exposure ? /^(\d+)(?:\/(\d+))?\s*s?$/.exec(shot.exposure.trim()) : null;
+  if (exposure) exif.set(0x829a, tiffValue.rationals([[Number(exposure[1]), Number(exposure[2] ?? 1)]], le));
+  const hundredths = (value: number): [number, number][] => [[Math.round(value * 100), 100]];
+  if (shot.fNumber && shot.fNumber > 0) exif.set(0x829d, tiffValue.rationals(hundredths(shot.fNumber), le));
+  if (shot.iso && shot.iso > 0 && shot.iso <= 0xffff) exif.set(0x8827, tiffValue.short(Math.round(shot.iso), le));
+  if (shot.focalLength && shot.focalLength > 0) exif.set(0x920a, tiffValue.rationals(hundredths(shot.focalLength), le));
+  if (shot.lens) exif.set(0xa434, tiffValue.ascii(shot.lens));
+  return editTiff(emptyTiff(), { ifd0, exif, gps: new Map() });
+}
+
+/** `file` (a JPEG or PNG) with `tiff` as its EXIF block; other formats are returned as they are. */
+export function withExif(file: FileData, tiff: Uint8Array): Uint8Array {
+  const kind = sniff(file.bytes);
+  return kind === 'jpeg' || kind === 'png' ? locateExif(file).replace(tiff) : file.bytes;
+}
+
 function concat(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
@@ -283,7 +334,7 @@ export const metadataEditor: Engine = {
     for (const item of removals) {
       if (item === 'gps') { edits.gps = 'remove'; continue; }
       const tags = REMOVABLE[item];
-      if (!tags) throw new ToolError(`Cannot remove "${item}"; choose from gps, ${Object.keys(REMOVABLE).join(', ')}. To remove all metadata use remove-metadata`);
+      if (!tags) throw new ToolError(`Cannot remove "${item}"; choose from gps, ${Object.keys(REMOVABLE).join(', ')}. To remove all metadata, use the Remove Metadata tool (remove-metadata)`);
       for (const tag of tags.ifd0 ?? []) edits.ifd0.set(tag, null);
       for (const tag of tags.exif ?? []) edits.exif.set(tag, null);
     }
@@ -331,7 +382,7 @@ export const metadataEditor: Engine = {
       gps.set(0x0004, tiffValue.rationals(dms(lon), le));
       done.push(`GPS position set to ${lat}, ${lon}`);
     }
-    if (done.length === 0) throw new ToolError('Nothing to change: give dateTaken, shift, artist, copyright, description, gps or remove');
+    if (done.length === 0) throw new ToolError('Nothing to change: fill in at least one of Date taken (dateTaken), Shift, Artist, Copyright, Description, GPS or Remove');
 
     const edited = editTiff(tiff, edits);
     const after = parseTiff(edited);

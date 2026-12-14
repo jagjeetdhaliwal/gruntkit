@@ -16,7 +16,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The result is only hex text: no colour swatches, and no preview of the uploaded image, so a person cannot see the colours without pasting each hex elsewhere.",
-    "suggestion": "Show a swatch beside each line (as a palette tool would) and a thumbnail of the input."
+    "suggestion": "Show a swatch beside each line (as a palette tool would) and a thumbnail of the input.",
+    "fixed": "Colour results show a swatch strip."
    },
    {
     "severity": "copy",
@@ -59,13 +60,15 @@
     "severity": "ux",
     "where": "desktop and phone, after choosing a file",
     "what": "The picture to click is placed under all the fields and the Run button (canvas top at y=1059 on a 900px-high desktop window, further on phone), so after choosing a file nothing visible changes and the 'click the picture' instruction has no picture in view.",
-    "suggestion": "Show the picture directly under the file field (or in the result column) and scroll it into view when a file is chosen."
+    "suggestion": "Show the picture directly under the file field (or in the result column) and scroll it into view when a file is chosen.",
+    "fixed": "The picture to click now sits right under the file field."
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "The picked colour is only shown as text; there is no swatch of the colour you clicked, which is the main thing a colour picker shows. The dominant-colours list has no swatches either.",
-    "suggestion": "Add a swatch next to the hex line and each dominant colour."
+    "suggestion": "Add a swatch next to the hex line and each dominant colour.",
+    "fixed": "Colour results show a swatch strip."
    },
    {
     "severity": "bug",
@@ -86,7 +89,8 @@
     "severity": "ux",
     "where": "Inputs field",
     "what": "Both images go into one multi-file picker, but the order matters ('the reference, then the one to check': the diff is drawn on a pale copy of the first). In a system file dialog a person cannot choose which of two selected files comes first, and the page does not show which was taken as the reference until the result mentions it.",
-    "suggestion": "Use two file fields ('Original' and 'Changed'), or list the two chosen files with a Swap button."
+    "suggestion": "Use two file fields ('Original' and 'Changed'), or list the two chosen files with a Swap button.",
+    "fixed": "Chosen files are listed in order and can be reordered."
    },
    {
     "severity": "ux",
@@ -252,7 +256,8 @@
     "severity": "ux",
     "where": "form, Title and Radius fields",
     "what": "The form shows a Title field and a Radius field that do nothing on this page; their hints say 'Not used: the phone drawing has no title bar (accepted so calls shared with the other frames work)'. A person sees two inputs to fill and an explanation written for API callers.",
-    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI)."
+    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI).",
+    "fixed": "Title and Radius are now agentOnly on phone-mockup: off the web form, still accepted over MCP/CLI"
    }
   ]
  },
@@ -266,7 +271,8 @@
     "severity": "ux",
     "where": "form, Title and Radius fields",
     "what": "The form shows a Title field and a Radius field that do nothing on this page; their hints say 'Not used: the laptop drawing has no title bar (accepted so calls shared with the other frames work)'. A person sees two inputs to fill and an explanation written for API callers.",
-    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI)."
+    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI).",
+    "fixed": "Title and Radius are now agentOnly on laptop-mockup: off the web form, still accepted over MCP/CLI"
    }
   ]
  },
@@ -294,7 +300,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The set is eight separate download buttons (ico, three PNGs, touch icon, two app icons, manifest) that all have to be clicked and saved one by one, though they belong together in one folder - notably worse than the general missing download-all.",
-    "suggestion": "Offer 'Download all (ZIP)'."
+    "suggestion": "Offer 'Download all (ZIP)'.",
+    "fixed": "\"Download all N files (ZIP)\" added."
    },
    {
     "severity": "copy",
@@ -366,7 +373,8 @@
     "severity": "ux",
     "where": "result",
     "what": "Eleven separate download buttons named only by size (logo-48.png ... logo-1024.png); nothing says which are for Android, iOS or a store, and there is no way to save them together - notably worse than the general missing ZIP.",
-    "suggestion": "Group the result by platform with a 'Download all (ZIP)', e.g. android/ and ios/ folders."
+    "suggestion": "Group the result by platform with a 'Download all (ZIP)', e.g. android/ and ios/ folders.",
+    "fixed": "\"Download all (ZIP)\" added; saying which size is for which platform needs engine file names or notes."
    }
   ]
  },
@@ -387,7 +395,8 @@
     "severity": "ux",
     "where": "Inputs field",
     "what": "The frames play in the order the browser's file picker returns them, and there is no list of the chosen files to check or reorder; for an animation the order is the whole point.",
-    "suggestion": "List the chosen frames as thumbnails with drag (or up/down) reordering before Run."
+    "suggestion": "List the chosen frames as thumbnails with drag (or up/down) reordering before Run.",
+    "fixed": "Chosen files are listed in order and can be reordered."
    },
    {
     "severity": "copy",

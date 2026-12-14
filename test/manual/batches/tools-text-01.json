@@ -9,13 +9,15 @@
     "severity": "ux",
     "where": "result panel, desktop and phone",
     "what": "Every figure is shown twice: as big number tiles (characters, characters no spaces, words, lines, bytes utf 8, code points) and again right below as a raw 'characters: 11 / charactersNoSpaces: 10 …' text block. The duplicate block adds clutter and uses camelCase keys.",
-    "suggestion": "When the result has stat tiles, hide the plain-text copy of the same numbers (keep it for Copy result)."
+    "suggestion": "When the result has stat tiles, hide the plain-text copy of the same numbers (keep it for Copy result).",
+    "fixed": "The text copy is hidden when it only repeats the tiles (still copied by Copy result)."
    },
    {
     "severity": "copy",
     "where": "result tiles",
     "what": "Tile labels are generated from the data keys and read oddly: 'bytes utf 8', 'characters no spaces'.",
-    "suggestion": "Give the tiles proper labels: 'UTF-8 bytes', 'characters (no spaces)'."
+    "suggestion": "Give the tiles proper labels: 'UTF-8 bytes', 'characters (no spaces)'.",
+    "fixed": "Labels read \"Characters (no spaces)\", \"UTF-8 bytes\"."
    }
   ]
  },
@@ -29,25 +31,29 @@
     "severity": "ux",
     "where": "'to' dropdown",
     "what": "The options are bare style names (lower, upper, title, camel, pascal, snake, kebab, constant); a non-programmer does not know what snake, kebab or pascal look like, and the hint only says 'Target style.'",
-    "suggestion": "Label the options with a sample, e.g. 'snake_case', 'kebab-case', 'PascalCase', 'camelCase', 'CONSTANT_CASE', 'Title Case'."
+    "suggestion": "Label the options with a sample, e.g. 'snake_case', 'kebab-case', 'PascalCase', 'camelCase', 'CONSTANT_CASE', 'Title Case'.",
+    "fixed": "The to hint now shows each style with a sample: snake (hello_world), kebab (hello-world), pascal (HelloWorld)…; option labels themselves are page code."
    },
    {
     "severity": "ux",
     "where": "to = title",
     "what": "Title style strips all punctuation and accents: 'the lord of the rings: return of the king' gives 'The Lord Of The Rings Return Of The King' (colon gone). Same engine as the title-case page; see that entry.",
-    "suggestion": "See title-case."
+    "suggestion": "See title-case.",
+    "fixed": "Title style now keeps punctuation and accents for prose: \"The Lord Of The Rings: Return Of The King\"."
    },
    {
     "severity": "ux",
     "where": "result, input with no letters or digits",
     "what": "Input '!!! ???' (or empty) gives an empty result marked 'Done' with no explanation.",
-    "suggestion": "Say 'No words found to convert' instead of a blank result."
+    "suggestion": "Say 'No words found to convert' instead of a blank result.",
+    "fixed": "Input with no letters or digits now returns a note \"No letters or digits found, so there is nothing to convert.\" (text-case and text-case-style)."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "Ends 'Free, runs in your browser, your files never leave your device.' (comma splice, and a text tool has no files).",
-    "suggestion": "'Free and private: it runs in your browser and nothing you type is uploaded.'"
+    "suggestion": "'Free and private: it runs in your browser and nothing you type is uploaded.'",
+    "fixed": "Meta description now ends with the page tagline sentence (no comma splice, no files): checked snippet()."
    }
   ]
  },
@@ -61,19 +67,22 @@
     "severity": "bug",
     "where": "result, Latin letters that are not accent + base",
     "what": "'Ærøskøbing Straße Łódź — Ðakovo' gives 'ærøskøbing-straße-łodz-ðakovo': ó and ź lose their accents but æ, ø, ß, ł and ð stay, so the slug is a half-ASCII mix that still needs percent-encoding in a URL. Common slugifiers give 'aeroskobing-strasse-lodz-dakovo'.",
-    "suggestion": "Transliterate the common non-decomposing Latin letters (æ→ae, ø→o, ß→ss, ł→l, đ/ð→d, þ→th, œ→oe) before dropping accents. The shared word splitter (caseWords) has the same gap, so snake/kebab/etc. pages benefit too."
+    "suggestion": "Transliterate the common non-decomposing Latin letters (æ→ae, ø→o, ß→ss, ł→l, đ/ð→d, þ→th, œ→oe) before dropping accents. The shared word splitter (caseWords) has the same gap, so snake/kebab/etc. pages benefit too.",
+    "fixed": "Slug is now aeroskobing-strasse-lodz-dakovo (foldLatin in caseWords)."
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "Whitespace-only or punctuation-only input gives a blank result marked 'Done'.",
-    "suggestion": "Say 'Nothing left to make a slug from: add some letters or digits.'"
+    "suggestion": "Say 'Nothing left to make a slug from: add some letters or digits.'",
+    "fixed": "Whitespace/punctuation-only input now gives the note \"No letters or digits found, so there is nothing to convert.\""
    },
    {
     "severity": "copy",
     "where": "description and meta description",
     "what": "The page description ends '… is kept as written, in NFC)' — 'NFC' is unexplained jargon; and 'slug' itself is never explained. The meta description is cut mid-parenthesis: '(café becomes cafe; Japanese…'.",
-    "suggestion": "Lead with 'Turn a title into a URL-friendly slug (my-blog-post)'; drop 'in NFC' from the visible text; write a meta description that is a whole sentence under 160 characters."
+    "suggestion": "Lead with 'Turn a title into a URL-friendly slug (my-blog-post)'; drop 'in NFC' from the visible text; write a meta description that is a whole sentence under 160 characters.",
+    "fixed": "Description now leads with \"Turn a title into a URL-friendly slug such as my-blog-post\", NFC dropped; meta is a whole sentence."
    }
   ]
  },
@@ -87,25 +96,29 @@
     "severity": "ux",
     "where": "result panel",
     "what": "The description promises 'added and removed counts' but the page shows only the +/- text; the counts are not shown anywhere visible. Identical texts just echo the lines with no 'No differences' message, and both-empty gives a blank 'Done'.",
-    "suggestion": "Show a summary line above the diff ('2 lines added, 2 removed' / 'No differences')."
+    "suggestion": "Show a summary line above the diff ('2 lines added, 2 removed' / 'No differences').",
+    "fixed": "text-diff now returns a note: \"2 lines added, 2 lines removed.\" / \"No differences: the two texts are the same.\" / \"Both texts are empty.\""
    },
    {
     "severity": "ux",
     "where": "result panel",
     "what": "The diff is monochrome plain text; added and removed lines differ only by a leading + or -, which is hard to scan in a longer text, and a changed word inside a long line is not pointed out.",
-    "suggestion": "Tint + lines green and - lines red (with the +/- kept for colour-blind users and copying); optionally highlight the changed words within a paired -/+ line."
+    "suggestion": "Tint + lines green and - lines red (with the +/- kept for colour-blind users and copying); optionally highlight the changed words within a paired -/+ line.",
+    "fixed": "Added and removed lines are tinted green/red, keeping + and -."
    },
    {
     "severity": "bug",
     "where": "INPUT header 'Open file' and 'Clear'",
     "what": "With two text boxes, 'Open file' always loads into 'before' and 'Clear' only empties 'before'; there is no way to load a file into 'after', and Clear leaves 'after' filled. (web/src/tool-page.ts picks only the first text field.)",
-    "suggestion": "Give each text box its own Open file, or have Clear empty all text fields and offer Open file per field."
+    "suggestion": "Give each text box its own Open file, or have Clear empty all text fields and offer Open file per field.",
+    "fixed": "Each text box has its own Open file; Clear empties all."
    },
    {
     "severity": "copy",
     "where": "error for large inputs",
     "what": "2,100 vs 2,100 lines gives 'Inputs are too large to diff (line counts multiply past 4,000,000)', which a person cannot act on.",
-    "suggestion": "'Too many lines to compare (2,100 × 2,100). Compare up to about 2,000 lines each, or split the text into parts.'"
+    "suggestion": "'Too many lines to compare (2,100 × 2,100). Compare up to about 2,000 lines each, or split the text into parts.'",
+    "fixed": "Error now reads \"Too many lines to compare (2,100 × 2,100). Compare up to about 2,000 lines each, or split the text into parts.\""
    }
   ]
  },
@@ -119,19 +132,22 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'firstNameLastNameEmailAddress'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately (firstName / lastName / emailAddress)."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "The meta description is the long word-splitting note cut off with '…' (146 chars), so it does not read as a whole sentence and the search snippet ends mid-phrase.",
-    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page."
+    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page.",
+    "fixed": "Meta description is now the short first sentence plus tagline (checked snippet())."
    },
    {
     "severity": "ux",
     "where": "result, Latin letters without a decomposition",
     "what": "'Crème Brûlée Øresund Straße' gives 'cremeBruleeØresundStraße': é/û lose accents but Ø and ß stay, so the identifier is still not ASCII. Same root cause as slugify (shared caseWords).",
-    "suggestion": "Transliterate ø→o, ß→ss, æ→ae, ł→l, đ→d, œ→oe in the shared word splitter."
+    "suggestion": "Transliterate ø→o, ß→ss, æ→ae, ł→l, đ→d, œ→oe in the shared word splitter.",
+    "fixed": "Shared word splitter now folds Ø, ß etc. (caseWords/foldLatin)."
    }
   ]
  },
@@ -145,13 +161,15 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'FirstNameLastNameEmailAddress'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "The meta description is the long word-splitting note cut off with '…' (147 chars), so it does not read as a whole sentence and the search snippet ends mid-phrase.",
-    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page."
+    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page.",
+    "fixed": "Meta description is now the short first sentence plus tagline (checked snippet())."
    }
   ]
  },
@@ -165,19 +183,22 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'first_name_last_name_email_address'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "The meta description is the long word-splitting note cut off with '…' (147 chars), so it does not read as a whole sentence and the search snippet ends mid-phrase.",
-    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page."
+    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page.",
+    "fixed": "Meta description is now the short first sentence plus tagline (checked snippet())."
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "'Øresund Straße' gives 'øresund_straße' (non-ASCII kept) while CONSTANT_CASE of the same text gives 'ØRESUND_STRASSE'; see camel-case/slugify note on transliterating ø, ß etc.",
-    "suggestion": "Fix in the shared word splitter."
+    "suggestion": "Fix in the shared word splitter.",
+    "fixed": "snake-case gives oresund_strasse now."
    }
   ]
  },
@@ -191,13 +212,15 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'FIRST_NAME_LAST_NAME_EMAIL_ADDRESS'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "The meta description is the long word-splitting note cut off with '…' (131 chars), so it does not read as a whole sentence and the search snippet ends mid-phrase.",
-    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page."
+    "suggestion": "Use a short whole sentence, e.g. 'Convert text or a list of names to camelCase in your browser.' and keep the splitting rules on the page.",
+    "fixed": "Meta description is now the short first sentence plus tagline (checked snippet())."
    }
   ]
  },
@@ -211,7 +234,8 @@
     "severity": "bug",
     "where": "result, any text with an apostrophe",
     "what": "\"don't stop: a café review\" gives 'Don T Stop A Cafe Review Chapter Two': the apostrophe splits the word ('Don T'), the colon is removed, é becomes e, and the second line is joined onto the first. A person using Title Case for a heading or a list of titles gets a damaged result. (The example also turns 'quick-brown' into 'Quick Brown', dropping the hyphen.)",
-    "suggestion": "For this page (and case-convert to=title), capitalise the first letter of each word in place, keeping punctuation, apostrophes, hyphens, accents and line breaks; keep the identifier-style splitting for camel/snake/etc. only."
+    "suggestion": "For this page (and case-convert to=title), capitalise the first letter of each word in place, keeping punctuation, apostrophes, hyphens, accents and line breaks; keep the identifier-style splitting for camel/snake/etc. only.",
+    "fixed": "Title case keeps apostrophes, colons, accents and lines: \"Don't Stop: A Café Review / Chapter Two\"."
    }
   ]
  },
@@ -225,7 +249,8 @@
     "severity": "bug",
     "where": "Examples section caption",
     "what": "The caption reads 'SS becomes SS.' instead of 'ß becomes SS.': the caption's first letter is upper-cased with toUpperCase(), which turns ß into SS (scripts/prerender.ts line 140, example.title.charAt(0).toUpperCase()).",
-    "suggestion": "Only upper-case the first character when it has a one-character upper-case form (or write the captions already capitalised and skip the transform)."
+    "suggestion": "Only upper-case the first character when it has a one-character upper-case form (or write the captions already capitalised and skip the transform).",
+    "fixed": "prerender capitalFirst keeps ß (no SS)"
    }
   ]
  },
@@ -245,7 +270,8 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'first.name.last.name.email.address'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    }
   ]
  },
@@ -259,7 +285,8 @@
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'first/name/last/name/email/address'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    }
   ]
  },
@@ -273,13 +300,15 @@
     "severity": "ux",
     "where": "result, ordinary prose",
     "what": "'HELLO THERE. HOW ARE YOU? I live in Paris.' gives 'Hello there how are you i live in paris': full stops and question marks vanish, only the very first letter is capitalised, and 'I'/'Paris' are lowercased. Most people searching 'sentence case' want to fix shouting or badly cased prose, not humanise an identifier.",
-    "suggestion": "Either make this page a prose sentence-case tool (keep punctuation and line breaks, capitalise after . ! ?, keep standalone 'I') with the identifier behaviour as an option, or state plainly at the top that it is for identifiers and link to a prose tool."
+    "suggestion": "Either make this page a prose sentence-case tool (keep punctuation and line breaks, capitalise after . ! ?, keep standalone 'I') with the identifier behaviour as an option, or state plainly at the top that it is for identifiers and link to a prose tool.",
+    "fixed": "Sentence case now keeps punctuation and capitalises after . ? and I: \"Hello there. How are you? I live in paris.\""
    },
    {
     "severity": "ux",
     "where": "result, input with several lines",
     "what": "A list pasted one item per line (first name / last name / email address) is merged into a single identifier: 'First name last name email address'. Converting a list of column or field names is a common reason to use this page, and nothing warns that lines are joined.",
-    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier."
+    "suggestion": "Convert each line separately and keep the line breaks (one identifier per line), or at least say in the hint that the whole input becomes one identifier.",
+    "fixed": "Each line is now converted separately."
    }
   ]
  },
@@ -293,19 +322,22 @@
     "severity": "ux",
     "where": "result panel, style = all",
     "what": "All 19 styles come out as one text block 'bold: 𝐇𝐢 / italic: …'. 'Copy result' copies the whole block with the labels, so to use one style a person has to hand-select part of a line (awkward on a phone). This is the main job of a fancy text page.",
-    "suggestion": "Show each style as its own row with a Copy button that copies just the styled text (no label)."
+    "suggestion": "Show each style as its own row with a Copy button that copies just the styled text (no label).",
+    "fixed": "Each style is a row with its own Copy button."
    },
    {
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives '𝐂𝐚𝐟é Ü𝐧ï𝐜𝐨𝐝𝐞' (bold) and similar in every style. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Map styles now style the base letter and keep the combining accent (café to 𝐜𝐚𝐟𝐞́); fancy-to-plain recomposes to é."
    },
    {
     "severity": "ux",
     "where": "result, empty input with style = all",
     "what": "An empty input prints the 19 labels with nothing after them ('bold: ', 'italic: ' …) marked Done.",
-    "suggestion": "Show nothing (or 'Type some text to see it in every style') until there is input."
+    "suggestion": "Show nothing (or 'Type some text to see it in every style') until there is input.",
+    "fixed": "Empty input with style all now gives a blank text with the note \"Type some text to see it in every style.\""
    },
    {
     "severity": "copy",
@@ -325,13 +357,15 @@
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives '𝐜𝐚𝐟é' and '𝐙𝐨ë'. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Accented letters are styled with their accent kept (shared fancy engine)."
    },
    {
     "severity": "copy",
     "where": "hint under the input box",
     "what": "'Only ASCII letters and digits have styled forms' uses 'ASCII', which most visitors will not know.",
-    "suggestion": "'Letters A–Z and digits are made bold; accented letters, symbols and other scripts stay as they are.'"
+    "suggestion": "'Letters A–Z and digits are made bold; accented letters, symbols and other scripts stay as they are.'",
+    "fixed": "Input hint now: \"Letters A to Z (accented ones keep their accent) and, in some styles, digits are restyled; symbols and other alphabets stay as they are.\""
    }
   ]
  },
@@ -345,7 +379,8 @@
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives '𝑐𝑎𝑓é' and '𝑍𝑜ë'. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Accented letters are styled with their accent kept (shared fancy engine)."
    }
   ]
  },
@@ -359,7 +394,8 @@
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives '𝒸𝒶𝒻é' and '𝒵ℴë'. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Accented letters are styled with their accent kept (shared fancy engine)."
    }
   ]
  },
@@ -373,13 +409,15 @@
     "severity": "copy",
     "where": "hint under the input box",
     "what": "The hint reads 'The text to restyle. Only ASCII letters and digits have styled forms; everything else passes through.' That is wrong for this page: strikethrough strikes every character (é, spaces, punctuation), and upside-down flips punctuation and reverses the order. 'ASCII' is also jargon for most visitors.",
-    "suggestion": "Give this page its own hint, e.g. 'The text to strike through.' / 'The text to flip.'"
+    "suggestion": "Give this page its own hint, e.g. 'The text to strike through.' / 'The text to flip.'",
+    "fixed": "strikethrough-text has its own input hint: every character, including spaces and accents, gets the long stroke (U+0336)."
    },
    {
     "severity": "copy",
     "where": "page description and meta description",
     "what": "'adding the combining long stroke overlay (U+0336) after every character' is technical; the meta description (159 chars) also ends with 'your files never leave your device' on a text tool.",
-    "suggestion": "'Cross out text with a line through every character, ready to paste where formatting is not available.' Keep the U+0336 detail in Options."
+    "suggestion": "'Cross out text with a line through every character, ready to paste where formatting is not available.' Keep the U+0336 detail in Options.",
+    "fixed": "Description now \"Cross out text with a line through every character, ready to paste where formatting is not available.\"; U+0336 moved to the input hint."
    }
   ]
  },
@@ -393,7 +431,8 @@
     "severity": "copy",
     "where": "hint under the input box",
     "what": "The hint reads 'The text to restyle. Only ASCII letters and digits have styled forms; everything else passes through.' That is wrong for this page: strikethrough strikes every character (é, spaces, punctuation), and upside-down flips punctuation and reverses the order. 'ASCII' is also jargon for most visitors.",
-    "suggestion": "Give this page its own hint, e.g. 'The text to strike through.' / 'The text to flip.'"
+    "suggestion": "Give this page its own hint, e.g. 'The text to strike through.' / 'The text to flip.'",
+    "fixed": "upside-down-text has its own input hint: \"The text to flip. …\""
    }
   ]
  },
@@ -407,7 +446,8 @@
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives 'ᴄᴀꜰé' and 'Zᴏë'. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Accented letters are styled with their accent kept (shared fancy engine)."
    }
   ]
  },
@@ -421,13 +461,15 @@
     "severity": "ux",
     "where": "result, accented letters",
     "what": "Accented letters are left unstyled, so a word looks broken: 'Meet me at 7pm, café … Zoë' gives 'ⓒⓐⓕé' and 'Ⓩⓞë'. Upside Down Text already handles this by keeping the accent as a combining mark (ǝ́).",
-    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible."
+    "suggestion": "Decompose to NFD first, style the base letter and keep the combining accent (𝐞́), then recompose where possible.",
+    "fixed": "Accented letters are styled with their accent kept (shared fancy engine)."
    },
    {
     "severity": "copy",
     "where": "meta description",
     "what": "Ends 'Free, runs in your browser, your files never leave your device.' (comma splice; no files on this page).",
-    "suggestion": "Use the same fix as case-convert."
+    "suggestion": "Use the same fix as case-convert.",
+    "fixed": "Meta description now ends with the page tagline sentence (checked snippet())."
    }
   ]
  },
@@ -441,13 +483,15 @@
     "severity": "copy",
     "where": "hint under the input box",
     "what": "The hint says 'The text to restyle. Only ASCII letters and digits have styled forms; everything else passes through.', copied from the generators; here the box takes styled text to turn back into plain text.",
-    "suggestion": "'Paste text written in fancy Unicode letters (𝐛𝐨𝐥𝐝, 𝓈𝒸𝓇𝒾𝓅𝓉, ⓑⓤⓑⓑⓛⓔ …).'"
+    "suggestion": "'Paste text written in fancy Unicode letters (𝐛𝐨𝐥𝐝, 𝓈𝒸𝓇𝒾𝓅𝓉, ⓑⓤⓑⓑⓛⓔ …).'",
+    "fixed": "fancy-to-plain-text input hint now \"Text written in fancy Unicode letters (𝐛𝐨𝐥𝐝, 𝓈𝒸𝓇𝒾𝓅𝓉, ⓑⓤⓑⓑⓛⓔ …) to turn back into plain letters.\""
    },
    {
     "severity": "ux",
     "where": "Related list",
     "what": "Related shows Text Cleaner, Remove Duplicate Lines, Remove Empty Lines, Remove Extra Spaces, Trim Whitespace, but not the fancy text generators this page undoes.",
-    "suggestion": "Include Fancy Text Generator (and perhaps Upside Down Text) in Related."
+    "suggestion": "Include Fancy Text Generator (and perhaps Upside Down Text) in Related.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (fancy text generator, glitch remover)"
    }
   ]
  },
@@ -461,25 +505,29 @@
     "severity": "ux",
     "where": "options checkboxes, desktop and phone",
     "what": "The 'regex' checkbox is drawn smaller and unstyled (about 12 px, native look) while caseSensitive, wholeWord and firstOnly are larger custom boxes with an orange tick; they look like two different kinds of control. Visible in the first screenshot of the page.",
-    "suggestion": "Apply the same checkbox style to the first boolean (check the CSS selector, it likely misses the first checkbox or the regex field's wrapper)."
+    "suggestion": "Apply the same checkbox style to the first boolean (check the CSS selector, it likely misses the first checkbox or the regex field's wrapper).",
+    "fixed": "Checkboxes are the same styled size (checked)."
    },
    {
     "severity": "copy",
     "where": "option labels and hints",
     "what": "Labels are the raw parameter names 'regex', 'caseSensitive', 'wholeWord', 'firstOnly'; hints say 'when \"regex\" is true' and 'flags u and m: Unicode mode…', which reads as developer docs.",
-    "suggestion": "Labels: 'Use a regular expression', 'Match case', 'Whole words only', 'Replace only the first match'; move the flag details to the Options section."
+    "suggestion": "Labels: 'Use a regular expression', 'Match case', 'Whole words only', 'Replace only the first match'; move the flag details to the Options section.",
+    "fixed": "Params now carry labels \"Use a regular expression\", \"Match case\", \"Whole words only\", \"Replace only the first match\"; regex hint rewritten without the flags jargon."
    },
    {
     "severity": "ux",
     "where": "result panel",
     "what": "When nothing matches ('hello', find 'xyz') the unchanged text is shown with no hint that there were no matches; the replacements tile is only noticeable when it is non-zero.",
-    "suggestion": "Show '0 replacements: no match for \"xyz\"' prominently."
+    "suggestion": "Show '0 replacements: no match for \"xyz\"' prominently.",
+    "fixed": "No match now returns the note: No match for “xyz”: the text is unchanged."
    },
    {
     "severity": "copy",
     "where": "error for empty Find",
     "what": "'\"find\" is empty; pass the text or pattern to look for' uses API wording ('pass').",
-    "suggestion": "'Type what to find.'"
+    "suggestion": "'Type what to find.'",
+    "fixed": "Error now \"Type what to find: \\\"find\\\" is empty.\""
    }
   ]
  }

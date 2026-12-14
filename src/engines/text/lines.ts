@@ -147,7 +147,7 @@ export const textCleaner: Engine = {
   params: {
     input: { type: 'text', description: 'The text to clean.', required: true },
     stripHtml: flag('Step 1: remove HTML tags and decode entities.', false),
-    removeInvisible: flag('Step 2: delete zero-width characters, byte order marks and soft hyphens (U+200B-U+200D, U+2060, U+FEFF, U+00AD). A zero-width joiner or non-joiner is kept where it joins: inside an emoji sequence, or between Indic, Arabic-script or other letters that use it.', true),
+    removeInvisible: flag('Step 2: delete invisible characters (zero-width spaces, byte order marks, soft hyphens); the joiners that emoji and some scripts need are kept.', true),
     normalizeSpaces: flag('Step 3: turn no-break and other Unicode space characters into plain spaces.', true),
     straightQuotes: flag('Step 4: replace curly quotes and apostrophes with straight ones.', false),
     trimLines: flag('Step 5: remove whitespace at the start and end of every line.', true),

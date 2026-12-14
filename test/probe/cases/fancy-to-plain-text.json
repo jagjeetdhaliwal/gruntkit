@@ -132,6 +132,18 @@
     "input": "\ud835x"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-styled-accent",
+   "kind": "edge",
+   "title": "a styled letter with a combining accent (as the generators now write é) comes back as the precomposed letter",
+   "args": {
+    "input": "𝐜𝐚𝐟𝐞́ 𝐙𝐨𝐞̈"
+   },
+   "expect": {
+    "text": "café Zoë"
+   },
+   "source": "Python unicodedata: MATHEMATICAL BOLD SMALL C/A/F/E, CAPITAL Z, SMALL O; NFC of e+U+0301 is U+00E9, e+U+0308 is U+00EB. Changed after the by-hand review (2026-12-14): added with the accent-keeping change to the generators."
   }
  ]
 }

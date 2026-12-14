@@ -230,7 +230,7 @@ test('image-compress and image-optimizer: sizes are reported and quality matters
   assert.equal(low.info.source.bytes, source.length);
   assert.equal(low.info.savedBytes, source.length - low.out.bytes.length);
   assert.equal(low.info.smaller, true);
-  assert.match(low.result.text, new RegExp(`${low.out.bytes.length} bytes \\(from busy\\.jpg: 128 x 96 JPEG, ${source.length} bytes\\)\\. [\\d.]+% smaller`));
+  assert.match(low.result.text, /[\d.]+ (bytes|kB) \(from busy\.jpg: 128 x 96 JPEG, [\d.]+ (bytes|kB)\)\. [\d.]+% smaller/);
 
   const limited = await output('image-compress', { input, maxSide: 64 });
   assert.deepEqual([limited.width, limited.height], [64, 48]);
@@ -692,7 +692,7 @@ test('batch tools: one output per input, same engines', async () => {
   assert.equal(data.outputBytes, resized.files![0]!.bytes.length + resized.files![1]!.bytes.length);
   assert.deepEqual(data.files.map((item: any) => [item.width, item.height, item.limitedBySource]), [[20, 10, false], [10, 30, true]]);
   assert.equal(resized.text.split('\n').length, 3);
-  assert.match(resized.text, /^Total: 2 files, \d+ -> \d+ bytes\n/);
+  assert.match(resized.text, /^Total: 2 files, \d+(\.\d)? (bytes|kB) -> \d+(\.\d)? (bytes|kB)\n/);
 
   const converted = await call('batch-convert', { inputs, format: 'jpeg' });
   assert.deepEqual(converted.files!.map((item) => [item.name, item.type]), [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg']]);

@@ -251,7 +251,7 @@ export const citation: Engine = {
     volume: { type: 'string', description: 'Journal volume.', default: '' },
     issue: { type: 'string', description: 'Journal issue number.', default: '' },
     pages: { type: 'string', description: 'Page or page range, such as 45-67.', default: '' },
-    doi: { type: 'string', description: 'DOI, such as 10.1000/xyz123; shown as a https://doi.org/ link and used in place of the URL.', default: '' },
+    doi: { type: 'string', label: 'DOI', description: 'DOI, such as 10.1000/xyz123; shown as a https://doi.org/ link and used in place of the URL.', default: '' },
     url: { type: 'string', description: 'Web address, used when there is no DOI.', default: '' },
     accessed: { type: 'string', description: 'Date you viewed a web page (YYYY-MM-DD); shown by MLA, Harvard, and Chicago when the page has no date.', default: '' },
     format: { type: 'enum', values: ['text', 'markdown', 'html'], description: 'text: plain text without italics; markdown: italics as *title*; html: italics as <i>title</i>, with the text escaped.', default: 'text' },

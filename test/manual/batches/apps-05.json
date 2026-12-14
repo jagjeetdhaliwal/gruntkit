@@ -140,7 +140,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "The related list is Today's Date, Timestamp Convert, Date Difference, Add or Subtract Days and Duration Calculator, none of which is a timer; the stopwatch, countdown timer and alarm clock are not offered.",
-    "suggestion": "Relate pomodoro-timer to the other timers (stopwatch, countdown, alarm-clock)."
+    "suggestion": "Relate pomodoro-timer to the other timers (stopwatch, countdown, alarm-clock).",
+    "fixed": "Related now lists interval timer, timer and stopwatch."
    }
   ]
  },

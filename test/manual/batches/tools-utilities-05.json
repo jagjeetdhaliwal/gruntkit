@@ -85,7 +85,8 @@
     "severity": "ux",
     "where": "phone (390 px), result box",
     "what": "Because the decade table keeps its layout, the whole result is laid out as fixed lines, so the summary sentences above it do not wrap on a phone: 'In 2025: rank 1, 20,818 births (1.22% of boys)' and 'Change since 2015: +13% (18,410 births then)' are cut at the right edge and must be scrolled sideways inside the box to read.",
-    "suggestion": "Wrap the prose lines (or split the summary and the decade table into separate blocks) so only the table keeps its columns."
+    "suggestion": "Wrap the prose lines (or split the summary and the decade table into separate blocks) so only the table keeps its columns.",
+    "fixed": "The summary wraps as prose while the decade table keeps its lines."
    }
   ]
  },
@@ -105,7 +106,8 @@
     "severity": "ux",
     "where": "phone (390 px), 'Use it from an AI agent' box",
     "what": "The agent example's output is wrapped like prose, so the schedule table breaks apart: each row's principal and balance drop onto the next line under the 'date' column ('2026-11 1 172.55 10.00' / '162.55 837.45'), and the header splits the same way. The result box above keeps the table's lines (it scrolls sideways) but the agent box does not.",
-    "suggestion": "Give the agent example's output the same treatment as the result box: keep laid-out lines (horizontal scroll) when the output contains a table."
+    "suggestion": "Give the agent example's output the same treatment as the result box: keep laid-out lines (horizontal scroll) when the output contains a table.",
+    "fixed": "The agent box keeps the schedule table whole and wraps the prose."
    }
   ]
  },

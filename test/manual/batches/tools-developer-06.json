@@ -344,7 +344,8 @@
     "severity": "copy",
     "where": "Options, changefreq",
     "what": "The options list reads 'One of: , always, hourly…' — the empty choice shows as a stray comma, and the select's first option is blank with no label.",
-    "suggestion": "Label the empty value 'leave out' in the select and the options list."
+    "suggestion": "Label the empty value 'leave out' in the select and the options list.",
+    "fixed": "Empty choice shows as \"(leave out)\" in the select and \"empty (leave out)\" in Options."
    }
   ]
  },

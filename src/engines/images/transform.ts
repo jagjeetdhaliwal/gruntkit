@@ -2,7 +2,7 @@
 // plus format conversion and compression (which are a decode and a re-encode).
 import type { Graphics, Surface } from '../../platform.ts';
 import { ToolError, type Args, type Engine, type FileData } from '../../registry.ts';
-import { checkSize, FORMATS, imageEngine, inRange, rasterOf, resample, rgba, surfaceOf, wholeNumber, type ImageEngineSpec, type Step } from './io.ts';
+import { checkSize, FORMAT_LABEL, FORMATS, imageEngine, inRange, rasterOf, resample, rgba, surfaceOf, wholeNumber, type ImageEngineSpec, type Step } from './io.ts';
 import { circleCoverage, cropRaster, newRaster, reorient } from './pixels.ts';
 
 const both = (spec: ImageEngineSpec, batchId: string): { single: Engine; batch: Engine } => ({
@@ -82,7 +82,14 @@ const convertEngines = both({
   suffix: '',
   format: { type: 'enum', values: FORMATS, required: true, description: 'Output format: png (lossless), jpeg (no transparency), webp or avif' },
   params: {},
-  run: (image) => ({ surface: image.surface }),
+  opaquePng: true,
+  // A PNG asked for as PNG is handed back as it was: re-encoding lossless pixels gains nothing and often grows the file.
+  run: (image, args) => ({ surface: image.surface, unchanged: image.kind === 'png' && args.format === 'png' }),
+  after(image, produced) {
+    if (produced.keptOriginal) return { notes: ['The file is already a PNG, so it is returned as it was'] };
+    const change = Math.round((produced.bytes / image.file.bytes.length - 1) * 100);
+    return { notes: [change === 0 ? 'About the same size as the original' : `${Math.abs(change)}% ${change < 0 ? 'smaller' : 'larger'} than the original`] };
+  },
 }, 'batch-convert');
 export const imageConvert = convertEngines.single;
 export const batchConvert = convertEngines.batch;
@@ -94,6 +101,7 @@ const compressEngines = both({
   keepSmallerOriginal: true,
   params: {
     maxSide: { type: 'number', default: 0, description: 'Shrink so the longer side is at most this many pixels, keeping the aspect ratio; 0 keeps the size. Never enlarges' },
+    keepOriginal: { type: 'boolean', default: false, description: 'When the result in the chosen format comes out no smaller than the input (and was not resized), return the input file unchanged in its own format. A file in the chosen format is always returned unchanged when re-encoding cannot shrink it' },
   },
   run(image, args, graphics) {
     const maxSide = wholeNumber(args.maxSide, 'maxSide', 0, 100000);
@@ -108,7 +116,10 @@ const compressEngines = both({
     const savedBytes = before - produced.bytes;
     const savedPercent = Number(((savedBytes / before) * 100).toFixed(1));
     if (produced.keptOriginal) {
-      return { notes: ['Already as small as this re-encode can make it, so the original file is returned unchanged; try WebP, a lower quality or maxSide to shrink it'], data: { savedBytes: 0, savedPercent: 0, smaller: false, keptOriginal: true } };
+      const notes = produced.requested
+        ? [`As ${FORMAT_LABEL[produced.requested]} it came out no smaller than the original, so the original ${FORMAT_LABEL[produced.format]} is returned unchanged (already optimised); try a lower quality or maxSide to shrink it`]
+        : ['Already as small as this re-encode can make it, so the original file is returned unchanged; try WebP, a lower quality or maxSide to shrink it'];
+      return { notes, data: { savedBytes: 0, savedPercent: 0, smaller: false, keptOriginal: true } };
     }
     const notes = [savedBytes > 0 ? `${savedPercent}% smaller` : savedBytes === 0 ? 'Same size as the original' : `${-savedPercent}% LARGER than the original; keep the original instead`];
     if (produced.format === 'png') notes.push('PNG output is a lossless re-encode: quality has no effect and the file may not shrink unless it was also resized');

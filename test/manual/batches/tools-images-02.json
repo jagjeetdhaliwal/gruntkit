@@ -23,7 +23,8 @@
     "severity": "ux",
     "where": "effects hint",
     "what": "The only guide to the 26 effects is one dense run-on paragraph of key names and option names (e.g. 'sketch (radius); halftone (cell); ... dither (palette, method)'), with no ranges or meanings; a person has to open each single-effect tool to learn what 'start' or 'cell' does.",
-    "suggestion": "Link each effect name to its single-purpose tool, or show the list as a compact table with each option's range and default."
+    "suggestion": "Link each effect name to its single-purpose tool, or show the list as a compact table with each option's range and default.",
+    "fixed": "the effects list now shows each option as typed at its default with its range (sketch radius=4 (0.5-50) darkness=0 (0-100); ...) and says each effect has its own tool; linking names is page work"
    }
   ]
  },
@@ -80,7 +81,8 @@
     "severity": "ux",
     "where": "Shadow and Highlight fields",
     "what": "The two colours, the whole point of the tool, are plain text boxes holding '#1e1b4b' and '#fde68a' with no swatch or colour picker, so a person cannot see the colours or pick new ones without knowing hex codes.",
-    "suggestion": "Show a colour swatch beside each colour field and open a native <input type=color> picker (keep the text box for hex/rgb entry). Same for colorize-image's Color field."
+    "suggestion": "Show a colour swatch beside each colour field and open a native <input type=color> picker (keep the text box for hex/rgb entry). Same for colorize-image's Color field.",
+    "fixed": "Colour fields get a colour picker beside the text box."
    },
    {
     "severity": "copy",
@@ -117,7 +119,8 @@
     "severity": "a11y",
     "where": "form region vs field",
     "what": "The tool region is labelled 'Threshold' (aria-label on section.workbench) and so is the number field; a screen-reader user hears two things called 'Threshold', and label-based automation (the probe's getByLabel) cannot tell them apart.",
-    "suggestion": "Label the region 'Threshold tool' (or name regions '<Tool> form'), so it never equals a field label."
+    "suggestion": "Label the region 'Threshold tool' (or name regions '<Tool> form'), so it never equals a field label.",
+    "fixed": "The tool region is now named \"Threshold tool\"."
    },
    {
     "severity": "copy",
@@ -138,7 +141,8 @@
     "severity": "ux",
     "where": "result preview, any phone-sized photo",
     "what": "The emboss is a fixed 3x3 kernel with no strength or size option. On a 3000 or 3840 px photo the relief is one or two pixels wide, so the preview looks the same as the original (compare photo.jpg and photo-emboss.jpg side by side: only visible zoomed to 100%), and the person thinks nothing happened. Output also grows (2.0 MB -> 3.2 MB) as the noise is sharpened.",
-    "suggestion": "Add a strength (and/or radius/scale) option, or scale the kernel to the image size; consider the classic grey-relief variant as an option."
+    "suggestion": "Add a strength (and/or radius/scale) option, or scale the kernel to the image size; consider the classic grey-relief variant as an option.",
+    "fixed": "emboss gained strength (0-500%) and size (relief width; 0 = from picture size: 3 px on a 3840 px photo) options; small pictures unchanged by default"
    },
    {
     "severity": "copy",
@@ -166,7 +170,8 @@
     "severity": "ux",
     "where": "result on a noisy/phone photo",
     "what": "With no smoothing option, sensor noise turns into a grey haze over the whole picture (photo-edges.jpg from a noisy photo is mostly speckle with faint outlines).",
-    "suggestion": "Offer a 'smooth first' (blur sigma) option, defaulting to a small value for large photos."
+    "suggestion": "Offer a 'smooth first' (blur sigma) option, defaulting to a small value for large photos.",
+    "fixed": "edges gained a smooth option (Gaussian blur first); by default photos over 1500 px are smoothed 1 px per 1000 px and the result says so"
    }
   ]
  },
@@ -187,7 +192,8 @@
     "severity": "ux",
     "where": "result on low-contrast photos",
     "what": "On a soft, low-contrast picture the sketch is almost white (lines barely visible in the preview), and the only option, radius, does not darken the lines.",
-    "suggestion": "Add a 'darkness'/line-strength option (e.g. a gamma or multiply on the result)."
+    "suggestion": "Add a 'darkness'/line-strength option (e.g. a gamma or multiply on the result).",
+    "fixed": "sketch gained a darkness option (0-100, a power curve on the dodge result) for soft, low-contrast photos"
    }
   ]
  },
@@ -245,7 +251,8 @@
     "severity": "ux",
     "where": "Color field",
     "what": "The tint colour is a plain text box ('#3b82f6') with no swatch or picker.",
-    "suggestion": "Add a swatch and native colour picker beside the field (as for duotone-generator)."
+    "suggestion": "Add a swatch and native colour picker beside the field (as for duotone-generator).",
+    "fixed": "Colour fields get a colour picker beside the text box."
    }
   ]
  },
@@ -280,7 +287,8 @@
     "severity": "bug",
     "where": "whole page while a large blur runs",
     "what": "The blur runs on the page's main thread and freezes the tab: on a 1200x1800 portrait with radius 40 no frame was painted for 10.2 s (requestAnimationFrame gap measured; a Playwright screenshot timed out after 30 s on the 3840x2160 photo at radius 40). 'Working…' is shown but the page cannot scroll, the button cannot be pressed again and there is no way to cancel; radius 100 on the portrait took 28 s, long enough for Chrome's 'Page unresponsive' dialog. Same for other slow effects (tilt-shift 7 s, oil-paint 5 s at defaults and ~36 s at radius 12 on a 3840 px photo).",
-    "suggestion": "Run image effects in a Web Worker (OffscreenCanvas or raw pixel buffers) with a Cancel button; for large sigma use a box-blur approximation (3 passes) so time does not grow with radius."
+    "suggestion": "Run image effects in a Web Worker (OffscreenCanvas or raw pixel buffers) with a Cancel button; for large sigma use a box-blur approximation (3 passes) so time does not grow with radius.",
+    "fixed": "blurs above sigma 8 use a three-box approximation (time no longer grows with radius: 1200x1800 at radius 40 now ~1 s, within 0.2 levels of Pillow's GaussianBlur); running in a worker with Cancel is page work"
    },
    {
     "severity": "ux",
@@ -387,7 +395,8 @@
     "severity": "ux",
     "where": "radius limit vs photo size",
     "what": "Brush radius is capped at 12 px. At the default 4 a 3840 px photo looks unchanged in the preview; even at the maximum 12 the strokes are small, and that run takes ~36 s with the page frozen (main thread; see blur-image).",
-    "suggestion": "Work on a downscaled copy for large photos (or scale radius with image size) and run in a worker, so a visible painterly effect is reachable in reasonable time."
+    "suggestion": "Work on a downscaled copy for large photos (or scale radius with image size) and run in a worker, so a visible painterly effect is reachable in reasonable time.",
+    "fixed": "oil paint now slides its window (one column in, one out), so radius up to 40 is allowed: radius 15 on a 3840x2160 photo takes ~3 s (was ~36 s at 12); worker is page work"
    }
   ]
  },

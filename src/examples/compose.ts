@@ -34,6 +34,20 @@ addFixture('compose-signature', (platform) => drawn(platform, 'signature.png', 4
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, 40, 20);
   c.fillStyle = '#000000'; c.fillRect(5, 8, 10, 4);
 }));
+/** A scanned signature: dark ink strokes on off-white paper, 320 x 120. */
+addFixture('compose-signature-scan', (platform) => drawn(platform, 'signature-scan.png', 320, 120, (c) => {
+  c.fillStyle = '#f3efe6'; c.fillRect(0, 0, 320, 120);
+  c.strokeStyle = '#1b1f3a'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(30, 80);
+  c.bezierCurveTo(50, 10, 80, 10, 70, 70);
+  c.bezierCurveTo(65, 100, 100, 40, 120, 60);
+  c.bezierCurveTo(140, 80, 150, 30, 175, 55);
+  c.bezierCurveTo(195, 75, 210, 35, 235, 60);
+  c.bezierCurveTo(255, 80, 270, 50, 295, 45);
+  c.stroke();
+  c.beginPath(); c.moveTo(40, 95); c.lineTo(280, 88); c.stroke();
+}));
 /** A green screen: 40 x 30 of #00ff00 with a red 10 x 10 subject at (15, 10). */
 addFixture('compose-green', (platform) => drawn(platform, 'green.png', 40, 30, (c) => {
   c.fillStyle = '#00ff00'; c.fillRect(0, 0, 40, 30);
@@ -245,6 +259,9 @@ export const composeExamples: Examples = {
     { title: 'also white inside the picture', args: { input: { fixture: 'compose-logo' }, scope: 'everywhere' }, expect: { data: { clearedPixels: 1016 } }, source: 'everywhere also clears the 16-pixel hole: 1000 + 16' },
   ],
   'signature-extractor': [
+    { title: 'a scanned signature: the paper becomes transparent and the picture is trimmed to the ink', args: { input: { fixture: 'compose-signature-scan' } },
+      expect: { files: { count: 1, type: 'image/png' }, data: { threshold: 120, alreadyTransparent: 0 }, contains: ['made fully transparent. Trimmed to the remaining content'] },
+      source: 'the paper (luma about 239) is above the 200 cut-off, so only the ink strokes (about 270 x 75 px from x = 28) remain' },
     { args: { input: { fixture: 'compose-signature' } }, expect: { ...sized(10, 4), data: { clearedPixels: 760, trimmedTo: { x: 5, y: 8, width: 10, height: 4 } }, contains: ['Kept pixels darker than luma 120 (fading out up to 200). 760 of 800 pixels (95%) made fully transparent. Trimmed to the remaining content at 5,8.'] }, source: '800 pixels minus the 40-pixel stroke' },
     { title: 'recoloured, not trimmed', args: { input: { fixture: 'compose-signature' }, ink: '#1d4ed8', trim: false }, expect: sized(40, 20) },
     { title: 'nothing at or below the threshold is an error', args: { input: { fixture: 'compose-logo' }, threshold: 0, softness: 0 }, expect: { error: 'no ink is left' } },

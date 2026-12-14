@@ -82,7 +82,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The posts come as one block separated by '---' lines; Copy result copies the whole thread including the separators, so a person posting the thread must select each post by hand. The posts with their lengths are only in Copy as JSON.",
-    "suggestion": "Show each post as its own block with its length and a Copy button (data.posts already has text and length)."
+    "suggestion": "Show each post as its own block with its length and a Copy button (data.posts already has text and length).",
+    "fixed": "Each post has its own Copy button."
    },
    {
     "severity": "ux",

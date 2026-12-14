@@ -32,6 +32,8 @@ export const textExamples: Examples = {
     { args: { input: 'Hi', style: 'bold' }, expect: { text: '\u{1D407}\u{1D422}' }, source: 'Unicode: MATHEMATICAL BOLD CAPITAL H, SMALL I' },
     { title: 'all styles, one per line', args: { input: 'Hi' }, expect: { contains: ['bold: \u{1D407}\u{1D422}', 'circled: Ⓗⓘ'], data: { bold: '\u{1D407}\u{1D422}', 'upside-down': 'ᴉH' } }, source: 'Unicode code charts' },
     { title: 'style "all" needs a single line', args: { input: 'a\nb' }, expect: { error: 'single line' } },
+    { title: 'vaporwave: fullwidth letters, digits and space', args: { input: 'aesthetic 90s', style: 'fullwidth' }, expect: { text: '\uFF41\uFF45\uFF53\uFF54\uFF48\uFF45\uFF54\uFF49\uFF43\u3000\uFF19\uFF10\uFF53' },
+      source: 'Unicode Halfwidth and Fullwidth Forms: ASCII 0x21-0x7E plus 0xFEE0; space becomes IDEOGRAPHIC SPACE U+3000' },
   ],
   'bold-text-generator': [{ args: { input: 'Abc 123' }, expect: { text: '\u{1D400}\u{1D41B}\u{1D41C} \u{1D7CF}\u{1D7D0}\u{1D7D1}' }, source: 'Unicode: MATHEMATICAL BOLD letters and digits' }],
   'italic-text-generator': [{ title: 'italic h is the Planck constant U+210E', args: { input: 'hi' }, expect: { text: 'ℎ\u{1D456}' }, source: 'Unicode Letterlike Symbols' }],

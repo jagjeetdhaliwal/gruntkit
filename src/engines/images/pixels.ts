@@ -93,8 +93,8 @@ export function cropRaster(source: Raster, x: number, y: number, width: number, 
   return out;
 }
 
-/** 3x3 correlation on R, G and B with edge pixels repeated; alpha is left alone. `kernel` is row-major. */
-export function convolve3(raster: Raster, kernel: readonly number[]): void {
+/** 3x3 correlation on R, G and B with edge pixels repeated; alpha is left alone. `kernel` is row-major; `step` spaces its taps that many pixels apart. */
+export function convolve3(raster: Raster, kernel: readonly number[], step = 1): void {
   const { data, width, height } = raster;
   const src = data.slice();
   for (let y = 0; y < height; y++) {
@@ -103,9 +103,9 @@ export function convolve3(raster: Raster, kernel: readonly number[]): void {
       let g = 0;
       let b = 0;
       for (let ky = -1; ky <= 1; ky++) {
-        const sy = Math.min(height - 1, Math.max(0, y + ky));
+        const sy = Math.min(height - 1, Math.max(0, y + ky * step));
         for (let kx = -1; kx <= 1; kx++) {
-          const sx = Math.min(width - 1, Math.max(0, x + kx));
+          const sx = Math.min(width - 1, Math.max(0, x + kx * step));
           const weight = kernel[(ky + 1) * 3 + kx + 1]!;
           if (weight === 0) continue;
           const at = (sy * width + sx) * 4;
@@ -159,18 +159,58 @@ export function blurPlane(plane: Float32Array, width: number, height: number, ke
   return out;
 }
 
+/**
+ * A blur of one plane close to a Gaussian of `sigma`, as three box blurs (W. M. Wells, 1986; box widths after
+ * I. Kutskir). Each box is a running sum, so the time does not grow with sigma. Edge values repeated.
+ */
+export function boxBlurPlane(plane: Float32Array, width: number, height: number, sigma: number): Float32Array {
+  const passes = 3;
+  let small = Math.floor(Math.sqrt((12 * sigma * sigma) / passes + 1));
+  if (small % 2 === 0) small--;
+  const smallCount = Math.round((12 * sigma * sigma - passes * small * small - 4 * passes * small - 3 * passes) / (-4 * small - 4));
+  let out = plane;
+  for (let pass = 0; pass < passes; pass++) {
+    const radius = ((pass < smallCount ? small : small + 2) - 1) / 2;
+    out = boxPass(boxPass(out, width, height, radius, true), width, height, radius, false);
+  }
+  return out;
+}
+
+/** One box blur of the given radius along rows (or columns), edge values repeated. */
+function boxPass(plane: Float32Array, width: number, height: number, radius: number, rows: boolean): Float32Array {
+  const out = new Float32Array(plane.length);
+  const [length, lines] = rows ? [width, height] : [height, width];
+  const step = rows ? 1 : width;
+  const scale = 1 / (2 * radius + 1);
+  for (let line = 0; line < lines; line++) {
+    const start = rows ? line * width : line;
+    const at = (i: number) => plane[start + Math.min(length - 1, Math.max(0, i)) * step]!;
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) sum += at(k);
+    for (let i = 0; i < length; i++) {
+      out[start + i * step] = sum * scale;
+      sum += at(i + radius + 1) - at(i - radius);
+    }
+  }
+  return out;
+}
+
+/** Sigma above which the box approximation is used: a true Gaussian kernel then has over 50 taps a pixel. */
+const BOX_FROM = 8;
+
 /** Gaussian blur of all four channels. Colour is weighted by alpha so transparent pixels do not darken edges. */
 export function gaussianBlur(raster: Raster, sigma: number): void {
   const { data, width, height } = raster;
-  const kernel = gaussianKernel(sigma);
+  const kernel = sigma > BOX_FROM ? undefined : gaussianKernel(sigma);
+  const blur = (plane: Float32Array) => (kernel ? blurPlane(plane, width, height, kernel) : boxBlurPlane(plane, width, height, sigma));
   const count = width * height;
   const alpha = new Float32Array(count);
   for (let i = 0; i < count; i++) alpha[i] = data[i * 4 + 3]!;
-  const blurredAlpha = blurPlane(alpha, width, height, kernel);
+  const blurredAlpha = blur(alpha);
   for (let channel = 0; channel < 3; channel++) {
     const plane = new Float32Array(count);
     for (let i = 0; i < count; i++) plane[i] = data[i * 4 + channel]! * alpha[i]!;
-    const blurred = blurPlane(plane, width, height, kernel);
+    const blurred = blur(plane);
     for (let i = 0; i < count; i++) data[i * 4 + channel] = blurredAlpha[i]! > 0 ? to8(blurred[i]! / blurredAlpha[i]!) : 0;
   }
   for (let i = 0; i < count; i++) data[i * 4 + 3] = to8(blurredAlpha[i]!);

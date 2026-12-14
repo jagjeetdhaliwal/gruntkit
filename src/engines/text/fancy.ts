@@ -82,20 +82,29 @@ function apply(input: string, style: string): string {
   if (style === 'underline') return overlay(input, UNDERLINE);
   if (style === 'upside-down') return graphemes(input).reverse().map(upsideDown).join('');
   const map = MAPS[style]!;
-  return [...input].map((ch) => map.get(ch) ?? ch).join('');
+  // An accented letter is styled as its base letter with the accent kept as a combining mark (é to 𝐞́), so a word
+  // does not come out half styled. A grapheme whose base has no styled form is left exactly as typed.
+  return graphemes(input).map((g) => {
+    if (map.has(g)) return map.get(g)!;
+    const [base, ...marks] = g.normalize('NFD');
+    const styled = map.get(base!);
+    return styled !== undefined && marks.every((mark) => /\p{M}/u.test(mark)) ? styled + marks.join('') : g;
+  }).join('');
 }
 
 const REVERSE: CharMap = new Map();
 for (const map of Object.values(MAPS)) for (const [plain, fancy] of map) REVERSE.set(fancy, plain);
 
 function toPlain(input: string): string {
-  return [...input].filter((ch) => ch !== STRIKE && ch !== UNDERLINE).map((ch) => REVERSE.get(ch) ?? ch).join('');
+  const plain = [...input].filter((ch) => ch !== STRIKE && ch !== UNDERLINE).map((ch) => REVERSE.get(ch) ?? ch).join('');
+  // A styled letter with a combining accent (𝐞́) becomes the accented letter again (é); text that had no styled letters stays as typed.
+  return plain === input ? plain : plain.normalize('NFC');
 }
 
 export const fancyText: Engine = {
   id: 'fancy-text',
   params: {
-    input: { type: 'text', description: 'The text to restyle. Only ASCII letters and digits have styled forms; everything else passes through.', required: true },
+    input: { type: 'text', description: 'The text to restyle. Letters A to Z (accented ones keep their accent) and, in some styles, digits are restyled; symbols and other alphabets stay as they are.', required: true },
     style: { type: 'enum', values: ['all', ...FANCY_STYLES], description: 'Which style to produce; "all" returns every style, one per line.', default: 'all' },
     direction: { type: 'enum', values: ['fancy', 'plain'], description: 'fancy: plain text to styled Unicode; plain: styled Unicode back to ASCII.', default: 'fancy' },
   },
@@ -104,6 +113,8 @@ export const fancyText: Engine = {
     if (style !== 'all') return { text: apply(input, style) };
     if (/[\r\n]/.test(input)) throw new ToolError('With style "all" the input must be a single line; pick one style for multi-line text');
     const data = Object.fromEntries(FANCY_STYLES.map((name) => [name, apply(input, name)]));
+    // Nothing typed yet: a list of labels with nothing after them says nothing.
+    if (input.trim() === '') return { text: '', data, note: 'Type some text to see it in every style.' };
     return { text: Object.entries(data).map(([name, value]) => `${name}: ${value}`).join('\n'), data };
   },
 };

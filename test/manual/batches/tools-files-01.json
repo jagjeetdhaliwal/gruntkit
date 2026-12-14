@@ -45,7 +45,8 @@
     "severity": "ux",
     "where": "downloads",
     "what": "Every extracted file is offered as application/octet-stream (a.txt, pic.png), so a browser cannot preview an image or text file and some save it without type.",
-    "suggestion": "Set the type from the extension or content sniffing as other tools do."
+    "suggestion": "Set the type from the extension or content sniffing as other tools do.",
+    "fixed": "Extracted files now get their type from content sniffing, or the extension for text formats (text/plain, text/csv, image/png…), via the shared mimeOf of file-to-base64. Probe case added."
    }
   ]
  },
@@ -108,7 +109,8 @@
     "severity": "ux",
     "where": "file picker",
     "what": "The page is about a folder ('Files by Type', 'Takes the files of a folder') but the picker only takes individual files: there is no way to choose a folder or drop one (no webkitdirectory or drag-and-drop directory reading anywhere in web/src), so files in subfolders cannot be included and a person must select every file by hand.",
-    "suggestion": "Offer a 'Choose folder' button (input with webkitdirectory) on this page, file-size-analyzer and duplicate-files, and read dropped folders with webkitGetAsEntry."
+    "suggestion": "Offer a 'Choose folder' button (input with webkitdirectory) on this page, file-size-analyzer and duplicate-files, and read dropped folders with webkitGetAsEntry.",
+    "fixed": "File tools taking many files get \"Choose a folder instead\"."
    },
    {
     "severity": "ux",
@@ -143,7 +145,8 @@
     "severity": "ux",
     "where": "form",
     "what": "All eleven fields for all three modes are shown at once: in pattern mode the Find, Replace, Regex, Ignore case and Case fields are still there (each hint starting 'For mode replace:'), so the form is long and it is unclear which fields matter.",
-    "suggestion": "Show only the fields of the chosen mode (likely a site-wide form feature: hide params whose description starts 'For mode X')."
+    "suggestion": "Show only the fields of the chosen mode (likely a site-wide form feature: hide params whose description starts 'For mode X').",
+    "fixed": "Fields for other modes are hidden in batch-rename."
    }
   ]
  },
@@ -382,7 +385,8 @@
     "severity": "ux",
     "where": "form, extract mode",
     "what": "In extract mode the form still shows Encryption, Name, Level and Seed (hints start 'create:'), and the file field is labelled 'Inputs' for what must be exactly one ZIP.",
-    "suggestion": "Show only the fields for the chosen mode (same site-wide request as on batch-rename)."
+    "suggestion": "Show only the fields for the chosen mode (same site-wide request as on batch-rename).",
+    "fixed": "Create-only fields are hidden in extract mode."
    }
   ]
  },

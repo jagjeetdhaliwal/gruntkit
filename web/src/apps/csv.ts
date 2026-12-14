@@ -93,7 +93,9 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         more.hidden = view.length <= shown;
         count.textContent = view.length === 0 && rows.length > 0
           ? `No rows match the filter (${rows.length} in total), ${header.length} columns.`
-          : `${Math.min(shown, view.length)} of ${view.length} rows shown${view.length === rows.length ? '' : ` (${rows.length} in total)`}, ${header.length} columns.`;
+          : view.length === rows.length
+            ? `${Math.min(shown, view.length)} of ${view.length} rows shown, ${header.length} column${header.length === 1 ? '' : 's'}.`
+            : `${view.length} of ${rows.length} rows match the filter${view.length > shown ? `, the first ${shown} shown` : ''}, ${header.length} column${header.length === 1 ? '' : 's'}.`;
       };
       filter.addEventListener('input', () => { shown = PAGE; computeView(); renderTable(); });
       const exportCsv = () => [header, ...view].map((r) => r.map((cell) => quote(cell, used)).join(used)).join('\n');
@@ -225,10 +227,15 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         // Up (Y) starts on the first column of numbers other than X (an id column first must not push Y onto text).
         // A scatter plot needs numbers both ways, so it starts on the first two numeric columns.
         const scatterStart = kind.value === 'scatter' && numeric.length >= 2 ? numeric : undefined;
+        // A box needs several numbers each, so a box plot groups by the text column with the fewest values (region, not month).
+        const groups = header.map((_, c) => c).filter((c) => !numeric.includes(c))
+          .map((c) => ({ c, n: new Set(rows.map((r) => r[c] ?? '')).size })).filter(({ n }) => n >= 2 && n < rows.length)
+          .sort((a, b) => a.n - b.n)[0]?.c;
+        const boxStart = kind.value === 'box' && groups !== undefined ? groups : undefined;
         for (const [i, control] of [xColumn, yColumn].entries()) {
           control.replaceChildren(...header.map((name, c) => h('option', { value: String(c), textContent: name })));
           const keep = previous[i]!;
-          control.selectedIndex = keep >= 0 && keep < width ? keep : scatterStart ? scatterStart[i]! : i === 0 ? 0 : (numeric.find((c) => c !== 0) ?? Math.max(numericGuess, Math.min(1, width - 1)));
+          control.selectedIndex = keep >= 0 && keep < width ? keep : scatterStart ? scatterStart[i]! : i === 0 ? boxStart ?? 0 : (numeric.find((c) => c !== 0) ?? Math.max(numericGuess, Math.min(1, width - 1)));
         }
         computeView();
         renderTable();
@@ -245,7 +252,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
           : odd.length === 1 ? ` 1 row (row ${list}) has ${all[odd[0]! - 1]!.length} fields; the others have ${usual}.`
           : ` ${odd.length} rows (rows ${list}) do not have the usual ${usual} fields.`;
         const name = DELIMITERS.find(([value]) => value === used)?.[1].toLowerCase() ?? used;
-        setStatus(status, `${rows.length} rows, ${width} columns, split on ${name}.${raggedText}${numberRow ? ' The first row is all numbers, so it is read as data, not column names.' : ''}`, odd.length ? '' : 'ok');
+        setStatus(status, `${rows.length} row${rows.length === 1 ? '' : 's'}, ${width} column${width === 1 ? '' : 's'}, split on ${name}.${raggedText}${numberRow ? ' The first row is all numbers, so it is read as data, not column names.' : ''}`, odd.length ? '' : 'ok');
       };
       let pending = 0;
       scope.add(() => clearTimeout(pending));

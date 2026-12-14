@@ -264,7 +264,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "The warning says 'compress the PDF first (pdf-compress)', but Compress PDF is not in Related (it lists split by bookmarks, in half, split, rotate, duplicate) and the warning is plain text, not a link.",
-    "suggestion": "Link Compress PDF from the warning and include it in Related."
+    "suggestion": "Link Compress PDF from the warning and include it in Related.",
+    "fixed": "Related now lists Compress PDF."
    }
   ]
  },

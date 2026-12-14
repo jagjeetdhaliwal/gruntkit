@@ -198,7 +198,8 @@
     "severity": "ux",
     "where": "result, switch and object literals",
     "what": "Case bodies are not laid out: 'switch(k){case 1:case 2:doIt();break;default:{nope()}}' becomes 'case 1: case 2: doIt();' with 'break;' on the next line at the same depth as 'case', and an object with methods stays on one line around a broken-out getter ('const o = {\\n  'a-b': 1, [k]: 2, f() {}, get g() {\\n    return 1\\n  }, async * h() {}\\n};'). The tokens are unchanged, but the result is not the 'blocks indented, one statement per line' layout promised.",
-    "suggestion": "Put each case label on its own line with its statements indented one level, and break object literals that contain a multi-line member one property per line."
+    "suggestion": "Put each case label on its own line with its statements indented one level, and break object literals that contain a multi-line member one property per line.",
+    "fixed": "js-format: case/default labels each start a line at the switch-body level with their statements one level in (a case block stays on the label line); a multi-line object literal gets one property a line. Still whitespace-only (token check). Probe cases added."
    }
   ]
  },
@@ -293,7 +294,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists five JavaScript/TypeScript tools (JavaScript Formatter, TypeScript Formatter, JavaScript Minifier, TypeScript to JavaScript, TypeScript Type Checker) but not GraphQL to TypeScript, the one sibling a GraphQL user is most likely to want next. graphql-to-typescript's Related likewise omits this formatter.",
-    "suggestion": "Rank tools sharing the 'graphql' keyword/name first in Related for these two pages."
+    "suggestion": "Rank tools sharing the 'graphql' keyword/name first in Related for these two pages.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },

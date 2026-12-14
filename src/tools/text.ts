@@ -15,8 +15,9 @@ import { captionFormat, hashtagFormat, socialCount, threadSplit } from '../engin
 
 const WORD_SPLIT = 'Words are split at spaces, punctuation and camelCase boundaries; punctuation and the accents of Latin, Greek and Cyrillic letters are dropped (é becomes e), while marks that are part of a letter (Japanese voicing, Indic vowel signs) stay.';
 
-const fancy = (id: string, name: string, style: string, description: string, keywords: string[]): Tool =>
-  defineTool(fancyText, { id, name, category: 'text', preset: { style, direction: 'fancy' }, description, keywords: ['unicode', 'font', ...keywords] });
+const fancy = (id: string, name: string, style: string, description: string, keywords: string[], input?: string): Tool =>
+  defineTool(fancyText, { id, name, category: 'text', preset: { style, direction: 'fancy' }, description, keywords: ['unicode', 'font', ...keywords],
+    ...(input ? { paramDescriptions: { input } } : {}) });
 
 const ANALYZE_DEFAULTS = { wordsPerMinute: 200, speakingWordsPerMinute: 130 };
 
@@ -50,13 +51,16 @@ export const textTools: Tool[] = [
   fancy('bold-text-generator', 'Bold Text Generator', 'bold', 'Rewrite ASCII letters and digits as Unicode mathematical bold characters, which stay bold where formatting is not available.', ['bold', 'strong']),
   fancy('italic-text-generator', 'Italic Text Generator', 'italic', 'Rewrite ASCII letters as Unicode mathematical italic characters; digits have no italic form and stay as they are.', ['italic', 'slanted']),
   fancy('cursive-text-generator', 'Cursive Text Generator', 'script', 'Rewrite ASCII letters as Unicode mathematical script (cursive) characters; digits stay as they are.', ['script', 'handwriting', 'calligraphy']),
-  fancy('strikethrough-text', 'Strikethrough Text', 'strikethrough', 'Strike text through by adding the combining long stroke overlay (U+0336) after every character.', ['strike', 'crossed out']),
-  fancy('upside-down-text', 'Upside Down Text', 'upside-down', 'Flip text upside down: the character order is reversed and each character is swapped for a rotated look-alike where one exists.', ['flip', 'rotate', 'reverse']),
+  fancy('strikethrough-text', 'Strikethrough Text', 'strikethrough', 'Cross out text with a line through every character, ready to paste where formatting is not available.', ['strike', 'crossed out'],
+    'The text to strike through. Every character, including spaces, accents and punctuation, gets the combining long stroke (U+0336) after it.'),
+  fancy('upside-down-text', 'Upside Down Text', 'upside-down', 'Flip text upside down: the character order is reversed and each character is swapped for a rotated look-alike where one exists.', ['flip', 'rotate', 'reverse'],
+    'The text to flip. Letters, digits and punctuation with a rotated look-alike are turned; accents are kept.'),
   fancy('small-caps-text', 'Small Caps Text', 'small-caps', 'Rewrite lower-case ASCII letters as Unicode small capital letters; capitals, digits and x (which has no small capital) stay as they are.', ['small capitals']),
   fancy('bubble-text', 'Bubble Text', 'circled', 'Rewrite ASCII letters and digits as Unicode circled characters.', ['circled', 'enclosed']),
   defineTool(fancyText, { id: 'fancy-to-plain-text', name: 'Fancy Text to Plain Text', category: 'text', preset: { direction: 'plain', style: 'all' },
     description: 'Turn Unicode styled letters and digits (bold, italic, script, fraktur, double-struck, sans, monospace, circled, fullwidth, small caps) back into plain ASCII and remove strikethrough and underline overlays; upside-down text is not reversed.',
-    keywords: ['unicode', 'normalize', 'unstyle', 'remove font'] }),
+    keywords: ['unicode', 'normalize', 'unstyle', 'remove font'],
+    paramDescriptions: { input: 'Text written in fancy Unicode letters (𝐛𝐨𝐥𝐝, 𝓈𝒸𝓇𝒾𝓅𝓉, ⓑⓤⓑⓑⓛⓔ …) to turn back into plain letters.' } }),
 
   // Editing
   defineTool(findReplace, { id: 'find-replace', name: 'Find and Replace', category: 'text',
@@ -67,7 +71,8 @@ export const textTools: Tool[] = [
     keywords: ['number lines', 'nl', 'prefix'] }),
   defineTool(whitespaceShow, { id: 'whitespace-visualizer', name: 'Whitespace Visualizer', category: 'text',
     description: 'Make whitespace visible: spaces become ·, tabs →, no-break spaces ⍽, line endings ␊ or ␍␊ (kept as line breaks), other invisible characters <U+XXXX>; also returns a count of each kind.',
-    keywords: ['invisible characters', 'tabs', 'trailing spaces', 'crlf'] }),
+    keywords: ['invisible characters', 'tabs', 'trailing spaces', 'crlf'],
+    paramDescriptions: { input: 'The text to inspect. Text pasted into a web page loses Windows (CR LF) line endings: to check those, open the file instead.' } }),
   defineTool(loremIpsum, { id: 'lorem-ipsum', name: 'Lorem Ipsum', category: 'text',
     description: 'Generate lorem ipsum placeholder text as a number of paragraphs, sentences or words; the same seed always returns the same text.',
     keywords: ['placeholder', 'dummy text', 'filler'] }),
@@ -116,9 +121,9 @@ export const textTools: Tool[] = [
   defineTool(lineOps, { id: 'reverse-lines', name: 'Reverse Lines', category: 'text', preset: { op: 'reverse' },
     description: 'Reverse the order of the lines, so the last line comes first.', keywords: ['flip', 'tac', 'invert order'] }),
   defineTool(lineOps, { id: 'shuffle-lines', name: 'Shuffle Lines', category: 'text', preset: { op: 'shuffle' },
-    description: 'Put the lines in a uniformly random order (Fisher-Yates with a cryptographic random source); the result differs on every call.', keywords: ['randomize', 'random order', 'shuf'] }),
+    description: 'Put the lines in a random order: every order is equally likely (a Fisher-Yates shuffle with a cryptographic random source), and the result differs each time.', keywords: ['randomize', 'random order', 'shuf'] }),
   defineTool(sortLines, { id: 'sort-lines', name: 'Sort Lines', category: 'text',
-    description: 'Sort lines alphabetically by code point, in natural order (item2 before item10), by length or by numeric value, ascending or descending; equal lines keep their input order.',
+    description: 'Sort lines in dictionary order (accented letters beside their plain ones), by code point, in natural order (item2 before item10), by length or by numeric value, ascending or descending; equal lines keep their input order.',
     keywords: ['order', 'alphabetize', 'natural sort'] }),
   defineTool(lineOps, { id: 'smart-quotes', name: 'Smart Quotes to Straight', category: 'text', preset: { op: 'straight-quotes' },
     description: 'Replace curly single quotes and apostrophes (U+2018 to U+201B) with \' and curly double quotes (U+201C to U+201F) with ".', keywords: ['curly quotes', 'typographic', 'apostrophe', 'ascii'] }),

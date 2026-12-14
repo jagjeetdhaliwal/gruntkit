@@ -364,7 +364,7 @@ function animationMaker(id: string, format: 'apng' | 'webp'): Engine {
     params: {
       inputs: { type: 'file', multiple: true, required: true, accept: ['image/*'], description: 'Frames in playing order (1-500 images). The first sets the size; others are scaled to fit inside it and centred' },
       delay: { type: 'number', default: 100, description: 'Time each frame is shown, in milliseconds (10-65535)' },
-      loop: { type: 'boolean', default: true, description: 'Repeat forever; when false the animation plays once' },
+      loop: { type: 'boolean', default: true, description: 'Repeat forever; untick (false) to play it once' },
       width: { type: 'number', default: 0, description: 'Output width in pixels (1-4000); the height follows the first frame. 0 keeps the first frame\'s size' },
       ...(format === 'webp' ? { quality: { type: 'number', default: 80, description: 'WebP quality 1-100: lower is smaller, 100 is near lossless' } } as Record<string, Param> : {}),
     },

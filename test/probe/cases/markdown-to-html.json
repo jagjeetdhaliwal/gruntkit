@@ -184,6 +184,19 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-task-list",
+   "kind": "edge",
+   "title": "GFM task list items become disabled checkboxes; [X] alone and [ ]x are not task items",
+   "args": {
+    "input": "- [ ] task\n- [x] done\n- [ ]x",
+    "gfm": true
+   },
+   "expect": {
+    "text": "<ul>\n<li><input disabled=\"\" type=\"checkbox\"> task</li>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\n<li>[ ]x</li>\n</ul>"
+   },
+   "source": "GFM spec 0.29 example 279 (task list items extension); marked (gfm on) gives the same HTML. Changed after the by-hand review (2026-12-14): task lists were left as literal [ ] text."
   }
  ]
 }

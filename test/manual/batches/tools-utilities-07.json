@@ -337,7 +337,8 @@
     "severity": "ux",
     "where": "phone, form",
     "what": "Known site-wide issue made notably worse here: all 16 fields (side, length, width, base, height, radius, diameter, circumference, a, b, c, angle, sides, inner radius, units) are shown whatever the shape, so on a phone the result for a hexagon sits about 2,000 px below the Shape select.",
-    "suggestion": "Show only the fields the chosen shape uses (the shape description already lists them)."
+    "suggestion": "Show only the fields the chosen shape uses (the shape description already lists them).",
+    "fixed": "Only the fields the chosen shape uses are shown."
    }
   ]
  },

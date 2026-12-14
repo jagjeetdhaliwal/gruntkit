@@ -37,7 +37,10 @@ function mod97(text: string): number {
 }
 
 /** IBAN lengths of the countries in the SEPA scheme. */
+// The EPC's list of SEPA scheme countries; Albania and Montenegro joined in November 2024, Moldova and North Macedonia
+// in March 2025, Serbia in May 2025.
 const SEPA_IBAN: Record<string, number> = {
+  AL: 28, MD: 24, ME: 22, MK: 19, RS: 22,
   AD: 24, AT: 20, BE: 16, BG: 22, CH: 21, CY: 28, CZ: 24, DE: 22, DK: 18, EE: 20, ES: 24, FI: 18, FR: 27, GB: 22, GI: 23, GR: 27, HR: 21, HU: 28,
   IE: 22, IS: 26, IT: 27, LI: 21, LT: 20, LU: 20, LV: 21, MC: 27, MT: 31, NL: 18, NO: 15, PL: 28, PT: 25, RO: 24, SE: 24, SI: 19, SK: 24, SM: 27, VA: 22,
 };

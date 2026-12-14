@@ -232,6 +232,23 @@
    "expect": {
     "error": "70"
    }
+  },
+  {
+   "id": "n-montenegro",
+   "kind": "normal",
+   "title": "a Montenegrin IBAN (SEPA since 2024) is accepted",
+   "args": {
+    "name": "Test",
+    "iban": "ME25505000012345678951",
+    "amount": 5
+   },
+   "expect": {
+    "data": {
+     "iban": "ME25505000012345678951",
+     "payload": "BCD\n002\n1\nSCT\n\nTest\nME25505000012345678951\nEUR5.00"
+    }
+   },
+   "source": "EPC list of SEPA scheme countries (EPC409-09 v8.0): Albania, Montenegro (Nov 2024), Moldova, North Macedonia (Mar 2025), Serbia (May 2025); ME IBAN 22 characters, mod 97 = 1 (Python). Changed after the by-hand review (2026-12-14): ME was refused as not a SEPA country."
   }
  ]
 }

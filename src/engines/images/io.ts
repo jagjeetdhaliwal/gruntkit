@@ -8,6 +8,7 @@ import { parseColor } from '../design/util.ts';
 import { inspect, jpegOrientation, KIND_LABEL, pngOrientation, sniff, type Kind } from './formats.ts';
 import { reorient, type Raster } from './pixels.ts';
 import { decodeExactPng } from './exact-png.ts';
+import { carriedExif, withExif } from './exif-edit.ts';
 import { checkImageBytes } from '../image-safety.ts';
 
 export const FORMATS = ['png', 'jpeg', 'webp', 'avif'] as const;
@@ -100,6 +101,8 @@ export async function loadImage(file: FileData, graphics: Graphics): Promise<Loa
     surface = exact ? surfaceOf(graphics, exact) : await graphics.decode(oriented?.neutral ?? file.bytes);
   } catch (error) {
     if (!(error instanceof ToolError)) throw error;
+    // iPhone photos: say which tool reads them, rather than leave the person stuck.
+    if (kind === 'heic') throw new ToolError(`${file.name}: HEIC photos cannot be read by this tool here; turn it into a JPEG or PNG first with HEIC to PNG (heic-to-png), then use that file`);
     throw new ToolError(`${file.name}: cannot be read as an image here (${kind === 'unknown' ? 'the format was not recognised' : `${KIND_LABEL[kind]} is not decodable on this platform, or the file is damaged`})`);
   }
   checkSize(surface.width, surface.height, file.name);
@@ -158,6 +161,12 @@ function hasTransparency(surface: Surface): boolean {
   return false;
 }
 
+/** A file size as people read it: bytes below 1 kB, then kB or MB (1 kB = 1000 bytes, as the page's download row). */
+export function sizeText(bytes: number): string {
+  if (bytes < 1000) return `${bytes} byte${bytes === 1 ? '' : 's'}`;
+  return bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} kB` : `${(bytes / 1e6).toFixed(1)} MB`;
+}
+
 /** The output format for a "same" request: the input's own format when it can be written, else PNG. */
 export const sameFormat = (kind: Kind): ImageFormat => (kind === 'png' || kind === 'jpeg' || kind === 'webp' || kind === 'avif' ? kind : 'png');
 
@@ -189,7 +198,11 @@ export interface Step {
   unchanged?: boolean;
 }
 
-export interface Produced { format: ImageFormat; bytes: number; width: number; height: number; keptOriginal?: boolean }
+export interface Produced {
+  format: ImageFormat; bytes: number; width: number; height: number; keptOriginal?: boolean;
+  /** The format asked for, when the original was kept in its own format instead. */
+  requested?: ImageFormat;
+}
 
 export interface ImageEngineSpec {
   id: string;
@@ -208,6 +221,10 @@ export interface ImageEngineSpec {
    * no EXIF turn), hand back the input file unchanged: a compressor should never return a bigger copy.
    */
   keepSmallerOriginal?: boolean;
+  /** Write a PNG with no transparency as RGB, without the alpha channel nobody needs (a format converter). */
+  opaquePng?: boolean;
+  /** Copy the input's EXIF (date taken, camera, GPS) into a JPEG or PNG result, with Orientation reset to 1. */
+  keepExif?: boolean;
   run(image: Loaded, args: Args, graphics: Graphics): Step | Promise<Step>;
   /** Notes that depend on the encoded result. */
   after?(image: Loaded, produced: Produced, args: Args): { notes?: string[]; data?: Record<string, unknown> };
@@ -234,12 +251,25 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
     const image = await loadImage(file, graphics);
     const source = { name: file.name, format: image.kind, width: image.surface.width, height: image.surface.height, bytes: file.bytes.length };
     const step = await spec.run(image, args, graphics);
-    const outFormat: ImageFormat = args.format === 'same' ? sameFormat(image.kind) : args.format;
+    let outFormat: ImageFormat = args.format === 'same' ? sameFormat(image.kind) : args.format;
+    const requested = outFormat;
     let bytes = await encode(graphics, step.surface, outFormat, args.quality, args.background ?? '#ffffff');
-    const sameShape = outFormat === image.kind && image.orientation === 1 && step.surface.width === source.width && step.surface.height === source.height;
-    const keptOriginal = sameShape && (step.unchanged === true || (spec.keepSmallerOriginal === true && bytes.length >= file.bytes.length));
-    if (keptOriginal) bytes = file.bytes;
-    const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height, ...(keptOriginal ? { keptOriginal } : {}) };
+    if (spec.opaquePng && outFormat === 'png' && !step.unchanged && !hasTransparency(step.surface)) bytes = (await import('./animation.ts')).encodeOpaquePng(rasterOf(step.surface));
+    const sameShape = image.orientation === 1 && step.surface.width === source.width && step.surface.height === source.height;
+    // A compressor hands back the original when the re-encode is no smaller; in another format (a small PNG made
+    // into a bigger WebP) only when asked to with keepOriginal, as someone who chose JPEG may need a JPEG.
+    const noSmaller = spec.keepSmallerOriginal === true && bytes.length >= file.bytes.length && sameFormat(image.kind) === image.kind;
+    const keptOriginal = sameShape && (outFormat === image.kind ? step.unchanged === true || noSmaller : noSmaller && args.keepOriginal === true);
+    if (keptOriginal) { bytes = file.bytes; outFormat = image.kind as ImageFormat; }
+    let exifNote: string | undefined;
+    if (spec.keepExif && !keptOriginal) {
+      const exif = carriedExif(file);
+      if (exif && (outFormat === 'jpeg' || outFormat === 'png')) {
+        bytes = withExif({ name: file.name, type: MIME[outFormat], bytes }, exif);
+        exifNote = 'The photo\'s EXIF details (date taken, camera and any location) were kept';
+      } else if (exif) exifNote = `${FORMAT_LABEL[outFormat]} output carries no EXIF here, so the date taken and camera details were left out; choose JPEG or PNG to keep them`;
+    }
+    const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height, ...(keptOriginal ? { keptOriginal } : {}), ...(outFormat !== requested ? { requested } : {}) };
     const after = spec.after?.(image, produced, args) ?? {};
     const name = outputName(file.name, spec.suffix, outFormat);
     const notes = [
@@ -248,9 +278,10 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
       ...(outFormat === 'jpeg' && image.kind !== 'jpeg' && hasTransparency(step.surface) ? [`Transparent pixels were filled with ${args.background}`] : []),
       ...(step.notes ?? []),
       ...(after.notes ?? []),
+      ...(exifNote ? [exifNote] : []),
     ];
-    const line = `${name}: ${produced.width} x ${produced.height} ${FORMAT_LABEL[outFormat]}, ${bytes.length} bytes`
-      + ` (from ${file.name}: ${source.width} x ${source.height} ${KIND_LABEL[image.kind]}, ${source.bytes} bytes)`
+    const line = `${name}: ${produced.width} x ${produced.height} ${FORMAT_LABEL[outFormat]}, ${sizeText(bytes.length)}`
+      + ` (from ${file.name}: ${source.width} x ${source.height} ${KIND_LABEL[image.kind]}, ${sizeText(source.bytes)})`
       + (notes.length > 0 ? `. ${notes.join('. ')}.` : '');
     return {
       line,
@@ -287,7 +318,7 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
       const outputBytes = results.reduce((sum, result) => sum + result.data.bytes, 0);
       return {
         text: [
-          `Total: ${results.length} file${results.length === 1 ? '' : 's'}, ${inputBytes} -> ${outputBytes} bytes${skipped.length ? `; ${skipped.length} skipped` : ''}`,
+          `Total: ${results.length} file${results.length === 1 ? '' : 's'}, ${sizeText(inputBytes)} -> ${sizeText(outputBytes)}${skipped.length ? `; ${skipped.length} skipped` : ''}`,
           ...results.map((result) => result.line),
           ...skipped.map((item) => (item.reason.startsWith(item.name) ? `Skipped ${item.reason}` : `Skipped ${item.name}: ${item.reason}`)),
         ].join('\n'),

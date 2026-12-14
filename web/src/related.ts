@@ -77,8 +77,32 @@ const NEIGHBOURS: [string, string][] = [
   ['macro-calculator', 'calorie-calculator'], ['fuel-economy-converter', 'fuel-cost-calculator'],
   ['tv-size-distance', 'screen-size-reference'], ['tv-size-distance', 'aspect-ratio'],
   ['answer-ball', 'coin-flip'], ['answer-ball', 'random-picker'], ['inflation-by-country', 'inflation-calculator'],
+  ['slugify', 'case-convert'], ['calorie-calculator', 'bmi-calculator'], ['calorie-calculator', 'protein-calculator'], ['calorie-calculator', 'calories-burned'],
+  ['whiteboard', 'mind-map'], ['diagram-editor', 'mind-map'], ['sticker-maker', 'remove-background'],
+  // Phone numbers: contacts, not phone pictures (phone-mockup shares only the word).
+  ['phone-number-formatter', 'csv-to-vcf'], ['phone-number-formatter', 'vcf-to-csv'],
+  ['angle-converter', 'unit-circle'], ['browser-info', 'screen-size-reference'],
+  ['pdf-size-analyzer', 'pdf-compress'], ['pdf-size-analyzer', 'pdf-repack'], ['pdf-mail-merge', 'pdf-form-data-export'],
+  ['exif-viewer', 'remove-metadata'], ['fancy-to-plain-text', 'fancy-text-generator'], ['fancy-to-plain-text', 'glitch-text-remover'],
+  ['aspect-ratio', 'resolution-calculator'],
 ];
-const neighbours = (id: string): string[] => NEIGHBOURS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
+/**
+ * Neighbours that only the first page lists: a crontab page wants time tools, but every time-zone page does not
+ * want the cron explainer at the top.
+ */
+const NEXT_TO: [string, string][] = [
+  ['whiteboard', 'pixel-art-maker'], ['whiteboard', 'photo-editor'], ['phone-number-formatter', 'whatsapp-link'],
+  ['angle-converter', 'protractor'], ['browser-info', 'responsive-tester'],
+  ['cron-helper', 'timestamp-convert'], ['cron-helper', 'timezone-converter'], ['cron-helper', 'iso-8601-formatter'],
+  ['image-drop-shadow', 'remove-background'], ['image-drop-shadow', 'image-opacity'],
+  ['bitrate-calculator', 'video-compress'], ['bitrate-calculator', 'audio-converter'],
+  ['pdf-split-by-size', 'pdf-compress'], ['pdf-mail-merge', 'pdf-flatten'], ['exif-viewer', 'image-metadata'],
+  ['aspect-ratio', 'image-resize'],
+];
+const neighbours = (id: string): string[] => [
+  ...NEIGHBOURS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])),
+  ...NEXT_TO.flatMap(([a, b]) => (a === id ? [b] : [])),
+];
 
 export function relatedTools(pageId: string, targetId: string, find: Find): { items: { id: string }[]; section: { slug: string; title: string; heading: string } } | undefined {
   // A preset page (Markdown to Word) is placed and ranked as itself, and its underlying tool (Document

@@ -60,7 +60,8 @@
     "severity": "ux",
     "where": "phone 390px, result: 'The code holds this text'",
     "what": "The UPI link is one unbroken line and runs past the right edge of the result box (cut off at 'pn=Asha%20Sto'), so the payee, amount and note in the link cannot be read or checked on a phone.",
-    "suggestion": "Let that line wrap anywhere (overflow-wrap:anywhere / word-break:break-all) as other long result text does."
+    "suggestion": "Let that line wrap anywhere (overflow-wrap:anywhere / word-break:break-all) as other long result text does.",
+    "fixed": "The link wraps; square SVG results (the QR code) now fit the panel instead of being cut off at 390px."
    },
    {
     "severity": "ux",

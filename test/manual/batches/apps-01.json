@@ -1,15 +1,305 @@
 [
- {"page":"alarm-clock","status":"issues","checked":"2026-12-13","tried":"ring in 1 min with a fake clock (rings, title changes, Snooze 5 min, Stop); time 06:30; minutes 0 and empty; time empty; reload while set","issues":[{"severity":"bug","where":"Or ring in (minutes)","what":"Clearing the minutes field and pressing Set silently arms a 20-minute alarm (readNumber falls back to 20); 0 silently becomes 1 minute. The person is not told their value was not used.","suggestion":"Refuse an empty or out-of-range value with a status message ('Enter minutes from 1 to 1440'), as 'Choose a time first.' does for the time field.","fixed":"Set now refuses an empty or out-of-range minutes box with 'Enter minutes from 1 to 1440.' instead of falling back."},{"severity":"ux","where":"while ringing","what":"The only visual sign that the alarm is ringing is the small monospace status line 'Ringing: it is 19:27.' in green; the big clock looks the same. With the sound off or low, someone glancing at the tab would miss it.","suggestion":"Make the ringing state obvious: tint or flash the big clock, and make Stop/Snooze large primary buttons.","fixed":"While ringing the big clock flashes in the accent colour and Stop (now primary) and Snooze become large buttons."}]},
- {"page":"binaural-beats","status":"issues","checked":"2026-12-13","tried":"Play/Stop at defaults; centre 432 Hz beat 6 Hz while playing (summary updates live); beat 100; beat empty","issues":[{"severity":"ux","where":"Beat (Hz) and Centre tone (Hz) fields","what":"The allowed ranges (beat 0.5–40 Hz, centre 40–1000 Hz) are not shown anywhere, and values outside them are silently clamped: typing beat 100 plays a 40 Hz difference (only noticeable by doing the sum on 'Left ear 180.00 Hz, right ear 220.00 Hz'); clearing the field silently plays 10 Hz.","suggestion":"Add hints under the fields giving the range (and a one-line guide to typical beat values), and say in the status when a value was clamped.","fixed":"Range hints under both fields (with a one-line guide to beat values); the summary says when a value is empty or out of range and which value is used."}]},
- {"page":"bingo-caller","status":"issues","checked":"2026-12-13","tried":"75-ball: 12 calls by hand, auto every 2 s, call all 75 (ends with 'All 75 numbers have been called.'); 90-ball on phone; reload mid-game","issues":[{"severity":"ux","where":"New game button and Game select","what":"'New game' sits right next to 'Call next number' and wipes the game at once with no confirmation; changing the Game select does the same. A reload also loses every called number. One slip in the middle of a game loses the board.","suggestion":"Ask for confirmation when numbers have been called, and keep the current game in sessionStorage/localStorage so a reload restores it.","fixed":"New game and the Game list ask for confirmation once numbers are called; the game is kept in sessionStorage and restored on reload."},{"severity":"a11y","where":"board (list 'Numbers called')","what":"The list labelled 'Numbers called' contains all 75/90 numbers; whether each is called is only shown by colour (data-called), so a screen reader hears every number with no called/not-called state.","suggestion":"Give called cells a state screen readers announce (e.g. aria-label 'B 8, called' or visually hidden text), and label the list 'Board'.","fixed":"Each cell's name says 'B 8, called' / 'B 8, not called'; the list is labelled 'Board'."},{"severity":"ux","where":"75-ball board","what":"The 75-ball board has no B I N G O row labels, though calls are announced as 'B 8', 'O 68'; players checking a call have to work out which row is which letter.","suggestion":"Show the letter at the start of each row on the 75-ball board.","fixed":"The 75-ball board shows B I N G O at the start of each row."},{"severity":"ux","where":"phone, Game select","what":"The selected option '75 balls (B I N G O)' is cut off as '75 balls (B I N' at 390px.","suggestion":"Shorten the label to '75 balls' (or '75-ball').","fixed":"Option shortened to '75 balls'."}]},
- {"page":"breathing-exercise","status":"issues","checked":"2026-12-13","tried":"4-7-8 for 1 minute with a fake clock (phases and counts right, finishes after the round in progress: 'Done: 4 rounds. Well done.'); box breathing 3 min, Stop; light and dark, phone","issues":[{"severity":"a11y","where":"circle, phase label (BREATHE IN / HOLD / BREATHE OUT)","what":"The phase label is 13px accent text drawn on the 35%-opacity accent circle: about 3.3:1 contrast in light mode (#a4410a on the blended ~#d7b49e) and about 4:1 in dark, below 4.5:1. It is also the smallest text in the widget though it is the instruction the person follows, often from arm's length.","suggestion":"Use the normal text colour for the label and make it larger (e.g. 18–20px), or put the count and label outside the tinted circle.","fixed":"Phase label uses the normal text colour at 20px."},{"severity":"ux","where":"Pace and Length selects while running","what":"Pace and Length stay enabled during a session, but changing them has no effect until Stop and Start; the circle keeps the old pace and the status still names the old pattern.","suggestion":"Either restart with the new pace when changed, or disable the selects while running.","fixed":"Changing Pace or Length during a session restarts it with the new choice."}]},
- {"page":"browser-info","status":"issues","checked":"2026-12-13","tried":"Copy as JSON (valid, six groups), Copy as text, resize window (viewport row updates), Refresh; light and dark, phone","issues":[{"severity":"ux","where":"Features table (last table)","what":"Only the Features table is shown in a height-limited inner scroll box: it stops at 'Bluetooth', and 'USB' and 'Serial ports' are hidden below with no scrollbar or fade to show more rows exist (desktop and phone). Every other table shows all its rows.","suggestion":"Drop the max-height on this table's wrapper (it is short enough to show in full), or show a clear cue that it scrolls.","fixed":"Browser info tables no longer have a height limit, so every row of Features shows."}]},
- {"page":"chess-clock","status":"issues","checked":"2026-12-13","tried":"3 + 2 preset; Start, space bar to switch (increment added correctly), tap the White face, then space; Pause/Resume; run Black out of time (red face, 'Black is out of time.', title 'Flag fell'); empty Minutes; Reset","issues":[{"severity":"bug","where":"space bar after tapping a clock face","what":"After a player taps their own face with the mouse/finger, that face button keeps focus, so the next space press is swallowed: the keydown handler ignores keys whose target is a button, and the browser's native activation presses the focused (wrong) face, which press() ignores. Seen: tap 'White: end my move' (Black to move), press space: still 'Black to move', Black's clock keeps running. Mixed use (one player taps, the other uses the space bar) leaves the space bar dead.","suggestion":"Blur the face after a pointer press, or in the keydown handler treat space on a .wa-chess-face as press(turn) and preventDefault."},{"severity":"a11y","where":"flag fallen face","what":"When a flag falls the face turns red (#b3261e-ish) but the 'Black' name stays grey, roughly 2:1 contrast; it is hard to see whose flag fell from the face alone.","suggestion":"Use white (or the on-red colour) for the name on the flagged face, like the time digits.","fixed":"The name on a flagged face uses the face's white text colour."},{"severity":"ux","where":"Reset button during a game","what":"Reset sits right next to Pause and clears both clocks immediately with no confirmation while a game is running or paused.","suggestion":"Ask to confirm when a game is in progress, or move Reset away from Pause.","fixed":"Reset (and the time-control buttons) ask for confirmation while a game is in progress."}]},
- {"page":"click-speed-test","status":"pass","checked":"2026-12-13","tried":"5 s round with 30 clicks (live CPS, final 6.00 = 30/5, Best set); change length; second round on phone; keyboard focus on pad"},
- {"page":"comic-reader","status":"issues","checked":"2026-12-13","tried":"7-page CBZ with ComicInfo.xml and __MACOSX junk (ignored, 7 pages); natural sort p1,p2,p3,p10,p11 (right); arrow keys, space, Next/Previous, page select, two-page spread (cover alone, then pairs), manga order; 195 MB CBZ (opens in under 1 s); a text file named .cbz; a ZIP with no pictures; phone","issues":[{"severity":"ux","where":"phone, reading","what":"On a phone the only way to turn a page is the Previous/Next buttons above the picture (no swipe or tap on the page). Each page fills the screen, so after reading one the reader scrolls back up to tap Next, every page.","suggestion":"Turn pages by tapping the right/left half of the page (swap in manga mode) or swiping, and/or repeat Previous/Next below the page.","fixed":"Tapping the right/left half of the page turns forward/back (swapped in manga mode), scrolling the page back into view; the hint says so."},{"severity":"copy","where":"error status","what":"Errors repeat the file name: 'notazip.cbz: notazip.cbz is not a comic book archive (CBZ, CBR or CB7)' and 'noimages.cbz: noimages.cbz holds no pictures'. The second also ends without a full stop and doesn't say what to do.","suggestion":"Drop the app's own 'file name:' prefix when the engine message already names the file, e.g. 'noimages.cbz holds no pictures. Choose a CBZ, CBR or CB7 made of page images.'","fixed":"Errors name the file once, end with a full stop, and 'no pictures' adds 'Choose a CBZ, CBR or CB7 made of page images.'"}]},
- {"page":"css-playground","status":"issues","checked":"2026-12-13","tried":"sample runs on load; typed new CSS (preview updates after ~0.6 s); broken CSS (no crash); optional JavaScript with console.log of an object and a thrown error (both shown in Console); Download as one HTML file (playground-20261213-193353.html, complete document); reload; phone dark","issues":[{"severity":"ux","where":"editors, after reload or leaving the page","what":"Everything typed into the CSS/HTML/JS boxes is lost on reload or when navigating away and back: the sample comes back with no warning. A playground is where people spend time typing.","suggestion":"Keep the editors' contents in localStorage (with a 'Reset to sample' button), or at least warn before unload when the code differs from the sample.","fixed":"Partial: reloading or closing the tab now asks first when the code differs from the sample (beforeunload). Keeping the code in localStorage needs a KEYS entry in web/src/storage.ts."},{"severity":"a11y","where":"Result iframe","what":"Tabbing past 'Download as one HTML file' lands on the Result iframe, which shows no focus ring (look.ts: 'iframe (NO VISIBLE FOCUS)'). Keyboard users lose track of where they are.","suggestion":"Add a :focus-visible outline to .wa-frame.","fixed":".wa-frame gets a 2px accent outline when focused."}]},
- {"page":"csv-chart","status":"issues","checked":"2026-12-13","tried":"sample in every chart kind; semicolon file with comma decimals; file with a negative, an empty and a text score (pie refused clearly, 2 rows left out); 200,000-row CSV (loads in ~2 s), city vs mean temp; Download SVG and PNG; phone dark","issues":[{"severity":"bug","where":"bar/line/histogram y-axis (src/engines/data/chart.ts niceTicks)","what":"The y-axis can stop below the largest value, so the tallest bars run past the top gridline to the edge of the chart and the top of the scale is unlabelled. Seen on the default sample (orders by month: Apr = 273, axis ends at 250) and on city vs mean temp (values ~12.4, axis ends at 12); visible in the PNG too. niceTicks loops while v <= max + step*0.5, so when max is less than half a step above a tick the last tick is below max, and y1 = that tick.","suggestion":"Keep adding ticks until the last one is >= max (e.g. loop while the previous tick < max), so y1 always covers the data."},{"severity":"bug","where":"Up (Y) default after opening a file","what":"When the first numeric column is column 1 (an id), Y defaults to column 2 even if it is text: opening id,city,temp,rain gives X=id, Y=city and the error 'Nothing to draw: \"city\" needs numbers.' The person must work out the column choice first.","suggestion":"Default Y to the first numeric column that is not X (here temp), and X to the first text column when there is one."},{"severity":"copy","where":"Scatter on the sample","what":"Switching to Scatter keeps X=month and says 'Nothing to draw: \"orders\" and \"month\" need numbers.' although orders is numeric; only month is the problem. It also doesn't pick two numeric columns, though the sample has three.","suggestion":"Name only the column(s) that are not numeric, and when switching to Scatter move X to a numeric column if X is text.","fixed":"The message names only the non-numeric column(s); switching to Scatter moves a text X to a numeric column."},{"severity":"ux","where":"European CSV (1,5 decimals)","what":"A semicolon file whose numbers use decimal commas (Umsatz 1,5; 2,25) gives 'Nothing to draw: \"Umsatz\" needs numbers.' with no hint why; the explanation about dot decimals is only on the Columns tab.","suggestion":"When a column is mostly digit,digit values, say so in the chart message ('numbers here use a comma for decimals; only dot decimals are read'), or accept decimal commas when the delimiter is a semicolon.","fixed":"When the column's values are mostly digit,digit the message adds that only dot decimals are read (1.5, not 1,5)."},{"severity":"ux","where":"phone, chart","what":"At 390px the SVG is scaled down to fit, so axis labels and tick numbers are about 4–5px tall and unreadable.","suggestion":"Let the chart scroll sideways at a minimum width (~560px) on small screens, or draw it at the container's real width.","fixed":"The chart SVG keeps a 560px minimum width and its box scrolls sideways on narrow screens."}]},
- {"page":"csv-sql-query","status":"issues","checked":"2026-12-13","tried":"default query on the sample (DuckDB loads in ~1.3 s with 'Loading/Starting DuckDB…'); add two files at once; LEFT JOIN people to cities; SELECT * from a file with a date column; Download result as CSV; bad SQL; a PNG named .csv; 200,000-row CSV (GROUP BY in 14 ms; SELECT * shows first 500 with a clear note); phone dark","issues":[{"severity":"bug","where":"result table, DATE (and likely TIMESTAMP) columns","what":"Dates are shown as epoch milliseconds: a CSV column 2026-01-02 (DESCRIBE: DATE) appears as 1767312000000 in the result table. The CSV download has the right 2026-01-02. Arrow hands DATE values over as numbers, and cellText only formats Date objects. The Parquet viewer uses the same tableOf/cellText, so it is probably affected too.","suggestion":"Format by the Arrow field type in tableOf: Date/Timestamp types to ISO date or date-time text."},{"severity":"ux","where":"adding a file DuckDB cannot read","what":"Adding a non-CSV file (a PNG renamed .csv) puts DuckDB's whole sniffer dump in the status: ~1,500 characters including the internal path 'gruntkit/fake-b1bb…csv', option names like strict_mode=false and the CREATE TABLE statement. Nothing in it is actionable here, since the page has no such options.","suggestion":"Catch the sniff error and say e.g. 'fake.csv could not be read as CSV: no consistent delimiter found. Check that it is a text CSV/TSV file.' Keep the raw text in a <details> if wanted.","fixed":"Sniff errors become '<file> could not be read as CSV: no consistent delimiter or columns were found. Check that it is a text CSV or TSV file.'; other load errors show one line with the internal path replaced by the file name."},{"severity":"copy","where":"SQL errors","what":"Parser errors show the location twice: 'Parser Error: syntax error at or near \"SELEC\" LINE 1: SELEC oops ^ LINE 1: SELEC oops ^'.","suggestion":"Remove the duplicated LINE … ^ part (or show the error in a <pre> once, keeping line breaks so the caret lines up).","fixed":"The repeated 'LINE n: … ^' block is removed and the status keeps line breaks so the caret lines up."},{"severity":"a11y","where":"SQL editor","what":"The visible label is 'SQL (DuckDB dialect)' but an aria-label overrides it with 'SQL query', so voice-control users saying the visible label cannot target it.","suggestion":"Drop the aria-label and let the <label> name the textarea.","fixed":"The aria-label was dropped; the visible label 'SQL (DuckDB dialect)' names the box."}]},
- {"page":"csv-studio","status":"issues","checked":"2026-12-13","tried":"sample: sort revenue asc/desc/off, filter 'north', Copy/Download CSV and JSON (filtered+sorted, as promised), Columns facts (min/max/mean/sum right); a ragged file with quoted '1,200', '15%', a multi-line cell, a blank row and one 4-field row; header off; empty text; 200,000-row file (loads ~2 s, filter ~0.3 s, sort ~0.3 s; typing one character re-parses in ~1.7 s); phone dark","issues":[{"severity":"copy","where":"status after loading a ragged file","what":"A file whose rows have 3 fields except one row with 4 reports '5 rows, 4 columns, split on comma. 4 rows have a different number of fields.' It counts the four normal rows as the odd ones (compared with the widest row), which points the person at the wrong rows.","suggestion":"Compare with the most common row length (or the header) and name the odd rows: '1 row (row 5) has 4 fields; the others have 3.'","fixed":"Odd rows are counted against the most common row length and named: '1 row (row 5) has 4 fields; the others have 3.'"},{"severity":"ux","where":"table header","what":"The sortable column headings render as buttons whose background differs from the header row (white patches on the grey header in light mode, dark patches in dark), sitting lower than the '#' heading, so the header looks misaligned. Nothing but the note below says they can be clicked.","suggestion":"Make the heading buttons fill the cell with the header's own background and alignment, and show a faint ↕ on sortable headings.","fixed":"Heading buttons are transparent, fill the cell and align with '#'; unsorted headings show a faint ↕ (hidden from screen readers)."},{"severity":"ux","where":"downloads","what":"Downloads are always named table.csv, table.json (and chart.svg/chart.png), even after opening e.g. sales.csv; several exports overwrite or pile up as table (1).csv.","suggestion":"Name them after the opened file, e.g. sales-filtered.csv, sales.json, sales-chart.png.","fixed":"Downloads are named after the opened file: <name>.csv/.json (with -filtered when filtered) and <name>-chart.svg/.png."}]},
- {"page":"dead-pixel-test","status":"pass","checked":"2026-12-13","tried":"swatch buttons, click the screen to step, arrow keys forward/back with wrap-around, Full screen (fills the display with the colour, cursor hidden, arrows still step); phone dark"}
+ {
+  "page": "alarm-clock",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "ring in 1 min with a fake clock (rings, title changes, Snooze 5 min, Stop); time 06:30; minutes 0 and empty; time empty; reload while set",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Or ring in (minutes)",
+    "what": "Clearing the minutes field and pressing Set silently arms a 20-minute alarm (readNumber falls back to 20); 0 silently becomes 1 minute. The person is not told their value was not used.",
+    "suggestion": "Refuse an empty or out-of-range value with a status message ('Enter minutes from 1 to 1440'), as 'Choose a time first.' does for the time field.",
+    "fixed": "Set now refuses an empty or out-of-range minutes box with 'Enter minutes from 1 to 1440.' instead of falling back."
+   },
+   {
+    "severity": "ux",
+    "where": "while ringing",
+    "what": "The only visual sign that the alarm is ringing is the small monospace status line 'Ringing: it is 19:27.' in green; the big clock looks the same. With the sound off or low, someone glancing at the tab would miss it.",
+    "suggestion": "Make the ringing state obvious: tint or flash the big clock, and make Stop/Snooze large primary buttons.",
+    "fixed": "While ringing the big clock flashes in the accent colour and Stop (now primary) and Snooze become large buttons."
+   }
+  ]
+ },
+ {
+  "page": "binaural-beats",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "Play/Stop at defaults; centre 432 Hz beat 6 Hz while playing (summary updates live); beat 100; beat empty",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Beat (Hz) and Centre tone (Hz) fields",
+    "what": "The allowed ranges (beat 0.5–40 Hz, centre 40–1000 Hz) are not shown anywhere, and values outside them are silently clamped: typing beat 100 plays a 40 Hz difference (only noticeable by doing the sum on 'Left ear 180.00 Hz, right ear 220.00 Hz'); clearing the field silently plays 10 Hz.",
+    "suggestion": "Add hints under the fields giving the range (and a one-line guide to typical beat values), and say in the status when a value was clamped.",
+    "fixed": "Range hints under both fields (with a one-line guide to beat values); the summary says when a value is empty or out of range and which value is used."
+   }
+  ]
+ },
+ {
+  "page": "bingo-caller",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "75-ball: 12 calls by hand, auto every 2 s, call all 75 (ends with 'All 75 numbers have been called.'); 90-ball on phone; reload mid-game",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "New game button and Game select",
+    "what": "'New game' sits right next to 'Call next number' and wipes the game at once with no confirmation; changing the Game select does the same. A reload also loses every called number. One slip in the middle of a game loses the board.",
+    "suggestion": "Ask for confirmation when numbers have been called, and keep the current game in sessionStorage/localStorage so a reload restores it.",
+    "fixed": "New game and the Game list ask for confirmation once numbers are called; the game is kept in sessionStorage and restored on reload."
+   },
+   {
+    "severity": "a11y",
+    "where": "board (list 'Numbers called')",
+    "what": "The list labelled 'Numbers called' contains all 75/90 numbers; whether each is called is only shown by colour (data-called), so a screen reader hears every number with no called/not-called state.",
+    "suggestion": "Give called cells a state screen readers announce (e.g. aria-label 'B 8, called' or visually hidden text), and label the list 'Board'.",
+    "fixed": "Each cell's name says 'B 8, called' / 'B 8, not called'; the list is labelled 'Board'."
+   },
+   {
+    "severity": "ux",
+    "where": "75-ball board",
+    "what": "The 75-ball board has no B I N G O row labels, though calls are announced as 'B 8', 'O 68'; players checking a call have to work out which row is which letter.",
+    "suggestion": "Show the letter at the start of each row on the 75-ball board.",
+    "fixed": "The 75-ball board shows B I N G O at the start of each row."
+   },
+   {
+    "severity": "ux",
+    "where": "phone, Game select",
+    "what": "The selected option '75 balls (B I N G O)' is cut off as '75 balls (B I N' at 390px.",
+    "suggestion": "Shorten the label to '75 balls' (or '75-ball').",
+    "fixed": "Option shortened to '75 balls'."
+   }
+  ]
+ },
+ {
+  "page": "breathing-exercise",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "4-7-8 for 1 minute with a fake clock (phases and counts right, finishes after the round in progress: 'Done: 4 rounds. Well done.'); box breathing 3 min, Stop; light and dark, phone",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "circle, phase label (BREATHE IN / HOLD / BREATHE OUT)",
+    "what": "The phase label is 13px accent text drawn on the 35%-opacity accent circle: about 3.3:1 contrast in light mode (#a4410a on the blended ~#d7b49e) and about 4:1 in dark, below 4.5:1. It is also the smallest text in the widget though it is the instruction the person follows, often from arm's length.",
+    "suggestion": "Use the normal text colour for the label and make it larger (e.g. 18–20px), or put the count and label outside the tinted circle.",
+    "fixed": "Phase label uses the normal text colour at 20px."
+   },
+   {
+    "severity": "ux",
+    "where": "Pace and Length selects while running",
+    "what": "Pace and Length stay enabled during a session, but changing them has no effect until Stop and Start; the circle keeps the old pace and the status still names the old pattern.",
+    "suggestion": "Either restart with the new pace when changed, or disable the selects while running.",
+    "fixed": "Changing Pace or Length during a session restarts it with the new choice."
+   }
+  ]
+ },
+ {
+  "page": "browser-info",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "Copy as JSON (valid, six groups), Copy as text, resize window (viewport row updates), Refresh; light and dark, phone",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Features table (last table)",
+    "what": "Only the Features table is shown in a height-limited inner scroll box: it stops at 'Bluetooth', and 'USB' and 'Serial ports' are hidden below with no scrollbar or fade to show more rows exist (desktop and phone). Every other table shows all its rows.",
+    "suggestion": "Drop the max-height on this table's wrapper (it is short enough to show in full), or show a clear cue that it scrolls.",
+    "fixed": "Browser info tables no longer have a height limit, so every row of Features shows."
+   }
+  ]
+ },
+ {
+  "page": "chess-clock",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3 + 2 preset; Start, space bar to switch (increment added correctly), tap the White face, then space; Pause/Resume; run Black out of time (red face, 'Black is out of time.', title 'Flag fell'); empty Minutes; Reset",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "space bar after tapping a clock face",
+    "what": "After a player taps their own face with the mouse/finger, that face button keeps focus, so the next space press is swallowed: the keydown handler ignores keys whose target is a button, and the browser's native activation presses the focused (wrong) face, which press() ignores. Seen: tap 'White: end my move' (Black to move), press space: still 'Black to move', Black's clock keeps running. Mixed use (one player taps, the other uses the space bar) leaves the space bar dead.",
+    "suggestion": "Blur the face after a pointer press, or in the keydown handler treat space on a .wa-chess-face as press(turn) and preventDefault.",
+    "fixed": "Space works after tapping a face: the handler no longer ignores keys from the face buttons."
+   },
+   {
+    "severity": "a11y",
+    "where": "flag fallen face",
+    "what": "When a flag falls the face turns red (#b3261e-ish) but the 'Black' name stays grey, roughly 2:1 contrast; it is hard to see whose flag fell from the face alone.",
+    "suggestion": "Use white (or the on-red colour) for the name on the flagged face, like the time digits.",
+    "fixed": "The name on a flagged face uses the face's white text colour."
+   },
+   {
+    "severity": "ux",
+    "where": "Reset button during a game",
+    "what": "Reset sits right next to Pause and clears both clocks immediately with no confirmation while a game is running or paused.",
+    "suggestion": "Ask to confirm when a game is in progress, or move Reset away from Pause.",
+    "fixed": "Reset (and the time-control buttons) ask for confirmation while a game is in progress."
+   }
+  ]
+ },
+ {
+  "page": "click-speed-test",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "5 s round with 30 clicks (live CPS, final 6.00 = 30/5, Best set); change length; second round on phone; keyboard focus on pad"
+ },
+ {
+  "page": "comic-reader",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "7-page CBZ with ComicInfo.xml and __MACOSX junk (ignored, 7 pages); natural sort p1,p2,p3,p10,p11 (right); arrow keys, space, Next/Previous, page select, two-page spread (cover alone, then pairs), manga order; 195 MB CBZ (opens in under 1 s); a text file named .cbz; a ZIP with no pictures; phone",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, reading",
+    "what": "On a phone the only way to turn a page is the Previous/Next buttons above the picture (no swipe or tap on the page). Each page fills the screen, so after reading one the reader scrolls back up to tap Next, every page.",
+    "suggestion": "Turn pages by tapping the right/left half of the page (swap in manga mode) or swiping, and/or repeat Previous/Next below the page.",
+    "fixed": "Tapping the right/left half of the page turns forward/back (swapped in manga mode), scrolling the page back into view; the hint says so."
+   },
+   {
+    "severity": "copy",
+    "where": "error status",
+    "what": "Errors repeat the file name: 'notazip.cbz: notazip.cbz is not a comic book archive (CBZ, CBR or CB7)' and 'noimages.cbz: noimages.cbz holds no pictures'. The second also ends without a full stop and doesn't say what to do.",
+    "suggestion": "Drop the app's own 'file name:' prefix when the engine message already names the file, e.g. 'noimages.cbz holds no pictures. Choose a CBZ, CBR or CB7 made of page images.'",
+    "fixed": "Errors name the file once, end with a full stop, and 'no pictures' adds 'Choose a CBZ, CBR or CB7 made of page images.'"
+   }
+  ]
+ },
+ {
+  "page": "css-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample runs on load; typed new CSS (preview updates after ~0.6 s); broken CSS (no crash); optional JavaScript with console.log of an object and a thrown error (both shown in Console); Download as one HTML file (playground-20261213-193353.html, complete document); reload; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "editors, after reload or leaving the page",
+    "what": "Everything typed into the CSS/HTML/JS boxes is lost on reload or when navigating away and back: the sample comes back with no warning. A playground is where people spend time typing.",
+    "suggestion": "Keep the editors' contents in localStorage (with a 'Reset to sample' button), or at least warn before unload when the code differs from the sample.",
+    "fixed": "Partial: reloading or closing the tab now asks first when the code differs from the sample (beforeunload). Keeping the code in localStorage needs a KEYS entry in web/src/storage.ts."
+   },
+   {
+    "severity": "a11y",
+    "where": "Result iframe",
+    "what": "Tabbing past 'Download as one HTML file' lands on the Result iframe, which shows no focus ring (look.ts: 'iframe (NO VISIBLE FOCUS)'). Keyboard users lose track of where they are.",
+    "suggestion": "Add a :focus-visible outline to .wa-frame.",
+    "fixed": ".wa-frame gets a 2px accent outline when focused."
+   }
+  ]
+ },
+ {
+  "page": "csv-chart",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample in every chart kind; semicolon file with comma decimals; file with a negative, an empty and a text score (pie refused clearly, 2 rows left out); 200,000-row CSV (loads in ~2 s), city vs mean temp; Download SVG and PNG; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "bar/line/histogram y-axis (src/engines/data/chart.ts niceTicks)",
+    "what": "The y-axis can stop below the largest value, so the tallest bars run past the top gridline to the edge of the chart and the top of the scale is unlabelled. Seen on the default sample (orders by month: Apr = 273, axis ends at 250) and on city vs mean temp (values ~12.4, axis ends at 12); visible in the PNG too. niceTicks loops while v <= max + step*0.5, so when max is less than half a step above a tick the last tick is below max, and y1 = that tick.",
+    "suggestion": "Keep adding ticks until the last one is >= max (e.g. loop while the previous tick < max), so y1 always covers the data.",
+    "fixed": "niceTicks now adds ticks until the last is at or above the largest value (273 -> axis to 300)"
+   },
+   {
+    "severity": "bug",
+    "where": "Up (Y) default after opening a file",
+    "what": "When the first numeric column is column 1 (an id), Y defaults to column 2 even if it is text: opening id,city,temp,rain gives X=id, Y=city and the error 'Nothing to draw: \"city\" needs numbers.' The person must work out the column choice first.",
+    "suggestion": "Default Y to the first numeric column that is not X (here temp), and X to the first text column when there is one.",
+    "fixed": "Y starts on the first numeric column other than X."
+   },
+   {
+    "severity": "copy",
+    "where": "Scatter on the sample",
+    "what": "Switching to Scatter keeps X=month and says 'Nothing to draw: \"orders\" and \"month\" need numbers.' although orders is numeric; only month is the problem. It also doesn't pick two numeric columns, though the sample has three.",
+    "suggestion": "Name only the column(s) that are not numeric, and when switching to Scatter move X to a numeric column if X is text.",
+    "fixed": "The message names only the non-numeric column(s); switching to Scatter moves a text X to a numeric column."
+   },
+   {
+    "severity": "ux",
+    "where": "European CSV (1,5 decimals)",
+    "what": "A semicolon file whose numbers use decimal commas (Umsatz 1,5; 2,25) gives 'Nothing to draw: \"Umsatz\" needs numbers.' with no hint why; the explanation about dot decimals is only on the Columns tab.",
+    "suggestion": "When a column is mostly digit,digit values, say so in the chart message ('numbers here use a comma for decimals; only dot decimals are read'), or accept decimal commas when the delimiter is a semicolon.",
+    "fixed": "When the column's values are mostly digit,digit the message adds that only dot decimals are read (1.5, not 1,5)."
+   },
+   {
+    "severity": "ux",
+    "where": "phone, chart",
+    "what": "At 390px the SVG is scaled down to fit, so axis labels and tick numbers are about 4–5px tall and unreadable.",
+    "suggestion": "Let the chart scroll sideways at a minimum width (~560px) on small screens, or draw it at the container's real width.",
+    "fixed": "The chart SVG keeps a 560px minimum width and its box scrolls sideways on narrow screens."
+   }
+  ]
+ },
+ {
+  "page": "csv-sql-query",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "default query on the sample (DuckDB loads in ~1.3 s with 'Loading/Starting DuckDB…'); add two files at once; LEFT JOIN people to cities; SELECT * from a file with a date column; Download result as CSV; bad SQL; a PNG named .csv; 200,000-row CSV (GROUP BY in 14 ms; SELECT * shows first 500 with a clear note); phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result table, DATE (and likely TIMESTAMP) columns",
+    "what": "Dates are shown as epoch milliseconds: a CSV column 2026-01-02 (DESCRIBE: DATE) appears as 1767312000000 in the result table. The CSV download has the right 2026-01-02. Arrow hands DATE values over as numbers, and cellText only formats Date objects. The Parquet viewer uses the same tableOf/cellText, so it is probably affected too.",
+    "suggestion": "Format by the Arrow field type in tableOf: Date/Timestamp types to ISO date or date-time text.",
+    "fixed": "Dates are formatted by column type in the result table."
+   },
+   {
+    "severity": "ux",
+    "where": "adding a file DuckDB cannot read",
+    "what": "Adding a non-CSV file (a PNG renamed .csv) puts DuckDB's whole sniffer dump in the status: ~1,500 characters including the internal path 'gruntkit/fake-b1bb…csv', option names like strict_mode=false and the CREATE TABLE statement. Nothing in it is actionable here, since the page has no such options.",
+    "suggestion": "Catch the sniff error and say e.g. 'fake.csv could not be read as CSV: no consistent delimiter found. Check that it is a text CSV/TSV file.' Keep the raw text in a <details> if wanted.",
+    "fixed": "Sniff errors become '<file> could not be read as CSV: no consistent delimiter or columns were found. Check that it is a text CSV or TSV file.'; other load errors show one line with the internal path replaced by the file name."
+   },
+   {
+    "severity": "copy",
+    "where": "SQL errors",
+    "what": "Parser errors show the location twice: 'Parser Error: syntax error at or near \"SELEC\" LINE 1: SELEC oops ^ LINE 1: SELEC oops ^'.",
+    "suggestion": "Remove the duplicated LINE … ^ part (or show the error in a <pre> once, keeping line breaks so the caret lines up).",
+    "fixed": "The repeated 'LINE n: … ^' block is removed and the status keeps line breaks so the caret lines up."
+   },
+   {
+    "severity": "a11y",
+    "where": "SQL editor",
+    "what": "The visible label is 'SQL (DuckDB dialect)' but an aria-label overrides it with 'SQL query', so voice-control users saying the visible label cannot target it.",
+    "suggestion": "Drop the aria-label and let the <label> name the textarea.",
+    "fixed": "The aria-label was dropped; the visible label 'SQL (DuckDB dialect)' names the box."
+   }
+  ]
+ },
+ {
+  "page": "csv-studio",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample: sort revenue asc/desc/off, filter 'north', Copy/Download CSV and JSON (filtered+sorted, as promised), Columns facts (min/max/mean/sum right); a ragged file with quoted '1,200', '15%', a multi-line cell, a blank row and one 4-field row; header off; empty text; 200,000-row file (loads ~2 s, filter ~0.3 s, sort ~0.3 s; typing one character re-parses in ~1.7 s); phone dark",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "status after loading a ragged file",
+    "what": "A file whose rows have 3 fields except one row with 4 reports '5 rows, 4 columns, split on comma. 4 rows have a different number of fields.' It counts the four normal rows as the odd ones (compared with the widest row), which points the person at the wrong rows.",
+    "suggestion": "Compare with the most common row length (or the header) and name the odd rows: '1 row (row 5) has 4 fields; the others have 3.'",
+    "fixed": "Odd rows are counted against the most common row length and named: '1 row (row 5) has 4 fields; the others have 3.'"
+   },
+   {
+    "severity": "ux",
+    "where": "table header",
+    "what": "The sortable column headings render as buttons whose background differs from the header row (white patches on the grey header in light mode, dark patches in dark), sitting lower than the '#' heading, so the header looks misaligned. Nothing but the note below says they can be clicked.",
+    "suggestion": "Make the heading buttons fill the cell with the header's own background and alignment, and show a faint ↕ on sortable headings.",
+    "fixed": "Heading buttons are transparent, fill the cell and align with '#'; unsorted headings show a faint ↕ (hidden from screen readers)."
+   },
+   {
+    "severity": "ux",
+    "where": "downloads",
+    "what": "Downloads are always named table.csv, table.json (and chart.svg/chart.png), even after opening e.g. sales.csv; several exports overwrite or pile up as table (1).csv.",
+    "suggestion": "Name them after the opened file, e.g. sales-filtered.csv, sales.json, sales-chart.png.",
+    "fixed": "Downloads are named after the opened file: <name>.csv/.json (with -filtered when filtered) and <name>-chart.svg/.png."
+   }
+  ]
+ },
+ {
+  "page": "dead-pixel-test",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "swatch buttons, click the screen to step, arrow keys forward/back with wrap-around, Full screen (fills the display with the colour, cursor hidden, arrows still step); phone dark"
+ }
 ]

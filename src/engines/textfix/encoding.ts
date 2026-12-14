@@ -42,7 +42,7 @@ export const encodingConvert: Engine = {
   params: {
     input: { type: 'file', description: 'A text file (CSV, TXT, SRT subtitles, code...) in any encoding.', required: true },
     from: { type: 'enum', values: ENCODINGS, description: 'The file\'s current encoding; auto detects UTF-8, UTF-16 and byte order marks, and otherwise assumes Windows-1252.', default: 'auto' },
-    bom: { type: 'boolean', description: 'Add a byte order mark (BOM) at the start of the UTF-8 output. Excel needs one to open a UTF-8 CSV without garbling accents.', default: false },
+    bom: { type: 'boolean', label: 'Add BOM (for Excel)', description: 'Add a byte order mark (BOM) at the start of the UTF-8 output. Excel needs one to open a UTF-8 CSV without garbling accents.', default: false },
     lineEndings: { type: 'enum', values: Object.keys(LINE_ENDINGS), description: 'Keep line endings, or make them all LF (Unix, macOS) or CRLF (Windows).', default: 'keep' },
   },
   run({ input, from, bom, lineEndings }) {

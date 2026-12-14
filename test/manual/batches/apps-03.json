@@ -36,8 +36,8 @@
    {
     "severity": "copy",
     "where": "result line",
-    "what": "Low limits read oddly and blame age: hearing only up to 4 kHz gives 'The highest tone you heard in your left ear was 4 kHz, many people over 70.' (no verb, and a 4 kHz ceiling, or 125 Hz to 2 kHz, is far below normal at any age, more likely the volume, the headphones or real hearing loss). 8 kHz gives '\u2026was 8 kHz, many people over 50.'",
-    "suggestion": "Phrase every band as a sentence ('\u2026, which is common for people over 50.'), and below about 8 kHz say to check the volume and headphones, and to see a hearing professional if it is right.",
+    "what": "Low limits read oddly and blame age: hearing only up to 4 kHz gives 'The highest tone you heard in your left ear was 4 kHz, many people over 70.' (no verb, and a 4 kHz ceiling, or 125 Hz to 2 kHz, is far below normal at any age, more likely the volume, the headphones or real hearing loss). 8 kHz gives '…was 8 kHz, many people over 50.'",
+    "suggestion": "Phrase every band as a sentence ('…, which is common for people over 50.'), and below about 8 kHz say to check the volume and headphones, and to see a hearing professional if it is right.",
     "fixed": true
    },
    {
@@ -102,7 +102,7 @@
    {
     "severity": "ux",
     "where": "Rotate",
-    "what": "Rotating a wide image keeps the zoom chosen for the unturned image, so a 2400x800 picture turned 90\u00b0 at 39% becomes a 311x932 strip that runs past the stage and needs scrolling, with most of the stage empty.",
+    "what": "Rotating a wide image keeps the zoom chosen for the unturned image, so a 2400x800 picture turned 90° at 39% becomes a 311x932 strip that runs past the stage and needs scrolling, with most of the stage empty.",
     "suggestion": "Re-fit after Rotate when the zoom was at the fitted value (call fit() in the Rotate handler unless the person had zoomed by hand).",
     "fixed": true
    }
@@ -117,7 +117,7 @@
    {
     "severity": "bug",
     "where": "Work / Rest / Rounds boxes while running",
-    "what": "The boxes stay editable during a workout, but a change is ignored by the running workout (the 'input' handler only rebuilds when stopped), while the progress line reads the box live. Changing Rounds from 8 to 3 in round 2 and pausing shows 'Round 2 of 3 \u00b7 03:20 left in the workout', yet the workout still runs all 8 rounds (3:20 left is the 8-round figure).",
+    "what": "The boxes stay editable during a workout, but a change is ignored by the running workout (the 'input' handler only rebuilds when stopped), while the progress line reads the box live. Changing Rounds from 8 to 3 in round 2 and pausing shows 'Round 2 of 3 · 03:20 left in the workout', yet the workout still runs all 8 rounds (3:20 left is the 8-round figure).",
     "suggestion": "Either disable the four boxes and presets while running, or take the round count for the progress line from steps (the last step's round) rather than readNumber(rounds) in paint() (web/src/apps/clocks.ts intervalTimer), and say 'Changes apply after Reset'.",
     "fixed": true
    },
@@ -140,14 +140,14 @@
     "severity": "bug",
     "where": "Console output",
     "what": "Values are shown through JSON.stringify, so several common ones come out wrong: console.log(new Map([['a',1]]), new Set([1,2])) shows '{} {}', NaN and Infinity show as 'null', and an object that refers to itself shows '[object Object]'. A person checking their code is told their Map is empty and their NaN is null.",
-    "suggestion": "In the bridge's show() (web/src/apps/playground.ts), special-case Map (Map(1) {\"a\" => 1}), Set, NaN/\u00b1Infinity (typeof number -> String(value)) and use a replacer that marks repeated objects as [Circular] instead of falling back to String(value).",
+    "suggestion": "In the bridge's show() (web/src/apps/playground.ts), special-case Map (Map(1) {\"a\" => 1}), Set, NaN/±Infinity (typeof number -> String(value)) and use a replacer that marks repeated objects as [Circular] instead of falling back to String(value).",
     "fixed": true
    },
    {
     "severity": "ux",
     "where": "Console output",
     "what": "console.table (and console.dir, console.trace, console.assert) print nothing at all, with no sign the call happened; and after 500 lines the earliest lines are dropped silently (2,000 logs show 1500..1999 with no note).",
-    "suggestion": "Pass table/dir/trace/assert through the bridge (as log, with the data), and put a first line '\u2026 N earlier lines not shown' when trimming.",
+    "suggestion": "Pass table/dir/trace/assert through the bridge (as log, with the data), and put a first line '… N earlier lines not shown' when trimming.",
     "fixed": true
    }
   ]
@@ -219,7 +219,7 @@
    },
    {
     "severity": "a11y",
-    "where": "Delete card (\u00d7), column rename",
+    "where": "Delete card (×), column rename",
     "what": "Deleting a card or renaming a column redraws the whole board and focus falls to the page body (document.activeElement is BODY), so a keyboard user has to Tab from the top of the page again.",
     "suggestion": "After delete, focus the next card's text (or the column's 'Add a card' box); after a rename, refocus that column's name box.",
     "fixed": true
@@ -235,7 +235,8 @@
     "severity": "ux",
     "where": "breadcrumb / category",
     "what": "Kanban Board is filed under 'Numbers & dates' (breadcrumb Home / Numbers & dates / Kanban Board), where nobody would look for a task board; the habit tracker and to-do list share the same odd home.",
-    "suggestion": "Move the planner apps to a better-fitting category (utilities/business) in web/src/apps/planner-meta.ts."
+    "suggestion": "Move the planner apps to a better-fitting category (utilities/business) in web/src/apps/planner-meta.ts.",
+    "fixed": "The section is now \"Numbers & everyday\", beside To-Do List and Habit Tracker, which Related lists."
    }
   ]
  },

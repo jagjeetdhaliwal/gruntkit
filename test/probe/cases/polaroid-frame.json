@@ -340,6 +340,33 @@
     "quality": 0
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-very-long-caption",
+   "kind": "edge",
+   "title": "a 290-character caption is wrapped and cut with an ellipsis, not shrunk to an unreadable single line",
+   "args": {
+    "input": {
+     "file": {
+      "name": "blue.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAACGElEQVR4nO3UMQ3AMBAEQcdojCnoAtUkfotIMwCuWt1z3m/BtD2+CMKi4rFICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIC2HxHx6LhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwSAiLhLBICIuEsEgIi4SwWIULvdgCsoEc7PoAAAAASUVORK5CYII="
+     }
+    },
+    "caption": "a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption a long holiday caption"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 224,
+      "height": 268
+     }
+    },
+    "contains": [
+     "The caption is too long for the border and was cut to"
+    ]
+   },
+   "source": "200 px square: borders round(0.06 x 200) = 12 and round(0.28 x 200) = 56, so 224 x 268; at the smallest size (8 px) three lines of about 200 px hold far fewer than 290 characters. Added after the by-hand review (2026-12-14): long captions were shrunk onto one line to about 7 px"
   }
  ]
 }

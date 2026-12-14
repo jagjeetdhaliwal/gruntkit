@@ -16,8 +16,11 @@ export const caseStyle: Engine = {
   run({ input, to }) {
     if (to === 'sentence' && isProse(input)) return { text: sentenceProse(input) };
     // A list, one name a line, becomes one name a line.
-    if (/[\r\n]/.test(input.trim())) return { text: input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? convert(line, to as string) : line)).join('') };
-    return { text: convert(input, to as string) };
+    const text = /[\r\n]/.test(input.trim())
+      ? input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? convert(line, to as string) : line)).join('')
+      : convert(input, to as string);
+    // Only spaces or punctuation typed: say why the result is blank.
+    return { text, ...(input.trim() && !text.trim() ? { note: 'No letters or digits found, so there is nothing to convert.' } : {}) };
   },
 };
 

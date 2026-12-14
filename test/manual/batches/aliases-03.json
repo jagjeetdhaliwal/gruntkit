@@ -23,7 +23,8 @@
     "severity": "copy",
     "where": "Options list at the foot of the page (every alias with a preset: mp3-cutter, mp3-to-wav, compress-audio, hash-sha384, hex-to-decimal ...)",
     "what": "The Options list shows the main tool's defaults, not the alias's preset: MP3 Cutter says 'format ... Default: wav' while the form and the name use mp3; the same in `gruntkit describe mp3-cutter` ('--format ... (default: \"wav\")'). Cause: scripts/prerender.ts details() writes param.default from tool.params and ignores getAlias(pageId).preset (and the CLI describe does the same).",
-    "suggestion": "On alias pages (and describe for an alias), show the preset value as the default for preset keys, e.g. 'Default here: mp3'."
+    "suggestion": "On alias pages (and describe for an alias), show the preset value as the default for preset keys, e.g. 'Default here: mp3'.",
+    "fixed": "Options list on preset pages shows the preset as default (mp3-cutter: Default mp3); CLI describe is not page code"
    }
   ],
   "checked": "2026-12-14"
@@ -177,7 +178,8 @@
     "severity": "ux",
     "where": "result panel during a long encode (also compress-video-for-* pages, ~90 s for a 10 s 720p clip)",
     "what": "While FFmpeg.wasm re-encodes a 19.8 MB, 10 s 720p video, the result panel shows only 'Working…' in the corner for over two minutes: no percentage, elapsed time or 'encoding frame n of m', so a visitor cannot tell a slow run from a stuck one. A phone-length video would take many minutes.",
-    "suggestion": "Report FFmpeg progress (ffmpeg.wasm's progress event / time= from the log against the known duration) in the result panel, e.g. 'Encoding… 42% (0:04 of 0:10)', plus a Cancel button."
+    "suggestion": "Report FFmpeg progress (ffmpeg.wasm's progress event / time= from the log against the known duration) in the result panel, e.g. 'Encoding… 42% (0:04 of 0:10)', plus a Cancel button.",
+    "fixed": "Long runs now count elapsed time in the status (\"Working… 1:42\"); a true percentage needs the engine to stop passing -v error to FFmpeg."
    }
   ],
   "checked": "2026-12-14"
@@ -203,7 +205,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "After Whiteboard, Related offers App Icon Sizes, Window Frame (Windows Style), Phone Mockup and Photo Editor: mockup and icon tools that share only the Images section. Pixel Art Maker (pixel-art-maker), the closest kin for someone who wants to draw, is not listed.",
-    "suggestion": "Add 'draw', 'paint', 'sketch' kinship so pixel-art-maker (and the photo editor) rank above the mockup tools for drawing-app."
+    "suggestion": "Add 'draw', 'paint', 'sketch' kinship so pixel-art-maker (and the photo editor) rank above the mockup tools for drawing-app.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (mind map, pixel art, photo editor)"
    }
   ],
   "checked": "2026-12-14"
@@ -238,7 +241,8 @@
     "severity": "copy",
     "where": "agent box",
     "what": "The page's only worked example is 'npx -y gruntkit fancy-text-generator --input Hi' with all 19 styles listed (bold, italic … upside-down), not the vaporwave (fullwidth) text the page is about; a reader sees no ａｅｓｔｈｅｔｉｃ example. Cause: scripts/prerender.ts shownExamples() agrees(): an example that does not set a preset key (here style) is kept, although it ran with the tool's default (all) rather than the preset (fullwidth). The same lets main-tool examples through on other preset pages whenever the tool default differs from the preset.",
-    "suggestion": "In agrees(), treat a missing key as agreeing only when tool.params[key].default equals the preset value; otherwise re-run the example with the preset merged in, or drop it. Adding a vaporwave example ('aesthetic' -> ａｅｓｔｈｅｔｉｃ) also fixes this page."
+    "suggestion": "In agrees(), treat a missing key as agreeing only when tool.params[key].default equals the preset value; otherwise re-run the example with the preset merged in, or drop it. Adding a vaporwave example ('aesthetic' -> ａｅｓｔｈｅｔｉｃ) also fixes this page.",
+    "fixed": "added a fullwidth example ('aesthetic 90s' -> ａｅｓｔｈｅｔｉｃ　９０ｓ) to fancy-text-generator, which agrees with the vaporwave preset; the agrees() filter itself is scripts/prerender.ts (page)"
    }
   ],
   "checked": "2026-12-14"
@@ -307,7 +311,8 @@
     "severity": "copy",
     "where": "agent box / first worked example",
     "what": "The first example on Binary to Decimal is a hexadecimal one: 'number-base-converter --input 0xFFFFFFFFFFFFFFFFFF --to 10 -> 4722366482869645213695', followed by the all-bases '--input 255'. No example converts binary. Cause: scripts/prerender.ts shownExamples() keeps examples that do not set 'from' (the preset key), and ranks this one first because it matches to=10.",
-    "suggestion": "Fix agrees() as described on vaporwave-text, or add a binary example ('101101' -> 45) to the alias."
+    "suggestion": "Fix agrees() as described on vaporwave-text, or add a binary example ('101101' -> 45) to the alias.",
+    "fixed": "first example is now 101101 --from 2 --to 10"
    }
   ],
   "checked": "2026-12-14"
@@ -401,7 +406,8 @@
     "severity": "copy",
     "where": "'More examples'",
     "what": "The third example on Shell Escape is a JavaScript one: 'string-escape --input \"Tab\\there \\\"quoted\\\" \\\\ back\\nnew é 😀\"' -> 'Tab\\there \\\"quoted\\\" …' (backslash escapes, the javascript default), which is not how a shell quotes. Same cause as on vaporwave-text: shownExamples() keeps examples that omit the preset key (language).",
-    "suggestion": "Fix agrees() in scripts/prerender.ts so examples without language are left out on preset pages (or re-run with the preset)."
+    "suggestion": "Fix agrees() in scripts/prerender.ts so examples without language are left out on preset pages (or re-run with the preset).",
+    "fixed": "only --language shell examples are shown"
    }
   ],
   "checked": "2026-12-14"
@@ -415,7 +421,8 @@
     "severity": "copy",
     "where": "'More examples'",
     "what": "Two of the three examples on SQL Escape are JavaScript escapes: 'string-escape --input \"Tab\\there …\" --ascii --quotes -> \"Tab\\there \\\"quoted…\"' and the plain one without --quotes. A visitor reading them would think SQL strings use \\t and \\\" escapes. Same shownExamples() cause as on vaporwave-text.",
-    "suggestion": "As on shell-escape; an SQL example with a tab or newline would show that SQL keeps them as written."
+    "suggestion": "As on shell-escape; an SQL example with a tab or newline would show that SQL keeps them as written.",
+    "fixed": "only the --language sql example is shown"
    }
   ],
   "checked": "2026-12-14"
@@ -448,7 +455,8 @@
     "severity": "ux",
     "where": "first use: pasting your own HTML",
     "what": "The page opens with the playground's demo in all three boxes. Someone who came to view their HTML pastes it into the HTML box, but the demo CSS (h1 colour #c2410c, body margin/font) still restyles their page, and the demo JavaScript runs against it and puts 'error: Uncaught TypeError: Cannot read properties of null (reading 'addEventListener')' in red in the Console, an error they did not cause.",
-    "suggestion": "On the html-viewer alias start with empty CSS and JavaScript boxes (or clear the demo CSS/JS the first time the HTML box is replaced), and label them 'optional'."
+    "suggestion": "On the html-viewer alias start with empty CSS and JavaScript boxes (or clear the demo CSS/JS the first time the HTML box is replaced), and label them 'optional'.",
+    "fixed": "HTML playground clears the unedited demo CSS and JS the first time the demo HTML is replaced, and says so."
    }
   ],
   "checked": "2026-12-14"
@@ -469,7 +477,8 @@
     "severity": "copy",
     "where": "row count under the table when a filter matches nothing",
     "what": "Filtering for a word that is not there reads '0 of 0 rows shown (5 in total), 4 columns.' — 'of 0' contradicts '5 in total'. With a match it reads '1 of 1 rows shown (5 in total)'. Source: web/src/apps/csv.ts:94 (`${shown} of ${view.length} rows shown (${rows.length} in total)`, where view is the filtered list).",
-    "suggestion": "Write '0 of 5 rows match the filter' / '1 of 5 rows shown'."
+    "suggestion": "Write '0 of 5 rows match the filter' / '1 of 5 rows shown'.",
+    "fixed": "Wording now \"N of M rows match the filter\" / \"No rows match the filter (M in total)\"."
    }
   ],
   "checked": "2026-12-14"
@@ -489,7 +498,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Line Numbers' and 'Remove Line Breaks' (text tools that share only the word 'line') between Chart Maker and CSV Pivot Table, on a page about line graphs.",
-    "suggestion": "Weigh 'line' as a generic word for this alias (as already done for other generic words), or add chart kinship so pivot/other chart pages rank above them."
+    "suggestion": "Weigh 'line' as a generic word for this alias (as already done for other generic words), or add chart kinship so pivot/other chart pages rank above them.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -523,7 +533,8 @@
     "severity": "bug",
     "where": "CSV text, a pasted column of numbers (what the lede invites: 'paste a column of numbers')",
     "what": "'First row is the header' stays ticked, so the first number becomes the column name: the 5 is dropped from the data, the axis and selects are labelled '5', and the status reads '8 rows, 1 columns' and '4 bins of 5 drawn' with bins 7–10.25 … 16.75–20 (5 is missing). Nothing tells the visitor a value was lost. Cause: web/src/apps/csv.ts:38/212 always treat the first row as the header when the box is ticked, even when every cell in it is a number like the rows below.",
-    "suggestion": "When the first row is all numbers and the columns below are numeric, read it as data (untick the box and say 'No header row found: columns named column 1…'). Also '1 columns' -> '1 column'."
+    "suggestion": "When the first row is all numbers and the columns below are numeric, read it as data (untick the box and say 'No header row found: columns named column 1…'). Also '1 columns' -> '1 column'.",
+    "fixed": "A first row of only numbers is read as data, with a status note."
    }
   ],
   "checked": "2026-12-14"
@@ -654,7 +665,8 @@
     "severity": "copy",
     "where": "'Another example'",
     "what": "The second example on CSV to Markdown Table converts JSON ('json-to-markdown-table --input [{\"name\":\"Ada\",\"born\":1815,…}]'), not CSV. Same shownExamples() cause as on vaporwave-text (the example does not set 'from', so it is kept although it ran with from=json).",
-    "suggestion": "Fix agrees() in scripts/prerender.ts (see vaporwave-text)."
+    "suggestion": "Fix agrees() in scripts/prerender.ts (see vaporwave-text).",
+    "fixed": "only a CSV example is shown"
    }
   ],
   "checked": "2026-12-14"
@@ -668,7 +680,8 @@
     "severity": "copy",
     "where": "'Another example'",
     "what": "The second example on CSV to HTML Table takes JSON input ('json-to-html-table --input [{\"name\":\"Ada & co\",…}]'), not CSV. Same shownExamples() cause as on vaporwave-text.",
-    "suggestion": "As on csv-to-markdown-table."
+    "suggestion": "As on csv-to-markdown-table.",
+    "fixed": "only a CSV example is shown"
    }
   ],
   "checked": "2026-12-14"
@@ -682,7 +695,8 @@
     "severity": "ux",
     "where": "Related (all four phone aliases)",
     "what": "After Phone Number Formatter, Related offers tools that share only a generic word: GeoJSON Validator, JSON Schema Validator, CSV Validator, GSTIN Validator here; TypeScript Formatter and ISO 8601 Formatter on e164-formatter; JSON Format, VAT Number Format and Phone Mockup on international-phone-format; ICS Viewer and Name Splitter on mobile-number-checker. None helps with phone numbers.",
-    "suggestion": "Weigh 'validator', 'formatter' and 'format' as generic words, and give these pages phone/contact kin (csv-to-vcf, vcf tools, the other phone aliases) instead."
+    "suggestion": "Weigh 'validator', 'formatter' and 'format' as generic words, and give these pages phone/contact kin (csv-to-vcf, vcf tools, the other phone aliases) instead.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (CSV/VCF contacts, WhatsApp link)"
    }
   ],
   "checked": "2026-12-14"

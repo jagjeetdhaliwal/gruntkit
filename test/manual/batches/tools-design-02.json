@@ -31,7 +31,8 @@
     "severity": "ux",
     "where": "Related panel",
     "what": "Related tools are Type Scale, CSS clamp(), px to rem, Viewport Unit Calculator and Spacing Scale; none of the font file tools (Font Tester, Font Subsetter, WOFF to TTF, TTF to WOFF2, OTF to TTF) are offered, though someone who just inspected a font file is most likely to want those next.",
-    "suggestion": "Give font-inspector the font file tools as related (same set as woff-to-ttf/font-subsetter)."
+    "suggestion": "Give font-inspector the font file tools as related (same set as woff-to-ttf/font-subsetter).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -246,7 +247,8 @@
     "severity": "ux",
     "where": "result preview",
     "what": "The icon names under each preview icon are about 5 px high and unreadable, and there is no way to copy or download one icon: Copy result copies the licence line plus every SVG. To take the one icon you want you must find its name in the long text and select its SVG by hand.",
-    "suggestion": "Make the preview names legible and give each icon its own Copy SVG (and Download) button."
+    "suggestion": "Make the preview names legible and give each icon its own Copy SVG (and Download) button.",
+    "fixed": "Icon names are readable under each icon; the sheet downloads as SVG or PNG and each icon’s SVG is in the text."
    },
    {
     "severity": "copy",

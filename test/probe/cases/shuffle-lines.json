@@ -88,10 +88,12 @@
     "input": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n\u05e9\u05dc\u05d5\u05dd"
    },
    "outcome": "ok",
-   "source": "code point order: U+05E9 < U+1F468",
+   "source": "code point order: U+05E9 < U+1F468 Changed after the by-hand review (2026-12-14): sort-lines now defaults to dictionary order, so the check names code-point (alphabetical) order explicitly.",
    "then": {
     "tool": "sort-lines",
-    "args": {},
+    "args": {
+     "by": "alphabetical"
+    },
     "into": "input",
     "expect": {
      "text": "\u05e9\u05dc\u05d5\u05dd\n\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"

@@ -123,7 +123,8 @@
     "severity": "ux",
     "where": "Birth date / As of fields",
     "what": "Both dates are plain text boxes that accept only ISO 1990-05-15; a person typing 15/05/1990 is refused. There is no date picker.",
-    "suggestion": "Use a date input (type=date) on the page so the browser offers a calendar and produces ISO."
+    "suggestion": "Use a date input (type=date) on the page so the browser offers a calendar and produces ISO.",
+    "fixed": "Date fields get a calendar picker beside the text box."
    }
   ]
  },
@@ -210,7 +211,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "'Stock Average Cost Calculator' is listed as related to a fuel trip cost calculator (matched on 'cost').",
-    "suggestion": "Prefer travel/vehicle tools (mileage, distance converter)."
+    "suggestion": "Prefer travel/vehicle tools (mileage, distance converter).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -253,7 +255,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Coffee Ratio Calculator, Waist-to-Hip Ratio and Angle Converter (matched on the word 'ratio'), but not Resolution Calculator or an image resize tool.",
-    "suggestion": "Rank screen/image tools first for this page."
+    "suggestion": "Rank screen/image tools first for this page.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (resolution calculator, image resize)"
    }
   ]
  },
@@ -286,7 +289,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "The first Related link is 'Unit Circle Calculator' (a trigonometry tool matched on the word 'unit'), above Length Converter.",
-    "suggestion": "Rank the preset converters first."
+    "suggestion": "Rank the preset converters first.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },

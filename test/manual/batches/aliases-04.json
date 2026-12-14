@@ -36,13 +36,15 @@
     "severity": "ux",
     "where": "first view, sample table",
     "what": "The box-plot alias starts on the shared sample with X = month, so every box is drawn from just 2 numbers (one North, one South row per month). A box, quartiles and whiskers from two values show nothing a box plot is for; the first picture teaches the wrong use.",
-    "suggestion": "When the preset kind is box, start X on a column with fewer groups (region, 4 values each), or give the box alias its own sample with several values per group."
+    "suggestion": "When the preset kind is box, start X on a column with fewer groups (region, 4 values each), or give the box alias its own sample with several values per group.",
+    "fixed": "Box plots now start grouped by the text column with the fewest values (region), so each box has several numbers."
    },
    {
     "severity": "a11y",
     "where": "chart's accessible title (SVG <title>)",
     "what": "The chart title reads 'box plot of score by group, 2 values' for 10 numbers in 2 boxes: for a box plot spec.ys.length counts boxes, not values. Source: src/engines/data/chart.ts:97.",
-    "suggestion": "Say '2 groups, 10 values' (or 'boxes') for kind box."
+    "suggestion": "Say '2 groups, 10 values' (or 'boxes') for kind box.",
+    "fixed": "chart.ts: a box plot's accessible title now counts groups and values ('2 groups, 10 values'), with singulars"
    }
   ],
   "checked": "2026-12-14"
@@ -90,7 +92,8 @@
     "severity": "ux",
     "where": "form, first view (notably worse case of the known 'fields for modes not in use')",
     "what": "The Circle Calculator form shows all 15 area-calculator fields (side, length, width, base, height, a, b, c, angle, sides, inner radius...) with the only three that matter, Radius, Diameter and Circumference, in the middle below Shape/Side/Length/Width/Base/Height; on a phone they are well below the fold. For a page named for circles, 12 of the 15 boxes are irrelevant.",
-    "suggestion": "Hide fields whose hint does not mention the chosen shape (or give params a 'shapes' list), at least on preset alias pages."
+    "suggestion": "Hide fields whose hint does not mention the chosen shape (or give params a 'shapes' list), at least on preset alias pages.",
+    "fixed": "Fields are hidden when the chosen shape does not use them (descriptions read by fieldCondition in labels.ts)."
    }
   ],
   "checked": "2026-12-14"
@@ -126,7 +129,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Bytes Converter, Aspect Ratio Calculator and Fuel Economy Converter after Angle Converter, but not the reverse page (degrees-to-radians) or the Unit Circle Calculator, the close kin for this job.",
-    "suggestion": "Weigh the angle/trig kin (unit-circle, degrees-to-radians) above generic 'converter' matches."
+    "suggestion": "Weigh the angle/trig kin (unit-circle, degrees-to-radians) above generic 'converter' matches.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (unit circle, protractor)"
    }
   ],
   "checked": "2026-12-14"
@@ -279,7 +283,8 @@
     "severity": "ux",
     "where": "phone, 'Use it from an AI agent' box",
     "what": "In the agent box the 12-column grid wraps: each row of the chart breaks after the 8 column, so '9 10 11 12' and the dashed rule continue on the next line and the square chart becomes unreadable. The result box above keeps its lines and scrolls; the agent box does not.",
-    "suggestion": "Give the agent box's output the same no-wrap, scroll-sideways rule as laid-out result text."
+    "suggestion": "Give the agent box's output the same no-wrap, scroll-sideways rule as laid-out result text.",
+    "fixed": "Ruled | grids count as tables, so the agent box keeps the times-table rows whole and scrolls."
    },
    {
     "severity": "ux",
@@ -292,7 +297,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "After Multiplication Table and Times Table Practice, Related lists Currency Chart, Chart Maker and CSV Chart, matched only on the word 'chart'.",
-    "suggestion": "Weigh 'chart' as a generic word here so maths kin (e.g. prime/factor tools) rank above graph-drawing tools."
+    "suggestion": "Weigh 'chart' as a generic word here so maths kin (e.g. prime/factor tools) rank above graph-drawing tools.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -341,7 +347,8 @@
     "severity": "ux",
     "where": "result box, desktop and phone (same on pst-to-ist, cst-to-est, utc-to-est, gmt-to-ist)",
     "what": "The result is a two-column table ('America/New_York  2026-12-14T11:03:49-05:00  Monday') but it wraps like prose: in the 1280px result box the timestamps break mid-token ('2026-12-' / '14T21:33:49+05:30'), so the columns fall apart.",
-    "suggestion": "Treat the timezone-converter table as laid-out text (no wrap, scroll sideways), as is done for other aligned results."
+    "suggestion": "Treat the timezone-converter table as laid-out text (no wrap, scroll sideways), as is done for other aligned results.",
+    "fixed": "timezone-convert engine now has display: { pre: true }, so the zone table is laid-out text (no wrap, scrolls sideways) on every converter alias"
    },
    {
     "severity": "ux",
@@ -434,7 +441,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Reverse a GIF' and 'Reverse PDF Pages' second and third, matched only on the word 'reverse'; sales-tax kin (sales-tax-calculator, discount, percentage) rank lower or are missing.",
-    "suggestion": "Weigh 'reverse' as a generic word in Related scoring, like 'converter' and 'chart'."
+    "suggestion": "Weigh 'reverse' as a generic word in Related scoring, like 'converter' and 'chart'.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -544,7 +552,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Image Flip (mirror an image) is listed second, right after Coin Flip, matched only on the word 'flip'.",
-    "suggestion": "Weigh 'flip' as a generic word; rank random kin (dice-roller, random-picker, answer-ball) above it."
+    "suggestion": "Weigh 'flip' as a generic word; rank random kin (dice-roller, random-picker, answer-ball) above it.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -585,7 +594,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Line Numbers' and 'Add PDF Page Numbers' second and third, matched on the word 'numbers'; dice-roller and coin-flip are missing.",
-    "suggestion": "Weigh 'numbers' as a generic word; prefer random-* kin."
+    "suggestion": "Weigh 'numbers' as a generic word; prefer random-* kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -681,13 +691,15 @@
     "severity": "ux",
     "where": "first view",
     "what": "The page named 'What Is My Screen Resolution' opens on the full Browser Info dump: the Browser table (user agent, brands, languages, cookies...) comes first, and the screen size is a row in the second table. The answer people come for, the physical resolution, is never shown; the blurb asks the visitor to multiply CSS pixels by the device pixel ratio themselves (e.g. 1440 × 900 × 2 = 2880 × 1800 on a Retina Mac).",
-    "suggestion": "On this alias, show a big line first: 'Your screen: 2880 × 1800 pixels (1440 × 900 CSS pixels at 2×)', computed as screen.width × devicePixelRatio, then the tables."
+    "suggestion": "On this alias, show a big line first: 'Your screen: 2880 × 1800 pixels (1440 × 900 CSS pixels at 2×)', computed as screen.width × devicePixelRatio, then the tables.",
+    "fixed": "Browser Info now starts with a large \"Screen W × H, physical … at N×; window w × h\" line above the tables."
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "After Browser Info and Device Screen Sizes, Related lists Green Screen Remover (matched on 'screen'), Python Playground and Keyboard Tester.",
-    "suggestion": "Weigh 'screen' lightly; prefer viewport/aspect-ratio/PPI tools (e.g. aspect-ratio, a PPI calculator if one exists)."
+    "suggestion": "Weigh 'screen' lightly; prefer viewport/aspect-ratio/PPI tools (e.g. aspect-ratio, a PPI calculator if one exists).",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (screen size reference, responsive tester)"
    }
   ],
   "checked": "2026-12-14"

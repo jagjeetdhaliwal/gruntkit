@@ -248,7 +248,8 @@
     "severity": "ux",
     "where": "refusal, IBANs of newer SEPA members",
     "what": "A Montenegrin IBAN (ME25...) is refused as \"ME is not a SEPA country\". As far as I know the EPC admitted Albania and Montenegro to the SEPA schemes in 2024-25 and Moldova and North Macedonia after, so their IBANs can now receive SEPA credit transfers (moderately sure; check the EPC country list).",
-    "suggestion": "Check the EPC list of SEPA countries and add AL (28), ME (22), MD (24) and MK (19) to SEPA_IBAN in src/engines/business/codes.ts if they are in it."
+    "suggestion": "Check the EPC list of SEPA countries and add AL (28), ME (22), MD (24) and MK (19) to SEPA_IBAN in src/engines/business/codes.ts if they are in it.",
+    "fixed": "Added AL (28), ME (22), MD (24), MK (19) and RS (22) to SEPA_IBAN per the EPC list (Nov 2024, Mar 2025, May 2025 admissions). Probe case added for ME."
    }
   ]
  },
@@ -336,7 +337,8 @@
     "severity": "bug",
     "where": "result, GSTINs that are not PAN-based",
     "what": "Only the PAN-based shape (…PAN, entity, Z, check) is accepted, so a TDS deductor's GSTIN (TAN in the middle and D in position 14), a TCS collector's (C in position 14), and the unique IDs of UN bodies and embassies (such as 0703USA00025UNO) are all reported \"valid: false\" with \"The format is: 2-digit state code, 10-character PAN ...\". These are issued by the GST system, and government offices registered as TDS deductors are common on invoices. Fairly sure of the TDS/TCS forms; check against the GSTN format note.",
-    "suggestion": "In gstinValidator (src/engines/business/codes.ts), recognise the TDS/TCS and UIN forms (and the 99..OSD form for overseas suppliers) and say which kind it is, or at least say \"not a regular taxpayer GSTIN; this checker covers PAN-based ones\" rather than \"valid: false\"."
+    "suggestion": "In gstinValidator (src/engines/business/codes.ts), recognise the TDS/TCS and UIN forms (and the 99..OSD form for overseas suppliers) and say which kind it is, or at least say \"not a regular taxpayer GSTIN; this checker covers PAN-based ones\" rather than \"valid: false\".",
+    "fixed": "TDS (D), TCS (C) and UIN/OSD forms are now recognised as \"GSTIN (not a regular taxpayer)\" with a note instead of valid: false."
    }
   ]
  }

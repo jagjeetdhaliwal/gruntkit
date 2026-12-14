@@ -81,7 +81,8 @@
     "severity": "ux",
     "where": "result header, after Open file with a non-text file",
     "what": "Opening a PDF renamed .csv gives a sensible refusal, but it is printed in small monospace text squeezed into the RESULT header bar beside the label, where it reads like a status and is easy to miss.",
-    "suggestion": "Show this refusal in the result body (as errors are) or under the Open file button."
+    "suggestion": "Show this refusal in the result body (as errors are) or under the Open file button.",
+    "fixed": "Refusals are shown in the result area as text, not in the header bar."
    }
   ]
  },

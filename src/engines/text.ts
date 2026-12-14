@@ -27,15 +27,18 @@ export const textCase: Engine = {
   id: 'text-case',
   params: {
     input: { type: 'text', description: 'The text to convert.', required: true },
-    to: { type: 'enum', values: styles, description: 'Target style.', required: true },
+    to: { type: 'enum', values: styles, description: 'Target style: lower (hello world), upper (HELLO WORLD), title (Hello World), camel (helloWorld), pascal (HelloWorld), snake (hello_world), kebab (hello-world) or constant (HELLO_WORLD).', required: true },
   },
   run({ input, to }) {
     if (to === 'lower') return { text: input.toLowerCase() };
     if (to === 'upper') return { text: input.toUpperCase() };
     if (to === 'title' && isProse(input)) return { text: titleProse(input) };
     // A list, one name a line, becomes one identifier a line rather than one long joined identifier.
-    if (/[\r\n]/.test(input.trim())) return { text: input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? identifier(line, to as string) : line)).join('') };
-    return { text: identifier(input, to as string) };
+    const text = /[\r\n]/.test(input.trim())
+      ? input.split(/(\r\n|\r|\n)/).map((line: string, i: number) => (i % 2 === 0 && line.trim() ? identifier(line, to as string) : line)).join('')
+      : identifier(input, to as string);
+    // Only spaces or punctuation typed: say why the result is blank.
+    return { text, ...(input.trim() && !text.trim() ? { note: 'No letters or digits found, so there is nothing to convert.' } : {}) };
   },
 };
 
@@ -67,7 +70,9 @@ export const textDiff: Engine = {
     const lineList = (text: string): string[] => (text === '' ? [] : text.split(/\r\n|\r|\n/));
     const a = lineList(before);
     const b = lineList(after);
-    if (a.length * b.length > MAX_DIFF_CELLS) throw new ToolError('Inputs are too large to diff (line counts multiply past 4,000,000)');
+    if (a.length * b.length > MAX_DIFF_CELLS) {
+      throw new ToolError(`Too many lines to compare (${a.length.toLocaleString('en-US')} × ${b.length.toLocaleString('en-US')}). Compare up to about 2,000 lines each, or split the text into parts.`);
+    }
 
     // Longest common subsequence table, filled from the end.
     const width = b.length + 1;
@@ -89,6 +94,9 @@ export const textDiff: Engine = {
     // Same lines but different text: only the line endings changed (CRLF, LF or CR).
     const endingsOnly = added === 0 && removed === 0 && before !== after;
     if (endingsOnly) lines.push('(only the line endings differ)');
-    return { text: lines.join('\n'), data: { added, removed, identical: before === after } };
+    const plural = (n: number) => `${n} line${n === 1 ? '' : 's'}`;
+    const note = before === after ? (before === '' ? 'Both texts are empty.' : 'No differences: the two texts are the same.')
+      : endingsOnly ? 'Only the line endings differ.' : `${plural(added)} added, ${plural(removed)} removed.`;
+    return { text: lines.join('\n'), data: { added, removed, identical: before === after }, note };
   },
 };

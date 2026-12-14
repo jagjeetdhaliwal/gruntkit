@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { swatches } from '../design/color.ts';
 
 /** Uniform random integer in [0, limit), by rejection sampling: no modulo bias at any size. */
 export function randomBelow(limit: bigint): bigint {
@@ -84,9 +85,12 @@ export const randomColor: Engine = {
       const value = randomIndex(0x1000000);
       const [r, g, b] = [value >> 16, (value >> 8) & 0xff, value & 0xff];
       const [h, s, l] = hsl(r, g, b);
-      return { hex: `#${value.toString(16).padStart(6, '0')}`, rgb: `rgb(${r}, ${g}, ${b})`, hsl: `hsl(${h}, ${s}%, ${l}%)` };
+      return { hex: `#${value.toString(16).padStart(6, '0')}`, rgb: `rgb(${r}, ${g}, ${b})`, hsl: `hsl(${h}, ${s}%, ${l}%)`, channels: { r, g, b, a: 1 } };
     });
-    return { text: colors.map((color) => color[format as 'hex' | 'rgb' | 'hsl']).join('\n'), data: { colors } };
+    // A swatch of each, so the colours can be seen as well as read.
+    const svg = swatches(colors.map((color) => color.channels), `${count === 1 ? 'The colour' : 'The colours'}: ${colors.map((color) => color.hex).join(', ')}`);
+    const list = colors.map(({ hex, rgb, hsl: text }) => ({ hex, rgb, hsl: text }));
+    return { text: list.map((color) => color[format as 'hex' | 'rgb' | 'hsl']).join('\n'), data: { colors: list, svg } };
   },
 };
 

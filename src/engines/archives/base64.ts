@@ -16,7 +16,8 @@ const TEXT_TYPES: Record<string, string> = {
 };
 const textual = (mime: string) => mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml' || mime === 'image/svg+xml';
 
-function mimeOf(file: FileData): string {
+/** A file's MIME type from its content, with the extension deciding between text formats. */
+export function mimeOf(file: FileData): string {
   const detected = detect(file.bytes).detected?.mime;
   const given = file.type && file.type !== 'application/octet-stream' ? file.type : '';
   const byExtension = TEXT_TYPES[/\.([^./]+)$/.exec(file.name)?.[1]?.toLowerCase() ?? ''];

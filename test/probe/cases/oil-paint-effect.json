@@ -1179,9 +1179,9 @@
    "source": "numpy on stored RGB; alpha unchanged"
   },
   {
-   "id": "b-radius13",
+   "id": "b-radius41",
    "kind": "breaking",
-   "title": "radius 13",
+   "title": "radius 41",
    "args": {
     "input": {
      "file": {
@@ -1189,11 +1189,12 @@
       "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAFCAIAAADpOgqxAAAAaklEQVR4nAFfAKD/APGgr+WUxtU5DkxI3+kBf9IhzAIt1yJow4HjCO8lMqKsjAMsrf4Bs59XStjg27KkxPQw1ewZEu9TAM7q0qFwg0R/YT/+Axgx+LHhMwLqdKtfLlFlqCcF+d4XUfgn1HAqEDAvRWOobgAAAABJRU5ErkJggg=="
      }
     },
-    "radius": 13
+    "radius": 41
    },
    "expect": {
     "error": "\"radius\""
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the radius limit was raised from 12 to 40 (the window now slides, so large brushes for phone photos run quickly)"
   },
   {
    "id": "b-levels1",

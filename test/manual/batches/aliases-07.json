@@ -48,13 +48,15 @@
     "severity": "ux",
     "where": "first view",
     "what": "The JSON Lines Viewer opens on the workbench's sample, a single JSON object ({ name: gruntkit, version ... }), not JSON Lines, so the page's first view does not show what it is for (records one per line, read as an array).",
-    "suggestion": "Pass a JSONL sample as the alias preset (as the diagram aliases pass a template), e.g. three short records."
+    "suggestion": "Pass a JSONL sample as the alias preset (as the diagram aliases pass a template), e.g. three short records.",
+    "fixed": "the alias now passes preset sample: 'lines' and json-studio opens on its JSON Lines sample"
    },
    {
     "severity": "ux",
     "where": "error, broken record",
     "what": "With one good line and an unfinished second line ({\"a\":1} / {\"a\":2) the message is 'Not valid JSON at line 2, column 7: Unexpected non-whitespace character after JSON': it reports the whole-document JSON.parse error, as if the text were meant to be one JSON value, instead of saying record 2 is incomplete. A person with a JSONL file is told something misleading.",
-    "suggestion": "When more than one line parses as JSON on its own, report the first line that fails as a JSON Lines record: 'Line 2 is not a complete JSON value (missing }?)'."
+    "suggestion": "When more than one line parses as JSON on its own, report the first line that fails as a JSON Lines record: 'Line 2 is not a complete JSON value (missing }?)'.",
+    "fixed": "Errors in JSON Lines now give the line and column within that line."
    }
   ]
  },
@@ -68,7 +70,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Cron Explain and then SemVer Bump, SemVer Sort, SemVer Compare and SemVer Parse: none has anything to do with cron schedules. cron-helper sits in the taxonomy group 'Git & versions' with the semver tools (src/taxonomy.ts line 132), so its kin are version tools.",
-    "suggestion": "Give cron-helper kin by job (timestamp/unix time, time-zone converter, ISO 8601 durations, systemd timer if any) or move it out of the semver group."
+    "suggestion": "Give cron-helper kin by job (timestamp/unix time, time-zone converter, ISO 8601 durations, systemd timer if any) or move it out of the semver group.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (cron helper to timestamp/time zone/ISO 8601; crontab now lists cron tools)"
    },
    {
     "severity": "ux",
@@ -197,7 +200,8 @@
     "severity": "ux",
     "where": "result, between the downloads",
     "what": "Right under the result text the page says 'Browsers cannot show DXF pictures, so there is no preview; the download is fine.' and then shows the drawing as an SVG preview a few lines below. On a page called DWG Viewer the first thing read is that there is no preview. Cause: the DXF output's type is image/vnd.dxf, so resultPicture() in web/src/tool-page.ts tries to show it as an <img> and replaces the failed image with that note.",
-    "suggestion": "Don't treat image/vnd.dxf (or any type the browser can't draw) as a picture: skip the preview and the note for it, at least when the same run also gives an SVG."
+    "suggestion": "Don't treat image/vnd.dxf (or any type the browser can't draw) as a picture: skip the preview and the note for it, at least when the same run also gives an SVG.",
+    "fixed": "The \"no preview\" note is dropped when an SVG of the same drawing is shown beside the DXF."
    }
   ]
  },
@@ -253,13 +257,15 @@
     "severity": "ux",
     "where": "preview, desktop and phone",
     "what": "The Gantt chart is drawn so small that it can't be read: on desktop (1280 px) the task names inside the bars and the dates on the axis are about 5 px high; on the phone the axis dates (2026-03-03, 2026-03-05 ...) run into each other. Other diagram types (ER, sequence) are drawn at a readable size in the same box.",
-    "suggestion": "Render Gantt charts at their natural width with the box scrolling sideways (as wide SVG results do elsewhere), and use a shorter axisFormat in the template (e.g. axisFormat %d %b)."
+    "suggestion": "Render Gantt charts at their natural width with the box scrolling sideways (as wide SVG results do elsewhere), and use a shorter axisFormat in the template (e.g. axisFormat %d %b).",
+    "fixed": "Gantt charts are drawn with 14px text and taller bars (diagram.ts gantt config)."
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Diagram Editor and Whiteboard, then Meme Generator, Add Caption and Add Text to Image, which have nothing to do with project charts (the diagram editor sits in Images, so image-text tools fill the list). Same on org-chart-maker (Meme Generator) and er-diagram-maker (Meme Generator, Add Caption, Add Text to Image).",
-    "suggestion": "Rank diagram aliases' kin on diagram/chart words (Mermaid, flowchart, chart makers, project/timeline tools) or cap Related at the close kin."
+    "suggestion": "Rank diagram aliases' kin on diagram/chart words (Mermaid, flowchart, chart makers, project/timeline tools) or cap Related at the close kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -273,7 +279,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related ends with Meme Generator after Diagram Editor and Whiteboard: unrelated to org charts (see gantt-chart-maker).",
-    "suggestion": "As for gantt-chart-maker."
+    "suggestion": "As for gantt-chart-maker.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -287,13 +294,15 @@
     "severity": "copy",
     "where": "status line under the diagram",
     "what": "Status reads 'Drawn as a ER diagram.' ('a ER'). web/src/apps/diagram.ts line 204 builds `Drawn as a ${kind}` and KINDS maps er to 'ER diagram'.",
-    "suggestion": "Choose the article from the word ('an' before a vowel sound: ER), or say 'Drawn: ER diagram.'"
+    "suggestion": "Choose the article from the word ('an' before a vowel sound: ER), or say 'Drawn: ER diagram.'",
+    "fixed": "Status uses \"an\" before vowels (\"Drawn as an ER diagram\")."
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Meme Generator, Add Caption and Add Text to Image after Diagram Editor and Whiteboard (see gantt-chart-maker).",
-    "suggestion": "As for gantt-chart-maker."
+    "suggestion": "As for gantt-chart-maker.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -484,7 +493,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Mock Data Generator and Random IP Address Generator, then SVG to Data URI, Export PDF Form Data and CSV Data Anonymizer: matched on the word 'data' in the main tool's name, none helps someone after test addresses. Same list on random-phone-number.",
-    "suggestion": "Weigh 'data' lightly for mock-data-generator, or give it kin by job (random name, UUID, password, IP, user-agent generators)."
+    "suggestion": "Weigh 'data' lightly for mock-data-generator, or give it kin by job (random name, UUID, password, IP, user-agent generators).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },
@@ -498,7 +508,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related: SVG to Data URI and Export PDF Form Data after Mock Data Generator and Random IP (see random-address).",
-    "suggestion": "As for random-address."
+    "suggestion": "As for random-address.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },

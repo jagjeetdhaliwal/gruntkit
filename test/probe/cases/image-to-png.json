@@ -274,16 +274,6 @@
     "files": {
      "pixels": [
       {
-       "x": 1,
-       "y": 1,
-       "rgba": [
-        0,
-        0,
-        0,
-        0
-       ]
-      },
-      {
        "x": 6,
        "y": 6,
        "rgba": [
@@ -294,8 +284,15 @@
        ]
       }
      ]
-    }
-   }
+    },
+    "data": {
+     "keptOriginal": true
+    },
+    "contains": [
+     "already a PNG, so it is returned as it was"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a PNG asked for as PNG is now handed back unchanged, so the transparent pixel keeps the colour its palette stores (decoders differ on it); checks the kept file instead"
   },
   {
    "id": "e-exif-upright",
@@ -446,6 +443,90 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-opaque-rgb",
+   "kind": "normal",
+   "title": "an opaque JPEG becomes an RGB PNG, with no alpha channel to store",
+   "args": {
+    "input": {
+     "file": {
+      "name": "rb.jpg",
+      "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vr5Door+qP2Zf/NV/wDcj/7uH9qftDP+aZ/7nf8A3UP/2Q=="
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 16,
+      "height": 8
+     },
+     "contains": [
+      "IHDR\u0000\u0000\u0000\u0010\u0000\u0000\u0000\b\b\u0002"
+     ],
+     "pixels": [
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 12
+      },
+      {
+       "x": 12,
+       "y": 4,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 12
+      }
+     ]
+    },
+    "data": {
+     "format": "png"
+    }
+   },
+   "source": "IHDR colour type 2 (RGB) per the PNG spec, 11.2.2; Pillow reads mode RGB. Added after the by-hand review (2026-12-14): opaque pictures were written as RGBA"
+  },
+  {
+   "id": "n-png-unchanged",
+   "kind": "normal",
+   "title": "a PNG asked for as PNG is returned as it was, not re-encoded larger",
+   "args": {
+    "input": {
+     "file": {
+      "name": "small.png",
+      "base64": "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"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 300,
+      "height": 200
+     }
+    },
+    "data": {
+     "keptOriginal": true,
+     "bytes": 2506
+    },
+    "contains": [
+     "already a PNG"
+    ]
+   },
+   "source": "byte count of the input file. Added after the by-hand review (2026-12-14): a 3.8 KB PNG logo came back 3.7x larger"
   }
  ]
 }

@@ -249,7 +249,7 @@ function details(pageId: string, tool: Tool, command: string): { html: string; f
   const html = `<section class="details" id="details" data-path="${esc(pageId)}"${firstText ? ` data-first="${esc(firstText)}"` : ''}>`
     // The first example is the one in the agent box above, so the list starts with the next one.
     + (shown.length > 1 ? `<h2>${shown.length > 2 ? 'More examples' : 'Another example'}</h2>` + shown.slice(1).map((example) => { const out = outputHtml(example.output); return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}\n${out.html}</code></pre></div>`; }).join('') : '')
-    + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => `<code>${esc(value)}</code>`).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
+    + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   return { html, first: firstText };
 }
@@ -271,7 +271,7 @@ const head = (pageId: string, name: string, blurb: string, note = '', toolId = p
   `<header class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${note}</div></header>`;
 
 /** Where the form and result go once the script runs, so the page does not jump. */
-const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)}"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
+const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
 
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);

@@ -9,6 +9,7 @@ import { PAPER_NAMES } from '../pdf/util.ts';
 import { decodeHeic, decodeJpeg2000, decodeJxl, decodeWithMagick, encodeJxl, hasJpegReconstruction, jpeg2000Container } from '../wasm/codecs.ts';
 import { decodeExr } from './exr.ts';
 import { parseTiff, sniff } from './formats.ts';
+import { exifBlock, withExif } from './exif-edit.ts';
 import { encode, FORMAT_LABEL, inRange, loadImage, outputName, rasterOf, surfaceOf, wholeNumber } from './io.ts';
 
 const MIME: Record<ImageFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
@@ -75,10 +76,20 @@ export const rawToImage: Engine = {
     const make = decoded.properties['dng:make']?.trim() || (typeof tiff.make === 'string' ? tiff.make : '');
     const model = decoded.properties['dng:camera.model.name']?.trim() || (typeof tiff.model === 'string' ? tiff.model : '');
     const camera = [make, model.startsWith(make) ? model.slice(make.length).trim() : model].filter(Boolean).join(' ');
+    // The shot details go into the JPEG or PNG as EXIF, so photo libraries file it under the day it was taken.
+    const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
+    const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+    const details = {
+      make: make || undefined, model: model || undefined, taken: text(tiff.dateTimeOriginal), exposure: text(tiff.exposureTime),
+      fNumber: number(tiff.fNumber), iso: number(tiff.iso), focalLength: number(tiff.focalLength), lens: text(tiff.lensModel),
+    };
+    const kept = args.format !== 'webp' && Object.values(details).some((value) => value !== undefined);
+    if (kept) out.bytes = withExif(out, exifBlock(details));
     return {
       text: [
         `${summary(out, decoded, args.format)} (from ${file.name}: camera raw${camera ? `, ${camera}` : ''}; developed by LibRaw with ${args.whiteBalance === 'auto' ? 'automatic' : 'the camera\'s'} white balance)`,
         ...Object.entries(shot).map(([key, value]) => `  ${SHOT_LABEL[key] ?? key}: ${value}`),
+        ...(kept ? ['  These details are written into the file as EXIF.'] : args.format === 'webp' && Object.keys(shot).length ? ['  WebP output carries no EXIF here; choose JPEG or PNG to keep these details in the file.'] : []),
       ].join('\n'),
       data: { name: out.name, width: decoded.width, height: decoded.height, format: args.format, bytes: out.bytes.length, camera: { make, model }, shot },
       files: [out],

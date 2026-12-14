@@ -14,6 +14,8 @@ export interface Effect {
 }
 
 const percent = (value: unknown, name: string, min = 0, max = 100) => inRange(value, name, min, max) / 100;
+/** A pixel scale for effects whose look depends on picture size: 1 up to 1500 px on the longer side, then 1 more per 1000 px. */
+const autoSize = (raster: Raster) => Math.max(1, Math.round((Math.max(raster.width, raster.height) - 500) / 1000));
 
 /** Greyscale plane of Rec. 709 luma (unrounded), with transparent pixels treated as lying on white. */
 function lumaOnWhite(raster: Raster): Float32Array {
@@ -116,15 +118,29 @@ const EFFECTS: Effect[] = [
   },
   {
     key: 'emboss',
-    params: {},
-    apply: (raster) => convolve3(raster, [-2, -1, 0, -1, 1, 1, 0, 1, 2]),
+    params: {
+      strength: { type: 'number', default: 100, description: 'Depth of the relief, 0-500, as a percentage of the standard kernel: 0 leaves the picture as it is, 200 doubles the relief' },
+      size: { type: 'number', default: 0, description: 'Width of the raised edges in pixels, 1-50; 0 picks one from the picture size (1 px up to 1500 px on the longer side, then 1 px more per 1000 px), so a phone photo shows a relief at screen size' },
+    },
+    apply(raster, args) {
+      const a = percent(args.strength, 'strength', 0, 500);
+      const size = wholeNumber(args.size, 'size', 0, 50) || autoSize(raster);
+      convolve3(raster, [-2 * a, -a, 0, -a, 1, a, 0, a, 2 * a], size);
+      return size > 1 ? `Relief ${size} px wide` : undefined;
+    },
   },
   {
     key: 'edges',
-    params: { invert: { type: 'boolean', default: false, description: 'Draw dark edges on white instead of light edges on black' } },
+    params: {
+      invert: { type: 'boolean', default: false, description: 'Draw dark edges on white instead of light edges on black' },
+      smooth: { type: 'number', default: 0, description: 'Blur radius in pixels (Gaussian sigma, 0-20) applied first, so sensor noise does not show as a grey haze; 0 picks one from the picture size (none up to 1500 px on the longer side, then 1 px more per 1000 px)' },
+    },
     apply(raster, args) {
       const { width, height } = raster;
-      const grey = lumaOnWhite(raster);
+      const chosen = inRange(args.smooth, 'smooth', 0, 20);
+      const sigma = chosen || (autoSize(raster) > 1 ? autoSize(raster) - 1 : 0);
+      const flat = lumaOnWhite(raster);
+      const grey = sigma > 0 ? blurPlane(flat, width, height, gaussianKernel(sigma)) : flat;
       const at = (x: number, y: number) => grey[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))]!;
       const out = new Float32Array(grey.length);
       for (let y = 0; y < height; y++) {
@@ -136,17 +152,24 @@ const EFFECTS: Effect[] = [
         }
       }
       setGrey(raster, (p) => out[p]!, true);
+      return chosen === 0 && sigma > 0 ? `Smoothed by ${sigma} px first, for a picture this size` : undefined;
     },
   },
   {
     key: 'sketch',
-    params: { radius: { type: 'number', default: 4, description: 'Gaussian sigma in pixels, 0.5-50; larger gives broader, softer strokes' } },
+    params: {
+      radius: { type: 'number', default: 4, description: 'Gaussian sigma in pixels, 0.5-50; larger gives broader, softer strokes' },
+      darkness: { type: 'number', default: 0, description: 'Darkens the pencil lines, 0-100: 0 keeps the plain dodge result, 50 suits a soft or low-contrast photo whose sketch comes out almost white' },
+    },
     apply(raster, args) {
       const sigma = inRange(args.radius, 'radius', 0.5, 50);
+      // A power curve on the result: white stays white and greys darken, by up to the 5th power at 100.
+      const power = 1 + inRange(args.darkness, 'darkness', 0, 100) / 25;
       const grey = lumaOnWhite(raster);
       const blurred = blurPlane(grey, raster.width, raster.height, gaussianKernel(sigma));
       // Colour dodge of the grey image by its own blur: bright wherever a pixel is not darker than its surroundings.
-      setGrey(raster, (p) => (blurred[p]! <= 0 ? 255 : Math.min(255, (grey[p]! * 255) / blurred[p]!)), true);
+      const dodge = (p: number) => (blurred[p]! <= 0 ? 255 : Math.min(255, (grey[p]! * 255) / blurred[p]!));
+      setGrey(raster, power === 1 ? dodge : (p) => 255 * (dodge(p) / 255) ** power, true);
     },
   },
   {
@@ -353,11 +376,11 @@ const EFFECTS: Effect[] = [
   {
     key: 'oil-paint',
     params: {
-      radius: { type: 'number', default: 4, description: 'Brush radius in pixels, 1-12: each pixel looks at the square of side 2 x radius + 1 around it' },
+      radius: { type: 'number', default: 4, description: 'Brush radius in pixels, 1-40: each pixel looks at the square of side 2 x radius + 1 around it. Use 10-20 for a phone photo, or the strokes are too small to see' },
       levels: { type: 'number', default: 20, description: 'Intensity levels, 2-256: fewer gives flatter, broader strokes' },
     },
     apply(raster, args) {
-      const radius = wholeNumber(args.radius, 'radius', 1, 12);
+      const radius = wholeNumber(args.radius, 'radius', 1, 40);
       const levels = wholeNumber(args.levels, 'levels', 2, 256);
       const { data, width, height } = raster;
       const src = data.slice();
@@ -365,20 +388,28 @@ const EFFECTS: Effect[] = [
       for (let p = 0, i = 0; p < bin.length; p++, i += 4) bin[p] = Math.min(levels - 1, Math.floor((luma10k(src[i]!, src[i + 1]!, src[i + 2]!) / 2550000) * levels));
       const count = new Int32Array(levels);
       const sums = new Float64Array(levels * 3);
-      // Each pixel takes the mean colour of the most common intensity level in its neighbourhood (the lowest level wins a tie).
+      // Add (sign 1) or remove (-1) column x of the window's rows to the level counts.
+      const column = (x: number, top: number, bottom: number, sign: number) => {
+        for (let sy = top; sy <= bottom; sy++) {
+          const p = sy * width + x;
+          const level = bin[p]!;
+          count[level]! += sign;
+          sums[level * 3]! += sign * src[p * 4]!;
+          sums[level * 3 + 1]! += sign * src[p * 4 + 1]!;
+          sums[level * 3 + 2]! += sign * src[p * 4 + 2]!;
+        }
+      };
+      // Each pixel takes the mean colour of the most common intensity level in its neighbourhood (the lowest level
+      // wins a tie). The window slides along each row, so a step costs one column in and one out, not a square.
       for (let y = 0; y < height; y++) {
+        const top = Math.max(0, y - radius), bottom = Math.min(height - 1, y + radius);
+        count.fill(0);
+        sums.fill(0);
+        for (let sx = 0; sx <= Math.min(width - 1, radius); sx++) column(sx, top, bottom, 1);
         for (let x = 0; x < width; x++) {
-          count.fill(0);
-          sums.fill(0);
-          for (let sy = Math.max(0, y - radius); sy <= Math.min(height - 1, y + radius); sy++) {
-            for (let sx = Math.max(0, x - radius); sx <= Math.min(width - 1, x + radius); sx++) {
-              const p = sy * width + sx;
-              const level = bin[p]!;
-              count[level]!++;
-              sums[level * 3]! += src[p * 4]!;
-              sums[level * 3 + 1]! += src[p * 4 + 1]!;
-              sums[level * 3 + 2]! += src[p * 4 + 2]!;
-            }
+          if (x > 0) {
+            if (x + radius < width) column(x + radius, top, bottom, 1);
+            if (x - radius - 1 >= 0) column(x - radius - 1, top, bottom, -1);
           }
           let best = 0;
           for (let level = 1; level < levels; level++) if (count[level]! > count[best]!) best = level;
@@ -637,9 +668,14 @@ function parseStep(line: string): { effect: Effect; args: Args } {
   return { effect, args };
 }
 
+/** Each effect with its options written as they are typed, at their defaults, and the range from the option's description. */
 const LIST = EFFECTS.map((effect) => {
-  const options = Object.keys(effect.params);
-  return options.length > 0 ? `${effect.key} (${options.join(', ')})` : effect.key;
+  const options = Object.entries(effect.params).map(([name, param]) => {
+    const range = param.type === 'number' ? /\b(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\b/.exec(param.description) : null;
+    const value = param.type === 'enum' ? param.values!.join('|') : param.default === '' || param.default === undefined ? '…' : String(param.default);
+    return `${name}=${value}${range ? ` (${range[1]}-${range[2]})` : ''}`;
+  });
+  return options.length > 0 ? `${effect.key} ${options.join(' ')}` : effect.key;
 }).join('; ');
 
 /** Several effects in one pass, so the image is decoded and encoded only once. */
@@ -647,7 +683,7 @@ export const effectChain = imageEngine({
   id: 'image-effects',
   suffix: 'effects',
   params: {
-    effects: { type: 'text', required: true, description: `Effects to apply in order, one per line (or separated by semicolons), each as a name followed by name=value options, for example "grayscale; brightness-contrast contrast=20". Write colours as hex. Effects and their options: ${LIST}` },
+    effects: { type: 'text', required: true, description: `Effects to apply in order, one per line (or separated by semicolons), each as a name followed by name=value options, for example "grayscale; brightness-contrast contrast=20". Write colours as hex. Each effect also has its own tool explaining it (sepia: Sepia, sketch: Pencil Sketch). The effects, each option shown at its default with its range: ${LIST}` },
   },
   run(image, args, graphics) {
     const steps = splitSteps(String(args.effects)).map(parseStep);

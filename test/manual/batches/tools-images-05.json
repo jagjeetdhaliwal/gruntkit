@@ -9,7 +9,8 @@
     "severity": "ux",
     "where": "result, worked example",
     "what": "The worked example's result is a 10x4 PNG stretched to the full preview width, so it shows as a solid black rectangle in light mode and is nearly invisible in dark mode; it doesn't look like a signature.",
-    "suggestion": "Use a larger sample scan for the example, or show tiny results at natural size, or scaled with image-rendering: pixelated on a checkerboard."
+    "suggestion": "Use a larger sample scan for the example, or show tiny results at natural size, or scaled with image-rendering: pixelated on a checkerboard.",
+    "fixed": "the first worked example is now a 320x120 scanned-signature fixture (ink strokes on off-white paper) giving a ~269x73 cut-out; small results stretched to full width are page rendering"
    },
    {
     "severity": "copy",
@@ -95,7 +96,8 @@
     "severity": "ux",
     "where": "result previews, which=all",
     "what": "Every extracted icon is shown stretched to the full preview width, so the 16x16, 32x32 and 256x256 images all look the same size, and tiny ones are blurred. You can't see the sizes you are choosing between. The same smooth upscaling turns the 6x4 PSD and 10x4 signature examples into blurs or blocks.",
-    "suggestion": "Show images no larger than their natural size (centred on the checkerboard), or upscale small ones with image-rendering: pixelated and print the size under each preview."
+    "suggestion": "Show images no larger than their natural size (centred on the checkerboard), or upscale small ones with image-rendering: pixelated and print the size under each preview.",
+    "fixed": "Tiny pictures are shown at 4× with crisp pixels instead of stretched."
    }
   ]
  },
@@ -255,7 +257,8 @@
     "severity": "copy",
     "where": "Loop hint",
     "what": "The Loop checkbox hint says 'when false the animation plays once'. People see a checkbox, not 'false'.",
-    "suggestion": "'Untick to play once.' The same wording is on animated-webp-maker."
+    "suggestion": "'Untick to play once.' The same wording is on animated-webp-maker.",
+    "fixed": "Loop hint now reads 'Repeat forever; untick (false) to play it once' on apng-maker, animated-webp-maker (shared engine) and gif-maker"
    },
    {
     "severity": "copy",
@@ -403,7 +406,8 @@
     "severity": "ux",
     "where": "input panel header",
     "what": "The input panel has 'Open file' and 'Clear' links above the GIF picker. On this page 'Open file' reads as the way to choose the GIF, but it belongs to the caption text box (it is the text-tool header).",
-    "suggestion": "Drop Open file on this page, or move it next to the Text box and label it 'Load caption from a text file'."
+    "suggestion": "Drop Open file on this page, or move it next to the Text box and label it 'Load caption from a text file'.",
+    "fixed": "Open file goes with the text box it fills (under its label) when that box is not the first field."
    }
   ]
  },

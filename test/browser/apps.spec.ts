@@ -31,7 +31,7 @@ test('csv-studio reads a file, sorts, filters, describes and exports it', async 
   await expect(column(2)).toHaveText(['12', '10', '7', '3']);
   await page.getByLabel('Filter').fill('blue');
   await expect(column(1)).toHaveText(['Dee; Jr', 'Bob']);
-  await expect(page.getByText('2 of 2 rows shown (4 in total), 3 columns.')).toBeVisible();
+  await expect(page.getByText('2 of 4 rows match the filter, 3 columns.')).toBeVisible();
 
   const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click());
   expect(csv.name).toBe('scores-filtered.csv');

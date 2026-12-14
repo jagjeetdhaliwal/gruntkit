@@ -85,6 +85,13 @@ export function niceTicks(min: number, max: number, target = 5, whole = false): 
   return ticks;
 }
 
+/** What the chart's accessible title counts: a box plot's groups and values, a histogram's bins, else values. */
+function count(spec: ChartSpec): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (spec.boxes) return `${plural(spec.boxes.length, 'group')}, ${plural(spec.boxes.reduce((sum, b) => sum + b.count, 0), 'value')}`;
+  return plural(spec.ys.length, spec.kind === 'histogram' ? 'bin' : 'value');
+}
+
 const shorten = (label: string, most = 16) => (label.length > most ? `${label.slice(0, most - 1)}…` : label);
 const round1 = (n: number) => +n.toFixed(1);
 
@@ -94,7 +101,7 @@ export function chartSvg(spec: ChartSpec, theme: ChartTheme = LIGHT_THEME, scale
   const titled = !!spec.title;
   const top = titled ? 44 : 18;
   const parts: string[] = [
-    tip(`${spec.kind === 'box' ? 'box plot' : `${spec.kind} chart`} of ${spec.yLabel}${spec.kind === 'histogram' || !spec.xLabel ? '' : ` by ${spec.xLabel}`}, ${spec.ys.length} ${spec.kind === 'histogram' ? 'bins' : 'values'}`),
+    tip(`${spec.kind === 'box' ? 'box plot' : `${spec.kind} chart`} of ${spec.yLabel}${spec.kind === 'histogram' || !spec.xLabel ? '' : ` by ${spec.xLabel}`}, ${count(spec)}`),
     el('rect', { width: W, height: H, fill: theme.panel }),
   ];
   if (titled) parts.push(text({ x: W / 2, y: 28, 'text-anchor': 'middle', fill: theme.ink, 'font-size': 15, 'font-weight': 700 }, spec.title!));

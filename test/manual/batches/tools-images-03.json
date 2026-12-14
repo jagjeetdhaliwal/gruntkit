@@ -60,7 +60,8 @@
     "severity": "ux",
     "where": "result preview, dark mode",
     "what": "The preview sits on a plain dark panel with no checkerboard, so a 30%-opacity photo just looks darkened (and in light mode, washed out). A person cannot tell the result is actually see-through, which is the whole point of the tool. The same plain backdrop is used on Add Drop Shadow and Sticker Outline Maker, where it hides whether the margins are transparent.",
-    "suggestion": "Draw transparent results over a light/dark checkerboard in the preview for transparency-producing image tools."
+    "suggestion": "Draw transparent results over a light/dark checkerboard in the preview for transparency-producing image tools.",
+    "fixed": "Previews sit on a checkerboard (checked)."
    }
   ]
  },
@@ -74,13 +75,15 @@
     "severity": "ux",
     "where": "blur near the maximum",
     "what": "Blur 100 on a small 600x400 PNG took 20 s (the page frozen, 'Working…'), against 1 s at blur 15; the blur cost grows with sigma. The known main-thread freeze is notably worse here because it happens on a small image with an in-range value.",
-    "suggestion": "Use a box-blur approximation (three passes) or a downscaled blur for large sigma so cost does not grow with blur, or run it in a worker."
+    "suggestion": "Use a box-blur approximation (three passes) or a downscaled blur for large sigma so cost does not grow with blur, or run it in a worker.",
+    "fixed": "the shadow blur uses the shared gaussianBlur, which now switches to a three-box approximation above sigma 8: blur 100 on a 600x400 PNG takes ~1 s (was 20 s)"
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Photo Editor, Whiteboard, Favicon Set, Letter or Emoji Favicon and App Icon Sizes; none of the natural neighbours (Sticker Outline Maker, Remove Background, Change Image Opacity) appear. Sticker Outline Maker has the same unrelated list.",
-    "suggestion": "Relate the cut-out tools to each other (drop shadow, sticker, opacity, background remover)."
+    "suggestion": "Relate the cut-out tools to each other (drop shadow, sticker, opacity, background remover).",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (remove background, image opacity, sticker)"
    }
   ]
  },
@@ -108,7 +111,8 @@
     "severity": "ux",
     "where": "Regions field",
     "what": "The person must type eye boxes as pixel coordinates, but the page never shows the photo or its size before running, and there is no way to draw a box on it. Finding '470,250,60,60' needs another program.",
-    "suggestion": "Show the chosen image and let the user drag boxes (or click each eye) to fill the Regions field; at least show the image size after choosing the file."
+    "suggestion": "Show the chosen image and let the user drag boxes (or click each eye) to fill the Regions field; at least show the image size after choosing the file.",
+    "fixed": "Drag boxes on the photo, shown under the file field with its size; typed boxes are drawn too."
    }
   ]
  },
@@ -122,7 +126,8 @@
     "severity": "ux",
     "where": "long caption",
     "what": "A long caption is shrunk onto one line until it fits the whole width: a 290-character caption came out about 7 px tall on a 1120 px wide print, unreadable, and running edge to edge past the side borders, while the 280 px bottom border stays mostly empty. Even the 57-character caption is drawn small.",
-    "suggestion": "Wrap onto two or three lines within the side margins before shrinking, keep a minimum size, and say in the result when the caption was shrunk."
+    "suggestion": "Wrap onto two or three lines within the side margins before shrinking, keep a minimum size, and say in the result when the caption was shrunk.",
+    "fixed": "captions now wrap onto up to three lines within the side margins before shrinking, stop at a minimum of an eighth of the border, are cut with an ellipsis beyond that, and the result says when the caption was set smaller or cut"
    }
   ]
  },
@@ -136,7 +141,8 @@
     "severity": "ux",
     "where": "download",
     "what": "The stamped JPEG has all its EXIF removed (checked with sips and PIL: no capture date, camera, GPS; DPI reset to 72). After stamping a batch of holiday photos and importing them, they lose the very date the tool printed and sort by import time in a photo library.",
-    "suggestion": "Copy the source EXIF (at least DateTimeOriginal, with Orientation reset to 1) into the output, or say in the result that metadata was removed."
+    "suggestion": "Copy the source EXIF (at least DateTimeOriginal, with Orientation reset to 1) into the output, or say in the result that metadata was removed.",
+    "fixed": "new keepExif option of imageEngine (set on the date stamp): the source EXIF (date taken, camera, GPS) is copied into JPEG/PNG output with Orientation set to 1, and the result says so (WebP/AVIF: says it was left out)"
    },
    {
     "severity": "copy",
@@ -171,7 +177,8 @@
     "severity": "copy",
     "where": "result",
     "what": "A Display P3 photo (as from an iPhone) is converted to sRGB before counting, which is where the 21.77% blue clipping comes from (the file's own values clip in 1.04%: checked with PIL). Nothing says the counts are after conversion to sRGB.",
-    "suggestion": "Add a line such as 'Counted after converting the Display P3 profile to sRGB'."
+    "suggestion": "Add a line such as 'Counted after converting the Display P3 profile to sRGB'.",
+    "fixed": "the histogram reads the embedded ICC profile's name (JPEG APP2 / PNG iCCP, desc or mluc) and, for anything but sRGB, adds 'Colour profile: Display P3. A browser converts the pixels to sRGB before they are counted…'"
    }
   ]
  },
@@ -235,7 +242,8 @@
     "severity": "copy",
     "where": "refusals",
     "what": "Two refusals name things by their internal ids: 'Nothing to change: give dateTaken, shift, artist, copyright, description, gps or remove' and 'To remove all metadata use remove-metadata'. On the page the fields are 'Date taken', 'GPS', 'Remove' and the other tool is 'Remove Metadata'.",
-    "suggestion": "Use the field labels ('fill in Date taken, Shift, Artist…') and link the Remove Metadata page by name."
+    "suggestion": "Use the field labels ('fill in Date taken, Shift, Artist…') and link the Remove Metadata page by name.",
+    "fixed": "refusals now name the page fields ('fill in at least one of Date taken (dateTaken), Shift, Artist, ...') and 'the Remove Metadata tool (remove-metadata)'; ids kept in brackets for agents"
    }
   ],
   "note": "The © in Copyright is written as UTF-8 into an EXIF ASCII tag; PIL reads it back as 'Â©'. Most modern readers accept UTF-8 there, so not reported as a bug."
@@ -279,7 +287,8 @@
     "severity": "ux",
     "where": "Regions",
     "what": "As on Red-Eye Removal, the areas to hide must be typed as pixel coordinates with no view of the image or its size beforehand and no way to draw them. For redacting a screenshot (the main use) a person has to measure in another program, and a box slightly off leaves part of the text showing.",
-    "suggestion": "Show the chosen image and let the person drag rectangles onto it to fill Regions."
+    "suggestion": "Show the chosen image and let the person drag rectangles onto it to fill Regions.",
+    "fixed": "Drag boxes on the photo, shown under the file field with its size; typed boxes are drawn too."
    }
   ]
  },
@@ -293,7 +302,8 @@
     "severity": "ux",
     "where": "form, Color field",
     "what": "The page shows a Color field (#000000) whose own hint says 'Not used: pixelating fills nothing (the colour is for image-redact's solid method; accepted so shared calls work)'. A person sees a control that does nothing, and the hint names another tool by its id.",
-    "suggestion": "Hide parameters that a preset makes unused from the alias page form (keep them accepted for API calls)."
+    "suggestion": "Hide parameters that a preset makes unused from the alias page form (keep them accepted for API calls).",
+    "fixed": "the unused Color field is now agentOnly on image-pixelate (off the web form, still accepted for shared calls), and its hint no longer names image-redact by id"
    },
    {
     "severity": "copy",
@@ -337,7 +347,8 @@
     "severity": "ux",
     "where": "Inputs",
     "what": "Order matters ('Images to join, in order'), but after choosing files the form only says '3 files': it does not list them, and there is no way to reorder except re-picking them in a different order in the file dialog.",
-    "suggestion": "List the chosen files with thumbnails and let the person drag or move them up and down."
+    "suggestion": "List the chosen files with thumbnails and let the person drag or move them up and down.",
+    "fixed": "The chosen files are listed in order with Move up."
    },
    {
     "severity": "copy",
@@ -358,7 +369,8 @@
     "severity": "ux",
     "where": "defaults: Match none, Background transparent",
     "what": "Stitching screenshots of different widths (1080 and 800 px) leaves the narrower one centred with 140 px transparent strips each side; on most phones and chat apps transparency shows as black or white bars. For screenshots the person almost always wants equal widths.",
-    "suggestion": "On the stitch pages default Match to 'first' (or 'largest') and Background to white, keeping the general Combine Images defaults as they are."
+    "suggestion": "On the stitch pages default Match to 'first' (or 'largest') and Background to white, keeping the general Combine Images defaults as they are.",
+    "fixed": "the stitch tools now default to match 'first' and background white (Combine Images keeps none/transparent), via a per-tool param adjust in src/tools/compose.ts; two JPEGs then come out as a JPEG"
    }
   ],
   "note": "Same layout and result as image-combine; its Format-default and file-order issues apply here too."
@@ -373,7 +385,8 @@
     "severity": "ux",
     "where": "defaults",
     "what": "A before-and-after pair of photos with slightly different heights gives transparent bands above and below the shorter one (Match none, Background transparent), and two JPEG photos come out as a 2 MB PNG.",
-    "suggestion": "Default Match to 'smallest' or 'first', Background to white and the format to JPEG when the inputs are JPEGs, on this preset page."
+    "suggestion": "Default Match to 'smallest' or 'first', Background to white and the format to JPEG when the inputs are JPEGs, on this preset page.",
+    "fixed": "defaults match 'first' and white background, so a before/after pair has no transparent bands and JPEG inputs give a JPEG ('same' format)"
    }
   ]
  },
@@ -394,7 +407,8 @@
     "severity": "ux",
     "where": "HEIC inputs",
     "what": "Adding one HEIC (the format iPhones save photos in) fails the whole sheet with 'sonoma.heic: cannot be read as an image here (HEIC is not decodable on this platform…)' in Chromium, although the site decodes HEIC on its HEIC to PNG page. A contact sheet of phone photos is a main use. The same happens on Remove Metadata (reencode) and any other tool that decodes images.",
-    "suggestion": "Route HEIC inputs through the site's HEIC decoder in the shared image loader, or name the HEIC to PNG tool in the refusal."
+    "suggestion": "Route HEIC inputs through the site's HEIC decoder in the shared image loader, or name the HEIC to PNG tool in the refusal.",
+    "fixed": "HEIC inputs to any image tool are now refused with the way forward: 'turn it into a JPEG or PNG first with HEIC to PNG (heic-to-png)'; decoding HEIC inside every tool would need the platform's libraries plumbed into the shared loader"
    }
   ]
  },

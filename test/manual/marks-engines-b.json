@@ -1,0 +1,612 @@
+[
+ {
+  "key": "aliases-04#box-plot-maker#1",
+  "status": "fixed",
+  "note": "chart.ts: a box plot's accessible title now counts groups and values ('2 groups, 10 values'), with singulars"
+ },
+ {
+  "key": "apps-01#csv-chart#0",
+  "status": "already",
+  "note": "niceTicks now adds ticks until the last is at or above the largest value (273 -> axis to 300)"
+ },
+ {
+  "key": "aliases-01#tdee-calculator#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-01#binary-to-text#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-03#drawing-app#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-03#line-graph-maker#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-03#phone-number-validator#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#radians-to-degrees#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#times-tables-chart#2",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#reverse-sales-tax#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#flip-a-coin#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#lottery-numbers#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-04#screen-resolution#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#carousel-splitter#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#delivery-note#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#split-screen-video#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#vtt-to-text#2",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#echo-effect#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#robot-voice#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#add-background-music#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#mp3-splitter#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#text-to-mp3#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#remove-background-noise#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-05#acapella-extractor#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#gantt-chart-maker#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#org-chart-maker#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#er-diagram-maker#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#random-address#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#random-phone-number#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "tools-images-03#image-drop-shadow#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "apps-05#pomodoro-timer#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page code)"
+ },
+ {
+  "key": "aliases-07#crontab-generator#0",
+  "status": "page",
+  "note": "Related/kin come from the taxonomy group in src/taxonomy.ts (page code)"
+ },
+ {
+  "key": "apps-02#diagram-editor#2",
+  "status": "page",
+  "note": "category is set in web/src/apps/meta.ts (page code)"
+ },
+ {
+  "key": "apps-03#kanban-board#3",
+  "status": "page",
+  "note": "category is set in web/src/apps/planner-meta.ts (page code)"
+ },
+ {
+  "key": "apps-04#mouse-test#0",
+  "status": "page",
+  "note": "job group in src/taxonomy.ts / app meta (page code)"
+ },
+ {
+  "key": "apps-02#epub-reader#2",
+  "status": "page",
+  "note": "reader settings persistence is app code in web/src/apps"
+ },
+ {
+  "key": "apps-01#chess-clock#0",
+  "status": "page",
+  "note": "keyboard handling in the chess clock app (web/src/apps)"
+ },
+ {
+  "key": "apps-01#csv-chart#1",
+  "status": "page",
+  "note": "the app chooses the X/Y defaults in web/src/apps/csv.ts; the engine (chart-maker) already defaults Y to the first numeric column that is not X"
+ },
+ {
+  "key": "apps-01#csv-sql-query#0",
+  "status": "page",
+  "note": "tableOf/cellText formatting is in the web app (web/src/apps)"
+ },
+ {
+  "key": "ai-recheck#depth-map#2",
+  "status": "page",
+  "note": "cancel button and AbortController belong to the page's download UI"
+ },
+ {
+  "key": "aliases-03#mp3-cutter#0",
+  "status": "page",
+  "note": "prerender details() (scripts/prerender.ts) and the CLI describe (src/cli.ts) print tool defaults; neither is engine code"
+ },
+ {
+  "key": "aliases-03#video-compressor#0",
+  "status": "page",
+  "note": "progress/cancel display for FFmpeg runs is page code"
+ },
+ {
+  "key": "aliases-03#html-viewer#0",
+  "status": "page",
+  "note": "the playground's demo boxes are app code"
+ },
+ {
+  "key": "aliases-03#csv-viewer#0",
+  "status": "page",
+  "note": "row-count text is web/src/apps/csv.ts:94"
+ },
+ {
+  "key": "aliases-03#histogram-maker#0",
+  "status": "page",
+  "note": "header detection in web/src/apps/csv.ts"
+ },
+ {
+  "key": "aliases-04#circle-calculator#0",
+  "status": "page",
+  "note": "hiding fields per shape is form code"
+ },
+ {
+  "key": "aliases-04#times-tables-chart#0",
+  "status": "page",
+  "note": "agent box wrapping is page CSS"
+ },
+ {
+  "key": "aliases-04#screen-resolution#0",
+  "status": "page",
+  "note": "browser-info is a browser app; the big resolution line is page code"
+ },
+ {
+  "key": "aliases-05#svg-to-jpg#0",
+  "status": "page",
+  "note": "agent box command is built by the page/prerender"
+ },
+ {
+  "key": "aliases-07#dwg-viewer#0",
+  "status": "page",
+  "note": "resultPicture() in web/src/tool-page.ts"
+ },
+ {
+  "key": "aliases-07#er-diagram-maker#0",
+  "status": "page",
+  "note": "status line built in web/src/apps/diagram.ts:204"
+ },
+ {
+  "key": "aliases-03#vaporwave-text#0",
+  "status": "fixed",
+  "note": "added a fullwidth example ('aesthetic 90s' -> ａｅｓｔｈｅｔｉｃ　９０ｓ) to fancy-text-generator, which agrees with the vaporwave preset; the agrees() filter itself is scripts/prerender.ts (page)"
+ },
+ {
+  "key": "aliases-03#binary-to-decimal#0",
+  "status": "page",
+  "note": "examples matching the preset already exist (binary 101101->45, POSIX shell, SQL O'Reilly, 'from CSV'); the page shows the wrong ones because agrees() in scripts/prerender.ts keeps examples that omit the preset key"
+ },
+ {
+  "key": "aliases-03#shell-escape#0",
+  "status": "page",
+  "note": "examples matching the preset already exist (binary 101101->45, POSIX shell, SQL O'Reilly, 'from CSV'); the page shows the wrong ones because agrees() in scripts/prerender.ts keeps examples that omit the preset key"
+ },
+ {
+  "key": "aliases-03#sql-escape#0",
+  "status": "page",
+  "note": "examples matching the preset already exist (binary 101101->45, POSIX shell, SQL O'Reilly, 'from CSV'); the page shows the wrong ones because agrees() in scripts/prerender.ts keeps examples that omit the preset key"
+ },
+ {
+  "key": "aliases-03#csv-to-markdown-table#0",
+  "status": "page",
+  "note": "examples matching the preset already exist (binary 101101->45, POSIX shell, SQL O'Reilly, 'from CSV'); the page shows the wrong ones because agrees() in scripts/prerender.ts keeps examples that omit the preset key"
+ },
+ {
+  "key": "aliases-03#csv-to-html-table#0",
+  "status": "page",
+  "note": "examples matching the preset already exist (binary 101101->45, POSIX shell, SQL O'Reilly, 'from CSV'); the page shows the wrong ones because agrees() in scripts/prerender.ts keeps examples that omit the preset key"
+ },
+ {
+  "key": "aliases-01#kebab-case#0",
+  "status": "page",
+  "note": "Related ranking is web/src/related.ts; slugify already gives the same kebab answer as case-convert for identifiers (helloWorld XMLParser -> hello-world-xml-parser), so no repoint needed"
+ },
+ {
+  "key": "aliases-07#jsonl-viewer#0",
+  "status": "already",
+  "note": "the alias now passes preset sample: 'lines' and json-studio opens on its JSON Lines sample"
+ },
+ {
+  "key": "aliases-07#jsonl-viewer#1",
+  "status": "page",
+  "note": "the parse error message is built in web/src/apps/json.ts"
+ },
+ {
+  "key": "aliases-07#gantt-chart-maker#0",
+  "status": "page",
+  "note": "the gantt template (axisFormat) and the preview size are in web/src/apps/diagram.ts"
+ },
+ {
+  "key": "aliases-04#box-plot-maker#0",
+  "status": "page",
+  "note": "the csv-chart app reads only preset.kind and picks X itself (web/src/apps/csv.ts)"
+ },
+ {
+  "key": "aliases-04#est-to-ist#0",
+  "status": "fixed",
+  "note": "timezone-convert engine now has display: { pre: true }, so the zone table is laid-out text (no wrap, scrolls sideways) on every converter alias"
+ },
+ {
+  "key": "tools-images-01#image-convert#0",
+  "status": "fixed",
+  "note": "image result lines now give sizes as bytes/KB/MB (1024-based, like the download row), and conversions add 'N% smaller/larger than the original'; exact bytes stay in data"
+ },
+ {
+  "key": "tools-images-01#image-to-png#1",
+  "status": "fixed",
+  "note": "a PNG asked for as PNG is returned unchanged with a note ('already a PNG'); opaque pictures are written as RGB PNGs (new encodeOpaquePng) on the converter tools"
+ },
+ {
+  "key": "tools-images-01#image-optimizer#0",
+  "status": "fixed",
+  "note": "image-optimizer now returns the original file when the WebP is no smaller (new keepOriginal option, preset on); worked example is a 480x320 photo-like PNG (images-photo fixture) that shrinks a lot"
+ },
+ {
+  "key": "tools-images-01#placeholder-image#0",
+  "status": "fixed",
+  "note": "the page already draws an SVG text answer as a picture; data.svg now carries the drawing so the data-URI format gets a preview too. A separate .svg download would be page work (copy result covers it)"
+ },
+ {
+  "key": "tools-images-01#placeholder-image#1",
+  "status": "fixed",
+  "note": "params now have labels 'Label text', 'Background colour', 'Text colour' (fontSize/width/height are already humanised by web/src/labels.ts)"
+ },
+ {
+  "key": "tools-images-01#placeholder-image#2",
+  "status": "page",
+  "note": "the Open file link is part of the text-input card (web/src/tool-page.ts)"
+ },
+ {
+  "key": "tools-images-01#image-to-base64#0",
+  "status": "page",
+  "note": "the agent box's length is page code (known site-wide)"
+ },
+ {
+  "key": "tools-images-01#image-crop#0",
+  "status": "page",
+  "note": "grouping fields and drawing a crop rectangle on the picture are form/page work"
+ },
+ {
+  "key": "tools-images-01#batch-resize#2",
+  "status": "page",
+  "note": "download-all ZIP, thumbnails and total line position are page work (known site-wide)"
+ },
+ {
+  "key": "tools-images-02#image-effects#2",
+  "status": "fixed",
+  "note": "the effects list now shows each option as typed at its default with its range (sketch radius=4 (0.5-50) darkness=0 (0-100); ...) and says each effect has its own tool; linking names is page work"
+ },
+ {
+  "key": "tools-images-02#duotone-generator#0",
+  "status": "page",
+  "note": "a swatch/native colour picker beside colour fields is form code"
+ },
+ {
+  "key": "tools-images-02#colorize-image#1",
+  "status": "page",
+  "note": "a swatch/native colour picker beside colour fields is form code"
+ },
+ {
+  "key": "tools-images-02#threshold-image#0",
+  "status": "page",
+  "note": "the region's aria-label is set by the page (section.workbench)"
+ },
+ {
+  "key": "tools-images-02#emboss-image#0",
+  "status": "fixed",
+  "note": "emboss gained strength (0-500%) and size (relief width; 0 = from picture size: 3 px on a 3840 px photo) options; small pictures unchanged by default"
+ },
+ {
+  "key": "tools-images-02#edge-detection#1",
+  "status": "fixed",
+  "note": "edges gained a smooth option (Gaussian blur first); by default photos over 1500 px are smoothed 1 px per 1000 px and the result says so"
+ },
+ {
+  "key": "tools-images-02#photo-to-sketch#1",
+  "status": "fixed",
+  "note": "sketch gained a darkness option (0-100, a power curve on the dodge result) for soft, low-contrast photos"
+ },
+ {
+  "key": "tools-images-02#blur-image#0",
+  "status": "fixed",
+  "note": "blurs above sigma 8 use a three-box approximation (time no longer grows with radius: 1200x1800 at radius 40 now ~1 s, within 0.2 levels of Pillow's GaussianBlur); running in a worker with Cancel is page work"
+ },
+ {
+  "key": "tools-images-02#oil-paint-effect#1",
+  "status": "fixed",
+  "note": "oil paint now slides its window (one column in, one out), so radius up to 40 is allowed: radius 15 on a 3840x2160 photo takes ~3 s (was ~36 s at 12); worker is page work"
+ },
+ {
+  "key": "tools-images-03#image-drop-shadow#0",
+  "status": "fixed",
+  "note": "the shadow blur uses the shared gaussianBlur, which now switches to a three-box approximation above sigma 8: blur 100 on a 600x400 PNG takes ~1 s (was 20 s)"
+ },
+ {
+  "key": "tools-images-03#polaroid-frame#0",
+  "status": "fixed",
+  "note": "captions now wrap onto up to three lines within the side margins before shrinking, stop at a minimum of an eighth of the border, are cut with an ellipsis beyond that, and the result says when the caption was set smaller or cut"
+ },
+ {
+  "key": "tools-images-03#photo-date-stamp#0",
+  "status": "fixed",
+  "note": "new keepExif option of imageEngine (set on the date stamp): the source EXIF (date taken, camera, GPS) is copied into JPEG/PNG output with Orientation set to 1, and the result says so (WebP/AVIF: says it was left out)"
+ },
+ {
+  "key": "ai-recheck#raw-to-jpg#0",
+  "status": "fixed",
+  "note": "raw-to-jpg writes Make, Model, DateTimeOriginal/Digitized, exposure, f-number, ISO, focal length and lens into the JPEG/PNG as EXIF (Orientation 1; pixels already upright) and says so; WebP output says it carries none"
+ },
+ {
+  "key": "tools-images-06#raw-to-jpg#1",
+  "status": "fixed",
+  "note": "same fix as ai-recheck#raw-to-jpg#0: the developed JPEG/PNG now carries the shot details as EXIF (GPS is not read from raw files yet)"
+ },
+ {
+  "key": "tools-images-03#image-histogram#2",
+  "status": "fixed",
+  "note": "the histogram reads the embedded ICC profile's name (JPEG APP2 / PNG iCCP, desc or mluc) and, for anything but sRGB, adds 'Colour profile: Display P3. A browser converts the pixels to sRGB before they are counted…'"
+ },
+ {
+  "key": "tools-images-03#image-metadata-editor#0",
+  "status": "fixed",
+  "note": "refusals now name the page fields ('fill in at least one of Date taken (dateTaken), Shift, Artist, ...') and 'the Remove Metadata tool (remove-metadata)'; ids kept in brackets for agents"
+ },
+ {
+  "key": "tools-images-03#image-opacity#0",
+  "status": "page",
+  "note": "checkerboard behind transparent previews is page CSS"
+ },
+ {
+  "key": "tools-images-03#red-eye-removal#1",
+  "status": "page",
+  "note": "showing the image and dragging boxes into Regions is page work"
+ },
+ {
+  "key": "tools-images-03#image-redact#1",
+  "status": "page",
+  "note": "drawing rectangles on the image to fill Regions is page work"
+ },
+ {
+  "key": "tools-images-03#image-combine#1",
+  "status": "page",
+  "note": "listing and reordering chosen files is form work"
+ },
+ {
+  "key": "tools-images-03#contact-sheet#0",
+  "status": "fixed",
+  "note": "HEIC inputs to any image tool are now refused with the way forward: 'turn it into a JPEG or PNG first with HEIC to PNG (heic-to-png)'; decoding HEIC inside every tool would need the platform's libraries plumbed into the shared loader"
+ },
+ {
+  "key": "tools-images-03#screenshot-stitch-vertical#0",
+  "status": "fixed",
+  "note": "the stitch tools now default to match 'first' and background white (Combine Images keeps none/transparent), via a per-tool param adjust in src/tools/compose.ts; two JPEGs then come out as a JPEG"
+ },
+ {
+  "key": "tools-images-03#screenshot-stitch-horizontal#0",
+  "status": "fixed",
+  "note": "defaults match 'first' and white background, so a before/after pair has no transparent bands and JPEG inputs give a JPEG ('same' format)"
+ },
+ {
+  "key": "tools-images-03#image-pixelate#0",
+  "status": "fixed",
+  "note": "the unused Color field is now agentOnly on image-pixelate (off the web form, still accepted for shared calls), and its hint no longer names image-redact by id"
+ },
+ {
+  "key": "tools-images-04#phone-mockup#0",
+  "status": "fixed",
+  "note": "Title and Radius are now agentOnly on phone-mockup: off the web form, still accepted over MCP/CLI"
+ },
+ {
+  "key": "tools-images-04#laptop-mockup#0",
+  "status": "fixed",
+  "note": "Title and Radius are now agentOnly on laptop-mockup: off the web form, still accepted over MCP/CLI"
+ },
+ {
+  "key": "tools-images-03#sprite-sheet-generator#0",
+  "status": "page",
+  "note": "the CSS is already in data.css and the text; a 'Copy CSS' button is the page's to add. A second output file would also break every file check of this tool (they are image checks applied to each file)"
+ },
+ {
+  "key": "tools-images-04#image-color-picker#0",
+  "status": "page",
+  "note": "where the picture sits and scrolling it into view is page layout"
+ },
+ {
+  "key": "tools-images-04#image-color-picker#1",
+  "status": "page",
+  "note": "swatches beside the picked colour are page rendering"
+ },
+ {
+  "key": "tools-images-04#image-compare#0",
+  "status": "page",
+  "note": "two file fields or a Swap button are form work"
+ },
+ {
+  "key": "tools-images-04#image-color-blindness#0",
+  "status": "page",
+  "note": "captions on previews and showing the original are page rendering"
+ },
+ {
+  "key": "tools-images-04#favicon-generator#2",
+  "status": "page",
+  "note": "download-all ZIP is page work (known site-wide)"
+ },
+ {
+  "key": "tools-images-04#app-icon-generator#1",
+  "status": "page",
+  "note": "grouping downloads by platform with a ZIP is page work (known site-wide)"
+ },
+ {
+  "key": "tools-images-04#gif-maker#1",
+  "status": "page",
+  "note": "listing and reordering frames is form work"
+ },
+ {
+  "key": "tools-images-05#signature-extractor#0",
+  "status": "fixed",
+  "note": "the first worked example is now a 320x120 scanned-signature fixture (ink strokes on off-white paper) giving a ~269x73 cut-out; small results stretched to full width are page rendering"
+ },
+ {
+  "key": "tools-images-05#ico-to-png#0",
+  "status": "page",
+  "note": "showing small images at natural size / pixelated is page rendering"
+ },
+ {
+  "key": "tools-images-05#apng-maker#0",
+  "status": "fixed",
+  "note": "Loop hint now reads 'Repeat forever; untick (false) to play it once' on apng-maker, animated-webp-maker (shared engine) and gif-maker"
+ },
+ {
+  "key": "tools-images-05#photo-print-layout#2",
+  "status": "page",
+  "note": "a preview of the PDF's first page belongs to the page (pdf.js is there); a second PNG output would break the tool's PDF file checks"
+ },
+ {
+  "key": "tools-images-05#poster-tile-print#0",
+  "status": "page",
+  "note": "a grid preview over the picture is page rendering (as photo-print-layout)"
+ },
+ {
+  "key": "tools-images-05#gif-add-text#0",
+  "status": "page",
+  "note": "the Open file link belongs to the text-input card header (page code)"
+ },
+ {
+  "key": "tools-images-04#color-extractor#1",
+  "status": "page",
+  "note": "the page already draws swatches for results whose lines start with a colour (web/src/tool-page.ts swatches()), which these hex lines do; an input thumbnail is page work"
+ },
+ {
+  "key": "tools-images-06#perceptual-image-hash#0",
+  "status": "fixed",
+  "note": "perceptual-hash now has display: { pre: true } (the table scrolls sideways instead of wrapping) and pads the size column so rows line up"
+ },
+ {
+  "key": "tools-images-06#emoji-to-image#1",
+  "status": "page",
+  "note": "the summary already leads the text; the double preview comes from the page drawing both data.svg and the .svg file, and a copy button for the favicon line is page work"
+ },
+ {
+  "key": "tools-images-06#letter-avatar#1",
+  "status": "page",
+  "note": "the double preview comes from the page drawing both data.svg and the .svg download; the page should skip data.svg when the same SVG is a file"
+ },
+ {
+  "key": "tools-images-06#letter-avatar#2",
+  "status": "fixed",
+  "note": "letter-avatar gained format svg|png; PNG is drawn on a canvas in the same layout (avatar-al.png)"
+ },
+ {
+  "key": "tools-images-06#identicon-generator#0",
+  "status": "page",
+  "note": "the summary and #/. pattern already come first and the SVG last; the double preview (data.svg plus the .svg file) is the page's to dedupe"
+ },
+ {
+  "key": "tools-images-06#image-to-stl-lithophane#0",
+  "status": "page",
+  "note": "a backlit preview is page rendering; a second output file or a picture embedded in data would bloat what agents get"
+ },
+ {
+  "key": "tools-images-06#jxl-to-jpg#0",
+  "status": "wontfix",
+  "note": "the bundled JPEG XL decoder (@jsquash/jxl) returns pixels only and has no JPEG reconstruction API; the tool already detects the jbrd box and says the original was packed losslessly and that djxl restores it exactly"
+ },
+ {
+  "key": "tools-images-06#jpg-to-jxl#2",
+  "status": "page",
+  "note": "running libjxl in a worker with Cancel is page work"
+ },
+ {
+  "key": "tools-images-06#change-background#0",
+  "status": "already",
+  "note": "the hint now says 'a colour name such as navy, hex, rgb() or hsl()' and the refusal lists CSS names; rgb(300,0,0) is valid CSS (channels clamp to 255), so accepting it is right"
+ }
+]

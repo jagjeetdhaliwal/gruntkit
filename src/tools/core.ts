@@ -53,7 +53,7 @@ export const coreTools: Tool[] = [
   defineTool(textCase, { id: 'case-convert', name: 'Case Convert', category: 'text',
     description: 'Convert text between lower, upper, title, camel, pascal, snake, kebab and constant case.', keywords: ['camelCase', 'snake_case', 'rename'] }),
   defineTool(textCase, { id: 'slugify', name: 'Slugify', category: 'text', preset: { to: 'kebab' },
-    description: 'Turn any text into a lowercase, hyphenated slug, with the accents of Latin, Greek and Cyrillic letters dropped (café becomes cafe; Japanese, Indic and Korean text is kept as written, in NFC).', keywords: ['url', 'kebab', 'permalink'] }),
+    description: 'Turn a title into a URL-friendly slug such as my-blog-post: lower-case words joined by hyphens. Accents are dropped (café becomes cafe) and letters such as ß and ø are spelled out (ss, o); Japanese, Indic and Korean text is kept as written.', keywords: ['url', 'kebab', 'permalink'] }),
   defineTool(textDiff, { id: 'text-diff', name: 'Text Diff', category: 'text',
     description: 'Line-by-line diff of two texts, with added and removed counts.', keywords: ['compare', 'changes'] }),
 

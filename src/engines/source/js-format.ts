@@ -4,8 +4,9 @@ import { MAX_JSON_DEPTH } from '../json-deep.ts';
 
 // A JavaScript and TypeScript formatter that only changes whitespace. It
 // keeps every line break the author wrote (blank-line runs shrink to one),
-// adds breaks only after ; { and } and before } (places where a new line can
-// never change the meaning), indents by nesting, and spaces operators. The
+// adds breaks only after ; { } and the commas of a multi-line object, before },
+// and around the case labels of a switch (places where a new line can never
+// change the meaning), indents by nesting, and spaces operators. The
 // output is lexed again and must give the very same tokens, or the tool fails.
 
 const CLOSE: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
@@ -113,6 +114,9 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
   // A { that opens a block is always broken over lines; one that opens an object
   // literal, a pattern or an import list keeps the author's choice.
   const brokenBrace = new Set<number>();
+  // Braces that open an object literal, pattern or import list, and braces that open the body of a switch.
+  const literalBrace = new Set<number>();
+  const switchBrace = new Set<number>();
   const braces = [...partner].filter(([o, c]) => o < c && tokens[o]!.text === '{').sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]));
   // Inner braces first, so an object holding a multi-line block is itself broken.
   for (const [o, c] of braces) {
@@ -131,12 +135,16 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
       if (brokenBrace.has(partner.get(k) ?? -1)) inner = true;
     }
     if (block || inner) brokenBrace.add(o);
+    if (!block) literalBrace.add(o);
+    const head = before?.text === ')' ? partner.get(o - 1) : undefined;
+    if (head !== undefined && tokens[head - 1]?.type === 'keyword' && tokens[head - 1]!.text === 'switch') switchBrace.add(o);
   }
 
   let out = '';
   // The first entry stands for the top level, outside any bracket.
-  const stack: { index: number; broken: boolean; ternary: number }[] = [{ index: -1, broken: false, ternary: 0 }];
-  const level = (): number => stack.filter((s) => s.broken).length;
+  // In a switch body, `label` is set from case or default to its colon, and `body` while the statements after it are indented.
+  const stack: { index: number; broken: boolean; ternary: number; label?: boolean; body?: boolean; afterLabel?: boolean }[] = [{ index: -1, broken: false, ternary: 0 }];
+  const level = (): number => stack.filter((s) => s.broken).length + stack.filter((s) => s.body).length;
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]!;
@@ -148,6 +156,23 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
     }
     // Decide on a line break before this token.
     let newline = false;
+    const top = stack.at(-1)!;
+    const inSwitch = switchBrace.has(top.index);
+    let caseLabel = false;
+    // Each case label starts a line at the level of the switch body; the statements after it go on their own lines, one level in.
+    if (inSwitch && t.type === 'keyword' && (t.text === 'case' || t.text === 'default') && !top.label) {
+      top.label = true;
+      top.body = false;
+      caseLabel = true;
+      if (prev && (isComment(prev) || (prev.type === 'punct' && [';', ':', '{', '}'].includes(prev.text)))) newline = true;
+    } else if (inSwitch && top.afterLabel) {
+      // case x: { ... } keeps its block on the label's line, and the block indents itself.
+      if (t.type === 'punct' && t.text === '{') top.body = false;
+      else if (!isClose && !(t.type === 'line-comment' && !t.newline)) newline = true;
+    }
+    if (inSwitch) top.afterLabel = false;
+    // A multi-line object literal: one property a line.
+    if (prev && prev.type === 'punct' && prev.text === ',' && !isClose && literalBrace.has(top.index) && brokenBrace.has(top.index)) newline = true;
     if (prev) {
       if (t.newline || prev.type === 'line-comment') newline = true;
       // The ; belongs to the bracket that holds it: when this token closes one (the ) of for (;;)), that one.
@@ -162,7 +187,7 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
       // An operand, then a line break, then something that cannot continue the expression: automatic
       // semicolon insertion ends the statement there (let x = 5 / let y = x), so the next line is not a continuation.
       const asiBreak = endsOperand(prev) && startsStatement(t);
-      const continued = !!prev && !isClose && !asiBreak && !(prev.type === 'punct' && [';', '{', '}', ',', '(', '[', ':'].includes(prev.text)) && !isComment(prev) && !isComment(t) && t.text !== '}';
+      const continued = !!prev && !isClose && !asiBreak && !caseLabel && !(prev.type === 'punct' && [';', '{', '}', ',', '(', '[', ':'].includes(prev.text)) && !isComment(prev) && !isComment(t) && t.text !== '}';
       const depth = level() + (continued ? 1 : 0);
       let end = out.length;
       while (end > 0 && (out[end - 1] === ' ' || out[end - 1] === '\t')) end--;
@@ -172,6 +197,12 @@ export function formatJs(source: string, { indent, typescript, check = true }: {
       out += spaceBetween(tokens, i, generic, stack) ? ' ' : '';
     }
     out += t.text;
+    const holder = stack.at(-1)!;
+    if (t.type === 'punct' && t.text === ':' && switchBrace.has(holder.index) && holder.label && holder.ternary === 0) {
+      holder.label = false;
+      holder.body = true;
+      holder.afterLabel = true;
+    }
     if (t.type === 'punct') {
       if (t.text in CLOSE && partner.has(i)) {
         stack.push({ index: i, broken: false, ternary: 0 });

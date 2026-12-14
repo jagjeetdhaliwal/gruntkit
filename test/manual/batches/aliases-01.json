@@ -50,7 +50,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists path/case, dot.case, CONSTANT_CASE, snake_case but not Case Converter (case-convert), which also offers kebab and is the natural next stop; the alias points at slugify, so Related is slug-centric.",
-    "suggestion": "Rank case-convert into Related for kebab-case (or point the alias at case-convert with to=kebab, which gives the same answer for identifiers)."
+    "suggestion": "Rank case-convert into Related for kebab-case (or point the alias at case-convert with to=kebab, which gives the same answer for identifiers).",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first."
    }
   ]
  },
@@ -421,7 +422,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Dog Food Calculator, Running Pace Calculator and Electricity Cost Calculator ahead of BMI; there is no link to the BMR page or other body/fitness tools.",
-    "suggestion": "Rank health tools (BMI, body fat, macro) above unrelated 'calculator' matches."
+    "suggestion": "Rank health tools (BMI, body fat, macro) above unrelated 'calculator' matches.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (BMI, protein, calories burned)"
    }
   ]
  },
@@ -489,7 +491,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related includes 'CSS Gradient Text Generator' (shares only the word 'text').",
-    "suggestion": "Weigh 'text' as a generic word for Related."
+    "suggestion": "Weigh 'text' as a generic word for Related.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ]
  },

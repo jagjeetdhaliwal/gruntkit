@@ -100,7 +100,8 @@
     "severity": "ux",
     "where": "Count field",
     "what": "Count is always shown and editable, but for the default and all hue schemes (analogous, complementary, triadic…) it does nothing ('ignored by hue schemes'), so changing it has no effect.",
-    "suggestion": "Hide or disable Count unless the scheme is tints, shades or monochromatic."
+    "suggestion": "Hide or disable Count unless the scheme is tints, shades or monochromatic.",
+    "fixed": "Count is hidden for the hue schemes that ignore it."
    },
    {
     "severity": "ux",
@@ -157,7 +158,8 @@
     "severity": "ux",
     "where": "Angle / Shape fields",
     "what": "Angle is shown and applied for radial (ignored), Shape is shown for linear and conic (ignored); a person changes them and nothing happens.",
-    "suggestion": "Show Angle only for linear/conic and Shape only for radial."
+    "suggestion": "Show Angle only for linear/conic and Shape only for radial.",
+    "fixed": "Angle shows only for linear/conic, Shape only for radial."
    }
   ]
  },

@@ -30,7 +30,8 @@
     "severity": "ux",
     "where": "phone, result table",
     "what": "At 390px the 'item / yearly / how' table wraps: each 'how' cell ('15% above 5,000.00', '3% above 6,240.00 up to 50,270.00') drops onto its own line under the row, so the column layout is lost and the rows are hard to tell apart. Probably the same on every tool whose result is a text table.",
-    "suggestion": "Let the result <pre> scroll sideways (white-space: pre; overflow-x: auto) for table results, or put the 'how' text on a second, indented line on narrow screens."
+    "suggestion": "Let the result <pre> scroll sideways (white-space: pre; overflow-x: auto) for table results, or put the 'how' text on a second, indented line on narrow screens.",
+    "fixed": "Tables among prose are now kept whole (scrolling) while the prose around them wraps (layoutRuns in views.ts)."
    }
   ],
   "checked": "2026-12-14"
@@ -125,7 +126,8 @@
     "severity": "ux",
     "where": "Scheme",
     "what": "There is no IRS rate for 2026 (72.5 cents a mile, IRS notice of December 2025 - fairly sure), though it is now December 2026; 2026 trips can only be priced at the 2025 or 2024 rate, with no warning that the dates do not match the rate year. Invalid dates such as 2026-13-45 are accepted and printed.",
-    "suggestion": "Add us-irs-2026 and check each trip date against the chosen rate year (and that it is a real date)."
+    "suggestion": "Add us-irs-2026 and check each trip date against the chosen rate year (and that it is a real date).",
+    "fixed": "Added scheme us-irs-2026 (72.5 cents, IRS IR-2025-128 / Notice 2026-10); invalid dates were already refused and other-year trips flagged, the flag now names the matching us-irs-YYYY scheme. Probe case added."
    }
   ],
   "checked": "2026-12-14"
@@ -139,7 +141,8 @@
     "severity": "copy",
     "where": "result",
     "what": "Result lines are code names: 'customerLifetimeMonths', 'grossProfitPerMonth', 'ltvToCac', 'cacPaybackMonths'. A founder reads 'ltvToCac: 1.55'. The same camelCase keys are the visible result on every calculator in this batch (employer-cost 'totalYearlyCost', holiday 'entitlementDays', pro-rata 'fullTimeEquivalent', meeting-cost 'personHours').",
-    "suggestion": "Render result keys as words ('Customer lifetime: 28.57 months', 'LTV to CAC: 1.55 : 1'), e.g. by a key-to-label pass in out() or the page's result renderer."
+    "suggestion": "Render result keys as words ('Customer lifetime: 28.57 months', 'LTV to CAC: 1.55 : 1'), e.g. by a key-to-label pass in out() or the page's result renderer.",
+    "fixed": "Result lines now read in words: \"customer lifetime: 28.57 months\", \"LTV to CAC: 1.59 : 1\", \"CAC payback: 18 months\"."
    }
   ],
   "checked": "2026-12-14"
@@ -218,7 +221,8 @@
     "severity": "ux",
     "where": "final notice",
     "what": "The final notice gives 7 days and then threatens 'a court claim without further notice'. In England and Wales, before suing an individual or sole trader the Pre-Action Protocol for Debt Claims requires a Letter of Claim giving 30 days to reply (fairly sure); the example is addressed to 'Ms Patel'. Nothing on the page says so, and the description has no 'not legal advice' line, unlike the offer letter.",
-    "suggestion": "Add a note under the final stage: 'If the customer is an individual or sole trader in England and Wales, a court claim first needs a Letter of Claim with 30 days to reply (Pre-Action Protocol for Debt Claims).' and 'A template, not legal advice.'"
+    "suggestion": "Add a note under the final stage: 'If the customer is an individual or sole trader in England and Wales, a court claim first needs a Letter of Claim with 30 days to reply (Pre-Action Protocol for Debt Claims).' and 'A template, not legal advice.'",
+    "fixed": "The final-stage note (now shown above the letter as the result note) adds that in England and Wales a claim against an individual or sole trader first needs a Letter of Claim with 30 days to reply (Pre-Action Protocol for Debt Claims)."
    }
   ],
   "checked": "2026-12-14"

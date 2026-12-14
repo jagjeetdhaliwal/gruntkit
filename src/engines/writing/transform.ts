@@ -178,8 +178,8 @@ export const wrapText: Engine = {
   params: {
     input: { type: 'text', description: 'The text to wrap.', required: true },
     width: { type: 'number', description: 'The most characters on a line, 1 to 10000 (72 suits commit messages, 80 a terminal).', default: 72 },
-    reflow: { type: 'boolean', description: 'Join the lines of each paragraph before wrapping, so short lines are filled up; when false, each existing line is wrapped on its own.', default: false },
-    breakWords: { type: 'boolean', description: 'Cut words longer than the width; when false they are left on a line of their own.', default: false },
+    reflow: { type: 'boolean', description: 'Join the lines of each paragraph before wrapping, so short lines are filled up; when off, each existing line is wrapped on its own.', default: false },
+    breakWords: { type: 'boolean', description: 'Cut words longer than the width; when off they are left on a line of their own.', default: false },
   },
   run({ input, width, reflow, breakWords }) {
     whole(width, 'width', 1, 10_000);
@@ -234,7 +234,7 @@ export const textColumns: Engine = {
     delimiter: { type: 'enum', values: [...Object.keys(DELIMITERS), 'custom'], description: 'What separates the fields. whitespace treats any run of spaces and tabs as one break and ignores leading spaces.', default: 'whitespace' },
     customDelimiter: { type: 'string', description: 'With delimiter custom: the exact text between fields.', default: '' },
     joinWith: { type: 'string', description: 'Put between the kept fields; \\t is a tab. Empty uses the delimiter (a space for whitespace).', default: '' },
-    skipShort: { type: 'boolean', description: 'Leave out lines that do not have the column; when false they give an empty line.', default: false },
+    skipShort: { type: 'boolean', description: 'Leave out lines that do not have the column; when off they give an empty line.', default: false },
   },
   run({ input, columns, delimiter, customDelimiter, joinWith, skipShort }) {
     const picks = readColumns(columns);

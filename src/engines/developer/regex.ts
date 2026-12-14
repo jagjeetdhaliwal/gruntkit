@@ -8,6 +8,8 @@ const MAX_MATCHES = 10_000;
 function compile(pattern: string, flags: string, forceGlobal = false): RegExp {
   if (pattern === '') throw new ToolError('pattern is empty; pass a regular expression such as \\d+');
   if (!/^[dgimsuvy]*$/.test(flags)) throw new ToolError(`flags "${flags}" has an unknown flag; JavaScript accepts d g i m s u v y`);
+  const repeated = [...flags].find((flag, i) => flags.indexOf(flag) !== i);
+  if (repeated) throw new ToolError(`flags "${flags}" repeats ${repeated}; give each flag once`);
   const all = forceGlobal && !flags.includes('g') ? `${flags}g` : flags;
   return userRegExp(pattern, all, '"pattern"');
 }
@@ -75,7 +77,11 @@ export const regexExtract: Engine = {
     const regex = compile(pattern, flags, true);
     await guard(platform, regex, input);
     const key = /^\d+$/.test(group) ? Number(group) : (group as string);
-    let values = collect(regex, input).map((match) => {
+    // A pattern that can match nothing (\d*) matches the empty string between characters; those matches are skipped, as grep -o does.
+    const found = collect(regex, input);
+    const matched = found.filter((match) => match[0] !== '');
+    const skipped = found.length - matched.length;
+    let values = matched.map((match) => {
       if (typeof key === 'number') {
         if (key >= match.length) throw new ToolError(`group ${key} does not exist; the pattern has ${match.length - 1} capture group(s)`);
         return match[key];
@@ -84,7 +90,8 @@ export const regexExtract: Engine = {
       return match.groups[key];
     }).filter((value): value is string => value !== undefined);
     if (unique) values = [...new Set(values)];
-    return { text: values.join('\n'), data: { count: values.length, matches: values } };
+    const note = skipped ? `${skipped} empty match${skipped === 1 ? ' was' : 'es were'} skipped: the pattern can match nothing at all (use + rather than * to need at least one character).` : undefined;
+    return { text: values.join('\n'), data: { count: values.length, matches: values, ...(skipped ? { emptySkipped: skipped } : {}) }, ...(note ? { note } : {}) };
   },
 };
 

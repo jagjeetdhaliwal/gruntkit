@@ -180,6 +180,41 @@
     "error": "no capture group named"
    },
    "source": "groups objects have no prototype; Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "e-empty-matches",
+   "kind": "edge",
+   "title": "a pattern that can match nothing: zero-length matches are skipped, not listed as blank lines",
+   "args": {
+    "input": "a12b3",
+    "pattern": "\\d*"
+   },
+   "expect": {
+    "text": "12\n3",
+    "data": {
+     "count": 2,
+     "matches": [
+      "12",
+      "3"
+     ],
+     "emptySkipped": 3
+    }
+   },
+   "source": "Python re.finditer(r'\\d*', 'a12b3') gives '', '12', '', '3', '' (3 empty); grep -o prints only non-empty matches. Changed after the by-hand review (2026-12-14): empty matches were listed as blank lines."
+  },
+  {
+   "id": "b-repeated-flag",
+   "kind": "breaking",
+   "title": "a repeated flag is named, not the flags with g appended",
+   "args": {
+    "input": "abc",
+    "pattern": "a",
+    "flags": "ii"
+   },
+   "expect": {
+    "error": "repeats i"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error quoted 'iig'."
   }
  ]
 }

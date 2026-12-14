@@ -3,6 +3,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { globMatcher } from '../patterns.ts';
 import { crc32, describeSize, formatBytes, splitName, wholeNumber } from './util.ts';
 import { maxOf } from '../extremes.ts';
+import { mimeOf } from '../archives/base64.ts';
 
 // ZIP reading follows the PKWARE APPNOTE: the central directory at the end of
 // the file is the authority for what the archive holds.
@@ -218,7 +219,9 @@ export const zipRead: Engine = {
       const [stem, extension] = splitName(name);
       for (let n = 2; taken.has(name); n++) name = `${stem}-${n}${extension}`;
       taken.add(name);
-      return { path: entry.path, name, size: entry.size, file: { name, type: 'application/octet-stream', bytes: readZipEntry(archive.bytes, entry) } satisfies FileData };
+      const bytes = readZipEntry(archive.bytes, entry);
+      // Each file gets its real type (from its content, or its extension for text), so a browser can show it.
+      return { path: entry.path, name, size: entry.size, file: { name, type: mimeOf({ name, type: '', bytes }), bytes } satisfies FileData };
     });
     const text = [
       `Extracted ${extracted.length} ${extracted.length === 1 ? 'file' : 'files'}, ${describeSize(totalSize)}, from ${archive.name}; sizes and CRC-32 checked`,

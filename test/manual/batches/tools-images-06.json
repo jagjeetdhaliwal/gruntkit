@@ -15,7 +15,8 @@
     "severity": "ux",
     "where": "phone (390px), result",
     "what": "The result is a fixed-width table (pHash, dHash, size, file) in a wrapping box; at phone width each row wraps onto two lines and the size ('64 x 48') breaks across them, so columns no longer line up and it is hard to tell which hash belongs to which file.",
-    "suggestion": "Put the file name first on its own line per image, or let the table scroll sideways instead of wrapping."
+    "suggestion": "Put the file name first on its own line per image, or let the table scroll sideways instead of wrapping.",
+    "fixed": "perceptual-hash now has display: { pre: true } (the table scrolls sideways instead of wrapping) and pads the size column so rows line up"
    },
    {
     "severity": "ux",
@@ -100,13 +101,15 @@
     "severity": "ux",
     "where": "result, desktop and phone",
     "what": "The same avatar is shown twice in the result: a small render above the SVG source and a large preview above the download button. The same happens on emoji-to-image.",
-    "suggestion": "Show one preview."
+    "suggestion": "Show one preview.",
+    "fixed": "The avatar is shown once (checked)."
    },
    {
     "severity": "ux",
     "where": "output format",
     "what": "Only SVG is offered, but this is sold as a profile picture and most sites' avatar uploads (Google, Slack, GitHub, Gravatar) refuse SVG, so the user has to find another tool to convert it.",
-    "suggestion": "Add a PNG option, as emoji-to-image has."
+    "suggestion": "Add a PNG option, as emoji-to-image has.",
+    "fixed": "letter-avatar gained format svg|png; PNG is drawn on a canvas in the same layout (avatar-al.png)"
    }
   ]
  },
@@ -169,7 +172,8 @@
     "severity": "ux",
     "where": "download",
     "what": "The developed JPEG carries no EXIF at all (no date taken, camera, exposure), so photo libraries file it under today's date and lose the camera details.",
-    "suggestion": "Copy the main EXIF tags (DateTimeOriginal, Make, Model, exposure, GPS if any) into the JPEG/WebP."
+    "suggestion": "Copy the main EXIF tags (DateTimeOriginal, Make, Model, exposure, GPS if any) into the JPEG/WebP.",
+    "fixed": "same fix as ai-recheck#raw-to-jpg#0: the developed JPEG/PNG now carries the shot details as EXIF (GPS is not read from raw files yet)"
    },
    {
     "severity": "ux",
@@ -241,7 +245,8 @@
     "severity": "ux",
     "where": "JPEG XL made from a JPEG (cjxl's default for .jpg input)",
     "what": "A .jxl that holds a losslessly recompressed JPEG can be turned back into the exact original JPEG (djxl gives the original 3,038,640 bytes back, bit for bit). The tool instead decodes to pixels and re-encodes at quality 92, giving a different 3,033,509-byte JPEG with a second round of JPEG loss, and does not mention that the original was recoverable.",
-    "suggestion": "When the file has JPEG reconstruction data and the format is jpeg, rebuild the original JPEG and say 'restored the original JPEG exactly'."
+    "suggestion": "When the file has JPEG reconstruction data and the format is jpeg, rebuild the original JPEG and say 'restored the original JPEG exactly'.",
+    "wontfix": "the bundled JPEG XL decoder (@jsquash/jxl) returns pixels only and has no JPEG reconstruction API; the tool already detects the jbrd box and says the original was packed losslessly and that djxl restores it exactly"
    }
   ]
  },
@@ -409,7 +414,8 @@
     "severity": "ux",
     "where": "Background field",
     "what": "The hint says 'hex, rgb() or hsl()' and 'blurple' is refused listing only those, yet 'navy' passes validation; 'rgb(300,0,0)' (out of range) also passes without a word. It is unclear which colour names work.",
-    "suggestion": "Say 'a colour name, hex, rgb() or hsl()' if names are accepted, and refuse rgb() values over 255."
+    "suggestion": "Say 'a colour name, hex, rgb() or hsl()' if names are accepted, and refuse rgb() values over 255.",
+    "fixed": "the hint now says 'a colour name such as navy, hex, rgb() or hsl()' and the refusal lists CSS names; rgb(300,0,0) is valid CSS (channels clamp to 255), so accepting it is right"
    }
   ]
  },

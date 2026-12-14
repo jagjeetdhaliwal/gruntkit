@@ -16,13 +16,15 @@
     "severity": "copy",
     "where": "first field",
     "what": "The name field is labelled 'Input (required)' (hint 'Your name as it should appear').",
-    "suggestion": "Label it 'Name'."
+    "suggestion": "Label it 'Name'.",
+    "fixed": "The name param now has the label \"Your name\"."
    },
    {
     "severity": "a11y",
     "where": "result, keyboard",
     "what": "The 'Signature preview' div is in the Tab order but shows no visible focus ring.",
-    "suggestion": "Give the focusable preview a :focus-visible outline, or remove its tabindex if it does not need focus."
+    "suggestion": "Give the focusable preview a :focus-visible outline, or remove its tabindex if it does not need focus.",
+    "fixed": "The preview has a visible focus outline in style.css."
    }
   ]
  },
@@ -36,7 +38,8 @@
     "severity": "bug",
     "where": "result tiles, desktop and phone",
     "what": "A long result (fixed costs 1e18, price 3, variable 1 -> 500,000,000,000,000,000 units) overflows the stat tiles: the numbers run out of the tile and the page scrolls sideways (1448px wide at 1280px, 598px at 390px). Likely affects every tool that shows tiles.",
-    "suggestion": "In web/src/style.css give .tile min-width:0 and .tile-value overflow-wrap:anywhere (or shrink the font for long values)."
+    "suggestion": "In web/src/style.css give .tile min-width:0 and .tile-value overflow-wrap:anywhere (or shrink the font for long values).",
+    "fixed": "Big numbers wrap inside their tiles (checked 1e18 at 390px)."
    },
    {
     "severity": "ux",

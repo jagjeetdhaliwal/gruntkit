@@ -568,6 +568,13 @@ function parseBlocks(lines: string[], ctx: Ctx): Parsed {
       const tight = !spaced && !items.some((item) => item.loose);
       const body = items.map((item) => {
         let out = '<li>';
+        // A GFM task list item: "[ ]" or "[x]" then a space at the start of its first paragraph becomes a checkbox.
+        const task = ctx.gfm && item.pieces[0]?.para !== undefined ? /^\[([ xX])\](?=[ \t\n])/.exec(item.pieces[0].para) : null;
+        if (task) {
+          const box = `<input${task[1] === ' ' ? '' : ' checked=""'} disabled="" type="checkbox">`;
+          const para = box + item.pieces[0]!.para!.slice(3);
+          item = { ...item, pieces: [{ html: `<p>${para}</p>`, para }, ...item.pieces.slice(1)] };
+        }
         for (const piece of item.pieces) {
           if (tight && piece.para !== undefined) out += piece.para;
           else out += `${out.endsWith('\n') ? '' : '\n'}${piece.html}\n`;
@@ -671,7 +678,7 @@ export const markdownToHtml: Engine = {
   id: 'markdown-to-html',
   params: {
     input: { type: 'text', description: 'Markdown source.', required: true },
-    gfm: { type: 'boolean', description: 'Also read GitHub-style pipe tables and ~~strikethrough~~.', default: true },
+    gfm: { type: 'boolean', description: 'Also read GitHub-style pipe tables, ~~strikethrough~~ and task lists (- [ ] to do, - [x] done, shown as ticked or empty checkboxes).', default: true },
   },
   run({ input, gfm }) {
     return { text: renderMarkdown(input, gfm).html };
@@ -727,7 +734,7 @@ export const markdownToc: Engine = {
       const label = heading.text.replace(/[\\`*_[\]<>~]/g, '\\$&');
       return `${'  '.repeat(depth)}- ${links ? `[${label}](#${heading.anchor})` : label}`;
     }).join('\n');
-    return { text, data: { count: headings.length, headings } };
+    return { text, data: { count: headings.length, headings }, ...(headings.length === 0 && input.trim() ? { note: all.length ? `No headings between levels ${minLevel} and ${maxLevel}.` : 'No headings found: a heading is a line starting with # (or underlined with === or ---).' } : {}) };
   },
 };
 
@@ -744,6 +751,7 @@ export const markdownLinks: Engine = {
       const seen = new Set<string>();
       found = found.filter((link) => !seen.has(link.url) && seen.add(link.url));
     }
-    return { text: found.map((link) => `${link.kind}\t${link.url}\t${link.text.replace(/\s+/g, ' ')}`).join('\n'), data: { count: found.length, links: found } };
+    const none = kind === 'images' ? 'No images found.' : 'No links found.';
+    return { text: found.map((link) => `${link.kind}\t${link.url}\t${link.text.replace(/\s+/g, ' ')}`).join('\n'), data: { count: found.length, links: found }, ...(found.length === 0 && input.trim() ? { note: none } : {}) };
   },
 };

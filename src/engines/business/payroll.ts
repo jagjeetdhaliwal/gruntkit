@@ -404,6 +404,7 @@ const MILEAGE: Record<string, { name: string; source: string; unit: 'mile'; year
     unit: 'mile',
     rate: (vehicle) => (vehicle === 'motorcycle' ? [24, null] : vehicle === 'bicycle' ? [20, null] : [45, 25]),
   },
+  'us-irs-2026': { name: 'IRS standard mileage rate for business use, 2026', source: 'IRS notice IR-2025-128 (Notice 2026-10): 72.5 cents a mile for business use of a car, van, pickup or panel truck in 2026.', unit: 'mile', year: 2026, rate: () => [72.5, null] },
   'us-irs-2025': { name: 'IRS standard mileage rate for business use, 2025', source: 'IRS notice IR-2024-312: 70 cents a mile for business use of a car, van, pickup or panel truck in 2025.', unit: 'mile', year: 2025, rate: () => [70, null] },
   'us-irs-2024': { name: 'IRS standard mileage rate for business use, 2024', source: 'IRS notice IR-2023-239: 67 cents a mile for business use in 2024.', unit: 'mile', year: 2024, rate: () => [67, null] },
 };
@@ -419,7 +420,7 @@ export const mileageLog: Engine = {
   id: 'business-mileage',
   params: {
     trips: { type: 'text', required: true, description: 'One business trip per line: "date, purpose, distance", such as "2026-04-14, Client visit Leeds, 86". Only the last number is required; dates are written YYYY-MM-DD, and for uk-hmrc each trip counts in its own tax year (6 April to 5 April).' },
-    scheme: { type: 'enum', values: ['uk-hmrc', 'us-irs-2025', 'us-irs-2024', 'custom'], default: 'uk-hmrc', description: 'Rates: uk-hmrc (45p then 25p after 10,000 miles in each tax year), us-irs-2025 (70 cents), us-irs-2024 (67 cents), or custom.' },
+    scheme: { type: 'enum', values: ['uk-hmrc', 'us-irs-2026', 'us-irs-2025', 'us-irs-2024', 'custom'], default: 'uk-hmrc', description: 'Rates: uk-hmrc (45p then 25p after 10,000 miles in each tax year), us-irs-2026 (72.5 cents), us-irs-2025 (70 cents), us-irs-2024 (67 cents), or custom.' },
     vehicle: { type: 'enum', values: ['car', 'motorcycle', 'bicycle'], default: 'car', description: 'For uk-hmrc: the vehicle.' },
     milesBefore: numParam('For uk-hmrc: business miles already claimed in the tax year of the earliest trip, which count towards its 10,000.', 0),
     ratePerUnit: optNum('For custom: amount per mile or kilometre.'),
@@ -480,7 +481,8 @@ export const mileageLog: Engine = {
       note = `Rates: ${s.name}. Source: ${s.source}`;
       // The IRS sets a new rate each year: say so when trips are dated in another year.
       const other = [...new Set(list.flatMap((t) => (t.day === undefined ? [] : [Number(isoDay(t.day).slice(0, 4))])))].filter((y) => y !== s.year).sort();
-      if (other.length) note += ` Some trips are dated in ${other.join(' and ')}, not ${s.year}: the IRS sets a new rate each year, so for those years use custom with that year's published rate.`;
+      const known = other.filter((y) => MILEAGE[`us-irs-${y}`]).map((y) => `us-irs-${y}`);
+      if (other.length) note += ` Some trips are dated in ${other.join(' and ')}, not ${s.year}: the IRS sets a new rate each year, so price those trips separately${known.length ? ` with ${known.join(' or ')}` : ''}${known.length < other.length ? `${known.length ? ', or' : ''} with custom and that year's published rate` : ''}.`;
     }
     const totalDistance = round(total, 3);
     const body = list.map((t) => [t.date, t.purpose, clean(t.distance).toString()]);

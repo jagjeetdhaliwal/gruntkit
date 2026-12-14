@@ -472,24 +472,56 @@ export const polaroidFrame = imageEngine({
     fill(out, frame);
     over(out, source, side, side);
     const surface = surfaceOf(graphics, out);
-    const caption = String(args.caption).trim();
+    const caption = String(args.caption).trim().replace(/\s+/g, ' ');
     let fontSize = 0;
+    const notes = [`Borders ${side} px at the top and sides and ${bottom} px at the bottom`];
+    let lines: string[] = [];
     if (caption) {
       const ink = colorOrClear(args.textColor, 'textColor');
-      fontSize = Math.max(8, Math.round(bottom * 0.32));
       const context = surface.context;
-      context.font = `${fontSize}px ${args.font}`;
-      // Shrink long captions until they fit inside the side margins.
-      while (fontSize > 8 && context.measureText(caption).width > width - 2 * side) {
-        fontSize--;
+      const room = width - 3 * side;
+      const largest = Math.max(8, Math.round(bottom * 0.32));
+      // Below about an eighth of the border the caption would be hard to read on the print.
+      const smallest = Math.min(largest, Math.max(8, Math.round(bottom * 0.12)));
+      const measure = (text: string) => context.measureText(text).width;
+      // Wrap onto up to three lines within the side margins before making the text smaller.
+      const wrap = (size: number): string[] | undefined => {
+        context.font = `${size}px ${args.font}`;
+        const most = Math.min(3, Math.floor((bottom * 0.9) / (size * 1.2)));
+        const out: string[] = [];
+        for (const word of caption.split(' ')) {
+          const joined = out.length ? `${out[out.length - 1]} ${word}` : word;
+          if (out.length && measure(joined) <= room) out[out.length - 1] = joined;
+          else out.push(word);
+          if (out.length > most || measure(out[out.length - 1]!) > room) return undefined;
+        }
+        return out;
+      };
+      for (fontSize = largest; fontSize >= smallest; fontSize--) if ((lines = wrap(fontSize) ?? []).length) break;
+      if (!lines.length) {
+        // Still too long at the smallest size: keep what fits on the lines there is room for, and end with an ellipsis.
+        fontSize = smallest;
         context.font = `${fontSize}px ${args.font}`;
-      }
-      drawText(surface, caption, width / 2, side + source.height + bottom / 2, { size: fontSize, font: args.font, color: cssOf(ink), align: 'center', baseline: 'middle' });
+        const most = Math.max(1, Math.min(3, Math.floor((bottom * 0.9) / (fontSize * 1.2))));
+        lines = [''];
+        for (const char of caption) {
+          const line = lines[lines.length - 1]! + char;
+          if (measure(`${line}…`) <= room) lines[lines.length - 1] = line;
+          else if (lines.length < most) lines.push(char.trim());
+          else break;
+        }
+        lines = lines.map((line) => line.trim());
+        lines[lines.length - 1] = `${lines[lines.length - 1]}…`;
+        notes.push(`The caption is too long for the border and was cut to ${lines.join(' ').length - 1} characters`);
+      } else if (fontSize < largest) notes.push(`The caption was set smaller (${fontSize} px) to fit`);
+      const lineHeight = fontSize * 1.2;
+      const middle = side + source.height + bottom / 2;
+      lines.forEach((line, n) => drawText(surface, line, width / 2, middle + (n - (lines.length - 1) / 2) * lineHeight, { size: fontSize, font: args.font, color: cssOf(ink), align: 'center', baseline: 'middle' }));
     }
     return {
       surface,
-      notes: [`Borders ${side} px at the top and sides and ${bottom} px at the bottom`],
-      data: { border: { top: side, side, bottom }, photo: { width: source.width, height: source.height }, ...(caption ? { caption, fontSize } : {}) },
+      notes,
+      data: { border: { top: side, side, bottom }, photo: { width: source.width, height: source.height }, ...(caption ? { caption, fontSize, lines } : {}) },
     };
   },
 });
@@ -523,6 +555,8 @@ export function formatDay([year, month, day]: [number, number, number], format: 
 export const photoDateStamp = imageEngine({
   id: 'image-date-stamp',
   suffix: 'dated',
+  // A stamped holiday photo should still sort by the day it was taken in a photo library.
+  keepExif: true,
   params: {
     date: { type: 'string', default: '', description: 'Date to print as YYYY-MM-DD; empty reads the date the photo was taken from its EXIF data (DateTimeOriginal, else DateTime)' },
     style: { type: 'enum', values: DATE_FORMATS, default: 'classic', description: 'How the date is written: classic is the film-camera imprint \'24 5 17; the others are 2024-05-17, 17.05.2024, 05/17/2024 and 17/05/2024' },

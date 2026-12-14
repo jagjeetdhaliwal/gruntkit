@@ -8,13 +8,15 @@
     "severity": "ux",
     "where": "result, pattern that can match the empty string",
     "what": "Pattern \\d* on 'abc' returns four empty lines (one per zero-length match), so the result box looks blank while marked Done; the count of 4 is only in the JSON. grep -o and most extract tools skip empty matches.",
-    "suggestion": "In regexExtract (src/engines/developer/regex.ts) drop zero-length match values (or say 'N empty matches skipped')."
+    "suggestion": "In regexExtract (src/engines/developer/regex.ts) drop zero-length match values (or say 'N empty matches skipped').",
+    "fixed": "Zero-length matches are skipped (as grep -o does) and counted in data.emptySkipped, with a note saying so and suggesting + instead of *. Probe case added."
    },
    {
     "severity": "copy",
     "where": "error for repeated flag",
     "what": "Flags 'ii' gives \"Invalid flags supplied to RegExp constructor 'iig'\": it quotes 'iig' (the g the tool appended) instead of what the person typed, and does not say a flag is repeated.",
-    "suggestion": "In compile() check for duplicate letters before building the RegExp: 'flags \"ii\" repeats i; give each flag once'."
+    "suggestion": "In compile() check for duplicate letters before building the RegExp: 'flags \"ii\" repeats i; give each flag once'.",
+    "fixed": "compile() now refuses repeated flags first: flags \"ii\" repeats i; give each flag once. Probe case added."
    }
   ],
   "checked": "2026-12-14"

@@ -193,6 +193,55 @@
     }
    },
    "source": "Changed after the by-hand review (2026-12-14): j.smith@example.com gave JC (j + the \"com\" of the domain); a person pasting an email expects J and S from \"j.smith\"."
+  },
+  {
+   "id": "n-png",
+   "kind": "normal",
+   "title": "PNG output for profile-photo uploads that refuse SVG",
+   "args": {
+    "name": "Ada Lovelace",
+    "format": "png",
+    "background": "#1d4ed8",
+    "size": 128
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 128,
+      "height": 128
+     },
+     "pixels": [
+      {
+       "x": 64,
+       "y": 6,
+       "rgba": [
+        29,
+        78,
+        216,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "data": {
+     "initials": "AL",
+     "name": "avatar-al.png"
+    }
+   },
+   "source": "#1d4ed8 = rgb(29, 78, 216); (64, 6) is inside the circle above the letters, (2, 2) outside it. Added after the by-hand review (2026-12-14): only SVG was offered"
   }
  ]
 }

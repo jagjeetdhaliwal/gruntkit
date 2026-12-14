@@ -339,7 +339,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .breach-check { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .breach-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .breach-row .btn { flex: none; }
-.pick-box { padding-top: 12px; border-top: 1px solid var(--line); }
+.pick-box { padding: 12px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.pick-box canvas { display: block; }
 .pick-canvas { display: block; max-width: 100%; height: auto; cursor: crosshair; outline: 1px solid var(--line); image-rendering: pixelated; }
 .breach-note { margin: 0; flex: 1 1 240px; font-size: 13px; color: var(--text-2); }
 .breach-result { margin: 0; font-size: 15px; font-weight: 600; }
@@ -514,3 +515,31 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .workbench.wide-out .pane-out { flex-basis: 100%; }
 .workbench.wide-out .pane-in { border-right: 0; border-bottom: 1px solid var(--line); }
 .output-text .kept-block, pre.cli .kept-block { display: block; white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.output-text .wrap-block, pre.cli .wrap-block { display: block; }
+.output-text .gap, pre.cli .gap { margin-top: 1.55em; }
+
+/* A colour or date field with the browser's own picker beside it. */
+.with-picker { display: flex; gap: 8px; align-items: stretch; }
+.with-picker > input[type="text"] { flex: 1; min-width: 0; }
+.swatch-pick { flex: none; width: 44px; min-height: 40px; padding: 2px; border: 1px solid var(--line-2); background: var(--panel); cursor: pointer; }
+.date-pick { flex: none; width: auto; font: 14px var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--line-2); padding: 6px 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { display: flex; align-items: flex-end; width: 76px; height: 56px; border: 1px solid var(--line-2); }
+.swatch span { width: 100%; padding: 2px 4px; font: 11px var(--mono); background: var(--panel); color: var(--text-2); }
+.region-canvas { touch-action: none; max-height: 70vh; width: auto; }
+/* Fancy text: one row per style, each with its own Copy. Symbol search: a grid of symbols to copy. */
+.copy-rows { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.copy-rows li { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line-soft); padding: 2px 0; }
+.copy-rows .copy-label { font: 12px var(--mono); color: var(--dim); }
+.copy-rows .copy-text { font-size: 18px; overflow-wrap: anywhere; }
+.copy-rows .btn { min-height: 32px; padding: 4px 10px; }
+.symbol-grid { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.symbol-btn { width: 100%; min-height: 84px; flex-direction: column; justify-content: center; gap: 4px; padding: 6px; }
+.symbol-char { font-size: 30px; line-height: 1.1; }
+.symbol-name { font-size: 11px; color: var(--dim); text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.diff-add { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.diff-del { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.downloads .tall-picture { flex-basis: 100%; max-height: 520px; overflow-y: auto; border: 1px solid var(--line); }
+.downloads .tall-picture img { width: 100%; max-height: none; border: 0; }
+/* A tiny picture (an icon, a 10 x 4 test image) shown four times larger, its pixels kept square. */
+.downloads img.tiny { width: auto; height: auto; min-width: 0; flex-basis: auto; image-rendering: pixelated; zoom: 4; max-height: 65px; object-fit: contain; }

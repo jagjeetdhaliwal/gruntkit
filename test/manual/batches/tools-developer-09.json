@@ -133,7 +133,8 @@
     "severity": "ux",
     "where": "Result preview",
     "what": "The preview plays the animation once on load (the example is 250 ms with 1 iteration) and then sits still; there is no way to replay it, so changing the timing and watching the difference means re-running blind.",
-    "suggestion": "Add a Replay button, or loop the preview (infinite with a pause between plays) regardless of the iteration count."
+    "suggestion": "Add a Replay button, or loop the preview (infinite with a pause between plays) regardless of the iteration count.",
+    "fixed": "Animated SVG previews get a Replay button."
    },
    {
     "severity": "copy",
@@ -214,7 +215,8 @@
     "severity": "ux",
     "where": "form in tint mode",
     "what": "In tint mode all nine build fields (blur, brightness … sepia) stay on the form and do nothing; the two tint fields are at the bottom. The preview shows two blue squares with no labels saying which is the target and which the result.",
-    "suggestion": "Hide build fields when mode is tint (and target/seed in build mode); label the swatches 'target' and 'result'."
+    "suggestion": "Hide build fields when mode is tint (and target/seed in build mode); label the swatches 'target' and 'result'.",
+    "fixed": "Tint fields show only in tint mode; build fields have no mode marker in their descriptions, so they stay."
    }
   ]
  },

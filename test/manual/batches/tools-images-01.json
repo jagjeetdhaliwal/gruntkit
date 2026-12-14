@@ -9,19 +9,22 @@
     "severity": "ux",
     "where": "result panel",
     "what": "The tool makes an image but only shows SVG markup or a long data: URI as text; there is no picture of the placeholder and no way to download it as a .svg file. A person cannot see what they made without pasting it somewhere.",
-    "suggestion": "Show a rendered preview of the SVG under the markup and offer a 'Download placeholder.svg' button."
+    "suggestion": "Show a rendered preview of the SVG under the markup and offer a 'Download placeholder.svg' button.",
+    "fixed": "the page already draws an SVG text answer as a picture; data.svg now carries the drawing so the data-URI format gets a preview too. A separate .svg download would be page work (copy result covers it)"
    },
    {
     "severity": "copy",
     "where": "form labels",
     "what": "Labels are the raw parameter names: 'input' (for the label text), 'fontSize', 'color'. 'input' in particular says nothing about what to type.",
-    "suggestion": "Use human labels: 'Label text', 'Font size', 'Text colour', 'Background colour', 'Width', 'Height', 'Format'."
+    "suggestion": "Use human labels: 'Label text', 'Font size', 'Text colour', 'Background colour', 'Width', 'Height', 'Format'.",
+    "fixed": "params now have labels 'Label text', 'Background colour', 'Text colour' (fontSize/width/height are already humanised by web/src/labels.ts)"
    },
    {
     "severity": "ux",
     "where": "input card header",
     "what": "An 'Open file' link is shown although the tool takes no file (only an optional label).",
-    "suggestion": "Hide 'Open file' for tools whose text input is a short label."
+    "suggestion": "Hide 'Open file' for tools whose text input is a short label.",
+    "fixed": "Short label/caption/title text boxes no longer get Open file."
    }
   ]
  },
@@ -35,7 +38,8 @@
     "severity": "bug",
     "where": "'Use it from an AI agent' block, after encoding a real photo",
     "what": "The CLI example echoes the result: with a 2.3 MB JPEG the block holds ~50,000 characters and is 15,900 px tall on desktop and 25,500 px on a 390 px phone, making the page 17,000 / 27,800 px long. The main result is truncated with a 'Copy result copies all 3,039,816' note, but the agent block is not.",
-    "suggestion": "Cap the agent-block output to a few lines (or a fixed-height scroll box) with '… (N more characters)', the same as the result panel does."
+    "suggestion": "Cap the agent-block output to a few lines (or a fixed-height scroll box) with '… (N more characters)', the same as the result panel does.",
+    "fixed": "agent box output is capped at 1,500 characters with a more-characters note"
    }
   ]
  },
@@ -49,7 +53,8 @@
     "severity": "ux",
     "where": "result text vs download row",
     "what": "The result line gives sizes as raw byte counts ('2279972 bytes (from … 2279821 bytes)') while the download row beside it says '2226.5 KB'. For photo-sized files the long numbers are hard to read and compare, and the two units disagree on the same screen. Same on image-to-png/jpg/webp/avif.",
-    "suggestion": "Show human sizes in the result line (e.g. '2.2 MB, from 2.2 MB JPEG') and, for conversions, the change ('+0 %' / '−58 %')."
+    "suggestion": "Show human sizes in the result line (e.g. '2.2 MB, from 2.2 MB JPEG') and, for conversions, the change ('+0 %' / '−58 %').",
+    "fixed": "image result lines now give sizes as bytes/KB/MB (1024-based, like the download row), and conversions add 'N% smaller/larger than the original'; exact bytes stay in data"
    }
   ]
  },
@@ -70,7 +75,8 @@
     "severity": "ux",
     "where": "result, PNG input",
     "what": "Feeding a PNG gives 'logo-converted.png' that is 3.7x larger (3816 to 14128 bytes) with no remark. Opaque JPEG input also comes out as an RGBA PNG (sips: hasAlpha yes), adding size for no gain.",
-    "suggestion": "Note when the input is already PNG (or return it unchanged), and write RGB PNGs when the source has no transparency."
+    "suggestion": "Note when the input is already PNG (or return it unchanged), and write RGB PNGs when the source has no transparency.",
+    "fixed": "a PNG asked for as PNG is returned unchanged with a note ('already a PNG'); opaque pictures are written as RGB PNGs (new encodeOpaquePng) on the converter tools"
    }
   ]
  },
@@ -158,7 +164,8 @@
     "severity": "ux",
     "where": "worked example and small PNGs",
     "what": "The page's own worked example result reads '186.8% LARGER than the original; keep the original instead', and a 3.8 KB PNG logo also comes out larger. The first thing a visitor sees the tool do is fail at its job, and they are still offered the larger file.",
-    "suggestion": "Use a photo-sized fixture for the example, and when the output is larger offer the original as the download (or say 'already optimised')."
+    "suggestion": "Use a photo-sized fixture for the example, and when the output is larger offer the original as the download (or say 'already optimised').",
+    "fixed": "image-optimizer now returns the original file when the WebP is no smaller (new keepOriginal option, preset on); worked example is a 480x320 photo-like PNG (images-photo fixture) that shrinks a lot"
    }
   ]
  },
@@ -192,7 +199,8 @@
     "severity": "ux",
     "where": "form",
     "what": "Two different ways to crop (ratio+gravity, or x/y/width/height) are listed as one flat run of six fields with no grouping, so it is only clear from the 'not both' error that they are alternatives. There is also no way to see or drag the crop area on the picture; a person has to work out pixel coordinates of the part they want.",
-    "suggestion": "Group the fields under 'Crop to a shape' and 'Crop to exact pixels' (radio or tabs), and show the picture with the crop rectangle drawn on it (ideally draggable) before running."
+    "suggestion": "Group the fields under 'Crop to a shape' and 'Crop to exact pixels' (radio or tabs), and show the picture with the crop rectangle drawn on it (ideally draggable) before running.",
+    "fixed": "Crop gets a drag-to-select picture under the file field; the two ways still share one form (no group markers in the engine)."
    }
   ]
  },
@@ -308,7 +316,8 @@
     "severity": "ux",
     "where": "result downloads, all batch tools",
     "what": "With 7 files there are 7 separate 'Download …' buttons, each under a large preview, and no 'Download all (ZIP)'. On a phone the list runs to several screens; with 50 photos it is 50 clicks. The 'Total: 7 files, … bytes' summary line sits at the bottom of a 460 px scroll box, hidden until scrolled.",
-    "suggestion": "Add 'Download all as ZIP' above the list, use smaller thumbnails in a grid for batches, and put the total line first."
+    "suggestion": "Add 'Download all as ZIP' above the list, use smaller thumbnails in a grid for batches, and put the total line first.",
+    "fixed": "Three or more files get \"Download all N files (ZIP)\"."
    }
   ]
  },

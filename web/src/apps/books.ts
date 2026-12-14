@@ -5,6 +5,7 @@ import { comicPages } from '../../../src/engines/ebooks/comic.ts';
 import { epubFile, readEpub, resolvePath, type Epub } from '../../../src/engines/ebooks/epub.ts';
 import { Scope, button, check, filePicker, h, select, setStatus, statusLine } from './dom.ts';
 import type { WebApp } from './types.ts';
+import { KEYS, readSetting, writeSetting } from '../storage.ts';
 import { comicReaderMeta, epubReaderMeta } from './files-meta.ts';
 
 const THEMES = { light: ['#ffffff', '#1d1d1d'], sepia: ['#f6efdf', '#3b2f20'], dark: ['#161616', '#e6e1d6'] } as const;
@@ -27,7 +28,13 @@ export const epubReader: WebApp = {
     const theme = select([['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']], 'light');
     theme.setAttribute('aria-label', 'Page colours');
     const position = h('span', { className: 'wa-note' });
-    let fontSize = 100;
+    // Text size, colours and the section reached in each book are kept for next time (the last 30 books).
+    type Kept = { size?: number; theme?: string; places?: [string, number][] };
+    const kept = (): Kept => { try { return (JSON.parse(readSetting(KEYS.epubReader) ?? '{}') as Kept) ?? {}; } catch { return {}; } };
+    const keep = (change: Partial<Kept>) => writeSetting(KEYS.epubReader, JSON.stringify({ ...kept(), ...change }));
+    let fontSize = Math.min(240, Math.max(60, Number(kept().size) || 100));
+    if (kept().theme && kept().theme! in THEMES) theme.value = kept().theme!;
+    let bookKey = '';
     let book: Epub | undefined;
     let index = 0;
     const urls = new Map<string, string>();
@@ -121,6 +128,7 @@ export const epubReader: WebApp = {
       anchorAfterLoad = anchor;
       frame.srcdoc = new XMLSerializer().serializeToString(render(index, blanks[0]!).documentElement).replace(/^<html/, '<!DOCTYPE html>\n<html');
       located();
+      if (bookKey) keep({ places: [[bookKey, index] as [string, number], ...(kept().places ?? []).filter(([key]) => key !== bookKey)].slice(0, 30) });
     };
 
     /** Follow a link made by render(): the section it leads to, or undefined for one out of the book (not opened). */
@@ -191,19 +199,21 @@ export const epubReader: WebApp = {
         chapters.replaceChildren(...book.spine.map((item, i) => h('option', { value: String(i), textContent: titles.get(item.path) ?? `Section ${i + 1}` })));
         frame.hidden = false;
         controls.hidden = false;
-        show(0);
         const m = book.metadata;
-        setStatus(status, `${m.title || file.name}${m.creators.length ? ` by ${m.creators.join(', ')}` : ''}: ${book.spine.length} sections.`, 'ok');
+        bookKey = `${m.title || file.name}|${m.creators.join(', ')}`;
+        const place = (kept().places ?? []).find(([key]) => key === bookKey)?.[1] ?? 0;
+        show(place);
+        setStatus(status, `${m.title || file.name}${m.creators.length ? ` by ${m.creators.join(', ')}` : ''}: ${book.spine.length} sections.${place ? ` Opened where you left off, at section ${place + 1}.` : ''}`, 'ok');
       } catch (error) {
         setStatus(status, `${file.name}: ${(error as Error).message}`, 'error');
       }
     };
 
     chapters.addEventListener('change', () => show(Number(chapters.value)));
-    theme.addEventListener('change', restyle);
+    theme.addEventListener('change', () => { keep({ theme: theme.value }); restyle(); });
     const controls = h('div', { className: 'wa-row', hidden: true },
       button('Previous', () => show(index - 1)), button('Next', () => show(index + 1)), chapters,
-      button('Smaller text', () => { fontSize = Math.max(60, fontSize - 10); restyle(); }), button('Larger text', () => { fontSize = Math.min(240, fontSize + 10); restyle(); }),
+      button('Smaller text', () => { fontSize = Math.max(60, fontSize - 10); keep({ size: fontSize }); restyle(); }), button('Larger text', () => { fontSize = Math.min(240, fontSize + 10); keep({ size: fontSize }); restyle(); }),
       theme, position);
     root.append(filePicker('EPUB file', '.epub,application/epub+zip', (file) => void open(file), root, 'EPUB 2 or 3 without DRM. Arrow keys turn the sections.'), status, controls, frame);
     return scope.dispose;

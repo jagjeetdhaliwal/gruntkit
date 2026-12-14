@@ -190,9 +190,17 @@ export function encodePng(raster: Raster, extra: Uint8Array[] = []): Uint8Array 
   return assemblePng(raster.width, raster.height, extra, [{ type: 'IDAT', data: zlibSync(filtered(raster), { level: 6 }) }]);
 }
 
-function filtered(raster: Raster): Uint8Array {
+/** An RGB PNG (no alpha channel) of an opaque raster: a quarter less to store than RGBA. */
+export function encodeOpaquePng(raster: Raster): Uint8Array {
   const { data, width, height } = raster;
-  const stride = width * 4;
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0, j = 0; i < data.length; i += 4, j += 3) { rgb[j] = data[i]!; rgb[j + 1] = data[i + 1]!; rgb[j + 2] = data[i + 2]!; }
+  return assemblePng(width, height, [], [{ type: 'IDAT', data: zlibSync(filtered({ data: rgb, width, height }, 3), { level: 6 }) }], 2);
+}
+
+function filtered(raster: { data: Uint8Array | Uint8ClampedArray; width: number; height: number }, channels = 4): Uint8Array {
+  const { data, width, height } = raster;
+  const stride = width * channels;
   const out = new Uint8Array((stride + 1) * height);
   const candidates = Array.from({ length: 5 }, () => new Uint8Array(stride));
   for (let y = 0; y < height; y++) {
@@ -204,9 +212,9 @@ function filtered(raster: Raster): Uint8Array {
       const line = candidates[type]!;
       let score = 0;
       for (let i = 0; i < stride; i++) {
-        const a = i >= 4 ? row[i - 4]! : 0;
+        const a = i >= channels ? row[i - channels]! : 0;
         const b = up ? up[i]! : 0;
-        const c = up && i >= 4 ? up[i - 4]! : 0;
+        const c = up && i >= channels ? up[i - channels]! : 0;
         let predicted = 0;
         if (type === 1) predicted = a;
         else if (type === 2) predicted = b;
@@ -224,12 +232,12 @@ function filtered(raster: Raster): Uint8Array {
   return out;
 }
 
-function assemblePng(width: number, height: number, before: Uint8Array[], chunks: { type: string; data: Uint8Array }[]): Uint8Array {
+function assemblePng(width: number, height: number, before: Uint8Array[], chunks: { type: string; data: Uint8Array }[], colourType = 6): Uint8Array {
   const ihdr = new Uint8Array(13);
   const view = new DataView(ihdr.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
-  ihdr.set([8, 6, 0, 0, 0], 8); // 8-bit RGBA, no interlace
+  ihdr.set([8, colourType, 0, 0, 0], 8); // 8-bit RGBA (6) or RGB (2), no interlace
   const parts = [Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), ...before, ...chunks.map((chunk) => pngChunk(chunk.type, chunk.data)), pngChunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;

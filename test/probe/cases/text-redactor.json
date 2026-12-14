@@ -279,6 +279,25 @@
     "text": "[REDACTED] said hi to @adam"
    },
    "source": "by hand"
+  },
+  {
+   "id": "e-dates-numbers",
+   "kind": "edge",
+   "title": "a date is not a phone; an order number and an SSN are redacted as [NUMBER], real phone numbers as [PHONE]",
+   "args": {
+    "input": "shipped 2025-12-06, Order #20231215, call +44 20 7946 0958 or 555-123-4567, SSN 123-45-6789"
+   },
+   "expect": {
+    "text": "shipped 2025-12-06, Order #[NUMBER], call [PHONE] or [PHONE], SSN [NUMBER]",
+    "data": {
+     "redactions": 4,
+     "counts": {
+      "phone": 2,
+      "number": 2
+     }
+    }
+   },
+   "source": "By hand. Changed after the by-hand review (2026-12-14): dates, order numbers and SSNs were all labelled [PHONE]."
   }
  ]
 }

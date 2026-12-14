@@ -24,7 +24,8 @@
     "severity": "ux",
     "where": "while a model downloads",
     "what": "There is no way to cancel a model download or a run: the Run button stays enabled and no Stop/Cancel appears (checked with the download throttled to 3 MB/s). On the 136-216 MB models a person on a slow line who changes their mind can only leave the page.",
-    "suggestion": "Show a Cancel button next to the progress that aborts the fetch (AbortController in download()) and resets the form."
+    "suggestion": "Show a Cancel button next to the progress that aborts the fetch (AbortController in download()) and resets the form.",
+    "fixed": "A Cancel link appears in the result bar while an AI model downloads or runs (gruntkit:media news carries cancel)."
    }
   ]
  },
@@ -177,7 +178,8 @@
     "severity": "ux",
     "where": "download",
     "what": "Still open from the earlier review: the developed JPEGs carry no EXIF at all (Pillow finds 0 tags; Spotlight shows no camera, exposure or f-number and dates them today), although the page now reads every detail. Photo libraries file the pictures under the conversion date.",
-    "suggestion": "Write the details already read (DateTimeOriginal, Make, Model, exposure, f-number, ISO, focal length, lens, orientation) into the JPEG/WebP as an EXIF block."
+    "suggestion": "Write the details already read (DateTimeOriginal, Make, Model, exposure, f-number, ISO, focal length, lens, orientation) into the JPEG/WebP as an EXIF block.",
+    "fixed": "raw-to-jpg writes Make, Model, DateTimeOriginal/Digitized, exposure, f-number, ISO, focal length and lens into the JPEG/PNG as EXIF (Orientation 1; pixels already upright) and says so; WebP output says it carries none"
    },
    {
     "severity": "copy",

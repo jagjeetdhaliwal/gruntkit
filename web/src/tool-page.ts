@@ -4,7 +4,7 @@
 import { relatedTools, sectionLink } from './related.ts';
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
-import { fieldLabel, forPeople, humanName } from './labels.ts';
+import { fieldCondition, fieldLabel, forPeople, humanName } from './labels.ts';
 import { UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
@@ -20,7 +20,7 @@ import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { ICONS, ID_IN_TEXT, laidOut } from './views.ts';
+import { ICONS, ID_IN_TEXT, layoutRuns } from './views.ts';
 
 /** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
 export function ffmpegNotice(): HTMLElement {
@@ -175,7 +175,7 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
     return { key, param, control: input, el: h('div', { className: 'field wide' }, h('label', { htmlFor: id, textContent: labelText }), input, toggle, hint), read };
   }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value, selected: value === param.default })));
+  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value === '' ? '(leave out)' : value, selected: value === param.default })));
   // A text box shows its default, as a one-line field does, so the visitor sees what the tool will use.
   else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: param.default === undefined ? '' : String(param.default) });
   else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });
@@ -189,7 +189,66 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
   // An empty optional number box means "use the default", so it is left out of the call. A one-line field or text
   // box starts out holding its default, so emptying it is a choice: an empty separator, no label, no icons.
   const read = () => (input.value === '' && !param.required && !((param.type === 'string' || param.type === 'text') && param.default !== undefined && param.default !== '') ? undefined : keptText(input));
-  return { key, param, control: input, el: h('div', { className: `field${param.type === 'text' ? ' wide' : ''}` }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
+  const picker = input instanceof HTMLInputElement && param.type === 'string' ? companion(input, key, param, labelText) : undefined;
+  return { key, param, control: input, el: h('div', { className: `field${param.type === 'text' ? ' wide' : ''}` }, h('label', { htmlFor: id, textContent: labelText }), picker ? h('div', { className: 'with-picker' }, input, picker) : input, hint), read };
+}
+
+/** A button that saves every result file in one ZIP; names used twice get a number (photo.jpg, photo-2.jpg). */
+function zipButton(files: FileData[], name: string): HTMLButtonElement {
+  const button = h('button', { type: 'button', className: 'btn-ink', textContent: `Download all ${files.length} files (ZIP)` });
+  button.addEventListener('click', async () => {
+    const { zipSync } = await import('fflate');
+    const entries: Record<string, Uint8Array> = {};
+    for (const file of files) {
+      let path = file.name;
+      for (let n = 2; path in entries; n++) path = file.name.replace(/(\.[^./]*)?$/, (ext) => `-${n}${ext}`);
+      entries[path] = file.bytes;
+    }
+    // Pictures, audio and archives are compressed already: stored as they are, the ZIP is made at once.
+    const zip = zipSync(entries, { level: 0 });
+    const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
+    const link = h('a', { href: url, download: `${name}.zip` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  });
+  return button;
+}
+
+/** A colour as #rrggbb, read the way the browser reads CSS (navy, rgb(), #abc), or undefined. */
+function hexColour(value: string): string | undefined {
+  if (!value.trim() || !CSS.supports('color', value)) return undefined;
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return undefined;
+  context.fillStyle = '#000000';
+  context.fillStyle = value;
+  return /^#[0-9a-f]{6}$/i.test(context.fillStyle) ? context.fillStyle : undefined;
+}
+
+/**
+ * The browser's own picker beside a text field that takes a colour or a date: a swatch that opens the colour
+ * chooser, or a calendar. The text box stays, for names, rgb() and "today"; the picker writes into it.
+ */
+function companion(input: HTMLInputElement, key: string, param: Param, label: string): HTMLInputElement | undefined {
+  const name = label.replace(/ \(required\)$/, '');
+  const fill = (value: string) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); };
+  if (/colou?r$/i.test(key) || /^#[0-9a-f]{3,8}$/i.test(String(param.default ?? ''))) {
+    const swatch = h('input', { type: 'color', className: 'swatch-pick', attrs: { 'aria-label': `Pick ${name}` } });
+    const sync = () => { const hex = hexColour(input.value); if (hex) swatch.value = hex; };
+    sync();
+    input.addEventListener('input', sync);
+    swatch.addEventListener('input', () => fill(swatch.value));
+    return swatch;
+  }
+  // A plain Gregorian date (not a date and time, not a date in another calendar).
+  if (/YYYY-MM-DD|\bISO date\b/.test(param.description) && !/HH|calendar|Sambat/.test(param.description)) {
+    const calendar = h('input', { type: 'date', className: 'date-pick', attrs: { 'aria-label': `Choose ${name} on a calendar` } });
+    const sync = () => { calendar.value = /^\d{4}-\d{2}-\d{2}$/.test(input.value) ? input.value : ''; };
+    sync();
+    input.addEventListener('input', sync);
+    calendar.addEventListener('change', () => { if (calendar.value) fill(calendar.value); });
+    return calendar;
+  }
+  return undefined;
 }
 
 const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`;
@@ -236,12 +295,9 @@ function showText(element: HTMLElement, text: string, empty?: string): void {
  * table's columns. Each paragraph laid out in columns keeps its lines instead, scrolling sideways on a phone.
  */
 function keepTables(element: HTMLElement, text: string): void {
-  const paragraphs = text.split(/\n{2,}/);
-  if (paragraphs.length < 2 || !paragraphs.some(laidOut)) return;
-  element.replaceChildren(...paragraphs.flatMap((paragraph, i) => [
-    ...(i ? [laidOut(paragraphs[i - 1]!) ? '\n' : '\n\n'] : []),
-    laidOut(paragraph) ? h('span', { className: 'kept-block', textContent: paragraph }) : paragraph,
-  ]));
+  const runs = layoutRuns(text);
+  if (typeof runs === 'string') return;
+  element.replaceChildren(...runs.map((run) => h('span', { className: `${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}`, textContent: run.text.replace(/^\n+/, '') })));
 }
 
 /** Longer argument values are shown in the command as read from a file. */
@@ -336,9 +392,22 @@ function tiles(data: unknown): HTMLElement | '' {
   const pairs = Object.entries(data);
   if (pairs.length === 0 || pairs.length > 8 || !pairs.every(([, value]) => typeof value === 'number' && Number.isFinite(value))) return '';
   // Data keys read as words: ltvToCac becomes "LTV to CAC" through the shared acronym list.
-  const label = (key: string) => humanName(key);
+  // "charactersNoSpaces" reads "Characters (no spaces)", "bytesUtf8" "UTF-8 bytes".
+  const label = (key: string) => humanName(key).replace(/ no spaces$/i, ' (no spaces)').replace(/^Bytes (UTF-\d+)$/, '$1 bytes');
   return h('div', { className: 'tiles', attrs: { 'aria-hidden': 'true' } },
     ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: `tile-value${(value as number).toLocaleString('en').length > 9 ? ' long' : ''}`, textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
+}
+
+/**
+ * Colour swatches for a result that lists colours, one per line (random colours, colours taken from a picture):
+ * a hex code alone tells a person nothing about the colour. Each swatch is decoration; the text says the code.
+ */
+function swatches(text: string): HTMLElement | '' {
+  const lines = text.split('\n').filter((line) => line.trim());
+  const found = lines.map((line) => /^\s*(?:[\p{L} ]{1,30}:\s*)?(#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)|hsla?\([^)]*\))/iu.exec(line)?.[1]).filter((hex): hex is string => !!hex);
+  if (!found.length || found.length * 2 < lines.length || found.length > 64) return '';
+  return h('div', { className: 'swatches', attrs: { 'aria-hidden': 'true' } },
+    ...found.map((hex) => h('span', { className: 'swatch', title: hex, attrs: { style: `background:${hex}` } }, h('span', { textContent: hex }))));
 }
 
 /**
@@ -350,15 +419,44 @@ function tiles(data: unknown): HTMLElement | '' {
  * answer with the SVG as text, for agents to save). A `payload` in data, the text the code holds, is shown
  * under it so a person can check what a scanner will read.
  */
-function diagram(data: unknown, text?: string): HTMLElement | '' {
+function diagram(data: unknown, text?: string, saveAs?: string): HTMLElement | '' {
   const fields = data && typeof data === 'object' ? (data as { svg?: unknown; payload?: unknown }) : {};
   const own = typeof fields.svg === 'string' ? fields.svg : undefined;
-  const svg = own ?? (text?.trimStart().replace(/^<\?xml[^>]*\?>\s*/, '').startsWith('<svg') ? text.trim() : undefined);
+  // A placeholder given as a data: URI is the same picture.
+  const uri = text && /^data:image\/svg\+xml(;charset=[\w-]+)?,/.test(text.trim()) ? (() => { try { return decodeURIComponent(text.trim().slice(text.indexOf(',') + 1)); } catch { return undefined; } })() : undefined;
+  const svg = own ?? uri ?? (text?.trimStart().replace(/^<\?xml[^>]*\?>\s*/, '').startsWith('<svg') ? text.trim() : undefined);
   if (!svg || !svg.replace(/^<\?xml[^>]*\?>\s*/, '').startsWith('<svg')) return '';
   const title = /<title>([^<]*)<\/title>/.exec(svg)?.[1] ?? 'Diagram';
-  const img = h('img', { className: 'result-diagram', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
-  if (typeof fields.payload !== 'string' || !fields.payload) return img;
-  return h('div', { className: 'result-diagram-box' }, img,
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const img = h('img', { className: 'result-diagram', src, alt: title.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
+  const actions: HTMLElement[] = [];
+  // An animation plays once when shown: Replay shows it again, to compare timings.
+  if (/@keyframes|<animate/.test(svg)) {
+    const replay = h('button', { type: 'button', className: 'btn', textContent: 'Replay' });
+    replay.addEventListener('click', () => { img.src = ''; img.src = src; });
+    actions.push(replay);
+  }
+  // A picture with no file of its own (a word cloud, a placeholder) can still be saved, as SVG or PNG.
+  if (saveAs) {
+    const blob = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    actions.push(h('a', { href: blob, download: `${saveAs}.svg`, className: 'btn', textContent: `Download ${saveAs}.svg` }));
+    const png = h('button', { type: 'button', className: 'btn', textContent: 'Download PNG' });
+    png.addEventListener('click', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      canvas.getContext('2d')!.drawImage(img, 0, 0);
+      canvas.toBlob((made) => {
+        if (!made) return;
+        const url = URL.createObjectURL(made);
+        h('a', { href: url, download: `${saveAs}.png` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }, 'image/png');
+    });
+    actions.push(png);
+  }
+  const row = actions.length ? h('div', { className: 'actions' }, ...actions) : '';
+  if (typeof fields.payload !== 'string' || !fields.payload) return row ? h('div', { className: 'result-diagram-box' }, img, row) : img;
+  return h('div', { className: 'result-diagram-box' }, img, row,
     h('p', { className: 'hint', textContent: 'The code holds this text:' }),
     h('pre', { className: 'output-text keep-lines payload', textContent: fields.payload, tabIndex: 0, attrs: { 'aria-label': 'Text in the code' } }));
 }
@@ -385,6 +483,11 @@ const FILE_TOOLS: Record<string, { id: string; name: string }> = {
 /** A picture of a result; formats the browser cannot show (TGA, DDS, PSD) get a note instead of a broken icon. */
 function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement {
   const img = h('img', { src: url, alt: `Preview of ${name}`, className: crisp ? 'crisp' : '' });
+  // A very tall picture (PDF pages stacked into one image) shrunk to fit is a thin strip: shown at the panel's
+  // width instead, in a box that scrolls down.
+  img.addEventListener('load', () => {
+    if (img.naturalHeight > img.naturalWidth * 3 && img.naturalWidth > 200) img.replaceWith(h('div', { className: 'tall-picture', tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${name}` } }, img));
+  }, { once: true });
   img.addEventListener('error', () => img.replaceWith(h('p', { className: 'hint', textContent: `Browsers cannot show ${name.split('.').pop()?.toUpperCase() ?? 'this'} pictures, so there is no preview; the download is fine.` })), { once: true });
   return img;
 }
@@ -402,7 +505,9 @@ function svgPicture(url: string, file: FileData): HTMLElement {
   const svgTag = /<svg\b[^>]*>/.exec(head)?.[0] ?? '';
   const box = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(svgTag);
   const height = Number(/\sheight="([\d.]+)(px)?"/.exec(svgTag)?.[1] ?? box?.[2] ?? 0);
-  const fit = height > 520;
+  const width = Number(/\swidth="([\d.]+)(px)?"/.exec(svgTag)?.[1] ?? box?.[1] ?? 0);
+  // So is one about as wide as it is tall (a QR code): only a wide drawing has text that shrinking makes unreadable.
+  const fit = height > 520 || (width > 0 && height > 0 && width < height * 1.5);
   return h('div', { className: `svg-picture${fit ? ' fit' : ''}`, tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${file.name}` } }, img);
 }
 
@@ -430,6 +535,34 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   // Options that send something over the network are not on the form, which runs as you type;
   // the page offers them as a button of their own (see extras below). Options for agents only stay off too.
   const fields = Object.entries(tool.params).filter(([, param]) => !param.online && !param.agentOnly).map(([key, param]) => field(key, param, alias?.preset?.[key], tool.params));
+  // File tools that take many files (sizes, duplicates, renaming) can take a whole folder, subfolders included.
+  for (const f of fields) {
+    if (tool.category !== 'files' || f.param.type !== 'file' || !f.param.multiple) continue;
+    const folder = h('input', { type: 'file', className: 'vh', tabIndex: -1, multiple: true, attrs: { webkitdirectory: '', 'aria-label': 'Choose a folder' } });
+    const choose = h('button', { type: 'button', className: 'link-btn', textContent: 'Choose a folder instead' });
+    choose.addEventListener('click', () => folder.click());
+    folder.addEventListener('change', () => {
+      const input = f.control as HTMLInputElement;
+      input.files = folder.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      folder.value = '';
+    });
+    f.control.after(h('span', { className: 'field-open' }, choose, folder));
+  }
+  // Fields that do nothing for the current choice (a circle needs no width, extract mode no archive name) are
+  // hidden, and left out of the call so the tool uses its own default.
+  for (const f of fields) {
+    const when = fieldCondition(f.key, f.param, tool.params);
+    const choice = when && 'on' in when ? fields.find((other) => other.key === when.on)?.control : undefined;
+    if (!when || ('on' in when && !choice)) continue;
+    const applies = () => 'never' in when ? false
+      : when.show ? when.show.includes(choice!.value) : !when.hide!.includes(choice!.value);
+    const read = f.read;
+    f.read = () => (applies() ? read() : undefined);
+    const paint = () => { f.el.hidden = !applies(); };
+    paint();
+    choice?.addEventListener('change', paint);
+  }
 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
   // Shown while a download or model run that can be stopped is under way (the AI tools send a cancel with their news).
@@ -452,7 +585,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   // A laid-out answer in the agent box (a times table, a two-column list) keeps its lines like the result does.
   const agentLayout = () => {
     const text = agentCode.textContent ?? '';
-    const keep = keepsLines(tool, pageId) || laidOut(text.slice(text.indexOf('\n') + 1));
+    const keep = keepsLines(tool, pageId) || layoutRuns(text.slice(text.indexOf('\n') + 1)) === 'keep';
     agentCode.parentElement?.classList.toggle('keep-lines', keep);
     if (!keep) keepTables(agentCode, text);
   };
@@ -464,19 +597,29 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     // A drawing format browsers can't show (DXF) beside one they can (its SVG) needs no "no preview" note.
     const showable = (type: string) => /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/.test(type);
     const shownElsewhere = files.some((file) => showable(file.type));
-    downloads.replaceChildren(...files.map((file) => {
+    // Many files (a split PDF, a favicon set) can be saved in one go, as a ZIP.
+    const all = files.length >= 3 ? h('li', { className: 'download-all' }, zipButton(files, pageId)) : '';
+    downloads.replaceChildren(all, ...files.map((file) => {
       const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
       objectUrls.push(url);
       // Decimal units, as the tools' own results give sizes (735.1 kB is 735,100 bytes).
       const n = file.bytes.length;
       const size = n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`;
+      const picture = file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && (showable(file.type) || !shownElsewhere) && resultPicture(url, file.name, tool.engine.display?.crisp);
+      const sizeNote = h('span', { className: 'hint', textContent: size });
+      // A picture says its size in pixels; a tiny one (a 16 px icon) is drawn larger with square pixels, so it can be seen.
+      const img = picture instanceof HTMLImageElement ? picture : picture ? picture.querySelector('img') : null;
+      img?.addEventListener('load', () => {
+        sizeNote.textContent = `${img.naturalWidth} × ${img.naturalHeight} px, ${size}`;
+        if (img.naturalWidth <= 64 && img.naturalHeight <= 64 && file.type !== 'image/svg+xml') img.classList.add('tiny');
+      }, { once: true });
       return h('li', {},
-        file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && (showable(file.type) || !shownElsewhere) && resultPicture(url, file.name, tool.engine.display?.crisp),
+        picture,
         // Browsers can't play MIDI (it is notes, not sound), so it gets no player.
         file.type.startsWith('audio/') && !/midi/.test(file.type) && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
-        h('span', { className: 'hint', textContent: size }),
+        sizeNote,
       );
     }));
   };
@@ -530,6 +673,34 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     preview.replaceChildren(box);
   }
   // A thread is posted one post at a time: each gets its own Copy button.
+  // Results that are a list of things to paste elsewhere (each fancy style, each symbol) get a Copy for each one,
+  // so a person need not select part of a line.
+  if (tool.id === 'fancy-text-generator' || tool.id === 'symbol-search') {
+    const symbols = tool.id === 'symbol-search';
+    const list = h('ul', { className: symbols ? 'symbol-grid' : 'copy-rows' });
+    showPreview = () => {
+      const lines = last ? last.text.split('\n') : [];
+      const items = symbols
+        ? lines.map((line) => line.split('\t')).filter((parts) => parts.length >= 3 && parts[0]!.length <= 8)
+          .map(([text, code, ...rest]) => ({ text: text!, label: rest.join(' '), code: code! }))
+        : lines.map((line) => /^([a-z][a-z-]*): (.+)$/.exec(line)).filter((m): m is RegExpExecArray => !!m)
+          .map((m) => ({ text: m[2]!, label: m[1]!.replace(/-/g, ' '), code: '' }));
+      // A single style (the bold page) is already one line to copy.
+      list.replaceChildren(...(items.length > 1 || symbols ? items : []).map((item) => {
+        const copy = h('button', { type: 'button', className: symbols ? 'symbol-btn' : 'btn', title: item.code ? `${item.code} ${item.label}` : '',
+          attrs: { 'aria-label': `Copy ${item.label}${symbols ? ` (${item.text})` : ''}` } },
+        symbols ? h('span', { className: 'symbol-char', textContent: item.text }) : 'Copy',
+        symbols ? h('span', { className: 'symbol-name', textContent: item.label }) : '');
+        copy.addEventListener('click', () => void copyText(item.text, copy));
+        return symbols ? h('li', {}, copy) : h('li', {}, h('span', { className: 'copy-label', textContent: item.label }), h('span', { className: 'copy-text', textContent: item.text }), copy);
+      }));
+      list.hidden = list.childElementCount === 0;
+      // The symbols are shown as buttons; their lines (code points and names) are still what Copy result copies.
+      outputText.hidden = !list.hidden;
+    };
+    list.hidden = true;
+    preview.replaceChildren(list);
+  }
   if (tool.id === 'thread-splitter') {
     const list = h('ol', { className: 'thread-posts' });
     showPreview = (data) => {
@@ -595,9 +766,18 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     const turn = ++runs;
     const args = await readArgs();
     // Media tools report FFmpeg's download and start-up here (see media.ts).
+    // A long run (a video re-encoding) counts the time it has taken, so it does not look stuck.
+    let said = 'Working…';
+    const started = performance.now();
+    const clock = setInterval(() => {
+      if (turn !== runs) return clearInterval(clock);
+      const seconds = Math.round((performance.now() - started) / 1000);
+      if (seconds >= 5 && /^Working/.test(said)) status.textContent = `Working… ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }, 1000);
     const onMedia = (event: Event) => {
       if (turn !== runs) return;
       const news = (event as CustomEvent<{ text: string; cancel?: () => void }>).detail;
+      said = news.text;
       status.textContent = news.text;
       cancelRun = news.cancel;
       stop.hidden = !news.cancel;
@@ -607,22 +787,42 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       status.textContent = 'Working…';
       const result = await runTool(tool, args, browserPlatform).finally(() => {
         removeEventListener('gruntkit:media', onMedia);
+        clearInterval(clock);
         if (turn === runs) { stop.hidden = true; cancelRun = undefined; }
       });
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data, input: args.input };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
-      outputText.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(result.text));
+      outputText.classList.toggle('keep-lines', keepsLines(tool, pageId) || layoutRuns(result.text) === 'keep');
       // Laid-out text too wide for the side pane (a worksheet's columns) takes the full width under the input.
       const kept = outputText.classList.contains('keep-lines');
       if (!kept && shortened(result.text) === result.text) keepTables(outputText, result.text);
-      const widest = Math.max(0, ...result.text.split('\n').map((line) => line.length));
+      // A diff's added and removed lines are tinted (the + and - stay, for copying and for colour-blind readers).
+      if (tool.engine.id === 'text-diff' && shortened(result.text) === result.text) {
+        outputText.replaceChildren(...result.text.split('\n').flatMap((line, i) => [i ? '\n' : '',
+          /^[+-] /.test(line) ? h('span', { className: line[0] === '+' ? 'diff-add' : 'diff-del', textContent: line }) : line]));
+      }
+      // Stacked accents (glitch text) need a font that has them; the monospace one draws empty boxes.
+      const stacked = /[\u0300-\u036f\u0489]{3}/.test(result.text);
+      outputText.classList.toggle('sans-text', !!tool.engine.display?.sans || stacked);
+      agentCode.parentElement?.classList.toggle('sans-text', !!tool.engine.display?.sans || stacked);
+      // The widest line kept whole: all of them, or those of the tables among prose.
+      const layout = layoutRuns(result.text);
+      const keptText = kept ? result.text : Array.isArray(layout) ? layout.filter((run) => run.kept).map((run) => run.text).join('\n') : '';
+      const widest = Math.max(0, ...keptText.split('\n').map((line) => line.length));
       // So does a wide chart (a currency chart 760 wide): squeezed into the side pane its labels can't be read.
       const svg = (result.data as { svg?: unknown } | undefined)?.svg;
       const box = typeof svg === 'string' ? /viewBox="[\d.\s-]+?\s([\d.]+)\s+([\d.]+)"/.exec(svg) : null;
       const wideChart = !!box && Number(box[1]) > 600 && Number(box[1]) > Number(box[2]);
-      outputText.closest('.workbench')?.classList.toggle('wide-out', (kept && widest > 52) || wideChart);
-      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), sameAsFile(result) ? '' : diagram(result.data, result.text));
+      outputText.closest('.workbench')?.classList.toggle('wide-out', widest > 52 || wideChart);
+      const tileView = tiles(result.data);
+      // Text that only repeats the tiles' figures (characters: 11, words: 2) is not shown twice; Copy result still
+      // copies it, and the tiles are then what a screen reader reads.
+      const data = (result.data ?? {}) as Record<string, unknown>;
+      const repeats = !!tileView && result.text.split('\n').every((line) => { const m = /^(\w+): ([-\d.,]+)$/.exec(line); return !!m && typeof data[m[1]!] === 'number'; });
+      if (tileView && repeats) tileView.removeAttribute('aria-hidden');
+      outputText.hidden = repeats;
+      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tileView, swatches(result.text), sameAsFile(result) ? '' : diagram(result.data, result.text, result.files?.length ? undefined : pageId));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
@@ -643,6 +843,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       if (turn !== runs) return;
       last = undefined;
       showText(outputText, message);
+      outputText.hidden = false;
       tileBox.replaceChildren();
       showFiles([]);
       showPreview?.(undefined);
@@ -694,11 +895,70 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     const password = fields.find((f) => f.key === 'password');
     void import('./breach-check.ts').then(({ breachCheck }) => extras.replaceChildren(breachCheck(() => password?.control.value ?? '', form)));
   }
+  // A picture to click or drag on goes right under its file field, not below every other field and the Run button.
+  const underPicture = (file: HTMLInputElement, picker: HTMLElement) => {
+    const field = file.closest('.field');
+    if (field) { extras.replaceChildren(); field.after(picker); } else extras.replaceChildren(picker);
+  };
   // The colour picker also takes a click on the picture itself.
   const control = (key: string) => fields.find((f) => f.key === key)?.control as HTMLInputElement | undefined;
   const [pickFile, pickX, pickY] = [control('input'), control('x'), control('y')];
   if (tool.engine.id === 'compose-pixel-color' && pickFile && pickX && pickY) {
-    void import('./color-pick.ts').then(({ pixelPicker }) => extras.replaceChildren(pixelPicker({ file: pickFile, x: pickX, y: pickY, form })));
+    void import('./color-pick.ts').then(({ pixelPicker }) => underPicture(pickFile, pixelPicker({ file: pickFile, x: pickX, y: pickY, form })));
+  }
+
+  // Tools that take areas of a picture as pixel numbers let the visitor drag them on the picture instead.
+  const picture = fields.find((f) => f.key === 'input' && f.param.type === 'file' && !f.param.multiple)?.control as HTMLInputElement | undefined;
+  const regionsBox = fields.find((f) => f.key === 'regions' && (f.param.type === 'text' || f.param.type === 'string'))?.control as HTMLTextAreaElement | undefined;
+  const [cropX, cropY, cropW, cropH] = [control('x'), control('y'), control('width'), control('height')];
+  if (picture && regionsBox) void import('./region-pick.ts').then(({ regionPicker }) => underPicture(picture, regionPicker({ file: picture, regions: regionsBox })));
+  else if (picture && tool.engine.id === tool.id && /^(image|batch)-crop$/.test(tool.id) && cropX && cropY && cropW && cropH) {
+    void import('./region-pick.ts').then(({ regionPicker }) => underPicture(picture, regionPicker({ file: picture, rect: { x: cropX, y: cropY, width: cropW, height: cropH } })));
+  }
+
+  // The user-agent parser can read this browser's own User-Agent.
+  const uaBox = control('input');
+  if (tool.engine.id === 'user-agent' && uaBox) {
+    const mine = h('button', { type: 'button', className: 'btn', textContent: 'Use my browser' });
+    mine.addEventListener('click', () => putText(uaBox, navigator.userAgent));
+    extras.replaceChildren(mine);
+  }
+  // A reference pasted into Word or Google Docs keeps its italics when it is copied as formatted text.
+  if (tool.engine.id === 'citation' && tool.params.format) {
+    const rich = h('button', { type: 'button', className: 'btn', textContent: 'Copy with italics (for Word or Docs)' });
+    rich.addEventListener('click', async () => {
+      try {
+        const { text: html } = await runTool(tool, { ...(await readArgs()), format: 'html' }, browserPlatform);
+        const { text: plain } = await runTool(tool, { ...(await readArgs()), format: 'text' }, browserPlatform);
+        await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
+        rich.textContent = 'Copied';
+      } catch {
+        rich.textContent = 'Could not copy: fill in the form first';
+      }
+      setTimeout(() => { rich.textContent = 'Copy with italics (for Word or Docs)'; }, 2000);
+    });
+    extras.replaceChildren(rich);
+  }
+  // Tap tempo: each press writes the seconds since the first into the taps field.
+  const taps = control('taps');
+  if (tool.engine.id === 'bpm-detect' && taps) {
+    let start = 0;
+    let last = 0;
+    const tap = h('button', { type: 'button', className: 'btn', textContent: 'Tap the beat' });
+    const reset = h('button', { type: 'button', className: 'link-btn', textContent: 'Start again' });
+    const said = h('span', { className: 'hint', attrs: { 'aria-live': 'polite' } });
+    tap.addEventListener('click', () => {
+      const now = performance.now();
+      // A pause of over 3 seconds starts a new run of taps.
+      if (!start || now - last > 3000) { start = now; taps.value = ''; }
+      last = now;
+      taps.value = [taps.value, ((now - start) / 1000).toFixed(2)].filter(Boolean).join(', ');
+      taps.dispatchEvent(new Event('input', { bubbles: true }));
+      const count = taps.value.split(',').length;
+      said.textContent = count < 4 ? `${count} tap${count > 1 ? 's' : ''}: keep going (at least 4).` : `${count} taps. Press Run, or keep tapping.`;
+    });
+    reset.addEventListener('click', () => { start = 0; taps.value = ''; said.textContent = ''; });
+    extras.replaceChildren(h('div', { className: 'actions' }, tap, reset, said));
   }
 
   // The sun tools can fill in the visitor's position, only when they press the button.
@@ -749,7 +1009,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       if (field === textField) openedName = file.name;
       if (legacy) tell(`${file.name} is not UTF-8, so it was read as Windows-1252 (Western European). Check accented letters before using the result.`);
     });
-    const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
+    const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: field !== fields[0] || textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
     open.addEventListener('click', () => picker.click());
     return [open, picker] as const;
   };
@@ -763,10 +1023,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       }
       textField.control.focus();
     });
-    const files = textFields.filter((field) => !field.param.secret);
-    if (files.length === 1) inputTools.push(...opener(files[0]!, humanName(files[0]!.key)), clear);
+    // A caption or label is typed, not opened from a file. A multi-line secret (a PEM key) usually lives in one.
+    const files = textFields.filter((field) => !/^(The )?(label|caption|title)\b/i.test(field.param.description));
+    // The header's Open file is for the box at the top of the form; any other box gets its own, under its label.
+    if (files.length === 1 && files[0] === fields[0]) inputTools.push(...opener(files[0]!, humanName(files[0]!.key)), clear);
     else {
-      // Opening a file into a password box makes no sense, so secret boxes get none.
       for (const field of files) field.el.querySelector('label')?.after(h('span', { className: 'field-open' }, ...opener(field, humanName(field.key))));
       inputTools.push(clear);
     }
@@ -790,7 +1051,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   main.replaceChildren(
     header(pageId, name, alias?.blurb ?? tool.description,
       alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : '', tool.id),
-    h('section', { className: 'workbench', attrs: { 'aria-label': name } },
+    h('section', { className: 'workbench', attrs: { 'aria-label': `${name} tool` } },
       h('div', { className: 'pane pane-in' },
         h('div', { className: 'pane-head' }, h('span', { className: 'eyebrow', textContent: 'Input' }), h('span', { className: 'pane-tools' }, ...inputTools)),
         h('div', { className: 'pane-body' }, handedNote, form, extras)),
@@ -802,7 +1063,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) || laidOut(example.slice(example.indexOf('\n') + 1)) ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
+        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) || layoutRuns(example.slice(example.indexOf('\n') + 1)) === 'keep' ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',

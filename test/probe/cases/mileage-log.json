@@ -269,6 +269,26 @@
     "error": "not a real date"
    },
    "source": "Changed after the by-hand review (2026-12-14): invalid dates were accepted and printed."
+  },
+  {
+   "id": "n-irs-2026",
+   "kind": "normal",
+   "title": "IRS 2026 at 72.5 cents",
+   "args": {
+    "trips": "2026-03-01, Visit, 100\n2026-04-02, Visit, 33",
+    "scheme": "us-irs-2026"
+   },
+   "expect": {
+    "data": {
+     "totalDistance": 133,
+     "trips": 2,
+     "claim": 96.43
+    },
+    "contains": [
+     "IRS standard mileage rate for business use, 2026"
+    ]
+   },
+   "source": "IRS IR-2025-128 / Notice 2026-10: 72.5 cents a mile in 2026; Python decimal 133 x 0.725 = 96.425, rounded half up 96.43. Changed after the by-hand review (2026-12-14): there was no 2026 rate."
   }
  ]
 }

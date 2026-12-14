@@ -8,7 +8,8 @@
     "severity": "ux",
     "where": "agent box, before a run",
     "what": "The agent box says 'npx -y gruntkit describe svg-to-png' and the intro says agents call it as svg-to-png. An agent following that sees format png and no background, not this page's JPG-on-white preset; 'gruntkit describe svg-to-jpg' would show the preset (the CLI accepts the alias). Same on every file-based preset alias page in this batch (svg-to-webp, social resizers, pdf-stamp, audio/video converters...).",
-    "suggestion": "On preset alias pages, show 'describe <alias id>' (or the target command with the preset flags) in the agent box."
+    "suggestion": "On preset alias pages, show 'describe <alias id>' (or the target command with the preset flags) in the agent box.",
+    "fixed": "agent box says describe svg-to-jpg on preset alias pages"
    }
   ],
   "checked": "2026-12-14"
@@ -28,7 +29,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists name-splitter (splits people's names) and file-splitter after image-split, matched only on 'splitter'; nothing about Instagram carousels or panoramas.",
-    "suggestion": "Weigh 'splitter' as a generic word; prefer instagram-grid / image-crop kin."
+    "suggestion": "Weigh 'splitter' as a generic word; prefer instagram-grid / image-crop kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -285,7 +287,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists frequency-to-note (a music tool converting Hz to a note name) on a delivery note page, matched on the word 'note'.",
-    "suggestion": "Treat 'note' as generic here; prefer purchase-order, invoice kin."
+    "suggestion": "Treat 'note' as generic here; prefer purchase-order, invoice kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -516,7 +519,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists pdf-split-in-half (a PDF page tool) on the split-screen video page, matched on 'split'.",
-    "suggestion": "Treat 'split' as generic; prefer picture-in-picture or video-stack kin."
+    "suggestion": "Treat 'split' as generic; prefer picture-in-picture or video-stack kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -619,7 +623,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists alt-text-generator and gif-add-text (matched on 'text') next to srt-to-text.",
-    "suggestion": "Prefer subtitle kin (subtitle-converter, vtt-to-srt)."
+    "suggestion": "Prefer subtitle kin (subtitle-converter, vtt-to-srt).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -675,7 +680,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists vignette-effect (an image tool) on the audio echo page, matched on 'effect'.",
-    "suggestion": "Treat 'effect' as generic; prefer audio-reverb-echo, voice-changer, audio-mix only."
+    "suggestion": "Treat 'effect' as generic; prefer audio-reverb-echo, voice-changer, audio-mix only.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -689,7 +695,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists passive-voice-finder (a grammar tool) on the robot voice changer page, matched on 'voice'.",
-    "suggestion": "Treat 'voice' as ambiguous across text and audio; prefer audio kin."
+    "suggestion": "Treat 'voice' as ambiguous across text and audio; prefer audio kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -703,7 +710,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists video-add-text and gif-add-text (matched on 'add') alongside audio-mix.",
-    "suggestion": "Treat 'add' as generic; prefer audio-ducking/normalize kin."
+    "suggestion": "Treat 'add' as generic; prefer audio-ducking/normalize kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -717,7 +725,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists name-splitter (splits people's names) on the MP3 splitter page.",
-    "suggestion": "Treat 'splitter' as generic."
+    "suggestion": "Treat 'splitter' as generic.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -772,7 +781,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists alt-text-generator (image captions) and midi-to-mp3 on a voice-over page, matched on 'text' and 'mp3'.",
-    "suggestion": "Prefer speech kin (voice-changer, audio-mix for music under the voice-over)."
+    "suggestion": "Prefer speech kin (voice-changer, audio-mix for music under the voice-over).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -786,7 +796,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists remove-background (cuts the background out of photos) and video-remove-metadata on the audio noise page, matched on 'remove'/'background'.",
-    "suggestion": "Weigh 'remove'/'background' lightly; prefer audio kin (audio-equalizer, normalize-audio)."
+    "suggestion": "Weigh 'remove'/'background' lightly; prefer audio kin (audio-equalizer, normalize-audio).",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"
@@ -812,7 +823,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists signature-extractor and color-extractor (image tools) on the a cappella page, matched on 'extractor'.",
-    "suggestion": "Treat 'extractor' as generic; prefer karaoke-maker, audio kin."
+    "suggestion": "Treat 'extractor' as generic; prefer karaoke-maker, audio kin.",
+    "fixed": "Related no longer lists the word-only match; checked web/dist."
    }
   ],
   "checked": "2026-12-14"

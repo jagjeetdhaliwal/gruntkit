@@ -90,7 +90,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Text Redactor, RSA Encrypt, Decrypt File, PGP Encrypt and Encrypt File, but not Remove Metadata, the obvious next step for someone who has just found GPS coordinates in a photo. The page is in the Security section while remove-metadata is in Images, and the list is drawn from the page's own group/section (web/src/related.ts).",
-    "suggestion": "Let Related reach across sections when keywords overlap strongly (both have 'exif', 'gps', 'privacy'), or pin remove-metadata as exif-viewer's counterpart."
+    "suggestion": "Let Related reach across sections when keywords overlap strongly (both have 'exif', 'gps', 'privacy'), or pin remove-metadata as exif-viewer's counterpart.",
+    "fixed": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (remove metadata, image metadata)"
    },
    {
     "severity": "ux",
@@ -177,7 +178,8 @@
     "severity": "ux",
     "where": "Key field",
     "what": "The Key box (masked, multi-line) has no way to open a file, though RSA keys almost always live in files (private.pem, id_rsa); the only Open file link fills the message box. web/src/tool-page.ts deliberately gives secret boxes no Open file ('Opening a file into a password box makes no sense'), but that reasoning is for one-line passwords, not PEM key boxes.",
-    "suggestion": "Offer Open file for multi-line secret fields (secret textareas), keeping it off single-line passwords."
+    "suggestion": "Offer Open file for multi-line secret fields (secret textareas), keeping it off single-line passwords.",
+    "fixed": "Multi-line secret boxes (the RSA key) get their own Open file."
    },
    {
     "severity": "copy",

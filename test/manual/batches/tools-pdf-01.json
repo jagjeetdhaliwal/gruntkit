@@ -45,7 +45,8 @@
     "severity": "ux",
     "where": "result, one file per page",
     "what": "Known 'no download-all ZIP' issue made much worse here: splitting a 500-page PDF (the default 'every 1') lists 500 separate Download buttons, a page about 40 screens long, and saving all the pages means 500 clicks.",
-    "suggestion": "Offer a single ZIP download when a split writes more than a few files."
+    "suggestion": "Offer a single ZIP download when a split writes more than a few files.",
+    "fixed": "\"Download all N files (ZIP)\" added."
    }
   ]
  },

@@ -26,6 +26,48 @@ export const fieldLabel = (key: string, param: Param): string => {
   return param.required ? `${name} (required)` : name;
 };
 
+/** When a field matters: only for some values of a choice (shape, mode), or never (a "Not used:" option). */
+export type FieldCondition = { never: true } | { on: string; show?: string[]; hide?: string[] };
+
+/**
+ * Reads, from the descriptions, which fields belong to which choice, so the page can hide the ones that do
+ * nothing for the current one: "For mode replace: …", "create: … extract: …", "Length (rectangle)", "Angle of a
+ * sector", "ignored by radial", "not used by simplify". Required fields and file fields are always shown.
+ */
+export function fieldCondition(key: string, param: Param, params: Record<string, Param>): FieldCondition | undefined {
+  if (/^Not used:/.test(param.description)) return { never: true };
+  if (param.required || param.type === 'file') return undefined;
+  const text = param.description;
+  // "Second value, as for a." goes with a.
+  const like = /\bas for (\w+)\.?$/.exec(text)?.[1];
+  if (like && like !== key && params[like]) return fieldCondition(like, params[like]!, params);
+  // A value as written in prose: regular-polygon is also "regular polygon".
+  const word = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/-/g, '[- ]');
+  for (const [on, choice] of Object.entries(params)) {
+    if (on === key || choice.type !== 'enum' || !choice.values || choice.values.length < 2) continue;
+    const values = choice.values;
+    const named = (list: string) => list.split(/,\s*|\s+and\s+|\s+or\s+/).map((part) => part.trim().replace(/\s+/g, '-').toLowerCase())
+      .filter((part) => values.includes(part));
+    // "not used by simplify", "ignored by radial", "not needed for round": hidden for those.
+    const hide = [...text.matchAll(/\b(?:not used|ignored|not needed) (?:by|for) ([a-z0-9 ,-]+?)(?=[.;)]|$| schemes?\b)/gi)].flatMap((m) => named(m[1]!));
+    // Sentence-start prefixes: "For mode replace:", "create:", "For css and scss:".
+    const prefixed = [...text.matchAll(/(?:^|[.;]\s+)(?:For (?:mode )?|With [a-z]+ )?([a-z0-9-]+(?:(?:,\s*|\s+and\s+)[a-z0-9-]+)*)(?: mode)?:/g)].flatMap((m) => named(m[1]!));
+    let show = prefixed;
+    // Only for picking a shape or scheme: values in brackets, "(square, regular polygon)", or after "of a" / "for".
+    if (!show.length && /^(shape|scheme|type)$/.test(on) && !values.includes('auto')) {
+      const listed = [...text.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1]!.split(/[,;]\s*|\s+or\s+/).map((part) => part.trim().toLowerCase())
+        .map((part) => values.find((value) => new RegExp(`^${word(value)}(?: [a-z]+)?$`).test(part))).filter((value): value is string => !!value));
+      // ("empty for none" says how to leave it out, not when it applies.)
+      const phrased = values.filter((value) => new RegExp(`(?<!empty )\\b(?:an?|for) (?:[a-z-]+, )*(?:[a-z-]+ and )?${word(value)}(?![\\w-])`, 'i').test(text));
+      show = [...new Set([...listed, ...phrased])];
+    }
+    show = show.filter((value) => !hide.includes(value));
+    if (show.length && show.length < values.length) return { on, show };
+    if (hide.length && hide.length < values.length) return { on, hide };
+  }
+  return undefined;
+}
+
 /**
  * Text written for agents (descriptions, refusals) names options by their parameter names: `lower "strength"`,
  * `Give "customDelimiter"`, `when false`. On the page each quoted name becomes the field's visible label, and

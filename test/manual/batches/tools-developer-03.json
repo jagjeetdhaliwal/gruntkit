@@ -270,7 +270,8 @@
     "severity": "ux",
     "where": "Input",
     "what": "The page runs in a browser but offers no way to parse the visitor's own User-Agent; the person has to find and paste it.",
-    "suggestion": "Add a 'Use my browser' button that fills navigator.userAgent."
+    "suggestion": "Add a 'Use my browser' button that fills navigator.userAgent.",
+    "fixed": "\"Use my browser\" button fills in this browser’s user agent."
    }
   ]
  },

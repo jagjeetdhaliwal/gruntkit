@@ -23,7 +23,9 @@
       }
      }
     ],
-    "gap": 2
+    "gap": 2,
+    "match": "none",
+    "background": "transparent"
    },
    "expect": {
     "data": {
@@ -125,7 +127,7 @@
      ]
     }
    },
-   "source": "by hand: width max(10,4); y of second = 6 + 2; x = (10-4)/2 = 3"
+   "source": "by hand: width max(10,4); y of second = 6 + 2; x = (10-4)/2 = 3 Changed after the by-hand review (2026-12-14): the stitch tools now default to match first and a white background; this case sets the old defaults to keep testing placement without scaling"
   },
   {
    "id": "n2",
@@ -224,7 +226,8 @@
      }
     ],
     "align": "end",
-    "background": "#00ff00"
+    "background": "#00ff00",
+    "match": "none"
    },
    "expect": {
     "data": {
@@ -294,7 +297,7 @@
      ]
     }
    },
-   "source": "x = 10 - width"
+   "source": "x = 10 - width Changed after the by-hand review (2026-12-14): the stitch tools now default to match first and a white background; this case sets the old defaults to keep testing placement without scaling"
   },
   {
    "id": "e-largest",
@@ -1635,7 +1638,9 @@
      }
     ],
     "format": "jpeg",
-    "quality": 100
+    "quality": 100,
+    "match": "none",
+    "background": "transparent"
    },
    "expect": {
     "files": {
@@ -1659,7 +1664,8 @@
       }
      ]
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the stitch tools now default to match first and a white background; this case sets the old defaults to keep testing placement without scaling"
   },
   {
    "id": "e-odd-centre",
@@ -1679,7 +1685,9 @@
        "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAFUlEQVR4nGNkYPj/nwENMKELUEEQAMyrAgimvq/RAAAAAElFTkSuQmCC"
       }
      }
-    ]
+    ],
+    "match": "none",
+    "background": "transparent"
    },
    "expect": {
     "data": {
@@ -1695,7 +1703,7 @@
      ]
     }
    },
-   "source": "floor((10-5)/2) = 2; floor((6-3)/2) = 1"
+   "source": "floor((10-5)/2) = 2; floor((6-3)/2) = 1 Changed after the by-hand review (2026-12-14): the stitch tools now default to match first and a white background; this case sets the old defaults to keep testing placement without scaling"
   },
   {
    "id": "b-one",
@@ -3002,6 +3010,54 @@
    "expect": {
     "error": "200"
    }
+  },
+  {
+   "id": "n-defaults",
+   "kind": "normal",
+   "title": "by default screenshots of different widths are matched to the first and two JPEGs give a JPEG",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "top.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAA8AGwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5Dooor8LP9VAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/2Q=="
+      }
+     },
+     {
+      "file": {
+       "name": "bottom.jpg",
+       "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAoAFADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8w6KKK/1UPhwooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 108,
+      "height": 114
+     }
+    },
+    "data": {
+     "placed": [
+      {
+       "x": 0,
+       "y": 0,
+       "width": 108,
+       "height": 60
+      },
+      {
+       "x": 0,
+       "y": 60,
+       "width": 108,
+       "height": 54
+      }
+     ]
+    }
+   },
+   "source": "the 80 x 40 picture scaled to the first width: 40 x 108 / 80 = 54; nothing transparent, so \"same\" writes JPEG. Added after the by-hand review (2026-12-14): stitched screenshots of 1080 and 800 px left transparent strips"
   }
  ]
 }

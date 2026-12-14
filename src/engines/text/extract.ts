@@ -79,7 +79,8 @@ export const extract: Engine = {
     const key = kind === 'urls' ? (text: string) => text : (text: string) => text.toLowerCase();
     const seen = new Set<string>();
     const matches = unique ? found.filter((text) => !seen.has(key(text)) && Boolean(seen.add(key(text)))) : found;
-    return { text: matches.join('\n'), data: { count: matches.length, matches } };
+    const none = { emails: 'No email addresses found.', urls: 'No links found.', hashtags: 'No hashtags found.', mentions: 'No @mentions found.' }[kind as string];
+    return { text: matches.join('\n'), data: { count: matches.length, matches }, ...(matches.length === 0 && input.trim() && none ? { note: none } : {}) };
   },
 };
 
@@ -101,6 +102,6 @@ export const extractNumbers: Engine = {
     const pattern = new RegExp(`(?:(?<![\\p{L}\\p{N}])[-\u2212])?${body}(?:${point}\\d+)?`, 'gu');
     const matches = all(input, pattern).map((m) => m.text);
     const values = matches.map((match) => Number(plain(match).replace('\u2212', '-')));
-    return { text: matches.join('\n'), data: { count: matches.length, matches, values } };
+    return { text: matches.join('\n'), data: { count: matches.length, matches, values }, ...(matches.length === 0 && input.trim() ? { note: 'No numbers found.' } : {}) };
   },
 };

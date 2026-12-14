@@ -121,9 +121,14 @@ export const browserInfo: WebApp = {
     const scope = new Scope();
     const gpu = graphicsCard();
     const tables = h('div');
+    // The answer most people come for (the screen resolution) first, in large type, above the full tables.
+    const headline = h('p', { className: 'wa-headline', attrs: { 'aria-live': 'polite' } });
     let facts: Facts = [];
     const render = () => {
       facts = collect(gpu);
+      const ratio = devicePixelRatio || 1;
+      const physical = ratio === 1 ? '' : `, ${Math.round(screen.width * ratio)} × ${Math.round(screen.height * ratio)} physical pixels at ${Number(ratio.toFixed(2))}×`;
+      headline.textContent = `Screen ${screen.width} × ${screen.height}${physical}; window ${innerWidth} × ${innerHeight}.`;
       tables.replaceChildren(...facts.flatMap(([group, rows]) => [
         h('h3', { textContent: group }),
         // These tables are short: show every row, never a scroll box that hides the last few.
@@ -147,6 +152,7 @@ export const browserInfo: WebApp = {
     render();
     root.append(
       row(copyButton(asText, 'Copy as text'), copyButton(() => JSON.stringify(asObject(), null, 2), 'Copy as JSON'), button('Refresh', render)),
+      headline,
       note('These values are read by the page from your own browser and shown here. They are not sent anywhere. The table updates when you resize the window.'),
       tables,
     );

@@ -245,19 +245,53 @@ export function laidOut(text: string): boolean {
   // Long lines of prose (a report with indented sub-points) wrap: kept whole they run off the box.
   if (lines.some((line) => line.length > 100 && (line.match(/ \S/g) ?? []).length >= 10)) return false;
   const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
-  const columns = lines.filter((line) => /\S {2,}\S/.test(line.trim())).length;
+  // Columns lined up with spaces, or separated by tabs (kind, URL, text).
+  const columns = lines.filter((line) => /\S( {2,}|\t+)\S/.test(line.trim())).length;
   const diff = lines.some((line) => /^@@ -\d/.test(line)); // a unified diff's hunk header, not a bulleted list
-  return indented >= 2 || columns >= lines.length / 2 || diff;
+  // A grid drawn with a ruled line and | between its heading column and the rest (a times table).
+  const grid = lines.some((line) => /^[-─=+|┼ ]{5,}$/.test(line)) && lines.filter((line) => line.includes('|')).length >= lines.length / 2;
+  return indented >= 2 || columns >= lines.length / 2 || diff || grid;
 }
 
+/** A piece of a result: kept on its own lines (a table, scrolling sideways on a phone) or wrapped as prose. */
+export interface Run { text: string; kept: boolean }
+
 /**
- * The HTML of a command's output for a static page: paragraphs laid out in columns (a tax table) keep their lines
- * when the rest is prose that wraps; all of it keeps them when it is laid out as a whole.
+ * How a result is laid out: kept whole ('keep'), wrapped whole ('wrap'), or in runs, when prose (a summary
+ * sentence, a source note) sits beside a table: kept whole, the prose ran off the side of a phone; wrapped
+ * whole, the table's columns fell apart.
  */
-export function outputHtml(text: string): { html: string; keep: boolean } {
-  if (laidOut(text)) return { html: esc(text), keep: true };
+export function layoutRuns(text: string): 'keep' | 'wrap' | Run[] {
+  const columnish = (line: string) => /^(\t| {2,})\S/.test(line) || /\S( {2,}|\t+)\S/.test(line.trim());
+  // A line of prose long enough to run off a phone's width.
+  const prose = (line: string) => line.length > 40 && !columnish(line);
+  if (laidOut(text)) {
+    if (!text.split('\n').some(prose)) return 'keep';
+    const runs: Run[] = [];
+    for (const line of text.split('\n')) {
+      const kept = !prose(line);
+      const lastRun = runs.at(-1);
+      if (lastRun && (lastRun.kept === kept || line === '')) lastRun.text += `\n${line}`;
+      // A blank line before a new run stays as the gap above it.
+      else if (lastRun && /\n$/.test(lastRun.text)) { lastRun.text = lastRun.text.replace(/\n+$/, ''); runs.push({ text: `\n\n${line}`, kept }); }
+      else runs.push({ text: line, kept });
+    }
+    return runs;
+  }
+  // Paragraphs laid out in columns (a tax table) keep their lines when the rest is prose that wraps.
   const paragraphs = text.split(/\n{2,}/);
-  if (paragraphs.length < 2 || !paragraphs.some(laidOut)) return { html: esc(text), keep: false };
-  // A kept block ends its own line, so one line break follows it rather than two.
-  return { html: paragraphs.map((p, i) => (i ? (laidOut(paragraphs[i - 1]!) ? '\n' : '\n\n') : '') + (laidOut(p) ? `<span class="kept-block">${esc(p)}</span>` : esc(p))).join(''), keep: false };
+  if (paragraphs.length < 2 || !paragraphs.some(laidOut)) return 'wrap';
+  return paragraphs.map((p, i) => ({ text: (i ? '\n\n' : '') + p, kept: laidOut(p) }));
 }
+
+/** The HTML of a command's output for a static page, laid out as layoutRuns says. */
+export function outputHtml(text: string): { html: string; keep: boolean } {
+  const runs = layoutRuns(text);
+  if (runs === 'keep') return { html: esc(text), keep: true };
+  if (runs === 'wrap') return { html: esc(text), keep: false };
+  return { html: runsHtml(runs), keep: false };
+}
+
+/** Runs as HTML: each a block of its own; one that starts a new paragraph keeps the blank line before it. */
+export const runsHtml = (runs: Run[]): string => runs.map((run) =>
+  `<span class="${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}">${esc(run.text.replace(/^\n+/, ''))}</span>`).join('');

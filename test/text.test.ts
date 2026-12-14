@@ -357,7 +357,7 @@ test('text-redactor', async () => {
   const sample = 'Call 555-123-4567 or mail a@b.com from 192.168.1.10; card 4111 1111 1111 1111, not 4111 1111 1111 1112. Project Falcon by Jane Doe at https://x.io';
   const result = await call('text-redactor', { input: sample, terms: 'jane doe\nfalcon', urls: true });
   assert.equal(result.text, 'Call [PHONE] or mail [EMAIL] from [IP]; card [CARD], not 4111 1111 1111 1112. Project [REDACTED] by [REDACTED] at [URL]');
-  assert.deepEqual(result.data, { redactions: 7, counts: { terms: 2, url: 1, email: 1, card: 1, ip: 1, phone: 1 } });
+  assert.deepEqual(result.data, { redactions: 7, counts: { terms: 2, url: 1, email: 1, card: 1, ip: 1, phone: 1, number: 0 } });
   assert.equal(await text('text-redactor', 'a@b.com x', { style: 'block' }), '███████ x');
   assert.equal(await text('text-redactor', 'a@b.com 10.0.0.1', { emails: false, ips: false }), 'a@b.com 10.0.0.1');
   assert.equal(await text('text-redactor', 'ip 999.1.1.1 stays'), 'ip 999.1.1.1 stays');

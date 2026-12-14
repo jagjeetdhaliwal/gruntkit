@@ -52,14 +52,14 @@
   {
    "id": "e-non-ascii",
    "kind": "edge",
-   "title": "accented, Greek, CJK and RTL letters pass through unchanged; the ASCII inside is styled",
+   "title": "an accented Latin letter is styled with its accent kept; \u00df, Greek, CJK and RTL letters pass through; the ASCII inside is styled",
    "args": {
     "input": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd abc \u0645\u0631\u062d\u0628\u0627"
    },
    "expect": {
-    "text": "\u00e9 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd \ud835\udcb6\ud835\udcb7\ud835\udcb8 \u0645\u0631\u062d\u0628\u0627"
+    "text": "\u212f\u0301 \u00df \u03a9 \u65e5\u672c \u05e9\u05dc\u05d5\u05dd \ud835\udcb6\ud835\udcb7\ud835\udcb8 \u0645\u0631\u062d\u0628\u0627"
    },
-   "source": "tool description: only ASCII letters and digits have styled forms"
+   "source": "tool description: only ASCII letters and digits have styled forms Changed after the by-hand review (2026-12-14): \u00e9 is now styled as its base letter plus a combining acute, so accented words are not half styled."
   },
   {
    "id": "e-decomposed",

@@ -1,0 +1,1377 @@
+[
+ {
+  "key": "ai-recheck#raw-to-jpg#0",
+  "status": "engine",
+  "note": "EXIF copy into the developed JPEG is engine work"
+ },
+ {
+  "key": "aliases-04#box-plot-maker#1",
+  "status": "engine",
+  "note": "SVG <title> wording comes from src/engines/data/chart.ts"
+ },
+ {
+  "key": "apps-01#csv-chart#0",
+  "status": "engine",
+  "note": "niceTicks lives in src/engines/data/chart.ts"
+ },
+ {
+  "key": "tools-business-02#mileage-log#1",
+  "status": "engine",
+  "note": "rate table and date check are in the engine"
+ },
+ {
+  "key": "tools-business-02#ltv-cac#0",
+  "status": "engine",
+  "note": "result text lines are written by the engine (tiles already use readable labels)"
+ },
+ {
+  "key": "tools-business-02#payment-reminder#2",
+  "status": "engine",
+  "note": "letter text is engine output"
+ },
+ {
+  "key": "tools-business-03#sepa-qr#1",
+  "status": "engine",
+  "note": "SEPA country list is in src/engines/business/codes.ts"
+ },
+ {
+  "key": "tools-business-03#gstin-validator#0",
+  "status": "engine",
+  "note": "GSTIN forms are checked in the engine"
+ },
+ {
+  "key": "tools-developer-04#regex-match-extractor#0",
+  "status": "engine",
+  "note": "zero-length matches are kept by the engine"
+ },
+ {
+  "key": "tools-developer-04#regex-match-extractor#1",
+  "status": "engine",
+  "note": "flag check belongs in the engine compile()"
+ },
+ {
+  "key": "tools-developer-07#js-beautifier#1",
+  "status": "engine",
+  "note": "layout of the beautifier is engine work"
+ },
+ {
+  "key": "tools-files-01#zip-extract#3",
+  "status": "engine",
+  "note": "file types of extracted entries are set by the engine"
+ },
+ {
+  "key": "tools-images-01#image-convert#0",
+  "status": "engine",
+  "note": "byte counts are in the engine result text"
+ },
+ {
+  "key": "tools-images-01#image-to-png#1",
+  "status": "engine",
+  "note": "PNG re-encoding is engine work"
+ },
+ {
+  "key": "tools-images-01#image-optimizer#0",
+  "status": "engine",
+  "note": "example fixture and keep-original choice are engine/examples"
+ },
+ {
+  "key": "tools-images-02#image-effects#2",
+  "status": "engine",
+  "note": "effects hint is the engine param description"
+ },
+ {
+  "key": "tools-images-02#emboss-image#0",
+  "status": "engine",
+  "note": "strength option is an engine param"
+ },
+ {
+  "key": "tools-images-02#edge-detection#1",
+  "status": "engine",
+  "note": "smoothing option is an engine param"
+ },
+ {
+  "key": "tools-images-02#photo-to-sketch#1",
+  "status": "engine",
+  "note": "line-strength option is an engine param"
+ },
+ {
+  "key": "tools-images-02#blur-image#0",
+  "status": "engine",
+  "note": "box-blur approximation / worker run is engine work"
+ },
+ {
+  "key": "tools-images-02#oil-paint-effect#1",
+  "status": "engine",
+  "note": "downscale/radius scaling is engine work"
+ },
+ {
+  "key": "tools-images-03#image-drop-shadow#0",
+  "status": "engine",
+  "note": "blur cost is in the engine"
+ },
+ {
+  "key": "tools-images-03#polaroid-frame#0",
+  "status": "engine",
+  "note": "caption wrapping is engine drawing"
+ },
+ {
+  "key": "tools-images-03#photo-date-stamp#0",
+  "status": "engine",
+  "note": "EXIF copy is engine work"
+ },
+ {
+  "key": "tools-images-03#image-histogram#2",
+  "status": "engine",
+  "note": "result wording is engine output"
+ },
+ {
+  "key": "tools-images-03#image-metadata-editor#0",
+  "status": "engine",
+  "note": "refusal wording is engine text"
+ },
+ {
+  "key": "tools-images-03#screenshot-stitch-vertical#0",
+  "status": "engine",
+  "note": "preset defaults live in src/tools/aliases"
+ },
+ {
+  "key": "tools-images-03#screenshot-stitch-horizontal#0",
+  "status": "engine",
+  "note": "preset defaults live in src/tools/aliases"
+ },
+ {
+  "key": "tools-images-03#contact-sheet#0",
+  "status": "engine",
+  "note": "HEIC decoding in the shared image loader is engine/platform work"
+ },
+ {
+  "key": "tools-images-03#sprite-sheet-generator#0",
+  "status": "engine",
+  "note": "a sprites.css output file is engine work"
+ },
+ {
+  "key": "tools-images-06#letter-avatar#2",
+  "status": "engine",
+  "note": "PNG output option is an engine param"
+ },
+ {
+  "key": "tools-images-06#image-to-stl-lithophane#0",
+  "status": "engine",
+  "note": "a preview image would be an engine output"
+ },
+ {
+  "key": "tools-images-06#raw-to-jpg#1",
+  "status": "engine",
+  "note": "EXIF copy is engine work"
+ },
+ {
+  "key": "tools-images-06#jxl-to-jpg#0",
+  "status": "engine",
+  "note": "JPEG reconstruction is engine work"
+ },
+ {
+  "key": "tools-images-06#jpg-to-jxl#2",
+  "status": "engine",
+  "note": "libjxl in a worker is engine/platform work"
+ },
+ {
+  "key": "tools-images-06#change-background#0",
+  "status": "engine",
+  "note": "colour parsing is engine work"
+ },
+ {
+  "key": "tools-pdf-03#pdf-to-images#1",
+  "status": "engine",
+  "note": "per-page progress must come from the engine"
+ },
+ {
+  "key": "tools-pdf-03#pdf-visual-compare#0",
+  "status": "engine",
+  "note": "location wording and extra page pictures are engine output"
+ },
+ {
+  "key": "tools-security-01#password-generate#3",
+  "status": "engine",
+  "note": "numbering/separating passwords is engine output"
+ },
+ {
+  "key": "tools-security-01#text-redactor#3",
+  "status": "engine",
+  "note": "phone pattern is engine work"
+ },
+ {
+  "key": "tools-text-01#case-convert#1",
+  "status": "engine",
+  "note": "title style is engine work"
+ },
+ {
+  "key": "tools-text-01#case-convert#2",
+  "status": "engine",
+  "note": "empty-result wording is engine work"
+ },
+ {
+  "key": "tools-text-01#slugify#0",
+  "status": "engine",
+  "note": "transliteration is in the shared word splitter (engine)"
+ },
+ {
+  "key": "tools-text-01#slugify#1",
+  "status": "engine",
+  "note": "empty-result wording is engine work"
+ },
+ {
+  "key": "tools-text-01#slugify#2",
+  "status": "engine",
+  "note": "description wording is in the tool definition"
+ },
+ {
+  "key": "tools-text-01#text-diff#3",
+  "status": "engine",
+  "note": "refusal wording is engine text"
+ },
+ {
+  "key": "tools-text-01#camel-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#camel-case#2",
+  "status": "engine",
+  "note": "transliteration is engine work"
+ },
+ {
+  "key": "tools-text-01#pascal-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#snake-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#snake-case#2",
+  "status": "engine",
+  "note": "transliteration is engine work"
+ },
+ {
+  "key": "tools-text-01#constant-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#title-case#0",
+  "status": "engine",
+  "note": "title-case behaviour is engine work"
+ },
+ {
+  "key": "tools-text-01#dot-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#path-case#0",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#sentence-case#0",
+  "status": "engine",
+  "note": "prose sentence case is engine work"
+ },
+ {
+  "key": "tools-text-01#sentence-case#1",
+  "status": "engine",
+  "note": "per-line conversion is engine work"
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#1",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#2",
+  "status": "engine",
+  "note": "empty-input output is engine work"
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#3",
+  "status": "engine",
+  "note": "option labels/descriptions are in the tool definition"
+ },
+ {
+  "key": "tools-text-01#bold-text-generator#0",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#bold-text-generator#1",
+  "status": "engine",
+  "note": "hint is the param description in the tool definition"
+ },
+ {
+  "key": "tools-text-01#italic-text-generator#0",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#cursive-text-generator#0",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#strikethrough-text#0",
+  "status": "engine",
+  "note": "hint is the param description in the tool definition"
+ },
+ {
+  "key": "tools-text-01#strikethrough-text#1",
+  "status": "engine",
+  "note": "description is in the tool definition"
+ },
+ {
+  "key": "tools-text-01#upside-down-text#0",
+  "status": "engine",
+  "note": "hint is the param description in the tool definition"
+ },
+ {
+  "key": "tools-text-01#small-caps-text#0",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#bubble-text#0",
+  "status": "engine",
+  "note": "NFD styling is engine work"
+ },
+ {
+  "key": "tools-text-01#fancy-to-plain-text#0",
+  "status": "engine",
+  "note": "hint is the param description in the tool definition"
+ },
+ {
+  "key": "tools-text-01#find-replace#2",
+  "status": "engine",
+  "note": "no-match wording is engine output"
+ },
+ {
+  "key": "tools-text-01#find-replace#3",
+  "status": "engine",
+  "note": "refusal wording is engine text"
+ },
+ {
+  "key": "tools-text-02#line-numbers#0",
+  "status": "engine",
+  "note": "remove-mode rule is engine work"
+ },
+ {
+  "key": "tools-text-02#whitespace-visualizer#0",
+  "status": "engine",
+  "note": "tile keys come from engine data"
+ },
+ {
+  "key": "tools-text-02#lorem-ipsum#0",
+  "status": "engine",
+  "note": "seed explanation is the param description (engine)"
+ },
+ {
+  "key": "tools-text-02#markdown-to-html#1",
+  "status": "engine",
+  "note": "task-list rendering is engine work"
+ },
+ {
+  "key": "tools-text-02#text-analyzer#0",
+  "status": "engine",
+  "note": "result lines are engine output"
+ },
+ {
+  "key": "tools-text-02#text-cleaner#0",
+  "status": "engine",
+  "note": "hint is the param description (engine)"
+ },
+ {
+  "key": "tools-text-02#shuffle-lines#0",
+  "status": "engine",
+  "note": "description is in the tool definition"
+ },
+ {
+  "key": "tools-text-02#sort-lines#0",
+  "status": "engine",
+  "note": "collation is engine work"
+ },
+ {
+  "key": "tools-text-02#sort-lines#1",
+  "status": "engine",
+  "note": "number parsing is engine work"
+ },
+ {
+  "key": "tools-text-02#extract-emails#0",
+  "status": "engine",
+  "note": "found/none line is engine output"
+ },
+ {
+  "key": "tools-text-02#extract-emails#1",
+  "status": "engine",
+  "note": "de-duplication is engine work"
+ },
+ {
+  "key": "tools-text-05#document-converter#1",
+  "status": "engine",
+  "note": "pandoc RTF list order is engine work"
+ },
+ {
+  "key": "tools-utilities-04#child-height-predictor#0",
+  "status": "engine",
+  "note": "ft+in input is an engine param"
+ },
+ {
+  "key": "tools-images-06#emoji-to-image#1",
+  "status": "engine",
+  "note": "result text order (summary first) is engine output"
+ },
+ {
+  "key": "tools-images-06#identicon-generator#0",
+  "status": "engine",
+  "note": "result text order (summary first, SVG last) is engine output"
+ },
+ {
+  "key": "site-pages#design#0",
+  "status": "already",
+  "note": "meta now reads \"… 58 free tools that run in your browser.\" with no second suffix (snippet skips it)"
+ },
+ {
+  "key": "site-pages#files#0",
+  "status": "already",
+  "note": "meta now ends \"… 45 free tools that run in your browser.\" only"
+ },
+ {
+  "key": "tools-text-01#case-convert#3",
+  "status": "already",
+  "note": "meta tagline is now \"Free, and it runs in your browser: nothing you enter is uploaded.\""
+ },
+ {
+  "key": "tools-text-01#bubble-text#1",
+  "status": "already",
+  "note": "same new tagline as case-convert"
+ },
+ {
+  "key": "tools-text-01#camel-case#1",
+  "status": "already",
+  "note": "meta is now a whole short sentence plus tagline"
+ },
+ {
+  "key": "tools-text-01#pascal-case#1",
+  "status": "already",
+  "note": "meta is now a whole short sentence plus tagline"
+ },
+ {
+  "key": "tools-text-01#snake-case#1",
+  "status": "already",
+  "note": "meta is now a whole short sentence plus tagline"
+ },
+ {
+  "key": "tools-text-01#constant-case#1",
+  "status": "already",
+  "note": "meta is now a whole short sentence plus tagline"
+ },
+ {
+  "key": "tools-text-02#sentence-counter#0",
+  "status": "already",
+  "note": "snippet no longer splits at e.g.; meta is a whole sentence"
+ },
+ {
+  "key": "tools-text-01#uppercase#0",
+  "status": "already",
+  "note": "prerender capitalFirst keeps ß (no SS)"
+ },
+ {
+  "key": "aliases-04#est-to-ist#0",
+  "status": "already",
+  "note": "timezone table keeps its lines and scrolls sideways (checked at 390px)"
+ },
+ {
+  "key": "aliases-03#mp3-cutter#0",
+  "status": "already",
+  "note": "Options list on preset pages shows the preset as default (mp3-cutter: Default mp3); CLI describe is not page code"
+ },
+ {
+  "key": "aliases-03#vaporwave-text#0",
+  "status": "already",
+  "note": "fitsPreset drops examples whose default differs; page shows --style fullwidth example only"
+ },
+ {
+  "key": "aliases-03#binary-to-decimal#0",
+  "status": "already",
+  "note": "first example is now 101101 --from 2 --to 10"
+ },
+ {
+  "key": "aliases-03#shell-escape#0",
+  "status": "already",
+  "note": "only --language shell examples are shown"
+ },
+ {
+  "key": "aliases-03#sql-escape#0",
+  "status": "already",
+  "note": "only the --language sql example is shown"
+ },
+ {
+  "key": "aliases-03#csv-to-markdown-table#0",
+  "status": "already",
+  "note": "only a CSV example is shown"
+ },
+ {
+  "key": "aliases-03#csv-to-html-table#0",
+  "status": "already",
+  "note": "only a CSV example is shown"
+ },
+ {
+  "key": "aliases-05#svg-to-jpg#0",
+  "status": "already",
+  "note": "agent box says describe svg-to-jpg on preset alias pages"
+ },
+ {
+  "key": "tools-data-04#name-splitter#1",
+  "status": "already",
+  "note": "the examples list starts after the one shown in the agent box"
+ },
+ {
+  "key": "tools-images-01#image-to-base64#0",
+  "status": "already",
+  "note": "agent box output is capped at 1,500 characters with a more-characters note"
+ },
+ {
+  "key": "ai-recheck#depth-map#2",
+  "status": "already",
+  "note": "A Cancel link appears in the result bar while an AI model downloads or runs (gruntkit:media news carries cancel)."
+ },
+ {
+  "key": "aliases-01#kebab-case#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first."
+ },
+ {
+  "key": "aliases-01#tdee-calculator#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (BMI, protein, calories burned)"
+ },
+ {
+  "key": "aliases-01#binary-to-text#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-03#video-compressor#0",
+  "status": "fixed",
+  "note": "Long runs now count elapsed time in the status (\"Working… 1:42\"); a true percentage needs the engine to stop passing -v error to FFmpeg."
+ },
+ {
+  "key": "aliases-03#drawing-app#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (mind map, pixel art, photo editor)"
+ },
+ {
+  "key": "aliases-03#html-viewer#0",
+  "status": "fixed",
+  "note": "HTML playground clears the unedited demo CSS and JS the first time the demo HTML is replaced, and says so."
+ },
+ {
+  "key": "aliases-03#csv-viewer#0",
+  "status": "fixed",
+  "note": "Wording now \"N of M rows match the filter\" / \"No rows match the filter (M in total)\"."
+ },
+ {
+  "key": "aliases-03#line-graph-maker#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-03#histogram-maker#0",
+  "status": "already",
+  "note": "A first row of only numbers is read as data, with a status note."
+ },
+ {
+  "key": "aliases-03#phone-number-validator#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (CSV/VCF contacts, WhatsApp link)"
+ },
+ {
+  "key": "aliases-04#box-plot-maker#0",
+  "status": "fixed",
+  "note": "Box plots now start grouped by the text column with the fewest values (region), so each box has several numbers."
+ },
+ {
+  "key": "aliases-04#circle-calculator#0",
+  "status": "fixed",
+  "note": "Fields are hidden when the chosen shape does not use them (descriptions read by fieldCondition in labels.ts)."
+ },
+ {
+  "key": "aliases-04#radians-to-degrees#1",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (unit circle, protractor)"
+ },
+ {
+  "key": "aliases-04#times-tables-chart#0",
+  "status": "fixed",
+  "note": "Ruled | grids count as tables, so the agent box keeps the times-table rows whole and scrolls."
+ },
+ {
+  "key": "aliases-04#times-tables-chart#2",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-04#reverse-sales-tax#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-04#flip-a-coin#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-04#lottery-numbers#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-04#screen-resolution#0",
+  "status": "fixed",
+  "note": "Browser Info now starts with a large \"Screen W × H, physical … at N×; window w × h\" line above the tables."
+ },
+ {
+  "key": "aliases-04#screen-resolution#1",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (screen size reference, responsive tester)"
+ },
+ {
+  "key": "aliases-05#carousel-splitter#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#delivery-note#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#split-screen-video#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#vtt-to-text#2",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#echo-effect#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#robot-voice#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#add-background-music#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#mp3-splitter#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#text-to-mp3#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#remove-background-noise#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-05#acapella-extractor#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-07#jsonl-viewer#0",
+  "status": "already",
+  "note": "The JSON Lines page opens on a three-record JSONL sample."
+ },
+ {
+  "key": "aliases-07#jsonl-viewer#1",
+  "status": "already",
+  "note": "Errors in JSON Lines now give the line and column within that line."
+ },
+ {
+  "key": "aliases-07#crontab-generator#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (cron helper to timestamp/time zone/ISO 8601; crontab now lists cron tools)"
+ },
+ {
+  "key": "aliases-07#dwg-viewer#0",
+  "status": "already",
+  "note": "The \"no preview\" note is dropped when an SVG of the same drawing is shown beside the DXF."
+ },
+ {
+  "key": "aliases-07#gantt-chart-maker#0",
+  "status": "already",
+  "note": "Gantt charts are drawn with 14px text and taller bars (diagram.ts gantt config)."
+ },
+ {
+  "key": "aliases-07#gantt-chart-maker#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-07#org-chart-maker#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-07#er-diagram-maker#0",
+  "status": "already",
+  "note": "Status uses \"an\" before vowels (\"Drawn as an ER diagram\")."
+ },
+ {
+  "key": "aliases-07#er-diagram-maker#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-07#random-address#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "aliases-07#random-phone-number#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "apps-01#chess-clock#0",
+  "status": "already",
+  "note": "Space works after tapping a face: the handler no longer ignores keys from the face buttons."
+ },
+ {
+  "key": "apps-01#csv-chart#1",
+  "status": "already",
+  "note": "Y starts on the first numeric column other than X."
+ },
+ {
+  "key": "apps-01#csv-sql-query#0",
+  "status": "already",
+  "note": "Dates are formatted by column type in the result table."
+ },
+ {
+  "key": "apps-02#diagram-editor#2",
+  "status": "fixed",
+  "note": "Diagram Editor is filed under Images; Related now gets Mind Map via a neighbour pair."
+ },
+ {
+  "key": "apps-02#epub-reader#2",
+  "status": "fixed",
+  "note": "EPUB reader remembers text size, colours and the section reached per book (last 30), listed on Your data."
+ },
+ {
+  "key": "apps-03#kanban-board#3",
+  "status": "already",
+  "note": "The section is now \"Numbers & everyday\", beside To-Do List and Habit Tracker, which Related lists."
+ },
+ {
+  "key": "apps-04#mouse-test#0",
+  "status": "already",
+  "note": "Related now lists gamepad, refresh-rate and dead-pixel tests."
+ },
+ {
+  "key": "apps-05#pomodoro-timer#1",
+  "status": "already",
+  "note": "Related now lists interval timer, timer and stopwatch."
+ },
+ {
+  "key": "site-pages#404#0",
+  "status": "already",
+  "note": "404 page now offers \"Did you mean\" matches (JSON Format first)."
+ },
+ {
+  "key": "site-pages#agents#0",
+  "status": "already",
+  "note": "Each Copy button is named \"Copy: <what>\"."
+ },
+ {
+  "key": "site-pages#favourites#0",
+  "status": "already",
+  "note": "Rows fit on desktop and phone; the tool id is hidden at narrow widths (checked at 390px)."
+ },
+ {
+  "key": "site-pages#favourites#1",
+  "status": "already",
+  "note": "Import errors now say a gruntkit-favourites.json saved with \"Export as a file\" is expected."
+ },
+ {
+  "key": "site-pages#images#0",
+  "status": "already",
+  "note": "Section pages show short feature blurbs; the long description is only a title tooltip."
+ },
+ {
+  "key": "site-pages#index#0",
+  "status": "already",
+  "note": "The phone menu traps Tab: the next Tab goes to the menu links (checked)."
+ },
+ {
+  "key": "site-pages#index#1",
+  "status": "already",
+  "note": "Search shows one row per tool (aliases folded into their target); checked \"merge pdf\"."
+ },
+ {
+  "key": "site-pages#index#2",
+  "status": "already",
+  "note": "The describe row has its title \"Describe it, and we’ll find the tool\"."
+ },
+ {
+  "key": "site-pages#index#3",
+  "status": "already",
+  "note": "When the search service is down, close local matches are listed (Photo Compressor first)."
+ },
+ {
+  "key": "site-pages#index#4",
+  "status": "already",
+  "note": "A \"No tool names match …\" line now precedes the describe row."
+ },
+ {
+  "key": "site-pages#index#5",
+  "status": "already",
+  "note": "Badges come from each tool’s own section; JSON tools no longer show \"CSV\"."
+ },
+ {
+  "key": "site-pages#numbers#0",
+  "status": "already",
+  "note": "Section pages show short feature blurbs; the long description is only a title tooltip."
+ },
+ {
+  "key": "site-pages#security#0",
+  "status": "already",
+  "note": "Feature card links point to tools in the sections."
+ },
+ {
+  "key": "site-pages#selftest#0",
+  "status": "already",
+  "note": "Self-test shows \"N of 1231 tools: …\" while it runs."
+ },
+ {
+  "key": "site-pages#selftest#1",
+  "status": "already",
+  "note": "Lede spacing matches other pages (checked screenshot)."
+ },
+ {
+  "key": "site-pages#social#0",
+  "status": "already",
+  "note": "Section pages show short feature blurbs; the long description is only a title tooltip."
+ },
+ {
+  "key": "site-pages#text#0",
+  "status": "already",
+  "note": "Featured tools on the Text page are in its sections."
+ },
+ {
+  "key": "site-pages#your-data#0",
+  "status": "already",
+  "note": "Each \"manage\" place is a link."
+ },
+ {
+  "key": "site-pages#your-data#1",
+  "status": "already",
+  "note": "Size column lines up (checked desktop and phone)."
+ },
+ {
+  "key": "tools-business-01#email-signature-generator#1",
+  "status": "already",
+  "note": "Labelled \"Your name (required)\"."
+ },
+ {
+  "key": "tools-business-01#email-signature-generator#2",
+  "status": "already",
+  "note": "The preview has a visible focus outline in style.css."
+ },
+ {
+  "key": "tools-business-01#break-even-calculator#0",
+  "status": "already",
+  "note": "Big numbers wrap inside their tiles (checked 1e18 at 390px)."
+ },
+ {
+  "key": "tools-business-02#employer-cost#1",
+  "status": "fixed",
+  "note": "Tables among prose are now kept whole (scrolling) while the prose around them wraps (layoutRuns in views.ts)."
+ },
+ {
+  "key": "tools-data-03#csv-to-parquet#2",
+  "status": "already",
+  "note": "Refusals are shown in the result area as text, not in the header bar."
+ },
+ {
+  "key": "tools-design-01#golden-ratio#1",
+  "status": "engine",
+  "note": "The \"golden-ratio: … must be a number\" text comes from the engine."
+ },
+ {
+  "key": "tools-design-01#palette-generator#1",
+  "status": "fixed",
+  "note": "Count is hidden for the hue schemes that ignore it."
+ },
+ {
+  "key": "tools-design-01#gradient-generator#2",
+  "status": "fixed",
+  "note": "Angle shows only for linear/conic, Shape only for radial."
+ },
+ {
+  "key": "tools-design-02#font-inspector#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "tools-design-02#icon-finder#1",
+  "status": "already",
+  "note": "Icon names are readable under each icon; the sheet downloads as SVG or PNG and each icon’s SVG is in the text."
+ },
+ {
+  "key": "tools-developer-03#user-agent#3",
+  "status": "fixed",
+  "note": "\"Use my browser\" button fills in this browser’s user agent."
+ },
+ {
+  "key": "tools-developer-06#sitemap-generator#2",
+  "status": "fixed",
+  "note": "Empty choice shows as \"(leave out)\" in the select and \"empty (leave out)\" in Options."
+ },
+ {
+  "key": "tools-developer-07#graphql-formatter#0",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "tools-developer-09#css-animation-generator#0",
+  "status": "fixed",
+  "note": "Animated SVG previews get a Replay button."
+ },
+ {
+  "key": "tools-developer-09#css-filter-generator#1",
+  "status": "fixed",
+  "note": "Tint fields show only in tint mode; build fields have no mode marker in their descriptions, so they stay."
+ },
+ {
+  "key": "tools-files-01#folder-inspector#0",
+  "status": "fixed",
+  "note": "File tools taking many files get \"Choose a folder instead\"."
+ },
+ {
+  "key": "tools-files-01#batch-rename#2",
+  "status": "fixed",
+  "note": "Fields for other modes are hidden in batch-rename."
+ },
+ {
+  "key": "tools-files-01#zip-password#1",
+  "status": "fixed",
+  "note": "Create-only fields are hidden in extract mode."
+ },
+ {
+  "key": "tools-images-01#placeholder-image#0",
+  "status": "fixed",
+  "note": "SVG results show as a picture with Download SVG and Download PNG."
+ },
+ {
+  "key": "tools-images-01#placeholder-image#1",
+  "status": "already",
+  "note": "Labels now read \"Label text\", \"Font size\", \"Text colour\"."
+ },
+ {
+  "key": "tools-images-01#placeholder-image#2",
+  "status": "fixed",
+  "note": "Short label/caption/title text boxes no longer get Open file."
+ },
+ {
+  "key": "tools-images-01#image-crop#0",
+  "status": "fixed",
+  "note": "Crop gets a drag-to-select picture under the file field; the two ways still share one form (no group markers in the engine)."
+ },
+ {
+  "key": "tools-images-01#batch-resize#2",
+  "status": "fixed",
+  "note": "Three or more files get \"Download all N files (ZIP)\"."
+ },
+ {
+  "key": "tools-images-02#duotone-generator#0",
+  "status": "fixed",
+  "note": "Colour fields get a colour picker beside the text box."
+ },
+ {
+  "key": "tools-images-02#threshold-image#0",
+  "status": "fixed",
+  "note": "The tool region is now named \"Threshold tool\"."
+ },
+ {
+  "key": "tools-images-02#colorize-image#1",
+  "status": "fixed",
+  "note": "Colour fields get a colour picker beside the text box."
+ },
+ {
+  "key": "tools-images-03#image-opacity#0",
+  "status": "already",
+  "note": "Previews sit on a checkerboard (checked)."
+ },
+ {
+  "key": "tools-images-03#image-drop-shadow#1",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (remove background, image opacity, sticker)"
+ },
+ {
+  "key": "tools-images-03#red-eye-removal#1",
+  "status": "fixed",
+  "note": "Drag boxes on the photo, shown under the file field with its size; typed boxes are drawn too."
+ },
+ {
+  "key": "tools-images-03#image-redact#1",
+  "status": "fixed",
+  "note": "Drag boxes on the photo, shown under the file field with its size; typed boxes are drawn too."
+ },
+ {
+  "key": "tools-images-03#image-pixelate#0",
+  "status": "fixed",
+  "note": "\"Not used\" fields are never shown."
+ },
+ {
+  "key": "tools-images-03#image-combine#1",
+  "status": "already",
+  "note": "The chosen files are listed in order with Move up."
+ },
+ {
+  "key": "tools-images-04#color-extractor#1",
+  "status": "fixed",
+  "note": "Colour results show a swatch strip."
+ },
+ {
+  "key": "tools-images-04#image-color-picker#0",
+  "status": "fixed",
+  "note": "The picture to click now sits right under the file field."
+ },
+ {
+  "key": "tools-images-04#image-color-picker#1",
+  "status": "fixed",
+  "note": "Colour results show a swatch strip."
+ },
+ {
+  "key": "tools-images-04#image-compare#0",
+  "status": "already",
+  "note": "Chosen files are listed in order and can be reordered."
+ },
+ {
+  "key": "tools-images-04#image-color-blindness#0",
+  "status": "engine",
+  "note": "Needs the engine to label each simulated picture (and add the original)."
+ },
+ {
+  "key": "tools-images-04#phone-mockup#0",
+  "status": "fixed",
+  "note": "\"Not used\" fields are never shown."
+ },
+ {
+  "key": "tools-images-04#laptop-mockup#0",
+  "status": "fixed",
+  "note": "\"Not used\" fields are never shown."
+ },
+ {
+  "key": "tools-images-04#favicon-generator#2",
+  "status": "fixed",
+  "note": "\"Download all N files (ZIP)\" added."
+ },
+ {
+  "key": "tools-images-04#app-icon-generator#1",
+  "status": "fixed",
+  "note": "\"Download all (ZIP)\" added; saying which size is for which platform needs engine file names or notes."
+ },
+ {
+  "key": "tools-images-04#gif-maker#1",
+  "status": "already",
+  "note": "Chosen files are listed in order and can be reordered."
+ },
+ {
+  "key": "tools-images-05#signature-extractor#0",
+  "status": "fixed",
+  "note": "Tiny pictures (64px or less) are shown at 4× with crisp pixels."
+ },
+ {
+  "key": "tools-images-05#ico-to-png#0",
+  "status": "fixed",
+  "note": "Tiny pictures are shown at 4× with crisp pixels instead of stretched."
+ },
+ {
+  "key": "tools-images-05#apng-maker#0",
+  "status": "already",
+  "note": "The hint now reads \"untick (false) to play it once\"."
+ },
+ {
+  "key": "tools-images-05#photo-print-layout#2",
+  "status": "engine",
+  "note": "Needs the engine to return a preview image of the sheet."
+ },
+ {
+  "key": "tools-images-05#poster-tile-print#0",
+  "status": "engine",
+  "note": "Needs the engine to return a preview of the tiling."
+ },
+ {
+  "key": "tools-images-05#gif-add-text#0",
+  "status": "fixed",
+  "note": "Open file goes with the text box it fills (under its label) when that box is not the first field."
+ },
+ {
+  "key": "tools-images-06#perceptual-image-hash#0",
+  "status": "fixed",
+  "note": "The table keeps its lines and scrolls sideways at phone width instead of wrapping."
+ },
+ {
+  "key": "tools-images-06#letter-avatar#1",
+  "status": "already",
+  "note": "The avatar is shown once (checked)."
+ },
+ {
+  "key": "tools-media-02#bpm-detector#0",
+  "status": "fixed",
+  "note": "\"Tap the beat\" button fills in the tap times."
+ },
+ {
+  "key": "tools-media-03#bitrate-calculator#1",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (video compress, audio converter)"
+ },
+ {
+  "key": "tools-media-03#video-add-text#0",
+  "status": "fixed",
+  "note": "Colour picker added; the refusal of #abc is in the engine."
+ },
+ {
+  "key": "tools-pdf-01#pdf-split#1",
+  "status": "fixed",
+  "note": "\"Download all N files (ZIP)\" added."
+ },
+ {
+  "key": "tools-pdf-03#pdf-size-analyzer#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (PDF compress, repack)"
+ },
+ {
+  "key": "tools-pdf-03#pdf-mail-merge#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (PDF form data export, flatten)"
+ },
+ {
+  "key": "tools-pdf-03#pdf-to-long-image#1",
+  "status": "fixed",
+  "note": "Very tall pictures are shown at the panel width in a scrolling box."
+ },
+ {
+  "key": "tools-pdf-04#pdf-split-by-size#2",
+  "status": "fixed",
+  "note": "Related now lists Compress PDF."
+ },
+ {
+  "key": "tools-security-02#exif-viewer#0",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (remove metadata, image metadata)"
+ },
+ {
+  "key": "tools-security-02#rsa-encrypt#0",
+  "status": "fixed",
+  "note": "Multi-line secret boxes (the RSA key) get their own Open file."
+ },
+ {
+  "key": "tools-social-01#thread-splitter#1",
+  "status": "already",
+  "note": "Each post has its own Copy button."
+ },
+ {
+  "key": "tools-text-01#text-stats#0",
+  "status": "fixed",
+  "note": "The text copy is hidden when it only repeats the tiles (still copied by Copy result)."
+ },
+ {
+  "key": "tools-text-01#text-stats#1",
+  "status": "fixed",
+  "note": "Labels read \"Characters (no spaces)\", \"UTF-8 bytes\"."
+ },
+ {
+  "key": "tools-text-01#case-convert#0",
+  "status": "engine",
+  "note": "Option descriptions for each case style belong in the engine."
+ },
+ {
+  "key": "tools-text-01#text-diff#0",
+  "status": "already",
+  "note": "The diff note with added/removed counts is shown."
+ },
+ {
+  "key": "tools-text-01#text-diff#1",
+  "status": "fixed",
+  "note": "Added and removed lines are tinted green/red, keeping + and -."
+ },
+ {
+  "key": "tools-text-01#text-diff#2",
+  "status": "already",
+  "note": "Each text box has its own Open file; Clear empties all."
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#0",
+  "status": "fixed",
+  "note": "Each style is a row with its own Copy button."
+ },
+ {
+  "key": "tools-text-01#fancy-to-plain-text#1",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (fancy text generator, glitch remover)"
+ },
+ {
+  "key": "tools-text-01#find-replace#0",
+  "status": "already",
+  "note": "Checkboxes are the same styled size (checked)."
+ },
+ {
+  "key": "tools-text-01#find-replace#1",
+  "status": "already",
+  "note": "Labels read \"Use a regular expression\", \"Match case\", \"Whole words only\", \"Replace only the first match\"."
+ },
+ {
+  "key": "tools-text-02#whitespace-visualizer#1",
+  "status": "wontfix",
+  "note": "Browsers turn CR LF into LF in any text box; Open file keeps the original bytes, which the hint can point to."
+ },
+ {
+  "key": "tools-text-02#markdown-to-html#0",
+  "status": "already",
+  "note": "A rendered preview is shown beside the HTML."
+ },
+ {
+  "key": "tools-text-02#markdown-link-extractor#0",
+  "status": "fixed",
+  "note": "Tab-separated columns count as a table, so the lines are kept and scroll at 390px."
+ },
+ {
+  "key": "tools-text-03#glitch-text#0",
+  "status": "fixed",
+  "note": "Stacked combining marks switch the result to a sans font that has them."
+ },
+ {
+  "key": "tools-text-03#symbol-search#0",
+  "status": "fixed",
+  "note": "Symbols show as a grid of big tappable copy buttons."
+ },
+ {
+  "key": "tools-text-03#symbol-search#1",
+  "status": "fixed",
+  "note": "Symbols show as a grid of big tappable copy buttons."
+ },
+ {
+  "key": "tools-text-03#citation-generator#0",
+  "status": "fixed",
+  "note": "\"Copy with italics (for Word or Docs)\" copies HTML and text."
+ },
+ {
+  "key": "tools-text-03#citation-generator#1",
+  "status": "fixed",
+  "note": "Fields not used by the chosen type are hidden where the descriptions say so."
+ },
+ {
+  "key": "tools-text-03#citation-generator#2",
+  "status": "already",
+  "note": "Labelled \"DOI\"."
+ },
+ {
+  "key": "tools-text-04#wrap-text#0",
+  "status": "already",
+  "note": "Checkboxes keep their size when the hint wraps (checked)."
+ },
+ {
+  "key": "tools-text-04#wrap-text#1",
+  "status": "already",
+  "note": "Hints now say \"when off\"."
+ },
+ {
+  "key": "tools-text-04#word-cloud#0",
+  "status": "fixed",
+  "note": "Download SVG and Download PNG added for drawn results."
+ },
+ {
+  "key": "tools-text-04#text-to-handwriting#0",
+  "status": "fixed",
+  "note": "Download SVG and Download PNG added for drawn results."
+ },
+ {
+  "key": "tools-text-04#encoding-converter#2",
+  "status": "already",
+  "note": "Labelled \"Add BOM (for Excel)\"."
+ },
+ {
+  "key": "tools-text-04#line-ending-converter#0",
+  "status": "already",
+  "note": "Open file keeps CR LF."
+ },
+ {
+  "key": "tools-text-04#line-ending-converter#2",
+  "status": "engine",
+  "note": "Option value descriptions are in the engine."
+ },
+ {
+  "key": "tools-text-05#document-converter#0",
+  "status": "already",
+  "note": "Open file no longer pours binary documents into a text box."
+ },
+ {
+  "key": "tools-utilities-02#age-calculator#2",
+  "status": "fixed",
+  "note": "Date fields get a calendar picker beside the text box."
+ },
+ {
+  "key": "tools-utilities-02#fuel-cost-calculator#2",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "tools-utilities-02#aspect-ratio#2",
+  "status": "fixed",
+  "note": "Related: new neighbour pairs in web/src/related.ts put the natural next tools first. (resolution calculator, image resize)"
+ },
+ {
+  "key": "tools-utilities-02#unit-converter#1",
+  "status": "already",
+  "note": "Related no longer lists the word-only match; checked web/dist."
+ },
+ {
+  "key": "tools-utilities-03#random-color#0",
+  "status": "fixed",
+  "note": "Colour results show a swatch strip."
+ },
+ {
+  "key": "tools-utilities-04#upi-qr#1",
+  "status": "fixed",
+  "note": "The link wraps; square SVG results (the QR code) now fit the panel instead of being cut off at 390px."
+ },
+ {
+  "key": "tools-utilities-05#baby-name-explorer#0",
+  "status": "fixed",
+  "note": "The summary wraps as prose while the decade table keeps its lines."
+ },
+ {
+  "key": "tools-utilities-05#amortization-schedule#0",
+  "status": "fixed",
+  "note": "The agent box keeps the schedule table whole and wraps the prose."
+ },
+ {
+  "key": "tools-utilities-07#area-calculator#1",
+  "status": "fixed",
+  "note": "Only the fields the chosen shape uses are shown."
+ }
+]

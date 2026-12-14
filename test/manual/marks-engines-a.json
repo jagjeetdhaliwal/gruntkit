@@ -1,0 +1,662 @@
+[
+ {
+  "key": "tools-business-01#email-signature-generator#2",
+  "status": "page",
+  "note": "Focus ring / tabindex on the signature preview is page code."
+ },
+ {
+  "key": "tools-business-01#break-even-calculator#0",
+  "status": "page",
+  "note": "Tile overflow is page CSS (web/src/style.css)."
+ },
+ {
+  "key": "tools-business-02#employer-cost#1",
+  "status": "page",
+  "note": "Table layout of result text on phones is page CSS."
+ },
+ {
+  "key": "tools-data-03#csv-to-parquet#2",
+  "status": "page",
+  "note": "Where a refusal is shown is page code."
+ },
+ {
+  "key": "tools-data-04#name-splitter#1",
+  "status": "page",
+  "note": "Examples section duplicating the agent block is the prerender/page."
+ },
+ {
+  "key": "tools-design-01#palette-generator#1",
+  "status": "page",
+  "note": "Hiding Count for hue schemes is a page form feature (conditional fields)."
+ },
+ {
+  "key": "tools-design-01#gradient-generator#2",
+  "status": "page",
+  "note": "Showing Angle/Shape per type is a page form feature (conditional fields)."
+ },
+ {
+  "key": "tools-design-02#font-inspector#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-design-02#icon-finder#1",
+  "status": "page",
+  "note": "Icon preview size and per-icon copy/download are page code."
+ },
+ {
+  "key": "tools-developer-03#user-agent#3",
+  "status": "page",
+  "note": "A 'Use my browser' button is page code."
+ },
+ {
+  "key": "tools-developer-07#graphql-formatter#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-developer-09#css-animation-generator#0",
+  "status": "page",
+  "note": "A replay button for the preview is page code."
+ },
+ {
+  "key": "tools-files-01#folder-inspector#0",
+  "status": "page",
+  "note": "Folder picker (webkitdirectory) is page code."
+ },
+ {
+  "key": "tools-files-01#batch-rename#2",
+  "status": "page",
+  "note": "Showing only the chosen mode's fields is a page form feature."
+ },
+ {
+  "key": "tools-files-01#zip-password#1",
+  "status": "page",
+  "note": "Showing only the chosen mode's fields and the file-field label are page form features."
+ },
+ {
+  "key": "tools-media-02#bpm-detector#0",
+  "status": "page",
+  "note": "A tap-tempo button is page code."
+ },
+ {
+  "key": "tools-media-03#bitrate-calculator#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-pdf-01#pdf-split#1",
+  "status": "page",
+  "note": "A download-all ZIP is page code."
+ },
+ {
+  "key": "tools-pdf-03#pdf-size-analyzer#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-pdf-03#pdf-mail-merge#0",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-pdf-03#pdf-to-images#1",
+  "status": "page",
+  "note": "Progress display while rendering is page code."
+ },
+ {
+  "key": "tools-pdf-03#pdf-to-long-image#1",
+  "status": "page",
+  "note": "Preview sizing of tall images is page CSS."
+ },
+ {
+  "key": "tools-security-01#password-generate#3",
+  "status": "page",
+  "note": "Separating wrapped passwords visually is page rendering."
+ },
+ {
+  "key": "tools-security-02#exif-viewer#0",
+  "status": "page",
+  "note": "Related ranking across sections lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-security-02#rsa-encrypt#0",
+  "status": "page",
+  "note": "Open file for secret textareas is page code (tool-page.ts)."
+ },
+ {
+  "key": "tools-social-01#thread-splitter#1",
+  "status": "page",
+  "note": "Per-post blocks with Copy buttons are page rendering."
+ },
+ {
+  "key": "tools-text-01#text-stats#0",
+  "status": "page",
+  "note": "Hiding the text copy of tile figures is page rendering."
+ },
+ {
+  "key": "tools-text-01#text-stats#1",
+  "status": "page",
+  "note": "Tile labels are generated from data keys by the page (labels)."
+ },
+ {
+  "key": "tools-text-01#text-diff#1",
+  "status": "page",
+  "note": "Colouring diff lines is page rendering."
+ },
+ {
+  "key": "tools-text-01#text-diff#2",
+  "status": "page",
+  "note": "Open file / Clear for a second text box is page code (tool-page.ts)."
+ },
+ {
+  "key": "tools-text-01#uppercase#0",
+  "status": "page",
+  "note": "The caption capitalisation is in scripts/prerender.ts (page)."
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#0",
+  "status": "page",
+  "note": "Per-style rows with Copy buttons are page rendering."
+ },
+ {
+  "key": "tools-text-01#find-replace#0",
+  "status": "page",
+  "note": "Checkbox styling is page CSS."
+ },
+ {
+  "key": "tools-text-02#markdown-to-html#0",
+  "status": "page",
+  "note": "A rendered preview toggle is page code."
+ },
+ {
+  "key": "tools-text-02#markdown-link-extractor#0",
+  "status": "page",
+  "note": "Showing tab-separated results as a table is page rendering."
+ },
+ {
+  "key": "tools-text-02#text-analyzer#0",
+  "status": "page",
+  "note": "Labelled tiles for the result keys are page rendering."
+ },
+ {
+  "key": "tools-text-03#glitch-text#0",
+  "status": "page",
+  "note": "Result font is page CSS (the engine sets display.sans where the page honours it)."
+ },
+ {
+  "key": "tools-text-03#symbol-search#0",
+  "status": "page",
+  "note": "Large clickable symbols in the result are page rendering."
+ },
+ {
+  "key": "tools-text-03#symbol-search#1",
+  "status": "page",
+  "note": "Result layout on phones is page CSS."
+ },
+ {
+  "key": "tools-text-03#citation-generator#0",
+  "status": "page",
+  "note": "Rich-text copy (text/html clipboard) is page code."
+ },
+ {
+  "key": "tools-text-03#citation-generator#1",
+  "status": "page",
+  "note": "Showing only fields for the chosen type is a page form feature."
+ },
+ {
+  "key": "tools-text-04#wrap-text#0",
+  "status": "page",
+  "note": "Checkbox flex-shrink is page CSS."
+ },
+ {
+  "key": "tools-text-04#word-cloud#0",
+  "status": "page",
+  "note": "Download SVG/PNG buttons for previews are page code."
+ },
+ {
+  "key": "tools-text-04#text-to-handwriting#0",
+  "status": "page",
+  "note": "Download buttons and a full-size preview are page code."
+ },
+ {
+  "key": "tools-text-04#line-ending-converter#0",
+  "status": "page",
+  "note": "Open file normalising CR LF is in tool-page.ts (page)."
+ },
+ {
+  "key": "tools-text-05#document-converter#0",
+  "status": "page",
+  "note": "The Open file link pouring a binary file into the text box is tool-page.ts (page)."
+ },
+ {
+  "key": "tools-utilities-02#age-calculator#2",
+  "status": "page",
+  "note": "A date input type is page code."
+ },
+ {
+  "key": "tools-utilities-02#fuel-cost-calculator#2",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-utilities-02#aspect-ratio#2",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-utilities-02#unit-converter#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-utilities-04#upi-qr#1",
+  "status": "page",
+  "note": "Wrapping the long link line is page CSS."
+ },
+ {
+  "key": "tools-utilities-05#baby-name-explorer#0",
+  "status": "page",
+  "note": "Wrapping prose lines above a table is page rendering."
+ },
+ {
+  "key": "tools-utilities-05#amortization-schedule#0",
+  "status": "page",
+  "note": "The agent box layout is page code."
+ },
+ {
+  "key": "tools-utilities-07#area-calculator#1",
+  "status": "page",
+  "note": "Showing only the chosen shape's fields is a page form feature."
+ },
+ {
+  "key": "tools-text-01#fancy-to-plain-text#1",
+  "status": "page",
+  "note": "Related ranking lives in web/src/related.ts (page)."
+ },
+ {
+  "key": "tools-text-01#case-convert#3",
+  "status": "already",
+  "note": "Meta description now ends with the page tagline sentence (no comma splice, no files): checked snippet()."
+ },
+ {
+  "key": "tools-text-01#camel-case#1",
+  "status": "already",
+  "note": "Meta description is now the short first sentence plus tagline (checked snippet())."
+ },
+ {
+  "key": "tools-text-01#pascal-case#1",
+  "status": "already",
+  "note": "Meta description is now the short first sentence plus tagline (checked snippet())."
+ },
+ {
+  "key": "tools-text-01#snake-case#1",
+  "status": "already",
+  "note": "Meta description is now the short first sentence plus tagline (checked snippet())."
+ },
+ {
+  "key": "tools-text-01#constant-case#1",
+  "status": "already",
+  "note": "Meta description is now the short first sentence plus tagline (checked snippet())."
+ },
+ {
+  "key": "tools-text-01#bubble-text#1",
+  "status": "already",
+  "note": "Meta description now ends with the page tagline sentence (checked snippet())."
+ },
+ {
+  "key": "tools-text-02#sentence-counter#0",
+  "status": "already",
+  "note": "The shortener no longer splits at e.g.; meta is now a whole sentence (checked snippet())."
+ },
+ {
+  "key": "tools-text-01#case-convert#1",
+  "status": "already",
+  "note": "Title style now keeps punctuation and accents for prose: \"The Lord Of The Rings: Return Of The King\"."
+ },
+ {
+  "key": "tools-text-01#slugify#0",
+  "status": "already",
+  "note": "Slug is now aeroskobing-strasse-lodz-dakovo (foldLatin in caseWords)."
+ },
+ {
+  "key": "tools-text-01#camel-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately (firstName / lastName / emailAddress)."
+ },
+ {
+  "key": "tools-text-01#camel-case#2",
+  "status": "already",
+  "note": "Shared word splitter now folds Ø, ß etc. (caseWords/foldLatin)."
+ },
+ {
+  "key": "tools-text-01#pascal-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#snake-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#snake-case#2",
+  "status": "already",
+  "note": "snake-case gives oresund_strasse now."
+ },
+ {
+  "key": "tools-text-01#constant-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#title-case#0",
+  "status": "already",
+  "note": "Title case keeps apostrophes, colons, accents and lines: \"Don't Stop: A Café Review / Chapter Two\"."
+ },
+ {
+  "key": "tools-text-01#dot-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#path-case#0",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#sentence-case#0",
+  "status": "already",
+  "note": "Sentence case now keeps punctuation and capitalises after . ? and I: \"Hello there. How are you? I live in paris.\""
+ },
+ {
+  "key": "tools-text-01#sentence-case#1",
+  "status": "already",
+  "note": "Each line is now converted separately."
+ },
+ {
+  "key": "tools-text-01#case-convert#0",
+  "status": "fixed",
+  "note": "The to hint now shows each style with a sample: snake (hello_world), kebab (hello-world), pascal (HelloWorld)…; option labels themselves are page code."
+ },
+ {
+  "key": "tools-text-01#case-convert#2",
+  "status": "fixed",
+  "note": "Input with no letters or digits now returns a note \"No letters or digits found, so there is nothing to convert.\" (text-case and text-case-style)."
+ },
+ {
+  "key": "tools-text-01#slugify#1",
+  "status": "fixed",
+  "note": "Whitespace/punctuation-only input now gives the note \"No letters or digits found, so there is nothing to convert.\""
+ },
+ {
+  "key": "tools-text-01#slugify#2",
+  "status": "fixed",
+  "note": "Description now leads with \"Turn a title into a URL-friendly slug such as my-blog-post\", NFC dropped; meta is a whole sentence."
+ },
+ {
+  "key": "tools-text-01#text-diff#0",
+  "status": "fixed",
+  "note": "text-diff now returns a note: \"2 lines added, 2 lines removed.\" / \"No differences: the two texts are the same.\" / \"Both texts are empty.\""
+ },
+ {
+  "key": "tools-text-01#text-diff#3",
+  "status": "fixed",
+  "note": "Error now reads \"Too many lines to compare (2,100 × 2,100). Compare up to about 2,000 lines each, or split the text into parts.\""
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#1",
+  "status": "fixed",
+  "note": "Map styles now style the base letter and keep the combining accent (café to 𝐜𝐚𝐟𝐞́); fancy-to-plain recomposes to é."
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#2",
+  "status": "fixed",
+  "note": "Empty input with style all now gives a blank text with the note \"Type some text to see it in every style.\""
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#3",
+  "status": "page",
+  "note": "Per-option sample labels in the dropdown are page rendering; style \"all\" already previews every style."
+ },
+ {
+  "key": "tools-text-01#bold-text-generator#0",
+  "status": "fixed",
+  "note": "Accented letters are styled with their accent kept (shared fancy engine)."
+ },
+ {
+  "key": "tools-text-01#bold-text-generator#1",
+  "status": "fixed",
+  "note": "Input hint now: \"Letters A to Z (accented ones keep their accent) and, in some styles, digits are restyled; symbols and other alphabets stay as they are.\""
+ },
+ {
+  "key": "tools-text-01#italic-text-generator#0",
+  "status": "fixed",
+  "note": "Accented letters are styled with their accent kept (shared fancy engine)."
+ },
+ {
+  "key": "tools-text-01#cursive-text-generator#0",
+  "status": "fixed",
+  "note": "Accented letters are styled with their accent kept (shared fancy engine)."
+ },
+ {
+  "key": "tools-text-01#strikethrough-text#0",
+  "status": "fixed",
+  "note": "strikethrough-text has its own input hint: every character, including spaces and accents, gets the long stroke (U+0336)."
+ },
+ {
+  "key": "tools-text-01#strikethrough-text#1",
+  "status": "fixed",
+  "note": "Description now \"Cross out text with a line through every character, ready to paste where formatting is not available.\"; U+0336 moved to the input hint."
+ },
+ {
+  "key": "tools-text-01#upside-down-text#0",
+  "status": "fixed",
+  "note": "upside-down-text has its own input hint: \"The text to flip. …\""
+ },
+ {
+  "key": "tools-text-01#small-caps-text#0",
+  "status": "fixed",
+  "note": "Accented letters are styled with their accent kept (shared fancy engine)."
+ },
+ {
+  "key": "tools-text-01#bubble-text#0",
+  "status": "fixed",
+  "note": "Accented letters are styled with their accent kept (shared fancy engine)."
+ },
+ {
+  "key": "tools-text-01#fancy-to-plain-text#0",
+  "status": "fixed",
+  "note": "fancy-to-plain-text input hint now \"Text written in fancy Unicode letters (𝐛𝐨𝐥𝐝, 𝓈𝒸𝓇𝒾𝓅𝓉, ⓑⓤⓑⓑⓛⓔ …) to turn back into plain letters.\""
+ },
+ {
+  "key": "tools-text-01#find-replace#1",
+  "status": "fixed",
+  "note": "Params now carry labels \"Use a regular expression\", \"Match case\", \"Whole words only\", \"Replace only the first match\"; regex hint rewritten without the flags jargon."
+ },
+ {
+  "key": "tools-text-01#find-replace#2",
+  "status": "fixed",
+  "note": "No match now returns the note: No match for “xyz”: the text is unchanged."
+ },
+ {
+  "key": "tools-text-01#find-replace#3",
+  "status": "fixed",
+  "note": "Error now \"Type what to find: \\\"find\\\" is empty.\""
+ },
+ {
+  "key": "tools-text-02#line-numbers#0",
+  "status": "already",
+  "note": "Remove mode keeps \"2024 was good\" and \"3 eggs\": bare numbers are only stripped when they count up line by line."
+ },
+ {
+  "key": "tools-text-02#whitespace-visualizer#0",
+  "status": "page",
+  "note": "Tile labels come from data keys via the page label table (web/src/labels.ts)."
+ },
+ {
+  "key": "tools-text-02#whitespace-visualizer#1",
+  "status": "fixed",
+  "note": "whitespace-visualizer input hint now says pasted text loses Windows (CR LF) line endings and to open the file instead."
+ },
+ {
+  "key": "tools-text-02#lorem-ipsum#0",
+  "status": "fixed",
+  "note": "Seed hint now \"Change this number for different text; the same number and options always give the same text.\" (a New text button would be page code)."
+ },
+ {
+  "key": "tools-text-02#markdown-to-html#1",
+  "status": "fixed",
+  "note": "With gfm on, \"- [ ] task\"/\"- [x] done\" now render as disabled checkboxes, as in the GFM spec (example 279); gfm hint mentions task lists. Probe case added."
+ },
+ {
+  "key": "tools-text-02#text-cleaner#0",
+  "status": "fixed",
+  "note": "removeInvisible hint is now one plain sentence (zero-width spaces, byte order marks, soft hyphens; joiners emoji and scripts need are kept)."
+ },
+ {
+  "key": "tools-text-02#shuffle-lines#0",
+  "status": "fixed",
+  "note": "Description now leads \"Put the lines in a random order: every order is equally likely…\"; the algorithm is a parenthesis after it."
+ },
+ {
+  "key": "tools-text-02#sort-lines#0",
+  "status": "already",
+  "note": "Default order is now dictionary (Intl.Collator, accents beside plain letters); description updated to say so instead of \"alphabetically by code point\"."
+ },
+ {
+  "key": "tools-text-02#sort-lines#1",
+  "status": "already",
+  "note": "Numeric sort reads 1,000 as a thousand (hint says so): 20, 1,000, abc."
+ },
+ {
+  "key": "tools-text-02#extract-emails#0",
+  "status": "fixed",
+  "note": "Extractors now return a note when the text has none: \"No email addresses found.\" / links / hashtags / @mentions / numbers; markdown-link-extractor and markdown-toc too."
+ },
+ {
+  "key": "tools-text-02#extract-emails#1",
+  "status": "already",
+  "note": "unique compares emails case-insensitively: ADA@Example.COM and ada@example.com give one line."
+ },
+ {
+  "key": "tools-text-03#citation-generator#2",
+  "status": "fixed",
+  "note": "doi param has label \"DOI\"."
+ },
+ {
+  "key": "tools-text-04#wrap-text#1",
+  "status": "fixed",
+  "note": "Reflow/Break words (and skipShort) hints say \"when off\" instead of \"when false\"."
+ },
+ {
+  "key": "tools-text-04#encoding-converter#2",
+  "status": "fixed",
+  "note": "bom param labelled \"Add BOM (for Excel)\"; the result already reads \"Read x as Windows-1252 (…).\" / \"Saved as UTF-8 with BOM: …\" on separate lines."
+ },
+ {
+  "key": "tools-text-04#line-ending-converter#2",
+  "status": "already",
+  "note": "The To hint is now \"LF: Unix, Linux and macOS (\\n). CR LF: Windows…\"; option text of the selects is page rendering."
+ },
+ {
+  "key": "tools-business-01#email-signature-generator#1",
+  "status": "already",
+  "note": "The name param now has the label \"Your name\"."
+ },
+ {
+  "key": "tools-business-02#mileage-log#1",
+  "status": "fixed",
+  "note": "Added scheme us-irs-2026 (72.5 cents, IRS IR-2025-128 / Notice 2026-10); invalid dates were already refused and other-year trips flagged, the flag now names the matching us-irs-YYYY scheme. Probe case added."
+ },
+ {
+  "key": "tools-business-02#ltv-cac#0",
+  "status": "already",
+  "note": "Result lines now read in words: \"customer lifetime: 28.57 months\", \"LTV to CAC: 1.59 : 1\", \"CAC payback: 18 months\"."
+ },
+ {
+  "key": "tools-business-02#payment-reminder#2",
+  "status": "fixed",
+  "note": "The final-stage note (now shown above the letter as the result note) adds that in England and Wales a claim against an individual or sole trader first needs a Letter of Claim with 30 days to reply (Pre-Action Protocol for Debt Claims)."
+ },
+ {
+  "key": "tools-business-03#sepa-qr#1",
+  "status": "fixed",
+  "note": "Added AL (28), ME (22), MD (24), MK (19) and RS (22) to SEPA_IBAN per the EPC list (Nov 2024, Mar 2025, May 2025 admissions). Probe case added for ME."
+ },
+ {
+  "key": "tools-business-03#gstin-validator#0",
+  "status": "already",
+  "note": "TDS (D), TCS (C) and UIN/OSD forms are now recognised as \"GSTIN (not a regular taxpayer)\" with a note instead of valid: false."
+ },
+ {
+  "key": "tools-design-01#golden-ratio#1",
+  "status": "page",
+  "note": "The \"must be a number\" message and tool-id prefix come from the shared parameter validation/adapter, not the engine."
+ },
+ {
+  "key": "tools-developer-06#sitemap-generator#2",
+  "status": "page",
+  "note": "The empty changefreq value means \"leave out\"; labelling it in the select is page rendering (changing the API value would break callers)."
+ },
+ {
+  "key": "tools-developer-04#regex-match-extractor#0",
+  "status": "fixed",
+  "note": "Zero-length matches are skipped (as grep -o does) and counted in data.emptySkipped, with a note saying so and suggesting + instead of *. Probe case added."
+ },
+ {
+  "key": "tools-developer-04#regex-match-extractor#1",
+  "status": "fixed",
+  "note": "compile() now refuses repeated flags first: flags \"ii\" repeats i; give each flag once. Probe case added."
+ },
+ {
+  "key": "tools-developer-07#js-beautifier#1",
+  "status": "fixed",
+  "note": "js-format: case/default labels each start a line at the switch-body level with their statements one level in (a case block stays on the label line); a multi-line object literal gets one property a line. Still whitespace-only (token check). Probe cases added."
+ },
+ {
+  "key": "tools-developer-09#css-filter-generator#1",
+  "status": "page",
+  "note": "The swatches are already captioned \"target\" and \"result\" in the engine preview; hiding build fields in tint mode is a page form feature."
+ },
+ {
+  "key": "tools-files-01#zip-extract#3",
+  "status": "fixed",
+  "note": "Extracted files now get their type from content sniffing, or the extension for text formats (text/plain, text/csv, image/png…), via the shared mimeOf of file-to-base64. Probe case added."
+ },
+ {
+  "key": "tools-media-03#video-add-text#0",
+  "status": "already",
+  "note": "The engine already accepts #abc (expanded to #aabbcc) and the hint says so; a colour picker is page code."
+ },
+ {
+  "key": "tools-pdf-03#pdf-visual-compare#0",
+  "status": "already",
+  "note": "Locations are now given in words (placeOf, e.g. \"upper right\") and a page in only one version is drawn whole; cropping/zooming the preview is page code."
+ },
+ {
+  "key": "tools-pdf-04#pdf-split-by-size#2",
+  "status": "page",
+  "note": "Linking Compress PDF from the warning and listing it in Related are page code (related.ts / result rendering)."
+ },
+ {
+  "key": "tools-security-01#text-redactor#3",
+  "status": "fixed",
+  "note": "Redactor: ISO and dd.mm.yyyy dates are no longer redacted as phones; digit runs that do not look like a phone (order numbers, US SSNs) are labelled [NUMBER]; +, (), separators or a leading-0 10-11 digit run stay [PHONE]. Probe case added."
+ },
+ {
+  "key": "tools-text-05#document-converter#1",
+  "status": "already",
+  "note": "Re-tested with a textutil RTF (heading, paragraph, bullet list, numbered list): plain output now keeps the numbered list after the bullet list."
+ },
+ {
+  "key": "tools-utilities-03#random-color#0",
+  "status": "fixed",
+  "note": "random-color now returns data.svg, a strip of labelled swatches (shared swatches() from the palette tools), which the page shows as a preview."
+ },
+ {
+  "key": "tools-utilities-04#child-height-predictor#0",
+  "status": "page",
+  "note": "Heights are numbers for agents; a feet-and-inches entry (two boxes or 5'4\" parsing into inches) is a page form widget."
+ }
+]
