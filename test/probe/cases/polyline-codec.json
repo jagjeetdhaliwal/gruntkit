@@ -8,101 +8,216 @@
    "id": "n-encode-5",
    "kind": "normal",
    "title": "encode three points at precision 5",
-   "args": { "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445" },
-   "expect": { "text": "_teiHsc_MDBhpzp@r}|pM" },
+   "args": {
+    "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445"
+   },
+   "expect": {
+    "text": "_teiHsc_MDBhpzp@r}|pM"
+   },
    "source": "polyline.encode(points, 5)"
   },
   {
    "id": "n-encode-6",
    "kind": "normal",
    "title": "encode the same points at precision 6",
-   "args": { "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445", "precision": 6 },
-   "expect": { "text": "_qae|Agm`kCz@f@blrqNfqjrpC" },
+   "args": {
+    "input": "48.8584, 2.2945\n48.85837, 2.29448\n40.6892, -74.0445",
+    "precision": 6
+   },
+   "expect": {
+    "text": "_qae|Agm`kCz@f@blrqNfqjrpC"
+   },
    "source": "polyline.encode(points, 6)"
   },
   {
    "id": "n-decode",
    "kind": "normal",
    "title": "decode two points",
-   "args": { "input": "u{~vFvyys@fS]" },
-   "expect": { "text": "40.63179, -8.65708\n40.62855, -8.65693", "data": { "count": 2 } },
+   "args": {
+    "input": "u{~vFvyys@fS]"
+   },
+   "expect": {
+    "text": "40.63179, -8.65708\n40.62855, -8.65693",
+    "data": {
+     "count": 2
+    }
+   },
    "source": "polyline.decode('u{~vFvyys@fS]', 5)"
   },
   {
    "id": "n-roundtrip",
    "kind": "normal",
    "title": "encode then decode gives the points back",
-   "args": { "input": "[[37.7749, -122.4194], [37.77493, -122.41942], [37.7749, -122.4194]]" },
-   "expect": { "text": "c|peFf`ejVEBDC" },
+   "args": {
+    "input": "[[37.7749, -122.4194], [37.77493, -122.41942], [37.7749, -122.4194]]"
+   },
+   "expect": {
+    "text": "c|peFf`ejVEBDC"
+   },
    "source": "polyline.encode",
-   "then": { "args": { "direction": "decode" }, "into": "input", "expect": { "text": "37.7749, -122.4194\n37.77493, -122.41942\n37.7749, -122.4194" } }
+   "then": {
+    "args": {
+     "direction": "decode"
+    },
+    "into": "input",
+    "expect": {
+     "text": "37.7749, -122.4194\n37.77493, -122.41942\n37.7749, -122.4194"
+    }
+   }
   },
   {
    "id": "n-decode-6",
    "kind": "normal",
    "title": "decode at precision 6",
-   "args": { "input": "_izlhA~rlgdF", "precision": 6 },
-   "expect": { "text": "38.5, -120.2" },
+   "args": {
+    "input": "_izlhA~rlgdF",
+    "precision": 6
+   },
+   "expect": {
+    "text": "38.5, -120.2"
+   },
    "source": "polyline.decode('_izlhA~rlgdF', 6)"
   },
   {
    "id": "e-extremes",
    "kind": "edge",
    "title": "the corners of the map",
-   "args": { "input": "[[90, 180], [-90, -180]]" },
-   "expect": { "text": "_cidP_gsia@~fsia@~ngtcA" },
+   "args": {
+    "input": "[[90, 180], [-90, -180]]"
+   },
+   "expect": {
+    "text": "_cidP_gsia@~fsia@~ngtcA"
+   },
    "source": "polyline.encode([(90,180),(-90,-180)], 5)"
   },
   {
    "id": "e-zero-lon",
    "kind": "edge",
    "title": "a tiny polyline with a zero longitude",
-   "args": { "input": "U?" },
-   "expect": { "text": "0.00011, 0" },
+   "args": {
+    "input": "U?"
+   },
+   "expect": {
+    "text": "0.00011, 0"
+   },
    "source": "polyline.encode([(0.00011, 0)], 5) == 'U?'"
   },
   {
    "id": "e-empty-array",
    "kind": "edge",
    "title": "an empty JSON array",
-   "args": { "input": "[]" },
+   "args": {
+    "input": "[]"
+   },
    "outcome": "either"
   },
   {
    "id": "e-question-marks",
    "kind": "edge",
    "title": "'??' is a valid polyline for 0, 0",
-   "args": { "input": "??", "direction": "decode" },
-   "expect": { "text": "0, 0" },
+   "args": {
+    "input": "??",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "0, 0"
+   },
    "source": "'?' is 63, the encoding of 0"
   },
   {
    "id": "b-truncated",
    "kind": "breaking",
    "title": "a polyline cut in the middle of a number",
-   "args": { "input": "_p~iF~ps|U_" },
-   "expect": { "error": "ends in the middle" }
+   "args": {
+    "input": "_p~iF~ps|U_"
+   },
+   "expect": {
+    "error": "ends in the middle"
+   }
   },
   {
    "id": "b-lat-range",
    "kind": "breaking",
    "title": "encoding latitude 95",
-   "args": { "input": "[[95, 0]]" },
-   "expect": { "error": "not a valid latitude" }
+   "args": {
+    "input": "[[95, 0]]"
+   },
+   "expect": {
+    "error": "not a valid latitude"
+   }
   },
   {
    "id": "b-endless-chunk",
    "kind": "breaking",
    "title": "continuation characters with no end",
-   "args": { "input": { "repeat": "~", "times": 5000 }, "direction": "decode" },
+   "args": {
+    "input": {
+     "repeat": "~",
+     "times": 5000
+    },
+    "direction": "decode"
+   },
    "outcome": "refused"
   },
   {
    "id": "b-long",
    "kind": "breaking",
    "title": "100,000 zero points",
-   "args": { "input": { "repeat": "??", "times": 100000 } },
+   "args": {
+    "input": {
+     "repeat": "??",
+     "times": 100000
+    }
+   },
    "outcome": "ok"
+  },
+  {
+   "id": "n-json-quoted",
+   "kind": "normal",
+   "title": "a polyline pasted with its JSON quotes",
+   "args": {
+    "input": "\"_p~iF~ps|U_ulLnnqC_mqNvxq`@\""
+   },
+   "expect": {
+    "text": "38.5, -120.2\n40.7, -120.95\n43.252, -126.453"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the opening quote was refused as an invalid character. Google's worked example."
+  },
+  {
+   "id": "n-geojson-linestring",
+   "kind": "normal",
+   "title": "a GeoJSON LineString is encoded, [lon, lat] swapped",
+   "args": {
+    "input": "{\"type\":\"LineString\",\"coordinates\":[[-120.2,38.5],[-120.95,40.7],[-126.453,43.252]]}"
+   },
+   "expect": {
+    "text": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
+   },
+   "source": "Added after the by-hand review (2026-12-14): GeoJSON was decoded as a polyline. Google's worked example, in GeoJSON order."
+  },
+  {
+   "id": "b-three-numbers",
+   "kind": "breaking",
+   "title": "three numbers on a line",
+   "args": {
+    "input": "1, 2, 3"
+   },
+   "expect": {
+    "error": "has 3 numbers; each point needs a latitude and a longitude"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was decoded as a polyline ('Character 1 ... is not valid')."
+  },
+  {
+   "id": "n-decimal-commas",
+   "kind": "normal",
+   "title": "a point with decimal commas and a semicolon",
+   "args": {
+    "input": "38,5; -120,2"
+   },
+   "expect": {
+    "text": "_p~iF~ps|U"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was decoded as a polyline. First pair of Google's worked example."
   }
  ]
 }

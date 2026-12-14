@@ -106,14 +106,19 @@
   },
   {
    "id": "b-not-array",
-   "kind": "breaking",
+   "kind": "edge",
    "title": "an object",
    "args": {
     "input": "{\"a\":1}"
    },
    "expect": {
-    "error": "must be an array"
-   }
+    "text": "{\"a\":1}",
+    "data": {
+     "lines": 1,
+     "note": "A single object is one line."
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a single object is a valid one-line JSON Lines file, so it is written rather than refused."
   },
   {
    "id": "b-trailing-comma",
@@ -146,6 +151,46 @@
     "input": "[1,"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-wrapped-array",
+   "kind": "normal",
+   "title": "an API response with one array member",
+   "args": {
+    "input": "{\"data\":[{\"a\":1},{\"id\":12345678901234567890}],\"meta\":{}}"
+   },
+   "expect": {
+    "text": "{\"a\":1}\n{\"id\":12345678901234567890}",
+    "data": {
+     "lines": 2,
+     "note": "Wrote the items of \"data\", the object's one array."
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): a wrapped list was refused; the 20-digit ID keeps its digits."
+  },
+  {
+   "id": "b-scalar",
+   "kind": "breaking",
+   "title": "a bare number",
+   "args": {
+    "input": "42"
+   },
+   "expect": {
+    "error": "must be an array"
+   },
+   "source": "Added after the by-hand review (2026-12-14): still refused."
+  },
+  {
+   "id": "b-two-arrays",
+   "kind": "breaking",
+   "title": "an object with two arrays",
+   "args": {
+    "input": "{\"a\":[1],\"b\":[2]}"
+   },
+   "expect": {
+    "error": "an object with 2 arrays (\"a\", \"b\")"
+   },
+   "source": "Added after the by-hand review (2026-12-14): which list is meant is not guessed."
   }
  ]
 }

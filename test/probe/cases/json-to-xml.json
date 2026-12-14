@@ -176,6 +176,30 @@
     "rootName": "r"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-empty-and-nested-arrays",
+   "kind": "normal",
+   "title": "an empty array and an array of arrays",
+   "args": {
+    "input": "{\"r\":{\"a\":1,\"empty\":[],\"nested\":[[1,2],[3]]}}"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r>\n  <a>1</a>\n  <empty/>\n  <nested>\n    <item>1</item>\n    <item>2</item>\n  </nested>\n  <nested>\n    <item>3</item>\n  </nested>\n</r>"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the empty array vanished leaving a blank line, and the inner arrays were flattened into one list. Written by hand."
+  },
+  {
+   "id": "e-text-with-children",
+   "kind": "edge",
+   "title": "#text beside a child element is not indented into the text",
+   "args": {
+    "input": "{\"r\":{\"#text\":\"hi\",\"@x\":\"1\",\"c\":\"y\"}}"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r x=\"1\">hi<c>y</c></r>"
+   },
+   "source": "Added after the by-hand review (2026-12-14): pretty-printing put newlines and spaces into the text value."
   }
  ]
 }

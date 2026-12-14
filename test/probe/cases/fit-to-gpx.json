@@ -186,9 +186,12 @@
     "data": {
      "trackPoints": 3,
      "crcOk": false
-    }
+    },
+    "contains": [
+     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Warning: badcrc.fit fails its checksum, so it is damaged: 3 track points were read"
+    ]
    },
-   "source": "fitparse: CRC mismatch"
+   "source": "fitparse: CRC mismatch Changed after the by-hand review (2026-12-14): a damaged file is no longer a silent normal result: the GPX carries a warning comment and the page a note."
   },
   {
    "id": "e-fixture-cut-80",
@@ -204,9 +207,12 @@
     "data": {
      "trackPoints": 2,
      "truncated": true
-    }
+    },
+    "contains": [
+     "is cut short: 2 track points were read"
+    ]
    },
-   "source": "the cut falls after the third record"
+   "source": "the cut falls after the third record Changed after the by-hand review (2026-12-14): a cut-short file says so in the GPX (a comment) and the note."
   },
   {
    "id": "b-no-positions",
@@ -252,7 +258,10 @@
      }
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "x.fit is not a FIT or TCX activity file (it is plain text)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): refused by what it is, not as broken TCX XML."
   },
   {
    "id": "b-random",
@@ -284,6 +293,57 @@
    "expect": {
     "error": "has no positions"
    }
+  },
+  {
+   "id": "b-pdf-as-fit",
+   "kind": "breaking",
+   "title": "a PDF renamed .fit",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ride.fit",
+      "text": "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n"
+     }
+    }
+   },
+   "expect": {
+    "error": "ride.fit is not a FIT or TCX activity file (it is a PDF document)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said 'The TCX file is not well-formed XML'."
+  },
+  {
+   "id": "b-gpx-as-fit",
+   "kind": "breaking",
+   "title": "a GPX given to the FIT converter",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ride.fit",
+      "text": "<?xml version=\"1.0\"?>\n<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg><trkpt lat=\"1\" lon=\"2\"/></trkseg></trk></gpx>"
+     }
+    }
+   },
+   "expect": {
+    "error": "ride.fit is a GPX file already"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said 'This is not a TCX file'."
+  },
+  {
+   "id": "b-empty-file",
+   "kind": "breaking",
+   "title": "an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "e.fit",
+      "text": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "e.fit is not a FIT or TCX activity file (it is empty)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said the TCX had no root element."
   }
  ]
 }

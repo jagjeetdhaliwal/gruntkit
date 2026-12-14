@@ -151,7 +151,7 @@ export function fromMgrs(text: string): LatLon & { precision: number } {
 
 // ---------------------------------------------------------------- reading coordinates
 
-function dmsPart(text: string): { value: number; axis?: 'lat' | 'lon' } {
+function dmsPart(text: string): { value: number; axis?: 'lat' | 'lon'; numbers: number } {
   let t = text.trim().toUpperCase();
   let sign = 1;
   let axis: 'lat' | 'lon' | undefined;
@@ -168,7 +168,7 @@ function dmsPart(text: string): { value: number; axis?: 'lat' | 'lon' } {
   need(numbers.length >= 1 && numbers.length <= 3 && numbers.every((n) => /^\d+(\.\d+)?$/.test(n)), `"${text.trim()}" is not a coordinate`);
   const [d, m = '0', s = '0'] = numbers;
   need(Number(m) < 60 && Number(s) < 60, `Minutes and seconds must be below 60 in "${text.trim()}"`);
-  return { value: sign * (Number(d) + Number(m) / 60 + Number(s) / 3600), axis };
+  return { value: sign * (Number(d) + Number(m) / 60 + Number(s) / 3600), axis, numbers: numbers.length };
 }
 
 /** Read latitude and longitude in decimal degrees, DMS, DDM, UTM or MGRS (and, with allowGeohash, a geohash's centre). */
@@ -199,7 +199,12 @@ export function parsePoint(input: string, allowGeohash = false): LatLon & { form
     return { ...fromUtm(zone, hemisphere, easting, northing), format: 'UTM' };
   }
   let parts: string[];
-  if (text.includes(',')) parts = text.split(',');
+  // "51,5074; -0,1278": a semicolon between the two, so a comma is a decimal comma, as most of Europe writes.
+  if (text.includes(';')) parts = text.split(';').map((part) => part.replace(/(\d),(\d)/g, '$1.$2'));
+  else if (text.includes(',')) {
+    parts = text.split(',');
+    need(parts.length === 2 || !/^\s*-?\d+,\d+\s*,\s*-?\d+,\d+\s*$/.test(text), `"${input.trim()}" looks like decimal commas; use a point for decimals (51.5074, -0.1278), or separate the two with a semicolon (51,5074; -0,1278)`);
+  }
   else {
     const split = /^(.*?[NS])\s*(.+[EW]|[EW].+)$/i.exec(text) ?? /^([NS].*?)\s+([EW].*)$/i.exec(text);
     if (split) parts = [split[1]!, split[2]!];
@@ -209,12 +214,15 @@ export function parsePoint(input: string, allowGeohash = false): LatLon & { form
       parts = [tokens.slice(0, tokens.length / 2).join(' '), tokens.slice(tokens.length / 2).join(' ')];
     }
   }
-  need(parts.length === 2, `"${input.trim()}" should hold a latitude and a longitude, separated by a comma`);
+  need(parts.length === 2, parts.length > 2 && parts.every((part) => /^\s*[-+]?\d+(\.\d+)?\s*$/.test(part))
+    ? `"${input.trim()}" has ${parts.length} numbers; a position is a latitude and a longitude`
+    : `"${input.trim()}" should hold a latitude and a longitude, separated by a comma`);
   let [a, b] = parts.map(dmsPart) as [ReturnType<typeof dmsPart>, ReturnType<typeof dmsPart>];
   if (a.axis === 'lon' || b.axis === 'lat') [a, b] = [b, a];
   need(Math.abs(a.value) <= 90, `Latitude ${clean(a.value)} is outside -90 to 90${Math.abs(b.value) <= 90 ? '; are latitude and longitude the wrong way round?' : ''}`);
   need(Math.abs(b.value) <= 180, `Longitude ${clean(b.value)} is outside -180 to 180`);
-  const format = /[°º'"]/.test(text) || (text.match(/\d+(\.\d+)?/g) ?? []).length > 2 ? 'degrees, minutes and seconds' : 'decimal degrees';
+  const most = Math.max(a.numbers, b.numbers);
+  const format = most === 3 ? 'degrees, minutes and seconds' : most === 2 ? 'degrees and decimal minutes' : 'decimal degrees';
   return { lat: a.value, lon: b.value, format };
 }
 
@@ -239,7 +247,7 @@ export const decimal = (p: LatLon, places = 6) => `${p.lat.toFixed(places)}, ${p
 export const coordinateConverter: Engine = {
   id: 'geo-coordinates',
   params: {
-    input: { type: 'string', required: true, description: 'A position in any common form: 51.5074, -0.1278; 51°30′26.6″N 0°07′40″W; 51 30.44 N 0 7.67 W; UTM 30U 699316 5710164; MGRS 30U XC 99316 10164; or a geohash such as gcpvj0duq (read as its centre).' },
+    input: { type: 'string', required: true, description: 'A position in any common form: 51.5074, -0.1278 (or 51,5074; -0,1278); 51°30′26.6″N 0°07′40″W; 51 30.44 N 0 7.67 W; UTM 30U 699316 5710163; MGRS 30U XC 99316 10163; or a geohash such as gcpvj0duq (read as its centre).' },
   },
   run({ input }) {
     const p = parsePoint(input, true);
@@ -252,7 +260,8 @@ export const coordinateConverter: Engine = {
     if (p.lat >= -80 && p.lat <= 84) {
       const u = utmMm(p);
       record.utm = `${u.zone}${u.band} ${Math.floor(u.easting)} ${Math.floor(u.northing)}`;
-      record.utmPrecise = `zone ${u.zone}${u.hemisphere}, easting ${u.easting.toFixed(3)} m, northing ${u.northing.toFixed(3)} m`;
+      // "zone 56S" would read as latitude band S (northern), so the hemisphere is written out.
+      record.utmPrecise = `zone ${u.zone}, ${u.hemisphere === 'N' ? 'northern' : 'southern'} hemisphere, easting ${u.easting.toFixed(3)} m, northing ${u.northing.toFixed(3)} m`;
       record.mgrs = toMgrs(p);
     } else record.utm = 'outside UTM (polar regions use UPS)';
     record.geohash = geohashEncode(p.lat, p.lon, 9);
@@ -342,6 +351,22 @@ export function geohashBounds(hash: string): { south: number; west: number; nort
   return { south: latLo, west: lonLo, north: latHi, east: lonHi };
 }
 
+/** A length in metres to 3 significant figures, in km, m, cm or mm. */
+function size(metres: number): string {
+  const sig = (n: number) => String(Number(n.toPrecision(3)));
+  if (metres >= 1000) return `${sig(metres / 1000)} km`;
+  if (metres >= 1) return `${sig(metres)} m`;
+  if (metres >= 0.01) return `${sig(metres * 100)} cm`;
+  return `${sig(metres * 1000)} mm`;
+}
+/** An angle in plain decimals (no exponent), to 3 significant figures. */
+const degrees = (deg: number) => (deg === 0 ? '0' : deg.toFixed(Math.max(0, 2 - Math.floor(Math.log10(Math.abs(deg))))).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''));
+/** A geohash cell's width (west to east, along its southern edge) and height. */
+const cellSize = (b: { south: number; west: number; north: number; east: number }) => {
+  const mid = (b.west + b.east) / 2;
+  return `${size(haversine({ lat: b.south, lon: b.west }, { lat: b.south, lon: b.east }))} wide × ${size(haversine({ lat: b.south, lon: mid }, { lat: b.north, lon: mid }))} tall`;
+};
+
 export const geohash: Engine = {
   id: 'geo-geohash',
   params: {
@@ -358,18 +383,23 @@ export const geohash: Engine = {
       const neighbour = (dLat: number, dLon: number) => geohashEncode(lat + dLat * (b.north - b.south), ((lon + dLon * (b.east - b.west) + 540) % 360) - 180, hash.length);
       return out({
         centre: decimal({ lat, lon }, Math.min(12, Math.max(1, hash.length))),
-        latError: `±${clean((b.north - b.south) / 2)}°`,
-        lonError: `±${clean((b.east - b.west) / 2)}°`,
+        latError: `±${degrees((b.north - b.south) / 2)}°`,
+        lonError: `±${degrees((b.east - b.west) / 2)}°`,
         bounds: `${clean(b.south)}, ${clean(b.west)} to ${clean(b.north)}, ${clean(b.east)}`,
-        cellSize: `${clean(haversine({ lat: b.south, lon: b.west }, { lat: b.south, lon: b.east }))} m × ${clean(haversine({ lat: b.south, lon }, { lat: b.north, lon }))} m`,
+        cellSize: cellSize(b),
         neighbours: `n ${neighbour(1, 0)}, ne ${neighbour(1, 1)}, e ${neighbour(0, 1)}, se ${neighbour(-1, 1)}, s ${neighbour(-1, 0)}, sw ${neighbour(-1, -1)}, w ${neighbour(0, -1)}, nw ${neighbour(1, -1)}`,
       });
+    }
+    // One word with letters is a mistyped geohash, not a position: name the letters a geohash does not use.
+    const bad = [...new Set(text.toLowerCase().replace(/[0-9b-hjkmnp-z]/g, ''))];
+    if (/^[0-9a-z]{1,22}$/i.test(text) && /[a-z]/i.test(text) && bad.length > 0) {
+      need(false, `"${text}" is not a geohash: a geohash uses 0-9 and b-z without a, i, l and o, and ${bad.map((ch) => `"${ch}"`).join(' and ')} ${bad.length === 1 ? 'is' : 'are'} not allowed`);
     }
     need(Number.isInteger(precision) && precision >= 1 && precision <= 12, '"precision" must be a whole number from 1 to 12');
     const p = parsePoint(text);
     const hash = geohashEncode(p.lat, p.lon, precision);
     const b = geohashBounds(hash);
-    return out({ geohash: hash, centre: decimal({ lat: (b.south + b.north) / 2, lon: (b.west + b.east) / 2 }, 7), cellSize: `${clean(haversine({ lat: b.south, lon: b.west }, { lat: b.south, lon: b.east }))} m × ${clean(haversine({ lat: b.south, lon: b.west }, { lat: b.north, lon: b.west }))} m` });
+    return out({ geohash: hash, centre: decimal({ lat: (b.south + b.north) / 2, lon: (b.west + b.east) / 2 }, 7), cellSize: cellSize(b) });
   },
 };
 
@@ -414,28 +444,52 @@ export function polylineDecode(text: string, precision: number): [number, number
   return points;
 }
 
+/** The points of a GeoJSON LineString or MultiPoint (or a Feature holding one), as [lat, lon]: GeoJSON is [lon, lat]. */
+function geoJsonPoints(text: string): [number, number][] {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { need(false, 'The input starts with "{" but is not valid JSON; give GeoJSON, "lat, lon" lines or an encoded polyline'); }
+  const g = (value as { type?: string; geometry?: unknown })?.type === 'Feature' ? (value as { geometry?: unknown }).geometry : value;
+  const geometry = g as { type?: string; coordinates?: unknown } | null;
+  need(geometry && (geometry.type === 'LineString' || geometry.type === 'MultiPoint') && Array.isArray(geometry.coordinates), 'Give a GeoJSON LineString or MultiPoint (or a Feature holding one) to encode');
+  const coords = geometry!.coordinates as unknown[];
+  need(coords.every((c) => Array.isArray(c) && c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number'), 'Each GeoJSON position must be [longitude, latitude]');
+  return (coords as number[][]).map((c) => [c[1]!, c[0]!]);
+}
+
 export const polylineCodec: Engine = {
   id: 'geo-polyline',
   params: {
-    input: { type: 'text', required: true, description: 'An encoded polyline to decode, or points to encode: "lat, lon" one per line, or a JSON array of [lat, lon] pairs.' },
+    input: { type: 'text', required: true, description: 'An encoded polyline to decode (with or without its JSON quotes), or points to encode: "lat, lon" one per line, a JSON array of [lat, lon] pairs, or a GeoJSON LineString.' },
     precision: num('Decimal places: 5 for Google Maps, 6 for OSRM and Valhalla.', 5),
     direction: { type: 'enum', values: ['auto', 'encode', 'decode'], default: 'auto', description: 'auto decides from the input.' },
   },
   run({ input, precision, direction }) {
     need(Number.isInteger(precision) && precision >= 1 && precision <= 7, '"precision" must be a whole number from 1 to 7');
-    const text = (input as string).trim();
+    let text = (input as string).trim();
     need(text !== '', 'Give an encoded polyline or a list of points');
-    const looksLikePoints = /^\[/.test(text) || /^-?\d+(\.\d+)?\s*[, ]\s*-?\d+(\.\d+)?(\s*\n|$)/.test(text);
+    // A polyline copied from an API response keeps its JSON quotes and escaped backslashes.
+    if (/^"[\s\S]*"$/.test(text)) {
+      try { text = String(JSON.parse(text)); } catch { text = text.slice(1, -1); }
+    }
+    // Polyline characters run from "?" to "~", so text starting with a digit, sign, "[" or "{" is points.
+    const looksLikePoints = /^[-+\d.[{]/.test(text);
     const mode = direction === 'auto' ? (looksLikePoints ? 'encode' : 'decode') : direction;
     if (mode === 'encode') {
       let points: [number, number][];
-      if (text.startsWith('[')) {
+      if (text.startsWith('{')) {
+        points = geoJsonPoints(text);
+      } else if (text.startsWith('[')) {
         let parsed: unknown;
         try { parsed = JSON.parse(text); } catch { need(false, 'The JSON array of points is not valid JSON'); }
         need(Array.isArray(parsed) && parsed.every((p) => Array.isArray(p) && p.length >= 2 && p.every((x: unknown) => typeof x === 'number')), 'Give a JSON array of [lat, lon] pairs');
         points = (parsed as number[][]).map((p) => [p[0]!, p[1]!]);
       } else {
-        points = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => { const p = parsePoint(line); return [p.lat, p.lon] as [number, number]; });
+        points = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, i, all) => {
+          const numbers = line.split(/\s*[,;]\s*|\s+/);
+          need(!(numbers.length === 3 && !line.includes(';') && numbers.every((n) => /^[-+]?\d+(\.\d+)?$/.test(n))), `${all.length > 1 ? `Line ${i + 1}, ` : ''}"${line}" has 3 numbers; each point needs a latitude and a longitude ("lat, lon", one point per line)`);
+          const p = parsePoint(line);
+          return [p.lat, p.lon] as [number, number];
+        });
       }
       for (const [lat, lon] of points) need(Math.abs(lat) <= 90 && Math.abs(lon) <= 180, `${lat}, ${lon} is not a valid latitude and longitude (they go lat, lon)`);
       const encoded = polylineEncode(points, precision);

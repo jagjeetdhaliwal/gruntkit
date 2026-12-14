@@ -48,7 +48,13 @@ async function wheelBytes(url: string): Promise<ArrayBuffer> {
   if (!response.ok) throw new Error(`the fontTools wheel could not be downloaded (${response.status} ${url})`);
   const bytes = await response.arrayBuffer();
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (bytes.byteLength !== FONTTOOLS_WHEEL.size || digest !== FONTTOOLS_WHEEL.sha256) throw new Error('the downloaded fontTools wheel did not match its pinned SHA-256, so it was not used');
+  if (bytes.byteLength !== FONTTOOLS_WHEEL.size || digest !== FONTTOOLS_WHEEL.sha256) {
+    // A server without the file answers with its own web page: say that, not that the checksum differs.
+    if (/^\s*<(?:!doctype|html)/i.test(new TextDecoder().decode(new Uint8Array(bytes, 0, Math.min(64, bytes.byteLength))))) {
+      throw new Error('the font library is not available on this server (a web page came back instead of the file); try again later');
+    }
+    throw new Error('the downloaded font library was not the expected file (its checksum differs), so it was not used; try again later');
+  }
   return bytes;
 }
 

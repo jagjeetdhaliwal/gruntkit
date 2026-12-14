@@ -512,7 +512,8 @@ export const shellQuote = (s: string) => (/^[A-Za-z0-9_./:@+,%=-]+$/.test(s) ? s
 export interface XmlJsonOptions { attributePrefix: string; textKey: string }
 
 /** Element to JSON: attributes as prefixed keys, repeated children as arrays, text-only elements as strings. */
-export function xmlToJson(input: string, { attributePrefix, textKey }: XmlJsonOptions): Record<string, unknown> {
+/** `mixed`, when given, collects the names of elements holding both text and child elements, whose text pieces are joined. */
+export function xmlToJson(input: string, { attributePrefix, textKey, mixed }: XmlJsonOptions & { mixed?: string[] }): Record<string, unknown> {
   const { root } = readXml(input);
   const depth = depthGuard('The XML');
   const convert = (el: Element): unknown => {
@@ -539,6 +540,7 @@ export function xmlToJson(input: string, { attributePrefix, textKey }: XmlJsonOp
     const joined = kids.length ? text.map((t) => t.trim()).filter(Boolean).join(' ') : text.join('');
     if (Object.keys(out).length === 0) return kids.length || joined ? joined : '';
     if (joined.trim()) setOwn(out, textKey, joined);
+    if (kids.length && joined.trim()) mixed?.push(el.name);
     return out;
   };
   const result: Record<string, unknown> = {};
@@ -566,26 +568,37 @@ export function jsonToXml(value: unknown, { attributePrefix, textKey, rootName, 
     if (bad) throw new ToolError(`A value contains the character ${bad}, which XML 1.0 cannot hold (not even escaped); remove it`);
     return text;
   };
-  const element = (name: string, v: unknown, depth: number): string => {
+  // `flat`: no indenting, for elements inside one that also holds text, where added whitespace would become part of the text.
+  const element = (name: string, v: unknown, depth: number, flat = false): string => {
     checkName(name);
-    const pad = unit.repeat(depth);
-    if (Array.isArray(v)) return v.map((item) => element(name, item, depth)).join(nl);
+    const pad = flat ? '' : unit.repeat(depth);
+    const br = flat ? '' : nl;
+    if (Array.isArray(v)) {
+      // An empty array is an empty element, so the key is not lost; an array inside an array keeps its
+      // grouping as an element of its own holding <item> elements.
+      if (v.length === 0) return `${pad}<${name}/>`;
+      return v.map((item) => element(name, Array.isArray(item) ? (item.length ? { item } : null) : item, depth, flat)).join(br);
+    }
     if (!isObject(v)) {
       const text = scalarText(v);
       return text === '' ? `${pad}<${name}/>` : `${pad}<${name}>${xmlEscape(text)}</${name}>`;
     }
     let attrs = '';
     let text = '';
-    const kids: string[] = [];
+    const entries: [string, unknown][] = [];
     for (const [k, item] of Object.entries(v)) {
       if (attributePrefix && k.startsWith(attributePrefix)) {
         if (typeof item === 'object' && item !== null) throw new ToolError(`the attribute "${k}" must be a plain value, not an object or array`);
         attrs += ` ${checkName(k.slice(attributePrefix.length), true)}="${attrEscape(scalarText(item))}"`;
       } else if (k === textKey) text += xmlEscape(scalarText(item));
-      else kids.push(element(k, item, depth + 1));
+      else entries.push([k, item]);
     }
+    // Text and child elements together (mixed content) are written on one line, so the text reads back unchanged.
+    const inline = flat || text !== '';
+    const kids = entries.map(([k, item]) => element(k, item, depth + 1, inline));
     if (!kids.length) return text ? `${pad}<${name}${attrs}>${text}</${name}>` : `${pad}<${name}${attrs}/>`;
-    return `${pad}<${name}${attrs}>${text ? nl + unit.repeat(depth + 1) + text : ''}${nl}${kids.join(nl)}${nl}${pad}</${name}>`;
+    if (inline) return `${pad}<${name}${attrs}>${text}${kids.join('')}</${name}>`;
+    return `${pad}<${name}${attrs}>${nl}${kids.join(nl)}${nl}${pad}</${name}>`;
   };
   let root = rootName;
   let body = value;

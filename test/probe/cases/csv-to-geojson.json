@@ -206,6 +206,36 @@
     "lonColumn": "2.5"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-all-rows-bad",
+   "kind": "breaking",
+   "title": "every row's latitude is not a number",
+   "args": {
+    "input": "name,lat,lon\nA,abc,1\nB,,2\n"
+   },
+   "expect": {
+    "error": "No row has a usable latitude and longitude; the first problem, row 2: \"abc\", \"1\" is not a pair of numbers"
+   },
+   "source": "Added after the by-hand review (2026-12-14): an empty FeatureCollection was offered as a download with no message."
+  },
+  {
+   "id": "e-skipped-note",
+   "kind": "edge",
+   "title": "a skipped row is reported in the note",
+   "args": {
+    "input": "name,lat,lon\nA,1,2\nNowhere,,\n"
+   },
+   "expect": {
+    "data": {
+     "features": 1,
+     "skippedRows": [
+      3
+     ],
+     "note": "1 row skipped; the first, row 3: no latitude or longitude"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the note is now also shown on the page (result.note)."
   }
  ]
 }

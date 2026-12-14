@@ -29,6 +29,21 @@ const local = (name: string) => name.slice(name.indexOf(':') + 1);
 const kids = (el: XmlEl | undefined, name?: string): XmlEl[] => (el ? el.children.filter((c): c is XmlEl => isEl(c) && (name === undefined || local(c.name) === name)) : []);
 const kid = (el: XmlEl | undefined, name: string) => kids(el, name)[0];
 const text = (el: XmlEl | undefined): string => (el ? el.children.map((c) => (isEl(c) ? text(c) : c)).join('').trim() : '');
+/**
+ * XML bytes as text, in the encoding its declaration names: older GPS units and desktop apps write
+ * windows-1252 or ISO-8859-1. Undeclared bytes that are not UTF-8 are read as windows-1252.
+ */
+export function decodeXml(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  const head = String.fromCharCode(...bytes.subarray(0, 300));
+  const declared = /^(?:\xef\xbb\xbf)?\s*<\?xml[^>]*?\bencoding\s*=\s*["']([A-Za-z0-9._:-]+)["']/.exec(head)?.[1];
+  if (declared && !/^utf-?(8|16)$/i.test(declared)) {
+    try { return new TextDecoder(declared).decode(bytes); } catch { /* a label TextDecoder does not know: read as UTF-8 */ }
+  }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
 function readXml(source: string, what: string): XmlEl {
   try {
     return parseXml(source);
@@ -49,7 +64,7 @@ function all(el: XmlEl, name: string, found: XmlEl[] = []): XmlEl[] {
 
 export interface GpxPoint { lat: number; lon: number; ele?: number; time?: string; name?: string; desc?: string; sym?: string; type?: string; hr?: number; cad?: number; temp?: number; power?: number }
 export interface GpxTrack { name?: string; desc?: string; type?: string; segments: GpxPoint[][] }
-export interface Gpx { name?: string; waypoints: GpxPoint[]; routes: { name?: string; desc?: string; points: GpxPoint[] }[]; tracks: GpxTrack[] }
+export interface Gpx { name?: string; waypoints: GpxPoint[]; routes: { name?: string; desc?: string; points: GpxPoint[] }[]; tracks: GpxTrack[]; /** Points left out for a missing or unreadable lat or lon. */ skipped?: number }
 
 function gpxPoint(el: XmlEl): GpxPoint | null {
   const lat = Number(el.attrs.lat), lon = Number(el.attrs.lon);
@@ -70,14 +85,17 @@ function gpxPoint(el: XmlEl): GpxPoint | null {
 export function readGpx(source: string): Gpx {
   const root = readXml(source, 'GPX file');
   need(local(root.name) === 'gpx', `This is not a GPX file (its root element is <${local(root.name)}>)`);
-  const points = (parent: XmlEl, name: string) => kids(parent, name).map(gpxPoint).filter((p): p is GpxPoint => p !== null);
+  let skipped = 0;
+  const points = (parent: XmlEl, name: string) => kids(parent, name).map(gpxPoint).filter((p): p is GpxPoint => { if (p === null) skipped++; return p !== null; });
   const meta = kid(root, 'metadata');
-  return {
+  const gpx: Gpx = {
     name: text(kid(meta, 'name')) || undefined,
     waypoints: points(root, 'wpt'),
     routes: kids(root, 'rte').map((r) => ({ name: text(kid(r, 'name')) || undefined, desc: text(kid(r, 'desc')) || undefined, points: points(r, 'rtept') })),
     tracks: kids(root, 'trk').map((t) => ({ name: text(kid(t, 'name')) || undefined, desc: text(kid(t, 'desc')) || undefined, type: text(kid(t, 'type')) || undefined, segments: kids(t, 'trkseg').map((s) => points(s, 'trkpt')).filter((s) => s.length > 0) })),
   };
+  if (skipped) gpx.skipped = skipped;
+  return gpx;
 }
 
 function writePoint(tag: string, p: GpxPoint, indent: string): string {
@@ -188,7 +206,13 @@ function kmlCoordinates(el: XmlEl | undefined): Position[] {
   });
 }
 
-function kmlGeometry(el: XmlEl): { geometry: Geometry; times?: string[] } | null {
+/** Times of a line, or of each part of a multi-part line (the shape `times` has in GeoJSON properties here). */
+type Times = string[] | string[][];
+type KmlGeometry = { geometry: Geometry; times?: Times };
+/** Per-part times when any part has them; a part without gets an empty list. */
+const partTimes = (parts: KmlGeometry[]): string[][] | undefined => (parts.some((p) => p.times) ? parts.map((p) => (p.times as string[] | undefined) ?? []) : undefined);
+
+function kmlGeometry(el: XmlEl): KmlGeometry | null {
   switch (local(el.name)) {
     case 'Point': { const c = kmlCoordinates(el); return c.length ? { geometry: { type: 'Point', coordinates: c[0]! } } : null; }
     case 'LineString': return { geometry: { type: 'LineString', coordinates: kmlCoordinates(el) } };
@@ -205,15 +229,17 @@ function kmlGeometry(el: XmlEl): { geometry: Geometry; times?: string[] } | null
     }
     case 'MultiTrack': {
       const parts = kids(el, 'Track').map(kmlGeometry).filter((g): g is NonNullable<typeof g> => g !== null);
-      return { geometry: { type: 'MultiLineString', coordinates: parts.map((p) => (p.geometry as { coordinates: Position[] }).coordinates) } };
+      return { geometry: { type: 'MultiLineString', coordinates: parts.map((p) => (p.geometry as { coordinates: Position[] }).coordinates) }, times: partTimes(parts) };
     }
     case 'MultiGeometry': {
-      const parts = kids(el).map(kmlGeometry).filter((g): g is NonNullable<typeof g> => g !== null).map((g) => g.geometry);
+      const read = kids(el).map(kmlGeometry).filter((g): g is NonNullable<typeof g> => g !== null);
+      const parts = read.map((g) => g.geometry);
       const types = new Set(parts.map((p) => p.type));
       if (parts.length > 0 && types.size === 1) {
         const only = parts[0]!.type;
         if (only === 'Point') return { geometry: { type: 'MultiPoint', coordinates: parts.map((p) => (p as { coordinates: Position }).coordinates) } };
-        if (only === 'LineString') return { geometry: { type: 'MultiLineString', coordinates: parts.map((p) => (p as { coordinates: Position[] }).coordinates) } };
+        // A multi-segment track (gx:Track per segment) keeps each segment's times.
+        if (only === 'LineString') return { geometry: { type: 'MultiLineString', coordinates: parts.map((p) => (p as { coordinates: Position[] }).coordinates) }, times: partTimes(read) };
         if (only === 'Polygon') return { geometry: { type: 'MultiPolygon', coordinates: parts.map((p) => (p as { coordinates: Position[][] }).coordinates) } };
       }
       return { geometry: { type: 'GeometryCollection', geometries: parts } };
@@ -299,7 +325,7 @@ export function kmzText(bytes: Uint8Array): string {
   const names = Object.keys(files);
   const pick = names.find((n) => n.toLowerCase() === 'doc.kml') ?? names[0];
   need(pick, 'This KMZ has no .kml file inside');
-  return new TextDecoder().decode(files[pick!]!);
+  return decodeXml(files[pick!]!);
 }
 
 export const makeKmz = (kml: string): Uint8Array => zipSync({ 'doc.kml': enc.encode(kml) }, { mtime: new Date(1980, 0, 1) });
@@ -384,7 +410,7 @@ export const ewktSrid = (input: string): number | undefined => {
 };
 
 /** Web Mercator metres (EPSG:3857) to WGS 84 longitude and latitude, rounded to 7 places (about 1 cm). */
-const fromWebMercator = (p: Position): Position => {
+export const fromWebMercator = (p: Position): Position => {
   const R = 6378137;
   const lon = (p[0]! / R) * (180 / Math.PI);
   const lat = (2 * Math.atan(Math.exp(p[1]! / R)) - Math.PI / 2) * (180 / Math.PI);
@@ -407,6 +433,7 @@ export function parseWkt(input: string): Geometry {
   let depth = 0;
   const peek = () => t[i];
   const skip = () => { while (i < t.length && /\s/.test(t[i]!)) i++; };
+  need(!/^(00|01)[0-9a-f]{8,}$/i.test(t), 'This looks like hex WKB (how PostGIS shows a geometry column), not WKT; select it with ST_AsText(geom), or ST_AsEWKT(geom), and paste that');
   const word = () => { skip(); const m = /^[A-Za-z]+/.exec(t.slice(i)); need(m, `Expected a geometry name at character ${i + 1}`); i += m![0].length; return m![0].toUpperCase(); };
   const expect = (ch: string) => { skip(); need(t[i] === ch, `Expected "${ch}" at character ${i + 1} of the WKT`); i++; };
   const position = (): Position => {
@@ -426,6 +453,15 @@ export function parseWkt(input: string): Geometry {
   const empty = () => { skip(); if (/^EMPTY/i.test(t.slice(i))) { i += 5; return true; } return false; };
   const point = () => { skip(); if (peek() === '(') { expect('('); const p = position(); expect(')'); return p; } return position(); };
   let dims = 2;
+  // GeoJSON (and the WKT standard) need each ring closed, with at least 4 positions.
+  const closed = (rings: Position[][], what: string): Position[][] => {
+    rings.forEach((ring, k) => {
+      const a = ring[0]!, b = ring.at(-1)!;
+      need(a.length === b.length && a.every((x, j) => x === b[j]), `Ring ${k + 1} of the ${what} does not end where it starts: it starts at ${a.join(' ')} and ends at ${b.join(' ')}; a ring repeats its first point at the end`);
+      need(ring.length >= 4, `Ring ${k + 1} of the ${what} has ${ring.length} points; a closed ring needs at least 4 (3 corners and the first point again)`);
+    });
+    return rings;
+  };
   const geometry = (): Geometry => {
     const name = word();
     skip();
@@ -436,10 +472,10 @@ export function parseWkt(input: string): Geometry {
     switch (name) {
       case 'POINT': need(!isEmpty, 'An empty POINT has no GeoJSON form'); return { type: 'Point', coordinates: trim(list(position)[0]!) };
       case 'LINESTRING': return { type: 'LineString', coordinates: isEmpty ? [] : list(position).map(trim) };
-      case 'POLYGON': return { type: 'Polygon', coordinates: isEmpty ? [] : list(() => list(position).map(trim)) };
+      case 'POLYGON': return { type: 'Polygon', coordinates: isEmpty ? [] : closed(list(() => list(position).map(trim)), 'POLYGON') };
       case 'MULTIPOINT': return { type: 'MultiPoint', coordinates: isEmpty ? [] : list(point).map(trim) };
       case 'MULTILINESTRING': return { type: 'MultiLineString', coordinates: isEmpty ? [] : list(() => list(position).map(trim)) };
-      case 'MULTIPOLYGON': return { type: 'MultiPolygon', coordinates: isEmpty ? [] : list(() => list(() => list(position).map(trim))) };
+      case 'MULTIPOLYGON': return { type: 'MultiPolygon', coordinates: isEmpty ? [] : list(() => list(() => list(position).map(trim))).map((p, n) => closed(p, `polygon ${n + 1} of the MULTIPOLYGON`)) };
       case 'GEOMETRYCOLLECTION': {
         if (++depth > MAX_WKT_DEPTH) throw new ToolError(`The GEOMETRYCOLLECTIONs are nested more than ${MAX_WKT_DEPTH} deep; this tool reads at most ${MAX_WKT_DEPTH} levels`);
         const geometries = isEmpty ? [] : list(geometry);
@@ -457,7 +493,7 @@ export function parseWkt(input: string): Geometry {
 }
 
 /** A geometry with every position passed through `f`. */
-function mapPositions(g: Geometry, f: (p: Position) => Position): Geometry {
+export function mapPositions(g: Geometry, f: (p: Position) => Position): Geometry {
   switch (g.type) {
     case 'Point': return { ...g, coordinates: f(g.coordinates) };
     case 'MultiPoint': case 'LineString': return { ...g, coordinates: g.coordinates.map(f) } as Geometry;
@@ -497,15 +533,12 @@ export const wktConvert: Engine = {
       return { text: lines.join('\n'), data: { direction: 'GeoJSON to WKT', geometries: lines.length } };
     }
     const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    // Web Mercator input is reprojected; a foreign member (RFC 7946 6.1) on the geometry says so.
+    // Web Mercator input is reprojected; the note says so, keeping the GeoJSON itself clean.
     const reprojected = lines.filter((l) => WEB_MERCATOR_SRIDS.has(ewktSrid(l) ?? 0)).length;
-    const geometries = lines.map((l) => {
-      const g = parseWkt(l);
-      const srid = ewktSrid(l);
-      return srid !== undefined && WEB_MERCATOR_SRIDS.has(srid) ? { ...g, reprojectedFrom: `EPSG:${srid} (Web Mercator metres), to WGS 84 longitude/latitude` } as unknown as Geometry : g;
-    });
+    const geometries = lines.map((l) => parseWkt(l));
     const result = geometries.length === 1 ? geometries[0]! : { type: 'FeatureCollection', features: geometries.map((g) => feature(g)) };
-    return { text: JSON.stringify(result, null, 2), data: { direction: 'WKT to GeoJSON', geometries: geometries.length, ...(reprojected ? { reprojected } : {}) } };
+    const note = reprojected ? `Reprojected from Web Mercator metres (EPSG:3857) to WGS 84 longitude and latitude${lines.length > 1 ? ` (${reprojected} of ${lines.length} geometries)` : ''}.` : undefined;
+    return { text: JSON.stringify(result, null, 2), data: { direction: 'WKT to GeoJSON', geometries: geometries.length, ...(reprojected ? { reprojected, note } : {}) }, ...(note ? { note } : {}) };
   },
 };
 
@@ -576,11 +609,14 @@ export const csvGeoJson: Engine = {
       if (Math.abs(lat) > 90 || Math.abs(lon) > 180) { skip(r, `latitude ${lat}, longitude ${lon} is off the globe`); return; }
       features.push(feature({ type: 'Point', coordinates: [lon, lat] }, props));
     });
+    need(features.length > 0 || rows.length === 0, `No row has a usable ${wktAt >= 0 ? 'WKT geometry' : 'latitude and longitude'}; the first problem, ${firstProblem}`);
     const geojson = writeGeoJson({ type: 'FeatureCollection', features });
+    const note = firstProblem ? `${skipped.length} row${skipped.length === 1 ? '' : 's'} skipped; the first, ${firstProblem}` : undefined;
     return {
       text: geojson,
-      data: { direction: 'CSV to GeoJSON', features: features.length, skippedRows: skipped, ...(firstProblem ? { note: `${skipped.length} row${skipped.length === 1 ? '' : 's'} skipped; the first, ${firstProblem}` } : {}), columns: wktAt >= 0 ? { wkt: header[wktAt] } : { lat: header[latAt], lon: header[lonAt] } },
+      data: { direction: 'CSV to GeoJSON', features: features.length, skippedRows: skipped, ...(note ? { note } : {}), columns: wktAt >= 0 ? { wkt: header[wktAt] } : { lat: header[latAt], lon: header[lonAt] } },
       files: [{ name: 'places.geojson', type: 'application/geo+json', bytes: enc.encode(geojson) }],
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -598,7 +634,7 @@ export function readGeoFile(file: FileData): { format: GeoFormat; fc: FeatureCol
     const kml = readKml(kmzText(b));
     return { format: 'kmz', fc: kml, name: kml.name };
   }
-  const source = new TextDecoder().decode(b).replace(/^﻿/, '').trim();
+  const source = decodeXml(b).replace(/^﻿/, '').trim();
   if (source.startsWith('{')) return { format: 'geojson', fc: readGeoJson(source) };
   need(source.startsWith('<'), `${file.name} is not GPX, KML, KMZ or GeoJSON`);
   const root = /<([A-Za-z_][\w.-]*:)?(gpx|kml)\b/.exec(source);
@@ -628,6 +664,8 @@ export function geoConverter(id: string, formats: readonly GeoFormat[]): Engine 
     run({ input, to, lineAs }) {
       const file = input as FileData;
       const read = readGeoFile(file);
+      const skipped = read.gpx?.skipped ?? 0;
+      need(read.fc.features.some((f) => f.geometry), `No points, lines or shapes found in ${file.name}${skipped ? ` (${skipped} point${skipped === 1 ? ' has' : 's have'} a missing or unreadable latitude or longitude)` : ''}`);
       const name = read.name ?? stem(file.name);
       let body: string | Uint8Array;
       if (to === 'gpx') body = writeGpx(read.gpx && lineAs === 'track' ? read.gpx : { ...geoJsonToGpx(read.fc, lineAs as 'track' | 'route'), name: read.name });
@@ -635,10 +673,12 @@ export function geoConverter(id: string, formats: readonly GeoFormat[]): Engine 
       else body = writeGeoJson(read.fc);
       const outName = `${stem(file.name)}.${to}`;
       const summary = `${read.format.toUpperCase()} to ${String(to).toUpperCase()}: ${describe(read.fc)}`;
+      const note = skipped ? `${skipped} point${skipped === 1 ? ' was' : 's were'} left out for a missing or unreadable latitude or longitude.` : undefined;
       return {
         text: typeof body === 'string' ? body : `${summary}\nSaved as ${outName} (${body.length} bytes).`,
-        data: { from: read.format, to, features: read.fc.features.length, contents: describe(read.fc) },
+        data: { from: read.format, to, features: read.fc.features.length, contents: describe(read.fc), ...(skipped ? { skippedPoints: skipped } : {}) },
         files: [{ name: outName, type: MIME[to as GeoFormat], bytes: typeof body === 'string' ? enc.encode(body) : body }],
+        ...(note ? { note } : {}),
       };
     },
   };
@@ -653,33 +693,42 @@ export const gpxMergeSplit: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', multiple: true, required: true, accept: ['.gpx'], description: 'GPX files: two or more to merge, or one to split.' },
-    mode: { type: 'enum', values: ['merge', 'split'], default: 'merge', description: 'merge the files into one, or split one file into several.' },
+    mode: { type: 'enum', values: ['merge', 'split'], default: 'merge', description: 'Merge the files into one, or split one file into several.' },
     join: { type: 'enum', values: ['one-track', 'keep-tracks'], default: 'one-track', description: 'When merging: join every track into one continuous track (sorted by time when every point has one), or keep each track separate.' },
     splitBy: { type: 'enum', values: ['track', 'segment', 'parts', 'day'], default: 'track', description: 'When splitting: a file per track, per track segment, into equal parts by point count, or per calendar day (UTC).' },
     parts: { type: 'number', default: 2, description: 'How many parts, when splitting into parts.' },
   },
   run({ input, mode, join, splitBy, parts }) {
     const files = input as FileData[];
-    const gpxs = files.map((f) => readGpx(new TextDecoder().decode(f.bytes)));
+    // A refusal names the file it is about, as several are given.
+    const gpxs = files.map((f) => {
+      try { return readGpx(decodeXml(f.bytes)); } catch (error) { throw error instanceof ToolError ? new ToolError(`${f.name}: ${error.message}`) : error; }
+    });
     if (mode === 'merge') {
       need(files.length >= 2, 'Give two or more GPX files to merge');
-      const merged: Gpx = { name: gpxs[0]!.name, waypoints: gpxs.flatMap((g) => g.waypoints), routes: gpxs.flatMap((g) => g.routes), tracks: [] };
       const tracks = gpxs.flatMap((g) => g.tracks);
       let sorted = false;
+      // Named after the file that starts first when the points are put in time order, else the first given.
+      let lead = 0;
+      let mergedTracks: GpxTrack[];
       if (join === 'one-track' && tracks.length > 0) {
         let points = tracks.flatMap((t) => t.segments.flat());
         if (points.length > 0 && points.every((p) => Number.isFinite(timeOf(p)))) {
           points = [...points].sort((a, b) => timeOf(a) - timeOf(b));
           sorted = true;
+          const starts = gpxs.map((g) => g.tracks.flatMap((t) => t.segments.flat()).reduce((least, p) => Math.min(least, timeOf(p)), Infinity));
+          lead = starts.reduce((best, start, i) => (start < starts[best]! ? i : best), 0);
         }
-        merged.tracks = [{ name: tracks[0]!.name ?? 'Merged track', type: tracks[0]!.type, segments: [points] }];
-      } else merged.tracks = tracks;
+        const first = gpxs[lead]!.tracks[0] ?? tracks[0]!;
+        mergedTracks = [{ name: first.name ?? 'Merged track', type: first.type, segments: [points] }];
+      } else mergedTracks = tracks;
+      const merged: Gpx = { name: gpxs[lead]!.name, waypoints: gpxs.flatMap((g) => g.waypoints), routes: gpxs.flatMap((g) => g.routes), tracks: mergedTracks };
       const gpx = writeGpx(merged);
       const points = merged.tracks.reduce((n, t) => n + t.segments.flat().length, 0);
       return {
         text: gpx,
         data: { files: files.length, tracks: merged.tracks.length, trackPoints: points, waypoints: merged.waypoints.length, routes: merged.routes.length, sortedByTime: sorted },
-        files: [{ name: `${stem(files[0]!.name)}-merged.gpx`, type: MIME.gpx, bytes: enc.encode(gpx) }],
+        files: [{ name: `${stem(files[lead]!.name)}-merged.gpx`, type: MIME.gpx, bytes: enc.encode(gpx) }],
       };
     }
     need(files.length === 1, 'Give one GPX file to split');
@@ -716,7 +765,7 @@ export const gpxMergeSplit: Engine = {
       }
     }
     const outFiles = pieces.map((p) => ({ name: `${base}-${p.label}.gpx`, type: MIME.gpx, bytes: enc.encode(writeGpx(p.gpx)) }));
-    const lines = pieces.map((p, i) => `${outFiles[i]!.name}: ${p.gpx.tracks.reduce((n, t) => n + t.segments.flat().length, 0)} track points`);
+    const lines = pieces.map((p, i) => { const n = p.gpx.tracks.reduce((sum, t) => sum + t.segments.flat().length, 0); return `${outFiles[i]!.name}: ${n} track point${n === 1 ? '' : 's'}`; });
     return { text: lines.join('\n'), data: { files: outFiles.length, splitBy }, files: outFiles };
   },
 };
@@ -730,11 +779,29 @@ export function ringArea(ring: Position[]): number {
   return sum;
 }
 
+const GEOJSON_TYPES = ['FeatureCollection', 'Feature', 'Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon', 'GeometryCollection'];
+
+/** The GeoJSON type name closest to a misspelt one (case ignored), when it is within 2 edits. */
+function nearestType(name: string): string | undefined {
+  const distance = (a: string, b: string) => {
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
+      row = next;
+    }
+    return row[b.length]!;
+  };
+  const scored = GEOJSON_TYPES.map((t) => ({ t, d: distance(name.toLowerCase(), t.toLowerCase()) })).sort((a, b) => a.d - b.d);
+  return scored[0]!.d <= 2 ? scored[0]!.t : undefined;
+}
+
 export const geojsonValidator: Engine = {
   id: 'geo-geojson-validate',
+  outputsFiles: true,
   params: {
     input: { type: 'text', required: true, description: 'GeoJSON text: a FeatureCollection, Feature or bare geometry.' },
-    fix: { type: 'boolean', default: true, description: 'Also return a repaired copy: rings closed and wound by the right-hand rule, repeated points removed, the obsolete "crs" member dropped.' },
+    fix: { type: 'boolean', default: true, description: 'Also return a repaired copy (fixed.geojson): rings closed and wound by the right-hand rule, repeated points removed, the obsolete "crs" member dropped.' },
   },
   run({ input, fix }) {
     let value: unknown;
@@ -807,7 +874,14 @@ export const geojsonValidator: Engine = {
           if (!Array.isArray(o.geometries)) errors.push(`${where}: a GeometryCollection needs a "geometries" array`);
           else o.geometries = o.geometries.map((sub, i) => geometry(sub, `${where} geometry ${i}`));
           break;
-        default: errors.push(o.type === undefined ? `${where}: a geometry needs a "type" (Point, LineString, Polygon...)` : `${where}: ${JSON.stringify(o.type)} is not a geometry type`);
+        default: {
+          // At the top a misspelt Feature or FeatureCollection lands here too, so name every type.
+          const near = typeof o.type === 'string' ? nearestType(o.type) : undefined;
+          errors.push(o.type === undefined ? `${where}: a geometry needs a "type" (Point, LineString, Polygon...)`
+            : where === 'geometry' ? `${JSON.stringify(o.type)} is not a GeoJSON type (${GEOJSON_TYPES.join(', ')})${near ? `; did you mean "${near}"?` : ''}`
+            : `${where}: ${JSON.stringify(o.type)} is not a geometry type${near ? `; did you mean "${near}"?` : ''}`);
+          return o;
+        }
       }
       if (o.type !== 'GeometryCollection' && !('coordinates' in o)) errors.push(`${where}: missing "coordinates"`);
       return o;
@@ -845,7 +919,13 @@ export const geojsonValidator: Engine = {
     for (const e of errors.slice(0, 50)) lines.push(`error: ${e}`);
     for (const w of warnings.slice(0, 50)) lines.push(`warning: ${w}`);
     if (errors.length > 50 || warnings.length > 50) lines.push('(only the first 50 of each are listed)');
-    if (fix && fixes.size) lines.push(...[...fixes].map((f) => `fixed: ${f}`), '', JSON.stringify(fixed));
-    return { text: lines.join('\n'), data: { valid, errors, warnings, fixes: [...fixes], fixed: fix && fixes.size ? fixed : undefined } };
+    // The repaired copy is a download of its own, so the report and the GeoJSON are never copied together.
+    const repaired = fix && fixes.size > 0;
+    if (repaired) lines.push(...[...fixes].map((f) => `fixed: ${f}`), 'The repaired GeoJSON is in fixed.geojson.');
+    return {
+      text: lines.join('\n'),
+      data: { valid, errors, warnings, fixes: [...fixes], fixed: repaired ? fixed : undefined },
+      ...(repaired ? { files: [{ name: 'fixed.geojson', type: 'application/geo+json', bytes: enc.encode(`${JSON.stringify(fixed)}\n`) }] } : {}),
+    };
   },
 };

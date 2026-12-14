@@ -8,109 +8,374 @@
    "id": "n-hole-winding",
    "kind": "normal",
    "title": "an anticlockwise hole is a warning and gets rewound",
-   "args": { "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]],[[0.2,0.2],[0.8,0.2],[0.8,0.8],[0.2,0.8],[0.2,0.2]]]}" },
-   "expect": { "data": { "valid": true, "errors": [], "fixed": { "type": "Polygon", "coordinates": [[[0,0],[1,0],[1,1],[0,1],[0,0]],[[0.2,0.2],[0.2,0.8],[0.8,0.8],[0.8,0.2],[0.2,0.2]]] } } },
+   "args": {
+    "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]],[[0.2,0.2],[0.8,0.2],[0.8,0.8],[0.2,0.8],[0.2,0.2]]]}"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "errors": [],
+     "fixed": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         1,
+         1
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         0,
+         0
+        ]
+       ],
+       [
+        [
+         0.2,
+         0.2
+        ],
+        [
+         0.2,
+         0.8
+        ],
+        [
+         0.8,
+         0.8
+        ],
+        [
+         0.8,
+         0.2
+        ],
+        [
+         0.2,
+         0.2
+        ]
+       ]
+      ]
+     }
+    }
+   },
    "source": "RFC 7946 3.1.6: exterior rings anticlockwise, holes clockwise; shoelace sign by hand"
   },
   {
    "id": "n-crs",
    "kind": "normal",
    "title": "the obsolete crs member is warned about and dropped",
-   "args": { "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{}}],\"crs\":{\"type\":\"name\"}}" },
-   "expect": { "contains": ["\"crs\""], "data": { "valid": true, "fixed": { "type": "FeatureCollection", "features": [{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [1,2] }, "properties": {} }] } } },
+   "args": {
+    "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]},\"properties\":{}}],\"crs\":{\"type\":\"name\"}}"
+   },
+   "expect": {
+    "contains": [
+     "\"crs\""
+    ],
+    "data": {
+     "valid": true,
+     "fixed": {
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Point",
+         "coordinates": [
+          1,
+          2
+         ]
+        },
+        "properties": {}
+       }
+      ]
+     }
+    }
+   },
    "source": "RFC 7946 4 (crs removed from the 2008 spec)"
   },
   {
    "id": "n-missing-properties",
    "kind": "normal",
    "title": "a Feature without properties",
-   "args": { "input": "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]}}" },
-   "expect": { "contains": ["properties"], "data": { "valid": false, "fixed": { "type": "Feature", "geometry": { "type": "Point", "coordinates": [1,2] }, "properties": null } } },
+   "args": {
+    "input": "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]}}"
+   },
+   "expect": {
+    "contains": [
+     "properties"
+    ],
+    "data": {
+     "valid": false,
+     "fixed": {
+      "type": "Feature",
+      "geometry": {
+       "type": "Point",
+       "coordinates": [
+        1,
+        2
+       ]
+      },
+      "properties": null
+     }
+    }
+   },
    "source": "RFC 7946 3.2: a Feature has a member named properties (null allowed)"
   },
   {
    "id": "n-short-line",
    "kind": "normal",
    "title": "a LineString with one position",
-   "args": { "input": "{\"type\":\"LineString\",\"coordinates\":[[0,0]]}" },
-   "expect": { "contains": ["at least 2 positions"], "data": { "valid": false } },
+   "args": {
+    "input": "{\"type\":\"LineString\",\"coordinates\":[[0,0]]}"
+   },
+   "expect": {
+    "contains": [
+     "at least 2 positions"
+    ],
+    "data": {
+     "valid": false
+    }
+   },
    "source": "RFC 7946 3.1.4: two or more positions"
   },
   {
    "id": "n-short-ring",
    "kind": "normal",
    "title": "a ring with three positions",
-   "args": { "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[0,0]]]}" },
-   "expect": { "contains": ["at least 4 positions"], "data": { "valid": false } },
+   "args": {
+    "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[0,0]]]}"
+   },
+   "expect": {
+    "contains": [
+     "at least 4 positions"
+    ],
+    "data": {
+     "valid": false
+    }
+   },
    "source": "RFC 7946 3.1.6: a linear ring has four or more positions"
   },
   {
    "id": "e-repeated-point",
    "kind": "edge",
    "title": "a repeated point is removed in the fixed copy",
-   "args": { "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,0],[1,1],[0,0]]]}" },
-   "expect": { "data": { "valid": true, "fixed": { "type": "Polygon", "coordinates": [[[0,0],[1,0],[1,1],[0,0]]] } } },
+   "args": {
+    "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,0],[1,1],[0,0]]]}"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "fixed": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         1,
+         1
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      ]
+     }
+    }
+   },
    "source": "by hand: the ring is anticlockwise and stays 4 positions"
   },
   {
    "id": "e-no-fix",
    "kind": "edge",
    "title": "fix off gives no repaired copy",
-   "args": { "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[0,1],[1,1],[1,0],[0,0]]]}", "fix": false },
-   "expect": { "contains": ["anticlockwise"], "data": { "valid": true, "fixes": [] } },
+   "args": {
+    "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[0,1],[1,1],[1,0],[0,0]]]}",
+    "fix": false
+   },
+   "expect": {
+    "contains": [
+     "anticlockwise"
+    ],
+    "data": {
+     "valid": true,
+     "fixes": []
+    }
+   },
    "source": "clockwise exterior by the shoelace sign"
   },
   {
    "id": "e-object-id",
    "kind": "edge",
    "title": "a Feature id that is an object",
-   "args": { "input": "{\"type\":\"Feature\",\"geometry\":null,\"properties\":null,\"id\":{\"a\":1}}" },
-   "expect": { "data": { "valid": false } },
+   "args": {
+    "input": "{\"type\":\"Feature\",\"geometry\":null,\"properties\":null,\"id\":{\"a\":1}}"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   },
    "source": "RFC 7946 3.2: id is a string or number"
   },
   {
    "id": "e-four-numbers",
    "kind": "edge",
    "title": "a position with four numbers is a warning, not an error",
-   "args": { "input": "{\"type\":\"Point\",\"coordinates\":[1,2,3,4]}" },
-   "expect": { "data": { "valid": true } },
+   "args": {
+    "input": "{\"type\":\"Point\",\"coordinates\":[1,2,3,4]}"
+   },
+   "expect": {
+    "data": {
+     "valid": true
+    }
+   },
    "source": "RFC 7946 3.1.1: implementations SHOULD NOT extend positions beyond three elements"
   },
   {
    "id": "e-bad-bbox",
    "kind": "edge",
    "title": "a bbox with south above north",
-   "args": { "input": "{\"type\":\"Point\",\"coordinates\":[1,2],\"bbox\":[5,5,1,1]}" },
-   "expect": { "contains": ["bbox"] },
+   "args": {
+    "input": "{\"type\":\"Point\",\"coordinates\":[1,2],\"bbox\":[5,5,1,1]}"
+   },
+   "expect": {
+    "contains": [
+     "bbox"
+    ]
+   },
    "source": "RFC 7946 5: the south-west corner first, then the north-east; latitude does not wrap"
   },
   {
    "id": "b-not-json",
    "kind": "breaking",
    "title": "not JSON",
-   "args": { "input": "{" },
-   "expect": { "data": { "valid": false } }
+   "args": {
+    "input": "{"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    }
+   }
   },
   {
    "id": "b-array",
    "kind": "breaking",
    "title": "a JSON array",
-   "args": { "input": "[1,2]" },
-   "expect": { "contains": ["must be a JSON object"], "data": { "valid": false } }
+   "args": {
+    "input": "[1,2]"
+   },
+   "expect": {
+    "contains": [
+     "must be a JSON object"
+    ],
+    "data": {
+     "valid": false
+    }
+   }
   },
   {
    "id": "b-deep",
    "kind": "breaking",
    "title": "20,000 open brackets",
-   "args": { "input": { "repeat": "[", "times": 20000 } },
+   "args": {
+    "input": {
+     "repeat": "[",
+     "times": 20000
+    }
+   },
    "outcome": "either"
   },
   {
    "id": "b-big",
    "kind": "breaking",
    "title": "a 300,000-character LineString",
-   "args": { "input": { "repeat": "[1.5,2.5],", "times": 30000 } },
+   "args": {
+    "input": {
+     "repeat": "[1.5,2.5],",
+     "times": 30000
+    }
+   },
    "outcome": "either"
+  },
+  {
+   "id": "e-misspelt-feature",
+   "kind": "edge",
+   "title": "a misspelt Feature is named as an unknown type, with a suggestion",
+   "args": {
+    "input": "{\"type\":\"Featur\",\"geometry\":null,\"properties\":{}}"
+   },
+   "expect": {
+    "contains": [
+     "\"Featur\" is not a GeoJSON type",
+     "did you mean \"Feature\"?"
+    ],
+    "data": {
+     "valid": false
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was called a geometry and said to lack coordinates."
+  },
+  {
+   "id": "n-fixed-download",
+   "kind": "normal",
+   "title": "the repaired copy is a separate file, not part of the report",
+   "args": {
+    "input": "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1]]]}"
+   },
+   "expect": {
+    "text": "invalid: 1 error\nerror: geometry ring 0: a linear ring must end where it starts\nfixed: closed unclosed rings\nThe repaired GeoJSON is in fixed.geojson.",
+    "files": {
+     "count": 1,
+     "type": "application/geo+json"
+    },
+    "data": {
+     "fixed": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         1,
+         1
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      ]
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): Copy result copied the report and the JSON together. Ring is anticlockwise already, so only closing is needed (RFC 7946 3.1.6)."
   }
  ]
 }

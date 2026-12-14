@@ -124,14 +124,20 @@
   },
   {
    "id": "b-duplicate-headers",
-   "kind": "breaking",
+   "kind": "edge",
    "title": "two columns with the same name",
    "args": {
     "input": "a,a\n1,2\n"
    },
    "expect": {
-    "error": "same element name"
-   }
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rows>\n  <row>\n    <a>1</a>\n    <a_2>2</a_2>\n  </row>\n</rows>",
+    "data": {
+     "renamed": [
+      "column 2 \"a\" → a_2"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a repeated header is numbered (a_2) and the rename reported, instead of refusing the file."
   },
   {
    "id": "b-bad-records",
@@ -165,6 +171,24 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-blank-and-reserved-headers",
+   "kind": "edge",
+   "title": "a blank header and a header named xml",
+   "args": {
+    "input": "id,,xml\n1,2,3\n"
+   },
+   "expect": {
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rows>\n  <row>\n    <id>1</id>\n    <column_2>2</column_2>\n    <_xml>3</_xml>\n  </row>\n</rows>",
+    "data": {
+     "renamed": [
+      "column 2 (no header) → column_2",
+      "column 3 \"xml\" → _xml"
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): both stopped the whole conversion. Names starting with xml are reserved (XML 1.0 section 2.3)."
   }
  ]
 }

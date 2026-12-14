@@ -1,10 +1,13 @@
 // Esri shapefiles to GeoJSON and back, read and written here from the published format:
 // the .shp geometry, the .dbf attribute table, the .prj projection and the .cpg encoding.
-// Coordinates are not reprojected; a projected shapefile is flagged rather than converted.
+// A projected shapefile in UTM or Web Mercator is turned into longitude and latitude; other
+// projected systems are copied as they are, with a warning.
 import { unzipSync, zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need } from '../calc/util.ts';
-import { feature, readGeoJson, ringArea, writeGeoJson, type Feature, type FeatureCollection, type Geometry, type Position } from './formats.ts';
+import { feature, fromWebMercator, mapPositions, readGeoJson, ringArea, writeGeoJson, type Feature, type FeatureCollection, type Geometry, type Position } from './formats.ts';
+import { fromUtm } from './coords.ts';
+import { detect } from '../files/detect.ts';
 import { maxOf, minOf } from '../extremes.ts';
 
 const enc = new TextEncoder();
@@ -131,6 +134,34 @@ function readDbf(bytes: Uint8Array, cpg?: string): Record<string, unknown>[] {
 
 const isGeographic = (prj: string) => !/^\s*PROJCS/i.test(prj);
 
+/**
+ * The way back to longitude and latitude for the projected systems this tool reads: UTM on WGS 84,
+ * ETRS89 or NAD83 (GRS 80, within a metre or two of WGS 84 for mapping), and Web Mercator.
+ */
+function unprojection(prj: string): { label: string; to: (p: Position) => Position } | undefined {
+  const name = /PROJCS\["([^"]+)"/i.exec(prj)?.[1] ?? '';
+  const projection = /PROJECTION\["([^"]+)"/i.exec(prj)?.[1] ?? '';
+  const param = (key: string) => { const m = new RegExp(`PARAMETER\\["${key}",\\s*([-+0-9.eE]+)`, 'i').exec(prj); return m ? Number(m[1]) : undefined; };
+  // The last UNIT is the projected one: metres only.
+  const units = [...prj.matchAll(/UNIT\["[^"]*",\s*([-+0-9.eE]+)/gi)];
+  if (Number(units.at(-1)?.[1]) !== 1) return undefined;
+  const spheroid = /SPHEROID\["[^"]*",\s*([0-9.]+),\s*([0-9.]+)/i.exec(prj);
+  const wgsLike = spheroid !== null && Number(spheroid[1]) === 6378137 && Math.abs(Number(spheroid[2]) - 298.2572) < 0.0001;
+  const round = (p: Position): Position => [Number(p[0]!.toFixed(7)), Number(p[1]!.toFixed(7)), ...p.slice(2)];
+  if (/Mercator_Auxiliary_Sphere|Pseudo.?Mercator|Web.?Mercator|Popular.?Visuali[sz]ation/i.test(`${projection} ${name}`)) {
+    return { label: `${name || 'Web Mercator'} (Web Mercator)`, to: fromWebMercator };
+  }
+  if (!/^Transverse_Mercator$/i.test(projection) || !wgsLike) return undefined;
+  const meridian = param('Central_Meridian'), northing = param('False_Northing');
+  const zone = meridian === undefined ? NaN : (meridian + 183) / 6;
+  if (param('Scale_Factor') !== 0.9996 || param('False_Easting') !== 500000 || (param('Latitude_Of_Origin') ?? 0) !== 0 || !Number.isInteger(zone) || zone < 1 || zone > 60 || (northing !== 0 && northing !== 10000000)) return undefined;
+  const hemisphere = northing === 10000000 ? 'S' : 'N';
+  return {
+    label: `${name || 'UTM'} (UTM zone ${zone}${hemisphere === 'N' ? ', northern hemisphere' : ', southern hemisphere'})`,
+    to: (p) => { const ll = fromUtm(zone, hemisphere, p[0]!, p[1]!); return round([ll.lon, ll.lat, ...p.slice(2)]); },
+  };
+}
+
 interface Layer { name: string; shp?: Uint8Array; dbf?: Uint8Array; prj?: string; cpg?: string }
 
 function layersOf(files: FileData[]): Layer[] {
@@ -148,6 +179,11 @@ function layersOf(files: FileData[]): Layer[] {
     layers.set(key.toLowerCase(), layer);
   };
   for (const f of files) {
+    if (/\.zip$/i.test(f.name) && !(f.bytes[0] === 0x50 && f.bytes[1] === 0x4b)) {
+      const label = detect(f.bytes).detected?.label;
+      const what = f.bytes.length === 0 ? ' (it is empty)' : label === 'Plain text' ? ' (it is plain text)' : label ? ` (it is a ${label})` : '';
+      throw new ToolError(`${f.name} is not a ZIP archive${what}; give a zipped shapefile, or its .shp and .dbf files`);
+    }
     if (f.bytes[0] === 0x50 && f.bytes[1] === 0x4b) {
       let entries: Record<string, Uint8Array>;
       try { entries = unzipSync(f.bytes); } catch { throw new ToolError(`${f.name} is not a readable ZIP archive`); }
@@ -339,21 +375,36 @@ export const shapefileConvert: Engine = {
     need(layers.length > 0, 'No .shp or .dbf file found; give a zipped shapefile or its .shp and .dbf files');
     const features: Feature[] = [];
     const notes: string[] = [];
+    const reprojected: string[] = [];
+    let unconverted = false;
     for (const layer of layers) {
       need(layer.shp, `${layer.name}.shp is missing; it holds the shapes`);
-      const shapes = readShp(layer.shp!);
+      let shapes = readShp(layer.shp!);
       const rows = layer.dbf ? readDbf(layer.dbf, layer.cpg) : [];
       if (!layer.dbf) notes.push(`${layer.name}.dbf is missing, so the features have no attributes`);
-      if (layer.prj && !isGeographic(layer.prj)) notes.push(`${layer.name}.prj is a projected system (${/PROJCS\["([^"]+)"/.exec(layer.prj)?.[1] ?? 'unknown'}); its coordinates are copied as they are, not converted to longitude and latitude`);
+      if (layer.prj && !isGeographic(layer.prj)) {
+        const back = unprojection(layer.prj);
+        if (back) {
+          shapes = shapes.map((g) => (g ? mapPositions(g, back.to) : g));
+          reprojected.push(layer.name);
+          notes.push(`${layer.name} was reprojected from ${back.label} metres to WGS 84 longitude and latitude`);
+        } else {
+          unconverted = true;
+          notes.push(`Warning: ${layer.name}.prj is a projected system (${/PROJCS\["([^"]+)"/.exec(layer.prj)?.[1] ?? 'unknown'}) this tool cannot convert, so the coordinates are its metres, not longitude and latitude, and web maps will put the shapes in the wrong place; reproject the shapefile to WGS 84 (EPSG:4326) first, for example with QGIS's Export, Save Features As`);
+        }
+      }
       shapes.forEach((g, i) => features.push(feature(g, { ...(layers.length > 1 ? { layer: layer.name } : {}), ...(rows[i] ?? {}) })));
     }
     const fc: FeatureCollection = { type: 'FeatureCollection', features };
     const geojson = writeGeoJson(fc);
     const name = layers.length === 1 ? layers[0]!.name : stem(first.name);
+    // The text stays pure GeoJSON, so a copy pastes into a map tool; the page shows the notes above it.
+    const note = notes.length ? `${notes.map((n) => `${n}.`).join(' ')}` : undefined;
     return {
-      text: notes.length ? `${notes.map((n) => `note: ${n}`).join('\n')}\n\n${geojson}` : geojson,
-      data: { direction: 'shapefile to GeoJSON', features: features.length, layers: layers.map((l) => l.name), notes },
+      text: geojson,
+      data: { direction: 'shapefile to GeoJSON', features: features.length, layers: layers.map((l) => l.name), notes, ...(reprojected.length ? { reprojected } : {}), ...(unconverted ? { projected: true } : {}) },
       files: [{ name: `${name}.geojson`, type: 'application/geo+json', bytes: enc.encode(geojson) }],
+      ...(note ? { note } : {}),
     };
   },
 };

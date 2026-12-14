@@ -238,6 +238,24 @@
     "input": "<a x=1/>"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-mixed-content-note",
+   "kind": "edge",
+   "title": "mixed content is flagged",
+   "args": {
+    "input": "<p>Mixed <b>bold</b> text</p>"
+   },
+   "expect": {
+    "data": {
+     "p": {
+      "b": "bold",
+      "#text": "Mixed text"
+     }
+    },
+    "text": "{\n  \"p\": {\n    \"b\": \"bold\",\n    \"#text\": \"Mixed text\"\n  }\n}"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the flattening is now reported in the page note (checked in test/manual-fixes-data-04.test.ts)."
   }
  ]
 }

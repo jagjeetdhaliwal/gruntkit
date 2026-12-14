@@ -26,7 +26,10 @@ export const browserIpTables: IpTables = {
         } catch (error) {
           throw missing(name, error instanceof Error ? error.message : String(error));
         }
-        if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) throw missing(name, 'it did not match its pinned SHA-256');
+        if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) {
+          const page = /^\s*<(?:!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 64)));
+          throw missing(name, page ? 'this server does not have it (a web page came back instead of the file)' : 'the file that came back was not the expected one (its checksum differs)');
+        }
         return bytes;
       })();
       job.catch(() => files.delete(name));

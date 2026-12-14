@@ -230,14 +230,14 @@
     ]
    },
    "expect": {
-    "contains": [
-     "lines.dbf is missing"
-    ],
     "data": {
-     "features": 2
+     "features": 2,
+     "notes": [
+      "lines.dbf is missing, so the features have no attributes"
+     ]
     }
    },
-   "source": "by hand"
+   "source": "by hand Changed after the by-hand review (2026-12-14): the notes are now in result.note and data.notes, not the text."
   },
   {
    "id": "e-name-collision",
@@ -355,6 +355,96 @@
     ]
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-utm-reprojected",
+   "kind": "normal",
+   "title": "an ETRS89 / UTM 32N shapefile comes out in longitude and latitude",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "koeln.shp",
+       "base64": "AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQOgDAAABAAAAAAAAAIC6FUEAAAAAsohVQQAAAACAuhVBAAAAALKIVUEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAKAQAAAAAAAACAuhVBAAAAALKIVUE="
+      }
+     },
+     {
+      "file": {
+       "name": "koeln.dbf",
+       "base64": "A18HGgEAAABBAAsAAAAAAAAAAAAAAAAAAAAAAAAAAABOQU1FAAAAAAAAAEMAAAAACgAAAAAAAAAAAAAAAAAAAA0gS29lbG4gICAgIBo="
+      }
+     },
+     {
+      "file": {
+       "name": "koeln.prj",
+       "base64": "UFJPSkNTWyJFVFJTXzE5ODlfVVRNX1pvbmVfMzJOIixHRU9HQ1NbIkdDU19FVFJTXzE5ODkiLERBVFVNWyJEX0VUUlNfMTk4OSIsU1BIRVJPSURbIkdSU18xOTgwIiw2Mzc4MTM3LjAsMjk4LjI1NzIyMjEwMV1dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV0sUFJPSkVDVElPTlsiVHJhbnN2ZXJzZV9NZXJjYXRvciJdLFBBUkFNRVRFUlsiRmFsc2VfRWFzdGluZyIsNTAwMDAwLjBdLFBBUkFNRVRFUlsiRmFsc2VfTm9ydGhpbmciLDAuMF0sUEFSQU1FVEVSWyJDZW50cmFsX01lcmlkaWFuIiw5LjBdLFBBUkFNRVRFUlsiU2NhbGVfRmFjdG9yIiwwLjk5OTZdLFBBUkFNRVRFUlsiTGF0aXR1ZGVfT2ZfT3JpZ2luIiwwLjBdLFVOSVRbIk1ldGVyIiwxLjBdXQ=="
+      }
+     }
+    ]
+   },
+   "expect": {
+    "matches": "\"coordinates\":\\[6\\.95044\\d*,50\\.93862\\d*\\]",
+    "data": {
+     "reprojected": [
+      "koeln"
+     ],
+     "features": 1
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): projected shapefiles came out in metres. Expected value from Snyder's inverse transverse Mercator series (USGS PP 1395) in Python on GRS 80: 50.9386248, 6.9504423."
+  },
+  {
+   "id": "e-osgb-warning",
+   "kind": "edge",
+   "title": "a British National Grid shapefile is copied with a warning, and the text stays pure GeoJSON",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "bng.shp",
+       "base64": "AAAnCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQOgDAAABAAAAAAAAAKAsIEEAAAAAAPkFQQAAAACgLCBBAAAAAAD5BUEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAKAQAAAAAAAACgLCBBAAAAAAD5BUE="
+      }
+     },
+     {
+      "file": {
+       "name": "bng.dbf",
+       "base64": "A18HGgEAAABBAAsAAAAAAAAAAAAAAAAAAAAAAAAAAABOQU1FAAAAAAAAAEMAAAAACgAAAAAAAAAAAAAAAAAAAA0gWCAgICAgICAgIBo="
+      }
+     },
+     {
+      "file": {
+       "name": "bng.prj",
+       "base64": "UFJPSkNTWyJCcml0aXNoX05hdGlvbmFsX0dyaWQiLEdFT0dDU1siR0NTX09TR0JfMTkzNiIsREFUVU1bIkRfT1NHQl8xOTM2IixTUEhFUk9JRFsiQWlyeV8xODMwIiw2Mzc3NTYzLjM5NiwyOTkuMzI0OTY0Nl1dLFBSSU1FTVsiR3JlZW53aWNoIiwwLjBdLFVOSVRbIkRlZ3JlZSIsMC4wMTc0NTMyOTI1MTk5NDMzXV0sUFJPSkVDVElPTlsiVHJhbnN2ZXJzZV9NZXJjYXRvciJdLFBBUkFNRVRFUlsiRmFsc2VfRWFzdGluZyIsNDAwMDAwLjBdLFBBUkFNRVRFUlsiRmFsc2VfTm9ydGhpbmciLC0xMDAwMDAuMF0sUEFSQU1FVEVSWyJDZW50cmFsX01lcmlkaWFuIiwtMi4wXSxQQVJBTUVURVJbIlNjYWxlX0ZhY3RvciIsMC45OTk2MDEyNzE3XSxQQVJBTUVURVJbIkxhdGl0dWRlX09mX09yaWdpbiIsNDkuMF0sVU5JVFsiTWV0ZXIiLDEuMF1d"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "{\"type\":\"FeatureCollection\",\"features\":[\n{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[530000,180000]},\"properties\":{\"NAME\":\"X\"}}\n]}\n",
+    "data": {
+     "projected": true
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the note was part of the copyable text, so a copy did not parse; it is now in the note, and stronger."
+  },
+  {
+   "id": "b-pdf-as-zip",
+   "kind": "breaking",
+   "title": "a PDF renamed .zip",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "parcels.zip",
+       "text": "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "parcels.zip is not a ZIP archive (it is a PDF document)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): it said no .shp was found inside, as if it were a ZIP."
   }
  ]
 }

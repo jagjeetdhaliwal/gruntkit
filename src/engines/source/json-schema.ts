@@ -302,6 +302,67 @@ function stringsIn(value: unknown, keys: boolean): string[] {
   return found;
 }
 
+const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null'];
+const SCHEMA_MAPS = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'];
+const SCHEMA_LISTS = ['allOf', 'anyOf', 'oneOf', 'prefixItems'];
+const SCHEMA_ONES = ['not', 'if', 'then', 'else', 'additionalProperties', 'additionalItems', 'unevaluatedProperties', 'unevaluatedItems', 'contains', 'propertyNames', 'contentSchema', 'items'];
+const COUNTS = ['minLength', 'maxLength', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'minContains', 'maxContains'];
+
+/** The type name a misspelt one was probably meant to be (within 2 edits). */
+function nearestTypeName(name: string): string | undefined {
+  const distance = (a: string, b: string) => {
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
+      row = next;
+    }
+    return row[b.length]!;
+  };
+  return TYPES.map((t) => ({ t, d: distance(name.toLowerCase(), t) })).sort((a, b) => a.d - b.d).find((x) => x.d <= 2)?.t;
+}
+
+/**
+ * Refuse a schema whose own keywords are malformed (a misspelt type, a word where a number belongs), which
+ * would otherwise be reported as the document's fault. Walks subschemas only, not enum or const values.
+ */
+function checkSchema(root: Schema): void {
+  const stack: { node: unknown; at: string }[] = [{ node: root, at: '#' }];
+  const bad = (at: string, message: string): never => { throw new ToolError(`The schema is invalid: at ${at}, ${message}`); };
+  while (stack.length) {
+    const { node, at } = stack.pop()!;
+    if (typeof node === 'boolean') continue;
+    if (!isObject(node)) bad(at, `a schema must be an object or true/false, not ${JSON.stringify(node)}`);
+    const o = node as Record<string, unknown>;
+    if ('type' in o) {
+      const types = Array.isArray(o.type) ? o.type : [o.type];
+      for (const t of types) {
+        if (typeof t === 'string' && TYPES.includes(t)) continue;
+        if (typeof t === 'string') { const near = nearestTypeName(t); bad(`${at}/type`, `"${t}" is not a JSON Schema type (${TYPES.join(', ')})${near ? `; did you mean "${near}"?` : ''}`); }
+        bad(`${at}/type`, `"type" must be a type name or a list of them, not ${JSON.stringify(t)}`);
+      }
+    }
+    for (const key of ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf']) {
+      // Draft 4 wrote exclusiveMinimum and exclusiveMaximum as true/false.
+      if (key in o && typeof o[key] !== 'number' && !(key.startsWith('exclusive') && typeof o[key] === 'boolean')) bad(`${at}/${key}`, `"${key}" must be a number, not ${JSON.stringify(o[key])}`);
+    }
+    if (typeof o.multipleOf === 'number' && !(o.multipleOf > 0)) bad(`${at}/multipleOf`, '"multipleOf" must be greater than 0');
+    for (const key of COUNTS) if (key in o && !(Number.isInteger(o[key]) && (o[key] as number) >= 0)) bad(`${at}/${key}`, `"${key}" must be a whole number of 0 or more, not ${JSON.stringify(o[key])}`);
+    if ('required' in o && typeof o.required !== 'boolean' && !(Array.isArray(o.required) && o.required.every((r) => typeof r === 'string'))) bad(`${at}/required`, '"required" must be a list of property names');
+    if ('enum' in o && !Array.isArray(o.enum)) bad(`${at}/enum`, '"enum" must be a list of allowed values');
+    if (typeof o.pattern === 'string' && !compiles(o.pattern)) bad(`${at}/pattern`, `the pattern ${JSON.stringify(o.pattern)} is not a valid regular expression`);
+    for (const key of SCHEMA_MAPS) if (isObject(o[key])) for (const [name, sub] of Object.entries(o[key] as object)) stack.push({ node: sub, at: `${at}/${key}/${name}` });
+    for (const key of SCHEMA_LISTS) if (Array.isArray(o[key])) (o[key] as unknown[]).forEach((sub, i) => stack.push({ node: sub, at: `${at}/${key}/${i}` }));
+    for (const key of SCHEMA_ONES) {
+      if (!(key in o)) continue;
+      if (key === 'items' && Array.isArray(o.items)) o.items.forEach((sub, i) => stack.push({ node: sub, at: `${at}/items/${i}` }));
+      else stack.push({ node: o[key], at: `${at}/${key}` });
+    }
+    // Draft 7 dependencies: a schema, or a list of property names.
+    if (isObject(o.dependencies)) for (const [name, sub] of Object.entries(o.dependencies)) if (!Array.isArray(sub)) stack.push({ node: sub, at: `${at}/dependencies/${name}` });
+  }
+}
+
 const compiles = (pattern: string) => { try { new RegExp(pattern, 'u'); return true; } catch { return false; } };
 
 export const jsonSchemaValidate: Engine = {
@@ -314,6 +375,7 @@ export const jsonSchemaValidate: Engine = {
   async run({ schema, input, formats }, platform) {
     const s = readDoc(schema, 'schema');
     if (typeof s !== 'boolean' && !isObject(s)) throw new ToolError('The schema must be a JSON object or true/false');
+    checkSchema(s as Schema);
     const instance = readDoc(input, 'input');
     // The schema's patterns run over the document's strings: refuse one that backtracks without end first.
     const texts = [...new Set(stringsIn(instance, true))];

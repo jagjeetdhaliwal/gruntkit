@@ -133,10 +133,15 @@
    },
    "expect": {
     "contains": [
-     "3857"
-    ]
+     "-122.4166667",
+     "37.7542037"
+    ],
+    "data": {
+     "reprojected": 1,
+     "note": "Reprojected from Web Mercator metres (EPSG:3857) to WGS 84 longitude and latitude."
+    }
    },
-   "source": "RFC 7946 section 4: GeoJSON coordinates are WGS 84 longitude/latitude; these are metres"
+   "source": "RFC 7946 section 4: GeoJSON coordinates are WGS 84 longitude/latitude; these are metres Changed after the by-hand review (2026-12-14): the reprojection is reported in a note, not as a member inside the GeoJSON."
   },
   {
    "id": "b-unclosed-paren",
@@ -167,7 +172,10 @@
    "args": {
     "input": "POLYGON ((0 0, 1 0, 1 1))"
    },
-   "outcome": "either"
+   "expect": {
+    "error": "Ring 1 of the POLYGON does not end where it starts: it starts at 0 0 and ends at 1 1"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): an unclosed ring is refused (GeoJSON rings must end where they start, RFC 7946 3.1.6)."
   },
   {
    "id": "b-deep",
@@ -180,6 +188,42 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-unclosed-multipolygon",
+   "kind": "breaking",
+   "title": "a MULTIPOLYGON whose second polygon's ring is not closed",
+   "args": {
+    "input": "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((5 5, 6 5, 6 6)))"
+   },
+   "expect": {
+    "error": "Ring 1 of the polygon 2 of the MULTIPOLYGON does not end where it starts: it starts at 5 5 and ends at 6 6"
+   },
+   "source": "RFC 7946 3.1.6: a linear ring is closed. Added after the by-hand review (2026-12-14): unclosed rings were passed through as invalid GeoJSON."
+  },
+  {
+   "id": "b-short-ring",
+   "kind": "breaking",
+   "title": "a closed ring of only 3 positions",
+   "args": {
+    "input": "POLYGON ((0 0, 1 1, 0 0))"
+   },
+   "expect": {
+    "error": "has 3 points; a closed ring needs at least 4"
+   },
+   "source": "RFC 7946 3.1.6: a linear ring has four or more positions. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "b-hex-wkb",
+   "kind": "breaking",
+   "title": "PostGIS hex WKB pasted instead of WKT",
+   "args": {
+    "input": "0101000000000000000000F03F0000000000000040"
+   },
+   "expect": {
+    "error": "hex WKB"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the message now says what the text is and how to get WKT."
   }
  ]
 }

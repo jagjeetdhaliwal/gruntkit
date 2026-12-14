@@ -250,6 +250,22 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-empty-cell",
+   "kind": "normal",
+   "title": "a CSV row whose name cell is empty",
+   "args": {
+    "input": "id,Name\n1,Ana Muller\n2,\n",
+    "column": "Name"
+   },
+   "expect": {
+    "contains": [
+     "1,Ana Muller,,Ana,,Muller,,",
+     "2,,,,,,,"
+    ]
+   },
+   "source": "Worked by hand: a blank name gives six empty parts. Added after the by-hand review (2026-12-14): an empty name cell crashed the tool."
   }
  ]
 }

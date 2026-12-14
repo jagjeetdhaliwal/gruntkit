@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { readTable, resolveDelimiter, writeCsv } from '../data/csv.ts';
 import { isObject, parseJson } from '../data/json-tools.ts';
 import { assertJsonDepth } from '../json-deep.ts';
+import { assertExactNumbers } from '../json-number.ts';
 import { jsonWithBigints } from '../payloads/bytes.ts';
 import { parseYaml, toYaml } from '../data/yaml.ts';
 import { findRecords, xmlRecord } from '../office/sheet-tools.ts';
@@ -119,6 +120,44 @@ export const json5Convert: Engine = {
   },
 };
 
+/** A number kept as the digits it was written with, for one JavaScript cannot hold exactly (a 64-bit ID). */
+class RawNumber { readonly text: string; constructor(text: string) { this.text = text; } }
+
+/** Whether JSON.parse hands revivers the source text of each value (recent engines do). */
+const SOURCE_TEXT = (() => {
+  let seen = false;
+  JSON.parse('1', (_key, value, context?: { source?: string }) => { seen = context?.source === '1'; return value; });
+  return seen;
+})();
+
+/**
+ * Parse JSON keeping every number exact: one that would lose digits stays as its original text. Log files
+ * carry Snowflake-style IDs (12345678901234567890), and one such line should not fail a whole file.
+ */
+function parseExact(text: string, label = 'JSON'): unknown {
+  if (!SOURCE_TEXT) return parseJson(text, label);
+  try {
+    return JSON.parse(text, (_key, value, context?: { source?: string }) => {
+      if (typeof value !== 'number' || context?.source === undefined) return value;
+      try { assertExactNumbers(context.source); return value; } catch { return new RawNumber(context.source); }
+    });
+  } catch {
+    return parseJson(text, label); // the same refusal, with its line and column
+  }
+}
+
+/**
+ * JSON text of a value from parseExact, with kept numbers written as they came. `source` is the text it was
+ * read from: the placeholder for a kept number is made so it cannot match a string in it.
+ */
+function stringifyExact(value: unknown, indent: number, source: string): string {
+  let tag = 'raw';
+  while (source.includes(tag)) tag += '_';
+  const raws: string[] = [];
+  const text = JSON.stringify(value, (_key, item) => (item instanceof RawNumber ? `\u0000${tag}${raws.push(item.text) - 1}\u0000` : item), Math.min(10, Math.max(0, Math.trunc(indent))));
+  return raws.length ? text.replace(new RegExp(`"\\\\u0000${tag}(\\d+)\\\\u0000"`, 'g'), (_, i: string) => raws[Number(i)]!) : text;
+}
+
 export const jsonLines: Engine = {
   id: 'json-lines',
   params: {
@@ -128,21 +167,31 @@ export const jsonLines: Engine = {
   },
   run({ input, direction, indent }) {
     if (direction === 'from-json') {
-      const value = parseJson(input);
-      if (!Array.isArray(value)) throw new ToolError('The JSON must be an array; each item becomes one line');
-      return { text: value.map((item) => JSON.stringify(item)).join('\n'), data: { lines: value.length } };
+      const value = parseExact(input);
+      let list: unknown[];
+      let note: string | undefined;
+      if (Array.isArray(value)) list = value;
+      else if (isObject(value)) {
+        // An API response wraps its list ({"data": [...], "meta": {}}): with one array member, that is the list.
+        const arrays = Object.entries(value).filter(([, v]) => Array.isArray(v));
+        if (arrays.length === 1) { list = arrays[0]![1] as unknown[]; note = `Wrote the items of "${arrays[0]![0]}", the object's one array.`; }
+        else if (arrays.length === 0) { list = [value]; note = 'A single object is one line.'; }
+        else throw new ToolError(`The JSON is an object with ${arrays.length} arrays (${arrays.map(([k]) => `"${k}"`).join(', ')}); give the array whose items become lines`);
+      } else throw new ToolError('The JSON must be an array; each item becomes one line');
+      return { text: list.map((item) => stringifyExact(item, 0, input)).join('\n'), data: { lines: list.length, ...(note ? { note } : {}) }, ...(note ? { note } : {}) };
     }
     const items: unknown[] = [];
     // A byte order mark (as Windows editors write) is not part of line 1.
     String(input).replace(/^\uFEFF/, '').split(/\r?\n/).forEach((line, i) => {
       if (!line.trim()) return;
       try {
-        items.push(parseJson(line));
+        items.push(parseExact(line));
       } catch (error) {
-        throw new ToolError(`Line ${i + 1}: ${(error as Error).message}`);
+        const pretty = /^\s*[[{]\s*$/.test(line) ? '. Each value must be on a single line; this looks like pretty-printed JSON (use JSON Format to minify it first)' : '';
+        throw new ToolError(`Line ${i + 1}: ${(error as Error).message}${pretty}`);
       }
     });
-    return { text: json(items, indent), data: { lines: items.length } };
+    return { text: stringifyExact(items, indent, input), data: { lines: items.length } };
   },
 };
 
@@ -197,8 +246,12 @@ export const xmlJson: Engine = {
     if (direction === 'from-json') {
       return { text: jsonToXml(parseJson(input), { attributePrefix, textKey, rootName: rootName.trim(), indent: Math.min(10, Math.max(0, Math.trunc(indent))) }) };
     }
-    const value = xmlToJson(input, { attributePrefix, textKey });
-    return { text: json(value, indent), data: value };
+    const mixed: string[] = [];
+    const value = xmlToJson(input, { attributePrefix, textKey, mixed });
+    // Mixed content (<p>Some <b>bold</b> text</p>) has no faithful JSON form here: say so rather than flatten it silently.
+    const names = [...new Set(mixed)];
+    const note = mixed.length ? `${mixed.length} element${mixed.length === 1 ? '' : 's'} (${names.slice(0, 3).map((n) => `<${n}>`).join(', ')}${names.length > 3 ? ', …' : ''}) ${mixed.length === 1 ? 'mixes' : 'mix'} text with child elements; the text pieces are joined in "${textKey}", so the order of words around the children is lost.` : undefined;
+    return { text: json(value, indent), data: value, ...(note ? { note } : {}) };
   },
 };
 
@@ -216,9 +269,16 @@ export const xmlCsv: Engine = {
     if (!input.trim()) throw new ToolError('"input" is empty');
     if (direction === 'from-csv') {
       const { header, rows } = readTable(input, sep);
-      const names = header.map((name) => {
-        const clean = toXmlName(name.trim());
-        if (!clean) throw new ToolError('A column has an empty name; give every column a header');
+      // Spreadsheet headers are often blank, repeated or reserved: name them so every column is kept, and say how.
+      const renamed: string[] = [];
+      const used = new Set<string>();
+      const names = header.map((name, i) => {
+        let clean = toXmlName(name.trim()) || `column_${i + 1}`;
+        if (/^xml/i.test(clean)) clean = `_${clean}`;
+        const base = clean;
+        for (let n = 2; used.has(clean); n++) clean = `${base}_${n}`;
+        used.add(clean);
+        if (clean !== name.trim() && !(name.trim() !== '' && toXmlName(name.trim()) === clean)) renamed.push(`column ${i + 1} ${name.trim() ? `"${name.trim()}"` : '(no header)'} → ${clean}`);
         return clean;
       });
       const row = records.trim() || 'row';
@@ -226,10 +286,10 @@ export const xmlCsv: Engine = {
         if (!isQName(value!) || /^xml/i.test(value!)) throw new ToolError(`"${value}" cannot be an XML element name (it must start with a letter or _, not "xml"); change "${label}"`);
       }
       const value = { [rootName.trim() || 'rows']: { [row]: rows.map((cells) => Object.fromEntries(names.map((n, i) => [n, cells[i]]))) } };
-      if (new Set(names).size !== names.length) throw new ToolError('Two columns map to the same element name; rename one');
       // An empty table still gets its root element.
       const text = rows.length ? jsonToXml(value, { attributePrefix: '', textKey: '#text', rootName: '', indent: 2 }) : `<?xml version="1.0" encoding="UTF-8"?>\n<${rootName.trim() || 'rows'}/>`;
-      return { text, data: { rows: rows.length } };
+      const note = renamed.length ? `Renamed ${renamed.length} column${renamed.length === 1 ? '' : 's'} to make XML names: ${renamed.join('; ')}.` : undefined;
+      return { text, data: { rows: rows.length, ...(renamed.length ? { renamed } : {}) }, ...(note ? { note } : {}) };
     }
     readXml(input); // reports malformed XML with its line and column
     const list = findRecords(parseLooseXml(input.trim()), records.trim());

@@ -4,7 +4,8 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need } from '../calc/util.ts';
 import { parseXml, isEl, type XmlEl } from '../office/xml.ts';
-import { gpxToGeoJson, writeGeoJson, writeGpx, type Gpx, type GpxPoint, type GpxTrack } from './formats.ts';
+import { decodeXml, gpxToGeoJson, writeGeoJson, writeGpx, type Gpx, type GpxPoint, type GpxTrack } from './formats.ts';
+import { detect } from '../files/detect.ts';
 
 const FIT_EPOCH = 631065600; // 1989-12-31T00:00:00Z in Unix seconds
 
@@ -184,6 +185,21 @@ export function readTcx(source: string): { gpx: Gpx; skipped: number; sport?: st
 }
 
 const stem = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'activity';
+
+export const isFitFile = (bytes: Uint8Array) => bytes.length >= 12 && String.fromCharCode(...bytes.subarray(8, 12)) === '.FIT';
+
+/** A FIT or TCX activity file's track; anything else is refused by what it is. */
+export function readActivity(file: FileData): { from: 'FIT' | 'TCX'; gpx: Gpx; skipped: number; sport?: string; crcOk?: boolean; truncated?: boolean } {
+  if (isFitFile(file.bytes)) return { from: 'FIT', ...readFit(file.bytes) };
+  const source = decodeXml(file.bytes).replace(/^\uFEFF/, '').trimStart();
+  if (!source.startsWith('<')) {
+    const label = detect(file.bytes).detected?.label;
+    const what = file.bytes.length === 0 ? ' (it is empty)' : label === 'Plain text' ? ' (it is plain text)' : label ? ` (it is a ${label})` : '';
+    throw new ToolError(`${file.name} is not a FIT or TCX activity file${what}`);
+  }
+  need(!/^(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<([\w.-]+:)?gpx\b/.test(source), `${file.name} is a GPX file already; to turn it into KML or GeoJSON, use the GPX to KML Converter`);
+  return { from: 'TCX', ...readTcx(source) };
+}
 const enc = new TextEncoder();
 
 export const fitToGpx: Engine = {
@@ -195,13 +211,18 @@ export const fitToGpx: Engine = {
   },
   run({ input, to }) {
     const file = input as FileData;
-    const isFit = file.bytes.length >= 12 && String.fromCharCode(...file.bytes.subarray(8, 12)) === '.FIT';
-    const read = isFit ? readFit(file.bytes) : readTcx(new TextDecoder().decode(file.bytes));
+    const read = readActivity(file);
     const pts = read.gpx.tracks.flatMap((t) => t.segments.flat());
-    const body = to === 'geojson' ? writeGeoJson(gpxToGeoJson(read.gpx)) : writeGpx(read.gpx);
+    // A damaged FIT keeps what could be read, and says so: in the note, and in the GPX itself as a comment.
+    const without = read.skipped ? ` (${read.skipped} record${read.skipped === 1 ? '' : 's'} without a position left out)` : '';
+    const warning = read.truncated
+      ? `${file.name} is cut short: ${pts.length} track point${pts.length === 1 ? ' was' : 's were'} read${without}, and the rest of the activity may be missing.`
+      : read.crcOk === false ? `${file.name} fails its checksum, so it is damaged: ${pts.length} track point${pts.length === 1 ? ' was' : 's were'} read${without}, and some may be missing or wrong.` : undefined;
+    let body = to === 'geojson' ? writeGeoJson(gpxToGeoJson(read.gpx)) : writeGpx(read.gpx);
+    if (warning && to !== 'geojson') body = body.replace(/^(<\?xml[^>]*\?>\n)/, (head) => `${head}<!-- Warning: ${warning.replace(/--/g, '-')} -->\n`);
     const times = pts.map((p) => p.time).filter(Boolean) as string[];
     const data = {
-      from: isFit ? 'FIT' : 'TCX',
+      from: read.from,
       trackPoints: pts.length,
       skippedWithoutPosition: read.skipped,
       sport: read.sport,
@@ -209,9 +230,10 @@ export const fitToGpx: Engine = {
       end: times.at(-1),
       heartRate: pts.some((p) => p.hr !== undefined),
       power: pts.some((p) => p.power !== undefined),
-      crcOk: 'crcOk' in read ? read.crcOk : undefined,
-      ...('truncated' in read && read.truncated ? { truncated: true } : {}),
+      crcOk: read.crcOk,
+      ...(read.truncated ? { truncated: true } : {}),
+      ...(warning ? { warning } : {}),
     };
-    return { text: body, data, files: [{ name: `${stem(file.name)}.${to}`, type: to === 'gpx' ? 'application/gpx+xml' : 'application/geo+json', bytes: enc.encode(body) }] };
+    return { text: body, data, ...(warning ? { note: warning } : {}), files: [{ name: `${stem(file.name)}.${to}`, type: to === 'gpx' ? 'application/gpx+xml' : 'application/geo+json', bytes: enc.encode(body) }] };
   },
 };

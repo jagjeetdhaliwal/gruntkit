@@ -8,118 +8,263 @@
    "id": "n-eiffel",
    "kind": "normal",
    "title": "decimal degrees to UTM, MGRS and geohash",
-   "args": { "input": "48.8584, 2.2945" },
-   "expect": { "data": { "read": "decimal degrees", "dms": "48°51′30.24″N 2°17′40.20″E", "utmPrecise": "zone 31N, easting 448252.001 m, northing 5411954.910 m", "mgrs": "31U DQ 48252 11954", "geohash": "u09tunquc" } },
-   "source": "pyproj EPSG:4326 to EPSG:32631; mgrs.toMGRS; pygeohash.encode(precision=9); DMS by hand"
+   "args": {
+    "input": "48.8584, 2.2945"
+   },
+   "expect": {
+    "data": {
+     "read": "decimal degrees",
+     "dms": "48°51′30.24″N 2°17′40.20″E",
+     "utmPrecise": "zone 31, northern hemisphere, easting 448252.001 m, northing 5411954.910 m",
+     "mgrs": "31U DQ 48252 11954",
+     "geohash": "u09tunquc"
+    }
+   },
+   "source": "pyproj EPSG:4326 to EPSG:32631; mgrs.toMGRS; pygeohash.encode(precision=9); DMS by hand Changed after the by-hand review (2026-12-14): the hemisphere is written out, as \"zone 31S\" read like latitude band S."
   },
   {
    "id": "n-sydney",
    "kind": "normal",
    "title": "southern hemisphere, zone letter H",
-   "args": { "input": "-33.8688, 151.2093" },
-   "expect": { "data": { "utm": "56H 334368 6250948", "mgrs": "56H LH 34368 50948", "geohash": "r3gx2f77b" } },
+   "args": {
+    "input": "-33.8688, 151.2093"
+   },
+   "expect": {
+    "data": {
+     "utm": "56H 334368 6250948",
+     "mgrs": "56H LH 34368 50948",
+     "geohash": "r3gx2f77b"
+    }
+   },
    "source": "pyproj EPSG:32756 (334368.634, 6250948.345); mgrs package 56HLH3436850948; pygeohash"
   },
   {
    "id": "n-utm-in",
    "kind": "normal",
    "title": "UTM typed without the UTM prefix",
-   "args": { "input": "31U 448252 5411954" },
-   "expect": { "data": { "read": "UTM", "decimal": "48.858392, 2.294500" } },
+   "args": {
+    "input": "31U 448252 5411954"
+   },
+   "expect": {
+    "data": {
+     "read": "UTM",
+     "decimal": "48.858392, 2.294500"
+    }
+   },
    "source": "pyproj EPSG:32631 to 4326: 48.8583918148, 2.2945000963"
   },
   {
    "id": "n-mgrs-compact",
    "kind": "normal",
    "title": "MGRS without spaces",
-   "args": { "input": "56HLH3436850948" },
-   "expect": { "data": { "read": "MGRS", "utm": "56H 334368 6250948", "geohash": "r3gx2f77b" } },
+   "args": {
+    "input": "56HLH3436850948"
+   },
+   "expect": {
+    "data": {
+     "read": "MGRS",
+     "utm": "56H 334368 6250948",
+     "geohash": "r3gx2f77b"
+    }
+   },
    "source": "mgrs package; pyproj"
   },
   {
    "id": "e-norway",
    "kind": "edge",
    "title": "the Norway zone exception (32V at 5°E)",
-   "args": { "input": "60.5, 5.0" },
-   "expect": { "data": { "utmPrecise": "zone 32N, easting 280356.453 m, northing 6713774.225 m", "mgrs": "32V KN 80356 13774" } },
-   "source": "pyproj EPSG:32632; mgrs package 32VKN8035613774"
+   "args": {
+    "input": "60.5, 5.0"
+   },
+   "expect": {
+    "data": {
+     "utmPrecise": "zone 32, northern hemisphere, easting 280356.453 m, northing 6713774.225 m",
+     "mgrs": "32V KN 80356 13774"
+    }
+   },
+   "source": "pyproj EPSG:32632; mgrs package 32VKN8035613774 Changed after the by-hand review (2026-12-14): the hemisphere is written out, as \"zone 31S\" read like latitude band S."
   },
   {
    "id": "e-svalbard",
    "kind": "edge",
    "title": "the Svalbard zone exception (33X at 15°E)",
-   "args": { "input": "78.0, 15.0" },
-   "expect": { "data": { "mgrs": "33X WG 00000 58369" } },
+   "args": {
+    "input": "78.0, 15.0"
+   },
+   "expect": {
+    "data": {
+     "mgrs": "33X WG 00000 58369"
+    }
+   },
    "source": "mgrs package 33XWG0000058369; pyproj EPSG:32633 easting 500000.000"
   },
   {
    "id": "e-just-south",
    "kind": "edge",
    "title": "a micro-degree south of the equator uses the southern false northing",
-   "args": { "input": "-0.000001, 0" },
-   "expect": { "data": { "utmPrecise": "zone 31S, easting 166021.443 m, northing 9999999.889 m", "mgrs": "31M AV 66021 99999" } },
-   "source": "pyproj EPSG:32731; mgrs package 31MAV6602199999"
+   "args": {
+    "input": "-0.000001, 0"
+   },
+   "expect": {
+    "data": {
+     "utmPrecise": "zone 31, southern hemisphere, easting 166021.443 m, northing 9999999.889 m",
+     "mgrs": "31M AV 66021 99999"
+    }
+   },
+   "source": "pyproj EPSG:32731; mgrs package 31MAV6602199999 Changed after the by-hand review (2026-12-14): the hemisphere is written out, as \"zone 31S\" read like latitude band S."
   },
   {
    "id": "e-polar",
    "kind": "edge",
    "title": "above 84°N there is no UTM",
-   "args": { "input": "84.5, 10" },
-   "expect": { "contains": ["outside UTM"], "data": { "geohash": "upp0ewcb0" } },
+   "args": {
+    "input": "84.5, 10"
+   },
+   "expect": {
+    "contains": [
+     "outside UTM"
+    ],
+    "data": {
+     "geohash": "upp0ewcb0"
+    }
+   },
    "source": "UTM is defined from 80°S to 84°N (NGA); pygeohash"
   },
   {
    "id": "e-utm-roundtrip",
    "kind": "edge",
    "title": "a whole-metre UTM position comes back as the same metre",
-   "args": { "input": "31U 448252 5411954" },
-   "expect": { "data": { "utm": "31U 448252 5411954", "mgrs": "31U DQ 48252 11954" } },
+   "args": {
+    "input": "31U 448252 5411954"
+   },
+   "expect": {
+    "data": {
+     "utm": "31U 448252 5411954",
+     "mgrs": "31U DQ 48252 11954"
+    }
+   },
    "source": "the input easting is exactly 448252 m"
   },
   {
    "id": "e-desc-utm",
    "kind": "edge",
    "title": "the description's own UTM example, with the UTM prefix",
-   "args": { "input": "UTM 30U 699316 5710164" },
-   "expect": { "data": { "read": "UTM", "decimal": "51.507402, -0.127803" } },
+   "args": {
+    "input": "UTM 30U 699316 5710164"
+   },
+   "expect": {
+    "data": {
+     "read": "UTM",
+     "decimal": "51.507402, -0.127803"
+    }
+   },
    "source": "tool description example; pyproj EPSG:32630 to 4326"
   },
   {
    "id": "e-desc-mgrs",
    "kind": "edge",
    "title": "the description's own MGRS example, with the MGRS prefix",
-   "args": { "input": "MGRS 30U XC 99316 10164" },
-   "expect": { "data": { "read": "MGRS", "mgrs": "30U XC 99316 10164" } },
+   "args": {
+    "input": "MGRS 30U XC 99316 10164"
+   },
+   "expect": {
+    "data": {
+     "read": "MGRS",
+     "mgrs": "30U XC 99316 10164"
+    }
+   },
    "source": "tool description example"
   },
   {
    "id": "e-geohash-input",
    "kind": "edge",
    "title": "a geohash is one of the promised input forms",
-   "args": { "input": "u09tunquc" },
-   "expect": { "contains": ["48.858", "2.294"] },
+   "args": {
+    "input": "u09tunquc"
+   },
+   "expect": {
+    "contains": [
+     "48.858",
+     "2.294"
+    ]
+   },
    "source": "description: 'typed in any of those forms' (geohash listed); pygeohash.decode('u09tunquc') = 48.8584, 2.2945"
   },
   {
    "id": "b-lat-range",
    "kind": "breaking",
    "title": "latitude above 90",
-   "args": { "input": "95, 10" },
-   "expect": { "error": "outside -90 to 90" }
+   "args": {
+    "input": "95, 10"
+   },
+   "expect": {
+    "error": "outside -90 to 90"
+   }
   },
   {
    "id": "b-lon-range",
    "kind": "breaking",
    "title": "longitude above 180",
-   "args": { "input": "51.5, 181" },
-   "expect": { "error": "outside -180 to 180" }
+   "args": {
+    "input": "51.5, 181"
+   },
+   "expect": {
+    "error": "outside -180 to 180"
+   }
   },
   {
    "id": "b-long",
    "kind": "breaking",
    "title": "a 200,000-character input",
-   "args": { "input": { "repeat": "51.5, ", "times": 40000 } },
+   "args": {
+    "input": {
+     "repeat": "51.5, ",
+     "times": 40000
+    }
+   },
    "outcome": "refused"
+  },
+  {
+   "id": "n-decimal-commas-semicolon",
+   "kind": "normal",
+   "title": "European decimal commas with a semicolon between",
+   "args": {
+    "input": "51,5074; -0,1278"
+   },
+   "expect": {
+    "data": {
+     "read": "decimal degrees",
+     "decimal": "51.507400, -0.127800"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was refused as lacking a comma."
+  },
+  {
+   "id": "b-decimal-commas-comma",
+   "kind": "breaking",
+   "title": "decimal commas separated by a comma",
+   "args": {
+    "input": "51,5074, -0,1278"
+   },
+   "expect": {
+    "error": "looks like decimal commas; use a point for decimals"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the message now names the problem."
+  },
+  {
+   "id": "n-ddm-read",
+   "kind": "normal",
+   "title": "degrees and decimal minutes are reported as such",
+   "args": {
+    "input": "N 47° 22.614' E 008° 32.502'"
+   },
+   "expect": {
+    "data": {
+     "read": "degrees and decimal minutes",
+     "decimal": "47.376900, 8.541700"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): it was reported as degrees, minutes and seconds. 22.614/60 = 0.3769, 32.502/60 = 0.5417."
   }
  ]
 }

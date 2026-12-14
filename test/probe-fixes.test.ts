@@ -55,7 +55,10 @@ test('jsonl-to-json ignores a byte order mark', async () => {
 // ------------------------------------------------------------ geography
 
 test('geo tools: SRID, nesting, geohash, UTM labels, bbox, decimal commas, track checks', async () => {
-  assert.match(await text('wkt-to-geojson', { input: 'SRID=3857;POINT (-13627361 4544761)' }), /-122\.4166667,\s+37\.7542037[\s\S]*EPSG:3857/);
+  // The reprojection is reported in the note, keeping the GeoJSON clean (by-hand review, 2026-12-14).
+  const mercator = await call('wkt-to-geojson', { input: 'SRID=3857;POINT (-13627361 4544761)' });
+  assert.match(mercator.text, /-122\.4166667,\s+37\.7542037/);
+  assert.match(mercator.note ?? '', /EPSG:3857/);
   await assert.rejects(call('wkt-to-geojson', { input: 'SRID=27700;POINT (1 2)' }), /SRID=27700/);
   await assert.rejects(call('wkt-to-geojson', { input: 'GEOMETRYCOLLECTION ('.repeat(10_000) }), /nested more than 100/);
   assert.match(await text('geohash-converter', { input: '0000' }), /-89\.9121/);

@@ -27,7 +27,8 @@
    "expect": {
     "contains": [
      "<trkpt lat=\"9.1\" lon=\"9\"><time>2024-06-01T09:10:00Z</time></trkpt>\n      <trkpt lat=\"10\" lon=\"10\"><time>2024-06-01T10:00:00Z</time></trkpt>",
-     "<wpt lat=\"1\" lon=\"1\"><name>W</name></wpt>"
+     "<wpt lat=\"1\" lon=\"1\"><name>W</name></wpt>",
+     "<trk>\n    <name>B</name>"
     ],
     "data": {
      "files": 2,
@@ -40,7 +41,7 @@
      "count": 1
     }
    },
-   "source": "by hand: B (09:00-09:10) comes before A (10:00-10:10)"
+   "source": "by hand: B (09:00-09:10) comes before A (10:00-10:10) Changed after the by-hand review (2026-12-14): the merged track is named after the file that starts first (B), not the first given."
   },
   {
    "id": "n-keep-tracks",
@@ -117,12 +118,12 @@
     "splitBy": "segment"
    },
    "expect": {
-    "text": "s-segment-1.gpx: 2 track points\ns-segment-2.gpx: 1 track points\ns-segment-3.gpx: 1 track points",
+    "text": "s-segment-1.gpx: 2 track points\ns-segment-2.gpx: 1 track point\ns-segment-3.gpx: 1 track point",
     "files": {
      "count": 3
     }
    },
-   "source": "by hand: 3 trkseg elements"
+   "source": "by hand: 3 trkseg elements Changed after the by-hand review (2026-12-14): one track point, singular."
   },
   {
    "id": "n-merge-then-stats",
@@ -182,12 +183,12 @@
     "splitBy": "day"
    },
    "expect": {
-    "text": "d-2024-06-01.gpx: 2 track points\nd-2024-06-02.gpx: 1 track points",
+    "text": "d-2024-06-01.gpx: 2 track points\nd-2024-06-02.gpx: 1 track point",
     "files": {
      "count": 2
     }
    },
-   "source": "2024-06-02T00:01:00+02:00 is 2024-06-01T22:01:00Z (RFC 3339)"
+   "source": "2024-06-02T00:01:00+02:00 is 2024-06-01T22:01:00Z (RFC 3339) Changed after the by-hand review (2026-12-14): one track point, singular."
   },
   {
    "id": "e-partly-timed",
@@ -369,7 +370,40 @@
      }
     ]
    },
-   "outcome": "either"
+   "expect": {
+    "error": "x.kml: This is not a GPX file"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal names the file."
+  },
+  {
+   "id": "n-latin1-merge",
+   "kind": "normal",
+   "title": "an ISO-8859-1 GPX merged with a UTF-8 one keeps its accents",
+   "args": {
+    "input": [
+     {
+      "file": {
+       "name": "a.gpx",
+       "base64": "PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nSVNPLTg4NTktMSc/PjxncHggdmVyc2lvbj0iMS4xIiB4bWxucz0iaHR0cDovL3d3dy50b3BvZ3JhZml4LmNvbS9HUFgvMS8xIj48dHJrPjxuYW1lPkv2bG4gU/xkPC9uYW1lPjx0cmtzZWc+PHRya3B0IGxhdD0iNTAuOSIgbG9uPSI2LjkiLz48dHJrcHQgbGF0PSI1MC45MSIgbG9uPSI2LjkiLz48L3Rya3NlZz48L3Ryaz48L2dweD4="
+      }
+     },
+     {
+      "file": {
+       "name": "b.gpx",
+       "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>B</name><trkseg><trkpt lat=\"51\" lon=\"7\"/></trkseg></trk></gpx>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "<name>Köln Süd</name>"
+    ],
+    "data": {
+     "trackPoints": 3
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the encoding declaration was ignored. Bytes written with Python's latin-1 codec."
   }
  ]
 }

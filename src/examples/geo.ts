@@ -102,11 +102,11 @@ export const geoExamples: Examples = {
     {
       title: 'London in every form',
       args: { input: '51.5074, -0.1278' },
-      expect: { text: 'read: decimal degrees\ndecimal: 51.507400, -0.127800\ndms: 51°30′26.64″N 0°07′40.08″W\nddm: 51°30.4440′N 0°07.6680′W\nutm: 30U 699316 5710163\nutmPrecise: zone 30N, easting 699316.234 m, northing 5710163.758 m\nmgrs: 30U XC 99316 10163\ngeohash: gcpvj0duq\nlat: 51.5074\nlon: -0.1278' },
+      expect: { text: 'read: decimal degrees\ndecimal: 51.507400, -0.127800\ndms: 51°30′26.64″N 0°07′40.08″W\nddm: 51°30.4440′N 0°07.6680′W\nutm: 30U 699316 5710163\nutmPrecise: zone 30, northern hemisphere, easting 699316.234 m, northing 5710163.758 m\nmgrs: 30U XC 99316 10163\ngeohash: gcpvj0duq\nlat: 51.5074\nlon: -0.1278' },
       source: SNYDER,
     },
-    { title: 'degrees, minutes and seconds', args: { input: '40°41\'21.4"N 74°02\'40.2"W' }, expect: { data: { decimal: '40.689278, -74.044500', utmPrecise: 'zone 18N, easting 580735.777 m, northing 4504703.799 m', mgrs: '18T WL 80735 04703' } }, source: SNYDER },
-    { title: 'the southern hemisphere', args: { input: '-33.8688 151.2093' }, expect: { data: { dms: '33°52′07.68″S 151°12′33.48″E', utmPrecise: 'zone 56S, easting 334368.634 m, northing 6250948.345 m' } }, source: SNYDER },
+    { title: 'degrees, minutes and seconds', args: { input: '40°41\'21.4"N 74°02\'40.2"W' }, expect: { data: { decimal: '40.689278, -74.044500', utmPrecise: 'zone 18, northern hemisphere, easting 580735.777 m, northing 4504703.799 m', mgrs: '18T WL 80735 04703' } }, source: SNYDER },
+    { title: 'the southern hemisphere', args: { input: '-33.8688 151.2093' }, expect: { data: { dms: '33°52′07.68″S 151°12′33.48″E', utmPrecise: 'zone 56, southern hemisphere, easting 334368.634 m, northing 6250948.345 m' } }, source: SNYDER },
     { title: 'from MGRS', args: { input: '18T WL 80735 04703' }, expect: { data: { decimal: '40.689275, -74.044503' } }, source: 'the centre of the 1 m square' },
     { title: 'latitude out of range', args: { input: '95, 10' }, expect: { error: 'outside -90 to 90' } },
   ],
@@ -139,7 +139,7 @@ export const geoExamples: Examples = {
     {
       title: 'an unclosed, clockwise ring is found and fixed',
       args: { input: '{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[1,0]]]}' },
-      expect: { contains: ['invalid: 1 error', 'error: geometry ring 0: a linear ring must end where it starts', 'fixed: rewound rings by the right-hand rule', '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'], data: { valid: false } },
+      expect: { contains: ['invalid: 1 error', 'error: geometry ring 0: a linear ring must end where it starts', 'fixed: rewound rings by the right-hand rule', 'The repaired GeoJSON is in fixed.geojson.'], data: { valid: false, fixed: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] } }, files: { count: 1, type: 'application/geo+json' } },
       source: 'RFC 7946 sections 3.1.6 and 3.1.9',
     },
     { title: 'latitude and longitude swapped', args: { input: '{"type":"Point","coordinates":[10,100]}' }, expect: { contains: ['latitude and longitude look swapped'], data: { valid: false } }, source: 'RFC 7946 section 3.1.1' },

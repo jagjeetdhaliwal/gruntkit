@@ -184,7 +184,7 @@ export const removeObjectApp: WebApp = {
       } catch (error) {
         const message = (error as Error).message;
         // A wrong file (an error page, say) fails the hash check: say plainly that the download went wrong.
-        if (/did not match its pinned SHA-256/.test(message)) {
+        if (/its checksum differs/.test(message)) {
           console.warn(message);
           setStatus(status, 'The LaMa model could not be downloaded correctly (the server sent an unexpected file). Try again later.', 'error');
         } else setStatus(status, error instanceof ToolError ? message : `Could not remove it: ${message}`, 'error');

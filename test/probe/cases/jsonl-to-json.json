@@ -143,6 +143,31 @@
     "indent": 0
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-64-bit-id",
+   "kind": "normal",
+   "title": "a log line with a 64-bit ID keeps its digits",
+   "args": {
+    "input": "{\"id\":12345678901234567890,\"msg\":\"a\"}\n{\"id\":1,\"v\":0.1}\n",
+    "indent": 0
+   },
+   "expect": {
+    "text": "[{\"id\":12345678901234567890,\"msg\":\"a\"},{\"id\":1,\"v\":0.1}]"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the whole file was refused for the one number JavaScript cannot hold. Written by hand: the digits are carried through as written."
+  },
+  {
+   "id": "b-pretty-printed",
+   "kind": "breaking",
+   "title": "pretty-printed objects one after another",
+   "args": {
+    "input": "{\n  \"a\": 1\n}\n{\n  \"a\": 2\n}"
+   },
+   "expect": {
+    "error": "this looks like pretty-printed JSON"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the message did not say each value must be on one line."
   }
  ]
 }

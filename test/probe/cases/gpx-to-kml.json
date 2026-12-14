@@ -279,6 +279,87 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-kml-multitrack-times-gpx",
+   "kind": "normal",
+   "title": "a KML track in two gx:Track segments keeps each segment's times in GPX",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.kml",
+      "text": "<kml xmlns=\"http://www.opengis.net/kml/2.2\" xmlns:gx=\"http://www.google.com/kml/ext/2.2\"><Document><Placemark><name>T</name><MultiGeometry><gx:Track><when>2024-01-01T00:00:00Z</when><when>2024-01-01T00:01:00Z</when><gx:coord>1 2 0</gx:coord><gx:coord>1.1 2 0</gx:coord></gx:Track><gx:Track><when>2024-01-01T01:00:00Z</when><gx:coord>3 4 10</gx:coord></gx:Track></MultiGeometry></Placemark></Document></kml>"
+     }
+    },
+    "to": "gpx"
+   },
+   "expect": {
+    "contains": [
+     "<trkpt lat=\"2\" lon=\"1\"><time>2024-01-01T00:00:00Z</time></trkpt>",
+     "<trkpt lat=\"2\" lon=\"1.1\"><time>2024-01-01T00:01:00Z</time></trkpt>",
+     "</trkseg>\n    <trkseg>\n      <trkpt lat=\"4\" lon=\"3\"><ele>10</ele><time>2024-01-01T01:00:00Z</time></trkpt>"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): times of a multi-segment track were dropped when reading KML. Expected by hand from the <when> elements."
+  },
+  {
+   "id": "n-kml-multitrack-times-geojson",
+   "kind": "normal",
+   "title": "the same KML to GeoJSON gives per-segment times",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.kml",
+      "text": "<kml xmlns=\"http://www.opengis.net/kml/2.2\" xmlns:gx=\"http://www.google.com/kml/ext/2.2\"><Document><Placemark><name>T</name><MultiGeometry><gx:Track><when>2024-01-01T00:00:00Z</when><when>2024-01-01T00:01:00Z</when><gx:coord>1 2 0</gx:coord><gx:coord>1.1 2 0</gx:coord></gx:Track><gx:Track><when>2024-01-01T01:00:00Z</when><gx:coord>3 4 10</gx:coord></gx:Track></MultiGeometry></Placemark></Document></kml>"
+     }
+    },
+    "to": "geojson"
+   },
+   "expect": {
+    "contains": [
+     "\"type\":\"MultiLineString\",\"coordinates\":[[[1,2],[1.1,2]],[[3,4,10]]]",
+     "\"times\":[[\"2024-01-01T00:00:00Z\",\"2024-01-01T00:01:00Z\"],[\"2024-01-01T01:00:00Z\"]]"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): by hand from the <when> elements; a zero altitude is dropped as elsewhere in the reader."
+  },
+  {
+   "id": "n-gpx-windows-1252",
+   "kind": "normal",
+   "title": "a GPX declared windows-1252 keeps its accents",
+   "args": {
+    "input": {
+     "file": {
+      "name": "old.gpx",
+      "base64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0id2luZG93cy0xMjUyIj8+CjxncHggdmVyc2lvbj0iMS4xIiB4bWxucz0iaHR0cDovL3d3dy50b3BvZ3JhZml4LmNvbS9HUFgvMS8xIj48d3B0IGxhdD0iNDguMTM3IiBsb249IjExLjU3NSI+PG5hbWU+TfxuY2hlbiBDYWbpPC9uYW1lPjwvd3B0PjwvZ3B4Pg=="
+     }
+    },
+    "to": "kml"
+   },
+   "expect": {
+    "contains": [
+     "<name>München Café</name>"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): the XML declaration's encoding was ignored and the accents became U+FFFD. Bytes written with Python's cp1252 codec."
+  },
+  {
+   "id": "b-gpx-no-points",
+   "kind": "breaking",
+   "title": "a GPX whose only waypoint has an unreadable latitude",
+   "args": {
+    "input": {
+     "file": {
+      "name": "bad.gpx",
+      "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><wpt lat=\"abc\" lon=\"1\"><name>X</name></wpt></gpx>"
+     }
+    },
+    "to": "kml"
+   },
+   "expect": {
+    "error": "No points, lines or shapes found in bad.gpx (1 point has a missing or unreadable latitude or longitude)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): an empty KML was written with no warning."
   }
  ]
 }

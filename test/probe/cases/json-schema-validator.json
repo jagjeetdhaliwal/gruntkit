@@ -219,6 +219,45 @@
     "input": "1"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-schema-type-typo",
+   "kind": "breaking",
+   "title": "a schema with a misspelt type is refused as the schema's fault",
+   "args": {
+    "schema": "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"strin\"}}}",
+    "input": "{\"name\":\"Ann\"}"
+   },
+   "expect": {
+    "error": "The schema is invalid: at #/properties/name/type, \"strin\" is not a JSON Schema type (string, number, integer, boolean, object, array, null); did you mean \"string\"?"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the document was reported invalid ('expected strin') for the schema's typo."
+  },
+  {
+   "id": "b-schema-word-for-number",
+   "kind": "breaking",
+   "title": "a word where the schema needs a number",
+   "args": {
+    "schema": "{\"type\":\"string\",\"maxLength\":\"10\"}",
+    "input": "\"abc\""
+   },
+   "expect": {
+    "error": "The schema is invalid: at #/maxLength, \"maxLength\" must be a whole number of 0 or more, not \"10\""
+   },
+   "source": "Added after the by-hand review (2026-12-14): JSON Schema validation vocabulary 6.3.1: maxLength is a non-negative integer."
+  },
+  {
+   "id": "e-const-with-type-key",
+   "kind": "edge",
+   "title": "a const value holding a \"type\" key is data, not a schema",
+   "args": {
+    "schema": "{\"const\":{\"type\":\"strin\"}}",
+    "input": "{\"type\":\"strin\"}"
+   },
+   "expect": {
+    "text": "valid"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the schema check walks subschemas only."
   }
  ]
 }

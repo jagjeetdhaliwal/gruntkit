@@ -51,6 +51,8 @@ export function splitName(full: string): NameParts {
     parts.middle = tokens.slice(1).join(' ');
     return parts;
   }
+  // An empty name (a blank CSV cell) has no parts.
+  if (tokens.length === 0) return parts;
   if (tokens.length === 1) {
     parts.first = tokens[0]!;
     return parts;
@@ -79,7 +81,7 @@ export const nameSplitter: Engine = {
     if (column.trim() !== '') {
       const { header, rows } = readTable(input, sep);
       const at = columnIndex(header, column);
-      const table = [[...header, ...COLUMNS], ...rows.map((cells) => [...cells, ...row(splitName(cells[at]!))])];
+      const table = [[...header, ...COLUMNS], ...rows.map((cells) => [...cells, ...row(splitName(cells[at] ?? ''))])];
       return { text: writeCsv(table, sep), data: { rows: rows.length, column } };
     }
     const names = (input as string).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);

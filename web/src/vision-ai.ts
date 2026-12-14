@@ -92,7 +92,7 @@ async function checkedFile(url: string, file: Pinned, label: string, what: strin
     // A server without the file answers with its own web page: say that, not "the checksum differs".
     const page = /^\s*<(?:!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 64)));
     if (page) throw new UnsupportedError(`The ${label} model is not available on this server (a web page came back instead of the ${Math.round(file.size / 1e6)} MB file). Try again later.`);
-    throw new UnsupportedError(`The downloaded ${what} did not match its pinned SHA-256, so it was not used`);
+    throw new UnsupportedError(`The downloaded ${what} was not the expected file (its checksum differs), so it was not used. Try again later.`);
   }
   await cache?.put(url, new Response(bytes as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytes.length) } })).catch(() => undefined);
   return bytes;

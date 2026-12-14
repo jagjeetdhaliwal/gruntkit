@@ -235,6 +235,27 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-multitrack-times",
+   "kind": "normal",
+   "title": "a gx:MultiTrack keeps each track's times",
+   "args": {
+    "input": {
+     "file": {
+      "name": "m.kml",
+      "text": "<kml xmlns=\"http://www.opengis.net/kml/2.2\" xmlns:gx=\"http://www.google.com/kml/ext/2.2\"><Placemark><gx:MultiTrack><gx:Track><when>2024-01-01T00:00:00Z</when><gx:coord>1 2</gx:coord></gx:Track><gx:Track><when>2024-01-01T02:00:00Z</when><when>2024-01-01T02:05:00Z</when><gx:coord>5 6</gx:coord><gx:coord>5.5 6</gx:coord></gx:Track></gx:MultiTrack></Placemark></kml>"
+     }
+    },
+    "to": "geojson"
+   },
+   "expect": {
+    "contains": [
+     "\"coordinates\":[[[1,2]],[[5,6],[5.5,6]]]",
+     "\"times\":[[\"2024-01-01T00:00:00Z\"],[\"2024-01-01T02:00:00Z\",\"2024-01-01T02:05:00Z\"]]"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): MultiTrack dropped its parts' times. By hand from the <when> elements."
   }
  ]
 }

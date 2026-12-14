@@ -254,6 +254,84 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-route-and-track",
+   "kind": "normal",
+   "title": "a GPX with a planned route and a recorded track counts only the track",
+   "args": {
+    "input": {
+     "file": {
+      "name": "both.gpx",
+      "text": "<?xml version=\"1.0\"?>\n<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><rte><name>Plan</name><rtept lat=\"0\" lon=\"0\"><ele>5</ele></rtept><rtept lat=\"0\" lon=\"1\"><ele>6</ele></rtept></rte><trk><name>Run</name><trkseg><trkpt lat=\"0\" lon=\"10\"><ele>100</ele></trkpt><trkpt lat=\"0\" lon=\"10.01\"><ele>110</ele></trkpt></trkseg></trk></gpx>"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Distance: 1.11 km over 2 points in 1 line",
+     "Climb: 10 m up, 0 m down",
+     "Elevation: 100 m to 110 m",
+     "Planned route in the file (not counted above):\n  Plan: 111.32 km over 2 points"
+    ],
+    "data": {
+     "lines": 1,
+     "points": 2,
+     "metres": 1113.2,
+     "routes": [
+      {
+       "name": "Plan",
+       "points": 2,
+       "metres": 111319.5
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the planned <rte> was added to the recorded track. On the equator the geodesic is a times the longitude difference in radians: 0.01 deg = 1113.195 m, 1 deg = 111319.491 m."
+  },
+  {
+   "id": "n-route-only",
+   "kind": "normal",
+   "title": "a GPX with only a route still measures the route",
+   "args": {
+    "input": {
+     "file": {
+      "name": "plan.gpx",
+      "text": "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><rte><rtept lat=\"0\" lon=\"0\"/><rtept lat=\"0\" lon=\"1\"/></rte></gpx>"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Distance: 111.32 km over 2 points in 1 line"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): routes are left out only when the file also has a track; equator geodesic 111319.491 m."
+  },
+  {
+   "id": "n-fit-file",
+   "kind": "normal",
+   "title": "a FIT activity is read directly",
+   "args": {
+    "input": {
+     "file": {
+      "name": "le.fit",
+      "base64": "DiBUCJAAAAAuRklUsL1AAAAAAAMAAQABAoQEBIYABAEA6DJJQUEAABQACP0EhgAEhQEEhQIChAMBAgQBAgcChA0BAQHoMklBJ6cUIZVftwQKEWJQlgASAe0ySUF5sBQhOXK3BA0RZVK0ABIB8jJJQf///3////9/DhFn////fwH3MklBHsMUId2EtwQVEWlV0gD9QgAAEgABBQEAAgImJg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "over 3 points in 1 line",
+     "Elevation: 372 m to 375 m",
+     "Time: 15 s, 2024-09-15T06:30:00Z to 2024-09-15T06:30:15Z"
+    ],
+    "data": {
+     "format": "fit",
+     "points": 3
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): a FIT file was refused as 'not GPX, KML, KMZ or GeoJSON'. Points, elevations (372.4 to 374.6) and times as in the fit-to-gpx case n-fit-ride."
   }
  ]
 }
