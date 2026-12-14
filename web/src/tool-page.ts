@@ -446,7 +446,10 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
 
   const readArgs = async (): Promise<Args> => {
     const pairs = await Promise.all(fields.map(async (f) => [f.key, await f.read()] as const));
-    return Object.fromEntries(pairs.filter(([, value]) => value !== undefined));
+    const args: Args = Object.fromEntries(pairs.filter(([, value]) => value !== undefined));
+    // A tool that names its download after its input (subtitles) gets the name of the file opened into the box.
+    if (openedName && tool.params.name?.agentOnly && tool.params.name.type === 'string') args.name = openedName;
+    return args;
   };
 
   // A tool's own view of its result, loaded only on its page: the email signature's preview.
@@ -608,6 +611,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   }
 
   // Text tools can take their text from a file, and be cleared in one go. With several text boxes (text-diff's before
+  // The name of the file last opened into the main text box, for tools that name their download after it.
+  let openedName: string | undefined;
   // and after), each box gets its own Open file, and Clear empties them all.
   const textFields = fields.filter((f) => f.param.type === 'text');
   const textField = textFields[0];
@@ -644,6 +649,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       }
       const { text, legacy } = await readText(file);
       putText(field.control, text);
+      if (field === textField) openedName = file.name;
       if (legacy) tell(`${file.name} is not UTF-8, so it was read as Windows-1252 (Western European). Check accented letters before using the result.`);
     });
     const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
@@ -653,6 +659,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   if (textField) {
     const clear = h('button', { type: 'button', className: 'link-btn', textContent: 'Clear' });
     clear.addEventListener('click', () => {
+      openedName = undefined;
       for (const field of textFields) {
         field.control.value = '';
         field.control.dispatchEvent(new Event('input', { bubbles: true }));

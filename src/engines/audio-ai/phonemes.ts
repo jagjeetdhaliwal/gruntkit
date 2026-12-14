@@ -105,11 +105,22 @@ export interface Phonemized {
 const PUNCTUATION = ';:,.!?—…"()“”';
 const TOKEN = /[A-Za-z]+(?:'[A-Za-z]+)*'?|[;:,.!?—…"()“”]/g;
 
+const LATIN_LETTERS: Record<string, string> = { ß: 'ss', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ł: 'l', Ł: 'L', þ: 'th', Þ: 'Th', ı: 'i' };
+
+/**
+ * Latin letters without their accents (café, naïve, Zürich become cafe, naive, Zurich), which is how
+ * the dictionaries spell them; the tokens are plain A-Z, so an accented letter would split a word.
+ * Only marks on Latin letters go: other scripts are left as they are.
+ */
+export function foldAccents(text: string): string {
+  return text.normalize('NFD').replace(/([A-Za-z])\p{M}+/gu, '$1').normalize('NFC').replace(/[ßæÆœŒøØđĐłŁþÞı]/g, (ch) => LATIN_LETTERS[ch]!);
+}
+
 /** English text as Kokoro phonemes. */
 export function phonemize(text: string, lexicon: Lexicon, british = false): Phonemized {
   const find = (word: string): string | undefined => lexicon.get(word) ?? lexicon.get(word.toLowerCase())
     ?? lexicon.get(word[0]!.toUpperCase() + word.slice(1).toLowerCase());
-  const tokens = wordsForSpeech(text, british).match(TOKEN) ?? [];
+  const tokens = wordsForSpeech(foldAccents(text), british).match(TOKEN) ?? [];
   const guessed: string[] = [];
   const words: string[] = [];
   for (let i = 0; i < tokens.length; i++) {

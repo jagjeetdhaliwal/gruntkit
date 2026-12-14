@@ -167,8 +167,9 @@
     "second": "1\n00:00:01,200 --> 00:00:02,800\nBonjour\n\n2\n00:00:04,100 --> 00:00:05,200\n<i>Au revoir</i>\n"
    },
    "expect": {
-    "error": "Could not tell"
-   }
+    "error": "The first subtitles are not SRT"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error now names the box and no longer says to set from, which this tool lacks"
   },
   {
    "id": "b-bad-to",
@@ -180,6 +181,19 @@
     "to": "sbv"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-second-not-subtitles",
+   "kind": "breaking",
+   "title": "second box is not subtitles",
+   "args": {
+    "first": "1\n00:00:01,000 --> 00:00:02,000\nHello\n",
+    "second": "hello there"
+   },
+   "expect": {
+    "error": "The second subtitles are not SRT"
+   },
+   "source": "by-hand review 2026-12-14: the error said to set from, which this tool does not have, and did not say which box"
   }
  ]
 }

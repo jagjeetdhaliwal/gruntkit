@@ -384,6 +384,23 @@
     "to": "vtt"
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-scc-lost-characters",
+   "kind": "edge",
+   "title": "SCC names the characters it cannot hold",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:03,000\n[Music] Café résumé 日本語\n\n2\n00:00:04,000 --> 00:00:06,000\n<i>Quiet now</i> ok?\n",
+    "to": "scc"
+   },
+   "expect": {
+    "contains": [
+     "these 3 characters",
+     "日 本 語",
+     "do not keep styling"
+    ]
+   },
+   "source": "by-hand review 2026-12-14: CEA-608 has é but no CJK; 日本語 became ??? with no note, and italics were dropped silently"
   }
  ]
 }

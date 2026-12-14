@@ -182,6 +182,46 @@
     "duration": "1:75"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-seconds-75",
+   "kind": "breaking",
+   "title": "1:75 is not a time (seconds of 60 or more)",
+   "args": {
+    "duration": "1:75"
+   },
+   "expect": {
+    "error": "seconds must be under 60"
+   },
+   "source": "by-hand review 2026-12-14: 1:75 was read as 135 s; a m:ss seconds field only goes to 59"
+  },
+  {
+   "id": "b-minutes-75",
+   "kind": "breaking",
+   "title": "1:75:00 is not a time (minutes of 60 or more)",
+   "args": {
+    "duration": "1:75:00"
+   },
+   "expect": {
+    "error": "minutes must be under 60"
+   },
+   "source": "by-hand review 2026-12-14: an h:mm:ss minutes field only goes to 59"
+  },
+  {
+   "id": "e-seconds-only-big",
+   "kind": "edge",
+   "title": "plain 135 seconds is still fine",
+   "args": {
+    "duration": "135",
+    "sizeMb": 8,
+    "audioKbps": 0
+   },
+   "expect": {
+    "data": {
+     "totalKbps": 474.07
+    }
+   },
+   "source": "8e6 x 8 / 135 / 1000 = 474.07"
   }
  ]
 }

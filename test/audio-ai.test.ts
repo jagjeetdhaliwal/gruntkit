@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { AUDIO_MODEL_SETS, KOKORO_MODEL, MISAKI_FILES } from '../src/engines/audio-ai/models.ts';
 import type { AudioAiLibs, Ort } from '../src/engines/audio-ai/onnx.ts';
-import { phonemize, pieces, readLexicon, soundOut, tokenize } from '../src/engines/audio-ai/phonemes.ts';
+import { foldAccents, phonemize, pieces, readLexicon, soundOut, tokenize } from '../src/engines/audio-ai/phonemes.ts';
 import { separate } from '../src/engines/audio-ai/separate.ts';
 import { decodeNotes, frameTime, writeMidi } from '../src/engines/audio-ai/transcribe.ts';
 import { numberWords, ordinalWords, wordsForSpeech, yearWords } from '../src/engines/audio-ai/words.ts';
@@ -50,6 +50,15 @@ test('words come from the dictionaries, gold before silver, with stems, the and 
   const guess = phonemize('Zorbleg', lexicon);
   assert.deepEqual(guess.guessed, ['Zorbleg']);
   assert.equal(guess.phonemes, soundOut('Zorbleg'));
+});
+
+test('accented Latin letters are looked up without their accents; other scripts are left alone', () => {
+  const lexicon = readLexicon(JSON.stringify({ cafe: 'kæfˈA', naive: 'nɑˈiv', Zurich: 'zˈuɹɪk', in: 'ɪn' }), '{}');
+  assert.deepEqual(phonemize('Café in Zürich', lexicon), { phonemes: 'kæfˈA ɪn zˈuɹɪk', guessed: [] });
+  assert.equal(phonemize('naïve', lexicon).phonemes, 'nɑˈiv');
+  // a combining accent typed after the letter folds the same way
+  assert.equal(phonemize('cafe\u0301', lexicon).phonemes, 'kæfˈA');
+  assert.equal(foldAccents('Straße Øresund Ελλάδα Привет'), 'Strasse Oresund Ελλάδα Привет');
 });
 
 test('sounding out a word follows simple spelling rules', () => {

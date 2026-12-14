@@ -13,10 +13,12 @@ const IMAGE_EXT: Record<string, string> = { png: 'png', mjpeg: 'jpg', webp: 'web
 
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} kB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
-/** "#rrggbb" as ffmpeg's 0xrrggbb. */
+/** "#rrggbb" (or "#rgb") as ffmpeg's 0xrrggbb. */
 export function hexColor(value: unknown, what: string): string {
-  const hex = /^#?([0-9a-f]{6})$/i.exec(String(value).trim())?.[1];
-  if (!hex) throw new ToolError(`${what} must be #rrggbb, not "${value}"`);
+  const match = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(value).trim())?.[1];
+  if (!match) throw new ToolError(`${what} must be #rrggbb (or the short #rgb), not "${value}"`);
+  // #abc is short for #aabbcc
+  const hex = match.length === 3 ? [...match].map((c) => c + c).join('') : match;
   return `0x${hex.toLowerCase()}`;
 }
 

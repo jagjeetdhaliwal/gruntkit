@@ -211,6 +211,28 @@
     "speed": 3
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-accents",
+   "kind": "edge",
+   "title": "accented words reach the dictionary",
+   "args": {
+    "text": "Café in Zürich.",
+    "format": "wav"
+   },
+   "expect": {
+    "data": {
+     "phonemes": "kæfˈA ɪn zˈuɹɪk.",
+     "guessed": []
+    },
+    "files": {
+     "count": 1,
+     "media": {
+      "sampleRate": 24000
+     }
+    }
+   },
+   "source": "by-hand review 2026-12-14: é and ü split the words and were dropped ('Caf', 'Z' + 'rich'). Misaki US gold: cafe kæfˈA, Zurich zˈuɹɪk, in ɪn (it has no accented entries)"
   }
  ]
 }

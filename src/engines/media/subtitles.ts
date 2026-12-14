@@ -427,7 +427,7 @@ function wrap608(text: string): string[] {
 const twice = (word: [number, number]) => [hexWord(word), hexWord(word)];
 
 /** The code words that load one pop-on caption and show it (the last word, end of caption, shows it). */
-function sccWords(text: string, index: number, notes: string[]): string[] {
+function sccWords(text: string, index: number, notes: string[], missing: Set<string>): string[] {
   let lines = wrap608(text);
   if (lines.length > 4) { notes.push(`Caption ${index + 1} has ${lines.length} rows; only the last 4 fit on screen and were kept.`); lines = lines.slice(-4); }
   if (lines.length === 0) return [];
@@ -439,6 +439,7 @@ function sccWords(text: string, index: number, notes: string[]): string[] {
     const flush = () => { if (bytes.length % 2) bytes.push(0); for (let k = 0; k < bytes.length; k += 2) words.push(hexWord([bytes[k]!, bytes[k + 1]!])); bytes.length = 0; };
     for (const ch of line) {
       const c = sccChar(ch);
+      if (c.byte === 0x3f && ch !== '?') missing.add(ch);
       if (c.byte !== undefined) { bytes.push(c.byte); continue; }
       if (c.base !== undefined) bytes.push(c.base.charCodeAt(0));
       flush();
@@ -454,7 +455,14 @@ function writeScc(cues: Cue[]): { text: string; notes: string[] } {
   const notes: string[] = [];
   const blocks: string[] = ['Scenarist_SCC V1.0', ''];
   const frame = (ms: number) => Math.round((ms * FPS) / 1000);
-  const planned = cues.map((cue, index) => ({ cue, index, words: sccWords(cue.text, index, notes) })).filter((p) => p.words.length);
+  const missing = new Set<string>();
+  const planned = cues.map((cue, index) => ({ cue, index, words: sccWords(cue.text, index, notes, missing) })).filter((p) => p.words.length);
+  // Say what was lost rather than leave the reader to find "?" when the captions play.
+  if (missing.size) {
+    const list = [...missing].slice(0, 20).join(' ') + (missing.size > 20 ? ' …' : '');
+    notes.push(`SCC captions cannot show ${missing.size === 1 ? 'this character, so it was' : `these ${missing.size} characters, so they were`} written as "?": ${list}`);
+  }
+  if (cues.some((cue) => /<[ibu]>/.test(cue.text))) notes.push('Italic, bold and underlined text is written as plain text: these SCC captions do not keep styling.');
   // The caption appears on the first of its two end-of-caption words, so its codes start that many frames before the cue.
   const wantedStart = (p: (typeof planned)[number]) => frame(p.cue.start) - (p.words.length - 2);
   let free = 0; // the first frame not yet used by an earlier line of codes
@@ -578,6 +586,15 @@ function written(cues: Cue[], to: WriteFormat, base: string, data: Record<string
 
 const inputParam = { type: 'text', required: true, description: 'The subtitle file\'s text: SRT, WebVTT, ASS/SSA, SBV, TTML (DFXP) or SCC.' } as const;
 const fromParam = { type: 'enum', values: ['auto', ...SUB_FORMATS], default: 'auto', description: 'The input format; auto tells it from the text.' } as const;
+// For agents; on the page it is filled from the file opened into the text box.
+const nameParam = { type: 'string', default: '', agentOnly: true, description: 'Name for the saved file, such as the name of the file the subtitles came from (its extension is replaced). Empty uses a plain name.' } as const;
+
+/** The saved file's name from the name param: a subtitle or text extension and any folders are dropped. */
+function baseName(value: unknown, fallback: string): string {
+  const text = String(value ?? '').trim().split(/[\\/]/).pop() ?? '';
+  const bare = text.replace(/\.(srt|vtt|ass|ssa|sbv|ttml|dfxp|xml|scc|txt)$/i, '');
+  return bare.replace(/[^\p{L}\p{N}._ -]+/gu, '_').replace(/^[.\s]+/, '').trim().slice(0, 80) || fallback;
+}
 
 export const subtitleConvert: Engine = {
   id: 'subtitle-convert',
@@ -586,11 +603,12 @@ export const subtitleConvert: Engine = {
     input: inputParam,
     from: fromParam,
     to: { type: 'enum', values: WRITE_FORMATS, required: true, description: 'The format to write: srt, vtt, ass, sbv, ttml or scc (pop-on captions, 32 characters a row, at most 4 rows).' },
+    name: nameParam,
   },
   run(args) {
     const { format, cues } = readSubtitles(String(args.input), args.from);
     const to = args.to as WriteFormat;
-    return written(cues, to, 'subtitles', { from: format });
+    return written(cues, to, baseName(args.name, 'subtitles'), { from: format });
   },
 };
 
@@ -620,6 +638,7 @@ export const subtitleShift: Engine = {
     after: { type: 'string', default: '', description: 'Only move subtitles that start at or after this time (seconds or a time code); empty moves them all.' },
     from: fromParam,
     to: { type: 'enum', values: ['same', ...WRITE_FORMATS], default: 'same', description: 'The format to write; same keeps the input\'s (SSA is written as ASS).' },
+    name: nameParam,
   },
   run(args) {
     const { format, cues } = readSubtitles(String(args.input), args.from);
@@ -640,7 +659,7 @@ export const subtitleShift: Engine = {
     });
     if (out.length === 0) throw new ToolError('Every subtitle would end before 0:00, so nothing is left');
     const to = (args.to === 'same' ? (format === 'ssa' ? 'ass' : format) : args.to) as WriteFormat;
-    const result = written(out, to, 'subtitles-shifted', { from: format, moved, removed: clipped, shiftMs: shift, factor: Math.round(factor * 1e6) / 1e6 });
+    const result = written(out, to, `${baseName(args.name, 'subtitles')}-shifted`, { from: format, moved, removed: clipped, shiftMs: shift, factor: Math.round(factor * 1e6) / 1e6 });
     const what = [shift ? `moved ${shift > 0 ? 'later' : 'earlier'} by ${Math.abs(shift) / 1000} s` : '', factor !== 1 ? `retimed from ${fromFps} to ${toFps} fps (x${Math.round(factor * 1e6) / 1e6})` : ''].filter(Boolean).join(' and ');
     const summary = `${plural(moved, 'subtitle')} ${what}${clipped ? `; ${plural(clipped, 'subtitle')} that would end before 0:00 removed` : ''}.`;
     return { ...result, text: `${summary}\n\n${result.text}` };
@@ -653,24 +672,27 @@ export const subtitleToText: Engine = {
   params: {
     input: inputParam,
     from: fromParam,
-    timestamps: { type: 'boolean', default: false, description: 'Put each subtitle\'s start time before it, as [0:01:02].' },
+    timestamps: { type: 'boolean', default: false, description: 'Put the start time before each paragraph (each subtitle when paragraphs is off), as [0:01:02].' },
     paragraphs: { type: 'boolean', default: true, description: 'Join the lines into running text, starting a new paragraph where there is a pause of 2 seconds or more. Off keeps one subtitle per line.' },
     keepTags: { type: 'boolean', default: false, description: 'Keep sound and speaker notes in square or round brackets, such as [Music] or (laughs). Off removes them.' },
+    name: nameParam,
   },
   run(args) {
     const { format, cues } = readSubtitles(String(args.input), args.from);
     const lines: { start: number; end: number; text: string }[] = [];
-    let previous = '';
+    const clean = (line: string) => (args.keepTags ? line : line.replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ')).replace(/\s+/g, ' ').trim();
+    let previous = '', previousLast = '';
     for (const cue of cues) {
-      let full = plain(cue.text).replace(/\n+/g, ' ');
-      if (!args.keepTags) full = full.replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ');
-      full = full.replace(/\s+/g, ' ').trim();
+      const cueLines = plain(cue.text).split(/\n+/).map(clean).filter(Boolean);
+      const full = cueLines.join(' ');
       if (!full) continue;
-      // Auto-generated captions repeat the previous line as they scroll; keep only what is new.
-      // Only a whole repeat counts: the previous text must end at a word boundary ("No" is not repeated in "Nobody").
+      // Auto-generated captions repeat earlier text as they scroll; keep only what is new.
+      // Either the whole previous caption starts this one (on a word boundary: "No" is not repeated in "Nobody"),
+      // or, with two-line scrolling captions, this one's first line is the previous one's last line.
       const repeated = previous && full.startsWith(previous) && (full.length === previous.length || full[previous.length] === ' ');
-      const text = repeated ? full.slice(previous.length).trim() : full;
+      const text = repeated ? full.slice(previous.length).trim() : (cueLines[0] === previousLast ? cueLines.slice(1) : cueLines).join(' ');
       previous = full;
+      previousLast = cueLines[cueLines.length - 1]!;
       if (text) lines.push({ start: cue.start, end: cue.end, text });
     }
     if (lines.length === 0) throw new ToolError('There is no spoken text in these subtitles');
@@ -691,9 +713,20 @@ export const subtitleToText: Engine = {
       out = paras.join('\n\n');
     }
     const words = out.replace(/\[\d+:\d\d:\d\d\]/g, '').split(/\s+/).filter(Boolean).length;
-    return { text: out, data: { from: format, cues: cues.length, words }, files: [{ name: 'transcript.txt', type: 'text/plain', bytes: new TextEncoder().encode(`${out}\n`) }] };
+    return { text: out, data: { from: format, cues: cues.length, words }, files: [{ name: `${baseName(args.name, 'transcript')}.txt`, type: 'text/plain', bytes: new TextEncoder().encode(`${out}\n`) }] };
   },
 };
+
+/** readSubtitles for one of merge's two inputs: errors say which one, without the advice to set from (merge has none). */
+function readEither(source: unknown, which: 'first' | 'second'): Parsed {
+  const text = String(source ?? '');
+  if (!text.trim()) throw new ToolError(`The ${which} subtitles are empty`);
+  if (!detectFormat(text)) throw new ToolError(`The ${which} subtitles are not SRT, WebVTT, ASS/SSA, SBV, TTML or SCC text`);
+  try { return readSubtitles(text); } catch (error) {
+    if (error instanceof ToolError) throw new ToolError(`The ${which} subtitles: ${error.message}`);
+    throw error;
+  }
+}
 
 export const subtitleMerge: Engine = {
   id: 'subtitle-merge',
@@ -702,14 +735,15 @@ export const subtitleMerge: Engine = {
     first: { type: 'text', required: true, description: 'The main subtitles (any supported format); shown at the bottom.' },
     second: { type: 'text', required: true, description: 'The second language, or anything else to show with them (any supported format).' },
     to: { type: 'enum', values: ['ass', 'srt', 'vtt'], default: 'ass', description: 'ass keeps both tracks timed on their own, the second at the top of the picture in yellow. srt and vtt join the second text under the first in italics, matched by overlap.' },
+    name: nameParam,
   },
   run(args) {
-    const a = readSubtitles(String(args.first)), b = readSubtitles(String(args.second));
+    const a = readEither(args.first, 'first'), b = readEither(args.second, 'second');
     const to = args.to as 'ass' | 'srt' | 'vtt';
     if (to === 'ass') {
       const text = writeAss([...a.cues.map((c) => ({ ...c, style: 'Bottom' })), ...b.cues.map((c) => ({ ...c, style: 'Top' }))].sort((x, y) => x.start - y.start),
         [{ name: 'Bottom', alignment: 2, size: 18, colour: '&H00FFFFFF' }, { name: 'Top', alignment: 8, size: 16, colour: '&H0000FFFF' }]);
-      return { text, data: { to, first: a.cues.length, second: b.cues.length, matched: null, unmatched: 0 }, files: [fileFor('subtitles-dual', 'ass', text)] };
+      return { text, data: { to, first: a.cues.length, second: b.cues.length, matched: null, unmatched: 0 }, files: [fileFor(`${baseName(args.name, 'subtitles')}-dual`, 'ass', text)] };
     }
     // Each second-language cue joins the first-language cue it overlaps most.
     const joined = a.cues.map((c) => ({ ...c, extra: [] as string[] }));
@@ -724,7 +758,7 @@ export const subtitleMerge: Engine = {
       else loose.push({ ...cue, text: `<i>${plain(cue.text)}</i>` });
     }
     const merged: Cue[] = [...joined.map((c) => ({ start: c.start, end: c.end, text: c.extra.length ? `${c.text}\n<i>${c.extra.join('\n')}</i>` : c.text })), ...loose];
-    return written(merged, to, 'subtitles-dual', { first: a.cues.length, second: b.cues.length, matched: b.cues.length - loose.length, unmatched: loose.length });
+    return written(merged, to, `${baseName(args.name, 'subtitles')}-dual`, { first: a.cues.length, second: b.cues.length, matched: b.cues.length - loose.length, unmatched: loose.length });
   },
 };
 

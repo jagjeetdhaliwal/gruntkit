@@ -17,7 +17,11 @@ function seconds(value: unknown, what: string): number {
   const text = String(value ?? '').trim();
   const match = /^(?:(?:(\d+):)?(\d{1,2}):)?(\d+(?:\.\d+)?)$/.exec(text);
   if (!match) throw new ToolError(`${what} must be seconds (such as 90) or a time like 1:30 or 1:02:03, not "${text}"`);
-  return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3]);
+  const [, h, m, s] = match;
+  // 1:75 is more likely a typo for 1:57 than 135 seconds, so refuse it
+  if (m !== undefined && Number(s) >= 60) throw new ToolError(`${what}: seconds must be under 60 in a time like 1:30 ("${text}")`);
+  if (h !== undefined && Number(m) >= 60) throw new ToolError(`${what}: minutes must be under 60 in a time like 1:02:03 ("${text}")`);
+  return Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s);
 }
 
 export const bitrateCalc: Engine = {

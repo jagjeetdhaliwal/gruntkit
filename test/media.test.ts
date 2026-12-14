@@ -210,3 +210,13 @@ test('video-compress-to-size: dropping the sound gives the picture the whole bud
   }
   await assert.rejects(runTool(compress, { input: clip, targetMb: 1, audioKbps: 20 }, platform), /audioKbps must be between 32 and 320/);
 });
+
+test('subtitle tools name their file after the name given (the opened file), keeping the plain name otherwise', async () => {
+  const srt = '1\n00:00:01,000 --> 00:00:02,000\nHello\n';
+  const names = async (id: string, args: Record<string, unknown>) => (await runTool(tool(id), args, platform)).files!.map((f) => f.name);
+  assert.deepEqual(await names('subtitle-converter', { input: srt, to: 'vtt', name: 'my film é.srt' }), ['my film é.vtt']);
+  assert.deepEqual(await names('subtitle-converter', { input: srt, to: 'vtt' }), ['subtitles.vtt']);
+  assert.deepEqual(await names('subtitle-shift', { input: srt, shift: '1', name: 'C:\\clips\\ep 1.srt' }), ['ep 1-shifted.srt']);
+  assert.deepEqual(await names('srt-to-text', { input: srt, name: 'talk.vtt' }), ['talk.txt']);
+  assert.deepEqual(await names('subtitle-merge', { first: srt, second: srt, to: 'srt', name: 'film.en.srt' }), ['film.en-dual.srt']);
+});

@@ -1,0 +1,330 @@
+[
+ {
+  "page": "bitrate-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2:00 (checked 25e6*8/120=1666.67); size mode 1:30 2500+128 kbps 2% overhead (29.565 MB/0.98=30.168, right); audio larger than total; duration 0, abc, empty, -5, 1,5, 1:75; overhead 50",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Duration field",
+    "what": "An impossible time such as 1:75 is accepted and read as 135 s (1 min + 75 s) with no warning, so a typo for 1:57 gives a wrong bit rate silently.",
+    "suggestion": "Refuse minutes or seconds fields of 60 or more in m:ss / h:mm:ss times (the duration parser used by bitrate-calculator in src/tools/media.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Three of the five related tools are BPM Detector, Audio Spectrum Analyser and Hearing Frequency Test, which have nothing to do with bit rates or file sizes; Video Converter / Video Trim / Audio Compress would fit.",
+    "suggestion": "Give the tool related ids or keywords so encoding tools rank above audio analysis ones."
+   }
+  ]
+ },
+ {
+  "page": "subtitle-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example SRT to VTT; my SRT (italics, 2 lines, accents, Japanese) to vtt/ass/sbv/ttml/scc, read back with ffmpeg (timings and text right; SCC round-trips within 1-7 ms); CR LF SRT opened from a file named 'my film é.srt'; VTT with NOTE, cue settings, voice tag; SCC back to SRT; empty; an MP4 as text",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, download",
+    "what": "Opening 'my film é.srt' with Open file and converting to ASS downloads 'subtitles.ass', not 'my film é.ass'; the name of the opened file is lost, so converting several files gives a pile of subtitles.* downloads. The same happens on subtitle-shift, srt-to-text and subtitle-merge (all name outputs 'subtitles.*'/'transcript.txt').",
+    "suggestion": "When the text came from Open file, base the output name on that file's name (keep the original stem, change the extension).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, To = scc",
+    "what": "Characters SCC cannot hold are silently turned into '?': '[Music] Café résumé 日本語' becomes 'Café résumé ???' in the .scc with no note in the result, and italics are dropped. The user only finds out when the captions play.",
+    "suggestion": "Add a line to the result such as '3 characters SCC cannot show were replaced with ?' (and note italics are not kept), as the 32-character limit is already explained.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "subtitle-shift",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 25 to 23.976 fps (1000 ms x 1.042709 = 1043, right); my SRT shifted -1.5 s (first cue clipped to 0:00), -0:00.500 after 3 s (only cue 2 moved), +2 s to VTT, -5 s (one cue dropped and said so); shift abc, 1,5, 0, only fromFps: all refused with clear reasons; phone dark layout fine. Output name loses the opened file's name: reported on subtitle-converter."
+ },
+ {
+  "page": "srt-to-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (right); my SRT with timestamps on/off, paragraphs on/off, keep tags; SCC made by subtitle-converter; a VTT of two-line roll-up captions ('we are going' / 'we are going\\nto the shop' / 'to the shop\\nnow (laughs)')",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, roll-up captions",
+    "what": "Two-line scrolling captions (the usual YouTube auto-caption pattern, where each cue's first line is the previous cue's last line) keep their repeats: cues 'we are going\\nto the shop' then 'to the shop\\nnow' give 'we are going to the shop to the shop now'. The dedupe in subtitleToText (src/engines/media/subtitles.ts ~line 671) only drops a repeat when the whole previous cue is a prefix of the next one, so the promised 'repeated scrolling lines removed' fails for this common layout.",
+    "suggestion": "Also strip the longest leading run of the current cue that equals the end of the previous cue (on word boundaries), or compare line by line and drop lines equal to the previous cue's last line.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Timestamps option",
+    "what": "The option says 'Put each subtitle's start time before it', but with Paragraphs on (the default) only each paragraph gets a time: my two-subtitle SRT gave one '[0:00:01]' for both. Only with Paragraphs off does each subtitle get its time.",
+    "suggestion": "Say 'Put the start time before each paragraph (each subtitle when Paragraphs is off)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "subtitle-merge",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (srt); my French/English pair as srt, vtt, ass (ASS read back by ffmpeg: Top style yellow \\an8, timings kept); a second-language cue with no overlap (kept on its own, italic); plain words as the second file",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, bad second file",
+    "what": "Pasting text that is not subtitles into Second gives 'Could not tell the subtitle format … Set from to say which it is', but this tool has no From option, and the message does not say whether First or Second is the bad one.",
+    "suggestion": "In subtitleMerge (src/engines/media/subtitles.ts ~line 707) catch the readSubtitles error per input and say 'The second subtitles are not SRT, WebVTT, ASS/SSA, SBV, TTML or SCC', without the advice to set From.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "extract-subtitles",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (2 tracks); 'Mon film 字幕.mkv' with a French SRT track in the browser (name kept, 2 cues); MP4 with mov_text German track as VTT (text, italics and Unicode right); MP4 without subtitles, truncated MP4, text renamed .mp4, empty file (all clear refusals); track 3 of 1 (clear range message); phone dark layout fine"
+ },
+ {
+  "page": "video-split",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; portrait 360x640 25 fps mono 44.1 kHz 'portrait é 動画.mp4' into 3 parts in the browser (names kept); CLI every 1.2 s (ffprobe: 30+30+15 frames, 1.2/1.2/0.6 s, audio kept, size kept); odd 322x242 to WebM (VP8 322x242); every 10 on a 4 s video, parts 1, every 0 (clear refusals)"
+ },
+ {
+  "page": "video-add-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; portrait 'portrait é 動画.mp4' with a long yellow caption in Latin + Japanese at top, 6%, 1 s to 2.5 s in the browser (saved the download: frame at 1.5 s shows wrapped text with CJK glyphs and box, frame at 0.5 s clean; 360x640, AAC kept) and the same on the CLI (matches); color red / #abc, start after end, start past the end, size 50, corrupt file (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Color field",
+    "what": "Text colour is a plain text box that only takes #rrggbb: there is no colour picker, and the common short form #abc is refused ('color must be #rrggbb, not \"#abc\"'), so a non-expert has to know hex codes to change the colour.",
+    "suggestion": "Show a colour swatch/picker (input type=color) next to the box for colour params, and accept #rgb by expanding it."
+   }
+  ]
+ },
+ {
+  "page": "video-blur-region",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2 (pixelate lower-left from 0.5 s); 640x360 48 kHz clip in the browser, pixelate top-right quarter 50%,0%,50%,50% from 1 s to 3 s (saved download: frame at 0.5 s clean, at 2 s the 320x180 corner pixelated, audio kept); odd 322x242 video: black 0,0,321,241, blur clipped at the corner; rect with 2 numbers, zero width, 3x3, 4x4 and 4x40 blur",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "rect, style blur",
+    "what": "A small blur area that passes the size check crashes FFmpeg: rect 10,10,4,4 (or 1,1,3,3, or 10,10,4,40) with style blur gives 'FFmpeg could not process this file (… Invalid argument; Could not open encoder before EOF …)'. The check in parseRect (src/engines/media/video-edit.ts line 181) allows 4 x 4, but for blur the chroma plane is then 2 px wide and boxblur's chroma_radius of 1 is too big. 6 x 6 works; pixelate and black work at 4 x 4.",
+    "suggestion": "For blur, require at least 6 x 6 (or set chroma_radius to 0 / skip chroma blur when the half-size plane is under 4 px), so the user gets either a result or the 'rect is too small' message.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "rect, right and bottom edges",
+    "what": "Even-pixel alignment rounds the far edge inwards, so part of the area asked for stays visible: on a 322x242 video, rect 0,0,321,241 with style black covers only 320 x 240 ('Covered in black the 320 x 240 area'), leaving column 320 and row 240 uncovered. With an odd x+width the last pixel column of a number plate or face can stay unhidden.",
+    "suggestion": "In parseRect round the right and bottom edges up to the next even pixel (clipped to the picture) instead of down, so the hidden area always contains the requested one.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-filters",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (sepia); portrait 'portrait é 動画.mp4' sepia + brightness 0.1 + saturation 1.5 in the browser (preview and download look right, name kept); grayscale on the 640x360 clip (signalstats mean saturation 113 before, 0 after); look none with nothing changed, brightness 2, a WAV with no picture (clear refusals)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Look hint and Options",
+    "what": "The Look hint repeats each name in brackets and nests brackets: 'sepia (sepia), invert (inverted colours), vintage (vintage (faded colours and dark corners)), warm (warm), cool (cool), vivid (vivid)…'. It reads as a glitch.",
+    "suggestion": "In src/engines/media/video-edit.ts line 243, only add the bracket when the label differs from the key, and make the vintage label 'faded colours and dark corners' so it reads 'vintage (faded colours and dark corners)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-fps",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (10 to 5 fps); 640x360 30 fps 48 kHz stereo clip to 24 fps blend in the browser (saved: 24/1, 96 frames, 4.01 s, audio kept); portrait 25 fps to 29.97 (CLI); 30 to 30; fps 200; an MP3",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, fps equal to the video's",
+    "what": "Asking for the rate the video already has (30 fps clip, fps 30) re-encodes the whole video and reports '30 fps became 30 fps by repeating or dropping frames', losing quality for nothing.",
+    "suggestion": "Refuse or warn when the new rate equals the current one: 'The video is already 30 fps'.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "fps 29.97 / 23.976 / 59.94",
+    "what": "Typing the usual NTSC rates gives an exact decimal rate, not the broadcast one: 29.97 gives r_frame_rate 2997/100 instead of 30000/1001 (ffprobe), so the result does not match other NTSC footage exactly and drifts against it (about 0.04 s an hour).",
+    "suggestion": "Map 23.976, 29.97, 47.952, 59.94 and 119.88 to 24000/1001, 30000/1001, etc. before building the fps filter.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-volume",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (-6 dB); 48 kHz stereo clip -12 dB in the browser (volumedetect: mean -24.1 to -36.1 dB, max -20.7 to -32.4 dB; video stream copied, same bit rate); +30 dB with limit (max -0.1 dB) and without (clips at 0.0 dB, as the hint warns); video without sound; 0 dB (clear refusals)"
+ },
+ {
+  "page": "audio-sync",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (+200 ms); a 25 fps clip with a 1 kHz beep at 1.00 s: +500 ms in the browser (silencedetect: beep now at 1.50 s, video and audio both 3.00 s, picture copied) and -300 ms on the CLI (beep at 0.70 s); 30 fps clip +100 ms; video without sound; 5000 ms on a 4 s video (clear refusals)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "The tip always says 'Try steps of 40 ms (one frame at 25 fps)', whatever the video: it says so for the 30 fps clip (one frame is 33 ms) and for the 10 fps example clip (100 ms). The text is fixed in src/engines/media/video-edit.ts line 348.",
+    "suggestion": "Work the step out from the video's frame rate: 'Try steps of 33 ms (one frame at 30 fps)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-remove-metadata",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; a MOV made with GPS location, creation_time, title and com.apple.quicktime.make tags in the browser (download keeps .mov; ffprobe and strings show none of the tags or the coordinates left, 60/88 frames copied); my MP4 with title and comment; an already clean file; an MKV with a French subtitle track; an MP3; a text file named .mp4",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, videos with subtitle tracks",
+    "what": "Cleaning an MKV with a subtitle track drops the subtitles: the output has only video and audio, and the result only says 'Left out 1 other stream (data, subtitles or timed metadata)', without saying the subtitles are gone. Subtitles hold no location or device data, so a person cleaning a film loses them for no reason.",
+    "suggestion": "Keep subtitle streams (-map 0:s? -c:s copy, with their tags cleared except language), dropping only data and timed-metadata tracks; if a stream must go, name it ('the French subtitle track was left out').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-collage",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; in the browser a grid of a 640x360 48 kHz stereo clip, a portrait 360x640 44.1 kHz mono clip with a Unicode name and a silent 322x242 clip, gap 8, sound mixed, longest (saved: 868x492 = 2x430+8 by 2x242+8, 4 s, 48 kHz stereo; frame at 3.5 s shows all tiles fitted without cropping, portrait holding its last frame); stacked portrait + landscape (202x474, both whole); one video; an MP3 as a video; a silent first video with sound from the first",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, Audio = first",
+    "what": "When the first video has no sound, the collage is silent even though the second has sound, and the result just says 'sound none' (odd.mp4 + land.mp4, audio first). A person who left the default gets a silent video with no explanation.",
+    "suggestion": "Say 'The first video has no sound, so the collage is silent; choose mix to use the others' sound' (or fall back to the first video that has sound).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "picture-in-picture",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; in the browser a 640x360 main clip with the portrait Unicode-named clip as inset, top-left, 20%, starting at 1 s, sound both (saved: 640x360, 4 s, 48 kHz stereo; frame at 0.5 s has no inset, at 2 s a 128-wide bordered inset at the top-left margin showing its own 1 s frame); silent inset with sound from inset; start 10 on a 4 s video; a portrait inset at 60% on a small main video; an MP3 as the inset",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, Audio = inset",
+    "what": "Choosing sound from the inset when the inset has none gives a silent video (the main video's sound is dropped too) and the result only says 'sound from neither'.",
+    "suggestion": "Refuse with 'The inset video has no sound; choose main or both', or keep the main sound and say so.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "boomerang-video",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; portrait Unicode-named 25 fps clip, 0.5 to 1.5 s, 2 loops, speed 2 in the browser (saved: 360x640, 49 frames, 1.96 s = 1 s x 2 directions x 2 loops / 2, no audio as promised); odd 322x242 to WebM 1 loop; end before start; speed 0; start 3.99 on a 4 s video",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "start near the end",
+    "what": "A clip shorter than one frame gives an empty file reported as a success: start 3.99 on a 4 s, 30 fps video says 'land-boomerang.mp4: MP4 (H.264, no audio), 225 B. 0.01 s played forwards and back 3 times…', but the 225-byte file has no streams at all (ffprobe shows nothing; ffmpeg: 'Output file does not contain any stream').",
+    "suggestion": "Refuse clips shorter than a few frames (e.g. under 0.2 s or 3 frames): 'The clip from 0:03.990 to the end is too short for a boomerang; pick a start at least 0.2 s before the end', and check the rendered file has a video stream before returning it.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "noise-reduction",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; macOS 'say' speech mixed with pink noise, 48 kHz stereo, 'speech noisy é.wav', to MP3 in the browser (saved: 48 kHz stereo 192k, 6.38 s; noise in a speech pause -47.9 dB to -74.1 dB, speech level -22.9 to -23.2 dB, so voice kept); mono 48 kHz noisy tone to Ogg (opus mono 48 kHz); strength 0; a silent video; a text file named .mp4 (clear refusals); phone dark layout and the RNNoise credit read well"
+ },
+ {
+  "page": "vocal-remover",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 6 s 44.1 kHz stereo 'song ü.wav' (two steady tones plus 'say' speech) to WAV in the browser (saved both stems, 44.1 kHz stereo 6 s; in a speech pause the vocal stem is -90 dB while accompaniment holds the tones at -31.5 dB; high-passed speech -23 dB in vocals vs -46 dB in accompaniment); silent WAV (says it heard little or no singing); 50 ms mono WAV; text named .mp4 (clear refusal)"
+ },
+ {
+  "page": "audio-to-midi",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 'melody C E G C.wav' (four 0.5 s sine notes C4 E4 G4 C5, 44.1 kHz mono) in the browser: exactly C4, E4, G4, C5 at the right times, MIDI header valid (format 0, 480 ticks), name kept; same on CLI; silent WAV (0 notes with advice); silent video; lowest above highest (clear refusals)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, under the note list",
+    "what": "The .mid result gets an audio player that cannot play it: it sits at 0:00 / 0:00 with a greyed play button, because browsers do not play MIDI. web/src/tool-page.ts line 438 adds an <audio> for any file whose type starts with 'audio/', and the MIDI file is typed audio/midi. A person will click play and think the conversion failed.",
+    "suggestion": "Skip the <audio> preview for audio/midi (and audio/x-midi), or point to MIDI to MP3 for listening.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "text-to-speech",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 'Dr. Smith paid $12.50 on 3 May — a 15% rise. Café owners in Zürich said: \"Wow!\"' in the Emma voice at 1.2x as WAV in the browser (saved: pcm_s16le 24 kHz mono 7.15 s; Dr., money, date and percent read correctly); 'naïve résumé' on CLI; blank text; 599 characters (clear refusals)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "words with accented letters",
+    "what": "Accented letters are thrown away before the words are looked up, so common English words are mispronounced: 'Café' is said as 'Caf' (result: 'Not in the pronunciation dictionary, so sounded out from the spelling: Caf'), 'Zürich' becomes the letter 'Z' plus 'rich' (phonemes 'zˈiː ɹ ˈɪʧ'), and 'naïve résumé' comes out as 'nˈʌ v ˈɑɹ sˈʌm'. The tokenizer in src/engines/audio-ai/phonemes.ts line 106 (TOKEN = /[A-Za-z]+…/) only matches ASCII letters, so é, ü, ï split words apart and vanish.",
+    "suggestion": "Before tokenizing, fold accents (text.normalize('NFD').replace(/\\p{M}/gu, '')) so café, résumé, naïve, Zürich reach the dictionary as cafe, resume, naive, Zurich; or widen TOKEN to \\p{L} and look up the folded form.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "video-denoise",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; heavy synthetic grain (noise alls=40) 640x360 30 fps with 48 kHz audio, strong, in the browser (saved: 60 frames, audio kept; PSNR vs the clean source 21.24 to 21.52 dB, the same as running hqdn3d=8:6:12:9 directly, so the tool applies what it says; such heavy noise is beyond hqdn3d); realistic grain (alls=12) on CLI: PSNR 31.8 dB before, 34.6 light, 35.6 medium, 38.6 strong"
+ },
+ {
+  "page": "video-to-webp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; portrait 360x640 Unicode-named clip 0.5 to 2.5 s, 10 fps, width 200, quality 60, loop off in the browser (saved; parsed the RIFF chunks: 200x356 canvas, 20 frames of 100 ms = 2.0 s, loop count 1 = plays once, matching the result line; preview shown); width 2000; start past the end; an MP3 (clear refusals)"
+ },
+ {
+  "page": "audiogram-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; in the browser 'speech noisy é.wav' (48 kHz stereo) with 'cover art.jpg', a long title with an accent, portrait, bars, #ffcc00, 1 s to 4 s (saved: 1080x1920 25 fps 3.0 s; title wraps in a box, waveform in yellow); CLI: all four styles side by side on landscape; stereo song with and without a start time; a silent video as the audio; a text file as the image (clear refusals)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Style option",
+    "what": "'line' and 'bars' come out the wrong way round. 'bars' draws a thin one-pixel trace (on the busy cover art it is almost invisible), while 'line' draws solid vertical strokes that look like bars/filled. WAVE_STYLES in src/engines/media/video-edit.ts line 636 maps line→showwaves 'line' (vertical lines from the centre) and bars→'p2p' (point-to-point trace).",
+    "suggestion": "Map line→'p2p' and bars→'line' (and consider a thicker p2p, e.g. drawing at double size and scaling, so a line shows on a picture).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result sound, when Start is set",
+    "what": "With a start time the audiogram's sound is mono: the stereo 'song ü.wav' gives 2-channel AAC with no start but 1-channel AAC with --start 1 (ffprobe), and the browser run on the stereo speech file with start 1 was mono too. The waveform branch's aformat=channel_layouts=mono after asplit (line 679) seems to be negotiated back onto the shared audio, so the output track loses its stereo.",
+    "suggestion": "Make the waveform branch convert explicitly (e.g. [wa]pan=mono|c0=0.5*c0+0.5*c1 or aresample before aformat), or pin [out] with aformat=channel_layouts=<input layout>, and check channels in a test with a start time.",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -157,6 +157,31 @@
    "expect": {
     "error": "Could not tell"
    }
+  },
+  {
+   "id": "n-rollup-two-line",
+   "kind": "normal",
+   "title": "two-line scrolling captions: each line once",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nwe are going\nto the shop\n\n2\n00:00:02,000 --> 00:00:03,000\nto the shop\nnow\n\n3\n00:00:03,000 --> 00:00:03,010\nnow\n\n4\n00:00:03,010 --> 00:00:04,000\nnow\nand back\n"
+   },
+   "expect": {
+    "text": "we are going to the shop now and back"
+   },
+   "source": "by-hand review 2026-12-14: each cue's first line is the previous cue's last line (the YouTube auto-caption layout); the repeats used to stay ('to the shop to the shop')"
+  },
+  {
+   "id": "e-rollup-lines-off",
+   "kind": "edge",
+   "title": "scrolling captions one line per subtitle",
+   "args": {
+    "input": "1\n00:00:01,000 --> 00:00:02,000\nwe are going\nto the shop\n\n2\n00:00:02,000 --> 00:00:03,000\nto the shop\nnow\n\n3\n00:00:03,000 --> 00:00:03,010\nnow\n\n4\n00:00:03,010 --> 00:00:04,000\nnow\nand back\n",
+    "paragraphs": false
+   },
+   "expect": {
+    "text": "we are going to the shop\nnow\nand back"
+   },
+   "source": "by-hand review 2026-12-14: the third cue (only the repeated line) gives nothing; the others keep only their new line"
   }
  ]
 }

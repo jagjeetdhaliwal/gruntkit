@@ -76,7 +76,7 @@ export async function render(platform: Platform, src: Loaded, plan: Plan): Promi
 }
 
 /** Whether ffmpeg wrote a video stream (a file with no stream at all has none). */
-async function hasVideo(platform: Platform, name: string, format: VideoFormat, bytes: Uint8Array): Promise<boolean> {
+export async function hasVideo(platform: Platform, name: string, format: VideoFormat, bytes: Uint8Array): Promise<boolean> {
   try {
     return Boolean((await probe(platform, { name, type: MIME[format], bytes })).video);
   } catch (error) {
@@ -107,9 +107,10 @@ async function renderHeld(platform: Platform, src: Loaded, plan: Plan): Promise<
   return bytes;
 }
 
+/** The result's first line and data. data.mute says whether the output has sound when that is not the source's (true: none, false: some). */
 export function done(src: Loaded, suffix: string, format: VideoFormat, bytes: Uint8Array, lines: string[], data: Record<string, unknown>): ToolResult {
   const file: FileData = { name: `${stem(src.file.name)}-${suffix}.${format}`, type: MIME[format], bytes };
-  return { text: [`${file.name}: ${format === 'webm' ? 'WebM (VP8' : `${format.toUpperCase()} (H.264`}${src.info.audio && data.mute !== true ? (format === 'webm' ? ', Opus)' : ', AAC)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
+  return { text: [`${file.name}: ${format === 'webm' ? 'WebM (VP8' : `${format.toUpperCase()} (H.264`}${data.mute === false || (src.info.audio && data.mute !== true) ? (format === 'webm' ? ', Opus)' : ', AAC)') : ', no audio)'}, ${size(bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, format, ...data }, files: [file] };
 }
 
 /** Keep the size even (H.264 and VP8 in 4:2:0 need it): crop a pixel off an odd side. */
