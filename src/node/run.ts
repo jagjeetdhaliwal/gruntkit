@@ -11,6 +11,8 @@ export const OUTPUT_DIR = 'outputDir';
 export interface NodeResult {
   text: string;
   data?: unknown;
+  /** A warning or remark about the result, kept apart from the text so the text stays clean to pipe. */
+  note?: string;
   /** Absolute paths of the files that were saved. */
   saved: string[];
 }
@@ -30,11 +32,12 @@ export async function runOnNode(tool: Tool, rawArgs: Args): Promise<NodeResult> 
   if (outputDir !== undefined && !tool.engine.outputsFiles) throw new ToolError(`${tool.id}: "${OUTPUT_DIR}" is only for tools that write files`);
 
   const result = await runTool(tool, await loadFileArgs(tool, args), await nodePlatform());
-  if (!result.files?.length) return { text: result.text, data: result.data, saved: [] };
+  const note = result.note ? { note: result.note } : {};
+  if (!result.files?.length) return { text: result.text, data: result.data, ...note, saved: [] };
 
   // Default to the folder the input came from, so results land beside it.
   const input = firstInputPath(tool, args);
   const saved = await saveOutputs(result.files, outputDir ?? (input ? dirname(input) : process.cwd()));
   const text = [result.text, ...saved.map((path) => `Saved: ${path}`)].filter(Boolean).join('\n');
-  return { text, data: result.data, saved };
+  return { text, data: result.data, ...note, saved };
 }

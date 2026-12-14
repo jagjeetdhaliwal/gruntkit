@@ -116,7 +116,10 @@ async function run(tool: Tool, argv: string[], preset: Args = {}): Promise<numbe
     }
     const result = await runOnNode(tool, { ...preset, ...args });
     const files = result.saved.length > 0 ? { files: result.saved } : {};
-    console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, data: result.data, ...files }) : result.text);
+    const note = result.note ? { note: result.note } : {};
+    console.log(asJson ? JSON.stringify({ ok: true, tool: tool.id, text: result.text, ...note, data: result.data, ...files }) : result.text);
+    // A warning goes to standard error, so piped output stays the result alone.
+    if (!asJson && result.note) console.error(`Note: ${result.note}`);
     return 0;
   } catch (error) {
     if (!(error instanceof ToolError)) {

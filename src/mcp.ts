@@ -116,7 +116,9 @@ async function runById(id: unknown, args: unknown): Promise<Reply> {
   const { tool, preset } = found;
   if (args !== undefined && (typeof args !== 'object' || args === null || Array.isArray(args))) return fail('"arguments" must be an object');
   try {
-    return await fitReply((await runOnNode(tool, { ...preset, ...(args ?? {}) as Record<string, unknown> })).text, tool.id);
+    const result = await runOnNode(tool, { ...preset, ...(args ?? {}) as Record<string, unknown> });
+    // The model sees a warning (a weak password, a file already under the target) along with the result.
+    return await fitReply(result.note ? `${result.text}\n\nNote: ${result.note}` : result.text, tool.id);
   } catch (error) {
     // Input mistakes go back to the model as a tool error it can correct.
     if (error instanceof ToolError) return fail(error.message);
