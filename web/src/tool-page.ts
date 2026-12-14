@@ -435,7 +435,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const size = file.bytes.length < 1024 ? `${file.bytes.length} B` : `${(file.bytes.length / 1024).toFixed(1)} KB`;
       return h('li', {},
         file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && resultPicture(url, file.name, tool.engine.display?.crisp),
-        file.type.startsWith('audio/') && h('audio', { src: url, controls: true, preload: 'metadata' }),
+        // Browsers can't play MIDI (it is notes, not sound), so it gets no player.
+        file.type.startsWith('audio/') && !/midi/.test(file.type) && h('audio', { src: url, controls: true, preload: 'metadata' }),
         file.type.startsWith('video/') && h('video', { src: url, controls: true, preload: 'metadata', muted: true }),
         h('a', { href: url, download: file.name, className: 'btn', textContent: `Download ${file.name}` }),
         h('span', { className: 'hint', textContent: size }),

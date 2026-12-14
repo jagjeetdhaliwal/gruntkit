@@ -140,8 +140,10 @@ async function runUnwrittenExamples(): Promise<void> {
   const platform = await nodePlatform();
   for (const tool of tools) {
     const list = examples[tool.id] ?? [];
-    if (list.some((example) => !example.expect.error && example.expect.text !== undefined)) continue;
-    for (const example of list.filter((each) => !each.expect.error && !JSON.stringify(each.args).includes('"fixture"')).slice(0, 2)) {
+    // Run the examples without written text, enough to fill the page's three alongside those with it.
+    const written = list.filter((example) => !example.expect.error && example.expect.text !== undefined).length;
+    const unwritten = list.filter((each) => !each.expect.error && each.expect.text === undefined && !JSON.stringify(each.args).includes('"fixture"'));
+    for (const example of unwritten.slice(0, Math.max(0, 3 - written))) {
       if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) continue;
       const result = await Promise.race([
         runTool(tool, example.args as Args, platform).then((done) => done.text, () => undefined),
