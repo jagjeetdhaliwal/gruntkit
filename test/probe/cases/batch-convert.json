@@ -392,8 +392,8 @@
   },
   {
    "id": "b-one-broken",
-   "kind": "breaking",
-   "title": "one broken file among good ones",
+   "kind": "edge",
+   "title": "a broken file in the batch is skipped and named; the good ones are processed",
    "args": {
     "inputs": [
      {
@@ -412,8 +412,15 @@
     "format": "png"
    },
    "expect": {
-    "error": "cannot be read as an image"
-   }
+    "contains": [
+     "Skipped notes.png",
+     "cannot be read as an image"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): one unreadable file no longer fails the whole batch."
   },
   {
    "id": "b-pixel-bomb",

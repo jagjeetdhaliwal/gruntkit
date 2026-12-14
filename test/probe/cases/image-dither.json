@@ -1434,6 +1434,24 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-word-palette",
+   "kind": "breaking",
+   "title": "an unknown palette word is named as such",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grad.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR4nGNkYGBQUVFRVVVFI5kYcADSJQADAQMFnHRPZAAAAABJRU5ErkJggg=="
+     }
+    },
+    "palette": "red"
+   },
+   "expect": {
+    "error": "is not a palette name"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): \"red\" used to be told it needs a second colour."
   }
  ]
 }

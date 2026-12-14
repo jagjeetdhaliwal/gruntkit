@@ -1,7 +1,7 @@
 // Geometry: resize, rotate, flip, crop, border, rounded corners, circle crop,
 // plus format conversion and compression (which are a decode and a re-encode).
 import type { Graphics, Surface } from '../../platform.ts';
-import { ToolError, type Args, type Engine } from '../../registry.ts';
+import { ToolError, type Args, type Engine, type FileData } from '../../registry.ts';
 import { checkSize, FORMATS, imageEngine, inRange, rasterOf, resample, rgba, surfaceOf, wholeNumber, type ImageEngineSpec, type Step } from './io.ts';
 import { circleCoverage, cropRaster, newRaster, reorient } from './pixels.ts';
 
@@ -91,6 +91,7 @@ const compressEngines = both({
   id: 'image-compress',
   suffix: 'compressed',
   defaultQuality: 80,
+  keepSmallerOriginal: true,
   params: {
     maxSide: { type: 'number', default: 0, description: 'Shrink so the longer side is at most this many pixels, keeping the aspect ratio; 0 keeps the size. Never enlarges' },
   },
@@ -106,6 +107,9 @@ const compressEngines = both({
     const before = image.file.bytes.length;
     const savedBytes = before - produced.bytes;
     const savedPercent = Number(((savedBytes / before) * 100).toFixed(1));
+    if (produced.keptOriginal) {
+      return { notes: ['Already as small as this re-encode can make it, so the original file is returned unchanged; try WebP, a lower quality or maxSide to shrink it'], data: { savedBytes: 0, savedPercent: 0, smaller: false, keptOriginal: true } };
+    }
     const notes = [savedBytes > 0 ? `${savedPercent}% smaller` : savedBytes === 0 ? 'Same size as the original' : `${-savedPercent}% LARGER than the original; keep the original instead`];
     if (produced.format === 'png') notes.push('PNG output is a lossless re-encode: quality has no effect and the file may not shrink unless it was also resized');
     return { notes, data: { savedBytes, savedPercent, smaller: savedBytes > 0 } };
@@ -251,10 +255,17 @@ export const imageBorder = imageEngine({
   },
 });
 
+/** A transparent PNG of a photo is many times its JPEG: say so and point to WebP, which keeps the transparency. */
+const photoSizeNote = (image: { kind: string; file: FileData }, produced: { format: string; bytes: number }) => (
+  image.kind === 'jpeg' && produced.format === 'png' && produced.bytes > image.file.bytes.length * 2
+    ? { notes: [`The PNG is ${(produced.bytes / image.file.bytes.length).toFixed(1)} times the size of the JPEG; choose WebP for a much smaller file that keeps the transparent corners`] }
+    : {});
+
 export const roundedCorners = imageEngine({
   id: 'image-rounded-corners',
   suffix: 'rounded',
   alpha: true,
+  after: photoSizeNote,
   params: {
     radius: { type: 'number', default: 40, description: 'Corner radius in pixels; values above half the shorter side are reduced to it' },
   },
@@ -302,6 +313,7 @@ export const circleCrop = imageEngine({
   id: 'image-circle-crop',
   suffix: 'circle',
   alpha: true,
+  after: photoSizeNote,
   params: {},
   run(image, _args, graphics): Step {
     const source = rasterOf(image.surface);

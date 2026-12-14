@@ -565,6 +565,76 @@
    },
    "outcome": "refused",
    "timeoutMs": 60000
+  },
+  {
+   "id": "e-past-edge",
+   "kind": "edge",
+   "title": "a box running past the corner is cut to the image, not refused",
+   "args": {
+    "input": {
+     "fixture": "png"
+    },
+    "regions": "50,40,30,30",
+    "method": "solid",
+    "color": "#000000"
+   },
+   "expect": {
+    "data": {
+     "regions": [
+      {
+       "x": 50,
+       "y": 40,
+       "width": 14,
+       "height": 8
+      }
+     ],
+     "clippedRegions": 1
+    },
+    "contains": [
+     "cut to fit"
+    ],
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 63,
+       "y": 47,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 50,
+       "y": 40,
+       "rgba": [
+        0,
+        0,
+        0,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "64x48 sample fixture: 50,40 30x30 overlaps the image in 50..63 x 40..47, 14x8. Changed after the by-hand review (2026-12-13): a box past the edge used to be refused (\"does not fit inside\"), unlike Red-Eye Removal."
+  },
+  {
+   "id": "b-wholly-outside",
+   "kind": "breaking",
+   "title": "a box wholly outside the image is refused",
+   "args": {
+    "input": {
+     "fixture": "png"
+    },
+    "regions": "100,100,10,10"
+   },
+   "expect": {
+    "error": "lies wholly outside the 64x48 image"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): only boxes that miss the image entirely are refused now."
   }
  ]
 }

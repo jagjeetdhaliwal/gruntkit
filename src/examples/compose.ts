@@ -70,7 +70,8 @@ export const composeExamples: Examples = {
   'image-redact': [
     { title: 'cover the white square', args: { input: png, regions: '4,4,8,8', method: 'solid', color: '#000000' }, expect: { ...sized(64, 48), contains: ['1 region: covered with a solid colour', 'sample-redacted.png (64x48'], data: { regions: [{ x: 4, y: 4, width: 8, height: 8 }] } } },
     { title: 'blur a region given in percent', args: { input: png, regions: '0,0,50%,50%' }, expect: { ...sized(64, 48), data: { method: 'blur', regions: [{ x: 0, y: 0, width: 32, height: 24 }], strength: [6] } }, source: 'automatic radius max(6, round(24 / 5))' },
-    { title: 'a region outside the image is an error', args: { input: png, regions: '60,0,10,10' }, expect: { error: 'does not fit inside the 64x48 image' } },
+    { title: 'a region past the edge is cut to the image', args: { input: png, regions: '60,0,10,10' }, expect: { data: { regions: [{ x: 60, y: 0, width: 4, height: 10 }], clippedRegions: 1 }, contains: ['cut to fit'] }, source: '60..69 overlaps the 64 px wide image in 60..63' },
+    { title: 'a region wholly outside the image is an error', args: { input: png, regions: '100,0,10,10' }, expect: { error: 'lies wholly outside the 64x48 image' } },
   ],
   'image-pixelate': [
     { args: { input: png, strength: 8 }, expect: { ...sized(64, 48), data: { method: 'pixelate', strength: [8] }, contains: ['The whole image: pixelated (block 8 px)'] } },
@@ -239,8 +240,8 @@ export const composeExamples: Examples = {
     { title: 'auto-detected corner colour', args: { input: png }, expect: { ...sized(64, 48), data: { color: '#ff0000', clearedPixels: 1472 }, contains: ['1472 of 3072 pixels (47.92%)'] }, source: 'corners are 2 red and 2 blue; top-left wins the tie' },
   ],
   'remove-white-background': [
-    { args: { input: { fixture: 'compose-logo' } }, expect: { ...sized(40, 30), data: { color: '#ffffff', clearedPixels: 1016, scope: 'everywhere' }, contains: ['1016 of 1200 pixels (84.67%)'] }, source: 'everywhere also clears the 16-pixel hole: 1000 + 16' },
-    { title: 'only white touching the border', args: { input: { fixture: 'compose-logo' }, scope: 'connected' }, expect: { data: { clearedPixels: 1000 } } },
+    { args: { input: { fixture: 'compose-logo' } }, expect: { ...sized(40, 30), data: { color: '#ffffff', clearedPixels: 1000, scope: 'connected' }, contains: ['1000 of 1200 pixels (83.33%)'] }, source: 'only the white touching the border; the 16-pixel hole inside the logo is kept' },
+    { title: 'also white inside the picture', args: { input: { fixture: 'compose-logo' }, scope: 'everywhere' }, expect: { data: { clearedPixels: 1016 } }, source: 'everywhere also clears the 16-pixel hole: 1000 + 16' },
   ],
   'signature-extractor': [
     { args: { input: { fixture: 'compose-signature' } }, expect: { ...sized(10, 4), data: { clearedPixels: 760, trimmedTo: { x: 5, y: 8, width: 10, height: 4 } }, contains: ['Kept pixels darker than luma 120 (fading out up to 200). 760 of 800 pixels (95%) made fully transparent. Trimmed to the remaining content at 5,8.'] }, source: '800 pixels minus the 40-pixel stroke' },

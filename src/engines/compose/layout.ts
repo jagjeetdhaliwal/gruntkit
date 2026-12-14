@@ -5,13 +5,20 @@ import { IMAGE_ACCEPT, OUTPUT_PARAMS, PNG_OUTPUT_PARAMS, blank, checkSize, color
 
 const loadAll = (graphics: Graphics, files: FileData[]): Promise<Surface[]> => Promise.all(files.map((file) => load(graphics, file)));
 
+/** True when no pixel of the surface is even partly transparent. */
+function opaque(surface: Surface): boolean {
+  const { data } = surface.context.getImageData(0, 0, surface.width, surface.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i]! < 255) return false;
+  return true;
+}
+
 export const split: Engine = {
   id: 'compose-split',
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to cut into tiles.', required: true },
-    rows: { type: 'number', description: 'Number of rows (1-50).', default: 2 },
-    columns: { type: 'number', description: 'Number of columns (1-50).', default: 2 },
+    rows: { type: 'number', description: 'Number of rows (1-50); at most 400 tiles in all (for example 20 x 20).', default: 2 },
+    columns: { type: 'number', description: 'Number of columns (1-50); at most 400 tiles in all (for example 20 x 20).', default: 2 },
     ...OUTPUT_PARAMS,
   },
   async run(args, platform) {
@@ -55,6 +62,7 @@ export const combine: Engine = {
     columns: { type: 'number', description: 'Columns in grid direction (1-50); each cell is as large as the widest and tallest image.', default: 2 },
     background: { type: 'string', description: 'Colour behind and between images as hex, rgb() or hsl(), or "transparent".', default: 'transparent' },
     ...PNG_OUTPUT_PARAMS,
+    format: { type: 'enum', values: ['same', 'png', 'jpeg', 'webp'], description: 'Output format. "same" writes JPEG when every image is a JPEG and nothing in the result is transparent (photos stay a fraction of the size), otherwise PNG. JPEG has no transparency: transparent areas become white.', default: 'same' },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -109,8 +117,12 @@ export const combine: Engine = {
       if (p.width === image.width && p.height === image.height) out.context.drawImage(image.source, p.x, p.y);
       else out.context.drawImage(image.source, p.x, p.y, p.width, p.height);
     });
-    const produced = await produce(graphics, out, `${stem(files[0]!.name)}-combined`, pickFormat(args.format), args.quality);
-    return result(`Combined ${images.length} images (${args.direction})`, [produced], { direction: args.direction, placed });
+    const format = args.format !== 'same' ? pickFormat(args.format)
+      : files.every((file) => pickFormat('same', file) === 'jpeg') && opaque(out) ? 'jpeg' : 'png';
+    const produced = await produce(graphics, out, `${stem(files[0]!.name)}-combined`, format, args.quality);
+    const where = placed.map((p) => `  ${p.name}: ${p.width}x${p.height} at (${p.x}, ${p.y})`);
+    const made = result(`Combined ${images.length} images (${args.direction}) into ${width}x${height}`, [produced], { direction: args.direction, placed });
+    return { ...made, text: [made.text, 'Placed:', ...where].join('\n') };
   },
 };
 

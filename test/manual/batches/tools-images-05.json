@@ -1,0 +1,156 @@
+[
+ {
+  "page": "signature-extractor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 1200x500 JPEG of blue ink on noisy paper (desktop/phone, light/dark); ink #ff0000 with trim off; 6016x6016 photo; transparent PNG; text file renamed .jpg; empty file; threshold 300 / softness -5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, worked example",
+    "what": "The worked example's result is a 10x4 PNG stretched to the full preview width, so it shows as a solid black rectangle in light mode and is nearly invisible in dark mode; it doesn't look like a signature.",
+    "suggestion": "Use a larger sample scan for the example, or show tiny results at natural size, or scaled with image-rendering: pixelated on a checkerboard."
+   },
+   {
+    "severity": "copy",
+    "where": "result line, transparent PNG input",
+    "what": "A PNG that is already mostly transparent reports '0 of 240000 pixels (0%) made fully transparent', which reads as if nothing worked, even though the output is right.",
+    "suggestion": "Count pixels that end up transparent, or say how many were already transparent."
+   }
+  ]
+ },
+ {
+  "page": "green-screen-remover",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; 1600x900 JPEG of a photo on #00b140 (75% cleared, edges clean, desktop/phone); same image with screen blue; 4000x3000 noisy JPEG; text file renamed .jpg; threshold 999"
+ },
+ {
+  "page": "tga-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 600x400 32-bit TGA with soft alpha (pixels match the source to within 1 alpha level); 3000x3000 RLE TGA (1.4 s); 8-bit colour-mapped bottom-left TGA (pixel-exact vs ImageMagick); greyscale TGA to WebP; JPEG photo; text file renamed .jpg; empty file; quality 0",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "The result line dumps the internal fields: 'type true colour, rle true, bitsPerPixel 32, origin bottom-left'. 'rle true' and 'bitsPerPixel' mean nothing to most people. The same raw style is used on dds-to-png ('mipmaps 1, cubemap false'), netpbm-to-png ('maxval 255, channels 3, tupleType RGB_ALPHA') and psd-to-png ('blend norm').",
+    "suggestion": "Write it as prose, e.g. '32-bit true colour with alpha, run-length encoded, stored bottom-up'."
+   },
+   {
+    "severity": "ux",
+    "where": "error, wrong file type",
+    "what": "A JPEG or PNG given to the tool gets 'This TGA file cannot be read: its header does not describe a TGA image', which calls the user's JPEG a TGA file and doesn't say what it really is.",
+    "suggestion": "Sniff common signatures and say 'photo.jpg is a JPEG, not a TGA file'."
+   }
+  ]
+ },
+ {
+  "page": "png-to-tga",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (desktop/phone dark); 600x400 transparent PNG, RLE on and off (opens in sips/ImageMagick, alpha kept); 6016x6016 JPEG with RLE (80 MB, 5 s); animated GIF (first frame); text file renamed .jpg; empty file",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result preview",
+    "what": "The result shows a broken-image icon with the alt text 'Preview of sample.tga', because browsers can't display TGA. This happens on every run.",
+    "suggestion": "Preview the source image (or a PNG rendered from the same pixels) labelled as a preview, or leave out the <img> for formats the browser can't show."
+   },
+   {
+    "severity": "copy",
+    "where": "Rle option hint",
+    "what": "The hint begins 'TGA only:', but on this page the output is always TGA (the hint comes from the shared image-export engine), so it reads as if there were other formats to choose from. The label 'Rle' is also unexplained.",
+    "suggestion": "On this page say 'Run-length encode (smaller for flat colours; a few old readers can't open it)'."
+   }
+  ]
+ },
+ {
+  "page": "dds-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 1024x512 DXT1 photo with 6 mipmaps (within 1 level of ImageMagick); 600x400 DXT5 with soft alpha; uncompressed 32-bit; text file renamed .jpg; PNG given as DDS",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line and errors",
+    "what": "The result reads 'format DXT1 (BC1), mipmaps 6, cubemap false', and a non-DDS file gets 'it does not start with \"DDS \"'. A PNG chosen by mistake isn't named as a PNG.",
+    "suggestion": "Write 'DXT1 (BC1), 6 mipmap levels; only the full-size image was converted', and for a wrong file say 'photo.png is a PNG image, not a DDS texture'."
+   }
+  ]
+ },
+ {
+  "page": "ico-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1 and 2; 5-size ICO with BMP entries, largest and all (pixel-exact vs ImageMagick); 3-size BMP ICO; CUR file; text file renamed .jpg; PNG given as ICO",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result previews, which=all",
+    "what": "Every extracted icon is shown stretched to the full preview width, so the 16x16, 32x32 and 256x256 images all look the same size, and tiny ones are blurred. You can't see the sizes you are choosing between. The same smooth upscaling turns the 6x4 PSD and 10x4 signature examples into blurs or blocks.",
+    "suggestion": "Show images no larger than their natural size (centred on the checkerboard), or upscale small ones with image-rendering: pixelated and print the size under each preview."
+   }
+  ]
+ },
+ {
+  "page": "image-to-bmp",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; transparent PNG (auto gives 32-bit; 24-bit puts it on white, correct blend 211,75,75); portrait JPEG forced to 32-bit; 4000x3000 noisy JPEG (36 MB, 2 s); text file renamed .jpg; output opens in sips",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / meta description",
+    "what": "The description ends '\u2026placed on white, as image-to-jpg does': it names an internal tool id, which means nothing to a visitor.",
+    "suggestion": "Say 'as when converting to JPG', or link to the Image to JPG page."
+   }
+  ]
+ },
+ {
+  "page": "netpbm-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; raw PPM, PBM, 16-bit PPM (pixel-exact vs ImageMagick), plain PGM, PAM with alpha; text file renamed .jpg ('does not start with P1 to P7', jargon but acceptable for this audience); empty file"
+ },
+ {
+  "page": "psd-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked examples 1-2 (desktop/phone dark); 8-bit RGB PSD with 2 layers, layers=visible; 16-bit greyscale PSD; CMYK PSD (colours within 4 levels of ImageMagick); flat PSD; text file and PNG given as PSD",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, layer list",
+    "what": "Layers are listed with the raw four-letter blend key ('blend norm'; one ImageMagick file showed 'blend mron'), and a flat PSD says 'no pixel layers (not read)', which sounds like a failure.",
+    "suggestion": "Map blend keys to Photoshop's names (Normal, Multiply\u2026), and say 'no layers (flattened file)'."
+   },
+   {
+    "severity": "ux",
+    "where": "error, wrong file",
+    "what": "A PNG or text file gets 'This PSD cannot be read: it does not start with \"8BPS\"'.",
+    "suggestion": "Say 'trans.png is a PNG image, not a Photoshop file'."
+   }
+  ]
+ },
+ {
+  "page": "ai-to-png",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 595x420 pt PDF-based .ai with fill, stroke and text at 150 and 300 DPI (size and rendering right), PDF out, JPEG out; pages 3 of 1; dpi 5000; background 'blue'; PostScript-only Illustrator 8 file (clear, helpful refusal); text file renamed .jpg; empty file",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "Converting logo.ai to PNG reports '1 page of logo.pdf rendered at 150 DPI', which names a file the user never gave. The output name logo-p1.png also carries a page suffix when the file has only one artboard.",
+    "suggestion": "Say '1 artboard of logo.ai rendered\u2026' and drop -p1 when there is a single artboard."
+   },
+   {
+    "severity": "copy",
+    "where": "error, empty file",
+    "what": "An empty file gets 'empty.png is not an Illustrator file with PDF content (no %PDF- header)', where the other converters say 'empty.png is empty'. '%PDF- header' is jargon.",
+    "suggestion": "Use the shared 'is empty' message, and for other files say 'this isn't an Illustrator file'."
+   }
+  ]
+ }
+]

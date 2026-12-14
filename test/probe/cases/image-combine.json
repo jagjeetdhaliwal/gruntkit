@@ -1871,6 +1871,38 @@
    "expect": {
     "error": "200"
    }
+  },
+  {
+   "id": "n-jpegs-stay-jpeg",
+   "kind": "normal",
+   "title": "two JPEGs side by side with no clear areas come out as JPEG",
+   "args": {
+    "inputs": [
+     {
+      "fixture": "jpeg"
+     },
+     {
+      "fixture": "jpeg"
+     }
+    ],
+    "direction": "horizontal"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 128,
+      "height": 48
+     }
+    },
+    "contains": [
+     "Placed:",
+     "sample.jpg: 64x48 at (0, 0)",
+     "at (64, 0)"
+    ]
+   },
+   "source": "two 64x48 fixtures edge to edge: 128x48, the second at x 64. Changed after the by-hand review (2026-12-13): format \"same\" is the new default: JPEG photos are no longer written as a huge PNG, and the placements are listed in the result."
   }
  ]
 }

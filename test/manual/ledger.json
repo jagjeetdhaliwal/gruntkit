@@ -971,19 +971,22 @@
     "severity": "bug",
     "where": "phone (390px), with the sample loaded",
     "what": "The page scrolls sideways (657px wide): the LaTeX source editor is as wide as its longest line. In web/src/apps/editors.css the phone rule `@media (max-width: 900px) { .lx-cols { grid-template-columns: 1fr; } }` uses `1fr` (= minmax(auto, 1fr)), so the textarea's white-space:pre min-content width stretches the column. With a short document there is no overflow.",
-    "suggestion": "Use `grid-template-columns: minmax(0, 1fr)` in the 900px rule, as the desktop rule does, so the textarea scrolls inside itself."
+    "suggestion": "Use `grid-template-columns: minmax(0, 1fr)` in the 900px rule, as the desktop rule does, so the textarea scrolls inside itself.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Clear button; reloading the page",
     "what": "Clear wipes the whole document at once with no confirmation and no undo (Cmd+Z after Clear restores nothing), and the text is not kept across a reload: an accidental reload or Clear loses everything typed, and the sample comes back instead (latex.ts line 390; no localStorage).",
-    "suggestion": "Ask before clearing a non-empty document or offer an Undo, and keep the draft in localStorage so a reload restores it."
+    "suggestion": "Ask before clearing a non-empty document or offer an Undo, and keep the draft in localStorage so a reload restores it.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Open a .tex file",
     "what": "Opening a binary file (5 KB of bytes 0-255 named .tex) silently replaces the document with control characters and reports 20 problems; nothing says the file is not text. It also replaces unsaved work without asking.",
-    "suggestion": "Refuse files containing NUL bytes or that are not valid UTF-8 with 'This does not look like a text .tex file', and keep the current document."
+    "suggestion": "Refuse files containing NUL bytes or that are not valid UTF-8 with 'This does not look like a text .tex file', and keep the current document.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -998,13 +1001,15 @@
     "severity": "bug",
     "where": "preview slide beside the editor (desktop and phone); Present on a phone",
     "what": "Slide text is far too big for the preview and is cut off: at 1280x900 the 460x258 preview slide gets font-size 41px and the h2 66px, so 'What we shipped' shows as a clipped 'shipped' and the content is 420px tall in a 258px box; on the phone the title slide shows only 'upd'. Cause in web/src/apps/planner.css: `.wa-slide { container-type: size; font-size: 4.6cqh }` — cq units on the container element itself resolve against its ancestor container or the viewport, not the slide, so the size follows the window height instead of the slide height.",
-    "suggestion": "Wrap the slide content in an inner element (or put container-type on a wrapper around .wa-slide) so 4.6cqh measures the slide; the saved HTML already uses min(2.6vw,4.6vh) for full-window slides."
+    "suggestion": "Wrap the slide content in an inner element (or put container-type on a wrapper around .wa-slide) so 4.6cqh measures the slide; the saved HTML already uses min(2.6vw,4.6vh) for full-window slides.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Start again",
     "what": "Start again replaces the whole deck with the sample at once, with no confirmation and no undo; the person's own slides are gone.",
-    "suggestion": "Confirm before discarding a deck that differs from the sample, or offer Undo."
+    "suggestion": "Confirm before discarding a deck that differs from the sample, or offer Undo.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1019,7 +1024,8 @@
     "severity": "ux",
     "where": "Tempo (beats per minute) and Beats in a bar boxes",
     "what": "Out-of-range or empty values are silently replaced: typing 500 leaves '500' in the box while it plays at 300 (the slider jumps to 300); clearing the box plays at 100; Beats in a bar 0 shows one beat. Nothing tells the person their number was not used (readNumber fallbacks in web/src/apps/audio.ts metronome).",
-    "suggestion": "Clamp the box value visibly on change/blur (write 300 back) or show 'Tempo must be 30 to 300' in the status line, as was done for the alarm clock minutes."
+    "suggestion": "Clamp the box value visibly on change/blur (write 300 back) or show 'Tempo must be 30 to 300' in the status line, as was done for the alarm clock minutes.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1034,13 +1040,15 @@
     "severity": "a11y",
     "where": "Outline text box, keyboard",
     "what": "Tab and Shift+Tab are always taken for indenting (web/src/apps/planner.ts, the area keydown handler), so a keyboard user who tabs into the outline can never Tab out of it to Save SVG / Save PNG / Start again: the Tab walk from the page shows 'textarea Outline' repeated 28 times. This is a keyboard trap.",
-    "suggestion": "Let Escape release the box (after Escape, the next Tab moves focus on, as code editors do) and say so in the hint ('Tab indents; press Esc then Tab to leave')."
+    "suggestion": "Let Escape release the box (after Escape, the next Tab moves focus on, as code editors do) and say so in the hint ('Tab indents; press Esc then Tab to leave').",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "map panel, desktop and phone",
     "what": "The drawn map is wider than its panel and opens scrolled to the left edge, so at 1280px the right-hand branches are cut to 'Tra', 'Sta', 'Se', and on a phone the centre idea shows as 'Trip to L' with the right half off-screen. The panel scrolls, but nothing hints at it and the centre is not in view.",
-    "suggestion": "Scale the SVG to the panel width (width 100%, height auto, keep the viewBox) with an optional 'actual size' toggle, or at least scroll the panel so the centre node is in view after drawing."
+    "suggestion": "Scale the SVG to the panel width (width 100%, height auto, keep the viewBox) with an optional 'actual size' toggle, or at least scroll the panel so the centre node is in view after drawing.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1055,19 +1063,22 @@
     "severity": "bug",
     "where": "loading a bad file after a good one",
     "what": "After opening junk.stl the status line correctly says 'This is not an STL file (it is shorter than the 84-byte header)', but the previous model stays drawn and the table still shows its Triangles/Size/Volume/Closed surface, so the figures look like they belong to junk.stl. Save picture still saves the old model.",
-    "suggestion": "On a failed load, clear the canvas and the stats table (or label them with the file they came from)."
+    "suggestion": "On a failed load, clear the canvas and the stats table (or label them with the file they came from).",
+    "fixed": true
    },
    {
     "severity": "a11y",
     "where": "3D view",
     "what": "The model can only be turned and zoomed with a mouse or touch: the canvas ('3D model view') has no tabindex and there are no keyboard controls, so a keyboard user can only Reset view.",
-    "suggestion": "Make the canvas focusable and let arrow keys turn and +/- zoom, and mention it in the hint."
+    "suggestion": "Make the canvas focusable and let arrow keys turn and +/- zoom, and mention it in the hint.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Save picture",
     "what": "The picture is always saved as 'model.png', whatever the model is called (box.stl gave model.png), so several saves overwrite or pile up as model (1).png.",
-    "suggestion": "Name it after the file: box.png."
+    "suggestion": "Name it after the file: box.png.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1104,19 +1115,22 @@
     "severity": "bug",
     "where": "row number column (#), page 2 onwards",
     "what": "The # column restarts at 1 on every page: on 'Rows 101 to 200 of 2,500' the first row is numbered 1 (order_id 101). tableOf() in web/src/apps/data-sql.ts always numbers from 1; the Parquet viewer passes a page, not the whole table.",
-    "suggestion": "Give tableOf a starting offset and number rows offset+1…, so the # matches the 'Rows 101 to 200' line."
+    "suggestion": "Give tableOf a starting offset and number rows offset+1…, so the # matches the 'Rows 101 to 200' line.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error for a file that is not Parquet",
     "what": "The refusal is DuckDB's raw text with the internal path and SQL: \"This file could not be read as Parquet: Invalid Input Error: No magic bytes found at end of file 'gruntkit/fd731d7d-….parquet' LINE 1: DESCRIBE SELECT * FROM read_parquet('gruntkit/fd73… ^\". The CSV loader in the same file already strips this (loadError), but the Parquet path (data-sql.ts ~line 219) uses message(error) as is.",
-    "suggestion": "Say '<name> is not a Parquet file (it has no Parquet footer). If it is a CSV, open it in CSV SQL Query.' and drop the DuckDB path and SQL."
+    "suggestion": "Say '<name> is not a Parquet file (it has no Parquet footer). If it is a CSV, open it in CSV SQL Query.' and drop the DuckDB path and SQL.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "phone, rows table",
     "what": "Short text values are broken mid-word in narrow columns ('Port|o', 'Züri|ch', 'Lisb|on', 'São Paul|o') although the table already scrolls sideways. Cause: `.wa-table td { overflow-wrap: anywhere }` in web/src/apps/apps.css with `width: 100%` squeezes columns instead of letting the wrapper scroll. Shared by every app using .wa-table.",
-    "suggestion": "Use overflow-wrap: break-word (only breaks words longer than the column) plus a sensible min-width on cells, or white-space: nowrap with a max-width and ellipsis for long cells."
+    "suggestion": "Use overflow-wrap: break-word (only breaks words longer than the column) plus a sensible min-width on cells, or white-space: nowrap with a max-width and ellipsis for long cells.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1138,13 +1152,15 @@
     "severity": "a11y",
     "where": "page area, Tab order",
     "what": "After the 'Page 1 of 3' region (which has a focus ring and takes Page Up/Down and Enter), Tab stops on the svg 'Objects added to this page' (web/src/apps/pdf-edit.ts line 338: role=group, made focusable by the browser) which has outline: none and ignores the keys (the handler checks event.target === stage). A keyboard user lands on an invisible, dead stop; pressing Page Down there does nothing.",
-    "suggestion": "Take the svg layer out of the Tab order (tabindex=-1 / focusable=false) so focus goes from the page region straight to the added objects, or route its keys to the stage handler and give it a :focus-visible outline."
+    "suggestion": "Take the svg layer out of the Tab order (tabindex=-1 / focusable=false) so focus goes from the page region straight to the added objects, or route its keys to the stage handler and give it a :focus-visible outline.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "phone (390px)",
     "what": "After opening a PDF, the page itself starts about 1,350px down: the 10 tool buttons, page/zoom row, Undo/Redo/Delete/To front/To back and the whole property panel (colour, font, text box, Left/Top/Width/Height, all disabled until something is selected) come first, so on a phone the person sees no page at all after choosing the file and must scroll past two screens of controls to place anything.",
-    "suggestion": "On narrow screens collapse the property panel until an object is selected (or move it below the page), and scroll the page into view after a file opens."
+    "suggestion": "On narrow screens collapse the property panel until an object is selected (or move it below the page), and scroll the page into view after a file opens.",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1167,25 +1183,29 @@
     "severity": "bug",
     "where": "slide control bar (Previous / Next / Full screen), light theme, in the page and in full screen",
     "what": "The three buttons in the bar under the slide are blank white boxes: their text is white on a white background (computed color rgb(255,255,255), background rgb(255,255,255)). `.wa-present .hud button { color: #fff; border-color: #777; }` in web/src/apps/apps.css sets the colour but not the background, which in light mode comes from the site's white button style. In dark mode they read fine.",
-    "suggestion": "Also set `background: transparent` (or rgb(255 255 255 / 0.12)) on `.wa-present .hud button`."
+    "suggestion": "Also set `background: transparent` (or rgb(255 255 255 / 0.12)) on `.wa-present .hud button`.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "phone (390px) after opening a PDF",
     "what": "The page scrolls sideways (443px wide): the control bar's five items (Previous, 1 / 4, Next, 00:00, Full screen) do not fit and widen .wa-present, so the Full screen button is cut off at the right and the whole page shifts.",
-    "suggestion": "Let .hud wrap (flex-wrap: wrap) or shorten it on narrow screens (arrow-only Previous/Next with aria-labels), and give .wa-present max-width: 100%."
+    "suggestion": "Let .hud wrap (flex-wrap: wrap) or shorten it on narrow screens (arrow-only Previous/Next with aria-labels), and give .wa-present max-width: 100%.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "slide in the page (not full screen)",
     "what": "Outside full screen the control bar is always shown (`.wa-present:not(:fullscreen) .hud { opacity: 1 }`) and sits on top of the slide, hiding its bottom strip: about 60px of a 526px desktop slide and roughly a third of the phone slide.",
-    "suggestion": "Outside full screen put the bar below the slide (position: static) instead of over it."
+    "suggestion": "Outside full screen put the bar below the slide (position: static) instead of over it.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "status after opening",
     "what": "The status says 'Press Start, or click the slide…' but the button is labelled 'Start presenting'.",
-    "suggestion": "'Press Start presenting, or click the slide and use the arrow keys.'"
+    "suggestion": "'Press Start presenting, or click the slide and use the arrow keys.'",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
@@ -1200,10 +1220,636 @@
     "severity": "bug",
     "where": "status line, when a PDF is opened soon after the page loads",
     "what": "If the file is opened before the browser has delivered its voice list (it arrives asynchronously via voiceschanged), the status says '3 pages, 29 words, but this device has no speech voices installed.' and keeps saying it after the voices arrive: the Voice list fills with Samantha etc. and Read aloud becomes enabled, but the wrong message stays. Reproduced on two fresh loads in Chromium on macOS. The message is set once in open() (web/src/apps/pdf.ts, ~line 466) and loadVoices() does not revisit it.",
-    "suggestion": "When voices load and a document is open, replace the 'no voices' message with '… Choose Read aloud to start.' (or compute that message in updateButtons)."
+    "suggestion": "When voices load and a document is open, replace the 'no voices' message with '… Choose Read aloud to start.' (or compute that message in updateButtons).",
+    "fixed": true
    }
   ],
   "batch": "apps-04"
+ },
+ "pdf-viewer": {
+  "page": "pdf-viewer",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "4-page PDF with a landscape page: Next, page box 99 and empty (clamps), Rotate, text of page, Save page as PNG at 144 dpi (report-page-3.png, 1190x1684, rotated correctly); text file named .pdf and random bytes (clear refusal); phone dark",
+  "batch": "apps-05"
+ },
+ "pdf-studio": {
+  "page": "pdf-studio",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "4-page PDF: click-select + Delete, R turn, Alt+Left move, Ctrl+Z undo, Save (report-organised.pdf, 3 pages, rotation and order right); hand-off to step 2, Text via Place in the middle (focus goes to text box), emoji refused clearly, highlight drag, Save (report-edited.pdf, text extractable); hand back to step 1; text file named .pdf refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "file names after passing between the two steps",
+    "what": "Each hand-off keeps the previous output name and adds another suffix: arrange gives report-organised.pdf, step 2 then saves report-organised-edited.pdf, and handing that back to step 1 saves report-organised-edited-organised.pdf. The name grows with every round trip.",
+    "suggestion": "Strip a trailing -organised/-edited before adding the suffix (outputName in pdf-organize.ts and pdf-edit.ts), or keep the name of the first file opened in the studio.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "periodic-table": {
+  "page": "periodic-table",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "search iron, 26, Og, xyz, 'noble gas', 'metal', spaces, then cleared; clicked La, Lu, H, C; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Find an element, status line",
+    "what": "Clearing the search box (or typing only spaces) un-dims every element but leaves the old status in place, e.g. 'No element matches \"xyz\".' or '75 elements match.' stays under a table where all 118 are shown.",
+    "suggestion": "In the search input handler (periodic.ts), when q is empty reset the status (to 'Pick an element.' or the picked element).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop 1280x900, element details",
+    "what": "The details (mass, configuration…) are drawn below the whole table and the f-block rows, starting around y=1200. Clicking an element in the upper part of the table changes nothing visible; you have to scroll down to see what you picked, and back up to pick another.",
+    "suggestion": "Put the details beside or above the table (or make them sticky), or scroll them into view when an element is picked.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "details, 'Group, period, block' for La…Yb and Ac…No",
+    "what": "For f-block elements it reads 'f-block, 6, f': the group is given as 'f-block', repeating the block and not saying there is no group.",
+    "suggestion": "Show 'none (f-block)' or '–' for the group.",
+    "fixed": true
+   },
+   {
+    "severity": "a11y",
+    "where": "keyboard, table",
+    "what": "All 118 element buttons are separate Tab stops with no arrow-key movement, so a keyboard user has to press Tab up to 118 times to get past the table (and to reach the details after picking).",
+    "suggestion": "Make the table a single Tab stop with arrow-key movement between cells (roving tabindex), as the PDF page grid already does.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "photo-booth": {
+  "page": "photo-booth",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "no camera (headless: clear error); fake camera from a canvas stream: 3 photos, grid, sepia, caption with accents and a dash, mirror on; downloaded gruntkit-photo-strip-<stamp>-1.jpg (1352x1078 JPEG, frames cropped 4:3, caption drawn); phone dark",
+  "note": "Real webcam untested (headless Chromium); a canvas captureStream stood in for it.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Take photos, during the countdown",
+    "what": "Once a strip starts there is no way to stop it: 'Turn off camera' is disabled while busy and there is no Cancel, so a strip started by mistake (or with the wrong settings) has to run its full course, about 20 s for 6 photos.",
+    "suggestion": "Turn the Take photos button into 'Stop' while shooting (the loop in checks.ts already checks !stream between seconds; a cancelled flag would end it).",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "photo-editor": {
+  "page": "photo-editor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG 'Café été.jpg': Rotate right, 50%, export JPEG (1000x1500, right orientation), then Flip and switch to PNG; EXIF orientation 6 JPEG (opens upright 2000x3000); text file named .png (refused); Undo and Ctrl+Z; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Export, download link",
+    "what": "After an export, the 'Download Caf-t--edited.jpg' link stays after further edits and after changing Format to PNG. It still downloads the old JPEG without the new edits, while the preview and 'Export will be…' line show something else. Someone who exported once and kept editing can download the wrong picture.",
+    "suggestion": "Clear exportResult (photo.ts) in change() and when the format or quality changes, or mark the link as out of date.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "file name in status and download",
+    "what": "Letters outside ASCII are stripped from the name: 'Café été.jpg' opens as 'Caf-t-' and exports as 'Caf-t--edited.jpg'. A name in Greek, Cyrillic or CJK would become just '-' and export as '--edited.jpg'.",
+    "suggestion": "In open() use a Unicode-aware pattern, e.g. replace(/[^\\p{L}\\p{N}._-]+/gu, '-'), and keep the original name in the status.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "pivot-table": {
+  "page": "pivot-table",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample (sum by month x region, totals right); Average + Then by product; Rows=Columns; pasted a different CSV (name,age,city,score); empty box; one line; opened a semicolon CSV with a blank and an 'n/a' value; Download CSV (pivot.csv, ; delimited, right figures); phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "CSV text, after pasting a different table",
+    "what": "Pasting or typing a CSV with other columns keeps the old field choices by column position: after replacing the sample with 'name,age,city,score…' the selects show Rows = age, Then by = city, Columns = age, Values = (none), and the page says 'Choose a field of values to average.' Opening the same data as a file picks sensible fields (the file handler clears the selects first; the textarea input handler does not).",
+    "suggestion": "In load() (pivot.ts) keep the previous choices only when the header row is unchanged; otherwise choose fresh defaults as the file picker path does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, built-in sample",
+    "what": "Row labels are sorted alphabetically, so the sample's months come out Feb, Jan, Mar. Anyone pivoting by month name (or weekday) gets a table in the wrong order with no way to change it.",
+    "suggestion": "Keep labels in the order they first appear (or offer 'Order: as in the data / A–Z'); at least use a sample whose labels sort correctly.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status lines",
+    "what": "Plurals are fixed: '1 rows without a number were left out.', '0 rows, 1 columns.'",
+    "suggestion": "Use singular forms for 1 ('1 row without a number was left out', '1 column').",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "pomodoro-timer": {
+  "page": "pomodoro-timer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "fake clock: focus 1, short 1, long 2, long after 2 rounds: Start, focus -> short -> focus -> long break automatically, title shows time, Pause/Resume, Skip, Reset; focus empty, 0 and 1000; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Lengths fields",
+    "what": "Out-of-range or empty lengths are silently replaced: an empty Focus box shows 25:00, 0 becomes 01:00, and 1000 gives a 10:00:00 focus round even though the field's maximum is 180 (phaseLength in timers.ts clamps every phase to 1–600, not to the field's own max). Nothing tells the person their number was not used.",
+    "suggestion": "Clamp to each field's own min/max and say so in the status (as alarm-clock now does: 'Enter minutes from 1 to 180').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "The related list is Today's Date, Timestamp Convert, Date Difference, Add or Subtract Days and Duration Calculator, none of which is a timer; the stopwatch, countdown timer and alarm clock are not offered.",
+    "suggestion": "Relate pomodoro-timer to the other timers (stopwatch, countdown, alarm-clock)."
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "protractor": {
+  "page": "protractor",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "click at ~60° (reads 60°); handle: ArrowUp, Shift+ArrowUp, End; typed 200, -5, empty, 33.33 in half mode; full circle 270; keyboard focus ring on the handle (visible stroke); phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Angle (degrees) box",
+    "what": "A typed value outside the range is clamped only in the drawing: in half-circle mode typing 200 shows 180° on the protractor while the box still says 200, and -5 shows 0° with -5 in the box. Nothing says the value was out of range or that Full circle is needed for angles over 180°.",
+    "suggestion": "On change, write the clamped value back into the box and add a hint ('0–180°, tick Full circle for up to 360°'), or switch to full circle automatically for 181–360.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "reading-ruler": {
+  "page": "reading-ruler",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "60 long pasted lines; reading area focused, 30 x ArrowDown, End, PageDown, Home; band height empty and 99 (clamped to 6); pointer; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "reading area, keyboard",
+    "what": "The arrow keys move the band but the page does not follow it: after 30 presses of ArrowDown on a long text the band was at y=1056 in a 900 px window, out of sight, and ArrowDown's own scrolling is prevented. A keyboard reader loses the band as soon as the text is longer than the screen.",
+    "suggestion": "After place() from a key press, scroll the band into view (band.scrollIntoView({block: 'nearest'}) in measure.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "reading area, keyboard",
+    "what": "Only ArrowUp, ArrowDown and Home work; End, PageDown and PageUp do nothing, so moving through a long text means one line per key press.",
+    "suggestion": "Add PageUp/PageDown (a screenful) and End.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone / touch",
+    "what": "The band moves only on pointermove over the reading area. On a touch screen a tap gives no pointermove and a drag scrolls the page, so a phone user has no practical way to put the band on a line (read from the code; not testable headless).",
+    "suggestion": "Also place the band on pointerdown/click, so tapping a line moves the band there.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "python-playground": {
+  "page": "python-playground",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "sample (first load ~2 s with progress, right output); 1/0 with non-ASCII print; input(); import numpy; micropip and loadPackage; while True + Stop then a fresh run; Tab indents, Escape then Tab leaves; Ctrl+Enter; Download .py (script.py); 50,000-character line + 3000 lines; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "output, any Python error",
+    "what": "Every traceback starts with five lines of Pyodide's own frames ('File \"/lib/python314.zip/_pyodide/_base.py\", line 619, in eval_code_async … CodeRunner( … run_async …') before the person's line ('File \"<exec>\", line 3'). For a learner the real error is buried under machinery they did not write.",
+    "suggestion": "In python-worker.ts, trim frames before the first '<exec>' frame (or format the exception in Python with traceback, skipping _pyodide frames) and call the file 'line 3 of your code'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "output, importing a package (numpy, pandas…)",
+    "what": "Pyodide's message tells the person to run 'await micropip.install(\"numpy\")' or pyodide.loadPackage; doing that fails too (micropip itself is not installed, and the page's note says packages are not available). The hint sends people round in a circle.",
+    "suggestion": "Catch ModuleNotFoundError for Pyodide-distribution packages and replace the hint with 'Only the Python standard library is available here; numpy and other packages cannot be installed.'",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "first run when the Python download fails",
+    "what": "From the code: the worker caches the loadPyodide promise (pyodide ??= …), so if the first download fails (offline, flaky connection) every later Run reuses the same rejected promise and fails again. Stop is disabled when nothing is running, so the only way out is reloading the page.",
+    "suggestion": "In load() (python-worker.ts) clear the cached promise when it rejects, or have the page terminate the worker when a run fails before 'ready'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "output, long runs",
+    "what": "Output is capped at 2000 lines by silently removing the oldest: printing 3000 numbers shows 1000…2999 with no sign that the start (and any earlier message) was dropped.",
+    "suggestion": "Put a first line such as '… 1000 earlier lines not shown' when lines are dropped.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "reaction-time-test": {
+  "page": "reaction-time-test",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "click too early (refused, not counted); five tries with Space on the focused panel (254–265 ms for a 250 ms scripted delay, average and best right); the key 'a'; restart after 5; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "panel, keyboard",
+    "what": "The panel says 'Click or press Space to start' and the description says 'Click or press a key', but keys only work while the panel itself has focus, and only Space or Enter. On a fresh page pressing Space scrolls the page instead of starting, and any other key does nothing.",
+    "suggestion": "Listen for Space/Enter on the window while the app is mounted (ignoring form fields), or focus the panel on load; and change the description to 'press Space'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "status line",
+    "what": "Old messages stay up into the next try: after a round, starting again keeps 'Average 259 ms, best 254 ms over 5 tries.' while the panel says 'Wait for green…' and the list is empty; after a too-early click, the red 'That was before the green' stays during the next wait.",
+    "suggestion": "Reset the status in arm() ('Try 1 of 5: wait for green…').",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "refresh-rate-test": {
+  "page": "refresh-rate-test",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "open and wait (60 Hz, 16.70 ms ±0.05, matches the headless 60 Hz); Measure again (resets to '– Hz', back to 60 within 1.5 s); keyboard; phone dark",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "Hz reading and status line",
+    "what": "Both are live regions (the big '60 Hz' has aria-live=polite, the status is role=status) and both are rewritten every 500 ms for as long as the page is open, the status with a changing jitter figure ('±0.05 ms', '±1.50 ms'…). A screen reader keeps announcing the measurement twice a second and talks over anything else.",
+    "suggestion": "Only write the text when it changes, and announce once when the reading settles (e.g. after the first 2 s or after Measure again); keep the running jitter figure out of the live region.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "remove-object": {
+  "page": "remove-object",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "800x600 scene with a red square and a black dot: painted over the square, Remove; Remove with no marks (clear refusal); text file named .png (refused); phone dark",
+  "note": "Main job blocked locally. /vendor/lama/aee6d22f/inpainting_lama_2025jan.onnx on localhost:4500 returns the 19,949-byte SPA index.html (200 text/html), although vendor-build/lama/aee6d22f/ holds the right 92,591,623-byte file (it matches HF's x-linked-etag, the pinned SHA). The running vite preview seems to predate the lama vendor middleware, so it needs a restart. Removal, the result, Undo and Download are untested in the browser.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Undo after two removals, Download PNG",
+    "what": "From the code (vision-ai.ts): Undo puts the previous picture back but leaves save.href pointing to the newest result, and the link stays visible while history is not empty. After removing two things and pressing Undo once, the page shows the one-removal picture but Download PNG saves the two-removal one.",
+    "suggestion": "Keep a result URL per history step (or re-encode the shown photo) and point the link at what is shown after Undo.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "status when the model file is missing or wrong",
+    "what": "When the model URL returns something else (here the site's HTML page), the message is 'The downloaded model file lama/inpainting_lama_2025jan.onnx did not match its pinned SHA-256, so it was not used'. That is jargon to a person and hides the real problem, that the model could not be downloaded.",
+    "suggestion": "Say 'The LaMa model could not be downloaded correctly (got an unexpected file). Try again later.' and keep the hash detail for the console; check the Content-Type or size first in checkedFile (web/src/vision-ai.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "before the first Remove",
+    "what": "Nothing on the page says that the first Remove downloads a ~93 MB model. The note only says 'The model is downloaded once', with no size, so someone on mobile data finds out only from the progress line.",
+    "suggestion": "Give the size in the opening status or the credit line (modelMegabytes(MODELS.lama) is already there for this).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "painting the mask",
+    "what": "Marks are drawn in red (#ff2d55 at 55%), so on a red object (the test square, a red shirt, a stop sign) you cannot see what you have already covered.",
+    "suggestion": "Use a colour with a contrasting outline, or a checker or striped overlay, for the marks.",
+    "fixed": true
+   }
+  ],
+  "batch": "apps-05"
+ },
+ "responsive-tester": {
+  "page": "responsive-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "starter HTML at 375/768/1280; page with no viewport meta reporting its innerWidth; Another width 150, 5000 and empty; all widths unticked; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone 390px, the frames",
+    "what": "Frames are scaled to fit 420px (scale = 420 / width in measure.ts render), wider than a phone's content column, so the page scrolls sideways (436px wide at 390) and the right edge of every frame, including the 375px one, is cut off.",
+    "suggestion": "Scale to the frames container's clientWidth (min(420, frames.clientWidth) / width) and redraw on resize."
+   },
+   {
+    "severity": "copy",
+    "where": "note under the frames",
+    "what": "The note says pages without a viewport meta tag 'lay out as on a desktop, as they would on a real phone'. They do not: an iframe ignores the viewport meta, so a page without it reported innerWidth=375 in the 375 frame and laid out at phone width. A person checking a page that lacks the tag gets a falsely good preview.",
+    "suggestion": "Drop that sentence, or warn when the HTML has no <meta name=viewport> that a real phone would lay it out at about 980px and zoom out."
+   },
+   {
+    "severity": "ux",
+    "where": "Another width (px)",
+    "what": "A width under 200 (e.g. 150) is silently ignored: no frame appears and the status still says 'Showing 3 widths.' A width over 3840 silently becomes 3840.",
+    "suggestion": "Say so in the status (e.g. 'Widths under 200 px are not shown') or give the field a hint with the 200 to 3840 range."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "ruler": {
+  "page": "ruler",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "card width 400 then Save, switch to inches, reload, Forget, width 5 and empty; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "status line under the ruler, after Save calibration",
+    "what": "Save shows 'Saved: 1 cm is 46.7 CSS pixels', but switching Units to inches (or resizing the window) right after flips it to 'Not calibrated: 1 cm is drawn as 46.7 CSS pixels…' although the calibration is saved and in use; a reload then says 'Calibrated'. The same stale value makes 'Forget calibration' followed by typing the old width back report 'Calibrated'.",
+    "suggestion": "In measure.ts ruler, 'saved' is a const read once at mount; make it a let and update it in the Save and Forget handlers (saved = pxPerMm / saved = 0)."
+   },
+   {
+    "severity": "ux",
+    "where": "Card width on screen",
+    "what": "A width below 150 (e.g. 5) is silently treated as 150: the box still says 5 while the card and ruler are drawn for 150, and Save would store 150.",
+    "suggestion": "Show the range in the field hint (150 to 900) or write the clamped value back on change, as the protractor does."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "scoreboard": {
+  "page": "scoreboard",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "4 players, renamed one, +3/+2/+1/−1 by click, Enter and Space; emptied a name; reload (kept); 4→2→4 players; Tab order; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "leader line",
+    "what": "Clearing a player's name and giving them the lead shows ' leads with 4.' (no name at all).",
+    "suggestion": "In games.ts scoreboard lead(), fall back to `Player ${i + 1}` for a blank name (and use the same fallback when drawing)."
+   },
+   {
+    "severity": "ux",
+    "where": "Players or teams select",
+    "what": "Going from 4 players to 2 throws away players 3 and 4 (names and scores) at once with no warning, and switching back to 4 brings back 'Player 3' on 0. A mis-tap mid-game loses scores with no undo; Reset scores also has no confirm or undo.",
+    "suggestion": "Keep the dropped players in the saved board and only hide them, or ask before removing a player with a non-zero score."
+   },
+   {
+    "severity": "a11y",
+    "where": "score buttons",
+    "what": "Buttons are named 'Add 1 to player 1' even after the player is named 'Reds', and the score itself is only a div with an aria-label (ignored on a generic div), so a screen reader user hears the leader line but not the score of the player they just changed.",
+    "suggestion": "Name buttons with the current player name and announce '<name>: 7' in the status, or give the score role=status."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "screen-recorder": {
+  "page": "screen-recorder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium with a fake capture source: record ~5 s with tab sound, Pause/Resume, Stop, download (gruntkit-screen-<stamp>.webm, VP9+Opus 1280x720, decodes cleanly); plain headless with no capture allowed; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "the saved recording",
+    "what": "The downloaded WebM has no duration in its header (ffprobe: duration=N/A) and the in-page player shows 0:00 with no length, so it cannot be scrubbed/seeked in the page player and many players and editors show an unknown length. This is Chrome's MediaRecorder output written as-is.",
+    "suggestion": "Patch the duration into the WebM header after recording (e.g. the fix-webm-duration approach: write the Segment Info Duration element using the measured length) in recorders.ts addTake; the same applies to the webcam and voice recorders."
+   },
+   {
+    "severity": "copy",
+    "where": "status after a refused start",
+    "what": "When the browser refuses screen capture with NotSupportedError (seen in headless Chromium; also what some mobile browsers do), the message is the raw 'Could not start: Not supported', with no hint what to do.",
+    "suggestion": "Map NotSupportedError in explain() to the same text as the unsupported case: 'This browser cannot record the screen. Desktop Chrome, Edge, Firefox and Safari can.'"
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "speaker-test": {
+  "page": "speaker-test",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "every sound button with the output tapped into a channel splitter (Left only left, Right only right, Centre equal, sweep moves, in/out of phase both sides), bass sweep status counting down, Volume 0 silences, Stop; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "status line after a short sound",
+    "what": "After Left/Centre/Right/In phase/Out of phase finish (0.35 to 2 s), the status keeps saying 'Playing: left.' indefinitely, so it is unclear whether anything is still playing. Only the bass sweep resets its status when done.",
+    "suggestion": "In music.ts speakerTest play(), set the status back (e.g. 'Done. Press a button to play another sound.') when the last tone's onended fires."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "sound-meter": {
+  "page": "sound-meter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake microphone fed a 440 Hz tone: Start, readings, calibration 100→60, Reset peak and average, Stop; headless with no microphone allowed; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'About as loud as …' line",
+    "what": "The comparison is one band too loud: the table lists typical levels but uses each as an upper bound. 73 dB reads 'About as loud as heavy traffic; long exposure can harm hearing' (the hearing warning from 70 dB, while the bar only turns red at 85), and 33 dB reads 'a quiet office' rather than a quiet bedroom.",
+    "suggestion": "In music.ts soundMeter LOUD, pick the entry with the nearest level (or use the listed values as lower bounds: the last entry whose level <= db), and only add the hearing warning from 85 dB."
+   },
+   {
+    "severity": "a11y",
+    "where": "Now / Peak / Average / Digital readouts",
+    "what": "The four readouts are <output> elements, which are implicit polite live regions, and they are rewritten every 100 ms while listening; a screen reader will chatter continuously (same in the spectrum analyser).",
+    "suggestion": "Give the readouts role=none/aria-live=off (or use spans), and announce a level on demand or every few seconds through one live region."
+   },
+   {
+    "severity": "ux",
+    "where": "Calibration (dB added to the digital level)",
+    "what": "The hint asks the user to compare with a real meter and adjust, but the value is not kept: a reload resets it to 100, unlike the Screen Ruler's calibration.",
+    "suggestion": "Save it with writeSetting like the ruler does."
+   },
+   {
+    "severity": "copy",
+    "where": "status after Start when the browser refuses",
+    "what": "A NotSupportedError (seen in headless Chromium) shows the raw 'Could not start: Not supported'.",
+    "suggestion": "Map NotSupportedError in explainMic() to a sentence that says this browser cannot use the microphone here."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "spectrum-analyzer": {
+  "page": "spectrum-analyzer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "Chromium fake microphone fed a 440 Hz tone: reads 440.0 Hz, A4 +0 cents; Hold peaks; linear and log scales; Stop then change scale; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "graph after Stop",
+    "what": "Once stopped, changing Frequency scale or pressing Clear peaks does nothing to the graph: it keeps the last drawing (e.g. the linear graph stays under a 'Logarithmic' setting).",
+    "suggestion": "Redraw from the last data on scale/hold/Clear peaks changes in music.ts spectrumAnalyzer (call draw(lastRate) when data.length > 0)."
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, graph",
+    "what": "The canvas is a fixed 720x260 bitmap scaled down to about 358px, so the 11px frequency labels are drawn at roughly 5px and cannot be read on a phone.",
+    "suggestion": "Size the canvas bitmap to its displayed width times devicePixelRatio before drawing."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "sql-playground": {
+  "page": "sql-playground",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample; opened my shop.db (2 tables, 1500 orders, accents, NULL): join with GROUP BY via Ctrl+Enter, SELECT * (1000 of 1500 shown, CSV has all 1500), UPDATE/DELETE then Download database (opens in sqlite3 with the changes); syntax error, missing table, partial script; PNG bytes named fake.db; people.csv (quotes, commas, newline in a cell) + script.sql together; empty data; semicolon CSV with table name 'my table'; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "opening a file that is not a database (PNG bytes named fake.db)",
+    "what": "It is parsed as CSV and refused with 'fake.db: Row 4 has 2 fields but the header has 1; fix the row or the delimiter (csv-validator lists every such row)', which tells the user to fix CSV rows in what they think is a database file.",
+    "suggestion": "In openWorkspace (src/engines/data/sql-query.ts), treat .db/.sqlite/.sqlite3 by extension: if the 'SQLite format 3' header is missing, say 'fake.db is not a SQLite database file' instead of falling back to CSV."
+   },
+   {
+    "severity": "ux",
+    "where": "after opening a .db or loading other data",
+    "what": "The query box keeps the sample 'SELECT … FROM data', so the first thing shown after opening your own database is the red error 'SQL error: no such table: data'.",
+    "suggestion": "When the loaded tables do not include the one the query names (or the query is still the sample), replace it with SELECT * FROM <first table> LIMIT 100, or skip the automatic run."
+   },
+   {
+    "severity": "ux",
+    "where": "Download CSV / Download database",
+    "what": "Downloads always get the fixed names query.csv and database.sqlite, even after opening shop.db, and Download CSV does nothing (no message) when the last query failed or returned nothing.",
+    "suggestion": "Name the database after the opened file (shop.sqlite / shop-edited.sqlite) and disable Download CSV or say 'Run a query that returns rows first.'"
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "step-viewer": {
+  "page": "step-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "my own 40x25x8 mm STEP saved as .stp (read in about 0.5 s; size, volume 8000, area 3040 and closed surface all right); arrow keys and + on the view, Wireframe, Save picture (bracket.png, the view as drawn); a text file named .step (clear refusal, old view cleared); phone dark. No IGES file available to try.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone 390px, the 3D view",
+    "what": "On a portrait screen the model does not fit the view: at the starting/Reset view the 40 mm box runs off both the left and right edges of the canvas (fine at 1280px). The camera distance only allows for the vertical field of view.",
+    "suggestion": "In model-viewer.ts draw(), when canvas.width < canvas.height widen the fit (e.g. scale the distance by height/width, or use a horizontal field of view); the 3D Model Viewer shares this code."
+   },
+   {
+    "severity": "copy",
+    "where": "model facts table",
+    "what": "For STEP/IGES the size reads '40 × 25 × 8 units (mm for most 3D-printing files)' and the volume 'cubic units'. STEP files state their unit and the converter keeps millimetres, so the hedge about 3D-printing files is wrong here.",
+    "suggestion": "Pass the known unit for CAD files from convertModel and show '40 × 25 × 8 mm', 'mm³', 'mm²'."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "stopwatch": {
+  "page": "stopwatch",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Space on Start, three laps across a pause/resume (lap times add up to totals; display frozen while paused), Copy laps (tab-separated, oldest first), Reset hides the table; Tab order; phone light",
+  "batch": "apps-06"
+ },
+ "subtitle-editor": {
+  "page": "subtitle-editor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "my 4-line SRT with BOM, CRLF, italics, a two-line cue and accents + a 10 s WebM: edit text, end time, bad time 'abc' (clear error), '8.2' seconds; overlay follows the video; Add line at video time, Set end to video time; Move by -1.5; Save as WebVTT (film.vtt, right content); PNG bytes named .srt; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Add line, then Set start/end to video time",
+    "what": "Add line re-sorts the lines but keeps the old selected index, so the next 'Set end to video time' edits a different line. Clicked into line 4 'Last line', added a line at 0:00.5 (sorted to the top), pressed Set end at 9.9 s: 'Third, edited' got the 9.9 s end, not 'Last line'.",
+    "suggestion": "In subtitle-editor.ts addLine (and after sorting anywhere), set selected to the index of the new cue (or keep a reference to the selected cue object instead of an index), and focus its text box."
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, the lines table",
+    "what": "The Text column is squeezed to about 20px: each line's text box shows one letter ('N', 'H', '<') and cannot be read or edited on a phone; the two time boxes take the width.",
+    "suggestion": "Below ~600px, lay each line out as a card (times on one row, text full width beneath), or let the table scroll sideways with a minimum width for Text."
+   },
+   {
+    "severity": "copy",
+    "where": "status after opening a file that is not subtitles",
+    "what": "The refusal ends 'Set from to say which it is', but this app has no 'from' control (it is the subtitle tool's parameter name). The file's binary bytes are also dumped into the 'Subtitles to load' box.",
+    "suggestion": "Use an app-specific message such as 'broken.srt is not a subtitle file this editor can read (SRT, WebVTT, ASS/SSA, SBV, TTML or SCC).' and leave the box unchanged when the file is not text."
+   },
+   {
+    "severity": "ux",
+    "where": "Move every line by",
+    "what": "Moving earlier than the start clamps lines at 0 without saying so: with -1.5 s, a 0.5–2.5 s line and a 1.0–2.8 s line both became 0.0–1.0 and 0.0–1.3 (overlapping, shortened), while the status just says 'Moved every line earlier by 1.5 s.' Lines ending before 0 are dropped silently too.",
+    "suggestion": "Report how many lines were cut short or removed in the status."
+   },
+   {
+    "severity": "a11y",
+    "where": "lines table",
+    "what": "Every row's button is just 'Delete', so a screen reader hears a list of identical 'Delete' buttons; the column headers have no scope and the last header is empty.",
+    "suggestion": "Name them 'Delete line N' (aria-label) and add scope=col."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "svg-tools": {
+  "page": "svg-tools",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample; my Inkscape-style A4 file (width=210mm, accents, a <script>): info table, Save as PNG at 1×; unclosed <svg>, plain text, empty box; Save as PNG/SVG after an invalid edit; phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Drawn size and Save as PNG, SVG with physical units",
+    "what": "width=\"210mm\" height=\"297mm\" is read with parseFloat as 210 × 297 pixels: the info says 'Drawn size 210 × 297 pixels' and the 1× PNG is 210 × 297, while a browser draws an A4 SVG at about 794 × 1123 px (1 mm = 3.78 px). Files from Inkscape and other design tools use mm/cm/in/pt, so their PNGs come out about 3.8 times too small at each scale.",
+    "suggestion": "In viewers.ts svgViewer length(), convert units (mm 96/25.4, cm 96/2.54, in 96, pt 4/3, pc 16, px/none 1) instead of parseFloat alone."
+   },
+   {
+    "severity": "bug",
+    "where": "Save as PNG / Save as SVG after the code becomes invalid",
+    "what": "With the status showing 'Not valid SVG…', Save as PNG still downloads the previous good drawing (a4-210x297.png) and says 'Saved a 210 × 297 PNG.', and Save as SVG saves the broken code as a4.svg.",
+    "suggestion": "Clear current/size when render() fails (or disable both Save buttons while the code is invalid)."
+   },
+   {
+    "severity": "copy",
+    "where": "error for invalid SVG",
+    "what": "The message is Chrome's raw parser text run together: 'Not valid SVG: This page contains the following errors:error on line 1 at column 1: Start tag expected, '<' not foundBelow is a rendering of the page up to the first error.'",
+    "suggestion": "Take only the inner error line (the parsererror's <div> text), e.g. 'Not valid SVG: line 1, column 1: Start tag expected, '<' not found'."
+   },
+   {
+    "severity": "copy",
+    "where": "note under the page",
+    "what": "'use the svg-optimizer and svg-inspector tools' names tools by their ids, as plain text; the Related list calls them 'SVG Optimize' and 'SVG Inspect'.",
+    "suggestion": "Use the tool names and make them links."
+   }
+  ],
+  "batch": "apps-06"
+ },
+ "symbols-copy-paste": {
+  "page": "symbols-copy-paste",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "search heart, euro, tick, check mark, degree, pi, €, →, xyz, spaces; Currency group, then 'star' inside it; click and Enter on symbols (clipboard gets the symbol, box collects both), Copy all, Clear; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "'Your symbols' box, especially on a phone",
+    "what": "The box that collects picked symbols sits below all 399 symbols: about 1800px down on desktop and 2900px on a 390px phone. After picking a few you cannot see what you have collected or reach Copy all without a long scroll back and forth. Keyboard users have to Tab through all 399 symbol buttons to reach it.",
+    "suggestion": "Put the box and Copy all/Clear above the grid (or make them sticky), and make the grid one Tab stop with arrow-key movement (roving tabindex)."
+   },
+   {
+    "severity": "ux",
+    "where": "search inside a group",
+    "what": "With Group set to Currency, searching 'star' says 'No symbols match \"star\".', although there are many stars under All groups. Nothing hints that the group filter is the reason.",
+    "suggestion": "When a group is selected and nothing matches, say 'No symbols match \"star\" in Currency' and offer to search all groups."
+   }
+  ],
+  "batch": "apps-06"
  },
  "agents": {
   "page": "agents",
@@ -2755,6 +3401,396 @@
   ],
   "batch": "tools-images-04"
  },
+ "image-compare": {
+  "page": "image-compare",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2400px photo vs copy with a yellow box (tolerance 16); photo vs lower-quality re-save; different sizes (clear message); one file only; text file as second image",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Inputs field",
+    "what": "Both images go into one multi-file picker, but the order matters ('the reference, then the one to check': the diff is drawn on a pale copy of the first). In a system file dialog a person cannot choose which of two selected files comes first, and the page does not show which was taken as the reference until the result mentions it.",
+    "suggestion": "Use two file fields ('Original' and 'Changed'), or list the two chosen files with a Swap button."
+   },
+   {
+    "severity": "ux",
+    "where": "result, diff preview of a small image",
+    "what": "Small diff images are scaled up with smoothing, so the 2x2 changed area of the example shows as a soft blurred blob and the white square is fuzzy.",
+    "suggestion": "Use image-rendering: pixelated on the preview when it is shown larger than its natural size."
+   },
+   {
+    "severity": "copy",
+    "where": "intro and result",
+    "what": "'mean absolute error', 'RMSE', '(0-255 scale, RGBA)' are given with no plain explanation; a person checking two screenshots only learns 'how many pixels differ' from the first line.",
+    "suggestion": "Add a one-line plain verdict (e.g. 'Small differences in one area') and move the statistics under a 'Details' line."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "image-color-blindness": {
+  "page": "image-color-blindness",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2400px photo (4 JPEGs, sensible); transparent PNG as JPEG; empty file; quality 0",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result previews",
+    "what": "The four simulated pictures are stacked with no heading on each, and the original is not shown; the only way to tell which is which is the file name on the download button under it (e.g. 'coast-tritanopia.jpg'), and the terms are medical names a non-expert won't know.",
+    "suggestion": "Caption each preview in plain words, e.g. 'Red-blind (protanopia), about 1% of men', and show the original first, ideally as a 2x2 grid for side-by-side checking."
+   },
+   {
+    "severity": "copy",
+    "where": "intro and result line",
+    "what": "'Machado et al. 2009 matrices, full severity, linear RGB' in the intro and in the result text is reference detail that tells a person checking a chart nothing.",
+    "suggestion": "Say 'how your image looks to people with the four main kinds of colour blindness' and move the method to the notes."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "image-watermark": {
+  "page": "image-watermark",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; '© Jane Doe 2026' on 2400px photo (bottom-right, correct size and opacity); transparent PNG logo tiled at -30 degrees on a portrait photo; red DRAFT centred on transparent PNG (kept transparency); no text or logo; text file as logo; colour 'blurple' (clear refusal)",
+  "batch": "tools-images-04"
+ },
+ "meme-generator": {
+  "page": "meme-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; long top + short bottom caption on 2400px photo (looks right); two very long words on a 356px photo; font size 200 on a small image (clear refusal); no text; transparent PNG",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "output, long words",
+    "what": "With automatic size, a long word is split mid-word without a hyphen even though a slightly smaller font would fit it: 'supercalifragilisticexpialidocious antidisestablishmentarianism' on a 356px photo came out as 'SUPERCALIFRAGILISTICEXPIALIDOCIO' / 'US ANTIDISESTABLISHMENTARIANISM', so the second line starts with a fragment.",
+    "suggestion": "When auto-sizing, shrink until the longest word fits a line before falling back to breaking words, and add a hyphen when a word must break."
+   },
+   {
+    "severity": "ux",
+    "where": "Top text / Bottom text",
+    "what": "Each caption field is a large multi-line box with an 'Open file' link above it; a meme caption is a short line, so the form is long (Run is far down on phone) and 'Open file' invites loading a text file into a caption.",
+    "suggestion": "Use single-line (or 2-row) inputs without Open file for these captions."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "add-caption": {
+  "page": "add-caption",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; long two-line caption under a 1440x2400 portrait photo (wrapped, centred, canvas extended correctly); caption above a transparent PNG; empty caption (Run waits for text); font size 5000 (clear refusal)",
+  "batch": "tools-images-04"
+ },
+ "add-text-to-image": {
+  "page": "add-text-to-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; two-line 'SALE / 50% off' centred on 2400px photo (correctly centred, readable); bottom-left with box and outline; x 3000 px and x 150% on a 2400px-wide image; x 'abc'; x without y",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, x/y outside the image",
+    "what": "Placing the text off the picture succeeds silently: x=3000, y=10 on a 2400px-wide photo reports 'Drew 1 line of text at 3000,10' and returns an image with no text on it (same for x=150%). The person gets an unchanged image and a message saying it worked.",
+    "suggestion": "Refuse (or warn) when the text block lies wholly outside the image, giving the image size and the valid range, as the Colour Picker does."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "image-to-ascii": {
+  "page": "image-to-ascii",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2400px photo at 80 columns; width 0 and 500 (capped to image width); one-character ramp; char aspect 5; transparent PNG (transparent read as white, sensible)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result panel and 'Use it from an AI agent' box, desktop and phone",
+    "what": "The ASCII art is word-wrapped: at the default 80 columns every line is longer than the result column (about 45 characters fit on desktop, fewer on phone), so each row breaks onto two lines and the picture turns into unreadable stripes. The point of the tool, seeing the picture in characters, is lost on screen; only Copy result gives a usable answer.",
+    "suggestion": "Show this result with white-space: pre and sideways scrolling (or shrink the font to fit the width), never wrapping lines."
+   },
+   {
+    "severity": "copy",
+    "where": "Ramp hint",
+    "what": "The hint is a formula: 'ink = 1 - luma/255 (luma = 0.2126R + 0.7152G + 0.0722B ...) gets the character at floor(ink x length)'.",
+    "suggestion": "'Characters from lightest to darkest; darker parts of the picture use characters further along.'"
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "square-image-no-crop": {
+  "page": "square-image-no-crop",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1440x2400 portrait photo with blurred sides (looks right); black sides at 1080 px with padding 40; transparent sides as JPEG (white, explained); already-square photo; size 10; padding 5000",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Format default",
+    "what": "Format defaults to PNG with no 'same' choice, unlike the other image tools, so a 70 KB JPEG phone photo comes back as a 1.78 MB PNG (25 times larger) and an already-square 2400px JPEG as a 2.85 MB PNG. This is the size people then try to post to WhatsApp or Instagram, which the keywords target.",
+    "suggestion": "Add 'same' and make it the default (JPEG in, JPEG out), switching to PNG only when the background is transparent."
+   },
+   {
+    "severity": "ux",
+    "where": "result, already-square image",
+    "what": "An image that is already square is re-encoded and reported as 'Fitted 2400x2400 whole into a 2400x2400 square ... with a blurred copy around it', though nothing was added.",
+    "suggestion": "Say 'This image is already square; nothing to add' (still offering the file if padding was set)."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "screenshot-studio": {
+  "page": "screenshot-studio",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1280x800 page screenshot with default gradient (looks good, shadow and corners right); transparent backdrop as JPEG; padding 0; three gradient colours and radius 5000 (clear refusals); text file as image",
+  "batch": "tools-images-04"
+ },
+ "browser-mockup": {
+  "page": "browser-mockup",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1280x800 page screenshot with an address/title 'gruntkit.com/image-to-ascii' (frame, title and buttons drawn cleanly, shadow and gradient fine); desktop and phone layout",
+  "batch": "tools-images-04"
+ },
+ "macos-window-frame": {
+  "page": "macos-window-frame",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1280x800 page screenshot with an address/title 'gruntkit.com/image-to-ascii' (frame, title and buttons drawn cleanly, shadow and gradient fine); desktop and phone layout",
+  "batch": "tools-images-04"
+ },
+ "windows-window-frame": {
+  "page": "windows-window-frame",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1280x800 page screenshot with an address/title 'gruntkit.com/image-to-ascii' (frame, title and buttons drawn cleanly, shadow and gradient fine); desktop and phone layout",
+  "batch": "tools-images-04"
+ },
+ "phone-mockup": {
+  "page": "phone-mockup",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 390x844 phone screenshot (light), 1280x800 desktop screenshot in dark phone body (renders landscape); desktop and phone layout",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Title and Radius fields",
+    "what": "The form shows a Title field and a Radius field that do nothing on this page; their hints say 'Not used: the phone drawing has no title bar (accepted so calls shared with the other frames work)'. A person sees two inputs to fill and an explanation written for API callers.",
+    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI)."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "laptop-mockup": {
+  "page": "laptop-mockup",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1280x800 desktop screenshot (clean drawing, shadow, base); desktop and phone layout",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Title and Radius fields",
+    "what": "The form shows a Title field and a Radius field that do nothing on this page; their hints say 'Not used: the laptop drawing has no title bar (accepted so calls shared with the other frames work)'. A person sees two inputs to fill and an explanation written for API callers.",
+    "suggestion": "Hide parameters that the page's preset makes unused (keep them accepted over MCP/CLI)."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "favicon-generator": {
+  "page": "favicon-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 512px transparent PNG logo (all 8 files saved: ico holds 16/32/48 PNGs, PNG sizes right); non-square portrait photo with contain and cover; sizes 16,300 / abc / 64; text file as image",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "site.webmanifest download",
+    "what": "The web manifest holds only an 'icons' array: no 'name' or 'short_name' (nor display/theme_color). Browsers report 'Manifest: property name or short_name missing' and the site is not installable, so the 192/512 icons it points to are never used for the purpose the tool names (PWA). The page has no field for the site name.",
+    "suggestion": "Add an optional 'Site name' field (and theme colour) and write name, short_name, display: standalone, theme_color and background_color; if left empty, say in the result that the manifest needs a name."
+   },
+   {
+    "severity": "ux",
+    "where": "result previews",
+    "what": "The 16, 32 and 48 px PNG previews are stretched to the full preview box with smoothing, so they show as large blurred blobs; a person cannot judge how the favicon will really look in a tab.",
+    "suggestion": "Show small icons at actual size (and perhaps 2x with image-rendering: pixelated)."
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The set is eight separate download buttons (ico, three PNGs, touch icon, two app icons, manifest) that all have to be clicked and saved one by one, though they belong together in one folder - notably worse than the general missing download-all.",
+    "suggestion": "Offer 'Download all (ZIP)'."
+   },
+   {
+    "severity": "copy",
+    "where": "Sizes hint",
+    "what": "On the favicon page the Sizes hint also describes the app-icon mode: 'For an app icon set these are the PNG sizes (1-2048; default 48,72,...)', which doesn't apply here and suggests 2048 is allowed (it is refused above 256).",
+    "suggestion": "Give each preset page only its own sizes hint, saying the sizes go into favicon.ico."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "text-favicon": {
+  "page": "text-favicon",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 ('G' on blue); rocket emoji on a circle (renders well at 512); initials 'JD'; family ZWJ emoji (accepted as one); 'ABCD' (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "site.webmanifest download",
+    "what": "As on Favicon Set, the manifest has icons and theme/background colour but no 'name' or 'short_name', so browsers flag it and the site is not installable with these icons; there is no field to give the site name.",
+    "suggestion": "Add an optional site name field and write name/short_name/display (or note in the result that the manifest needs a name)."
+   },
+   {
+    "severity": "ux",
+    "where": "result previews",
+    "what": "The 16/32/48 px icons are stretched with smoothing to the full preview width (the 16 px rocket is a blur), so you cannot see how the letter or emoji will actually read in a browser tab, which is the main thing to judge for a text favicon.",
+    "suggestion": "Show small sizes at actual size, perhaps on a mock tab strip."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "image-to-ico": {
+  "page": "image-to-ico",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 512px transparent logo at 16,32,48,256 (valid 4-image .ico, file reports PNG entries); photo with duplicate sizes 16,16 (deduplicated); empty sizes (defaults used); size 512 (clear refusal); empty file",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Sizes hint and Options",
+    "what": "The hint describes another tool's mode: 'For an app icon set these are the PNG sizes (1-2048; default 48,72,...,1024)'. On this page sizes above 256 are refused, so the hint invites a value that fails.",
+    "suggestion": "Show only the .ico wording here: 'Sizes inside the .ico, 1-256, comma-separated (default 16,32,48)'."
+   },
+   {
+    "severity": "ux",
+    "where": "result preview",
+    "what": "The preview stretches the largest embedded image (32 px in the example) to the whole box with smoothing, a blur that does not show what any of the icon sizes look like.",
+    "suggestion": "Show each embedded size at actual size side by side."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "app-icon-generator": {
+  "page": "app-icon-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 512px transparent logo at default sizes (11 PNGs, sizes right, enlargement note shown); photo at 1024 with padding 10; size 3000 (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "output, iOS and store sizes",
+    "what": "Background defaults to transparent, so a transparent logo (or any image with padding) gives 120/152/167/180/1024 px icons with an alpha channel and see-through corners. Apple's App Store rejects a 1024 px app icon that has transparency, and iOS fills transparent home-screen icon areas with black; the page lists these sizes as 'iOS home screen' and 'store listings' without warning.",
+    "suggestion": "Flatten the iOS and 1024 sizes onto a background colour (default white) or warn in the result when the iOS/store icons contain transparency."
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Eleven separate download buttons named only by size (logo-48.png ... logo-1024.png); nothing says which are for Android, iOS or a store, and there is no way to save them together - notably worse than the general missing ZIP.",
+    "suggestion": "Group the result by platform with a 'Download all (ZIP)', e.g. android/ and ios/ folders."
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "gif-maker": {
+  "page": "gif-maker",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; four 800x600 photo crops (4-frame GIF, fine); landscape + portrait frames; a single frame; two transparent PNGs; two 6016px/3000px photos (33 MB GIF after 11 s); text file as a frame; delay 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "output, frames that do not fill the canvas",
+    "what": "With the default background 'transparent', a frame smaller than the canvas leaves its margins transparent, and the GIF does not clear the previous frame, so the earlier picture shows through. Landscape 800x600 then a portrait photo: frame 2 shows the portrait in the middle with the left and right strips of frame 1 still visible beside it (saved GIF, frame 2 extracted with ffmpeg). The same happens with transparent PNG frames: each frame is drawn over the last.",
+    "suggestion": "Write frames with disposal method 2 (restore to background) when they contain transparency, or default the background to white/black for frames that need padding."
+   },
+   {
+    "severity": "ux",
+    "where": "Inputs field",
+    "what": "The frames play in the order the browser's file picker returns them, and there is no list of the chosen files to check or reorder; for an animation the order is the whole point.",
+    "suggestion": "List the chosen frames as thumbnails with drag (or up/down) reordering before Run."
+   },
+   {
+    "severity": "copy",
+    "where": "intro",
+    "what": "'GIF89a, one palette of up to 256 colours per frame by median cut without dithering, LZW-compressed' is file-format detail for a page meant for making a simple animation.",
+    "suggestion": "'Turn a set of pictures into an animated GIF, with the speed and looping you choose.'"
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "remove-background": {
+  "page": "remove-background",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 1200x900 noisy JPEG product shot on light grey (background removed cleanly, inner grey hole kept as documented); red circle on white with softness 20 and trim; Sonoma photo; transparent PNG (asks for a colour); colour #000000 that is not in the image; text file as image",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, nothing removed",
+    "what": "When the given colour matches nothing, the tool reports '0 of 1080000 pixels (0%) made fully transparent' as a success and still offers a 2.27 MB PNG identical to the input, with no hint about what to change.",
+    "suggestion": "Treat 0 removed pixels as a notice: 'No background of #000000 touches the image edge - leave Color empty to detect it, or raise Tolerance', and do not offer the unchanged file as the result."
+   },
+   {
+    "severity": "copy",
+    "where": "Scope hint",
+    "what": "'flood fill from the edges, 4-neighbour' is algorithm jargon.",
+    "suggestion": "'connected: only removes background that reaches the edge of the picture, so the same colour inside the subject is kept; everywhere: removes that colour wherever it appears.'"
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "remove-white-background": {
+  "page": "remove-white-background",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; red badge with a white centre on a white JPEG background; Sonoma photo (no white); tolerance 300",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Scope default",
+    "what": "Scope defaults to 'everywhere', so white inside the subject is removed too: a red badge with a white centre on white came back with a see-through hole in the middle. The same will punch out white text in logos, eyes and teeth in product or people shots; a person who just wants the white backdrop gone gets a damaged subject and the hint that explains why is jargon.",
+    "suggestion": "Default to 'connected' (as Remove Flat Background does) and describe 'everywhere' as 'also remove white inside the picture (e.g. inside letters)'."
+   },
+   {
+    "severity": "ux",
+    "where": "result, no white found",
+    "what": "On a photo with no white, it reports '0 of 5760000 pixels (0%) made fully transparent' as a success and offers an unchanged PNG.",
+    "suggestion": "Say that no white background was found and suggest raising Tolerance or using Remove Flat Background."
+   },
+   {
+    "severity": "copy",
+    "where": "intro",
+    "what": "'every pixel whose red, green and blue are all within the tolerance of 255 is cleared (or only white connected to the border, by scope)' reads as a formula.",
+    "suggestion": "'Makes the white background of an image transparent, e.g. for a logo or product photo. Returns a PNG.'"
+   }
+  ],
+  "batch": "tools-images-04"
+ },
+ "signature-extractor": {
+  "page": "signature-extractor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 1200x500 JPEG of blue ink on noisy paper (desktop/phone, light/dark); ink #ff0000 with trim off; 6016x6016 photo; transparent PNG; text file renamed .jpg; empty file; threshold 300 / softness -5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, worked example",
+    "what": "The worked example's result is a 10x4 PNG stretched to the full preview width, so it shows as a solid black rectangle in light mode and is nearly invisible in dark mode; it doesn't look like a signature.",
+    "suggestion": "Use a larger sample scan for the example, or show tiny results at natural size, or scaled with image-rendering: pixelated on a checkerboard."
+   },
+   {
+    "severity": "copy",
+    "where": "result line, transparent PNG input",
+    "what": "A PNG that is already mostly transparent reports '0 of 240000 pixels (0%) made fully transparent', which reads as if nothing worked, even though the output is right.",
+    "suggestion": "Count pixels that end up transparent, or say how many were already transparent."
+   }
+  ],
+  "batch": "tools-images-05"
+ },
  "text-stats": {
   "page": "text-stats",
   "status": "issues",
@@ -3565,7 +4601,8 @@
     "severity": "ux",
     "where": "country field",
     "what": "Typing \"UK\" (the code most British people reach for) is refused with 'Unknown country \"UK\"'. The message is clear, but this is the most likely wrong value on a page whose default example is British.",
-    "suggestion": "Accept UK as an alias for GB (as many libraries do), or mention \"GB, not UK\" in the hint."
+    "suggestion": "Accept UK as an alias for GB (as many libraries do), or mention \"GB, not UK\" in the hint.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3580,13 +4617,15 @@
     "severity": "bug",
     "where": "result",
     "what": "A number written with the typographic minus sign U+2212 ('temp −4 °C', common in text pasted from Word, Wikipedia or typeset documents) comes out as 4: the sign is silently lost, so the value is wrong.",
-    "suggestion": "Treat U+2212 (and perhaps U+2013 directly before a digit) as a minus, like '-'."
+    "suggestion": "Treat U+2212 (and perhaps U+2013 directly before a digit) as a minus, like '-'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "options",
     "what": "European numbers with a decimal comma and space or dot grouping ('1 234,56 €', '1.234,56') are split into 1 / 234 / 56; there is no option for a decimal comma, and 'thousands' only knows commas. '1.5e3' also splits into 1.5 and 3.",
-    "suggestion": "Add a decimal separator option (dot or comma) with matching grouping, or say plainly in the description that only 1,234.56-style numbers are understood."
+    "suggestion": "Add a decimal separator option (dot or comma) with matching grouping, or say plainly in the description that only 1,234.56-style numbers are understood.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3637,7 +4676,8 @@
     "severity": "bug",
     "where": "result",
     "what": "Ordinary accents written as base letter + combining mark (NFD text, common when copying macOS file names, some PDFs and Vietnamese keyboards) are stripped: 'Cafe\\u0301 cre\\u0300me Tie\\u0302\\u0301ng Vie\\u0323\\u0302t' comes out 'Cafe creme Tieng Viet', while the page promises to clean glitch marks only (its own example keeps 'café'). Conversely, glitch text that a platform has NFC-normalised keeps a glitch accent composed into the letter (C+U+0302 → 'Ĉ' stays).",
-    "suggestion": "Normalise to NFC first so real accents compose and survive, then strip the remaining marks; or strip only letters carrying more than one or two stacked marks."
+    "suggestion": "Normalise to NFC first so real accents compose and survive, then strip the remaining marks; or strip only letters carrying more than one or two stacked marks.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3673,13 +4713,15 @@
     "severity": "bug",
     "where": "result, default settings",
     "what": "With the default (joinHyphens off) a line ending in a hyphen gets a space after it: 'nous som-\\nmes ici, self-\\nservice' becomes 'nous som- mes ici, self- service'. That is wrong whichever kind of hyphen it was: a real compound should become 'self-service', a broken word 'sommes'. With joinHyphens on, 'self-\\nservice' becomes 'selfservice'.",
-    "suggestion": "When not joining, keep the hyphen and add no space ('self-service', 'som-mes'), so the default never inserts a stray space; mention the trade-off in the joinHyphens hint."
+    "suggestion": "When not joining, keep the hyphen and add no space ('self-service', 'som-mes'), so the default never inserts a stray space; mention the trade-off in the joinHyphens hint.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "Bullet lists are merged into the paragraph above: 'ici.\\n- item one\\n- item two' becomes 'ici. - item one - item two'. Text copied from PDFs often contains such lists.",
-    "suggestion": "Keep a line break before lines that start with a list marker (-, *, •, 1., a)) or offer an option for it."
+    "suggestion": "Keep a line break before lines that start with a list marker (-, *, •, 1., a)) or offer an option for it.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3743,7 +4785,8 @@
     "severity": "ux",
     "where": "result ordering",
     "what": "The 'common words first' order puts vulgar words and names at the top: for 'CRANE YBBBB' the first 30 candidates include bitch, fucks, dicks, pubic, hicks, hotch, fitch and dutch, ahead of ordinary answers. Wordle never uses these, so the 'common' list sends players towards poor guesses and looks unpleasant on a general-audience page.",
-    "suggestion": "Rank by a frequency list without profanity and proper nouns (or boost words in a list of plausible answers), and move offensive words to the 'rarer' tail."
+    "suggestion": "Rank by a frequency list without profanity and proper nouns (or boost words in a list of plausible answers), and move offensive words to the 'rarer' tail.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3758,13 +4801,15 @@
     "severity": "copy",
     "where": "result names",
     "what": "Results use the old Unicode character names rather than the names people know: ❤️ is 'heavy black heart', ♥️ 'black heart suit', 😃 'smiling face with open mouth', 🍕 'slice of pizza'. A red heart labelled 'black heart' (next to 🖤, which is also 'black heart') is confusing.",
-    "suggestion": "Show the CLDR short names (red heart, grinning face with big eyes, pizza) and keep the Unicode name as a search alias."
+    "suggestion": "Show the CLDR short names (red heart, grinning face with big eyes, pizza) and keep the Unicode name as a search alias.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "nothing-found message",
     "what": "Pasting an emoji with a skin tone (👋🏽) or a flag (🇫🇷), or searching 'france', just says 'No emoji match \"👋🏽\".' The limitation is stated only at the end of the description, so the person thinks the emoji is unknown.",
-    "suggestion": "For a pasted sequence, name its base emoji (👋 waving hand sign + medium skin tone) or say 'skin-tone, flag and joined emoji are not covered'."
+    "suggestion": "For a pasted sequence, name its base emoji (👋 waving hand sign + medium skin tone) or say 'skin-tone, flag and joined emoji are not covered'.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3786,7 +4831,8 @@
     "severity": "bug",
     "where": "result pane and the 'Use it from an AI agent' box, desktop and phone",
     "what": "A banner wider than the pane (any phrase of more than about 8 letters on desktop, 3 on phone; try 'Gruntkit tools are free', block) wraps each row at the pane edge because the result uses white-space: pre-wrap, so the rows interleave and the letters become unreadable scattered blocks. Width defaults to 0 ('never wraps'), so the page's default output is broken for ordinary input. The copied text is correct.",
-    "suggestion": "Show this result with white-space: pre and horizontal scrolling (overflow-x: auto), and perhaps default Width to fit the pane."
+    "suggestion": "Show this result with white-space: pre and horizontal scrolling (overflow-x: auto), and perhaps default Width to fit the pane.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3801,7 +4847,8 @@
     "severity": "ux",
     "where": "result pane",
     "what": "The result is, by nature, invisible: after running, the pane is empty apart from 'Done', with no sign of what was made or that anything was made (the character name and code point are only in Copy as JSON). The Examples blocks also show an empty output line.",
-    "suggestion": "Add a visible line under the result such as '3 × Hangul filler (U+3164) ready: use Copy result', or show the characters with a visible outline."
+    "suggestion": "Add a visible line under the result such as '3 × Hangul filler (U+3164) ready: use Copy result', or show the characters with a visible outline.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3844,13 +4891,15 @@
     "severity": "copy",
     "where": "page description",
     "what": "The visible description is a 330-word paragraph (inline style attributes, \\'hh and \\u characters, Windows 1250 to 1258, LZFu or MELA, \\fromhtml1, event handlers…) that pushes the tool below the first screen on laptops and far down on phones, and is mostly jargon to someone who just has an .rtf file.",
-    "suggestion": "Keep one or two plain sentences at the top (what it converts and that formatting, lists, tables and pictures are kept) and move the detail to the Options/notes section below."
+    "suggestion": "Keep one or two plain sentences at the top (what it converts and that formatting, lists, tables and pictures are kept) and move the detail to the Options/notes section below.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Input hint and Encapsulated option (also on rtf-to-text)",
     "what": "The file hint talks about 'a compressed RTF body (\"LZFu\" or \"MELA\" header, as stored in an Outlook message's PR_RTF_COMPRESSED property)' and the 'Encapsulated' checkbox about \\fromhtml1/\\fromtext; neither says in plain words what a normal user should do.",
-    "suggestion": "Hint: 'An .rtf file (from Word, WordPad or an Outlook email).'; rename Encapsulated to something like 'Use the original email HTML when Outlook kept it' and leave the technical terms to the Options section."
+    "suggestion": "Hint: 'An .rtf file (from Word, WordPad or an Outlook email).'; rename Encapsulated to something like 'Use the original email HTML when Outlook kept it' and leave the technical terms to the Options section.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-03"
@@ -3894,7 +4943,8 @@
     "severity": "copy",
     "where": "error after choosing Delimiter 'custom' and leaving Custom delimiter empty",
     "what": "The refusal reads 'Give \"customDelimiter\" when delimiter is custom': it names the internal parameter, not the 'Custom delimiter' box the person sees (src/engines/writing/transform.ts, textColumns.run). Other errors in this batch do the same, less badly: '\"overlap\" must be smaller than \"size\"' (split-text), 'tabSize must be a whole number from 1 to 16' (tabs-to-spaces).",
-    "suggestion": "Word it as 'Type the text that separates the fields in Custom delimiter, or pick another Delimiter.'"
+    "suggestion": "Word it as 'Type the text that separates the fields in Custom delimiter, or pick another Delimiter.'",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -3937,7 +4987,8 @@
     "severity": "bug",
     "where": "result panel",
     "what": "The description promises it 'reports whether anything changed and can check two strings', and the page has a 'Compare with' box, but the result shows only the normalised text. Whether it changed and whether the two strings match (data.changed, data.equalAsTyped, data.equalAfterNormalising in src/engines/writing/transform.ts unicodeNormalize) never appear on the page; a person who fills in Compare with gets no answer to their question. Since the normalised text looks identical to the input, the page seems to do nothing.",
-    "suggestion": "Put the verdicts in the text result (or tiles): 'Changed: yes (6 → 5 code points)', 'Compared text: different as typed, the same after NFC'."
+    "suggestion": "Put the verdicts in the text result (or tiles): 'Changed: yes (6 → 5 code points)', 'Compared text: different as typed, the same after NFC'.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -3973,13 +5024,15 @@
     "severity": "ux",
     "where": "result, worked example and short text",
     "what": "Scores fall outside any meaningful range with no explanation: the worked example itself shows 'Flesch-Kincaid grade: -0.6', 'Coleman-Liau: -4.6', 'Automated readability index: -5.4' and a reading ease of 109; 'Hi' gives ease 121.2 and Coleman-Liau -33.6; legal text gives ease -66.4. The grade numbers are also never explained (they are US school grade levels). A person cannot tell what a negative grade means. The hint asks for 'a few sentences at least' but one word is scored without a warning.",
-    "suggestion": "Clamp grade levels at 0 and reading ease to 0–100 in the text (keep raw values in JSON), add a short gloss ('grade = US school year needed'), and add a note when the text is under ~100 words or 3 sentences that the scores are unreliable."
+    "suggestion": "Clamp grade levels at 0 and reading ease to 0–100 in the text (keep raw values in JSON), add a short gloss ('grade = US school year needed'), and add a note when the text is under ~100 words or 3 sentences that the scores are unreliable.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "last result line",
     "what": "Plurals are not handled: 'Hi' gives '1 words, 1 sentence, 1 syllables'. In src/engines/writing/words.ts readabilityScore, sentences is pluralised but words and syllables are not.",
-    "suggestion": "Pluralise words and syllables the same way as sentence."
+    "suggestion": "Pluralise words and syllables the same way as sentence.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -4022,13 +5075,15 @@
     "severity": "bug",
     "where": "result panel, desktop and phone, formats unicode/ascii/markdown",
     "what": "The result box wraps long lines, so any table wider than the narrow result pane (about 40 characters on desktop, fewer on a phone) is shown as a broken jumble of border pieces: the top border, every row with a long cell and the bottom border spill onto the next line. The same happens in the 'Use it from an AI agent' block. The table text itself is right, but nobody can check it on the page. Cause: the engine has no display: { pre: true }, so the output <pre> keeps class output-text with white-space: pre-wrap (web/src/style.css line 321) instead of keep-lines (line 481), which ascii-art-text uses.",
-    "suggestion": "Set display: { pre: true } on textToTable (src/engines/writing/lists.ts) so the table scrolls sideways instead of wrapping. The same fix is needed for folder-tree, and probably tabs-to-spaces and text-columns."
+    "suggestion": "Set display: { pre: true } on textToTable (src/engines/writing/lists.ts) so the table scrolls sideways instead of wrapping. The same fix is needed for folder-tree, and probably tabs-to-spaces and text-columns.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "unicode and ascii formats with an emoji in a cell",
     "what": "Column widths count an emoji (🍵) as one character, but it is two columns wide in monospace fonts, so the right border of that row sits one place out of line with the rest.",
-    "suggestion": "Measure cell width in display columns (count wide East Asian and emoji characters as 2) when padding."
+    "suggestion": "Measure cell width in display columns (count wide East Asian and emoji characters as 2) when padding.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -4073,7 +5128,8 @@
     "severity": "ux",
     "where": "Direction 'read', words that are not code words",
     "what": "Reading 'banana phone' gives just '??' marked Done, with no message. A person who mistypes one word ('Fokstrot') gets a '?' in the middle of their code with no hint which word was not understood.",
-    "suggestion": "Add a line such as 'Not code words: banana, phone (shown as ?)'."
+    "suggestion": "Add a line such as 'Not code words: banana, phone (shown as ?)'.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -4088,7 +5144,8 @@
     "severity": "ux",
     "where": "result, characters it does not translate",
     "what": "Characters it has no Braille for are copied into the Braille output silently: '№', the em dash '—' and the emoji appear as-is among the cells, and reading back an unknown cell leaves it in the text ('Caf⠿ 42'). Someone preparing Braille for a reader will not notice the gaps.",
-    "suggestion": "Add a note listing characters left untranslated (and cells not understood when reading back); consider the UEB dash ⠠⠤ for — and –."
+    "suggestion": "Add a note listing characters left untranslated (and cells not understood when reading back); consider the UEB dash ⠠⠤ for — and –.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -4103,13 +5160,15 @@
     "severity": "bug",
     "where": "result, binary file",
     "what": "A PNG (with NUL bytes) is accepted, 'assumed Windows-1252' and re-encoded; the page offers 'Download fake.png' as text/plain, which is now a broken image file with the original name. No warning that the file is not text.",
-    "suggestion": "Refuse files with NUL bytes or a known binary signature: 'fake.png looks like an image, not a text file.'"
+    "suggestion": "Refuse files with NUL bytes or a known binary signature: 'fake.png looks like an image, not a text file.'",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "download button",
     "what": "The converted file has exactly the input's name (latin1.csv, prices.csv), so saving it next to the original overwrites it or becomes 'latin1 (1).csv'.",
-    "suggestion": "Name it latin1-utf8.csv."
+    "suggestion": "Name it latin1-utf8.csv.",
+    "fixed": true
    },
    {
     "severity": "copy",
@@ -4143,7 +5202,8 @@
     "severity": "ux",
     "where": "result panel",
     "what": "The result shows only the converted text (which looks identical to the input). The counts of CRLF/LF/CR before, and whether the text was mixed, exist in the result data (src/engines/textfix/layout.ts lineEndings) but are not shown, and there is no download, so the converted endings can only leave via the clipboard, where many apps re-normalise them.",
-    "suggestion": "Show 'Had: 3 CRLF, 1 LF (mixed) → now 4 CRLF' and offer a download of the converted text."
+    "suggestion": "Show 'Had: 3 CRLF, 1 LF (mixed) → now 4 CRLF' and offer a download of the converted text.",
+    "fixed": true
    },
    {
     "severity": "copy",
@@ -4171,7 +5231,8 @@
     "severity": "bug",
     "where": "result panel, phone (and desktop with long names)",
     "what": "Long file names wrap inside the result box, so the tree breaks: on a phone 'SidebarNavigationGroup.tsx' drops to the start of the next line under its '├──', and the │ guides no longer line up. The tree, which is meant to be pasted into a README, cannot be checked on the page. Same cause as text-to-table: no display: { pre: true } on the folderTree engine (src/engines/textfix/layout.ts), so output keeps white-space: pre-wrap.",
-    "suggestion": "Set display: { pre: true } so the tree scrolls sideways instead of wrapping."
+    "suggestion": "Set display: { pre: true } so the tree scrolls sideways instead of wrapping.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-04"
@@ -4186,7 +5247,8 @@
     "severity": "bug",
     "where": "result, words with a curly apostrophe",
     "what": "A typographic apostrophe (’, what phones and Word type) splits the word in two: \"Élodie’s\" becomes \"Élodieway’say\" and \"don’t\" becomes \"onday’tay\", while the straight-apostrophe \"Don't\" correctly becomes \"Ontday\". Cause: the word regex in src/engines/text/wordplay.ts pigLatin.run only allows ' (U+0027) as an inner apostrophe, and the strip `word.replace(/'/g, '')` likewise.",
-    "suggestion": "Accept ['’] (U+0027 and U+2019) in the word pattern and strip both."
+    "suggestion": "Accept ['’] (U+0027 and U+2019) in the word pattern and strip both.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4201,7 +5263,8 @@
     "severity": "bug",
     "where": "result, accented letters",
     "what": "Accented letters are left untouched at every level: \"café\" becomes \"(4|=é\" and \"Élodie\" becomes \"É10|)!3\" at full, so accented words come out half-converted. Cause: src/engines/text/wordplay.ts leetspeak looks up map[ch.toLowerCase()] without folding accents.",
-    "suggestion": "Look up the base letter (ch.normalize('NFD')[0].toLowerCase()) when the letter itself has no entry."
+    "suggestion": "Look up the base letter (ch.normalize('NFD')[0].toLowerCase()) when the letter itself has no entry.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4223,19 +5286,22 @@
     "severity": "bug",
     "where": "result, Chicago, article with no journal",
     "what": "An @article with no journal field gives 'Someone, A. “Duplicate.”  (2020).' with a double space and a bare parenthesised year. Cause: chicago() in src/engines/everyday/citation.ts builds where = i(f.container) then appends ` (${year})` even when the container is empty.",
-    "suggestion": "Trim `where`, or put the year without parentheses when there is no journal."
+    "suggestion": "Trim `where`, or put the year without parentheses when there is no journal.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, error message",
     "what": "'@book{b2 title={Missing comma after key}}' (comma after the key forgotten, a common typo) is refused with 'Line 2: entry b2 is not closed with }', although it is closed. The person looks for a missing brace that is not missing.",
-    "suggestion": "When the key is followed by something other than a comma, say 'Line 2: entry b2 needs a comma after its key'."
+    "suggestion": "When the key is followed by something other than a comma, say 'Line 2: entry b2 needs a comma after its key'.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "title and h1",
     "what": "The title 'BibTeX Formatter and to APA' is ungrammatical, and leaves out MLA, Chicago and Harvard, which the tool also writes.",
-    "suggestion": "e.g. 'BibTeX Formatter and Reference List (APA, MLA, Chicago, Harvard)' or 'BibTeX Formatter and BibTeX to APA'."
+    "suggestion": "e.g. 'BibTeX Formatter and Reference List (APA, MLA, Chicago, Harvard)' or 'BibTeX Formatter and BibTeX to APA'.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4257,19 +5323,22 @@
     "severity": "ux",
     "where": "result, near rhymes",
     "what": "For \"heart\" the near-rhyme lists mix good matches (hard, dark, card) with words that do not sound close: \"dolled\", \"alt\", \"reinstalled\", \"aargh\". A person picking a rhyme cannot tell which are poor. The near rule appears to let the R of AA R T be swapped for L or dropped, so D AA1 L D counts as near.",
-    "suggestion": "Keep the r-coloured vowel and the consonant count after it for near rhymes, or rank weaker matches last."
+    "suggestion": "Keep the r-coloured vowel and the consonant count after it for near rhymes, or rank weaker matches last.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result, first and last lines",
     "what": "Every result starts \"heart: rhyme sound AA R T\" and ends \"ARPAbet phonemes from the last stressed vowel\": ARPAbet codes mean nothing to a non-expert.",
-    "suggestion": "Show the sound as a spelling (\"-art\") on the first line and keep ARPAbet in the data."
+    "suggestion": "Show the sound as a spelling (\"-art\") on the first line and keep ARPAbet in the data.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error",
     "what": "\"café\" is refused with \"must be one word written with the letters a to z\", though \"cafe\" is in the dictionary.",
-    "suggestion": "Fold accents (NFD, strip marks) before the lookup."
+    "suggestion": "Fold accents (NFD, strip marks) before the lookup.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4298,7 +5367,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The quote, the inline code (latte-art in backticks) and the code block come out as plain paragraphs, and the footnote as escaped text \"\\[1\\]\" under a \"### Notes\" section. Document Converter (to gfm) on the same file keeps the > quote, backticks, the code block and a real [^1] footnote, so two tools on the site give different Markdown for one Word file and this one loses more.",
-    "suggestion": "Recognise the Block Text/Quote and Source Code/Verbatim Char styles in the docx reader (src/engines/office/doc-text.ts) and write notes as [^n] footnotes."
+    "suggestion": "Recognise the Block Text/Quote and Source Code/Verbatim Char styles in the docx reader (src/engines/office/doc-text.ts) and write notes as [^n] footnotes.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4313,7 +5383,8 @@
     "severity": "ux",
     "where": "result, footnotes",
     "what": "The worked example ends \"1. Book the room / 2. Send invites / Owner Ada / 1. See the minutes.\": the footnote is written as a numbered-list line with no heading, so it reads as another list. Word to Text writes notes under a \"Notes\" heading as \"[1]  …\", matching the [1] marker in the body.",
-    "suggestion": "Write ODT notes like docx-to-text does (readOdt in src/engines/office/odf.ts)."
+    "suggestion": "Write ODT notes like docx-to-text does (readOdt in src/engines/office/odf.ts).",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4356,7 +5427,8 @@
     "severity": "ux",
     "where": "result",
     "what": "\\cite{knuth1984} vanishes from the Word file without notice: the sentence becomes \"See  and our site.\" (double space, no reference; word/document.xml has no trace of knuth1984). The result reports no warning.",
-    "suggestion": "Keep citations as text ([knuth1984]) or list them in the warnings line (\"1 citation dropped: knuth1984\")."
+    "suggestion": "Keep citations as text ([knuth1984]) or list them in the warnings line (\"1 citation dropped: knuth1984\").",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4378,7 +5450,8 @@
     "severity": "copy",
     "where": "error",
     "what": "Giving a .docx says \"notes.docx is a Word document (.docx), not a OpenDocument text file (.odt): set \"from\" to docx, or use the converter for that kind of file\". This page has no \"from\" field, and \"a OpenDocument\" should be \"an\". Same pattern on docx-to-odt and docx-to-latex (\"set from to odt\"). Cause: src/engines/pandoc/convert.ts line 130.",
-    "suggestion": "On preset pages name the right tool (\"use Word to ODT\" or Document Converter) and fix the article."
+    "suggestion": "On preset pages name the right tool (\"use Word to ODT\" or Document Converter) and fix the article.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4414,7 +5487,8 @@
     "severity": "ux",
     "where": "result",
     "what": "TODO/DONE keywords and tags come out as raw HTML in the GitHub Markdown: \"# <span class=\"todo TODO\">TODO</span> Café with Zoë <span class=\"tag\" data-tag-name=\"social\"><span class=\"smallcaps\">social</span></span>\". TODO lists are the main thing people convert from Org. #+TITLE is also dropped without notice.",
-    "suggestion": "Write to gfm-raw_html, or add a filter turning TODO/DONE into plain words (or - [ ] / - [x]) and tags into text; put #+TITLE as a top heading."
+    "suggestion": "Write to gfm-raw_html, or add a filter turning TODO/DONE into plain words (or - [ ] / - [x]) and tags into text; put #+TITLE as a top heading.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4429,19 +5503,22 @@
     "severity": "bug",
     "where": "result, footnotes",
     "what": "A reused named reference (<ref name=\"a\">Stats office.</ref> … <ref name=\"a\"/>) becomes two footnotes and the second is empty: \"[^2]:\". Wikipedia articles reuse named refs all the time.",
-    "suggestion": "Point later <ref name=…/> uses at the first footnote."
+    "suggestion": "Point later <ref name=…/> uses at the first footnote.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, links",
     "what": "Internal links [[Switzerland]] come out as raw HTML (<a href=\"Switzerland\" class=\"wikilink\" title=\"Switzerland\">Switzerland</a>) instead of Markdown links.",
-    "suggestion": "Write wikilinks as [Switzerland](Switzerland) (gfm-raw_html or a filter)."
+    "suggestion": "Write wikilinks as [Switzerland](Switzerland) (gfm-raw_html or a filter).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error",
     "what": "An unclosed {| table is refused with \"Error at \"input.wiki\" (line 6, column 1): unexpected end of input\": it names an internal file and does not say what is unfinished.",
-    "suggestion": "Translate it: \"the table that starts with {| is not closed with |}\"."
+    "suggestion": "Translate it: \"the table that starts with {| is not closed with |}\".",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4456,7 +5533,8 @@
     "severity": "copy",
     "where": "input hints",
     "what": "The preset converter pages keep Document Converter's generic hints. On Markdown to LaTeX the Input hint lists \"Markdown, HTML, LaTeX, reStructuredText, Org, MediaWiki or another text format\", the File hint invites \"Word (.docx), OpenDocument (.odt), EPUB, PowerPoint and Excel files\" (a .docx is then refused as \"a binary file, not Markdown\"), and Standalone/Title/Save talk about HTML <head>, EPUB and PowerPoint. Same on rst-, org-, mediawiki-to-markdown and docx-to-latex.",
-    "suggestion": "Give preset pages hints for their own from/to formats (File: \"a .md file\"; Title: \"written as \\title when standalone\")."
+    "suggestion": "Give preset pages hints for their own from/to formats (File: \"a .md file\"; Title: \"written as \\title when standalone\").",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4471,13 +5549,15 @@
     "severity": "bug",
     "where": "result, corrected copy",
     "what": "\"With the first suggestion for each\" applies spelling guesses blindly, so foreign words get mangled: \"The crème brûlée were delicious\" becomes \"The creme bale were delicious\". It also applies style Enhancements (\"very hungry\" to \"starving\"). Someone copying the corrected text gets nonsense.",
-    "suggestion": "Leave words with no confident fix, and Enhancement hints, unchanged in the corrected copy."
+    "suggestion": "Leave words with no confident fix, and Enhancement hints, unchanged in the corrected copy.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result",
     "what": "Harper's messages show Markdown backticks literally: \"Did you mean `they're`?\", \"Use `too` here\".",
-    "suggestion": "Replace `…` with quotes before showing."
+    "suggestion": "Replace `…` with quotes before showing.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4492,19 +5572,22 @@
     "severity": "ux",
     "where": "result, French suggestions",
     "what": "French \"trés\" (wrong accent, the most common slip) gets \"prés, tués, trais, tarés, tés\" but not \"très\".",
-    "suggestion": "Try accent swaps (é/è/ê/e) first when building suggestions."
+    "suggestion": "Try accent swaps (é/è/ê/e) first when building suggestions.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "result, suggestions",
     "what": "German \"weiß\" in English mode gets suggestions with broken capitals: \"WEISS, weir, Wei, WEI'S, WEIrS\".",
-    "suggestion": "Drop suggestions with mixed case inside a word."
+    "suggestion": "Drop suggestions with mixed case inside a word.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result",
     "what": "Text with no words (\"🎉🎉 1234 ---\") says \"No spelling mistakes found in 0 words\".",
-    "suggestion": "Say \"No words to check.\""
+    "suggestion": "Say \"No words to check.\"",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4519,7 +5602,8 @@
     "severity": "ux",
     "where": "result",
     "what": "\"café\" and \"naïve\" are reported as not in WordNet, while \"cafe\" and \"naive\" have entries.",
-    "suggestion": "Fold accents before the lookup."
+    "suggestion": "Fold accents before the lookup.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"
@@ -4534,13 +5618,15 @@
     "severity": "bug",
     "where": "result",
     "what": "Names with letters the model does not know are mangled or dropped: \"Hi Zoë!\" becomes \"Salut z o\" (name broken, ! lost); \"I met Zoë and José in Zürich.\" becomes \"J'ai rencontré José à zrich.\" (Zoë gone, Zürich misspelt). Nothing warns the reader.",
-    "suggestion": "Protect words the model's vocabulary cannot spell with placeholders restored after translation, or flag them in the result."
+    "suggestion": "Protect words the model's vocabulary cannot spell with placeholders restored after translation, or flag them in the result.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "description",
     "what": "The description ends \"In the browser only.\", but the page shows npx command-line examples and the CLI does translate (\"Hello friend\" to \"Bonjour ami\").",
-    "suggestion": "Drop \"In the browser only.\" in src/tools/language.ts, or say what is browser-only."
+    "suggestion": "Drop \"In the browser only.\" in src/tools/language.ts, or say what is browser-only.",
+    "fixed": true
    }
   ],
   "batch": "tools-text-05"

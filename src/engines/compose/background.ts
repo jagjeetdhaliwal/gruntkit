@@ -40,7 +40,7 @@ function removeColor(id: string, defaults: { scope: 'connected' | 'everywhere'; 
       color: { type: 'string', description: 'Background colour to remove as hex, rgb() or hsl(). Empty detects it: the most frequent colour among the four corner pixels (top-left wins ties).', default: '' },
       tolerance: { type: 'number', description: 'How far a pixel may be from the background colour and still be removed: the largest difference in any of red, green or blue, 0-255.', default: defaults.tolerance },
       softness: { type: 'number', description: 'Width of the soft edge (0-255): pixels between tolerance and tolerance + softness away become partly transparent in proportion, which smooths anti-aliased outlines.', default: 0 },
-      scope: { type: 'enum', values: ['connected', 'everywhere'], description: 'connected removes only matching areas that touch the image border (flood fill from the edges, 4-neighbour), so the same colour inside the subject is kept; everywhere removes every matching pixel.', default: defaults.scope },
+      scope: { type: 'enum', values: ['connected', 'everywhere'], description: 'connected: only removes background that reaches the edge of the picture, so the same colour inside the subject is kept; everywhere: also removes that colour inside the picture (for example inside letters).', default: defaults.scope },
       trim: { type: 'boolean', description: 'Crop the result to what is left.', default: false },
     },
     async run(args, platform) {
@@ -72,9 +72,11 @@ function removeColor(id: string, defaults: { scope: 'connected' | 'everywhere'; 
         return distance >= tolerance + softness ? 1 : (distance - tolerance) / softness;
       };
       let cleared = 0;
+      let changed = 0;
       const apply = (p: number, factor: number) => {
         const alpha = Math.round(data[p * 4 + 3]! * factor);
         if (alpha === 0 && data[p * 4 + 3] !== 0) cleared++;
+        if (alpha !== data[p * 4 + 3]) changed++;
         data[p * 4 + 3] = alpha;
       };
       if (args.scope === 'everywhere') {
@@ -100,13 +102,19 @@ function removeColor(id: string, defaults: { scope: 'connected' | 'everywhere'; 
         }
       }
       const hex = `#${key.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      // Nothing matched: say what to change rather than hand back an unchanged copy as if it had worked.
+      if (changed === 0) {
+        // Remove White Background fixes the colour, so "leave color empty" is only advice for the flat-background tool.
+        throw new ToolError(`No background of ${hex} was found${args.scope === 'connected' ? ' touching the edge of the picture' : ''}, so nothing was made transparent. Raise tolerance${args.color.trim() !== '' && id !== 'compose-remove-color' ? ', leave color empty to detect it from the corners' : ''}${args.scope === 'connected' ? ', or set scope to everywhere' : ''}`);
+      }
       return finish(graphics, image, args.input.name, args.trim, cleared, `Removed ${hex} (tolerance ${tolerance}, ${args.scope}).`, { color: hex, tolerance, softness, scope: args.scope });
     },
   };
 }
 
 export const removeBackground = removeColor('compose-remove-flat-background', { scope: 'connected', tolerance: 24 });
-export const removeEverywhere = removeColor('compose-remove-color', { scope: 'everywhere', tolerance: 24 });
+// Remove White Background: connected by default too, so white inside the subject (a badge's centre, teeth) is kept.
+export const removeEverywhere = removeColor('compose-remove-color', { scope: 'connected', tolerance: 24 });
 
 export const inkExtract: Engine = {
   id: 'compose-ink-extract',

@@ -155,6 +155,44 @@
    "source": "same counts as color-extractor n1"
   },
   {
+   "id": "n-share",
+   "kind": "normal",
+   "title": "dominant shares are pixel counts (81 green, 19 red)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "share.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAJUlEQVR4nGNkOMHAwMCIC7EwMHANS2kGhhMB/xkYcCHG/wz4AABo6gyD1bXjywAAAABJRU5ErkJggg=="
+     }
+    },
+    "x": 0,
+    "y": 0,
+    "count": 2
+   },
+   "expect": {
+    "data": {
+     "hex": "#00c800",
+     "dominant": [
+      {
+       "hex": "#00c828",
+       "r": 0,
+       "g": 200,
+       "b": 40,
+       "share": 81
+      },
+      {
+       "hex": "#ff0000",
+       "r": 255,
+       "g": 0,
+       "b": 0,
+       "share": 19
+      }
+     ]
+    }
+   },
+   "source": "counted by hand: 81 green pixels (0,200,0..80, mean (0,200,40), itself in the picture) and 19 red; median-cut boxes split at the pixel median would have reported 50% each and a muddy green-red mean. Changed after the by-hand review (2026-12-13): shares are pixel counts per chosen colour, and the colours are taken from the picture."
+  },
+  {
    "id": "e-corner",
    "kind": "edge",
    "title": "radius 2 at a corner is clipped to the image (9 of 25 pixels)",

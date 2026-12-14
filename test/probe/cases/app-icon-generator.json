@@ -69,7 +69,62 @@
      ]
     }
    },
-   "source": "image at y 5..34"
+   "source": "image at y 5..34 Changed after the by-hand review (2026-12-13): size 40 is not an iOS or store size, so its clear margins stay transparent."
+  },
+  {
+   "id": "n-ios-opaque",
+   "kind": "normal",
+   "title": "a 180 px (iOS) icon from artwork with clear margins is put on white",
+   "args": {
+    "input": {
+     "file": {
+      "name": "shot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "sizes": "180"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 180,
+      "height": 180
+     },
+     "pixels": [
+      {
+       "x": 1,
+       "y": 1,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      },
+      {
+       "x": 178,
+       "y": 178,
+       "rgba": [
+        255,
+        255,
+        255,
+        255
+       ]
+      }
+     ]
+    },
+    "data": {
+     "opaqueOnWhite": [
+      180
+     ]
+    },
+    "contains": [
+     "put on white"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-13): iOS shows clear icon areas as black and the App Store refuses a 1024 px icon with alpha, so iOS/store sizes are flattened onto white; the 40x30 source padded to a square leaves the top and bottom 12.5% clear (n-contain), which here must be opaque white."
   },
   {
    "id": "n-cover",

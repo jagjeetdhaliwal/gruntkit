@@ -50,6 +50,31 @@
    "source": "exiftool -n: GPSLatitude 51.5007, GPSLongitude -0.1246, GPSAltitude 12, Orientation 6; ImageSize 16x12"
   },
   {
+   "id": "n-heic-icc",
+   "kind": "normal",
+   "title": "HEIC with an embedded ICC profile in its colr box",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.heic",
+      "base64": "AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljAAAAjG1ldGEAAAAAAAAAHWhkbHIAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAFVpcHJwAAAAOGlwY28AAAAUaXNwZQAAAAAAAABAAAAAMAAAABxjb2xycHJvZgAAAAAAAAAAAAAAAAAAAAAAAAAVaXBtYQAAAAAAAAABAAECAQI="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "format": "heic",
+     "width": 64,
+     "height": 48,
+     "hasIccProfile": true
+    },
+    "contains": [
+     "ICC colour profile: present"
+    ]
+   },
+   "source": "hand-built ISO/IEC 23008-12 header (ftyp heic; meta with pitm item 1, ipco holding ispe 64x48 and colr of type prof, ipma linking both to item 1). Changed after the by-hand review (2026-12-13): an ICC profile in a HEIF colr box used to be reported as none."
+  },
+  {
    "id": "n-south-west-below-sea",
    "kind": "normal",
    "title": "southern and western hemisphere, altitude below sea level, orientation 8",

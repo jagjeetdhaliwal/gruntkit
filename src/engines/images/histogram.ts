@@ -41,6 +41,8 @@ export function statsOf(bins: Uint32Array | number[], total: number): ChannelSta
 export const imageHistogram: Engine = {
   id: 'image-histogram',
   outputsFiles: true,
+  // The statistics are a table: wrapped rows would no longer line up with their columns.
+  display: { pre: true },
   params: {
     input: { type: 'file', required: true, accept: ['image/*'], description: 'Image file (PNG, JPEG, WebP, AVIF, GIF first frame, BMP)' },
     chart: { type: 'boolean', default: true, description: 'Also return a 512 x 200 PNG chart: luma as a grey area with red, green and blue outlines, each scaled to its tallest bar between 1 and 254' },

@@ -86,6 +86,39 @@
    "source": "10 + 2 x 5 by 8 + 2 x 5; pixel (5,5) is source (0,0)"
   },
   {
+   "id": "n-named-colour",
+   "kind": "normal",
+   "title": "a CSS colour name (navy) is accepted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAABA0lEQVR4nAH4AAf/AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BgTNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCoBqHTb5rmOnDO5NRCVhyJS43tM4vTK488RCyG+COTlBKb40P5jCFAKvgJRgSLJVVnCOFfmzX40/CsQPXr+jQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdAETZjZBAzo8oX9Hr1mo/eU0TLSMDC9jwYpLCCfycYYAvz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cgL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqPJdn2L6v1wGQAAAABJRU5ErkJggg=="
+     }
+    },
+    "size": 2,
+    "color": "navy"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        128,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4 named colours: navy = #000080. Changed after the by-hand review (2026-12-13): names such as navy used to be refused."
+  },
+  {
    "id": "n-rgb-func",
    "kind": "normal",
    "title": "colour as rgb(10, 20, 30), 1 px",

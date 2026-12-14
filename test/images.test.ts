@@ -238,7 +238,11 @@ test('image-compress and image-optimizer: sizes are reported and quality matters
 
   const pngOut = await output('image-compress', { input: await png(rows, 'busy.png') });
   assert.equal(pngOut.out.type, 'image/png');
-  assert.match(pngOut.result.text, /lossless re-encode/);
+  // The PNG re-encode is no smaller, so the original file comes back unchanged rather than a bigger copy.
+  assert.match(pngOut.result.text, /original file is returned unchanged/);
+  assert.equal((pngOut.result.data as any).keptOriginal, true);
+  // Resized, the PNG is a new file and the lossless note applies.
+  assert.match((await call('image-compress', { input: await png(rows, 'busy.png'), maxSide: 64 })).text, /lossless re-encode/);
   assert.deepEqual(pngOut.rgb(5, 7), rows[7]![5]!.slice(0, 3));
 
   const optimised = await output('image-optimizer', { input: await png(solid(3000, 30, R), 'banner.png') });
@@ -362,7 +366,8 @@ test('effects: point operations give exact values', async () => {
   assert.deepEqual(await effect('colorize-image', [[grey(128)]], { color: '#ff0000', amount: 0 }), [[grey(128)]]);
 
   await assert.rejects(call('posterize-image', { input: await png([[R]]), levels: 1 }), /levels/);
-  await assert.rejects(call('gamma-correction', { input: await png([[R]]) }), /gamma/);
+  // Gamma left out: 1.5, so 255 x (v/255)^(1/1.5) per channel.
+  assert.ok((await call('gamma-correction', { input: await png([[R]]) })).files?.length === 1);
   await assert.rejects(call('gamma-correction', { input: await png([[R]]), gamma: 0 }), ToolError);
   await assert.rejects(call('duotone-generator', { input: await png([[R]]), shadow: 'dark' }), ToolError);
   // Alpha is untouched by point operations.
@@ -454,7 +459,9 @@ test('image-effects: a chain equals the single tools applied in order', async ()
   await assert.rejects(call('image-effects', { input, effects: 'sparkle' }), /Unknown effect "sparkle"; available: grayscale/);
   await assert.rejects(call('image-effects', { input, effects: 'posterize levels' }), /name=value/);
   await assert.rejects(call('image-effects', { input, effects: 'posterize size=3' }), /options: levels/);
-  await assert.rejects(call('image-effects', { input, effects: 'gamma' }), /gamma=<value>/);
+  // An option out of range names its effect; greyscale and commas between effects are accepted.
+  await assert.rejects(call('image-effects', { input, effects: 'grayscale; vignette amount=150' }), /^.*vignette: "amount" must be/);
+  assert.match((await call('image-effects', { input, effects: 'greyscale, sepia' })).text, /Applied grayscale, sepia/);
   await assert.rejects(call('image-effects', { input, effects: ' \n ' }), ToolError);
 });
 
@@ -685,7 +692,7 @@ test('batch tools: one output per input, same engines', async () => {
   assert.equal(data.outputBytes, resized.files![0]!.bytes.length + resized.files![1]!.bytes.length);
   assert.deepEqual(data.files.map((item: any) => [item.width, item.height, item.limitedBySource]), [[20, 10, false], [10, 30, true]]);
   assert.equal(resized.text.split('\n').length, 3);
-  assert.match(resized.text, /\nTotal: 2 files, \d+ -> \d+ bytes$/);
+  assert.match(resized.text, /^Total: 2 files, \d+ -> \d+ bytes\n/);
 
   const converted = await call('batch-convert', { inputs, format: 'jpeg' });
   assert.deepEqual(converted.files!.map((item) => [item.name, item.type]), [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg']]);
@@ -699,7 +706,12 @@ test('batch tools: one output per input, same engines', async () => {
   assert.deepEqual((await call('batch-resize', { inputs: inputs[0], percent: 50 })).files!.length, 1);
 
   await assert.rejects(call('batch-resize', { inputs: [], width: 10 }), ToolError);
-  await assert.rejects(call('batch-convert', { inputs: [inputs[0], file('bad.png', Uint8Array.from([1, 2, 3]))], format: 'png' }), /bad\.png/);
+  // An unreadable file is skipped and named; the batch fails only when no file can be read.
+  const partial = await call('batch-convert', { inputs: [inputs[0], file('bad.png', Uint8Array.from([1, 2, 3]))], format: 'png' });
+  assert.equal(partial.files!.length, 1);
+  assert.match(partial.text, /Skipped bad\.png/);
+  assert.equal((partial.data as any).skipped[0].name, 'bad.png');
+  await assert.rejects(call('batch-convert', { inputs: [file('bad.png', Uint8Array.from([1, 2, 3]))], format: 'png' }), /bad\.png/);
 });
 
 test('svg-to-png: rendered at the requested size', async () => {

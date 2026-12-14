@@ -122,16 +122,16 @@
     "data": {
      "colors": [
       {
-       "hex": "#0500f5",
-       "r": 5,
+       "hex": "#0000fa",
+       "r": 0,
        "g": 0,
-       "b": 245,
+       "b": 250,
        "share": 50
       },
       {
-       "hex": "#f50500",
-       "r": 245,
-       "g": 5,
+       "hex": "#f00a00",
+       "r": 240,
+       "g": 10,
        "b": 0,
        "share": 50
       }
@@ -150,9 +150,9 @@
        "x": 0,
        "y": 0,
        "rgba": [
-        5,
         0,
-        245,
+        0,
+        250,
         255
        ]
       },
@@ -160,8 +160,8 @@
        "x": 15,
        "y": 7,
        "rgba": [
-        245,
-        5,
+        240,
+        10,
         0,
         255
        ]
@@ -169,7 +169,7 @@
      ]
     }
    },
-   "source": "median cut (Heckbert 1982) by hand: widest channel red (range 250), split 2 | 2; means (5,0,245) and (245,5,0); ties ordered by hex"
+   "source": "median cut (Heckbert 1982) by hand: widest channel red (range 250), split 2 | 2; means (5,0,245) and (245,5,0); ties ordered by hex Changed after the by-hand review (2026-12-13): each swatch is now the picture's own colour nearest its group mean (PIL: pixels (250,0,0),(240,10,0),(0,0,250),(10,0,240); both pixels in each group are equally near, the lower RGB value wins)."
   },
   {
    "id": "n3",
@@ -188,16 +188,51 @@
     "data": {
      "colors": [
       {
-       "hex": "#4c354f",
-       "r": 76,
-       "g": 53,
-       "b": 79,
+       "hex": "#0a141e",
+       "r": 10,
+       "g": 20,
+       "b": 30,
        "share": 100
       }
      ]
     }
    },
-   "source": "numpy mean of the 12 pixels, rounded half up"
+   "source": "numpy mean of the 12 pixels, rounded half up Changed after the by-hand review (2026-12-13): with count 1 the swatch is the picture's colour nearest the mean (76,53,79): (10,20,30) at squared distance 7846, against 24426 for (200,0,0)."
+  },
+  {
+   "id": "n-share",
+   "kind": "normal",
+   "title": "shares are pixel counts, not equal median-cut halves (81 green, 19 red)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "share.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAJUlEQVR4nGNkOMHAwMCIC7EwMHANS2kGhhMB/xkYcCHG/wz4AABo6gyD1bXjywAAAABJRU5ErkJggg=="
+     }
+    },
+    "count": 2
+   },
+   "expect": {
+    "data": {
+     "colors": [
+      {
+       "hex": "#00c828",
+       "r": 0,
+       "g": 200,
+       "b": 40,
+       "share": 81
+      },
+      {
+       "hex": "#ff0000",
+       "r": 255,
+       "g": 0,
+       "b": 0,
+       "share": 19
+      }
+     ]
+    }
+   },
+   "source": "counted by hand: 81 green pixels (0,200,0..80, mean (0,200,40), itself in the picture) and 19 red; median-cut boxes split at the pixel median would have reported 50% each and a muddy green-red mean. Changed after the by-hand review (2026-12-13): shares are pixel counts per chosen colour, and the colours are taken from the picture."
   },
   {
    "id": "e-alpha",

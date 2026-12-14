@@ -1,26 +1,416 @@
 [
- {"page": "image-effects", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (grayscale; contrast; vignette); 3000x2000 2 MB JPEG with sepia/vignette/grain on three lines (correct, 0.9 s, preview good); 'greyscale'; 'blur 5'; 'vignette amount=150'; 'sepia, vignette'; text file renamed .jpg; empty .png", "issues": [{"severity": "ux", "where": "range error inside a chain", "what": "With several effects, an out-of-range option is reported without saying which effect it belongs to: 'grayscale; vignette amount=150' fails with only '\"amount\" must be a number from 0 to 100'. sepia, colorize, vignette, grain and sharpen all have an 'amount', so a person with a long chain cannot tell which line is wrong. Name and syntax errors do carry the effect name ('blur: cannot read \"5\"').", "suggestion": "Prefix range errors in effectChain with the effect key (and ideally the line number), e.g. 'vignette: \"amount\" must be a number from 0 to 100'."}, {"severity": "ux", "where": "effects field", "what": "'greyscale' is refused as an unknown effect, though the site itself writes 'greyscale' (the Grayscale tool's description says 'Convert an image to greyscale', and its keywords include greyscale). Likewise 'sepia, vignette' (comma-separated) fails with 'Unknown effect \"sepia,\"'.", "suggestion": "Accept greyscale/grey as aliases of grayscale and treat commas between effect names as separators (or say 'separate effects with ; or a new line' in the error)."}, {"severity": "ux", "where": "effects hint", "what": "The only guide to the 26 effects is one dense run-on paragraph of key names and option names (e.g. 'sketch (radius); halftone (cell); ... dither (palette, method)'), with no ranges or meanings; a person has to open each single-effect tool to learn what 'start' or 'cell' does.", "suggestion": "Link each effect name to its single-purpose tool, or show the list as a compact table with each option's range and default."}]},
- {"page": "grayscale-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3000x2000 2 MB noisy JPEG (0.6 s, correct preview, photo-grayscale.jpg); transparent 800x600 PNG (alpha kept) and to JPEG (filled white, note shown); text file renamed .jpg; empty .png", "issues": [{"severity": "bug", "where": "meta description (view source / search snippet)", "what": "The meta description is cut at the abbreviation 'Rec.': it reads 'Convert an image to greyscale using Rec. Free, and it runs in your browser: nothing you enter is uploaded.' The sentence splitter treats 'Rec.' as a full stop. Same fault on edge-detection, photo-to-sketch, colorize-image and oil-paint-effect.", "suggestion": "Do not split sentences at 'Rec.' (or any period followed by a digit-led word), or reword the descriptions to avoid 'Rec. 709' in the first sentence."}, {"severity": "copy", "where": "intro under the h1", "what": "The only explanation is a formula ('Rec. 709 luma on the stored sRGB values, Y = round(0.2126 R + 0.7152 G + 0.0722 B)'), which tells a non-expert nothing about what they get.", "suggestion": "Lead with a plain sentence ('Turn a colour photo black and white; transparency is kept.') and move the formula to the Options/notes area."}]},
- {"page": "sepia-filter", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (amount 80); 3000x2000 JPEG default (good warm brown tone); portrait 1200x1800 amount 150 and -5 (clear range error); webp quality 0 (clear error)", "issues": [{"severity": "copy", "where": "intro and meta description", "what": "Intro and meta description are the colour matrix ('R' = 0.393R + 0.769G + 0.189B, G' = ...'); the meta description is cut with '…' mid-matrix, so a search snippet is all numbers.", "suggestion": "Open with 'Give a photo a warm, old-fashioned brown tone; choose how strong.' and keep the matrix for the notes."}]},
- {"page": "invert-image", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG (correct negative, 0.6 s); text file renamed .jpg (clear refusal); phone dark layout fine"},
- {"page": "duotone-generator", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG default colours (good); transparent PNG with shadow '#12345' (clear error naming accepted forms); empty shadow", "issues": [{"severity": "ux", "where": "Shadow and Highlight fields", "what": "The two colours, the whole point of the tool, are plain text boxes holding '#1e1b4b' and '#fde68a' with no swatch or colour picker, so a person cannot see the colours or pick new ones without knowing hex codes.", "suggestion": "Show a colour swatch beside each colour field and open a native <input type=color> picker (keep the text box for hex/rgb entry). Same for colorize-image's Color field."}, {"severity": "copy", "where": "intro and meta description", "what": "Explained only as 'shadow + (highlight - shadow) x Y / 255 per channel, where Y is its Rec. 709 luma'.", "suggestion": "Say 'Recolour a photo with two colours: dark areas take the shadow colour, light areas the highlight colour (the Spotify look).'"}]},
- {"page": "posterize-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (levels 4); 3000x2000 JPEG default (visible banding, correct); transparent PNG levels 2.5 (clear 'whole number from 2 to 256')", "issues": [{"severity": "copy", "where": "intro and meta description", "what": "Explained as 'v becomes round(floor(v x levels / 256) x 255 / (levels - 1))'.", "suggestion": "Say 'Reduce a picture to a few flat colour bands for a poster or screen-print look; fewer levels = bolder.'"}]},
- {"page": "threshold-image", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 JPEG default 128 (clean black/white silhouette); threshold 300 (clear range error)", "note": "look.ts cannot fill the Threshold field: getByLabel('Threshold') also matches the workbench <section aria-label=\"Threshold\"> (tool name = field name). Filled via a custom script instead.", "issues": [{"severity": "a11y", "where": "form region vs field", "what": "The tool region is labelled 'Threshold' (aria-label on section.workbench) and so is the number field; a screen-reader user hears two things called 'Threshold', and label-based automation (the probe's getByLabel) cannot tell them apart.", "suggestion": "Label the region 'Threshold tool' (or name regions '<Tool> form'), so it never equals a field label."}, {"severity": "copy", "where": "intro and meta description", "what": "'Rec. 709 luma (0.2126 R + 0.7152 G + 0.0722 B)' appears in the first sentence and the meta description.", "suggestion": "Say 'Make a picture pure black and white, e.g. to clean up a scanned signature; move the threshold to keep more or less black.'"}]},
- {"page": "emboss-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3000x2000 noisy JPEG; 3840x2160 real photo (DefaultAerial.jpg) via CLI and page; empty .png (clear 'empty.png is empty')", "issues": [{"severity": "ux", "where": "result preview, any phone-sized photo", "what": "The emboss is a fixed 3x3 kernel with no strength or size option. On a 3000 or 3840 px photo the relief is one or two pixels wide, so the preview looks the same as the original (compare photo.jpg and photo-emboss.jpg side by side: only visible zoomed to 100%), and the person thinks nothing happened. Output also grows (2.0 MB -> 3.2 MB) as the noise is sharpened.", "suggestion": "Add a strength (and/or radius/scale) option, or scale the kernel to the image size; consider the classic grey-relief variant as an option."}, {"severity": "copy", "where": "intro and meta description", "what": "Explained as 'correlating R, G and B with the 3x3 kernel [-2 -1 0; -1 1 1; 0 1 2], edge pixels repeated'.", "suggestion": "Say 'Make a picture look pressed into metal or paper, with edges raised and lit from the top left.'"}]},
- {"page": "edge-detection", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 noisy JPEG (edges found but whole frame grey with noise speckle); 3840x2160 real photo (clear outlines); transparent PNG with invert on", "issues": [{"severity": "bug", "where": "meta description", "what": "Cut at 'Rec.': 'Find edges with the Sobel operator on Rec. Free, and it runs in your browser: nothing you enter is uploaded.' (see grayscale-image).", "suggestion": "Fix the sentence splitter or reword."}, {"severity": "ux", "where": "result on a noisy/phone photo", "what": "With no smoothing option, sensor noise turns into a grey haze over the whole picture (photo-edges.jpg from a noisy photo is mostly speckle with faint outlines).", "suggestion": "Offer a 'smooth first' (blur sigma) option, defaulting to a small value for large photos."}]},
- {"page": "photo-to-sketch", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 synthetic JPEG (very faint result); 3840x2160 real photo (good pencil look); radius 0 (clear range error)", "issues": [{"severity": "bug", "where": "meta description", "what": "Cut at 'Rec.': 'Turn a photo into a pencil-sketch look: greyscale (Rec. Free, and it runs in your browser…' (unclosed bracket, see grayscale-image).", "suggestion": "Fix the sentence splitter or reword."}, {"severity": "ux", "where": "result on low-contrast photos", "what": "On a soft, low-contrast picture the sketch is almost white (lines barely visible in the preview), and the only option, radius, does not darken the lines.", "suggestion": "Add a 'darkness'/line-strength option (e.g. a gamma or multiply on the result)."}]},
- {"page": "halftone-generator", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 JPEG; 3840x2160 real photo; a grey step chart 32/64/128/192/224 (measured output means); transparent PNG; cell 1 (clear range error)", "issues": [{"severity": "bug", "where": "tone of the result", "what": "Midtones and shadows come out far too dark. A dot of radius (cell/sqrt 2) x sqrt(darkness) covers about 1.57 x darkness of the cell, so ink exceeds the grey level: measured on flat patches, input 128 (50% grey) gives mean 53 (79% black), 64 gives 10, 192 gives 157. On the real photo the blue sky becomes almost solid black and the whole picture looks much darker than the original.", "suggestion": "Pick the radius so dot area matches darkness: r = cell x sqrt(darkness / pi) up to darkness pi/4, then grow beyond (overlapping) so that coverage = darkness, as print halftoning does."}, {"severity": "ux", "where": "preview with default cell 8", "what": "On a 3000-4000 px photo 8 px dots are invisible in the 350 px preview, which looks like a plain dark greyscale image.", "suggestion": "Default the cell to a fraction of the image width (e.g. width/120) or mention 'use 20-40 for a phone photo' in the hint."}]},
- {"page": "pixel-art-maker", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 JPEG and 3840x2160 real photo with default block 10; transparent PNG; block 5000 (clear range error)", "issues": [{"severity": "ux", "where": "result preview, default block 10", "what": "On a phone-sized photo 10 px blocks are invisible at preview size; the preview of photo-pixelate.jpg looks identical to the original, so it seems the tool did nothing.", "suggestion": "Make the default relative to the picture (e.g. width/60), or offer 'blocks across' as an alternative to pixels, and say in the hint that phone photos need 40+."}]},
- {"page": "colorize-image", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 JPEG default blue (correct tint); transparent PNG with '#gg0000' (clear error)", "issues": [{"severity": "bug", "where": "meta description", "what": "Cut at 'Rec.': '…a lightness equal to the pixel's Rec.' (see grayscale-image).", "suggestion": "Fix the sentence splitter or reword."}, {"severity": "ux", "where": "Color field", "what": "The tint colour is a plain text box ('#3b82f6') with no swatch or picker.", "suggestion": "Add a swatch and native colour picker beside the field (as for duotone-generator)."}]},
- {"page": "vignette-effect", "status": "issues", "checked": "2026-12-13", "tried": "3000x2000 JPEG default (nice darkened corners); transparent PNG and portrait 1200x1800; start 100 (clear 'from 0 to 99')", "issues": [{"severity": "copy", "where": "intro and meta description", "what": "Intro is a formula ('t = clamp((d - start) / (1 - start), 0, 1) … multiplied by 1 - amount x t^2'); the meta description is cut mid-formula with '…'.", "suggestion": "Say 'Darken the corners of a photo to draw the eye to the middle; Amount sets how dark, Start how far from the centre it begins.'"}]},
- {"page": "film-grain", "status": "pass", "checked": "2026-12-13", "tried": "example 1 (seed 42, repeatable); 3840x2160 5.6 MB real photo, default random seed (seed reported each run, 0.8 s); grain at 10% is subtle at preview size but visible at 100%"},
- {"page": "blur-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (radius 2); 3840x2160 5.6 MB real photo default radius 2 (3 s); 1200x1800 portrait radius 40 (10 s) and radius 100 (28 s); transparent PNG radius 8 (edges not darkened)", "issues": [{"severity": "bug", "where": "whole page while a large blur runs", "what": "The blur runs on the page's main thread and freezes the tab: on a 1200x1800 portrait with radius 40 no frame was painted for 10.2 s (requestAnimationFrame gap measured; a Playwright screenshot timed out after 30 s on the 3840x2160 photo at radius 40). 'Working…' is shown but the page cannot scroll, the button cannot be pressed again and there is no way to cancel; radius 100 on the portrait took 28 s, long enough for Chrome's 'Page unresponsive' dialog. Same for other slow effects (tilt-shift 7 s, oil-paint 5 s at defaults and ~36 s at radius 12 on a 3840 px photo).", "suggestion": "Run image effects in a Web Worker (OffscreenCanvas or raw pixel buffers) with a Cancel button; for large sigma use a box-blur approximation (3 passes) so time does not grow with radius."}, {"severity": "ux", "where": "result preview, default radius 2", "what": "Radius is an absolute sigma in pixels, defaulting to 2. On a 3840x2160 photo the blurred result's preview is indistinguishable from the original, so a person who just presses Run thinks it did nothing (the file is blurred only at 100% zoom).", "suggestion": "Explain in the hint that phone photos need 10-30, or default to a value relative to the picture (e.g. 0.3% of the longer side)."}, {"severity": "copy", "where": "intro and meta description", "what": "'separable Gaussian of the given sigma (kernel radius ceil(3 sigma), edge pixels repeated)'; the field is labelled 'Radius' but its hint calls it 'Gaussian sigma'.", "suggestion": "Say 'Soften or blur a whole picture; a larger radius blurs more.'"}]},
- {"page": "sharpen-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (amount 100); 3840x2160 real photo default (1 s; crisper at 100%)", "issues": [{"severity": "copy", "where": "intro and meta description", "what": "Explained as 'v + a x (4v - up - down - left - right) with a = amount / 100 …'; the meta description is cut with '…' mid-formula.", "suggestion": "Say 'Make a slightly soft photo look crisper; Amount 100 is a normal sharpen, higher is stronger.'"}]},
- {"page": "gamma-correction", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (2.2); 3840x2160 real photo gamma 1.8 (brighter midtones, correct); gamma left empty; gamma 0 (clear range error)", "issues": [{"severity": "ux", "where": "Gamma field", "what": "Gamma is required and starts empty, unlike every other effect tool, so a first-time visitor has to guess a value; Run with it empty answers 'gamma-correction: \"gamma\" must be a number', which reads like a typing error rather than 'please enter a gamma'. The hint gives the range but no typical value.", "suggestion": "Default to e.g. 1.5 (or put 'try 1.5 to brighten, 0.7 to darken' in the hint), and say 'Enter a gamma, for example 1.5' when it is empty."}]},
- {"page": "hue-shift", "status": "pass", "checked": "2026-12-13", "tried": "example 1 (hue 120, saturation -20); 3840x2160 real photo hue 180 saturation 30 (blue water turned orange/red as expected, 1.5 s)"},
- {"page": "solarize-image", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 3840x2160 real photo default 128 (sky and water partly inverted, as expected, 0.6 s); transparent PNG; threshold -1 (clear range error)"},
- {"page": "brightness-contrast", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (10/20); 3840x2160 real photo brightness 15 contrast 25 (correct, 0.6 s); transparent PNG 100/100; contrast 150 (clear range error)", "issues": [{"severity": "copy", "where": "intro and meta description", "what": "The intro is the formula 'F x (v - 128) + 128 + brightness x 2.55, with F = 259 (C + 255) / (255 (259 - C))', which is also the whole meta description; nothing says the ranges are -100 to 100 or that 0 means unchanged until the field hints.", "suggestion": "Say 'Lighten or darken a photo and make it punchier or flatter; 0 leaves it unchanged, -100 to 100 each.'"}]},
- {"page": "glitch-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (seed 7); 3840x2160 real photo default (0.8 s, seed reported); shift 0 slices 0 (unchanged picture, still says 'Glitch seed …'); shift 300 (clear range error)", "issues": [{"severity": "ux", "where": "result preview, defaults", "what": "Shift (6 px) and slice offsets are absolute pixels, so on a 3840x2160 photo the preview shows almost no glitch (RGB fringes are visible only at 100% zoom). The effect people come for is missing at first try.", "suggestion": "Scale the default shift with image width (e.g. 0.5% of the width) or mention 'use 20-60 for phone photos' in the hint."}]},
- {"page": "oil-paint-effect", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3840x2160 real photo default radius 4 (4.7 s, page frozen); radius 12 via CLI (36 s); radius 13 and levels 1 (clear range errors)", "issues": [{"severity": "bug", "where": "meta description", "what": "Cut at 'Rec.': 'Make a photo look painted: each pixel takes the mean colour of the most common brightness level (Rec.' (unclosed bracket; see grayscale-image).", "suggestion": "Fix the sentence splitter or reword."}, {"severity": "ux", "where": "radius limit vs photo size", "what": "Brush radius is capped at 12 px. At the default 4 a 3840 px photo looks unchanged in the preview; even at the maximum 12 the strokes are small, and that run takes ~36 s with the page frozen (main thread; see blur-image).", "suggestion": "Work on a downscaled copy for large photos (or scale radius with image size) and run in a worker, so a visible painterly effect is reachable in reasonable time."}]},
- {"page": "tilt-shift-effect", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (focus 50, blur 3); 3840x2160 real photo defaults (7.3 s, page frozen); blur 30 via CLI (clear miniature look); portrait focus 10 band 0 fade 1; fade 0 (clear range error); empty .png", "issues": [{"severity": "ux", "where": "result, default Blur 6", "what": "Blur is an absolute sigma (default 6 px). On a 3840x2160 photo the out-of-focus areas hardly look blurred in the preview, so the toy-model look does not appear; blur 30 gives the expected effect. The 7 s run also freezes the page (main thread; see blur-image).", "suggestion": "Make Blur a percentage of the image height (like Focus, Band and Fade already are) so defaults work at any size."}, {"severity": "copy", "where": "intro", "what": "'blur rises linearly to a Gaussian of the chosen sigma above and below it' is jargon for a tool aimed at casual photo fun.", "suggestion": "Say 'Keep one strip of a scene sharp and blur above and below it, so a real street looks like a toy model.'"}]}
+ {
+  "page": "image-effects",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (grayscale; contrast; vignette); 3000x2000 2 MB JPEG with sepia/vignette/grain on three lines (correct, 0.9 s, preview good); 'greyscale'; 'blur 5'; 'vignette amount=150'; 'sepia, vignette'; text file renamed .jpg; empty .png",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "range error inside a chain",
+    "what": "With several effects, an out-of-range option is reported without saying which effect it belongs to: 'grayscale; vignette amount=150' fails with only '\"amount\" must be a number from 0 to 100'. sepia, colorize, vignette, grain and sharpen all have an 'amount', so a person with a long chain cannot tell which line is wrong. Name and syntax errors do carry the effect name ('blur: cannot read \"5\"').",
+    "suggestion": "Prefix range errors in effectChain with the effect key (and ideally the line number), e.g. 'vignette: \"amount\" must be a number from 0 to 100'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "effects field",
+    "what": "'greyscale' is refused as an unknown effect, though the site itself writes 'greyscale' (the Grayscale tool's description says 'Convert an image to greyscale', and its keywords include greyscale). Likewise 'sepia, vignette' (comma-separated) fails with 'Unknown effect \"sepia,\"'.",
+    "suggestion": "Accept greyscale/grey as aliases of grayscale and treat commas between effect names as separators (or say 'separate effects with ; or a new line' in the error).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "effects hint",
+    "what": "The only guide to the 26 effects is one dense run-on paragraph of key names and option names (e.g. 'sketch (radius); halftone (cell); ... dither (palette, method)'), with no ranges or meanings; a person has to open each single-effect tool to learn what 'start' or 'cell' does.",
+    "suggestion": "Link each effect name to its single-purpose tool, or show the list as a compact table with each option's range and default."
+   }
+  ]
+ },
+ {
+  "page": "grayscale-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 2 MB noisy JPEG (0.6 s, correct preview, photo-grayscale.jpg); transparent 800x600 PNG (alpha kept) and to JPEG (filled white, note shown); text file renamed .jpg; empty .png",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta description (view source / search snippet)",
+    "what": "The meta description is cut at the abbreviation 'Rec.': it reads 'Convert an image to greyscale using Rec. Free, and it runs in your browser: nothing you enter is uploaded.' The sentence splitter treats 'Rec.' as a full stop. Same fault on edge-detection, photo-to-sketch, colorize-image and oil-paint-effect.",
+    "suggestion": "Do not split sentences at 'Rec.' (or any period followed by a digit-led word), or reword the descriptions to avoid 'Rec. 709' in the first sentence.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "intro under the h1",
+    "what": "The only explanation is a formula ('Rec. 709 luma on the stored sRGB values, Y = round(0.2126 R + 0.7152 G + 0.0722 B)'), which tells a non-expert nothing about what they get.",
+    "suggestion": "Lead with a plain sentence ('Turn a colour photo black and white; transparency is kept.') and move the formula to the Options/notes area.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sepia-filter",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (amount 80); 3000x2000 JPEG default (good warm brown tone); portrait 1200x1800 amount 150 and -5 (clear range error); webp quality 0 (clear error)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Intro and meta description are the colour matrix ('R' = 0.393R + 0.769G + 0.189B, G' = ...'); the meta description is cut with '…' mid-matrix, so a search snippet is all numbers.",
+    "suggestion": "Open with 'Give a photo a warm, old-fashioned brown tone; choose how strong.' and keep the matrix for the notes.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "invert-image",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG (correct negative, 0.6 s); text file renamed .jpg (clear refusal); phone dark layout fine"
+ },
+ {
+  "page": "duotone-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG default colours (good); transparent PNG with shadow '#12345' (clear error naming accepted forms); empty shadow",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Shadow and Highlight fields",
+    "what": "The two colours, the whole point of the tool, are plain text boxes holding '#1e1b4b' and '#fde68a' with no swatch or colour picker, so a person cannot see the colours or pick new ones without knowing hex codes.",
+    "suggestion": "Show a colour swatch beside each colour field and open a native <input type=color> picker (keep the text box for hex/rgb entry). Same for colorize-image's Color field."
+   },
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Explained only as 'shadow + (highlight - shadow) x Y / 255 per channel, where Y is its Rec. 709 luma'.",
+    "suggestion": "Say 'Recolour a photo with two colours: dark areas take the shadow colour, light areas the highlight colour (the Spotify look).'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "posterize-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (levels 4); 3000x2000 JPEG default (visible banding, correct); transparent PNG levels 2.5 (clear 'whole number from 2 to 256')",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Explained as 'v becomes round(floor(v x levels / 256) x 255 / (levels - 1))'.",
+    "suggestion": "Say 'Reduce a picture to a few flat colour bands for a poster or screen-print look; fewer levels = bolder.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "threshold-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG default 128 (clean black/white silhouette); threshold 300 (clear range error)",
+  "note": "look.ts cannot fill the Threshold field: getByLabel('Threshold') also matches the workbench <section aria-label=\"Threshold\"> (tool name = field name). Filled via a custom script instead.",
+  "issues": [
+   {
+    "severity": "a11y",
+    "where": "form region vs field",
+    "what": "The tool region is labelled 'Threshold' (aria-label on section.workbench) and so is the number field; a screen-reader user hears two things called 'Threshold', and label-based automation (the probe's getByLabel) cannot tell them apart.",
+    "suggestion": "Label the region 'Threshold tool' (or name regions '<Tool> form'), so it never equals a field label."
+   },
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "'Rec. 709 luma (0.2126 R + 0.7152 G + 0.0722 B)' appears in the first sentence and the meta description.",
+    "suggestion": "Say 'Make a picture pure black and white, e.g. to clean up a scanned signature; move the threshold to keep more or less black.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "emboss-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 noisy JPEG; 3840x2160 real photo (DefaultAerial.jpg) via CLI and page; empty .png (clear 'empty.png is empty')",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result preview, any phone-sized photo",
+    "what": "The emboss is a fixed 3x3 kernel with no strength or size option. On a 3000 or 3840 px photo the relief is one or two pixels wide, so the preview looks the same as the original (compare photo.jpg and photo-emboss.jpg side by side: only visible zoomed to 100%), and the person thinks nothing happened. Output also grows (2.0 MB -> 3.2 MB) as the noise is sharpened.",
+    "suggestion": "Add a strength (and/or radius/scale) option, or scale the kernel to the image size; consider the classic grey-relief variant as an option."
+   },
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Explained as 'correlating R, G and B with the 3x3 kernel [-2 -1 0; -1 1 1; 0 1 2], edge pixels repeated'.",
+    "suggestion": "Say 'Make a picture look pressed into metal or paper, with edges raised and lit from the top left.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "edge-detection",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 noisy JPEG (edges found but whole frame grey with noise speckle); 3840x2160 real photo (clear outlines); transparent PNG with invert on",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta description",
+    "what": "Cut at 'Rec.': 'Find edges with the Sobel operator on Rec. Free, and it runs in your browser: nothing you enter is uploaded.' (see grayscale-image).",
+    "suggestion": "Fix the sentence splitter or reword.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result on a noisy/phone photo",
+    "what": "With no smoothing option, sensor noise turns into a grey haze over the whole picture (photo-edges.jpg from a noisy photo is mostly speckle with faint outlines).",
+    "suggestion": "Offer a 'smooth first' (blur sigma) option, defaulting to a small value for large photos."
+   }
+  ]
+ },
+ {
+  "page": "photo-to-sketch",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 synthetic JPEG (very faint result); 3840x2160 real photo (good pencil look); radius 0 (clear range error)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta description",
+    "what": "Cut at 'Rec.': 'Turn a photo into a pencil-sketch look: greyscale (Rec. Free, and it runs in your browser…' (unclosed bracket, see grayscale-image).",
+    "suggestion": "Fix the sentence splitter or reword.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result on low-contrast photos",
+    "what": "On a soft, low-contrast picture the sketch is almost white (lines barely visible in the preview), and the only option, radius, does not darken the lines.",
+    "suggestion": "Add a 'darkness'/line-strength option (e.g. a gamma or multiply on the result)."
+   }
+  ]
+ },
+ {
+  "page": "halftone-generator",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG; 3840x2160 real photo; a grey step chart 32/64/128/192/224 (measured output means); transparent PNG; cell 1 (clear range error)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "tone of the result",
+    "what": "Midtones and shadows come out far too dark. A dot of radius (cell/sqrt 2) x sqrt(darkness) covers about 1.57 x darkness of the cell, so ink exceeds the grey level: measured on flat patches, input 128 (50% grey) gives mean 53 (79% black), 64 gives 10, 192 gives 157. On the real photo the blue sky becomes almost solid black and the whole picture looks much darker than the original.",
+    "suggestion": "Pick the radius so dot area matches darkness: r = cell x sqrt(darkness / pi) up to darkness pi/4, then grow beyond (overlapping) so that coverage = darkness, as print halftoning does.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "preview with default cell 8",
+    "what": "On a 3000-4000 px photo 8 px dots are invisible in the 350 px preview, which looks like a plain dark greyscale image.",
+    "suggestion": "Default the cell to a fraction of the image width (e.g. width/120) or mention 'use 20-40 for a phone photo' in the hint.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pixel-art-maker",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG and 3840x2160 real photo with default block 10; transparent PNG; block 5000 (clear range error)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result preview, default block 10",
+    "what": "On a phone-sized photo 10 px blocks are invisible at preview size; the preview of photo-pixelate.jpg looks identical to the original, so it seems the tool did nothing.",
+    "suggestion": "Make the default relative to the picture (e.g. width/60), or offer 'blocks across' as an alternative to pixels, and say in the hint that phone photos need 40+.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "colorize-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG default blue (correct tint); transparent PNG with '#gg0000' (clear error)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta description",
+    "what": "Cut at 'Rec.': '…a lightness equal to the pixel's Rec.' (see grayscale-image).",
+    "suggestion": "Fix the sentence splitter or reword.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Color field",
+    "what": "The tint colour is a plain text box ('#3b82f6') with no swatch or picker.",
+    "suggestion": "Add a swatch and native colour picker beside the field (as for duotone-generator)."
+   }
+  ]
+ },
+ {
+  "page": "vignette-effect",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "3000x2000 JPEG default (nice darkened corners); transparent PNG and portrait 1200x1800; start 100 (clear 'from 0 to 99')",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Intro is a formula ('t = clamp((d - start) / (1 - start), 0, 1) … multiplied by 1 - amount x t^2'); the meta description is cut mid-formula with '…'.",
+    "suggestion": "Say 'Darken the corners of a photo to draw the eye to the middle; Amount sets how dark, Start how far from the centre it begins.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "film-grain",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1 (seed 42, repeatable); 3840x2160 5.6 MB real photo, default random seed (seed reported each run, 0.8 s); grain at 10% is subtle at preview size but visible at 100%"
+ },
+ {
+  "page": "blur-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (radius 2); 3840x2160 5.6 MB real photo default radius 2 (3 s); 1200x1800 portrait radius 40 (10 s) and radius 100 (28 s); transparent PNG radius 8 (edges not darkened)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "whole page while a large blur runs",
+    "what": "The blur runs on the page's main thread and freezes the tab: on a 1200x1800 portrait with radius 40 no frame was painted for 10.2 s (requestAnimationFrame gap measured; a Playwright screenshot timed out after 30 s on the 3840x2160 photo at radius 40). 'Working…' is shown but the page cannot scroll, the button cannot be pressed again and there is no way to cancel; radius 100 on the portrait took 28 s, long enough for Chrome's 'Page unresponsive' dialog. Same for other slow effects (tilt-shift 7 s, oil-paint 5 s at defaults and ~36 s at radius 12 on a 3840 px photo).",
+    "suggestion": "Run image effects in a Web Worker (OffscreenCanvas or raw pixel buffers) with a Cancel button; for large sigma use a box-blur approximation (3 passes) so time does not grow with radius."
+   },
+   {
+    "severity": "ux",
+    "where": "result preview, default radius 2",
+    "what": "Radius is an absolute sigma in pixels, defaulting to 2. On a 3840x2160 photo the blurred result's preview is indistinguishable from the original, so a person who just presses Run thinks it did nothing (the file is blurred only at 100% zoom).",
+    "suggestion": "Explain in the hint that phone photos need 10-30, or default to a value relative to the picture (e.g. 0.3% of the longer side).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "'separable Gaussian of the given sigma (kernel radius ceil(3 sigma), edge pixels repeated)'; the field is labelled 'Radius' but its hint calls it 'Gaussian sigma'.",
+    "suggestion": "Say 'Soften or blur a whole picture; a larger radius blurs more.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sharpen-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (amount 100); 3840x2160 real photo default (1 s; crisper at 100%)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "Explained as 'v + a x (4v - up - down - left - right) with a = amount / 100 …'; the meta description is cut with '…' mid-formula.",
+    "suggestion": "Say 'Make a slightly soft photo look crisper; Amount 100 is a normal sharpen, higher is stronger.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gamma-correction",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (2.2); 3840x2160 real photo gamma 1.8 (brighter midtones, correct); gamma left empty; gamma 0 (clear range error)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Gamma field",
+    "what": "Gamma is required and starts empty, unlike every other effect tool, so a first-time visitor has to guess a value; Run with it empty answers 'gamma-correction: \"gamma\" must be a number', which reads like a typing error rather than 'please enter a gamma'. The hint gives the range but no typical value.",
+    "suggestion": "Default to e.g. 1.5 (or put 'try 1.5 to brighten, 0.7 to darken' in the hint), and say 'Enter a gamma, for example 1.5' when it is empty.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "hue-shift",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1 (hue 120, saturation -20); 3840x2160 real photo hue 180 saturation 30 (blue water turned orange/red as expected, 1.5 s)"
+ },
+ {
+  "page": "solarize-image",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3840x2160 real photo default 128 (sky and water partly inverted, as expected, 0.6 s); transparent PNG; threshold -1 (clear range error)"
+ },
+ {
+  "page": "brightness-contrast",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (10/20); 3840x2160 real photo brightness 15 contrast 25 (correct, 0.6 s); transparent PNG 100/100; contrast 150 (clear range error)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "intro and meta description",
+    "what": "The intro is the formula 'F x (v - 128) + 128 + brightness x 2.55, with F = 259 (C + 255) / (255 (259 - C))', which is also the whole meta description; nothing says the ranges are -100 to 100 or that 0 means unchanged until the field hints.",
+    "suggestion": "Say 'Lighten or darken a photo and make it punchier or flatter; 0 leaves it unchanged, -100 to 100 each.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "glitch-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (seed 7); 3840x2160 real photo default (0.8 s, seed reported); shift 0 slices 0 (unchanged picture, still says 'Glitch seed …'); shift 300 (clear range error)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result preview, defaults",
+    "what": "Shift (6 px) and slice offsets are absolute pixels, so on a 3840x2160 photo the preview shows almost no glitch (RGB fringes are visible only at 100% zoom). The effect people come for is missing at first try.",
+    "suggestion": "Scale the default shift with image width (e.g. 0.5% of the width) or mention 'use 20-60 for phone photos' in the hint.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "oil-paint-effect",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3840x2160 real photo default radius 4 (4.7 s, page frozen); radius 12 via CLI (36 s); radius 13 and levels 1 (clear range errors)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta description",
+    "what": "Cut at 'Rec.': 'Make a photo look painted: each pixel takes the mean colour of the most common brightness level (Rec.' (unclosed bracket; see grayscale-image).",
+    "suggestion": "Fix the sentence splitter or reword.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "radius limit vs photo size",
+    "what": "Brush radius is capped at 12 px. At the default 4 a 3840 px photo looks unchanged in the preview; even at the maximum 12 the strokes are small, and that run takes ~36 s with the page frozen (main thread; see blur-image).",
+    "suggestion": "Work on a downscaled copy for large photos (or scale radius with image size) and run in a worker, so a visible painterly effect is reachable in reasonable time."
+   }
+  ]
+ },
+ {
+  "page": "tilt-shift-effect",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (focus 50, blur 3); 3840x2160 real photo defaults (7.3 s, page frozen); blur 30 via CLI (clear miniature look); portrait focus 10 band 0 fade 1; fade 0 (clear range error); empty .png",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, default Blur 6",
+    "what": "Blur is an absolute sigma (default 6 px). On a 3840x2160 photo the out-of-focus areas hardly look blurred in the preview, so the toy-model look does not appear; blur 30 gives the expected effect. The 7 s run also freezes the page (main thread; see blur-image).",
+    "suggestion": "Make Blur a percentage of the image height (like Focus, Band and Fade already are) so defaults work at any size.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "intro",
+    "what": "'blur rises linearly to a Gaussian of the chosen sigma above and below it' is jargon for a tool aimed at casual photo fun.",
+    "suggestion": "Say 'Keep one strip of a scene sharp and blur above and below it, so a real street looks like a toy model.'",
+    "fixed": true
+   }
+  ]
+ }
 ]

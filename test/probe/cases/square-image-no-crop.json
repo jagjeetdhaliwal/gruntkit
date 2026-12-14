@@ -256,80 +256,6 @@
    "source": "box 30 x 30: scale 0.75 -> 30 x 15; y = 5 + floor((30 - 15) / 2) = 12"
   },
   {
-   "id": "e-already-square",
-   "kind": "edge",
-   "title": "a square picture is unchanged",
-   "args": {
-    "input": {
-     "file": {
-      "name": "sq.png",
-      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAEz0lEQVR4nAHEBDv7AK/EGfZD05dnXLmOF0hZbiraiKfmRLB/h6wASzf6BhO8LL9FOJi3tXD7vcAiOMnOJgTuiVfjw0hTsAHAkATNUBxNe2iMockIYdbPqFH1/aLDQfvrZUWyHQH/rCqz77cVQpkrOPR6uSTp++KXLqTS5k6wBpY1F8wsMe8AqHTbji1pKmAiX3C35pIJyQ1VqwEfjtAwmfHuodXT/1JAzToK/rT6G5wI9+Fk2az+szYqXAfxj4DS5+ywAU5sq/4kxi4KbwJRgYzJ/VkbOFfmjFRPCisQ/3r+jeSgwQFgTNHlQB5P2hhKy1kemvi4idQmaZZxJaO6tQIDbrw0uBwectFm2BtYJvNqso9tAc69V6f0nikRXdBljNujbetjqfn1p2P57BmzbnFhjuCkvTPRJ00Rq5QBnnJABOIP8j07bO9Yo/eU+TKtuT2KA9Yp/yAdNJwY6h6RL6zBwyfZQ5FS/GAJ6u3lqK6Oxrk/8ilrLNV2Avz10rLDaAjL8flPS75Ji3y+F89Egv7vq/3sZCO7cqaNMvIy/A5UgW/0lsTyKB6m4S4E9L2qE6urhHa/wQL7hcJ22qqJ0DbZXiTWLhDKYTwpFADv66ffCur/gqOZUPnuqfPvQy7pQTes/SWoil7xsjxPMPXcpQaxhI4EVDeMifZJr6GCMfxJ+rX+KWEl4D2e+hjXSzaq3jh13jiqOP7TBx//H9qILRNrdX+wrksttRCjsJQhHEPoASewzn7KWemhjGPVTwXhtosdinEB3Ffo0vtWPCBxJOEWV6gNM3NuIB8e0ag+lv6r93WeSAylkzbZPaVa2gQI5MOCXCu43VsfoYUttjrmKX4U7d4AXD10Q13J9ocrOhrti3xi5CKLE5vBm74jsCAmP19r7O4nthU4KwoCt52syvZjwxm3QBK93WYfEDiVL3VDugYhS8H91UmnZ9nXczwwpLH0g+Jr66IgVyYQ/FObWPwLisv+34lkBEz1AUa4enb3CYggmzGb0XSy2X46J+peer7uv5trWrE2UpoaGP4HqstS38vZqSj23Twrn9leexK8L7FSEwFJ2Q4EULobvQw2gUBK6cxxc/Us9AwDJixnG+FBL/0APzKxphzHbFKZ3VDoh4ZYMHgFo4r129NyD0fmPVQB5T4eTJ9WzoQKhne/e09TUBG8hgsIrsNRSu7huRKp3i5ySRd3UOWifM3V8+5A4gpyOOy4FrkiEpSZH1XnAvMFGOXAtaQ4IIM+ukYeLQfoX9ec6Cb+VYKOvygxZ/hL9yaJGFQRlIBA7OtamtFPUzi+t89UBa6cR+NvGQBFcNidSj0dM/Kq5HH+tLZZeMoWENDi0EzD/zIa3L30pdnj1ojBnykuntz8BGO4sFtkubHn2okaHfJqtJMCFYe/Dvfy+oTpRIkHbIccQhLVokQz0pjblzcumwu52eJBWFg1FzwH4//BmUd/f39r4ZDHI3Ot5CSxG9D4AgI+6WC+giqurbsF6+8PhsU7K0xsz76w0hnDBstZx0zCVurs72cbAy5YYE2+sb32SnbM5uHqD52lFACJ+AGAmUJRQxqAvr1JOE4omRl0/7IGps2vbTeV2xwQFC6uGnnyOCXjp+kjxfWmEd9zEITXzkTw+OADNQMtcMZkEmLmB0N20AAAAABJRU5ErkJggg=="
-     }
-    },
-    "background": "color"
-   },
-   "expect": {
-    "files": {
-     "image": {
-      "width": 20,
-      "height": 20
-     },
-     "pixels": [
-      {
-       "x": 0,
-       "y": 0,
-       "rgba": [
-        175,
-        196,
-        25,
-        255
-       ]
-      },
-      {
-       "x": 19,
-       "y": 0,
-       "rgba": [
-        1,
-        192,
-        144,
-        255
-       ]
-      },
-      {
-       "x": 0,
-       "y": 19,
-       "rgba": [
-        128,
-        153,
-        66,
-        255
-       ]
-      },
-      {
-       "x": 19,
-       "y": 19,
-       "rgba": [
-        70,
-        182,
-        76,
-        255
-       ]
-      },
-      {
-       "x": 10,
-       "y": 10,
-       "rgba": [
-        143,
-        238,
-        106,
-        255
-       ]
-      }
-     ]
-    }
-   }
-  },
-  {
    "id": "e-jpeg-transparent",
    "kind": "edge",
    "title": "transparent background written as JPEG is white",
@@ -443,6 +369,87 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-jpeg-stays-jpeg",
+   "kind": "normal",
+   "title": "a JPEG photo with a blurred background stays a JPEG",
+   "args": {
+    "input": {
+     "fixture": "jpeg"
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/jpeg",
+     "image": {
+      "width": 64,
+      "height": 64
+     }
+    }
+   },
+   "source": "64x48 sample fixture: the square side is the longer side, 64. Changed after the by-hand review (2026-12-13): format \"same\" is now the default, so a JPEG photo is not turned into a many-times-larger PNG."
+  },
+  {
+   "id": "e-transparent-png",
+   "kind": "edge",
+   "title": "a JPEG with a transparent background comes out as PNG",
+   "args": {
+    "input": {
+     "fixture": "jpeg"
+    },
+    "background": "transparent"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "source": "64x48 placed in a 64 px square leaves 8 px clear rows at the top. Changed after the by-hand review (2026-12-13): with a transparent background \"same\" writes PNG so the sides stay clear."
+  },
+  {
+   "id": "e-already-square",
+   "kind": "edge",
+   "title": "an already square picture: the result says nothing was added, only the resize",
+   "args": {
+    "input": {
+     "file": {
+      "name": "sq.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAFUlEQVR4nGM8ISfHgBsw4ZFjGLnSAEbbARiCZipsAAAAAElFTkSuQmCC"
+     }
+    },
+    "size": 16
+   },
+   "source": "a 10x10 red PNG made with PIL, asked for a 16 px square. Changed after the by-hand review (2026-12-13): a square picture used to be reported as \"fitted ... with a blurred copy around it\" though nothing was added.",
+   "expect": {
+    "contains": [
+     "already square",
+     "nothing was added",
+     "resized to 16x16"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 16,
+      "height": 16
+     }
+    }
+   }
   }
  ]
 }

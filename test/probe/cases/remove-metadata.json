@@ -766,8 +766,9 @@
     }
    },
    "expect": {
-    "error": "reencode"
-   }
+    "error": "is not an image file"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): a file that is no image is now told so, without suggesting reencode, which would fail as well."
   },
   {
    "id": "b-pixel-bomb-reencode",
@@ -784,6 +785,23 @@
    },
    "outcome": "refused",
    "timeoutMs": 60000
+  },
+  {
+   "id": "b-heic",
+   "kind": "breaking",
+   "title": "HEIC: refused with a way forward, not a pointer to reencode",
+   "args": {
+    "input": {
+     "file": {
+      "name": "photo.heic",
+      "base64": "AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljAAAAjG1ldGEAAAAAAAAAHWhkbHIAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAFVpcHJwAAAAOGlwY28AAAAUaXNwZQAAAAAAAABAAAAAMAAAABxjb2xycHJvZgAAAAAAAAAAAAAAAAAAAAAAAAAVaXBtYQAAAAAAAAABAAECAQI="
+     }
+    }
+   },
+   "expect": {
+    "error": "HEIC to PNG"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): the old advice (\"set method to reencode\") led to a second refusal where HEIC cannot be decoded."
   }
  ]
 }

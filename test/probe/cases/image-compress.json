@@ -148,7 +148,7 @@
   {
    "id": "e-larger",
    "kind": "edge",
-   "title": "a quality-10 JPEG re-encoded at 100 gets larger, and says so",
+   "title": "a quality-10 JPEG re-encoded at 100 would get larger: the original is returned unchanged",
    "args": {
     "input": {
      "file": {
@@ -160,17 +160,20 @@
    },
    "expect": {
     "contains": [
-     "LARGER than the original"
+     "original file is returned unchanged"
     ],
     "data": {
-     "smaller": false
+     "smaller": false,
+     "keptOriginal": true,
+     "savedBytes": 0
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): a compressor now hands back the original instead of a bigger copy."
   },
   {
    "id": "e-png-note",
    "kind": "edge",
-   "title": "PNG output: quality has no effect, said in a note",
+   "title": "PNG the re-encode cannot shrink: returned unchanged, pixels intact",
    "args": {
     "input": {
      "file": {
@@ -182,7 +185,7 @@
    },
    "expect": {
     "contains": [
-     "lossless re-encode"
+     "returned unchanged"
     ],
     "files": {
      "pixels": [
@@ -232,7 +235,8 @@
       }
      ]
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): the PNG re-encode was not smaller, so the original file comes back unchanged (pixels as before)."
   },
   {
    "id": "e-max-side-larger",

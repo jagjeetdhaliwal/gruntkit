@@ -993,6 +993,27 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-zero-runs",
+   "kind": "edge",
+   "title": "no pixel in the limits: the result says why nothing changed",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ps.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAACCAIAAAD0PzoJAAAAL0lEQVR4nGM4ceJESkrKtGnTuLi4tmzZ4ubmxvifgYGxgYGh4X9DQ+OtW7cYGBgBOFUPYz5GYd4AAAAASUVORK5CYII="
+     }
+    },
+    "low": 0,
+    "high": 0
+   },
+   "expect": {
+    "contains": [
+     "widen the limits"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-13): \"Sorted 0 runs\" alone gave no hint why nothing happened."
   }
  ]
 }

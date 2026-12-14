@@ -724,9 +724,13 @@ function inspectIco(bytes: Uint8Array, info: ImageInfo): void {
   info.details.sizes = sizes.join(', ');
 }
 
+/** Colour primaries codes of an 'nclx' colour box (ITU-T H.273) that photos use. */
+const PRIMARIES: Record<number, string> = { 1: 'sRGB / Rec. 709', 9: 'Rec. 2020', 11: 'DCI-P3', 12: 'Display P3' };
+
 /**
  * HEIC and AVIF (ISO/IEC 23008-12): the size of the primary item, from the image spatial extents
- * ('ispe') property that the item property association ('ipma') gives it.
+ * ('ispe') property that the item property association ('ipma') gives it, and its colour ('colr'):
+ * an embedded ICC profile ('prof' or 'rICC') or coded colour primaries ('nclx').
  */
 function inspectHeif(bytes: Uint8Array, info: ImageInfo): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -768,10 +772,17 @@ function inspectHeif(bytes: Uint8Array, info: ImageInfo): void {
       const index = wideIndex ? view.getUint16(at) & 0x7fff : bytes[at]! & 0x7f;
       at += wideIndex ? 2 : 1;
       const property = properties[index - 1];
-      if (item === primary && property?.type === 'ispe' && property.body + 12 <= property.end) {
+      if (item !== primary || !property) continue;
+      if (property.type === 'ispe' && property.body + 12 <= property.end) {
         info.width = view.getUint32(property.body + 4);
         info.height = view.getUint32(property.body + 8);
-        return;
+      } else if (property.type === 'colr' && property.body + 4 <= property.end) {
+        const kind = ascii(bytes, property.body, 4);
+        if (kind === 'prof' || kind === 'rICC') info.hasIccProfile = true;
+        else if (kind === 'nclx' && property.body + 6 <= property.end) {
+          const code = view.getUint16(property.body + 4);
+          info.details.colourPrimaries = PRIMARIES[code] ?? `code ${code}`;
+        }
       }
     }
   }

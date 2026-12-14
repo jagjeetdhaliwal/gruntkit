@@ -2,7 +2,7 @@
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { need, type Surface } from '../../platform.ts';
 import { IMAGE_ACCEPT, OUTPUT_PARAMS, blank, fromPixels, getPixels, load, numberInRange, pickFormat, produce, result, rgb, stem, wholeInRange, type Produced } from './util.ts';
-import { histogram, medianCut } from './quantize.ts';
+import { histogram, medianCut, nearest, type ColorCount } from './quantize.ts';
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
@@ -13,11 +13,61 @@ export function extract(surface: Surface, count: number): { swatches: Swatch[]; 
   const step = Math.max(1, Math.ceil(Math.sqrt((image.width * image.height) / 1_000_000)));
   const { colors, counted, skipped, exact } = histogram(image.data, image.width, image.height, step);
   if (counted === 0) throw new ToolError('The image is fully transparent, so it has no colours to report');
-  const swatches = medianCut(colors, count)
-    .map((c) => ({ hex: hex(c.r, c.g, c.b), r: c.r, g: c.g, b: c.b, share: Math.round((c.count / counted) * 10000) / 100, count: c.count }))
+  const centres = refine(colors, medianCut(colors, count));
+  // Median cut splits boxes at the pixel median, so every box holds about the same number of pixels: its population
+  // is not the colour's share. Instead count the sampled pixels nearest each centre, and show for each the picture's
+  // own colour closest to the centre (a mean of several colours may appear nowhere in the picture).
+  const counts = new Array<number>(centres.length).fill(0);
+  const closest = centres.map(() => ({ key: 0, distance: Infinity }));
+  const owner = new Map<number, number>();
+  const data = image.data;
+  for (let y = 0; y < image.height; y += step) {
+    for (let x = 0; x < image.width; x += step) {
+      const at = (y * image.width + x) * 4;
+      if (data[at + 3]! < 128) continue;
+      const key = (data[at]! << 16) | (data[at + 1]! << 8) | data[at + 2]!;
+      let index = owner.get(key);
+      if (index === undefined) {
+        index = nearest(centres, data[at]!, data[at + 1]!, data[at + 2]!);
+        owner.set(key, index);
+        const c = centres[index]!;
+        const distance = (c.r - data[at]!) ** 2 + (c.g - data[at + 1]!) ** 2 + (c.b - data[at + 2]!) ** 2;
+        const best = closest[index]!;
+        if (distance < best.distance || (distance === best.distance && key < best.key)) { best.key = key; best.distance = distance; }
+      }
+      counts[index]!++;
+    }
+  }
+  const swatches = centres.flatMap((_, i) => {
+    if (counts[i] === 0) return [];
+    const { key } = closest[i]!;
+    const [r, g, b] = [key >> 16, (key >> 8) & 255, key & 255];
+    return [{ hex: hex(r, g, b), r, g, b, share: Math.round((counts[i]! / counted) * 10000) / 100, count: counts[i]! }];
+  })
     .sort((a, b) => b.count - a.count || (a.hex < b.hex ? -1 : 1))
     .map(({ count: _count, ...swatch }) => swatch);
   return { swatches, sampled: counted + skipped, transparentShare: Math.round((skipped / (counted + skipped)) * 10000) / 100, exact: exact && colors.length <= count && step === 1 };
+}
+
+/**
+ * A few k-means passes over the counted colours, starting from the median-cut centres: each centre moves to the
+ * weighted mean of the colours nearest it, so a vivid area gets its own centre instead of being averaged with a
+ * neighbour. Centres left with no colours are dropped.
+ */
+function refine(colors: ColorCount[], start: ColorCount[]): ColorCount[] {
+  let centres = start;
+  for (let pass = 0; pass < 6; pass++) {
+    const sums = centres.map(() => [0, 0, 0, 0]);
+    for (const c of colors) {
+      const sum = sums[nearest(centres, c.r, c.g, c.b)]!;
+      sum[0]! += c.r * c.count; sum[1]! += c.g * c.count; sum[2]! += c.b * c.count; sum[3]! += c.count;
+    }
+    const next = sums.filter((s) => s[3]! > 0).map((s) => ({ r: s[0]! / s[3]!, g: s[1]! / s[3]!, b: s[2]! / s[3]!, count: s[3]! }));
+    const moved = next.length !== centres.length || next.some((c, i) => Math.abs(c.r - centres[i]!.r) + Math.abs(c.g - centres[i]!.g) + Math.abs(c.b - centres[i]!.b) > 0.5);
+    centres = next;
+    if (!moved) break;
+  }
+  return centres;
 }
 
 const EXTRACT_PARAMS = {
@@ -70,6 +120,10 @@ const CVD: Record<string, readonly number[]> = {
   achromatopsia: [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722],
 };
 export const CVD_TYPES = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
+/** Plain names and how common each is, for the result line. */
+const CVD_PLAIN: Record<string, string> = {
+  protanopia: 'red-blind, about 1% of men', deuteranopia: 'green-blind, about 1% of men', tritanopia: 'blue-blind, rare', achromatopsia: 'no colour vision, very rare',
+};
 
 const TO_LINEAR = Float64Array.from({ length: 256 }, (_, v) => {
   const c = v / 255;
@@ -115,13 +169,16 @@ export const colorBlindness: Engine = {
       simulate(image, type);
       produced.push(await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-${type}`, format, args.quality));
     }
-    return result(`Simulated ${types.join(', ')} (Machado et al. 2009 matrices at full severity, in linear RGB)`, produced, { types });
+    const plain = types.map((type) => `${CVD_PLAIN[type]} (${type})`);
+    return result(`How the image looks to people with: ${plain.join(', ')}. Files are listed in that order.`, produced, { types });
   },
 };
 
 export const compare: Engine = {
   id: 'compose-compare',
   outputsFiles: true,
+  // A diff of a few pixels must stay sharp when the preview enlarges it.
+  display: { crisp: true },
   params: {
     inputs: { type: 'file', multiple: true, accept: IMAGE_ACCEPT, description: 'Exactly two images of the same pixel size: the reference, then the one to check.', required: true },
     tolerance: { type: 'number', description: 'Largest difference in any of the red, green, blue or alpha channels (0-255) that still counts as the same pixel.', default: 0 },
@@ -180,9 +237,13 @@ export const compare: Engine = {
       return { text, data: stats };
     }
     const produced = await produce(graphics, fromPixels(graphics, diff), `${stem(files[0]!.name)}-diff`, 'png');
+    // A plain verdict first; the statistics follow for those who want them.
+    const area = (maxX - minX + 1) * (maxY - minY + 1);
+    const size = percent < 1 ? 'Small differences' : percent < 20 ? 'Noticeable differences' : 'Large differences';
+    const spread = area <= total * 0.25 ? `in one area (${maxX - minX + 1}x${maxY - minY + 1} px)` : 'spread across the picture';
     const made = result([
-      `${differing} of ${total} pixels differ (${percent}%)${tolerance ? ` beyond tolerance ${tolerance}` : ''}.`,
-      `Largest channel difference ${maxDelta}; mean absolute error ${meanAbsoluteError}; RMSE ${rmse} (0-255 scale, RGBA).`,
+      `${size}, ${spread}: ${differing} of ${total} pixels differ (${percent}%)${tolerance ? ` beyond tolerance ${tolerance}` : ''}.`,
+      `Details: largest channel difference ${maxDelta} of 255; mean absolute error ${meanAbsoluteError}; RMSE ${rmse} (0-255 scale, over red, green, blue and alpha).`,
       `Differences lie within x ${minX}-${maxX}, y ${minY}-${maxY}.`,
       'Diff image (differences highlighted on a pale copy of the first image):',
     ].join('\n'), [produced], stats);

@@ -26,6 +26,15 @@ const TAG_LABEL: Record<string, string> = {
   bodySerialNumber: 'Camera serial number', lensMake: 'Lens make', lensModel: 'Lens model',
 };
 
+/** Plain labels for the format details; a yes/no value reads as yes or no. */
+const DETAIL_LABEL: Record<string, string> = {
+  encoding: 'Encoding', bitsPerSample: 'Bits per sample', components: 'Colour channels', density: 'Density', photoshopIptcBlock: 'Photoshop/IPTC block',
+  scans: 'Progressive scans', bitDepth: 'Bit depth', colorType: 'Colour type', interlaced: 'Interlaced', transparency: 'Transparency',
+  animated: 'Animated', modified: 'Modified', frames: 'Frames', alpha: 'Alpha channel', version: 'Version', hasComment: 'Comment',
+  bitsPerPixel: 'Bits per pixel', rowOrder: 'Row order', images: 'Images', sizes: 'Sizes', colourPrimaries: 'Colour primaries',
+};
+const detailLine = (key: string, value: string | number | boolean) => `${DETAIL_LABEL[key] ?? key}: ${value === true ? 'yes' : value === false ? 'no' : value}`;
+
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 export const imageMetadata: Engine = {
@@ -104,7 +113,7 @@ export const imageMetadata: Engine = {
         `Format: ${format}`,
         `Size: ${info.bytes} bytes`,
         `Dimensions: ${dimensionLine}`,
-        ...Object.entries(info.details).map(([key, value]) => `${key}: ${value}`),
+        ...Object.entries(info.details).map(([key, value]) => detailLine(key, value)),
         ...embedded,
       ].join('\n'),
       data,
@@ -156,6 +165,9 @@ export const removeMetadata: Engine = {
     if (info.format === 'jpeg') result = stripJpeg(file.bytes, options);
     else if (info.format === 'png') result = stripPng(file.bytes, options);
     else if (info.format === 'webp') result = stripWebp(file.bytes, options);
+    else if (info.format === 'unknown') throw new ToolError(`${file.name} is not an image file: its contents are not JPEG, PNG or WebP (nor another image format this site reads)`);
+    // HEIC usually cannot be decoded where this runs, so "reencode" would be a dead end: convert it first.
+    else if (info.format === 'heic') throw new ToolError(`${file.name} is HEIC, which cannot be cleaned here. Convert it with the HEIC to PNG tool first (it can also write JPEG), then remove the metadata from the file it gives`);
     else throw new ToolError(`Lossless removal works on JPEG, PNG and WebP; ${file.name} is ${KIND_LABEL[info.format]}. Set method to "reencode" to rebuild the file from its pixels instead`);
     const format = info.format;
     const name = outputName(file.name, 'clean', format);

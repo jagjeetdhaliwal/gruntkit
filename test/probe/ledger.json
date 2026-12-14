@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "tools": {
   "401k-calculator": {
    "section": "numbers",
@@ -541,7 +541,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -775,16 +775,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
      "normal": 4,
      "edge": 4,
-     "breaking": 5
+     "breaking": 6
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -1875,16 +1875,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 13,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 3,
      "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -4257,8 +4257,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -4335,8 +4335,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -5749,13 +5749,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 9,
     "byKind": {
      "normal": 3,
-     "edge": 3,
-     "breaking": 3
+     "edge": 4,
+     "breaking": 2
     },
     "counts": {
      "pass": 9
@@ -5827,13 +5827,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 10,
     "byKind": {
      "normal": 4,
-     "edge": 3,
-     "breaking": 3
+     "edge": 4,
+     "breaking": 2
     },
     "counts": {
      "pass": 10
@@ -5905,13 +5905,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 16,
     "byKind": {
      "normal": 6,
-     "edge": 4,
-     "breaking": 6
+     "edge": 5,
+     "breaking": 5
     },
     "counts": {
      "pass": 16
@@ -6061,8 +6061,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -6140,8 +6140,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -6376,15 +6376,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 14,
+    "commit": "ef88495",
+    "total": 16,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 5,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -7318,8 +7318,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -8110,15 +8110,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "commit": "ef88495",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -10463,16 +10463,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 15,
     "byKind": {
      "normal": 4,
      "edge": 5,
-     "breaking": 5
+     "breaking": 6
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)"
    }
@@ -11482,8 +11482,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -11561,7 +11561,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 16,
     "byKind": {
      "normal": 5,
@@ -12263,8 +12263,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -12419,16 +12419,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -20967,7 +20967,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -21048,7 +21048,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -21129,7 +21129,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -21210,15 +21210,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "commit": "77fb6f2",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -21291,7 +21291,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -21372,7 +21372,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -21453,7 +21453,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 16,
     "byKind": {
      "normal": 4,
@@ -22791,8 +22791,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -23739,15 +23739,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 12,
+    "commit": "ef88495",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 6,
      "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 14
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -23974,7 +23974,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 16,
     "byKind": {
      "normal": 6,
@@ -25655,7 +25655,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -26494,15 +26494,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 12,
+    "commit": "ef88495",
+    "total": 13,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 6,
      "breaking": 2
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -26572,15 +26572,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "commit": "ef88495",
+    "total": 14,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 6,
      "breaking": 2
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -27125,16 +27125,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 13,
     "byKind": {
-     "normal": 4,
+     "normal": 6,
      "edge": 3,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -29872,13 +29872,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 6,
-     "breaking": 4
+     "edge": 7,
+     "breaking": 3
     },
     "counts": {
      "pass": 13
@@ -30344,7 +30344,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -30580,8 +30580,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -31596,8 +31596,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -32385,15 +32385,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 16,
+    "commit": "77fb6f2",
+    "total": 17,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 6,
      "breaking": 5
     },
     "counts": {
-     "pass": 16
+     "pass": 17
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -32774,8 +32774,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -33322,8 +33322,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -35920,7 +35920,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -37171,8 +37171,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -37249,16 +37249,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 3,
      "breaking": 5
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)"
    }
@@ -37327,13 +37327,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 4,
-     "breaking": 5
+     "edge": 5,
+     "breaking": 4
     },
     "counts": {
      "pass": 13
@@ -37485,8 +37485,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -37563,16 +37563,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -37641,16 +37641,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -37719,8 +37719,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -37797,8 +37797,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -37954,8 +37954,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -38192,7 +38192,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -38270,16 +38270,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
      "normal": 4,
      "edge": 4,
-     "breaking": 5
+     "breaking": 6
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -38428,16 +38428,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 17,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 6,
      "breaking": 7
     },
     "counts": {
-     "pass": 15
+     "pass": 17
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -38664,8 +38664,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -38742,16 +38742,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 13,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -38977,8 +38977,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -39055,16 +39055,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -39133,8 +39133,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -39211,16 +39211,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
      "normal": 4,
-     "edge": 4,
-     "breaking": 4
+     "edge": 5,
+     "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 14
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -39446,8 +39446,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -39602,8 +39602,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -39680,8 +39680,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -39915,8 +39915,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -40071,8 +40071,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -40227,8 +40227,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -41404,7 +41404,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -46731,15 +46731,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 10,
+    "commit": "77fb6f2",
+    "total": 11,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 3,
      "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -47044,15 +47044,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 11,
+    "commit": "ef88495",
+    "total": 12,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 5,
      "breaking": 2
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -47277,8 +47277,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -49400,7 +49400,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -49481,7 +49481,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -49638,7 +49638,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -50262,15 +50262,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 10,
+    "commit": "77fb6f2",
+    "total": 12,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 3,
-     "breaking": 3
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -50495,8 +50495,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -51825,8 +51825,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -52536,15 +52536,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 14,
+    "commit": "ef88495",
+    "total": 15,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -54029,7 +54029,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -54110,7 +54110,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "commit": "77fb6f2",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -54191,15 +54191,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 14,
+    "commit": "77fb6f2",
+    "total": 15,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 6,
      "breaking": 4
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -54896,15 +54896,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 10,
+    "commit": "77fb6f2",
+    "total": 11,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "text tester (agent), part 3"
    }
@@ -62784,8 +62784,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -64113,8 +64113,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -64427,15 +64427,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 11,
+    "commit": "ef88495",
+    "total": 12,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 5,
      "breaking": 2
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -64582,8 +64582,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -64661,16 +64661,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -69923,15 +69923,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 9,
+    "commit": "ef88495",
+    "total": 10,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 4,
      "breaking": 2
     },
     "counts": {
-     "pass": 9
+     "pass": 10
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -70161,15 +70161,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "commit": "04eb877",
+    "total": 15,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 6
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -71020,8 +71020,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -71419,15 +71419,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 11,
+    "commit": "ef88495",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 6,
      "breaking": 2
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -71496,16 +71496,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 16,
     "byKind": {
      "normal": 6,
      "edge": 6,
-     "breaking": 3
+     "breaking": 4
     },
     "counts": {
-     "pass": 15
+     "pass": 16
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -71734,16 +71734,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 14,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "images effects/look/combine/backgrounds tester (agent)"
    }
@@ -72680,15 +72680,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 14,
+    "commit": "77fb6f2",
+    "total": 16,
     "byKind": {
-     "normal": 4,
+     "normal": 6,
      "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }
@@ -73541,8 +73541,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -73932,7 +73932,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "77fb6f2",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -74956,8 +74956,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -75034,8 +75034,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -78882,16 +78882,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 16,
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
+    "total": 19,
     "byKind": {
-     "normal": 5,
-     "edge": 7,
+     "normal": 7,
+     "edge": 8,
      "breaking": 4
     },
     "counts": {
-     "pass": 16
+     "pass": 19
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -79120,8 +79120,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -79670,16 +79670,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 13,
     "byKind": {
-     "normal": 3,
-     "edge": 4,
+     "normal": 4,
+     "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "images ai/animation/shrink/convert/crop/print tester (agent)"
    }
@@ -84457,7 +84457,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -84613,16 +84613,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "fff9a86",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 3,
      "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "images make/formats/privacy tester (agent)"
    }
@@ -85479,16 +85479,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -85792,8 +85792,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -86810,16 +86810,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "77fb6f2",
+    "total": 13,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "text tester (agent), part 2"
    }
@@ -88148,7 +88148,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -90032,8 +90032,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -91383,8 +91383,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -91542,8 +91542,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "fff9a86",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -94063,7 +94063,7 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
+    "commit": "ef88495",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -94141,15 +94141,15 @@
    },
    "cases": {
     "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 13,
+    "commit": "ef88495",
+    "total": 14,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "text tester (agent), text/lines symbols study fancy spell"
    }

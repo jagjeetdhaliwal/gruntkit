@@ -87,14 +87,18 @@ export function buildGif(width: number, height: number, frames: readonly GifFram
     const repeats = plays === 0 ? 0 : Math.min(plays - 1, 65535);
     out.push(3, 1, repeats & 0xff, repeats >> 8, 0); // repeats after the first play; 0 = forever
   }
+  // Disposal applies after a frame is shown, so it is the next frame's clear pixels that would let this one show
+  // through. When any frame has transparency, every frame is cleared (disposal 2) and each replaces the last;
+  // otherwise frames are left in place (disposal 1).
+  const disposal = frames.some((frame) => frame.transparent >= 0) ? 0x08 : 0x04;
   frames.forEach((frame, index) => {
     // A 16-bit count of hundredths: 655.35 s at most (a longer one would wrap round to a short one).
     const delay = Math.min(65535, Math.round((typeof delayMs === 'number' ? delayMs : delayMs[index] ?? 100) / 10));
     const entries = frame.palette.length + (frame.transparent >= 0 ? 1 : 0);
     let bits = 1;
     while ((1 << bits) < entries) bits++;
-    // Graphic control: disposal 2 (clear to background) when the frame has transparency, else 1 (leave in place).
-    out.push(0x21, 0xf9, 4, frame.transparent >= 0 ? 0x09 : 0x04);
+    // Graphic control: the disposal, plus the transparent-index flag when the frame has clear pixels.
+    out.push(0x21, 0xf9, 4, disposal | (frame.transparent >= 0 ? 1 : 0));
     word(delay);
     out.push(frame.transparent >= 0 ? frame.transparent : 0, 0);
     out.push(0x2c);

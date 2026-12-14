@@ -3,6 +3,7 @@
 // engines that turn one input file (or a batch) into one output file each.
 import { MAX_SURFACE_PIXELS, need, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
 import { ToolError, type Args, type Engine, type FileData, type Param } from '../../registry.ts';
+import { namedColor } from '../design/named.ts';
 import { parseColor } from '../design/util.ts';
 import { inspect, jpegOrientation, KIND_LABEL, pngOrientation, sniff, type Kind } from './formats.ts';
 import { reorient, type Raster } from './pixels.ts';
@@ -108,15 +109,18 @@ export async function loadImage(file: FileData, graphics: Graphics): Promise<Loa
 
 /** An opaque CSS colour string from a colour parameter. */
 export function opaqueColor(text: string, label = 'background'): string {
-  const { r, g, b } = parseColor(text, label);
+  const { r, g, b } = parseColor(withName(text), label);
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 }
 
 /** A colour parameter as 0-255 integers. */
 export function rgba(text: string, label = 'colour'): [number, number, number, number] {
-  const { r, g, b, a } = parseColor(text, label);
+  const { r, g, b, a } = parseColor(withName(text), label);
   return [Math.round(r), Math.round(g), Math.round(b), Math.round(a * 255)];
 }
+
+/** A CSS colour name ("navy", "white") as its hex value, so colour parameters accept names; other text unchanged. */
+export const withName = (text: string): string => namedColor(text)?.hex ?? text;
 
 /** Encode a surface. JPEG has no alpha, so the image is first drawn over `background`. */
 export async function encode(graphics: Graphics, surface: Surface, format: ImageFormat, quality: number, background: string): Promise<Uint8Array> {
@@ -183,7 +187,7 @@ export interface Step {
   data?: Record<string, unknown>;
 }
 
-export interface Produced { format: ImageFormat; bytes: number; width: number; height: number }
+export interface Produced { format: ImageFormat; bytes: number; width: number; height: number; keptOriginal?: boolean }
 
 export interface ImageEngineSpec {
   id: string;
@@ -197,6 +201,11 @@ export interface ImageEngineSpec {
   /** Replaces the standard `format` parameter. */
   format?: Param;
   defaultQuality?: number;
+  /**
+   * When the re-encoded file is no smaller than the input and nothing else changed (same format and pixel size,
+   * no EXIF turn), hand back the input file unchanged: a compressor should never return a bigger copy.
+   */
+  keepSmallerOriginal?: boolean;
   run(image: Loaded, args: Args, graphics: Graphics): Step | Promise<Step>;
   /** Notes that depend on the encoded result. */
   after?(image: Loaded, produced: Produced, args: Args): { notes?: string[]; data?: Record<string, unknown> };
@@ -224,8 +233,11 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
     const source = { name: file.name, format: image.kind, width: image.surface.width, height: image.surface.height, bytes: file.bytes.length };
     const step = await spec.run(image, args, graphics);
     const outFormat: ImageFormat = args.format === 'same' ? sameFormat(image.kind) : args.format;
-    const bytes = await encode(graphics, step.surface, outFormat, args.quality, args.background ?? '#ffffff');
-    const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height };
+    let bytes = await encode(graphics, step.surface, outFormat, args.quality, args.background ?? '#ffffff');
+    const keptOriginal = spec.keepSmallerOriginal === true && bytes.length >= file.bytes.length && outFormat === image.kind
+      && image.orientation === 1 && step.surface.width === source.width && step.surface.height === source.height;
+    if (keptOriginal) bytes = file.bytes;
+    const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height, ...(keptOriginal ? { keptOriginal } : {}) };
     const after = spec.after?.(image, produced, args) ?? {};
     const name = outputName(file.name, spec.suffix, outFormat);
     const notes = [
@@ -256,12 +268,28 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
         return { text: result.line, data: result.data, files: [result.file] };
       }
       const results = [];
-      for (const file of args.inputs as FileData[]) results.push(await one(file, args, graphics));
+      // One unreadable file skips that file, not the whole batch; if none can be read, the first refusal is given.
+      const skipped: { name: string; reason: string }[] = [];
+      let firstError: unknown;
+      for (const file of args.inputs as FileData[]) {
+        try {
+          results.push(await one(file, args, graphics));
+        } catch (error) {
+          if (!(error instanceof ToolError)) throw error;
+          firstError ??= error;
+          skipped.push({ name: file.name, reason: error.message });
+        }
+      }
+      if (results.length === 0) throw firstError;
       const inputBytes = results.reduce((sum, result) => sum + result.data.source.bytes, 0);
       const outputBytes = results.reduce((sum, result) => sum + result.data.bytes, 0);
       return {
-        text: [...results.map((result) => result.line), `Total: ${results.length} file${results.length === 1 ? '' : 's'}, ${inputBytes} -> ${outputBytes} bytes`].join('\n'),
-        data: { count: results.length, inputBytes, outputBytes, files: results.map((result) => result.data) },
+        text: [
+          `Total: ${results.length} file${results.length === 1 ? '' : 's'}, ${inputBytes} -> ${outputBytes} bytes${skipped.length ? `; ${skipped.length} skipped` : ''}`,
+          ...results.map((result) => result.line),
+          ...skipped.map((item) => (item.reason.startsWith(item.name) ? `Skipped ${item.reason}` : `Skipped ${item.name}: ${item.reason}`)),
+        ].join('\n'),
+        data: { count: results.length, inputBytes, outputBytes, files: results.map((result) => result.data), ...(skipped.length ? { skipped } : {}) },
         files: results.map((result) => result.file),
       };
     },

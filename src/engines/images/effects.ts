@@ -151,7 +151,7 @@ const EFFECTS: Effect[] = [
   },
   {
     key: 'halftone',
-    params: { cell: { type: 'number', default: 8, description: 'Size of each square grid cell in pixels, 2-200; one dot is drawn per cell' } },
+    params: { cell: { type: 'number', default: 8, description: 'Size of each square grid cell in pixels, 2-200; one dot is drawn per cell. Use 20-40 for a phone photo, or the dots are too small to see' } },
     apply(raster, args) {
       const cell = wholeNumber(args.cell, 'cell', 2, 200);
       const { width, height } = raster;
@@ -175,7 +175,7 @@ const EFFECTS: Effect[] = [
   },
   {
     key: 'pixelate',
-    params: { block: { type: 'number', default: 10, description: 'Block size in pixels, 2-1000; blocks start at the top-left corner' } },
+    params: { block: { type: 'number', default: 10, description: 'Block size in pixels, 2-1000; blocks start at the top-left corner. A phone photo needs 40 or more for the blocks to show' } },
     apply(raster, args) {
       const block = wholeNumber(args.block, 'block', 2, 1000);
       const { data, width, height } = raster;
@@ -254,7 +254,7 @@ const EFFECTS: Effect[] = [
   },
   {
     key: 'blur',
-    params: { radius: { type: 'number', default: 2, description: 'Gaussian sigma in pixels, 0.1-100' } },
+    params: { radius: { type: 'number', default: 2, description: 'Blur radius in pixels (the Gaussian sigma), 0.1-100; larger blurs more. A phone photo needs 10-30 for the blur to show at screen size' } },
     apply: (raster, args) => gaussianBlur(raster, inRange(args.radius, 'radius', 0.1, 100)),
   },
   {
@@ -267,7 +267,7 @@ const EFFECTS: Effect[] = [
   },
   {
     key: 'gamma',
-    params: { gamma: { type: 'number', required: true, description: 'Gamma 0.1-10: above 1 brightens midtones, below 1 darkens them, 1 changes nothing' } },
+    params: { gamma: { type: 'number', default: 1.5, description: 'Gamma 0.1-10: above 1 brightens midtones, below 1 darkens them, 1 changes nothing. Try 1.5 to brighten or 0.7 to darken' } },
     apply(raster, args) {
       const gamma = inRange(args.gamma, 'gamma', 0.1, 10);
       mapChannels(raster, (v) => 255 * (v / 255) ** (1 / gamma));
@@ -313,7 +313,7 @@ const EFFECTS: Effect[] = [
   {
     key: 'glitch',
     params: {
-      shift: { type: 'number', default: 6, description: 'RGB split in pixels, 0-200: red is moved left and blue right by this much' },
+      shift: { type: 'number', default: 6, description: 'RGB split in pixels, 0-200: red is moved left and blue right by this much. Use 20-60 for a phone photo' },
       slices: { type: 'number', default: 10, description: 'Number of horizontal bands, 0-200, that are slid sideways by a random amount (up to 4 x shift, at least 4 pixels)' },
       seed: { type: 'number', description: 'Whole number seed; the same seed gives the same bands. Random when omitted, and reported in the output' },
     },
@@ -396,7 +396,7 @@ const EFFECTS: Effect[] = [
       focus: { type: 'number', default: 55, description: 'Centre of the sharp band, as a percentage of the height from the top (0-100)' },
       band: { type: 'number', default: 20, description: 'Height of the fully sharp band, as a percentage of the image height (0-100)' },
       fade: { type: 'number', default: 25, description: 'Distance over which sharp turns fully blurred, as a percentage of the height (1-100)' },
-      blur: { type: 'number', default: 6, description: 'Gaussian sigma of the fully blurred areas, in pixels (0.5-50)' },
+      blur: { type: 'number', default: 6, description: 'Blur of the out-of-focus areas in pixels (Gaussian sigma, 0.5-50). Use about 30 for a phone photo' },
       saturation: { type: 'number', default: 30, description: 'Extra colour saturation in percent (0-100), which adds to the toy-model look' },
     },
     apply(raster, args) {
@@ -456,6 +456,7 @@ const EFFECTS: Effect[] = [
           k = end;
         }
       }
+      if (runs === 0) return `Sorted 0 runs: no two neighbouring pixels have a brightness between low (${low}) and high (${high}), so the picture is unchanged; widen the limits (for example 0 and 255)`;
       return `Sorted ${runs} run${runs === 1 ? '' : 's'}`;
     },
   },
@@ -563,6 +564,7 @@ const NAMED_PALETTES: Record<string, string[]> = {
 export function ditherPalette(text: string): [number, number, number][] {
   const named = NAMED_PALETTES[text.trim().toLowerCase()];
   const list = named ?? text.split(/[,\s]+/).filter(Boolean);
+  if (!named && list.length === 1 && /^[a-z]+$/i.test(list[0]!)) throw new ToolError(`"${list[0]}" is not a palette name; use bw, grey4, grey16, eink7, or hex colours joined by commas such as #000000,#ff0000`);
   if (list.length < 2) throw new ToolError(`Palette "${text}" needs at least two colours; use bw, grey4, grey16, eink7, or hex colours joined by commas`);
   if (list.length > 256) throw new ToolError('A palette can have at most 256 colours');
   return list.map((colour) => { const [r, g, b] = rgba(colour, 'palette colour'); return [r, g, b]; });
@@ -587,9 +589,28 @@ export const effectEngines: Record<string, Engine> = Object.fromEntries(EFFECTS.
   },
 }))]));
 
+/** Other spellings people use for an effect. */
+const ALIASES: Record<string, string> = { greyscale: 'grayscale', grey: 'grayscale', gray: 'grayscale', 'black-and-white': 'grayscale' };
+const effectNamed = (name: string) => byKey.get(ALIASES[name.toLowerCase()] ?? name.toLowerCase());
+
+/** Split the list into steps at new lines, semicolons, and commas followed by an effect name ("sepia, vignette"). */
+function splitSteps(text: string): string[] {
+  const steps: string[] = [];
+  for (const line of text.split(/[\n;]/)) {
+    let current = '';
+    for (const piece of line.split(',')) {
+      // A comma starts a new step only when an effect name follows; otherwise it belongs to an option (a palette).
+      if (current !== '' && effectNamed(piece.trim().split(/\s+/)[0] ?? '')) { steps.push(current); current = piece; }
+      else current = current === '' ? piece : `${current},${piece}`;
+    }
+    steps.push(current);
+  }
+  return steps.map((step) => step.trim()).filter(Boolean);
+}
+
 function parseStep(line: string): { effect: Effect; args: Args } {
   const [name = '', ...pairs] = line.trim().split(/\s+/);
-  const effect = byKey.get(name.toLowerCase());
+  const effect = effectNamed(name);
   if (!effect) throw new ToolError(`Unknown effect "${name}"; available: ${EFFECTS.map((item) => item.key).join(', ')}`);
   const args: Args = {};
   for (const pair of pairs) {
@@ -629,12 +650,19 @@ export const effectChain = imageEngine({
     effects: { type: 'text', required: true, description: `Effects to apply in order, one per line (or separated by semicolons), each as a name followed by name=value options, for example "grayscale; brightness-contrast contrast=20". Write colours as hex. Effects and their options: ${LIST}` },
   },
   run(image, args, graphics) {
-    const steps = String(args.effects).split(/[\n;]/).map((line) => line.trim()).filter(Boolean).map(parseStep);
+    const steps = splitSteps(String(args.effects)).map(parseStep);
     if (steps.length === 0) throw new ToolError('"effects" is empty; give at least one effect name, for example "grayscale"');
     const raster = rasterOf(image.surface);
     const notes: string[] = [];
     for (const step of steps) {
-      const note = step.effect.apply(raster, step.args);
+      let note: string | void;
+      try {
+        note = step.effect.apply(raster, step.args);
+      } catch (error) {
+        // Several effects share option names (amount), so say which one a range error belongs to.
+        if (error instanceof ToolError && !error.message.startsWith(`${step.effect.key}:`)) throw new ToolError(`${step.effect.key}: ${error.message}`);
+        throw error;
+      }
       if (note) notes.push(note);
     }
     return { surface: surfaceOf(graphics, raster), notes: [`Applied ${steps.map((step) => step.effect.key).join(', ')}`, ...notes], data: { applied: steps.map((step) => ({ effect: step.effect.key, ...step.args })) } };

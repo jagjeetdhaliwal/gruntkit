@@ -453,7 +453,9 @@ export const changeDpi: Engine = {
         notes.push(`BMP stores pixels per metre: ${perMetre}`);
       }
     } else {
-      throw new ToolError(`${file.name}: DPI can be set in JPEG, PNG and BMP files${kind === 'webp' ? '; WebP has no standard field for it' : ''}`);
+      throw new ToolError(kind === 'unknown'
+        ? `${file.name} is not a JPEG, PNG or BMP image (its contents were not recognised as an image)`
+        : `${file.name} is ${kind.toUpperCase()}: DPI can be set in JPEG, PNG and BMP files here${kind === 'webp' ? '; WebP has no standard field for it' : ''}`);
     }
     const inches = (pixels: number) => Number((pixels / dpi).toFixed(2));
     const cm = (pixels: number) => Number(((pixels / dpi) * 2.54).toFixed(2));

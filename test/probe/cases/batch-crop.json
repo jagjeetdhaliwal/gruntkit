@@ -384,7 +384,7 @@
   {
    "id": "e-rect-too-big-for-second",
    "kind": "edge",
-   "title": "a rectangle that fits the first picture but not the second: the whole batch is refused, naming the size",
+   "title": "a rectangle that fits the first picture but not the second: the second is skipped, naming it and its size",
    "args": {
     "inputs": [
      {
@@ -406,8 +406,15 @@
     "height": 20
    },
    "expect": {
-    "error": "does not fit inside the 20 x 20"
-   }
+    "contains": [
+     "Skipped small.png",
+     "does not fit inside the 20 x 20"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): the files that fit are cropped and the one that does not is named, instead of refusing the batch."
   },
   {
    "id": "n-ratio-bottom-left",
@@ -734,8 +741,8 @@
   },
   {
    "id": "b-one-bad-file",
-   "kind": "breaking",
-   "title": "one good picture and one broken one",
+   "kind": "edge",
+   "title": "one good picture and one broken one: the broken one is skipped",
    "args": {
     "inputs": [
      {
@@ -754,8 +761,15 @@
     "ratio": "1:1"
    },
    "expect": {
-    "error": "cannot be read as an image"
-   }
+    "contains": [
+     "Skipped notes.png",
+     "cannot be read as an image"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): one unreadable file no longer fails the whole batch."
   }
  ]
 }

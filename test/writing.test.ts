@@ -15,7 +15,8 @@ test('the emoji list has one entry per emoji, each a real emoji character', () =
   assert.equal(new Set(list.map((e) => e.char)).size, list.length);
   for (const e of list) {
     assert.match(e.char, /^\p{Extended_Pictographic}️?$|^\p{Emoji_Presentation}$/u, e.code);
-    assert.match(e.name, /^[a-z0-9 '-]+$/, e.code);
+    // Short names are plain words; some keep capitals ("OK button", "globe showing Europe-Africa").
+    assert.match(e.name, /^[\p{L}0-9 '’.,:&()!-]+$/u, e.code);
   }
 });
 

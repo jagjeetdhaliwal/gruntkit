@@ -940,13 +940,14 @@
    "expect": {
     "files": {
      "count": 1,
-     "type": "image/jpeg",
+     "type": "image/png",
      "image": {
       "width": 4,
       "height": 8
      }
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): pixelate output defaults to PNG (hard block edges stay exact), so a JPEG input gives a PNG."
   },
   {
    "id": "b-block1",

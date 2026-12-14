@@ -3,7 +3,7 @@
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { MAX_SURFACE_PIXELS, type Graphics, type ImageFormat, type Surface } from '../../platform.ts';
 import { parseColor, round, type Rgba } from '../design/util.ts';
-import { encode, imageDataOf, loadImage, surfaceOf } from '../images/io.ts';
+import { encode, imageDataOf, loadImage, surfaceOf, withName } from '../images/io.ts';
 
 export type Ctx = Surface['context'];
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -44,12 +44,12 @@ export const cssColor = (c: Rgba): string => `rgba(${round(c.r)}, ${round(c.g)},
 export function color(text: string, label: string): string {
   const value = text.trim().toLowerCase();
   if (value === '' || value === 'transparent' || value === 'none') return 'transparent';
-  return cssColor(parseColor(text, label));
+  return cssColor(parseColor(withName(text), label));
 }
 
 /** A colour parameter as whole 0-255 channels (alpha ignored). */
 export function rgb(text: string, label: string): [number, number, number] {
-  const c = parseColor(text, label);
+  const c = parseColor(withName(text), label);
   return [round(c.r), round(c.g), round(c.b)];
 }
 
@@ -117,7 +117,11 @@ export function parseLength(token: string, total: number, label: string): number
 
 const REGION_HELP = 'write each region as x,y,width,height in pixels (10,20,200,50) or percent of the image (10%,20%,50%,25%)';
 
-export function parseRegion(text: string, width: number, height: number): Rect {
+/**
+ * One region. With `clip`, a box running past the edge is cut to the image (and marked `clipped`); only one that
+ * misses the image entirely is refused. Without it, any box not wholly inside is refused.
+ */
+export function parseRegion(text: string, width: number, height: number, clip = false): Rect & { clipped?: boolean } {
   const parts = text.split(',').map((part) => part.trim());
   if (parts.length !== 4) throw new ToolError(`Region "${text.trim()}" needs four values; ${REGION_HELP}`);
   const x = Math.round(parseLength(parts[0]!, width, 'region x'));
@@ -125,6 +129,11 @@ export function parseRegion(text: string, width: number, height: number): Rect {
   const w = Math.round(parseLength(parts[2]!, width, 'region width'));
   const h = Math.round(parseLength(parts[3]!, height, 'region height'));
   if (w < 1 || h < 1) throw new ToolError(`Region "${text.trim()}" has no area; width and height must be at least 1 pixel`);
+  if (clip && (x < 0 || y < 0 || x + w > width || y + h > height)) {
+    const [left, top, right, bottom] = [Math.max(0, x), Math.max(0, y), Math.min(width, x + w), Math.min(height, y + h)];
+    if (right <= left || bottom <= top) throw new ToolError(`Region "${text.trim()}" (${x},${y} ${w}x${h}) lies wholly outside the ${width}x${height} image`);
+    return { x: left, y: top, width: right - left, height: bottom - top, clipped: true };
+  }
   if (x < 0 || y < 0 || x + w > width || y + h > height) {
     throw new ToolError(`Region "${text.trim()}" (${x},${y} ${w}x${h}) does not fit inside the ${width}x${height} image`);
   }
@@ -132,8 +141,8 @@ export function parseRegion(text: string, width: number, height: number): Rect {
 }
 
 /** Regions one per line or separated by semicolons. */
-export function parseRegions(text: string, width: number, height: number): Rect[] {
-  return text.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean).map((line) => parseRegion(line, width, height));
+export function parseRegions(text: string, width: number, height: number, clip = false): (Rect & { clipped?: boolean })[] {
+  return text.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean).map((line) => parseRegion(line, width, height, clip));
 }
 
 export const GRAVITIES = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
@@ -186,9 +195,13 @@ export function roundedRect(context: Ctx, x: number, y: number, width: number, h
   context.closePath();
 }
 
-/** Break text into lines no wider than `maxWidth`, keeping explicit newlines; a single long word is split. */
-export function wrapText(context: Ctx, text: string, maxWidth: number): string[] {
+/**
+ * Break text into lines no wider than `maxWidth`, keeping explicit newlines; a single long word is split,
+ * with a hyphen at the end of each broken piece when `hyphen` is set.
+ */
+export function wrapText(context: Ctx, text: string, maxWidth: number, hyphen = false): string[] {
   const lines: string[] = [];
+  const mark = hyphen ? '-' : '';
   for (const paragraph of text.split(/\r?\n/)) {
     let line = '';
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
@@ -199,9 +212,9 @@ export function wrapText(context: Ctx, text: string, maxWidth: number): string[]
       line = word;
       if (alone || context.measureText(line).width > maxWidth) {
         // Split the word into the longest pieces that fit (at least one character each).
-        const pieces = breakWord([...line], (piece) => context.measureText(piece).width <= maxWidth);
+        const pieces = breakWord([...line], (piece) => context.measureText(piece + mark).width <= maxWidth);
         line = pieces.pop()!;
-        for (const piece of pieces) lines.push(piece);
+        for (const piece of pieces) lines.push(piece + mark);
       }
     }
     lines.push(line);

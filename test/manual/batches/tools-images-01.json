@@ -1,121 +1,367 @@
 [
- {"page": "placeholder-image", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (600x400 svg); 1200x630 with long label as data-uri; width 0",
+ {
+  "page": "placeholder-image",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (600x400 svg); 1200x630 with long label as data-uri; width 0",
   "issues": [
-   {"severity": "ux", "where": "result panel", "what": "The tool makes an image but only shows SVG markup or a long data: URI as text; there is no picture of the placeholder and no way to download it as a .svg file. A person cannot see what they made without pasting it somewhere.",
-    "suggestion": "Show a rendered preview of the SVG under the markup and offer a 'Download placeholder.svg' button."},
-   {"severity": "copy", "where": "form labels", "what": "Labels are the raw parameter names: 'input' (for the label text), 'fontSize', 'color'. 'input' in particular says nothing about what to type.",
-    "suggestion": "Use human labels: 'Label text', 'Font size', 'Text colour', 'Background colour', 'Width', 'Height', 'Format'."},
-   {"severity": "ux", "where": "input card header", "what": "An 'Open file' link is shown although the tool takes no file (only an optional label).",
-    "suggestion": "Hide 'Open file' for tools whose text input is a short label."}
-  ]},
- {"page": "image-to-base64", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (sample.svg); 2.3 MB 3000x2000 JPEG as html with alt; text file renamed .jpg; empty .png",
+   {
+    "severity": "ux",
+    "where": "result panel",
+    "what": "The tool makes an image but only shows SVG markup or a long data: URI as text; there is no picture of the placeholder and no way to download it as a .svg file. A person cannot see what they made without pasting it somewhere.",
+    "suggestion": "Show a rendered preview of the SVG under the markup and offer a 'Download placeholder.svg' button."
+   },
+   {
+    "severity": "copy",
+    "where": "form labels",
+    "what": "Labels are the raw parameter names: 'input' (for the label text), 'fontSize', 'color'. 'input' in particular says nothing about what to type.",
+    "suggestion": "Use human labels: 'Label text', 'Font size', 'Text colour', 'Background colour', 'Width', 'Height', 'Format'."
+   },
+   {
+    "severity": "ux",
+    "where": "input card header",
+    "what": "An 'Open file' link is shown although the tool takes no file (only an optional label).",
+    "suggestion": "Hide 'Open file' for tools whose text input is a short label."
+   }
+  ]
+ },
+ {
+  "page": "image-to-base64",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (sample.svg); 2.3 MB 3000x2000 JPEG as html with alt; text file renamed .jpg; empty .png",
   "issues": [
-   {"severity": "bug", "where": "'Use it from an AI agent' block, after encoding a real photo", "what": "The CLI example echoes the result: with a 2.3 MB JPEG the block holds ~50,000 characters and is 15,900 px tall on desktop and 25,500 px on a 390 px phone, making the page 17,000 / 27,800 px long. The main result is truncated with a 'Copy result copies all 3,039,816' note, but the agent block is not.",
-    "suggestion": "Cap the agent-block output to a few lines (or a fixed-height scroll box) with '… (N more characters)', the same as the result panel does."}
-  ]},
- {"page": "image-convert", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (png to jpeg); transparent 800x600 PNG to jpeg with #ffcc00 background (fill correct, file opens); 2.3 MB 3000x2000 JPEG to avif (10 s) and webp; quality 150; text file renamed .jpg; empty .png; no file",
+   {
+    "severity": "bug",
+    "where": "'Use it from an AI agent' block, after encoding a real photo",
+    "what": "The CLI example echoes the result: with a 2.3 MB JPEG the block holds ~50,000 characters and is 15,900 px tall on desktop and 25,500 px on a 390 px phone, making the page 17,000 / 27,800 px long. The main result is truncated with a 'Copy result copies all 3,039,816' note, but the agent block is not.",
+    "suggestion": "Cap the agent-block output to a few lines (or a fixed-height scroll box) with '… (N more characters)', the same as the result panel does."
+   }
+  ]
+ },
+ {
+  "page": "image-convert",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (png to jpeg); transparent 800x600 PNG to jpeg with #ffcc00 background (fill correct, file opens); 2.3 MB 3000x2000 JPEG to avif (10 s) and webp; quality 150; text file renamed .jpg; empty .png; no file",
   "issues": [
-   {"severity": "ux", "where": "result text vs download row", "what": "The result line gives sizes as raw byte counts ('2279972 bytes (from … 2279821 bytes)') while the download row beside it says '2226.5 KB'. For photo-sized files the long numbers are hard to read and compare, and the two units disagree on the same screen. Same on image-to-png/jpg/webp/avif.",
-    "suggestion": "Show human sizes in the result line (e.g. '2.2 MB, from 2.2 MB JPEG') and, for conversions, the change ('+0 %' / '−58 %')."}
-  ]},
- {"page": "image-to-png", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG (opens, 3000 px); transparent PNG; text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "result text vs download row",
+    "what": "The result line gives sizes as raw byte counts ('2279972 bytes (from … 2279821 bytes)') while the download row beside it says '2226.5 KB'. For photo-sized files the long numbers are hard to read and compare, and the two units disagree on the same screen. Same on image-to-png/jpg/webp/avif.",
+    "suggestion": "Show human sizes in the result line (e.g. '2.2 MB, from 2.2 MB JPEG') and, for conversions, the change ('+0 %' / '−58 %')."
+   }
+  ]
+ },
+ {
+  "page": "image-to-png",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG (opens, 3000 px); transparent PNG; text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "form", "what": "The page shows a 'quality' field (its own hint says it is ignored for PNG) and a 'background' field (only used for JPEG output). Neither does anything on this page, which makes a person wonder what to set.",
-    "suggestion": "Hide quality and background on Image to PNG; hide background on Image to WebP and Image to AVIF."},
-   {"severity": "ux", "where": "result, PNG input", "what": "Feeding a PNG gives 'logo-converted.png' that is 3.7x larger (3816 to 14128 bytes) with no remark. Opaque JPEG input also comes out as an RGBA PNG (sips: hasAlpha yes), adding size for no gain.",
-    "suggestion": "Note when the input is already PNG (or return it unchanged), and write RGB PNGs when the source has no transparency."}
-  ]},
- {"page": "image-to-jpg", "status": "pass", "checked": "2026-12-13", "tried": "example 1; transparent PNG (filled white, note in result, opens); text file renamed .jpg",
-  "note": "Shares the raw-bytes sizes note logged on image-convert."},
- {"page": "image-to-webp", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 2.3 MB JPEG at quality 75 (946 KB webp, opens); transparent PNG (alpha kept, preview fine in dark); text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "The page shows a 'quality' field (its own hint says it is ignored for PNG) and a 'background' field (only used for JPEG output). Neither does anything on this page, which makes a person wonder what to set.",
+    "suggestion": "Hide quality and background on Image to PNG; hide background on Image to WebP and Image to AVIF.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, PNG input",
+    "what": "Feeding a PNG gives 'logo-converted.png' that is 3.7x larger (3816 to 14128 bytes) with no remark. Opaque JPEG input also comes out as an RGBA PNG (sips: hasAlpha yes), adding size for no gain.",
+    "suggestion": "Note when the input is already PNG (or return it unchanged), and write RGB PNGs when the source has no transparency."
+   }
+  ]
+ },
+ {
+  "page": "image-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; transparent PNG (filled white, note in result, opens); text file renamed .jpg",
+  "note": "Shares the raw-bytes sizes note logged on image-convert."
+ },
+ {
+  "page": "image-to-webp",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2.3 MB JPEG at quality 75 (946 KB webp, opens); transparent PNG (alpha kept, preview fine in dark); text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "form", "what": "A 'background' field is shown whose hint says it only applies to JPEG output; it does nothing here.",
-    "suggestion": "Hide background on this page (see image-to-png)."}
-  ]},
- {"page": "image-to-avif", "status": "issues", "checked": "2026-12-13", "tried": "example 1; transparent PNG (alpha kept, opens); text file renamed .jpg; 3000x2000 JPEG via image-convert takes ~10 s",
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "A 'background' field is shown whose hint says it only applies to JPEG output; it does nothing here.",
+    "suggestion": "Hide background on this page (see image-to-png).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-to-avif",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; transparent PNG (alpha kept, opens); text file renamed .jpg; 3000x2000 JPEG via image-convert takes ~10 s",
   "issues": [
-   {"severity": "ux", "where": "form", "what": "A 'background' field is shown whose hint says it only applies to JPEG output; it does nothing here.",
-    "suggestion": "Hide background on this page (see image-to-png)."}
-  ]},
- {"page": "image-compress", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 2.3 MB 3000x2000 JPEG defaults (59% smaller) and maxSide 1600 q75 (95% smaller); transparent 800x600 PNG defaults; 1200x800 JPEG at q95; text file renamed .jpg; empty .png",
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "A 'background' field is shown whose hint says it only applies to JPEG output; it does nothing here.",
+    "suggestion": "Hide background on this page (see image-to-png).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-compress",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2.3 MB 3000x2000 JPEG defaults (59% smaller) and maxSide 1600 q75 (95% smaller); transparent 800x600 PNG defaults; 1200x800 JPEG at q95; text file renamed .jpg; empty .png",
   "issues": [
-   {"severity": "ux", "where": "PNG input with default format 'same'", "what": "Compressing a 3.8 KB PNG logo with the defaults returns a 14.1 KB PNG ('270.2% LARGER than the original; keep the original instead'). The browser's PNG encoder is much worse than the source encoder, so 'Image Compress' can never shrink a typical PNG unless it is also resized; the person is offered only a bigger file to download.",
-    "suggestion": "For PNG input either default to WebP (lossless or q80), or run a better PNG encoder (zlib level 9 + filters / palette quantisation), and when the output is larger offer the original as the download instead of the bigger file."}
-  ]},
- {"page": "image-compress-to-size", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 2.3 MB JPEG max 200 KB (q32, 185 KB) and 20-50 KB (q34, resized to 1968x1312); transparent 3.8 KB PNG max 10 KB format same; 48.6 KB JPEG max 500 KB; min 60 > max 50; text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "PNG input with default format 'same'",
+    "what": "Compressing a 3.8 KB PNG logo with the defaults returns a 14.1 KB PNG ('270.2% LARGER than the original; keep the original instead'). The browser's PNG encoder is much worse than the source encoder, so 'Image Compress' can never shrink a typical PNG unless it is also resized; the person is offered only a bigger file to download.",
+    "suggestion": "For PNG input either default to WebP (lossless or q80), or run a better PNG encoder (zlib level 9 + filters / palette quantisation), and when the output is larger offer the original as the download instead of the bigger file.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-compress-to-size",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 2.3 MB JPEG max 200 KB (q32, 185 KB) and 20-50 KB (q34, resized to 1968x1312); transparent 3.8 KB PNG max 10 KB format same; 48.6 KB JPEG max 500 KB; min 60 > max 50; text file renamed .jpg",
   "issues": [
-   {"severity": "bug", "where": "result, input that already fits", "what": "A 3.8 KB 800x600 PNG with maxKb 10 and format 'same' comes back shrunk to 383 x 287 px at 8.7 KB: the original already met the limit, but the browser re-encode (14 KB) did not, so the tool halved the picture to get a file that is still bigger than the original. Same pattern without resizing: worked example 1 turns a 954-byte JPEG into 1139 bytes, and a 48.6 KB JPEG with a 500 KB limit becomes 64.1 KB, with no remark.",
-    "suggestion": "If the original is already within the range (and in the requested format), return it unchanged with 'already fits: X KB'; never resize when the original fits. At least say when the output is larger than the input."},
-   {"severity": "copy", "where": "description under the h1", "what": "The intro is an eight-line paragraph covering the binary search, 10% steps, 1000 vs 1024 byte counting and EXIF; the one thing a person needs ('pick a file and a KB limit') is lost.",
-    "suggestion": "Keep the first sentence on the page and move the counting and algorithm details to the Options/notes section."}
-  ]},
- {"page": "image-optimizer", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 5.3 MB 5000x3333 JPEG (2560x1706 WebP, 28 KB, 99.5% smaller); transparent PNG; text file renamed .jpg",
+   {
+    "severity": "bug",
+    "where": "result, input that already fits",
+    "what": "A 3.8 KB 800x600 PNG with maxKb 10 and format 'same' comes back shrunk to 383 x 287 px at 8.7 KB: the original already met the limit, but the browser re-encode (14 KB) did not, so the tool halved the picture to get a file that is still bigger than the original. Same pattern without resizing: worked example 1 turns a 954-byte JPEG into 1139 bytes, and a 48.6 KB JPEG with a 500 KB limit becomes 64.1 KB, with no remark.",
+    "suggestion": "If the original is already within the range (and in the requested format), return it unchanged with 'already fits: X KB'; never resize when the original fits. At least say when the output is larger than the input.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the h1",
+    "what": "The intro is an eight-line paragraph covering the binary search, 10% steps, 1000 vs 1024 byte counting and EXIF; the one thing a person needs ('pick a file and a KB limit') is lost.",
+    "suggestion": "Keep the first sentence on the page and move the counting and algorithm details to the Options/notes section.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-optimizer",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 5.3 MB 5000x3333 JPEG (2560x1706 WebP, 28 KB, 99.5% smaller); transparent PNG; text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "worked example and small PNGs", "what": "The page's own worked example result reads '186.8% LARGER than the original; keep the original instead', and a 3.8 KB PNG logo also comes out larger. The first thing a visitor sees the tool do is fail at its job, and they are still offered the larger file.",
-    "suggestion": "Use a photo-sized fixture for the example, and when the output is larger offer the original as the download (or say 'already optimised')."}
-  ]},
- {"page": "image-resize", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG to width 1080 (1080x720); 500x500 cover; percent + width (clear 'not both' refusal); no size (clear refusal); PNG width 2000 without upscale (notes 'not enlarged'); width -5; text file renamed .jpg",
-  "note": "Answers right and refusals actionable. Shares the PNG re-encode size growth noted on image-compress (an 800x600 PNG kept at the same size comes back 3.7x larger)."},
- {"page": "image-rotate", "status": "pass", "checked": "2026-12-13", "tried": "example 1 (90, white square moved to top-right as expected); 3000x2000 JPEG -90; 1200x800 JPEG 15 degrees (1367x1084, corners filled white); -90 + horizontal flip (verified orientation in preview); text file renamed .jpg",
-  "note": "Correct results; the angle number box rejects letters."},
- {"page": "image-flip", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG vertical; transparent PNG both; empty .png"},
- {"page": "image-crop", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (1:1 centre); 3000x2000 JPEG 16:9 (3000x1688 at 0,156); exact 800x800 at 300,300; ratio + rectangle together; rectangle off the edge; '16x9'; nothing set; text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "worked example and small PNGs",
+    "what": "The page's own worked example result reads '186.8% LARGER than the original; keep the original instead', and a 3.8 KB PNG logo also comes out larger. The first thing a visitor sees the tool do is fail at its job, and they are still offered the larger file.",
+    "suggestion": "Use a photo-sized fixture for the example, and when the output is larger offer the original as the download (or say 'already optimised')."
+   }
+  ]
+ },
+ {
+  "page": "image-resize",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG to width 1080 (1080x720); 500x500 cover; percent + width (clear 'not both' refusal); no size (clear refusal); PNG width 2000 without upscale (notes 'not enlarged'); width -5; text file renamed .jpg",
+  "note": "Answers right and refusals actionable. Shares the PNG re-encode size growth noted on image-compress (an 800x600 PNG kept at the same size comes back 3.7x larger)."
+ },
+ {
+  "page": "image-rotate",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1 (90, white square moved to top-right as expected); 3000x2000 JPEG -90; 1200x800 JPEG 15 degrees (1367x1084, corners filled white); -90 + horizontal flip (verified orientation in preview); text file renamed .jpg",
+  "note": "Correct results; the angle number box rejects letters."
+ },
+ {
+  "page": "image-flip",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG vertical; transparent PNG both; empty .png"
+ },
+ {
+  "page": "image-crop",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (1:1 centre); 3000x2000 JPEG 16:9 (3000x1688 at 0,156); exact 800x800 at 300,300; ratio + rectangle together; rectangle off the edge; '16x9'; nothing set; text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "form", "what": "Two different ways to crop (ratio+gravity, or x/y/width/height) are listed as one flat run of six fields with no grouping, so it is only clear from the 'not both' error that they are alternatives. There is also no way to see or drag the crop area on the picture; a person has to work out pixel coordinates of the part they want.",
-    "suggestion": "Group the fields under 'Crop to a shape' and 'Crop to exact pixels' (radio or tabs), and show the picture with the crop rectangle drawn on it (ideally draggable) before running."}
-  ]},
- {"page": "image-border", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3000x2000 JPEG 40 px black (3080x2080); colour 'navy'; size -3; text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "Two different ways to crop (ratio+gravity, or x/y/width/height) are listed as one flat run of six fields with no grouping, so it is only clear from the 'not both' error that they are alternatives. There is also no way to see or drag the crop area on the picture; a person has to work out pixel coordinates of the part they want.",
+    "suggestion": "Group the fields under 'Crop to a shape' and 'Crop to exact pixels' (radio or tabs), and show the picture with the crop rectangle drawn on it (ideally draggable) before running."
+   }
+  ]
+ },
+ {
+  "page": "image-border",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 3000x2000 JPEG 40 px black (3080x2080); colour 'navy'; size -3; text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "form, 'color' and 'background'", "what": "Two colour fields sit next to each other: 'color' (the border) and 'background' (only for transparent pixels when saving JPEG). The label 'background' reads like the border/backdrop colour, so a person may change the wrong one.",
-    "suggestion": "Label them 'Border colour' and 'Fill for transparent areas (JPEG only)', or hide the second unless the output is JPEG."},
-   {"severity": "ux", "where": "colour fields (shared colour parser)", "what": "Common colour names are refused: 'navy' gives 'Cannot read color \"navy\"; use hex …'. The message is clear, but people type names (black, white, navy) first.",
-    "suggestion": "Accept CSS named colours, or add a colour picker next to the text box."}
-  ]},
- {"page": "rounded-corners", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (radius 12); 2.3 MB 3000x2000 JPEG radius 120; 1200x800 radius 5000 (clamped to a pill, fine); text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "form, 'color' and 'background'",
+    "what": "Two colour fields sit next to each other: 'color' (the border) and 'background' (only for transparent pixels when saving JPEG). The label 'background' reads like the border/backdrop colour, so a person may change the wrong one.",
+    "suggestion": "Label them 'Border colour' and 'Fill for transparent areas (JPEG only)', or hide the second unless the output is JPEG.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "colour fields (shared colour parser)",
+    "what": "Common colour names are refused: 'navy' gives 'Cannot read color \"navy\"; use hex …'. The message is clear, but people type names (black, white, navy) first.",
+    "suggestion": "Accept CSS named colours, or add a colour picker next to the text box.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rounded-corners",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (radius 12); 2.3 MB 3000x2000 JPEG radius 120; 1200x800 radius 5000 (clamped to a pill, fine); text file renamed .jpg",
   "issues": [
-   {"severity": "ux", "where": "result, photo input", "what": "A 2.3 MB JPEG photo comes back as a 13.3 MB PNG (default format png) with no remark; a person adding rounded corners to a photo for a slide or site gets a file six times bigger.",
-    "suggestion": "Default to WebP for photo (JPEG) input, or note the size jump and suggest WebP when the PNG is much larger than the source."},
-   {"severity": "copy", "where": "description under the h1", "what": "'by scaling alpha with each pixel's coverage (the share of a 4×4 sample grid inside the corner circle)' is implementation detail a non-expert cannot use. Circle Crop's description has the same wording.",
-    "suggestion": "Say 'with smooth (anti-aliased) edges' and move the sampling detail to the notes."}
-  ]},
- {"page": "circle-crop", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 800x1200 portrait PNG (800x800 centred circle); 3000x2000 JPEG as webp (2000x2000); empty .png",
+   {
+    "severity": "ux",
+    "where": "result, photo input",
+    "what": "A 2.3 MB JPEG photo comes back as a 13.3 MB PNG (default format png) with no remark; a person adding rounded corners to a photo for a slide or site gets a file six times bigger.",
+    "suggestion": "Default to WebP for photo (JPEG) input, or note the size jump and suggest WebP when the PNG is much larger than the source.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description under the h1",
+    "what": "'by scaling alpha with each pixel's coverage (the share of a 4×4 sample grid inside the corner circle)' is implementation detail a non-expert cannot use. Circle Crop's description has the same wording.",
+    "suggestion": "Say 'with smooth (anti-aliased) edges' and move the sampling detail to the notes.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "circle-crop",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 800x1200 portrait PNG (800x800 centred circle); 3000x2000 JPEG as webp (2000x2000); empty .png",
   "issues": [
-   {"severity": "copy", "where": "description under the h1", "what": "'with alpha scaled by each pixel's coverage of the circle (4x4 sample grid)' is jargon for a person who wants a round profile picture.",
-    "suggestion": "'Crops to the largest centred circle with smooth edges; the corners become transparent.'"}
-  ]},
- {"page": "image-canvas-size", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (padding '10 20'); 1200x800 JPEG to ratio 1:1 white (1200x1200, placed at 0,200); 800x1200 PNG to 1080x1080 (crops, and says so); padding '10 20 30'; nothing set; ",
+   {
+    "severity": "copy",
+    "where": "description under the h1",
+    "what": "'with alpha scaled by each pixel's coverage of the circle (4x4 sample grid)' is jargon for a person who wants a round profile picture.",
+    "suggestion": "'Crops to the largest centred circle with smooth edges; the corners become transparent.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "image-canvas-size",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1 (padding '10 20'); 1200x800 JPEG to ratio 1:1 white (1200x1200, placed at 0,200); 800x1200 PNG to 1080x1080 (crops, and says so); padding '10 20 30'; nothing set; ",
   "issues": [
-   {"severity": "ux", "where": "form, 'color' and 'background'", "what": "As on Image Border, two colour fields: 'color' (the added space, default 'transparent') and 'background' (fill for transparent pixels when the output is JPEG). With a JPEG input and the default 'transparent', the added space silently turns into the 'background' colour, so which field decides the padding colour is unclear.",
-    "suggestion": "Use one 'Colour of the added space' field; when the output is JPEG and it is transparent, say in the result that white was used."},
-   {"severity": "copy", "where": "padding refusal", "what": "Three values ('10 20 30', valid CSS shorthand) are refused. The message explains the accepted forms, so this is minor.",
-    "suggestion": "Accept the CSS three-value form (top, left-and-right, bottom)."}
-  ]},
- {"page": "trim-transparent", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 800x600 PNG with a transparent margin (401x301); 1600x1200 JPEG with white margin, mode white (507x507 round a 501 px circle, within JPEG noise); full-bleed photo ('no empty edges, unchanged'); text file renamed .jpg",
-  "note": "Minor: for the full-bleed photo the result says 'the picture is unchanged' but still offers a re-encoded (lossy) JPEG; returning the original bytes would be cleaner."},
- {"page": "batch-resize", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 6 JPEGs (2100-2600 px) + transparent PNG to width 1200 (all right, PNG kept at 800 with note); 2 JPEGs + a text file renamed .jpg",
+   {
+    "severity": "ux",
+    "where": "form, 'color' and 'background'",
+    "what": "As on Image Border, two colour fields: 'color' (the added space, default 'transparent') and 'background' (fill for transparent pixels when the output is JPEG). With a JPEG input and the default 'transparent', the added space silently turns into the 'background' colour, so which field decides the padding colour is unclear.",
+    "suggestion": "Use one 'Colour of the added space' field; when the output is JPEG and it is transparent, say in the result that white was used.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "padding refusal",
+    "what": "Three values ('10 20 30', valid CSS shorthand) are refused. The message explains the accepted forms, so this is minor.",
+    "suggestion": "Accept the CSS three-value form (top, left-and-right, bottom).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "trim-transparent",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1; 800x600 PNG with a transparent margin (401x301); 1600x1200 JPEG with white margin, mode white (507x507 round a 501 px circle, within JPEG noise); full-bleed photo ('no empty edges, unchanged'); text file renamed .jpg",
+  "note": "Minor: for the full-bleed photo the result says 'the picture is unchanged' but still offers a re-encoded (lossy) JPEG; returning the original bytes would be cleaner."
+ },
+ {
+  "page": "batch-resize",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 6 JPEGs (2100-2600 px) + transparent PNG to width 1200 (all right, PNG kept at 800 with note); 2 JPEGs + a text file renamed .jpg",
   "issues": [
-   {"severity": "bug", "where": "result downloads, worked example", "what": "The worked example (sample.png + sample.jpg, format png) gives two downloads both named 'sample-resized.png' (146 B and 284 B). The same happens on Batch Convert with two inputs that share a name from different folders (both IMG.jpg give two 'IMG.webp'). The person cannot tell the files apart and the browser saves them as 'name (1)'. Batch Convert already avoids the clash in one case (sample.jpg + 'sample-converted.jpg'), so the rule is not applied in every case.",
-    "suggestion": "Make output names unique across the batch (keep the source extension, e.g. 'sample.jpg-resized.png' or 'sample-2-resized.png') in all batch tools."},
-   {"severity": "ux", "where": "result, any batch tool", "what": "One unreadable file fails the whole batch: 2 good JPEGs + 1 text file renamed .jpg gives only 'notimage.jpg: cannot be read as an image here' and no outputs. Same on batch-compress with an empty file.",
-    "suggestion": "Process the readable files and list the skipped ones with their reason."},
-   {"severity": "ux", "where": "result downloads, all batch tools", "what": "With 7 files there are 7 separate 'Download …' buttons, each under a large preview, and no 'Download all (ZIP)'. On a phone the list runs to several screens; with 50 photos it is 50 clicks. The 'Total: 7 files, … bytes' summary line sits at the bottom of a 460 px scroll box, hidden until scrolled.",
-    "suggestion": "Add 'Download all as ZIP' above the list, use smaller thumbnails in a grid for batches, and put the total line first."}
-  ]},
- {"page": "batch-convert", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 6 JPEGs + transparent PNG to webp q80 (all open, sizes sensible); two different files both named IMG.jpg; the same file twice",
+   {
+    "severity": "bug",
+    "where": "result downloads, worked example",
+    "what": "The worked example (sample.png + sample.jpg, format png) gives two downloads both named 'sample-resized.png' (146 B and 284 B). The same happens on Batch Convert with two inputs that share a name from different folders (both IMG.jpg give two 'IMG.webp'). The person cannot tell the files apart and the browser saves them as 'name (1)'. Batch Convert already avoids the clash in one case (sample.jpg + 'sample-converted.jpg'), so the rule is not applied in every case.",
+    "suggestion": "Make output names unique across the batch (keep the source extension, e.g. 'sample.jpg-resized.png' or 'sample-2-resized.png') in all batch tools.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, any batch tool",
+    "what": "One unreadable file fails the whole batch: 2 good JPEGs + 1 text file renamed .jpg gives only 'notimage.jpg: cannot be read as an image here' and no outputs. Same on batch-compress with an empty file.",
+    "suggestion": "Process the readable files and list the skipped ones with their reason.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result downloads, all batch tools",
+    "what": "With 7 files there are 7 separate 'Download …' buttons, each under a large preview, and no 'Download all (ZIP)'. On a phone the list runs to several screens; with 50 photos it is 50 clicks. The 'Total: 7 files, … bytes' summary line sits at the bottom of a 460 px scroll box, hidden until scrolled.",
+    "suggestion": "Add 'Download all as ZIP' above the list, use smaller thumbnails in a grid for batches, and put the total line first."
+   }
+  ]
+ },
+ {
+  "page": "batch-convert",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 6 JPEGs + transparent PNG to webp q80 (all open, sizes sensible); two different files both named IMG.jpg; the same file twice",
   "issues": [
-   {"severity": "bug", "where": "result downloads", "what": "Two different inputs both named IMG.jpg (e.g. from two camera folders) give two downloads both named 'IMG.webp'. See batch-resize for the shared naming rule.",
-    "suggestion": "Make output names unique across the batch."}
-  ]},
- {"page": "batch-compress", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 6 JPEGs + PNG maxSide 1600 q70 (JPEGs 70-80% smaller); empty .png + JPEG",
+   {
+    "severity": "bug",
+    "where": "result downloads",
+    "what": "Two different inputs both named IMG.jpg (e.g. from two camera folders) give two downloads both named 'IMG.webp'. See batch-resize for the shared naming rule.",
+    "suggestion": "Make output names unique across the batch.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "batch-compress",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 6 JPEGs + PNG maxSide 1600 q70 (JPEGs 70-80% smaller); empty .png + JPEG",
   "issues": [
-   {"severity": "ux", "where": "result, PNG in the batch", "what": "The PNG in the batch comes out 270% larger (3.8 KB to 14.1 KB) and is still offered as the compressed file. See image-compress.",
-    "suggestion": "Keep the original for any file that would grow, and say so in its line."}
-  ]},
- {"page": "batch-rotate", "status": "pass", "checked": "2026-12-13", "tried": "example 1 (270 on two PNGs); 6 JPEGs + PNG at 90 (all turned to portrait)",
-  "note": "Shares the batch-wide notes on batch-resize (no ZIP, one bad file fails all)."},
- {"page": "batch-crop", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 6 JPEGs + PNG to 4:5 (centred, right sizes); exact 1000x1000 rectangle on a 2100x1400 JPEG + 800x600 PNG",
+   {
+    "severity": "ux",
+    "where": "result, PNG in the batch",
+    "what": "The PNG in the batch comes out 270% larger (3.8 KB to 14.1 KB) and is still offered as the compressed file. See image-compress.",
+    "suggestion": "Keep the original for any file that would grow, and say so in its line.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "batch-rotate",
+  "status": "pass",
+  "checked": "2026-12-13",
+  "tried": "example 1 (270 on two PNGs); 6 JPEGs + PNG at 90 (all turned to portrait)",
+  "note": "Shares the batch-wide notes on batch-resize (no ZIP, one bad file fails all)."
+ },
+ {
+  "page": "batch-crop",
+  "status": "issues",
+  "checked": "2026-12-13",
+  "tried": "example 1; 6 JPEGs + PNG to 4:5 (centred, right sizes); exact 1000x1000 rectangle on a 2100x1400 JPEG + 800x600 PNG",
   "issues": [
-   {"severity": "ux", "where": "refusal when a rectangle does not fit one file", "what": "The error 'The crop rectangle (0, 0, 1000 x 1000) does not fit inside the 800 x 600 image' does not say which file is too small, and the whole batch fails.",
-    "suggestion": "Name the file ('logo.png is 800 x 600 …') and crop the files that fit."}
-  ]}
+   {
+    "severity": "ux",
+    "where": "refusal when a rectangle does not fit one file",
+    "what": "The error 'The crop rectangle (0, 0, 1000 x 1000) does not fit inside the 800 x 600 image' does not say which file is too small, and the whole batch fails.",
+    "suggestion": "Name the file ('logo.png is 800 x 600 …') and crop the files that fit.",
+    "fixed": true
+   }
+  ]
+ }
 ]

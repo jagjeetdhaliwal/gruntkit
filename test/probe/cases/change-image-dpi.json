@@ -379,6 +379,24 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-not-image-named",
+   "kind": "breaking",
+   "title": "a text file named .jpg is called not an image",
+   "args": {
+    "input": {
+     "file": {
+      "name": "fake.jpg",
+      "text": "hello, not a picture"
+     }
+    },
+    "dpi": 300
+   },
+   "expect": {
+    "error": "fake.jpg is not a JPEG, PNG or BMP image"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): it used to say \"DPI can be set in JPEG, PNG and BMP files\", as if a .jpg were not a JPEG."
   }
  ]
 }

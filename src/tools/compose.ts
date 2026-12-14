@@ -32,7 +32,7 @@ export const composeTools: Tool[] = [
     description: 'Hide rectangular regions of an image (x,y,width,height in pixels or percent) by blurring, pixelating or covering them with a solid colour; only solid removes the content beyond recovery. Returns the edited file.',
     keywords: ['redact', 'blur', 'censor', 'hide', 'privacy', 'black box', 'anonymize'] }),
   defineTool(redact, { id: 'image-pixelate', name: 'Pixelate Image', category: 'images', preset: { method: 'pixelate' },
-    paramDescriptions: { color: 'Not used: pixelating fills nothing (the colour is for image-redact\'s solid method; accepted so shared calls work).', strength: 'Pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.' },
+    paramDescriptions: { regions: 'Areas to pixelate, one per line or separated by semicolons, each as x,y,width,height in pixels (10,20,200,50) or percent (10%,20%,50%,25%); leave empty to pixelate the whole image.', color: 'Not used: pixelating fills nothing (the colour is for image-redact\'s solid method; accepted so shared calls work).', strength: 'Pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.' },
     description: 'Pixelate a whole image or chosen regions: each block of the given size is replaced by its average colour. Returns the pixelated file.',
     keywords: ['pixelate', 'mosaic', 'blocks', 'censor', 'pixel art'] }),
 
@@ -61,13 +61,13 @@ export const composeTools: Tool[] = [
 
   // Colour.
   defineTool(colorExtract, { id: 'color-extractor', name: 'Extract Colours from Image', category: 'images',
-    description: 'List the dominant colours of an image as hex with each one\'s share of the pixels, found by deterministic median-cut quantisation (exact when the image has no more distinct colours than requested; images over one megapixel are sampled on a regular grid).',
+    description: 'Lists the main colours in an image as hex codes, most common first, with how much of the picture each covers. Each colour is one that appears in the picture; shares are counted pixel by pixel (images over one megapixel are sampled on a regular grid).',
     keywords: ['dominant color', 'palette', 'hex', 'median cut', 'eyedropper', 'colors'] }),
   defineTool(paletteImage, { id: 'image-palette', name: 'Palette from Image', category: 'images',
-    description: 'Build a colour palette from an image by median-cut quantisation and return it as hex values with shares plus a PNG strip of swatches, most common first.',
+    description: 'Build a colour palette from an image: its main colours as hex codes, most common first with each one\'s share of the picture, plus a PNG strip of swatches. Each swatch is a colour that appears in the picture.',
     keywords: ['palette', 'swatches', 'color scheme', 'dominant color', 'median cut'] }),
   defineTool(pixelColor, { id: 'image-color-picker', name: 'Image Colour Picker', category: 'images',
-    description: 'Read the colour of one pixel of an image (or the mean of a small square around it) as hex, RGB and HSL with its alpha, and list the image\'s dominant colours by median cut. On the website, click the picture to pick.',
+    description: 'Read the colour of one pixel of an image (or the mean of a small square around it) as hex, RGB and HSL with its alpha, and list the image\'s main colours with their shares. On the website, click the picture to pick.',
     keywords: ['color picker', 'colour picker', 'eyedropper', 'pick color from image', 'pixel color', 'hex from image', 'rgb', 'hsl'] }),
   defineTool(compare, { id: 'image-compare', name: 'Compare Images', category: 'images',
     description: 'Compare two same-sized images pixel by pixel: reports how many pixels differ beyond a tolerance, the largest channel difference, mean absolute error, RMSE and the bounding box of changes, and returns a diff image with differences highlighted.',
@@ -76,7 +76,7 @@ export const composeTools: Tool[] = [
     description: 'Simulate how an image looks with protanopia, deuteranopia, tritanopia or achromatopsia, using the Machado, Oliveira and Fernandes (2009) matrices at full severity in linear RGB (achromatopsia: Rec. 709 luminance); returns the simulated file.',
     keywords: ['color blind', 'accessibility', 'a11y', 'cvd', 'protanopia', 'deuteranopia', 'tritanopia'] }),
   defineTool(colorBlindness, { id: 'image-color-blindness', name: 'Colour-Blindness Check', category: 'images', preset: { type: 'all' },
-    description: 'Render an image as seen with each of protanopia, deuteranopia, tritanopia and achromatopsia (Machado et al. 2009 matrices, full severity, linear RGB) and return one file per type, to check that nothing relies on colour alone.',
+    description: 'See how an image looks to people with the four main kinds of colour blindness (red-blind, green-blind, blue-blind and no colour vision), one file each, to check that nothing relies on colour alone. Simulated with the Machado et al. (2009) model at full severity.',
     keywords: ['color blind', 'accessibility', 'a11y', 'cvd', 'check', 'all types'] }),
 
   // Text and marks on images.
@@ -129,20 +129,22 @@ export const composeTools: Tool[] = [
 
   // Icons and animation.
   defineTool(iconSet, { id: 'favicon-generator', name: 'Favicon Set', category: 'images', preset: { mode: 'favicon' },
+    paramDescriptions: { sizes: 'Sizes inside favicon.ico, 1-256, comma-separated (default 16,32,48). The PNG favicons, touch icon and app icons are always made.', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent"; a colour is also the web manifest\'s theme colour.' },
     description: 'Make a website icon set from one image: favicon.ico (PNG-in-ICO, 16/32/48 by default), PNG favicons at 16, 32 and 48, a 180 px touch icon on white, 192 and 512 px icons and a web manifest, plus the HTML link tags.',
     keywords: ['favicon', 'ico', 'apple-touch-icon', 'web manifest', 'site icon', 'pwa'] }),
   defineTool(textFavicon, { id: 'text-favicon', name: 'Letter or Emoji Favicon', category: 'images',
     description: 'Make a favicon set from one to three characters (a letter, initials or an emoji) on a coloured square, rounded square or circle: favicon.ico, PNGs at 16, 32, 48, 180, 192 and 512 px, a web manifest and the HTML link tags.',
     keywords: ['favicon', 'letter icon', 'emoji favicon', 'initials', 'monogram'] }),
-  defineTool(iconSet, { id: 'image-to-ico', name: 'Image to ICO', category: 'images', preset: { mode: 'ico' },
+  defineTool(iconSet, { id: 'image-to-ico', name: 'Image to ICO', category: 'images', preset: { mode: 'ico', name: '' },
+    paramDescriptions: { sizes: 'Sizes inside the .ico, 1-256, comma-separated (default 16,32,48).', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent".' },
     description: 'Convert an image to a single .ico file holding one PNG-compressed image per requested size (16, 32 and 48 px by default, up to 256); returns the .ico.',
     keywords: ['ico', 'icon', 'favicon.ico', 'windows icon', 'convert'] }),
-  defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Sizes', category: 'images', preset: { mode: 'app' },
-    paramDescriptions: { sizes: 'Square PNG sizes in pixels, comma-separated, 1-2048 (default 48,72,96,120,144,152,167,180,192,512,1024).' },
-    description: 'Resize one square image into a set of PNG icons, by default 48, 72, 96, 144 and 192 (Android launcher densities), 120, 152, 167 and 180 (iOS home screen), 512 and 1024 (store listings); sizes can be overridden. Returns one PNG per size.',
+  defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Sizes', category: 'images', preset: { mode: 'app', name: '' },
+    paramDescriptions: { sizes: 'Square PNG sizes in pixels, comma-separated, 1-2048 (default 48,72,96,120,144,152,167,180,192,512,1024).', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent". With transparent, the iOS and App Store sizes (120, 152, 167, 180, 1024) are still put on white if the artwork has clear areas, since those icons must be opaque.' },
+    description: 'Resize one square image into a set of PNG icons, by default 48, 72, 96, 144 and 192 (Android launcher densities), 120, 152, 167 and 180 (iOS home screen), 512 and 1024 (store listings); sizes can be overridden. iOS and App Store sizes are made opaque. Returns one PNG per size.',
     keywords: ['app icon', 'ios', 'android', 'launcher icon', 'pwa', 'resize'] }),
   defineTool(gifMaker, { id: 'gif-maker', name: 'GIF Maker', category: 'images',
-    description: 'Combine images into an animated GIF (GIF89a, one palette of up to 256 colours per frame by median cut without dithering, LZW-compressed) with a frame delay and optional looping; returns the .gif.',
+    description: 'Turn a set of pictures into an animated GIF, with the speed and looping you choose; returns the .gif. Each frame gets its own palette of up to 256 colours (median cut, no dithering), and each frame replaces the last.',
     keywords: ['gif', 'animation', 'animated', 'frames', 'slideshow'] }),
 
   // Rule-based background removal.
@@ -150,7 +152,7 @@ export const composeTools: Tool[] = [
     description: 'Make a flat, single-colour background transparent: starting from the image border, removes connected pixels within a tolerance of the background colour (auto-detected from the corners or given). It keys on colour only and does not recognise subjects, so it is not for photos with busy backgrounds. Returns a PNG.',
     keywords: ['transparent', 'background remover', 'flood fill', 'cutout', 'solid color', 'png'] }),
   defineTool(removeEverywhere, { id: 'remove-white-background', name: 'Remove White Background', category: 'images', preset: { color: '#ffffff' },
-    description: 'Make white transparent: every pixel whose red, green and blue are all within the tolerance of 255 is cleared (or only white connected to the border, by scope), with an optional soft edge. Returns a PNG.',
+    description: 'Make the white background of an image transparent, for example for a logo or product photo; returns a PNG. By default only white that reaches the edge of the picture is removed, so white inside the subject is kept.',
     keywords: ['transparent', 'white background', 'logo', 'cutout', 'png'] }),
   defineTool(inkExtract, { id: 'signature-extractor', name: 'Signature Extractor', category: 'images',
     description: 'Lift dark handwriting off light paper: pixels darker than a brightness threshold are kept (optionally recoloured), brighter ones become transparent with a soft fade, and the result is trimmed to the ink. It keys on brightness only. Returns a PNG.',

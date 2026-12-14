@@ -176,8 +176,8 @@
   },
   {
    "id": "e-off-image",
-   "kind": "edge",
-   "title": "x beyond the right edge",
+   "kind": "breaking",
+   "title": "x beyond the right edge: refused, since nothing would be drawn",
    "args": {
     "input": {
      "file": {
@@ -189,7 +189,35 @@
     "x": "100",
     "y": "0"
    },
-   "outcome": "either"
+   "expect": {
+    "error": "wholly outside"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): the image is 40x30 (PIL), so a block starting at x=100 draws nothing; it used to report success with an unchanged image."
+  },
+  {
+   "id": "e-part-off",
+   "kind": "edge",
+   "title": "block running past the right edge: drawn and the cut-off is reported",
+   "args": {
+    "input": {
+     "file": {
+      "name": "shot.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAATklEQVR4nO3VMQ4AIQwDQcf//3OuhjInLUh4emtLV2uufoytQ5wwxVhpkzDGXGqVMMbPhUuaf1t3jbfWIU6YYqy0SRhjLrVKGGMudUn4A3tOBThC2cLWAAAAAElFTkSuQmCC"
+     }
+    },
+    "text": "Hi",
+    "x": "36",
+    "y": "0"
+   },
+   "expect": {
+    "contains": [
+     "cut off"
+    ],
+    "data": {
+     "clipped": true
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): a block starting 4 px from the right edge of the 40x30 image must run past it."
   },
   {
    "id": "e-moderate-long",

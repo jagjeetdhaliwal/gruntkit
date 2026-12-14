@@ -93,8 +93,9 @@ export const meme: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to caption.', required: true },
-    topText: { type: 'text', description: 'Text across the top. Give this, bottomText or both.', default: '' },
-    bottomText: { type: 'text', description: 'Text across the bottom.', default: '' },
+    // Short lines, so plain one-line fields: long captions still wrap on the image.
+    topText: { type: 'string', description: 'Text across the top. Give this, bottomText or both.', default: '' },
+    bottomText: { type: 'string', description: 'Text across the bottom.', default: '' },
     fontSize: { type: 'number', description: 'Font size in pixels (8-1000). 0 starts at a tenth of the image width and shrinks until each block fits in three lines.', default: 0 },
     uppercase: { type: 'boolean', description: 'Convert the text to capitals.', default: true },
     color: { type: 'string', description: 'Fill colour of the letters.', default: '#ffffff' },
@@ -121,10 +122,13 @@ export const meme: Engine = {
       if (!text) return;
       let size = fixed || Math.max(12, Math.round(source.width / 10));
       let lines: string[];
+      // Automatic size shrinks until the block fits in three lines and its longest word fits on a line, so a word
+      // is broken (with a hyphen) only when even the smallest size cannot hold it.
+      const longest = text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
       for (;;) {
         context.font = `bold ${size}px sans-serif`;
-        lines = wrapText(context, text, maxWidth);
-        if (fixed || lines.length <= 3 || size <= 12) break;
+        lines = wrapText(context, text, maxWidth, true);
+        if (fixed || size <= 12 || (lines.length <= 3 && context.measureText(longest).width <= maxWidth)) break;
         size = Math.max(12, Math.floor(size * 0.9));
       }
       sizes.push(size);
@@ -253,6 +257,9 @@ export const textOverlay: Engine = {
     if (args.x.trim() !== '') {
       bx = Math.round(parseLength(args.x, source.width, 'x'));
       by = Math.round(parseLength(args.y, source.height, 'y'));
+      if (bx >= source.width || by >= source.height || bx + blockW <= 0 || by + blockH <= 0) {
+        throw new ToolError(`The text block (${blockW}x${blockH} px at ${bx},${by}) would lie wholly outside the ${source.width}x${source.height} image, so nothing would be drawn; x must be below ${source.width} and y below ${source.height} (or use percentages such as 10%)`);
+      }
     } else {
       const margin = Math.round((source.width * marginPercent) / 100);
       const [fx, fy] = anchor(args.position);
@@ -276,8 +283,9 @@ export const textOverlay: Engine = {
       if (stroke !== 'transparent') context.strokeText(line, tx, ty);
       context.fillText(line, tx, ty);
     });
+    const clipped = bx < 0 || by < 0 || bx + blockW > source.width || by + blockH > source.height;
     const produced = await produce(graphics, out, `${stem(args.input.name)}-text`, pickFormat(args.format, args.input), args.quality);
-    return result(`Drew ${lines.length} line${lines.length === 1 ? '' : 's'} of text at ${bx},${by} (block ${blockW}x${blockH} px, font ${size} px)`, [produced], { lines, block: { x: bx, y: by, width: blockW, height: blockH }, fontSize: size });
+    return result(`Drew ${lines.length} line${lines.length === 1 ? '' : 's'} of text at ${bx},${by} (block ${blockW}x${blockH} px, font ${size} px)${clipped ? `; part of the block runs past the edge of the ${source.width}x${source.height} image and is cut off` : ''}`, [produced], { lines, block: { x: bx, y: by, width: blockW, height: blockH }, fontSize: size, clipped });
   },
 };
 
@@ -390,10 +398,12 @@ const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.07
 
 export const ascii: Engine = {
   id: 'compose-ascii',
+  // Wrapping a row onto two lines would scatter the picture.
+  display: { pre: true },
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to convert.', required: true },
     width: { type: 'number', description: 'Characters per line (1-500); never more than the image width in pixels.', default: 80 },
-    ramp: { type: 'string', description: 'Characters from lightest to heaviest ink. A cell with ink = 1 - luma/255 (luma = 0.2126R + 0.7152G + 0.0722B of its mean colour over white) gets the character at floor(ink x length), capped at the last one.', default: ' .:-=+*#%@' },
+    ramp: { type: 'string', description: 'Characters from lightest to darkest; darker parts of the picture use characters further along (transparent areas count as white).', default: ' .:-=+*#%@' },
     invert: { type: 'boolean', description: 'Give bright areas the heavy characters instead, for light text on a dark terminal.', default: false },
     charAspect: { type: 'number', description: 'Width of a character cell divided by its height (0.2-2). 0.5 suits most monospace fonts; 1 maps square pixel blocks.', default: 0.5 },
   },

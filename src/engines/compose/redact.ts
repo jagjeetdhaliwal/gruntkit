@@ -35,7 +35,7 @@ export const redact: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to edit.', required: true },
-    regions: { type: 'text', description: 'Areas to hide, one per line or separated by semicolons, each as x,y,width,height in pixels (10,20,200,50) or percent of the image (10%,20%,50%,25%). Empty means the whole image.', default: '' },
+    regions: { type: 'text', description: 'Areas to hide, one per line or separated by semicolons, each as x,y,width,height in pixels (10,20,200,50) or percent of the image (10%,20%,50%,25%); a box running past the edge is cut to the image. Empty means the whole image.', default: '' },
     method: { type: 'enum', values: ['blur', 'pixelate', 'solid'], description: 'blur smooths the area, pixelate replaces it with large blocks of the average colour, solid covers it with one colour. Only solid removes the information completely; blurred or pixelated text can sometimes be recovered.', default: 'blur' },
     strength: { type: 'number', description: 'Blur radius or pixelate block size in pixels (1-2000). 0 picks one: a fifth of a region\'s shorter side (at least 6), or 1/64 of the longer side when the whole image is processed.', default: 0 },
     color: { type: 'string', description: 'Fill colour for the solid method, as hex, rgb() or hsl().', default: '#000000' },
@@ -48,7 +48,9 @@ export const redact: Engine = {
     const source = await load(graphics, args.input);
     const image = getPixels(source);
     const whole = args.regions.trim() === '';
-    const regions = whole ? [{ x: 0, y: 0, width: source.width, height: source.height }] : parseRegions(args.regions, source.width, source.height);
+    // A box running past the edge (covering something in a corner) is cut to the picture rather than refused.
+    const regions: (Rect & { clipped?: boolean })[] = whole ? [{ x: 0, y: 0, width: source.width, height: source.height }] : parseRegions(args.regions, source.width, source.height, true);
+    const clipped = regions.filter((region) => region.clipped).length;
     const used: number[] = [];
     for (const region of regions) {
       const auto = whole ? Math.max(2, Math.round(Math.max(region.width, region.height) / 64)) : Math.max(6, Math.round(Math.min(region.width, region.height) / 5));
@@ -69,6 +71,7 @@ export const redact: Engine = {
     const produced = await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-${suffix}`, pickFormat(args.format, args.input), args.quality);
     const where = whole ? 'the whole image' : `${regions.length} region${regions.length === 1 ? '' : 's'}`;
     const how = args.method === 'solid' ? 'covered with a solid colour' : `${suffix} (${args.method === 'blur' ? 'radius' : 'block'} ${[...new Set(used)].join(', ')} px)`;
-    return result(`${where}: ${how}`.replace(/^t/, 'T'), [produced], { method: args.method, regions, strength: used });
+    const clipNote = clipped ? ` ${clipped} region${clipped === 1 ? ' ran' : 's ran'} past the edge of the ${source.width}x${source.height} image and ${clipped === 1 ? 'was' : 'were'} cut to fit.` : '';
+    return result(`${where}: ${how}.${clipNote}`.replace(/^t/, 'T'), [produced], { method: args.method, regions: regions.map(({ clipped: _c, ...rect }) => rect), strength: used, clippedRegions: clipped });
   },
 };

@@ -99,7 +99,10 @@ test('image-redact and image-pixelate: regions, block averages and solid fill', 
   const two = await only('image-redact', { input: half, regions: '0,0,1,1; 7,3,1,1', method: 'solid', color: '#00ff00' });
   assert.deepEqual(pixel(two.image, 0, 0), GREEN);
   assert.deepEqual(pixel(two.image, 7, 3), GREEN);
-  await assert.rejects(call('image-redact', { input: half, regions: '6,0,4,4' }), /does not fit/);
+  // A box past the edge is cut to the picture; one wholly outside is refused.
+  const edge = await call('image-redact', { input: half, regions: '6,0,4,4', method: 'solid' });
+  assert.deepEqual((edge.data as any).regions, [{ x: 6, y: 0, width: 2, height: 4 }]);
+  await assert.rejects(call('image-redact', { input: half, regions: '9,0,4,4' }), /wholly outside/);
   await assert.rejects(call('image-redact', { input: half, regions: '1,2,3' }), /four values/);
   await assert.rejects(call('image-redact', { input: half, regions: 'a,b,c,d' }), ToolError);
 });
@@ -199,14 +202,14 @@ test('color-extractor and image-palette: exact shares and deterministic median c
   assert.equal(result.text, '#ff0000  70.00%  rgb(255, 0, 0)\n#00ff00  20.00%  rgb(0, 255, 0)\n#0000ff  10.00%  rgb(0, 0, 255)');
   assert.equal((result.data as any).exact, true);
   assert.equal(result.files, undefined);
-  // Two colours: the first cut separates red from the rest, whose mean is reported.
+  // Two colours: the first cut separates red from the rest. That group's mean, (20 x #00ff00 + 10 x #0000ff) / 30 =
+  // (0, 170, 85), is in no pixel, so the swatch is the picture's colour nearest it: #00ff00.
   const two = (await data('color-extractor', { input, count: 2 })).colors;
   assert.equal(two.length, 2);
   assert.equal(two[0].hex, '#ff0000');
   assert.equal(two[0].share, 70);
   assert.equal(two[1].share, 30);
-  // (20 x #00ff00 + 10 x #0000ff) / 30 = (0, 170, 85)
-  assert.equal(two[1].hex, '#00aa55');
+  assert.equal(two[1].hex, '#00ff00');
 
   const gradient = await png('g.png', 64, 64, (c) => {
     const image = c.createImageData(64, 64);
@@ -357,6 +360,17 @@ test('meme-generator, add-caption and add-text-to-image', async () => {
   assert.equal(corner.block.y + corner.block.height, 120);
   await assert.rejects(call('add-text-to-image', { input, text: 'Hi', x: '10' }), /both x and y/);
   await assert.rejects(call('add-text-to-image', { input, text: 'Hi', color: 'reddish' }), ToolError);
+  // A block wholly off the picture would draw nothing: refused rather than reported as drawn.
+  await assert.rejects(call('add-text-to-image', { input, text: 'Hi', x: '3000', y: '10' }), /wholly outside the 200x120 image/);
+  await assert.rejects(call('add-text-to-image', { input, text: 'Hi', x: '150%', y: '10' }), /wholly outside/);
+  assert.match((await call('add-text-to-image', { input, text: 'Hi', x: '190', y: '10', fontSize: 20 })).text, /cut off/);
+
+  // Automatic meme size shrinks until the longest word fits on a line instead of splitting it.
+  const words = await call('meme-generator', { input, topText: 'supercalifragilisticexpialidocious antidisestablishmentarianism' });
+  const size = (words.data as any).fontSizes[0];
+  const probe = graphics.create(1, 1).context;
+  probe.font = `bold ${size}px sans-serif`;
+  assert.ok(probe.measureText('SUPERCALIFRAGILISTICEXPIALIDOCIOUS').width <= 200 * 0.92 || size === 12, `size ${size}`);
 });
 
 test('text on images: a 100,000-character word is split quickly, and text taller than the image is refused', async () => {
@@ -662,7 +676,11 @@ test('gif-maker: block structure, palettes, timing and decoded pixels', async ()
   assert.equal(third[0], 'clear');
   assert.equal(third[5], '255,255,255');
   assert.equal(gif.frames[2]!.packed, 0x09); // transparent flag, disposal 2
-  assert.equal(gif.frames[0]!.packed, 0x04);
+  // Frame 3 has clear pixels, so the frames before it are cleared too: the green frame must not show through it.
+  assert.equal(gif.frames[0]!.packed, 0x08);
+  assert.equal(gif.frames[1]!.packed, 0x08);
+  const opaque = readGif((await call('gif-maker', { inputs: [one, two] })).files![0]!.bytes);
+  assert.deepEqual(opaque.frames.map((f) => f.packed), [0x04, 0x04]); // nothing clear: frames are left in place
   assert.match(result.text, /3 frames, 250 ms each, loops forever/);
   assert.match(result.text, /kept exactly/);
   // The platform decoder shows the first frame.
@@ -711,7 +729,9 @@ test('background removal: flat colour, white, ink and chroma key', async () => {
   assert.equal((flood.result.data as any).clearedPixels, 300);
   assert.equal((flood.result.data as any).color, '#ffffff');
   assert.equal(flood.file.name, 'ring-transparent.png');
-  const everywhere = await only('remove-white-background', { input: ring });
+  // Remove White Background keeps enclosed white by default too; scope everywhere clears it.
+  assert.deepEqual(pixel((await only('remove-white-background', { input: ring })).image, 9, 9), WHITE);
+  const everywhere = await only('remove-white-background', { input: ring, scope: 'everywhere' });
   assert.deepEqual(pixel(everywhere.image, 9, 9), CLEAR);
   assert.deepEqual(pixel(everywhere.image, 6, 6), RED);
   assert.equal((everywhere.result.data as any).clearedPixels, 316);
@@ -731,6 +751,8 @@ test('background removal: flat colour, white, ink and chroma key', async () => {
   assert.deepEqual([pixel(soft.image, 1, 0)[3], pixel(soft.image, 2, 0)[3], pixel(soft.image, 3, 0)[3]], [0, 128, 255]); // (30 - 10) / 40 = 0.5
   await assert.rejects(call('remove-background', { input: await png('e.png', 4, 4, () => {}) }), /cannot be detected/);
   await assert.rejects(call('remove-background', { input: ring, tolerance: 300 }), ToolError);
+  // Nothing to remove: refused with advice instead of an unchanged copy.
+  await assert.rejects(call('remove-white-background', { input: await flat('dark.png', 4, 4, '#202020') }), /No background of #ffffff/);
 
   // Signature: dark strokes on light paper, trimmed to the ink.
   const paper = await png('sig.png', 30, 20, (c) => {
@@ -944,7 +966,7 @@ test('examples fixtures: exact pixels of the outputs the worked examples only si
   const logo = await fixture('compose-logo');
   const connected = (await only('remove-background', { input: logo })).image;
   assert.deepEqual([pixel(connected, 0, 0), pixel(connected, 10, 10), pixel(connected, 18, 13)], [CLEAR, [29, 78, 216, 255], WHITE]);
-  const everywhere = (await only('remove-white-background', { input: logo })).image;
+  const everywhere = (await only('remove-white-background', { input: logo, scope: 'everywhere' })).image;
   assert.deepEqual([pixel(everywhere, 0, 0), pixel(everywhere, 18, 13)], [CLEAR, CLEAR]);
   const ink = (await only('signature-extractor', { input: await fixture('compose-signature'), ink: '#1d4ed8', trim: false })).image;
   assert.deepEqual([pixel(ink, 5, 8), pixel(ink, 0, 0)], [[29, 78, 216, 255], CLEAR]);

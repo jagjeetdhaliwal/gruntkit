@@ -7,7 +7,7 @@ import { ToolError, parseDecimal } from '../../registry.ts';
 import { utcMs } from '../convert/time-core.ts';
 import { parseColor } from '../design/util.ts';
 import { inspect } from './formats.ts';
-import { checkSize, imageEngine, inRange, rasterOf, surfaceOf, wholeNumber, type Step } from './io.ts';
+import { checkSize, imageEngine, inRange, rasterOf, surfaceOf, wholeNumber, withName, type Step } from './io.ts';
 import { cropRaster, gaussianBlur, newRaster, to8, type Raster } from './pixels.ts';
 
 const GRAVITY = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
@@ -15,7 +15,7 @@ const GRAVITY = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-ri
 /** A colour parameter that may also be "transparent", as 0-255 RGBA. */
 export function colorOrClear(text: string, label: string): [number, number, number, number] {
   if (text.trim().toLowerCase() === 'transparent') return [0, 0, 0, 0];
-  const { r, g, b, a } = parseColor(text, label);
+  const { r, g, b, a } = parseColor(withName(text), label);
   return [Math.round(r), Math.round(g), Math.round(b), Math.round(a * 255)];
 }
 
@@ -60,10 +60,11 @@ function placed(source: Raster, width: number, height: number, dx: number, dy: n
 /** CSS-style padding: one value for all sides, two for vertical and horizontal, four for top, right, bottom, left. */
 function parsePadding(text: string): [number, number, number, number] {
   const parts = text.split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
-  if (![1, 2, 4].includes(parts.length) || parts.some((n) => !Number.isInteger(n) || n < 0)) {
-    throw new ToolError(`Cannot read padding "${text}"; give whole pixels: one value for every side, two for top-and-bottom and left-and-right, or four for top, right, bottom, left`);
+  if (parts.length < 1 || parts.length > 4 || parts.some((n) => !Number.isInteger(n) || n < 0)) {
+    throw new ToolError(`Cannot read padding "${text}"; give whole pixels as in CSS: one value for every side, two for top-and-bottom and left-and-right, three for top, left-and-right and bottom, or four for top, right, bottom, left`);
   }
-  const [a, b = a, c = a, d = b] = parts.length === 2 ? [parts[0]!, parts[1]!, parts[0]!, parts[1]!] : parts;
+  // CSS shorthand: missing values repeat the opposite side (right from top, bottom from top, left from right).
+  const [a, b = a, c = a, d = b] = parts;
   return [a!, b!, c!, d!];
 }
 
@@ -87,7 +88,7 @@ export const imageCanvasSize = imageEngine({
   params: {
     width: { type: 'number', description: 'New canvas width in pixels; omitted keeps the picture\'s width. Smaller than the picture crops it' },
     height: { type: 'number', description: 'New canvas height in pixels; omitted keeps the picture\'s height. Smaller than the picture crops it' },
-    padding: { type: 'string', default: '', description: 'Space to add instead of a size, in pixels: "40" on every side, "20 40" top-and-bottom then left-and-right, or "10 20 30 40" top, right, bottom, left' },
+    padding: { type: 'string', default: '', description: 'Space to add instead of a size, in pixels, as in CSS: "40" on every side, "20 40" top-and-bottom then left-and-right, "10 20 30" top, left-and-right, bottom, or "10 20 30 40" top, right, bottom, left' },
     ratio: { type: 'string', default: '', description: 'Grow the canvas to the smallest one of this aspect ratio (such as 1:1, 4:5 or 16:9) that holds the whole picture' },
     gravity: { type: 'enum', values: GRAVITY, default: 'center', description: 'Where the picture sits on the new canvas (with width, height or ratio)' },
     color: { type: 'string', default: 'transparent', description: 'Colour of the added space: "transparent", hex, rgb() or hsl(). JPEG output puts the background colour behind transparent space' },
@@ -538,7 +539,7 @@ export const photoDateStamp = imageEngine({
       const taken = (tags.dateTimeOriginal ?? tags.dateTime) as string | undefined;
       day = taken ? parseDay(taken) : undefined;
       source = tags.dateTimeOriginal ? 'EXIF DateTimeOriginal' : 'EXIF DateTime';
-      if (!day) throw new ToolError(`${image.file.name} has no EXIF date to read; give the date to print, such as date=2024-05-17`);
+      if (!day) throw new ToolError(`${image.file.name} has no EXIF date; type the date to print in the Date box, for example 2024-05-17`);
     }
     const fixed = inRange(args.size, 'size', 0, 1000);
     if (fixed !== 0 && fixed < 6) throw new ToolError('"size" must be 0 (automatic) or from 6 to 1000');

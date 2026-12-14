@@ -1358,9 +1358,9 @@
    }
   },
   {
-   "id": "b-missing-gamma",
-   "kind": "breaking",
-   "title": "gamma without its required value",
+   "id": "e-default-missing-gamma",
+   "kind": "edge",
+   "title": "gamma left out: the default 1.5 is used",
    "args": {
     "input": {
      "file": {
@@ -1371,8 +1371,43 @@
     "effects": "gamma"
    },
    "expect": {
-    "error": "gamma"
-   }
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        245,
+        39,
+        202,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: round(255 x (v/255)^(1/1.5)) per channel of the source pixels. Changed after the by-hand review (2026-12-13): gamma now defaults to 1.5 instead of being required, so a first run works."
   },
   {
    "id": "b-bad-number",
@@ -1438,6 +1473,44 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-alias-commas",
+   "kind": "edge",
+   "title": "greyscale and comma-separated effects are accepted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "greyscale, sepia"
+   },
+   "expect": {
+    "contains": [
+     "Applied grayscale, sepia"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-13): the site itself writes \"greyscale\", and \"sepia, vignette\" used to fail as an unknown effect \"sepia,\"."
+  },
+  {
+   "id": "b-range-named",
+   "kind": "breaking",
+   "title": "a range error says which effect it belongs to",
+   "args": {
+    "input": {
+     "file": {
+      "name": "grid.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAALElEQVR4nGP4z8DAAMb///9nYWRgaGhs8Egx5r4bwFDf0Pj/P4OcTdQH/i0AI68PfXJFchsAAAAASUVORK5CYII="
+     }
+    },
+    "effects": "grayscale; vignette amount=150"
+   },
+   "expect": {
+    "error": "vignette: \"amount\" must be"
+   },
+   "source": "Changed after the by-hand review (2026-12-13): several effects have an \"amount\", so the error now starts with the effect name."
   }
  ]
 }

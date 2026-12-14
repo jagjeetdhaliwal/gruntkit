@@ -2,7 +2,7 @@
 // and several photos laid out on a collage template.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { need, type Graphics, type Surface } from '../../platform.ts';
-import { IMAGE_ACCEPT, PNG_OUTPUT_PARAMS, blank, boxBlur, color, drawFit, load, pickFormat, produce, result, stem, wholeInRange, type Rect } from './util.ts';
+import { IMAGE_ACCEPT, OUTPUT_PARAMS, PNG_OUTPUT_PARAMS, blank, boxBlur, color, drawFit, load, pickFormat, produce, result, stem, wholeInRange, type Rect } from './util.ts';
 
 /** A copy of `source` scaled to cover `width` x `height`, then blurred: a soft backdrop made of the picture itself. */
 function blurredBackdrop(graphics: Graphics, source: Surface, width: number, height: number, radius: number): Surface {
@@ -34,7 +34,8 @@ export const squareImage: Engine = {
     size: { type: 'number', description: 'Side of the square in pixels (16-8000); 0 uses the longer side of the image, so nothing is scaled.', default: 0 },
     padding: { type: 'number', description: 'Space kept clear around the picture on its longer side, in pixels (0-2000), so it does not touch the edges.', default: 0 },
     blur: { type: 'number', description: 'Blur radius for the blurred background in pixels (1-200); 0 picks one twentieth of the side.', default: 0 },
-    ...PNG_OUTPUT_PARAMS,
+    ...OUTPUT_PARAMS,
+    format: { ...OUTPUT_PARAMS.format, description: 'Output format. "same" keeps JPEG and WebP photos in their format (a JPEG stays a small JPEG) and writes PNG otherwise, and always PNG with a transparent background. JPEG has no transparency: transparent areas become white.' },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -61,10 +62,16 @@ export const squareImage: Engine = {
     out.context.imageSmoothingQuality = 'high';
     if (placed.width === source.width && placed.height === source.height) out.context.drawImage(source.source, placed.x, placed.y);
     else out.context.drawImage(source.source, placed.x, placed.y, placed.width, placed.height);
-    const produced = await produce(graphics, out, `${stem(args.input.name)}-square`, pickFormat(args.format), args.quality);
+    // "same" keeps a JPEG photo a JPEG (a PNG of a photo is many times larger), except where the sides must stay clear.
+    const format = args.format === 'same' && args.background === 'transparent' ? 'png' : pickFormat(args.format, args.input);
+    const produced = await produce(graphics, out, `${stem(args.input.name)}-square`, format, args.quality);
     const behind = args.background === 'blur' ? `a blurred copy (radius ${blurRadius} px)` : args.background === 'color' ? `solid ${args.color.trim()}` : 'transparency';
-    const lost = args.background === 'transparent' && args.format === 'jpeg' ? ' JPEG has no transparency, so the sides are white.' : '';
-    return result(`Fitted ${source.width}x${source.height} whole into a ${size}x${size} square at (${placed.x}, ${placed.y}), ${placed.width}x${placed.height}, with ${behind} around it.${lost}`, [produced],
+    const lost = args.background === 'transparent' && format === 'jpeg' ? ' JPEG has no transparency, so the sides are white.' : '';
+    const nothingAdded = placed.x === 0 && placed.y === 0 && placed.width === size && placed.height === size;
+    const headline = nothingAdded
+      ? `${args.input.name} is already square (${source.width}x${source.height}), so nothing was added${size !== source.width ? `; it was only resized to ${size}x${size}` : ''}.`
+      : `Fitted ${source.width}x${source.height} whole into a ${size}x${size} square at (${placed.x}, ${placed.y}), ${placed.width}x${placed.height}, with ${behind} around it.${lost}`;
+    return result(headline, [produced],
       { size, background: args.background, placed, ...(args.background === 'blur' ? { blur: blurRadius } : {}) });
   },
 };

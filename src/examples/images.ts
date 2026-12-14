@@ -81,7 +81,7 @@ export const imagesExamples: Examples = {
 
   'image-compress': [
     { args: { input: { fixture: 'jpeg' }, quality: 60, maxSide: 32 }, expect: { ...sized(32, 24, 'image/jpeg'), data: { name: 'sample-compressed.jpg', width: 32, height: 24 } }, source: HAND },
-    { title: 'PNG is lossless, so quality has no effect', args: { input: png }, expect: { ...sized(64, 48), contains: ['PNG output is a lossless re-encode'] } },
+    { title: 'a file the re-encode would only make bigger comes back unchanged', args: { input: png }, expect: { ...sized(64, 48), data: { keptOriginal: true, savedBytes: 0 }, contains: ['the original file is returned unchanged'] } },
   ],
   'image-compress-to-size': [
     { title: 'a JPEG already within the limit is returned as it is, not re-encoded', args: { input: { fixture: 'jpeg' }, maxKb: 5 },
@@ -135,7 +135,8 @@ export const imagesExamples: Examples = {
   'image-effects': [
     { args: { input: png, effects: 'grayscale; brightness-contrast contrast=20; vignette amount=40' }, expect: { ...sized(64, 48), data: { applied: [{ effect: 'grayscale' }, { effect: 'brightness-contrast', brightness: 0, contrast: 20 }, { effect: 'vignette', amount: 40, start: 30 }] }, contains: ['Applied grayscale, brightness-contrast, vignette'] } },
     { title: 'unknown effect is an error', args: { input: png, effects: 'sparkle' }, expect: { error: 'Unknown effect "sparkle"' } },
-    { title: 'a required option is missing', args: { input: png, effects: 'gamma' }, expect: { error: 'gamma: needs gamma=<value>' } },
+    { title: 'a value out of range names its effect', args: { input: png, effects: 'grayscale; vignette amount=150' }, expect: { error: 'vignette: "amount" must be a number from 0 to 100' } },
+    { title: 'greyscale is accepted, and commas separate effects', args: { input: png, effects: 'greyscale, sepia' }, expect: { ...sized(64, 48), contains: ['Applied grayscale, sepia'] } },
   ],
   'grayscale-image': [effect('grayscale')],
   'sepia-filter': [effect('sepia', { amount: 80 })],
@@ -153,7 +154,7 @@ export const imagesExamples: Examples = {
   'film-grain': [{ title: 'seeded, so repeatable', args: { input: png, amount: 10, seed: 42 }, expect: { ...sized(64, 48), contains: ['Grain seed 42'] } }],
   'blur-image': [effect('blur', { radius: 2 })],
   'sharpen-image': [effect('sharpen', { amount: 100 })],
-  'gamma-correction': [effect('gamma', { gamma: 2.2 }), { title: 'gamma is required', args: { input: png }, expect: { error: 'missing required parameter "gamma"' } }],
+  'gamma-correction': [effect('gamma', { gamma: 2.2 }), { title: 'without a value gamma 1.5 is used', args: { input: png }, expect: sized(64, 48) }],
   'hue-shift': [effect('hue-saturation', { hue: 120, saturation: -20 })],
   'solarize-image': [effect('solarize', { threshold: 128 })],
   'brightness-contrast': [effect('brightness-contrast', { brightness: 10, contrast: 20 }), { title: 'out of range', args: { input: png, contrast: 150 }, expect: { error: '"contrast" must be a number from -100 to 100' } }],
@@ -183,7 +184,7 @@ export const imagesExamples: Examples = {
   'photo-date-stamp': [
     { args: { input: png, date: '2024-05-17' }, expect: { ...sized(64, 48), data: { name: 'sample-dated.png', text: "'24 5 17", date: '2024-05-17', from: 'given', fontSize: 10 } } },
     { title: 'day-first style', args: { input: png, date: '2024-05-07', style: 'dd.mm.yyyy' }, expect: { data: { text: '07.05.2024' } } },
-    { title: 'no date in the file and none given', args: { input: { fixture: 'images-exif-jpeg' } }, expect: { error: 'has no EXIF date to read' } },
+    { title: 'no date in the file and none given', args: { input: { fixture: 'images-exif-jpeg' } }, expect: { error: 'has no EXIF date; type the date to print in the Date box' } },
   ],
   'image-histogram': [
     { args: { input: png }, expect: {

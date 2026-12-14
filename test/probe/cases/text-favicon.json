@@ -43,6 +43,71 @@
    }
   },
   {
+   "id": "n-site-name",
+   "kind": "normal",
+   "title": "a site name goes into the web manifest as name and short_name",
+   "args": {
+    "input": "A",
+    "name": "My Site"
+   },
+   "expect": {
+    "data": {
+     "manifest": {
+      "name": "My Site",
+      "short_name": "My Site",
+      "display": "standalone"
+     }
+    }
+   },
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {
+     "which": "all"
+    },
+    "expect": {
+     "files": {
+      "count": 3
+     },
+     "data": {
+      "images": 3
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): browsers need name or short_name in the manifest to install a site (web app manifest spec); the manifest used to hold only icons."
+  },
+  {
+   "id": "e-no-name",
+   "kind": "normal",
+   "title": "without a name the result says the manifest needs one",
+   "args": {
+    "input": "A"
+   },
+   "expect": {
+    "contains": [
+     "has no name"
+    ]
+   },
+   "then": {
+    "tool": "ico-to-png",
+    "into": "input",
+    "from": "file",
+    "args": {
+     "which": "all"
+    },
+    "expect": {
+     "files": {
+      "count": 3
+     },
+     "data": {
+      "images": 3
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-13): an unnamed manifest is flagged by browsers, so the result says so."
+  },
+  {
    "id": "n-square-colour",
    "kind": "normal",
    "title": "square shape in a given colour: the 48 px icon's corner is that colour",

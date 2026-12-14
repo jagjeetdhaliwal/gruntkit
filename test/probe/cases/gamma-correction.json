@@ -731,7 +731,12 @@
       {
        "x": 3,
        "y": 2,
-       "rgba": [248, 70, 218, 128],
+       "rgba": [
+        248,
+        70,
+        218,
+        128
+       ],
        "tolerance": 1
       }
      ]
@@ -912,9 +917,9 @@
    "source": "numpy"
   },
   {
-   "id": "b-missing",
-   "kind": "breaking",
-   "title": "gamma is required",
+   "id": "e-default-missing",
+   "kind": "edge",
+   "title": "gamma left out: the default 1.5 is used",
    "args": {
     "input": {
      "file": {
@@ -923,7 +928,44 @@
      }
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "files": {
+     "count": 1,
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rgba": [
+        0,
+        255,
+        0,
+        255
+       ]
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rgba": [
+        245,
+        39,
+        202,
+        255
+       ]
+      }
+     ]
+    }
+   },
+   "source": "PIL: round(255 x (v/255)^(1/1.5)) per channel of the source pixels. Changed after the by-hand review (2026-12-13): gamma now defaults to 1.5 instead of being required, so a first run works."
   },
   {
    "id": "b-truncated",
