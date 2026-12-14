@@ -168,6 +168,44 @@
     "matches": "^(?![\\s\\S]*<img)"
    },
    "source": "HTML escaping"
+  },
+  {
+   "id": "e-sheet-quoted-newline",
+   "kind": "edge",
+   "title": "spreadsheet copy: quoted cell with a line break and a tab",
+   "args": {
+    "input": "Task\tNotes\tOwner\nDeploy\t\"line one\nline two\"\tZoë\nTest\t\"a\tb\"\tBo"
+   },
+   "expect": {
+    "contains": [
+     "<td>line one<br>line two</td>",
+     "<td>a\tb</td>",
+     "<td>Zoë</td>"
+    ],
+    "data": {
+     "rows": 2,
+     "columns": 3
+    }
+   },
+   "source": "Python csv.reader(delimiter='\\t'): 3 columns, 2 body rows; the line break shown as <br>. Added after the by-hand review (2026-12-14): the row was split in two and a quoted tab added a column."
+  },
+  {
+   "id": "e-unclosed-quote",
+   "kind": "edge",
+   "title": "a quote that never closes is kept as text",
+   "args": {
+    "input": "a,b\n\"open,x\n1,2"
+   },
+   "expect": {
+    "contains": [
+     "<td>&quot;open</td>"
+    ],
+    "data": {
+     "rows": 2,
+     "columns": 2
+    }
+   },
+   "source": "no closing quote: read as a plain character, as before. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

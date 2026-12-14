@@ -68,7 +68,7 @@ test('options reach the compiler: lib, target, jsx and strict', async () => {
   assert.equal((await run({ input: 'const ok = [1, 2].at(-1);\n', target: 'es2022', lib: 'es2022' })).errors, 0);
   assert.ok((await run({ input: 'export const x = <div />;\n', jsx: 'react' })).diagnostics.some((d) => d.code === 'TS2874'), 'react mode wants React in scope');
   assert.equal((await run({ input: 'function f(a) { return a; }\n', strict: false })).errors, 0);
-  await assert.rejects(runTool(tool, { input: 'let a = 1;', lib: 'es2022, nodom' }, platform), /refused the options: Argument for '--lib' option must be/);
+  await assert.rejects(runTool(tool, { input: 'let a = 1;', lib: 'es2022, nodom' }, platform), /^ToolError: "nodom" is not a TypeScript lib name; common ones: es2022, esnext, dom/);
   await assert.rejects(runTool(tool, { input: 'let a = 1;', lib: '../x' }, platform), /is not a library name/);
   await assert.rejects(runTool(tool, { input: 'x', files: [file('input.ts', 'y')] }, platform), /also named input\.ts/);
   await assert.rejects(runTool(tool, { files: [file('notes.md', '# hi')] }, platform), /notes\.md is not a TypeScript file/);

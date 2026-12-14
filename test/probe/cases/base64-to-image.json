@@ -148,6 +148,72 @@
     "input": "data:image/png;base64,@@@"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-cut-header",
+   "kind": "bad",
+   "title": "PNG data URI cut off inside the header",
+   "args": {
+    "input": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA"
+   },
+   "expect": {
+    "error": "ends early"
+   },
+   "source": "18 bytes: signature plus the IHDR length and name, no width or height (PNG spec 11.2.2). Added after the by-hand review (2026-12-14): it was offered as a PNG that will not open."
+  },
+  {
+   "id": "e-cut-before-iend",
+   "kind": "edge",
+   "title": "PNG cut off after its header: note, still saved",
+   "args": {
+    "input": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYAJDUB"
+   },
+   "expect": {
+    "contains": [
+     "size: 3 × 2",
+     "note: the data ends early: this PNG stops before its IEND chunk"
+    ],
+    "data": {
+     "width": 3,
+     "height": 2,
+     "bytes": 60
+    }
+   },
+   "source": "first 60 of the 77 bytes of the 3x2 PNG in n-png-data-uri (Python); no IEND chunk. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-wrong-extension",
+   "kind": "edge",
+   "title": "JPEG bytes named avatar.png are saved as avatar.jpg",
+   "args": {
+    "input": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAEAAUDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDz+iiiv7jP46P/2Q==",
+    "filename": "avatar.png"
+   },
+   "expect": {
+    "contains": [
+     "file: avatar.jpg",
+     "note: saved as avatar.jpg, not avatar.png"
+    ],
+    "data": {
+     "name": "avatar.jpg"
+    }
+   },
+   "source": "the n-jpeg bytes (FF D8 FF ... FF D9). Added after the by-hand review (2026-12-14): a JPEG was saved under a .png name."
+  },
+  {
+   "id": "e-quoted-json-string",
+   "kind": "edge",
+   "title": "Base64 copied with its JSON quotes and comma",
+   "args": {
+    "input": "\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGP8z8DQwAAFTDAGiAYAJDUBgw8olQgAAAAASUVORK5CYII=\","
+   },
+   "expect": {
+    "data": {
+     "mime": "image/png",
+     "bytes": 77
+    }
+   },
+   "source": "same 77-byte PNG; quotes and trailing comma are not Base64. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

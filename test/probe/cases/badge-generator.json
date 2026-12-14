@@ -91,13 +91,13 @@
    "kind": "edge",
    "title": "non-Latin text",
    "args": {
-    "label": "\u0441\u0442\u0430\u0442\u0443\u0441",
-    "message": "\u901a\u8fc7 \u2713"
+    "label": "статус",
+    "message": "通过 ✓"
    },
    "expect": {
     "contains": [
-     ">\u0441\u0442\u0430\u0442\u0443\u0441</text>",
-     ">\u901a\u8fc7 \u2713</text>"
+     ">статус</text>",
+     ">通过 ✓</text>"
     ]
    }
   },
@@ -158,6 +158,20 @@
     "message": "a\ud800"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-snippets-in-text",
+   "kind": "edge",
+   "title": "the text gives the Markdown and HTML snippets after the SVG",
+   "args": {
+    "label": "build",
+    "message": "passing",
+    "link": "https://example.com/ci"
+   },
+   "expect": {
+    "matches": "^<svg [\\s\\S]*</svg>\\n\\nMarkdown:\\n\\[!\\[build: passing\\]\\(badge\\.svg\\)\\]\\(https://example\\.com/ci\\)\\n\\nHTML:\\n<a href=\"https://example\\.com/ci\"><img src=\"badge\\.svg\" alt=\"build: passing\"></a>$"
+   },
+   "source": "CommonMark linked image; HTML a/img. Added after the by-hand review (2026-12-14): the snippets were only in data, so the link field seemed to do nothing."
   }
  ]
 }

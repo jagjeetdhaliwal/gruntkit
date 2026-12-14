@@ -184,6 +184,61 @@
      "bytes": 1200000
     }
    }
+  },
+  {
+   "id": "e-declared-csv",
+   "kind": "edge",
+   "title": "data:text/csv keeps its type and .csv",
+   "args": {
+    "input": "data:text/csv;charset=utf-8,name%2Ccity%0AAnn%2CParis%0A",
+    "filename": "people"
+   },
+   "expect": {
+    "data": {
+     "mime": "text/csv",
+     "name": "people.csv"
+    },
+    "files": {
+     "count": 1,
+     "type": "text/csv",
+     "contains": [
+      "name,city"
+     ]
+    },
+    "matches": "^(?![\\s\\S]*note:)"
+   },
+   "source": "RFC 4180 registers text/csv (.csv); the bytes are plain text, which does not contradict it. Added after the by-hand review (2026-12-14): saved as people.txt with a mismatch note."
+  },
+  {
+   "id": "e-declared-calendar",
+   "kind": "edge",
+   "title": "data:text/calendar keeps its type and .ics",
+   "args": {
+    "input": "data:text/calendar;base64,QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KRU5EOlZDQUxFTkRBUg0K",
+    "filename": "invite"
+   },
+   "expect": {
+    "data": {
+     "mime": "text/calendar",
+     "name": "invite.ics"
+    }
+   },
+   "source": "RFC 5545 registers text/calendar with extension .ics. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-cut-zip",
+   "kind": "edge",
+   "title": "first 10 bytes of a ZIP: note that it is cut off",
+   "args": {
+    "input": "UEsDBBQAAAAIAA"
+   },
+   "expect": {
+    "contains": [
+     "type: ZIP archive (application/zip)",
+     "note: the data ends early: this ZIP stops before its end-of-central-directory record"
+    ]
+   },
+   "source": "PKWARE APPNOTE 4.3.16: every ZIP ends with an end-of-central-directory record (50 4B 05 06); these 10 bytes are only a local header start. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

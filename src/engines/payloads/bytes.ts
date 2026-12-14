@@ -11,7 +11,9 @@ export const BYTES_PARAM = {
   default: 'auto',
 } as const;
 
-const HEX_ONLY = /^(?:0x)?[0-9a-fA-F\s:,-]*$/;
+// Hex digits in groups split by spaces, colons, commas or dashes; each group may start
+// with 0x (as in a C array: 0x08, 0x96). A 0x inside a group is left to Base64.
+const looksHex = (text: string): boolean => text.split(/[\s:,-]+/).every((group) => /^(?:0x)?[0-9a-f]*$/i.test(group));
 
 /** Decode Base64 or Base64url, ignoring whitespace; padding is optional. */
 export function decodeBase64(text: string, what = 'input'): Uint8Array {
@@ -36,7 +38,7 @@ export function decodeHex(text: string, what = 'input'): Uint8Array {
 export function readBytes(text: string, encoding: string, what = 'input'): { bytes: Uint8Array; encoding: 'hex' | 'base64' } {
   const trimmed = text.trim();
   if (trimmed === '') throw new ToolError(`The ${what} is empty`);
-  const hex = encoding === 'hex' || (encoding === 'auto' && HEX_ONLY.test(trimmed) && trimmed.replace(/0x|[\s:,-]/gi, '').length % 2 === 0);
+  const hex = encoding === 'hex' || (encoding === 'auto' && looksHex(trimmed) && trimmed.replace(/0x|[\s:,-]/gi, '').length % 2 === 0);
   return hex ? { bytes: decodeHex(trimmed, what), encoding: 'hex' } : { bytes: decodeBase64(trimmed, what), encoding: 'base64' };
 }
 
@@ -44,7 +46,8 @@ export interface DataUri { mime: string | null; bytes: Uint8Array; parameters: R
 
 /** Base64 text, or a data: URI (Base64 or percent-encoded). */
 export function readDataUri(text: string): DataUri {
-  const trimmed = text.trim();
+  // Quotes and a trailing comma or semicolon, as copied from JSON, code or CSS, are not part of it.
+  const trimmed = text.trim().replace(/^(["'`])([\s\S]*)\1\s*[,;]?$/, '$2').trim();
   if (trimmed === '') throw new ToolError('The input is empty; paste Base64 text or a data: URI');
   const match = /^data:([^,]*?),(.*)$/is.exec(trimmed);
   if (!match) return { mime: null, bytes: decodeBase64(trimmed), parameters: {} };

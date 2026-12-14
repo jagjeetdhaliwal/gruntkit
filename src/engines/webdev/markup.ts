@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { encodeComponent } from '../uri.ts';
 import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
 import { maxOf } from '../extremes.ts';
+import { displayWidth } from '../text/shared.ts';
 
 // Snippets for web pages: tables, mailto: links, YouTube embeds, and an
 // accessibility check of HTML.
@@ -12,32 +13,52 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '
 
 type Align = 'left' | 'center' | 'right' | '';
 
-function splitCells(line: string, delimiter: string): string[] {
-  if (delimiter === '|') {
-    const trimmed = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
-    return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
-  }
-  if (delimiter === ',') {
-    // CSV-style: quotes may wrap a cell containing commas.
-    const cells: string[] = [];
-    let cell = '';
-    let quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]!;
-      if (quoted) {
-        if (ch === '"' && line[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') quoted = false; else cell += ch;
-      } else if (ch === '"' && cell.trim() === '') { quoted = true; cell = ''; } else if (ch === ',') { cells.push(cell.trim()); cell = ''; } else cell += ch;
+function pipeCells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+  return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
+}
+
+/**
+ * Tab- or comma-separated rows as Excel and Google Sheets copy them: a cell may be wrapped in
+ * quotes ("" for a quote) and then hold the separator, tabs or line breaks. A quote that is
+ * never closed is read as a plain character.
+ */
+function delimitedRows(text: string, delimiter: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  // Where the open quote started, and the row as it was, to go back if it never closes.
+  let opened: { at: number; rows: number; row: string[]; cell: string } | undefined;
+  const literal = new Set<number>();
+  const endRow = () => {
+    row.push(cell.trim());
+    if (row.some((c) => c !== '')) rows.push(row);
+    row = []; cell = '';
+  };
+  for (let i = 0; i <= text.length; i++) {
+    if (i === text.length) {
+      if (!opened) break;
+      // Unclosed: read that quote as text and carry on from there.
+      literal.add(opened.at);
+      rows.length = opened.rows; row = opened.row; cell = opened.cell; i = opened.at - 1; opened = undefined;
+      continue;
     }
-    cells.push(cell.trim());
-    return cells;
+    const ch = text[i]!;
+    if (opened) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') opened = undefined; else cell += ch;
+    } else if (ch === '"' && cell.trim() === '' && !literal.has(i)) { opened = { at: i, rows: rows.length, row: [...row], cell }; cell = ''; }
+    else if (ch === delimiter) { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; endRow(); }
+    else cell += ch;
   }
-  return line.split('\t').map((cell) => cell.trim());
+  endRow();
+  return rows.map((r) => r.map((c) => c.replace(/\r\n|\r/g, '\n')));
 }
 
 export const tableGenerate: Engine = {
   id: 'table-generate',
   params: {
-    input: { type: 'text', description: 'Cell text, one row per line, cells separated by tabs (pasted from a spreadsheet), | or commas. Leave empty for a blank table of the given size.', default: '' },
+    input: { type: 'text', description: 'Cell text, one row per line, cells separated by tabs (pasted from a spreadsheet), | or commas; a cell in double quotes may hold line breaks. Leave empty for a blank table of the given size.', default: '' },
     format: { type: 'enum', values: ['html', 'markdown'], description: 'HTML <table> or Markdown (GitHub) table.', default: 'html' },
     rows: { type: 'number', description: 'Body rows of a blank table (1-500); ignored when there is input.', default: 3 },
     columns: { type: 'number', description: 'Columns of a blank table (1-50); ignored when there is input.', default: 3 },
@@ -48,11 +69,15 @@ export const tableGenerate: Engine = {
   run({ input, format, rows, columns, header, align, caption }) {
     if (!Number.isInteger(rows) || rows < 1 || rows > 500) throw new ToolError('rows must be a whole number from 1 to 500');
     if (!Number.isInteger(columns) || columns < 1 || columns > 50) throw new ToolError('columns must be a whole number from 1 to 50');
-    const lines = String(input).split(/\r\n|\r|\n/).filter((line) => line.trim() !== '');
-    const delimiter = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes('|')) ? '|' : ',';
-    let grid = lines.map((line) => splitCells(line, delimiter))
-      // A Markdown separator row (|---|:--:|) is not data.
-      .filter((cells) => !(delimiter === '|' && cells.every((c) => /^:?-{1,}:?$/.test(c))));
+    const text = String(input);
+    // The separator is judged outside quoted cells, which may hold tabs or bars of their own.
+    const unquoted = text.replace(/"(?:[^"]|"")*"/g, '');
+    const delimiter = unquoted.includes('\t') ? '\t' : unquoted.includes('|') ? '|' : ',';
+    let grid = delimiter === '|'
+      ? text.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').map(pipeCells)
+        // A Markdown separator row (|---|:--:|) is not data.
+        .filter((cells) => !cells.every((c) => /^:?-{1,}:?$/.test(c)))
+      : delimitedRows(text, delimiter);
     const blank = grid.length === 0;
     const width = blank ? columns : maxOf(grid.map((r) => r.length));
     const headerRows = header ? 1 : 0;
@@ -68,23 +93,26 @@ export const tableGenerate: Engine = {
       return (value === 'centre' ? 'center' : value) as Align;
     });
     if (format === 'markdown') {
-      const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
+      // A tab inside a cell reads as a space in Markdown; writing it as one keeps the columns lined up.
+      const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, '<br>').replace(/\t/g, ' ');
       const head = header ? grid[0]! : Array.from({ length: width }, () => '');
       const body = header ? grid.slice(1) : grid;
-      const widths = Array.from({ length: width }, (_, i) => maxOf([head, ...body].map((r) => [...cell(r[i]!)].length), 3));
-      const row = (r: string[]) => `| ${r.map((c, i) => cell(c).padEnd(widths[i]! + cell(c).length - [...cell(c)].length)).join(' | ')} |`;
+      // Padded by display width, so wide (CJK) characters and emoji count as two columns.
+      const widths = Array.from({ length: width }, (_, i) => maxOf([head, ...body].map((r) => displayWidth(cell(r[i]!))), 3));
+      const row = (r: string[]) => `| ${r.map((c, i) => cell(c) + ' '.repeat(widths[i]! - displayWidth(cell(c)))).join(' | ')} |`;
       const rule = `| ${widths.map((w, i) => {
         const a = aligns[i];
         return a === 'center' ? `:${'-'.repeat(w - 2)}:` : a === 'right' ? `${'-'.repeat(w - 1)}:` : a === 'left' ? `:${'-'.repeat(w - 1)}` : '-'.repeat(w);
       }).join(' | ')} |`;
       return { text: [row(head), rule, ...body.map(row)].join('\n'), data: { rows: body.length, columns: width } };
     }
+    const html = (text: string) => escapeHtml(text).replace(/\n/g, '<br>');
     const attr = (i: number) => (aligns[i] ? ` style="text-align: ${aligns[i]}"` : '');
     const out = ['<table>'];
     if (caption.trim()) out.push(`  <caption>${escapeHtml(caption.trim())}</caption>`);
-    if (header) out.push('  <thead>', '    <tr>', ...grid[0]!.map((c, i) => `      <th scope="col"${attr(i)}>${escapeHtml(c)}</th>`), '    </tr>', '  </thead>');
+    if (header) out.push('  <thead>', '    <tr>', ...grid[0]!.map((c, i) => `      <th scope="col"${attr(i)}>${html(c)}</th>`), '    </tr>', '  </thead>');
     out.push('  <tbody>');
-    for (const r of grid.slice(headerRows)) out.push('    <tr>', ...r.map((c, i) => `      <td${attr(i)}>${escapeHtml(c)}</td>`), '    </tr>');
+    for (const r of grid.slice(headerRows)) out.push('    <tr>', ...r.map((c, i) => `      <td${attr(i)}>${html(c)}</td>`), '    </tr>');
     out.push('  </tbody>', '</table>');
     return { text: out.join('\n'), data: { rows: grid.length - headerRows, columns: width } };
   },

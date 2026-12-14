@@ -201,6 +201,37 @@
     "comment": "hash"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-mpl-header-spdx",
+   "kind": "edge",
+   "title": "MPL-2.0 header carries the SPDX tag",
+   "args": {
+    "license": "MPL-2.0",
+    "year": "2024",
+    "output": "header",
+    "comment": "slash"
+   },
+   "expect": {
+    "text": "// This Source Code Form is subject to the terms of the Mozilla Public\n// License, v. 2.0. If a copy of the MPL was not distributed with this\n// file, You can obtain one at https://mozilla.org/MPL/2.0/.\n//\n// SPDX-License-Identifier: MPL-2.0"
+   },
+   "source": "MPL 2.0 Exhibit A notice (mozilla.org/MPL/2.0) plus the SPDX tag (spdx.dev/learn/handling-license-info). Added after the by-hand review (2026-12-14): the header had no SPDX line."
+  },
+  {
+   "id": "e-apache-header-spdx",
+   "kind": "edge",
+   "title": "Apache-2.0 header ends with the SPDX tag",
+   "args": {
+    "license": "Apache-2.0",
+    "holder": "Ada",
+    "year": "2024",
+    "output": "header",
+    "comment": "hash"
+   },
+   "expect": {
+    "matches": "limitations under the License\\.\\n#\\n# SPDX-License-Identifier: Apache-2\\.0$"
+   },
+   "source": "Apache License 2.0 appendix notice plus the SPDX tag. Added after the by-hand review (2026-12-14): the header had no SPDX line."
   }
  ]
 }

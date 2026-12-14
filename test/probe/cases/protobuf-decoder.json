@@ -194,6 +194,33 @@
     "encoding": "hex"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-hex-0x-each-byte",
+   "kind": "edge",
+   "title": "hex with 0x before every byte, auto encoding",
+   "args": {
+    "input": "0x08 0x96 0x01"
+   },
+   "expect": {
+    "text": "1: 150",
+    "data": {
+     "bytes": 3
+    }
+   },
+   "source": "protobuf.dev Encoding guide: 08 96 01 is field 1 varint 150. Added after the by-hand review (2026-12-14): auto read 0x-per-byte hex as Base64."
+  },
+  {
+   "id": "e-hex-0x-commas",
+   "kind": "edge",
+   "title": "C array style 0x08, 0x96, 0x01",
+   "args": {
+    "input": "0x08, 0x96, 0x01"
+   },
+   "expect": {
+    "text": "1: 150"
+   },
+   "source": "same bytes as a C initialiser. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

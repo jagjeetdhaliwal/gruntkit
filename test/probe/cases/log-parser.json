@@ -177,6 +177,34 @@
      "bytes": 50000
     }
    }
+  },
+  {
+   "id": "e-malformed-request",
+   "kind": "edge",
+   "title": "TLS bytes sent to port 80 are counted as a malformed request",
+   "args": {
+    "input": "203.0.113.9 - - [10/Oct/2023:13:55:36 +0000] \"GET /index.html HTTP/1.1\" 200 2326 \"-\" \"curl/8.0\"\n198.51.100.7 - - [10/Oct/2023:13:55:37 +0000] \"\\x16\\x03\\x01\\x00\\xa5\" 400 157 \"-\" \"-\"\n203.0.113.9 - - [10/Oct/2023:13:55:38 +0000] \"GET /index.html HTTP/1.1\" 200 2326 \"-\" \"curl/8.0\""
+   },
+   "expect": {
+    "contains": [
+     "(malformed request)"
+    ],
+    "matches": "^(?![\\s\\S]*\\\\x16)",
+    "data": {
+     "requests": 3,
+     "topPaths": [
+      {
+       "path": "/index.html",
+       "count": 2
+      },
+      {
+       "path": "(malformed request)",
+       "count": 1
+      }
+     ]
+    }
+   },
+   "source": "nginx logs a TLS ClientHello on a plain HTTP port as \"\\x16\\x03...\" 400. Added after the by-hand review (2026-12-14): it was counted as a method and an empty path."
   }
  ]
 }

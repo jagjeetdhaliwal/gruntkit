@@ -1,0 +1,380 @@
+[
+ {
+  "page": "mailto-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page, desktop light + phone dark); to 'john+tag@exämple.com; x@y.org', subject with accents, &, quotes, #, ?=, body with CRLF, tab and emoji, link text with [ ] < > (CLI); 'Jöhn Doe <john@example.com>'; 'mailto:a@b.com'; 'a@b.com?subject=x'; all empty",
+  "note": "Encoding checked against Python urllib.parse.quote: subject and body match byte for byte, line breaks become %0D%0A, HTML attribute and Markdown link text escaped correctly.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "To / Cc / Bcc, refusal",
+    "what": "An address pasted the way mail programs copy it, 'Jöhn Doe <john@example.com>', is refused with 'to: \"Jöhn Doe <john@example.com>\" is not an email address', though it plainly contains one. Same for a pasted 'mailto:a@b.com'. The person has to work out that the name and brackets must go.",
+    "suggestion": "Take the address from 'Name <addr>' and strip a leading 'mailto:' (src/engines/webdev/markup.ts, list() in mailtoBuild), or say 'give only the address, e.g. john@example.com, without the name'."
+   },
+   {
+    "severity": "bug",
+    "where": "To field validation",
+    "what": "'a@b.com?subject=x' (someone pasting part of a mailto URL into To) passes the ADDRESS check (the regex allows ? and = in the domain) and comes out as mailto:a@b.com%3Fsubject%3Dx, an address that cannot exist; the subject the person meant is lost silently. Other non-address characters (/, %, =, &) in the domain are also accepted.",
+    "suggestion": "Restrict the domain part of ADDRESS in src/engines/webdev/markup.ts to letters, digits, hyphens and dots (plus non-ASCII for IDN) and refuse with a hint to put the subject in Subject."
+   }
+  ]
+ },
+ {
+  "page": "youtube-embed-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); watch URL with list=, index= and t=1m30s; youtu.be with si= and t=95; shorts with feature=share; t=1h2m; playlist URL; vimeo URL; empty; start 90 end 1:00; start 0 end 10; start '1:75'; title with « » & and quotes",
+  "note": "IDs, start times and attribute escaping all right; loop adds playlist=<id> as YouTube needs.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Start / End times",
+    "what": "'1:75' is accepted as 135 seconds; the mm:ss pattern allows any two-digit seconds/minutes (seconds() in src/engines/webdev/markup.ts, /^\\d+(:\\d{1,2}){1,2}$/), so a typo silently becomes a different start time.",
+    "suggestion": "Refuse a seconds or minutes part over 59 ('1:75: seconds must be 0-59')."
+   },
+   {
+    "severity": "ux",
+    "where": "playlist links",
+    "what": "A playlist link (youtube.com/playlist?list=PL…) is refused with 'No video ID found … expected a link such as …watch?v=…', and a watch link with &list= silently drops the playlist. Nothing says playlists are not supported, though YouTube embeds them (/embed/videoseries?list=…).",
+    "suggestion": "Either support list= (videoseries embed) or say 'playlist links are not supported; open a video from the playlist and copy its link'."
+   }
+  ]
+ },
+ {
+  "page": "html-accessibility-check",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); my own German page with lang, title, nav, labelled/unlabelled fields, aria-labelledby to a missing id, input type=image, image link without alt, alt='team.jpg', empty h2, duplicate ids, autoplay video, data table without th; plain text; JSON; unclosed tags; 2.9 MB page via Open file (450 ms)",
+  "note": "Findings on my page all correct and well worded (missing aria-labelledby target, filename alt, duplicate id, image link). Large file fast.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result for input that is not HTML",
+    "what": "Pasting plain text or JSON ('{\"a\":1}', 'just some text') gives '0 errors, 0 warnings, 0 notices', which reads as a clean bill of health for something that was never HTML.",
+    "suggestion": "When the input has no elements, say 'No HTML elements found: paste the page's HTML source (View source, or the element's outer HTML)'."
+   }
+  ]
+ },
+ {
+  "page": "css-grid-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page, both widths); 3x3 areas pasted with CRLF and a tab, columns repeat(3, minmax(0,1fr)), rows 'auto 1fr auto', gap '1rem 2rem', selector layout; ragged areas; non-rectangular area; areas with 3 track columns; columns 'banana', 0, injection ';}body{'; rows 'foo'; selector '.my grid'; area 'en-tête'; gap -5px",
+  "note": "Areas, CRLF/tab handling, the rectangle check and the column-count mismatch message are all right; the preview matches the CSS.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Columns / Rows fields",
+    "what": "Any word passes as a track list: columns 'banana' gives 'grid-template-columns: banana;' and rows 'foo' gives 'grid-template-rows: foo;', invalid CSS printed as the answer with a broken preview. Only ; { } < > \" \\ are refused (track() in src/engines/cssgen/layout.ts line 23).",
+    "suggestion": "Check each track against the grammar (lengths, %, fr, auto, min-content, max-content, minmax(), repeat(), fit-content()), or refuse words that are not CSS keywords: '\"banana\" is not a track size; use 200px, 1fr, auto or minmax(…)'."
+   },
+   {
+    "severity": "bug",
+    "where": "Areas",
+    "what": "Area names with non-ASCII letters ('en-tête', 'navigation-é') are refused ('use letters, digits, - and _'), though CSS identifiers allow them and grid-template-areas accepts them.",
+    "suggestion": "Allow any CSS ident code point (non-ASCII included) in area names and class names."
+   }
+  ]
+ },
+ {
+  "page": "flexbox-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); column-reverse + wrap + space-evenly + baseline + align-content space-between, 24 items, grow, gap '8px 2rem' (page, desktop and phone)",
+  "note": "CSS right; defaults are left out so the rule stays short.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Result preview",
+    "what": "With column-reverse + wrap and 24 items the preview shows only items 1-20: the last column falls outside the fixed 360x200 preview box and is cut off with no sign, so the person cannot tell four items have overflowed (the real page would overflow too).",
+    "suggestion": "Let the preview grow to fit, or show overflow (e.g. overflow: auto or a note 'items 21-24 overflow the container').",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Result pane, every CSS/HTML generator in this batch",
+    "what": "The generated CSS and HTML wrap mid-declaration in the result pane ('animation: loader-spin 0.8s linear' / 'infinite;', '<span class=\"switch__track\" aria-' / 'hidden=\"true\">'), unlike the formatter tools, so it reads as broken code. Cause: keepsLines() in web/src/tool-page.ts only keeps lines for engines with display.pre or ids matching CODE_RESULT (formatters), and none of the cssgen/webdev generators set display.pre. Seen on flexbox, grid, animation, loader, toggle, gradient-text, scrollbar, triangle, svg-to-data-uri, youtube-embed, scss-to-css, less-to-css, font-face, design-tokens.",
+    "suggestion": "Set display: { pre: true } on the engines in src/engines/cssgen/* and src/engines/webdev/markup.ts that return code (or widen CODE_RESULT to -generator/-to-css/-converter ids).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "clip-path-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example hexagon (page); custom points with CRLF and tabs; pasted 'polygon(50% 0%, 100% 100%, 0% 100%)'; px points; points over 100%; regular triangle (checked: 50,0 / 93.3,75 / 6.7,75 is right for an inscribed triangle); selector 'Étoile'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Points (custom)",
+    "what": "Pasting a value copied from existing CSS or DevTools, 'polygon(50% 0%, 100% 100%, 0% 100%)', is refused with '\"polygon(50% 0%\" is not a point'. That is the most likely thing a person brings to edit.",
+    "suggestion": "Strip a surrounding polygon( … ) (and a trailing ;) before splitting the points in clipPath (src/engines/cssgen/effects.ts)."
+   }
+  ]
+ },
+ {
+  "page": "css-animation-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example fade-in (page, both widths); bounce 1200 ms with overshooting cubic-bezier, infinite, alternate, name hero-bounce; timing 'bogus', cubic-bezier(2,0,1,1), steps(4, end), linear(0, 0.25, 1); iterations -1, 2.5, abc; duration 0 and 1.5; delay -200; name '1abc'",
+  "note": "Output right; reduced-motion fallback included; bad timings refused clearly.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Result preview",
+    "what": "The preview plays the animation once on load (the example is 250 ms with 1 iteration) and then sits still; there is no way to replay it, so changing the timing and watching the difference means re-running blind.",
+    "suggestion": "Add a Replay button, or loop the preview (infinite with a pause between plays) regardless of the iteration count."
+   },
+   {
+    "severity": "copy",
+    "where": "Name / class name refusals (shared className helper)",
+    "what": "'1abc' is refused with '\"1abc\" is not a class name; use letters, digits, - and _', but 1abc is made only of those characters; the real rule (cannot start with a digit) is not said. Same message on the loader, toggle, triangle, gradient-text and clip-path selectors.",
+    "suggestion": "Say 'a class name cannot start with a digit (or a hyphen and a digit)'."
+   }
+  ]
+ },
+ {
+  "page": "cubic-bezier-editor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example ease (page); ease-in-out-back style cubic-bezier(0.68,-0.6,0.32,1.6) with 41 steps (page, phone dark); ease-out-back; pasted 'transition: all .3s cubic-bezier(0.68, -0.55, 0.265, 1.55);'; three numbers; x1 1.2; empty; steps(4); easeInOutQuad",
+  "note": "Progress values checked with my own bisection in Python: ease at 0.25 = 0.4085, ease-out-back at 0.5 = 1.0874, both match. Curve drawing extends to show overshoot.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Curve field",
+    "what": "A whole declaration pasted from a stylesheet ('transition: all .3s cubic-bezier(0.68, -0.55, 0.265, 1.55);') and the camelCase names from easings.net ('easeInOutQuad') are refused with the generic 'Give four numbers…'.",
+    "suggestion": "Pull the cubic-bezier(…) out of longer text, and accept camelCase easing names by mapping them to the kebab-case ones the tool knows."
+   },
+   {
+    "severity": "copy",
+    "where": "Result table, time column",
+    "what": "With 41 steps the time column is rounded to two places, so times read 0.03, 0.05, 0.07, 0.10, 0.13 … (0.025 steps), which looks uneven and wrong.",
+    "suggestion": "Print three decimals when the step is not a multiple of 0.01."
+   },
+   {
+    "severity": "copy",
+    "where": "Name",
+    "what": "Called an 'Editor' but nothing can be dragged; it checks a curve typed in (the description itself says 'Check').",
+    "suggestion": "Call it 'Cubic Bezier Easing Checker' / 'Viewer', or add draggable handles."
+   }
+  ]
+ },
+ {
+  "page": "css-loader-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example ring (page); dots, 24 px, hsl(200 80% 50% / .8), 1200 ms, name spin; color red, #abcd, oklch(), var(--brand); size 500; speed 0",
+  "note": "hsl with alpha converted correctly to #1aa2e6cc; ring track derived from the colour; role=status and hidden label present; preview spins."
+ },
+ {
+  "page": "css-gradient-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); three colours rgb/hsl/hex conic + animate, text with umlaut, <b>, & , quotes and emoji (escaped right in the HTML); one colour; angle 400",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related section (all cssgen tools)",
+    "what": "Related lists the same first five tools of the group on every page (Grid, Flexbox, clip-path, Keyframe Animation, Cubic Bezier), so gradient text, scrollbar, toggle, filter, font-face, design-tokens, scss/less all point at the grid and flexbox generators rather than anything near them (e.g. a CSS gradient generator, colour tools, other preprocessor). Cause: related() in web/src/tool-page.ts takes place.group.items.slice(0, 5). Mailto and YouTube embed likewise get XPath/XSLT.",
+    "suggestion": "Pick neighbours around the tool's own position in the group (or by shared keywords) instead of the group's first five.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "css-filter-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example build (page, both widths); tint #1da1f2 (page and CLI), #ffffff, rgb(255 0 0 / 50%); blur -3; all defaults; hue-rotate 720; opacity 150",
+  "note": "Tint filter for #1da1f2 checked independently by applying the W3C filter matrices in Python: gives #1fa1f3, exactly what the page reports.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "tint with a semi-transparent target",
+    "what": "Target 'rgb(255 0 0 / 50%)' (#ff000080) gives a filter for solid red and reports 'gives #ff0000 for target #ff000080 (near exact, loss 0)': the alpha is dropped silently while the line claims an exact match.",
+    "suggestion": "Add opacity(50%) to the filter for an alpha target, or say the alpha is ignored and leave it out of the 'near exact' claim."
+   },
+   {
+    "severity": "ux",
+    "where": "form in tint mode",
+    "what": "In tint mode all nine build fields (blur, brightness … sepia) stay on the form and do nothing; the two tint fields are at the bottom. The preview shows two blue squares with no labels saying which is the target and which the result.",
+    "suggestion": "Hide build fields when mode is tint (and target/seed in build mode); label the swatches 'target' and 'result'."
+   }
+  ]
+ },
+ {
+  "page": "css-scrollbar-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example .panel (page); width 6, scope html, thumb #334155, track #0000, radius 24; track 'transparent'; scope '#sidebar .list' and 'body{}'; radius 30; width 30",
+  "note": "Thin/auto switch and the @supports fallback right; hover colour derived.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Track colour",
+    "what": "'transparent', the most common scrollbar track value, is refused ('Cannot read track \"transparent\"'); the person has to know to type #0000. This is the known colour-name refusal, but notably worse here.",
+    "suggestion": "Accept transparent (and currentColor) in the shared colour parser, at least for this tool."
+   }
+  ]
+ },
+ {
+  "page": "css-toggle-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example (page, phone dark); width 28, on #000, label with < > & quotes (escaped right); empty label (gives aria-label='Toggle' and a comment to change it)",
+  "note": "Preview shows on and off states; focus-visible outline present."
+ },
+ {
+  "page": "css-triangle",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example right-pointing (page); up 41x30 border (20.5 px halves, right); down with clip-path and colour 'linear-gradient(red,blue)'; width 0; direction 'top-right'",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Method hint vs Color field",
+    "what": "The method hint says 'clip-path is simpler and can take a gradient or image', but the Color field refuses a gradient ('linear-gradient() is not a colour function'). The person is promised something the form cannot do.",
+    "suggestion": "Either accept a gradient in Color when method is clip-path, or reword the hint: 'clip-path … lets you swap the background for a gradient or image afterwards'."
+   }
+  ]
+ },
+ {
+  "page": "css-specificity",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); my own list with CRLF and a tab: attribute selectors with commas inside quotes, :has() with an id, :host(.dark) ::slotted(span), :nth-last-child(odd of #a.b), ::part(), *, non-ASCII class; multi-line rules with bodies; a rule wrapped in @media; '{color:red}'; 'a[href'; ':not()'",
+  "note": "Every specificity checked by hand against Selectors 4 (e.g. body#page.home .card:has(> img, #hero) h2 = 2,2,2; :host(.dark) ::slotted(span) = 0,2,2): all right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Pasted stylesheet with @media",
+    "what": "The hint says 'Whole rules are fine; only the selectors before { are read', but any at-rule wrapper fails the whole run: '@media (max-width: 600px) { .a > b:hover { … } }' gives 'Unexpected \"@\" in \"@media (max-width: 600px) {\"'. Real stylesheets nearly always contain @media/@supports/@layer.",
+    "suggestion": "Skip at-rule preludes (@media, @supports, @layer, @container) and read the selectors inside their blocks."
+   }
+  ]
+ },
+ {
+  "page": "svg-to-data-uri",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); an Illustrator-style SVG with XML declaration, comment, DOCTYPE, CRLF, tabs, <title> with é ✓ « », #FF0000 fill, &amp; and &lt; in text (url, all outputs; base64); 'hello'; unclosed <svg>; HTML",
+  "note": "Decoded the URI with Python urllib and parsed it as XML: valid, same content; # % < > escaped, & left as &amp;; the <img> attribute is HTML-escaped correctly. Declaration and comment removed."
+ },
+ {
+  "page": "svg-sprite-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); my own icons: two identical files with gradient id 'g', 'café icon.svg' with <title>, a 16x16 icon without viewBox using style='fill:'; Remove colours on; a text file named .svg",
+  "note": "Clashing gradient ids renamed per symbol (icon-a-g, icon-b-g); viewBox made from width/height; style fill replaced with currentColor; bad file refused by name.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "sprite.svg wrapper",
+    "what": "The sprite root is written as <svg … style=\"display: none\">. Gradients, clipPaths, masks and patterns defined inside a display:none SVG do not render in Chrome or Firefox, so any icon with a gradient (my icon-a) shows with no fill when used via <use>. The tool explicitly keeps and renames gradient ids, so it expects such icons.",
+    "suggestion": "Hide the sprite with width=\"0\" height=\"0\" style=\"position:absolute\" (and aria-hidden=\"true\") instead of display:none."
+   },
+   {
+    "severity": "ux",
+    "where": "Result preview",
+    "what": "The result shows an empty checkerboard box: the preview is the sprite file itself, which is hidden by display:none, so the person never sees the icons they combined.",
+    "suggestion": "Preview a row of <use> references (one per symbol, with its id under it) instead of the raw sprite."
+   }
+  ]
+ },
+ {
+  "page": "svg-path-editor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example (page, phone dark); a whole <path> element with arcs to relative; C/S path fit to 24 at precision 2 (bounding box uses true curve extremes: checked by hand, 80x30 scaled to 24x9 and centred); scale 1,-1; compact 'M1.5.5.5 1.5z'; 'hello'; path not starting with M; translate '5'",
+  "note": "All conversions right; errors clear."
+ },
+ {
+  "page": "scss-to-css",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); a .zip project with @use 'sass:math', @use of a folder with _index.scss @forward-ing partials, a mixin with @content, CRLF and tabs, '→ café' (page and CLI; @charset added correctly); undefined variable; missing brace; missing @use target; 10px/2 with @import of a .css; indented syntax with syntax=sass and with the default; JSON; empty",
+  "note": "Output matches what Dart Sass gives; missing-import message lists where it looked and what to add.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Pasted indented Sass with the default syntax",
+    "what": "Indented .sass text pasted with Syntax left at scss gives 'Sass error on line 2, column 13: expected \"{\".', with no hint that the Syntax option exists.",
+    "suggestion": "When the SCSS parse fails on a line with no braces or semicolons at all, add 'If this is indented Sass, set Syntax to sass'."
+   }
+  ]
+ },
+ {
+  "page": "less-to-css",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); guards with default(), lightness(), fade(), ~\"escape with @{var}\", :extend(.x all), (10px / 2), CRLF, tabs and '→ café'; undefined variable; missing brace; missing import; @plugin; inline JavaScript; empty",
+  "note": "Output checked by hand (lightness(#0a66c2) is about 40%, so the default() branch giving white is right; extend merged).",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Inline JavaScript refusal",
+    "what": "Backtick JavaScript gives Less's raw 'Inline JavaScript is not enabled. Is it set in your options?', inviting the person to look for an option the page does not have (and should not). @plugin gets a clear message of the tool's own.",
+    "suggestion": "Rewrite it like the @plugin one: 'Inline JavaScript (backticks) is not supported, as it would run code; compute the value another way'."
+   }
+  ]
+ },
+ {
+  "page": "font-face-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); JetBrains Mono italic variable .woff2 + Andale Mono .ttf with a CDN path (page and CLI; weight range 100 800 and italic read from the font, space in the file name encoded as %20); embed on the page (309,992 characters, truncated with a clear note); Avenir.ttc (CLI); a 2-byte fake .woff2",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "'Then use' line",
+    "what": "Both monospace fonts (JetBrains Mono, Andale Mono) get 'font-family: \"…\", system-ui, sans-serif;', so the fallback while loading, or for missing glyphs, is a proportional font. The font's post.isFixedPitch / OS/2 panose already says it is monospace (and serif fonts likewise).",
+    "suggestion": "Pick the generic fallback from the font (ui-monospace, monospace for fixed pitch; serif for serif PANOSE/family class)."
+   }
+  ]
+ },
+ {
+  "page": "design-tokens-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (page); my own W3C tokens: group $type inheritance, description with « », references, numeric keys, DTCG colour object {colorSpace, components, alpha}, dimension object {value, unit}, fontFamily array, fontWeight 'bold', typography and border composites, duration; css, tailwind, js, scss with Tokens Studio format; reference cycle; missing reference; trailing comma; array; {}; names with space and dot",
+  "note": "References, cycles, composites (typography shorthand, border) and errors handled well.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "W3C colour objects",
+    "what": "A colour in the current DTCG object form ({\"colorSpace\":\"srgb\",\"components\":[1,0,0],\"alpha\":0.5}) is not converted: CSS gets '--color-alpha: \\7b \"colorSpace\":\"srgb\",…\\7d ;' and JS/Tailwind get the JSON as a string. The dimension object form {value, unit} is converted, so this is inconsistent.",
+    "suggestion": "Turn colour objects into color(srgb 1 0 0 / 0.5) (or rgb()/hex for srgb) in src/engines/cssgen/assets.ts."
+   },
+   {
+    "severity": "bug",
+    "where": "Tailwind output",
+    "what": "Tokens are placed by their top-level group name, not by $type: a fontWeight token under 'font' lands in theme.extend.fontFamily ('weight': 'bold'), and groups called 'typography' and 'border' become theme keys Tailwind does not have.",
+    "suggestion": "Map by $type (fontWeight → fontWeight, fontFamily → fontFamily, border width → borderWidth …) and leave out or note tokens with no Tailwind theme key."
+   }
+  ]
+ },
+ {
+  "page": "aria-reference",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example 'tab' (page, phone dark); <button>, nav, combobox, checkbox, slider, dialog, section, a, 'input type=checkbox', '<input type=\"checkbox\">', aria-expanded, xyz, empty (list by kind); tablist with kind landmark",
+  "note": "Roles, native elements and required states match WAI-ARIA 1.2 for the ones checked (combobox needs aria-expanded, slider aria-valuenow, tab must sit in tablist).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input lookup by element",
+    "what": "The tool's own wording for native HTML cannot be looked up: '<input type=\"checkbox\">' and 'input type=checkbox' give 'No ARIA role matches', though the checkbox entry shows exactly that element. A state or property such as aria-expanded also finds nothing.",
+    "suggestion": "Match input elements by their type attribute, and for aria-* names list the roles that require or support it."
+   },
+   {
+    "severity": "copy",
+    "where": "Kind filter refusal",
+    "what": "'tablist' with Kind 'landmark' says 'No ARIA role matches \"tablist\"', as if the role did not exist.",
+    "suggestion": "Say 'tablist is a composite widget, not a landmark; set Kind to all'."
+   }
+  ]
+ }
+]

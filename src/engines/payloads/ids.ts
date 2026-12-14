@@ -14,6 +14,33 @@ const KSUID_EPOCH = 1_400_000_000;
 
 const idLines = (input: string): string[] => input.split(/\r\n|\r|\n/).map((line) => line.trim()).filter(Boolean);
 
+/**
+ * Decode each non-blank line. A line that fails does not stop the others: the good ones are
+ * decoded and the bad ones listed by line number. Only when every line fails is it an error.
+ */
+function eachLine<T>(input: string, decode: (item: string) => T): { results: T[]; errors: { line: number; input: string; error: string }[]; note?: string } {
+  const results: T[] = [];
+  const errors: { line: number; input: string; error: string }[] = [];
+  let first: unknown;
+  input.split(/\r\n|\r|\n/).forEach((raw, i) => {
+    const item = raw.trim();
+    if (!item) return;
+    try { results.push(decode(item)); } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      first ??= error;
+      errors.push({ line: i + 1, input: item, error: error.message });
+    }
+  });
+  if (results.length === 0 && first) throw first;
+  if (errors.length === 0) return { results, errors };
+  const shown = errors.slice(0, 5).map((e) => `line ${e.line}: ${e.error.replace(/\.$/, '')}`).join('; ');
+  const more = errors.length > 5 ? `; and ${errors.length - 5} more` : '';
+  return { results, errors, note: `${errors.length} line${errors.length === 1 ? ' was' : 's were'} left out: ${shown}${more}.` };
+}
+
+/** One result as itself; several, or any left out, as a list with the lines that failed. */
+const listData = <T>(results: T[], errors: unknown[]) => (results.length === 1 && errors.length === 0 ? results[0] : { ids: results, ...(errors.length ? { errors } : {}) });
+
 const toBig = (bytes: Uint8Array): bigint => bytes.reduce((acc, byte) => (acc << 8n) | BigInt(byte), 0n);
 
 function fromBig(value: bigint, length: number): Uint8Array {
@@ -123,16 +150,15 @@ export const uuidDecode: Engine = {
     input: { type: 'text', description: 'One or more UUIDs, ULIDs or KSUIDs, one per line. UUIDs may have braces, urn:uuid: or no hyphens.', required: true },
   },
   run({ input }) {
-    const ids = idLines(input);
-    if (ids.length === 0) throw new ToolError('Enter at least one UUID, ULID or KSUID');
-    const results = ids.map((id) => {
+    if (idLines(input).length === 0) throw new ToolError('Enter at least one UUID, ULID or KSUID');
+    const { results, errors, note } = eachLine(input, (id) => {
       const plain = id.replace(/^urn:uuid:/i, '').replace(/^\{|\}$/g, '').replace(/-/g, '');
       if (plain.length === 32) return decodeUuid(id);
       if (id.length === 26) return decodeUlid(id);
       if (id.length === 27) return decodeKsuid(id);
       return decodeUuid(id);
     });
-    return { text: results.map(describe).join('\n\n'), data: results.length === 1 ? results[0] : { ids: results } };
+    return { text: results.map(describe).join('\n\n'), data: listData(results, errors), ...(note ? { note } : {}) };
   },
 };
 
@@ -214,10 +240,9 @@ export const snowflakeDecode: Engine = {
   run({ input, platform, epoch }) {
     if (platform === 'custom' && (!Number.isSafeInteger(epoch) || Math.abs(epoch) > MAX_DATE_MS)) throw new ToolError('epoch must be a whole number of Unix milliseconds within the range of dates (about ±275,000 years from 1970)');
     const layout: Layout = platform === 'custom' ? { epoch, label: 'custom', fields: [['machine', 10], ['sequence', 12]] } : SNOWFLAKES[platform]!;
-    const ids = idLines(input);
-    if (ids.length === 0) throw new ToolError('Enter at least one Snowflake ID');
+    if (idLines(input).length === 0) throw new ToolError('Enter at least one Snowflake ID');
     const shift = BigInt(layout.fields.reduce((sum, [, bits]) => sum + bits, 0));
-    const results = ids.map((id) => {
+    const { results, errors, note } = eachLine(input, (id) => {
       if (!/^\d+$/.test(id)) throw new ToolError(`"${id}" is not a Snowflake ID; it should be a whole number in decimal`);
       const value = BigInt(id);
       if (value >> 64n) throw new ToolError(`"${id}" is larger than 64 bits`);
@@ -231,7 +256,7 @@ export const snowflakeDecode: Engine = {
       return result;
     });
     const text = results.map((r) => Object.entries(r).map(([key, value]) => `${key === 'time' ? 'time (UTC)' : key === 'unixMs' ? 'Unix ms' : key}: ${value}`).join('\n')).join('\n\n');
-    return { text: `layout: ${layout.label}, epoch ${iso(layout.epoch)}\n\n${text}`, data: results.length === 1 ? results[0] : { ids: results } };
+    return { text: `layout: ${layout.label}, epoch ${iso(layout.epoch)}\n\n${text}`, data: listData(results, errors), ...(note ? { note } : {}) };
   },
 };
 
@@ -244,19 +269,18 @@ export const objectIdDecode: Engine = {
     direction: { type: 'enum', values: ['to-date', 'from-date'], description: 'to-date reads the time out of an ObjectId; from-date makes the smallest ObjectId for a time, for range queries on _id.', default: 'to-date' },
   },
   run({ input, direction }) {
-    const items = idLines(input);
-    if (items.length === 0) throw new ToolError('Enter at least one ObjectId');
+    if (idLines(input).length === 0) throw new ToolError('Enter at least one ObjectId');
     if (direction === 'from-date') {
-      const results = items.map((item) => {
+      const { results, errors, note } = eachLine(input, (item) => {
         const ms = readInstant(item, 'the date');
         const seconds = Math.floor(ms / 1000);
         if (seconds < 0 || seconds > 0xffffffff) throw new ToolError('An ObjectId time must fall between 1970 and 2106-02-07');
         const id = seconds.toString(16).padStart(8, '0') + '0'.repeat(16);
         return { time: iso(seconds * 1000), objectId: id, query: `{ _id: { $gte: ObjectId("${id}") } }` };
       });
-      return { text: results.map((r) => `${r.time} -> ${r.objectId}\n${r.query}`).join('\n\n'), data: results.length === 1 ? results[0] : { ids: results } };
+      return { text: results.map((r) => `${r.time} -> ${r.objectId}\n${r.query}`).join('\n\n'), data: listData(results, errors), ...(note ? { note } : {}) };
     }
-    const results = items.map((item) => {
+    const { results, errors, note } = eachLine(input, (item) => {
       const match = /^(?:ObjectId\(\s*["']?)?([0-9a-fA-F]{24})(?:["']?\s*\))?$/.exec(item) ?? /^\{\s*"\$oid"\s*:\s*"([0-9a-fA-F]{24})"\s*\}$/.exec(item);
       if (!match) throw new ToolError(`"${item}" is not an ObjectId; expected 24 hex digits`);
       const h = match[1]!.toLowerCase();
@@ -264,6 +288,6 @@ export const objectIdDecode: Engine = {
       return { objectId: h, time: iso(seconds * 1000), unixSeconds: seconds, random: h.slice(8, 18), counter: parseInt(h.slice(18), 16) };
     });
     const text = results.map((r) => `ObjectId: ${r.objectId}\ntime (UTC): ${r.time}\nUnix seconds: ${r.unixSeconds}\nrandom value: ${r.random}\ncounter: ${r.counter}`).join('\n\n');
-    return { text, data: results.length === 1 ? results[0] : { ids: results } };
+    return { text, data: listData(results, errors), ...(note ? { note } : {}) };
   },
 };

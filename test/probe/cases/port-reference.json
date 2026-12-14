@@ -151,6 +151,18 @@
     "input": "-1"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-reversed-range",
+   "kind": "bad",
+   "title": "a range written high-low says to swap it",
+   "args": {
+    "input": "9100-9000"
+   },
+   "expect": {
+    "error": "The range starts at 9100 but ends at 9000; put the lower number first (9000-9100)"
+   },
+   "source": "both numbers are valid ports (0-65535). Added after the by-hand review (2026-12-14): the message blamed the numbers' size."
   }
  ]
 }

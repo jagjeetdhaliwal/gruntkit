@@ -167,6 +167,26 @@
     ]
    },
    "source": "JSON keys are data; Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "e-cached-request",
+   "kind": "edge",
+   "title": "a request served from the browser cache says so",
+   "args": {
+    "input": "{\"log\": {\"version\": \"1.2\", \"creator\": {\"name\": \"Chrome\", \"version\": \"120\"}, \"entries\": [{\"startedDateTime\": \"2024-05-01T10:00:00.000Z\", \"time\": 20, \"request\": {\"method\": \"GET\", \"url\": \"https://example.com/\"}, \"response\": {\"status\": 200, \"content\": {\"size\": 5000, \"mimeType\": \"text/html\"}, \"_transferSize\": 2048}}, {\"startedDateTime\": \"2024-05-01T10:00:00.050Z\", \"time\": 1, \"request\": {\"method\": \"GET\", \"url\": \"https://example.com/app.js\"}, \"response\": {\"status\": 200, \"content\": {\"size\": 1520334, \"mimeType\": \"application/javascript\"}, \"_transferSize\": 0}}]}}"
+   },
+   "expect": {
+    "contains": [
+     "2 requests, 2.0 KB transferred (and 1.45 MB from the browser cache)",
+     "script        1  0 B (+ 1.45 MB cached)",
+     "https://example.com/app.js  (cache, 1.45 MB)"
+    ],
+    "data": {
+     "bytes": 2048,
+     "cachedBytes": 1520334
+    }
+   },
+   "source": "HAR 1.2 with Chrome's _transferSize 0 for a cache hit; 1520334 / 1048576 = 1.45 MB, 2048 B = 2.0 KB. Added after the by-hand review (2026-12-14): it read as 0 B with no word of the cache."
   }
  ]
 }

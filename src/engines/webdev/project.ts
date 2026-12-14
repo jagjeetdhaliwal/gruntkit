@@ -56,7 +56,10 @@ export const licenseGenerate: Engine = {
         ? ['This Source Code Form is subject to the terms of the Mozilla Public', 'License, v. 2.0. If a copy of the MPL was not distributed with this', 'file, You can obtain one at https://mozilla.org/MPL/2.0/.']
         : license === 'Apache-2.0'
           ? [`Copyright ${when} ${who}`, '', 'Licensed under the Apache License, Version 2.0 (the "License");', 'you may not use this file except in compliance with the License.', 'You may obtain a copy of the License at', '', '    http://www.apache.org/licenses/LICENSE-2.0', '', 'Unless required by applicable law or agreed to in writing, software', 'distributed under the License is distributed on an "AS IS" BASIS,', 'WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.', 'See the License for the specific language governing permissions and', 'limitations under the License.']
-          : [...(who ? [`Copyright (c) ${when} ${who}`] : []), `SPDX-License-Identifier: ${license}`];
+          : [...(who ? [`Copyright (c) ${when} ${who}`] : [])];
+      // The SPDX tag that licence scanners look for, after the standard notice where there is one.
+      if (license === 'MPL-2.0' || license === 'Apache-2.0') body.push('');
+      body.push(`SPDX-License-Identifier: ${license}`);
       const [open, prefix, close] = COMMENT[comment]!;
       const lines = [...(open ? [open] : []), ...body.map((line) => (line ? prefix + line : prefix.trimEnd())), ...(close ? [close] : [])];
       return { text: lines.join('\n'), data: { license, spdx: license } };
@@ -160,13 +163,15 @@ export const badge: Engine = {
     const svg = parts.filter(Boolean).join('');
     const dataUri = `data:image/svg+xml;base64,${btoa(unescape(encodeComponent(svg, 'The badge text')))}`;
     // Markdown: brackets and backslashes in the alt text are escaped, and parentheses, spaces and
-    // angle brackets in the link are percent-encoded, so neither can end its part early.
-    const image = `![${title.replace(/[\\[\]]/g, '\\$&')}](badge.svg)`;
+    // angle brackets in the link are percent-encoded, so neither can end its part early. <, > and &
+    // in the alt text are written as entities so it cannot hold raw HTML (CommonMark 6.6).
+    const image = `![${title.replace(/[\\[\]]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}](badge.svg)`;
     const mdHref = href.replace(/[()<> ]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
     const markdown = href ? `[${image}](${mdHref})` : image;
     const html = `${href ? `<a href="${esc(href)}">` : ''}<img src="badge.svg" alt="${esc(title)}">${href ? '</a>' : ''}`;
     return {
-      text: svg,
+      // The SVG to save, then the snippets that show it from a README or page.
+      text: `${svg}\n\nMarkdown:\n${markdown}\n\nHTML:\n${html}`,
       data: { svg, width: total, height, markdown, html, dataUri },
       files: [{ name: 'badge.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
     };

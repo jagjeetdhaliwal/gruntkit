@@ -1,0 +1,380 @@
+[
+ {
+  "page": "zip-create",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 5 own files incl. empty, Unicode names, 3 MB random, folder 'docs/ü', level 9; two files both named a.txt (renamed a-2.txt); no files; folder '../evil', 'x//y/', level 10, name with slash; checked archive with Python zipfile, unzip -t and ditto",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Folder field",
+    "what": "A doubled slash in Folder is kept: folder 'x//y/' gives entries named 'x//y/a.txt' (an empty path segment). Leading/trailing slashes are stripped but inner runs are not.",
+    "suggestion": "In src/engines/files/zip.ts (prefix at ~line 230) collapse repeated slashes (replace(/\\/+/g, '/')) or refuse empty segments alongside '.' and '..'."
+   }
+  ]
+ },
+ {
+  "page": "zip-extract",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own 10-entry ZIP (nested folders, Unicode names, empty file, 3 MB); filter '*.txt' and a non-matching filter; password ZIP; ZIP cut in half; 100-byte truncated ZIP; empty file; text file named .zip; .tar.gz; CRC-corrupted entry; extracted bytes checked with shasum against originals",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, half-downloaded ZIP",
+    "what": "A ZIP cut short (starts with PK but missing its end) is refused with 'This file is not a ZIP archive (no end-of-central-directory record found)'. The person has a ZIP that didn't finish downloading; being told it is not a ZIP, in jargon, doesn't tell them to re-download. Same text for an empty (0-byte) file.",
+    "suggestion": "In src/engines/files/zip.ts, when the file starts with PK\\x03\\x04 but has no end record, say 'This ZIP is incomplete or damaged (its end is missing); download it again'. Say 'The file is empty' for 0 bytes."
+   },
+   {
+    "severity": "ux",
+    "where": "result, password-protected ZIP",
+    "what": "'\"src/a.txt\" is password-protected; encrypted ZIP entries are not supported' leaves the person stuck although the site has Password-Protected ZIP (zip-password) which opens it.",
+    "suggestion": "Add 'open it with Password-Protected ZIP' with a link to /zip-password."
+   },
+   {
+    "severity": "copy",
+    "where": "result summary",
+    "what": "Size shows double brackets: 'Extracted 7 files (3000210 bytes (2.86 MiB)) from real.zip'.",
+    "suggestion": "Write 'Extracted 7 files, 3000210 bytes (2.86 MiB), from real.zip'."
+   },
+   {
+    "severity": "ux",
+    "where": "downloads",
+    "what": "Every extracted file is offered as application/octet-stream (a.txt, pic.png), so a browser cannot preview an image or text file and some save it without type.",
+    "suggestion": "Set the type from the extension or content sniffing as other tools do."
+   }
+  ]
+ },
+ {
+  "page": "zip-browser",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own ZIP made by macOS zip (Unicode names without the UTF-8 flag, folders, empty file, 3 MB); filter 'sub/*'; password ZIP (shows [encrypted]); ZIP with no entries; empty file; listing checked against Python zipfile (sizes, packed sizes, CRCs, dates all match)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result pane, desktop and phone",
+    "what": "The six-column listing (size, packed, method, modified, crc32, path) wraps inside the result pane at 1280px: every row breaks after the date, so columns no longer line up and the table is hard to read (the agent box below shows it unwrapped). This is the known plain-text wrapping, but here it turns the main result into an unreadable table.",
+    "suggestion": "Render this tool's listing as code (no wrap, sideways scroll), or as an HTML table.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "file-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 18 own files: PNG named .jpg, UTF-8 CRLF text, empty, 3 MB random, UTF-8 BOM, Latin-1 text, UTF-16LE, TTF, TTC, JPEG, HEIC, DOCX, PDF, JSON, SVG, .xz, .tar, encrypted ZIP; results compared with file(1) and shasum",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, text in a Windows/Latin-1 code page",
+    "what": "A plain text file saved as Latin-1/Windows-1252 ('caf\\xe9\\n', file(1): 'ISO-8859 text') is reported as 'type: unknown', 'content: binary', with no encoding or line count. Such files are common (older Windows Notepad, CSV exports from Excel).",
+    "suggestion": "In readText (src/engines/files/detect.ts ~line 232), when UTF-8 decoding fails but there are no control bytes other than tab/CR/LF, report it as text with encoding 'Windows-1252 / Latin-1 (guessed)' rather than binary."
+   },
+   {
+    "severity": "copy",
+    "where": "result, any .txt file",
+    "what": "For a plain .txt file the result says 'usual extensions: .txt' then 'extension matches content: n/a', which reads as if the check failed. The n/a is deliberate (text may carry any extension) but nothing says so.",
+    "suggestion": "Print 'yes' when the extension is among the usual ones, or 'n/a (text files can have any extension)'."
+   }
+  ]
+ },
+ {
+  "page": "file-type-detector",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example (zip + pdf); PNG named .jpg (mismatch reported), DOCX, DOCX renamed .zip and ZIP renamed .docx (both flagged), .tgz, .JPG upper case, empty file, Latin-1 text (unknown, same cause as reported on file-inspector)"
+ },
+ {
+  "page": "file-size-analyzer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; 10 own files from 0 B to 2.9 MB incl. Unicode name and fonts (total, mean 893.09 KiB and median 86 B recomputed by hand: correct); no files (clear 'Please select one or more files.'). Table wraps on phone (known)."
+ },
+ {
+  "page": "folder-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 14 own files incl. .JPG and .jpg (merged, good), .tar.gz, Makefile and .gitignore (grouped as '(no extension)'), empty file",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "file picker",
+    "what": "The page is about a folder ('Files by Type', 'Takes the files of a folder') but the picker only takes individual files: there is no way to choose a folder or drop one (no webkitdirectory or drag-and-drop directory reading anywhere in web/src), so files in subfolders cannot be included and a person must select every file by hand.",
+    "suggestion": "Offer a 'Choose folder' button (input with webkitdirectory) on this page, file-size-analyzer and duplicate-files, and read dropped folders with webkitGetAsEntry."
+   },
+   {
+    "severity": "ux",
+    "where": "result, type column",
+    "what": "'.tar.gz' files are counted under '.gz', mixing tarballs with other gzip files.",
+    "suggestion": "Treat known double extensions (.tar.gz, .tar.xz, .tar.bz2) as one type."
+   }
+  ]
+ },
+ {
+  "page": "batch-rename",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own names 'IMG 0001 Trip Photo.JPG', 'IMG_0002_trip.jpeg', 'Résumé Final (v2).docx', 'archive.tar.gz', '.bashrc' through kebab, camel, title, snake, pattern with start 0 step 10, regex replace, ignore-case replace; same pattern for all; unknown placeholder {foo}; invalid regex '['; nested-quantifier regex",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "all modes, files with a double extension",
+    "what": "'archive.tar.gz' is split as name 'archive.tar' + extension '.gz', so case mode gives 'archive-tar.gz' / 'archive_tar.gz' / 'Archive.Tar.gz' and pattern mode gives 'holiday-030.gz': the '.tar' is lost and the file no longer opens as a tarball by name.",
+    "suggestion": "In splitName (src/engines/files/rename.ts) keep known compound extensions (.tar.gz, .tar.xz, .tar.bz2, .tar.zst) together."
+   },
+   {
+    "severity": "bug",
+    "where": "case mode, dot-files",
+    "what": "'.bashrc' becomes 'bashrc' in kebab, snake and camel modes (and '.Bashrc' in title): the leading dot is removed, so a hidden config file becomes a different, visible file. Pattern mode gives 'holiday-040' with no dot either.",
+    "suggestion": "Treat a leading dot as part of the name to keep (or as the extension) and never strip it."
+   },
+   {
+    "severity": "ux",
+    "where": "form",
+    "what": "All eleven fields for all three modes are shown at once: in pattern mode the Find, Replace, Regex, Ignore case and Case fields are still there (each hint starting 'For mode replace:'), so the form is long and it is unclear which fields matter.",
+    "suggestion": "Show only the fields of the chosen mode (likely a site-wide form feature: hide params whose description starts 'For mode X')."
+   }
+  ]
+ },
+ {
+  "page": "duplicate-files",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; 8 own files with a 3 MB pair, a 12-byte pair under different names, two empty files and two different files both named a.txt (grouping correct, checked with shasum); one file only (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "worked example and result",
+    "what": "The worked example passes notes.txt twice, so the result group lists 'notes.txt' and 'notes.txt', which looks like the tool listed one file twice. When two duplicates share a name (photos from two folders, the usual case) the result cannot say which is which, since only bare names are shown.",
+    "suggestion": "Use differently named copies in the example (src/examples/files.ts line ~143), and number same-named files in the group ('notes.txt (file 1)', '(file 3)') by their position in the selection."
+   }
+  ]
+ },
+ {
+  "page": "file-compare",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; two 3 MB files differing in 2 bytes (offsets and bytes match cmp -l); a 3 MB file against its first 2.5 MB; text against empty file; only one file (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "file picker",
+    "what": "The two files must be chosen together in one picker ('Inputs', multiple). Choosing a second time replaces the first selection (web/src/tool-page.ts line 116-121 reads input.files only), so comparing a download with a copy in another folder, the usual case, is impossible from the page; which file is A or B is decided by the picker's order, not the person.",
+    "suggestion": "Give this tool two separate pickers 'File A' and 'File B' (or make multi-file pickers add to the list with a remove button)."
+   },
+   {
+    "severity": "copy",
+    "where": "result, one file empty",
+    "what": "Comparing a file with an empty one prints 'differing bytes in the first 0 bytes: 0' next to 'first difference at offset 0', which reads as a contradiction.",
+    "suggestion": "Skip the 'differing bytes' line when the shorter file is empty, or say 'B is empty'."
+   }
+  ]
+ },
+ {
+  "page": "hex-dump",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; UTF-8 CRLF text, TTF font, 3 MB file at offset 1000000 with 8 columns (identical to xxd -s -l -c), 7 columns, empty file, offset -100 on a 12-byte file, offset = file size, length too large",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, result",
+    "what": "At 390px each 16-byte xxd line wraps onto two lines in the result pane, so offsets, hex and the ASCII column no longer line up and the dump is hard to read. The result is plain text, so it does not get the sideways scroll that code results now have.",
+    "suggestion": "Mark the hex dump as a code/monospace result so it keeps lines and scrolls sideways.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "msg-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (.msg, 2 attachments); own .eml with UTF-8 names, emoji subject, HTML+text body, PNG and CSV attachments (attachments extracted and byte-identical); save body; attachment names '../../evil.txt' (sanitised) and duplicates (renamed same-2.txt); .msg cut to 6000 bytes; .eml cut in half; random bytes named .msg; text file named .eml; ZIP",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, half-downloaded .eml",
+    "what": "An .eml cut off in the middle (multipart never closed) is shown as a normal message with 'Attachments: none' and status Done: the two attachments that were in the cut part silently vanish and nothing says the file is incomplete.",
+    "suggestion": "In the MIME reader (src/engines/office/email.ts / its parser) note when a multipart's closing boundary is missing and add 'This message looks cut off; attachments may be missing' to the result."
+   },
+   {
+    "severity": "bug",
+    "where": "Save body download (body.html)",
+    "what": "With Save body ticked, body.html is the sender's HTML unchanged, including a <script> and a remote tracking image (<img src=https://tracker.example/x.gif>). Opening the download runs the script and contacts the tracker, which a 'viewer, nothing is sent anywhere' page should not hand over; rtf-to-html already strips such parts.",
+    "suggestion": "Run the saved HTML through the same sanitiser rtf-to-html uses (remove scripts, event handlers, forms; block remote images or note them)."
+   },
+   {
+    "severity": "ux",
+    "where": "result, damaged .msg",
+    "what": "A .msg cut short is refused with 'trunc.msg is not a compound file that can be read: sector 11 lies beyond the end of the file': 'compound file' and 'sector' mean nothing to a person, and it doesn't say the file is incomplete.",
+    "suggestion": "Say 'This .msg file is damaged or incomplete (it ends too early); save it from Outlook again', keeping the detail for the JSON."
+   },
+   {
+    "severity": "copy",
+    "where": "page description",
+    "what": "The lead text talks about 'the HTML property', 'the compressed RTF body (the HTML Outlook encapsulated in it, or the RTF converted)' and 'The compound-file format and the message properties are read here': implementation detail a person opening an email can't use.",
+    "suggestion": "Shorten to: 'Open an Outlook .msg or .eml email without Outlook: see sender, recipients, date, subject and text, and save the attachments. Nothing is uploaded.'"
+   }
+  ]
+ },
+ {
+  "page": "tar-extract",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own .tar.gz/.tar.xz/.tar.bz2 made by macOS tar (Unicode names, nested folders, 3 MB file); GNU and pax tarballs from Python with a 150-character path, symlink, hard link, executable, empty file, '../escape.txt' and '/abs/path.txt' (made safe); gzip cut at 2 MB; tar cut mid-file and after the first entry; text file named .tar; plain .gz of a text file; ZIP; listing compared with tar -tvzf and contents with shasum",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "extract, hard links",
+    "what": "A hard link entry ('proj/hard' -> proj/run.sh) is not extracted: extraction returns 5 files and 'hard' is missing, though tar -x gives it the content of run.sh. The listing also shows it as a regular file '-rw-r--r-- 0 proj/hard -> proj/run.sh' instead of a link (tar -tv prints 'h'). Symlinks are skipped too without any note in the result.",
+    "suggestion": "In src/engines/archives/tar.ts extract hard links as a copy of their target's bytes, mark them 'h' in the list, and add a line 'skipped 1 symbolic link (link -> run.sh)'."
+   },
+   {
+    "severity": "ux",
+    "where": "result, archives made on a Mac",
+    "what": "A .tar.gz made with macOS tar holds a '._name' AppleDouble entry beside every file. They are listed and extracted as ordinary files ('._a.txt 163 bytes', '._pic.png', '._.'...), so half of the 18 downloads are junk that a person will not recognise.",
+    "suggestion": "Skip '._*' AppleDouble entries (and __MACOSX/ in ZIPs) on extract by default, with a line saying how many were left out."
+   },
+   {
+    "severity": "ux",
+    "where": "result, wrong kind of file",
+    "what": "A .gz of a single text file gets 'This is not a TAR archive (it is shorter than one 512-byte header)' and a ZIP gets '(the first header's checksum does not match)': jargon, and no pointer to the tool that would open them.",
+    "suggestion": "Detect these cases (decompressed gzip that isn't tar, PK signature) and say 'This is a gzip-compressed file, not a TAR: use Gzip Compress and Decompress' / 'This is a ZIP: use ZIP Extract', with links."
+   },
+   {
+    "severity": "copy",
+    "where": "result summary",
+    "what": "Folders and links are counted as 'other entries' ('2 files, 2 other entries' for two folders in the worked example). Times are shown in UTC without saying so (an archive made at 09:06 local shows 08:06), while ZIP List shows local times.",
+    "suggestion": "Write '2 files, 2 folders' (and 'n links'), and label the time column UTC or show local time as the ZIP tools do."
+   }
+  ]
+ },
+ {
+  "page": "tar-create",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "worked example; 6 own files incl. empty, Unicode name, 3 MB, .bashrc, 124-character name, folder 'my app-1.0/ü' (tar -tvzf, extraction and shasum all correct); compression none; folder '../up' (made safe as 'up'); level 0 (clear refusal)"
+ },
+ {
+  "page": "gzip-tool",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; compress résumé.txt, 日本.txt, 3 MB random at level 1; decompress own .gz, a .gz from macOS gzip, multi-member .gz, a 20-byte truncated .gz, plain text with mode decompress; results checked with gunzip -c | shasum and gzip -lN",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "decompress, .gz made by gzip on Mac or Linux",
+    "what": "A file gzipped by the system gzip with an accented name ('résumé.txt', stored as UTF-8 bytes in the header) decompresses to 'rÃ©sumÃ©.txt': the stored name is always read as Latin-1 (gzipName in src/engines/archives/tar.ts line ~303).",
+    "suggestion": "Decode the stored name as UTF-8 when it is valid UTF-8, falling back to Latin-1."
+   },
+   {
+    "severity": "bug",
+    "where": "compress, names outside Latin-1",
+    "what": "Compressing '日本.txt' writes the header name as bytes e5 2c ('å,.txt'): each character is cut to its low byte. Decompressing that .gz here, or with gunzip -N, gives a file called 'å,.txt'.",
+    "suggestion": "In the compress branch (tar.ts ~line 329, gzipSync filename) pass the name UTF-8 encoded (as gzip on Mac/Linux does), or leave the name out when it isn't Latin-1."
+   },
+   {
+    "severity": "ux",
+    "where": "worked example",
+    "what": "The worked example compresses a 24-byte CSV into a 54-byte .gz and reports '225% of the original': the first thing a visitor sees is compression making the file twice as big, with no word on why.",
+    "suggestion": "Use a larger, repetitive text for the example, and add 'very small files grow when compressed' when the ratio is over 100%."
+   }
+  ]
+ },
+ {
+  "page": "xz-bz2-extract",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own .xz/.bz2 of a text file and of 3 MB random (shasum matches); macOS .tar.xz and .tar.bz2 listed and extracted, filter '*.png', unpack tar off (returns real.tar); .xz with a flipped byte (clear 'damaged'); .bz2 cut short (clear 'truncated'); .gz (pointed to gzip-tool); plain text; legacy .lzma file",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "search keywords / refusal",
+    "what": "'lzma' is one of the page's search keywords, but a .lzma file (xz --format=lzma) is refused with 'is not xz or bzip2 data (an .xz file starts with FD 37 7A 58 5A 00, a .bz2 file with \"BZh\")', so a search for lzma lands on a page that cannot open it, and the refusal shows magic bytes instead of saying what the file is.",
+    "suggestion": "Either support legacy .lzma (the xz decoder handles it) or drop the keyword; detect .lzma/.zst/.7z and name them in the message ('This is an old LZMA file, which this page cannot open')."
+   }
+  ]
+ },
+ {
+  "page": "7z-extract",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example; own 7z archives made by bsdtar with LZMA2, BZip2, Deflate, PPMd and store (11 entries, Unicode names, empty file, 3 MB; big.bin shasum matches); ISO made by hdiutil; XAR made by macOS xar; RAR 4 and RAR 5 samples; damaged RAR; 7z cut in half",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "extract, XAR with an empty file",
+    "what": "Extracting a .xar that contains an empty file fails: page shows '7z-extract failed unexpectedly: Cannot read properties of undefined (reading 'length')' with a console TypeError (CLI: writeFile received undefined). Listing the same archive works, and a .xar without the empty file extracts fine; empty files in 7z and ISO are fine. Repro: cd dir-with-empty-file && xar -cf t.xar empty.txt a.txt.",
+    "suggestion": "In src/engines/archives/libarchive.ts / extract.ts give zero-length XAR entries an empty Uint8Array when getFileData returns nothing, and never pass an output with undefined bytes."
+   },
+   {
+    "severity": "ux",
+    "where": "result, damaged RAR",
+    "what": "'damaged.rar could not be read: Header CRC error' passes libarchive's text through; a person doesn't know a CRC error means the file is damaged or incompletely downloaded.",
+    "suggestion": "Map libarchive's CRC/truncation errors to 'This archive is damaged or incomplete; download it again'."
+   },
+   {
+    "severity": "copy",
+    "where": "meta description",
+    "what": "The description ends 'using libarchive', a library name that tells a visitor nothing (and it is used as the search snippet).",
+    "suggestion": "Drop 'using libarchive'; mention 'Password-protected archives are not supported' instead, which matters more."
+   }
+  ]
+ },
+ {
+  "page": "rar-to-zip",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (RAR 5); RAR 4; own LZMA2 .7z with nested folders, Unicode names and 3 MB file (ZIP checked with Python testzip and sha1 of big.bin); same file renamed .cb7 (became .cbz with the comic MIME type); ISO and XAR (also converted); damaged RAR",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "output ZIP",
+    "what": "Every entry of the new ZIP is dated 1980-01-01 00:00 and empty folders are dropped: repacking a 7z whose files were dated 2026-12-14 throws the original dates away, though the page promises to keep 'folders and paths'. Photos/comics sorted by date lose their order.",
+    "suggestion": "Copy each entry's modification time from libarchive into the ZIP entry, and add directory entries for empty folders."
+   }
+  ]
+ },
+ {
+  "page": "zip-password",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (AES, seed 'demo'); own AES-256 ZIP with Unicode names, empty file, 3 MB and Unicode password (opened by bsdtar --passphrase, shasum matches); ZipCrypto ZIP (unzip -P -t and Python zipfile OK); open zip -P ZIP, own AES ZIP, unencrypted ZIP; wrong password; truncated ZIP; two ZIPs at once",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "form, Seed field",
+    "what": "A test-only 'Seed' field ('Only for tests: makes the random salts repeatable. Leave empty.') is on the public form, and the worked example fills it with 'demo'. A visitor who tries the example and then picks their own files and password keeps seed 'demo', so their archive's AES salts are predictable: the same password and files always give the same encrypted bytes, weakening the protection the page sells.",
+    "suggestion": "Hide 'seed' from the page (mark it internal/CLI-only in src/engines/archives/zip-password.ts) and drop it from the page example, or clear it whenever files or password change."
+   },
+   {
+    "severity": "ux",
+    "where": "form, extract mode",
+    "what": "In extract mode the form still shows Encryption, Name, Level and Seed (hints start 'create:'), and the file field is labelled 'Inputs' for what must be exactly one ZIP.",
+    "suggestion": "Show only the fields for the chosen mode (same site-wide request as on batch-rename)."
+   }
+  ]
+ },
+ {
+  "page": "apk-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "worked example (APK); real 211 MB Expo APK via CLI (3196 files, 5 dex, 4 ABIs, matches unzip -l; browser run blocked: the helper cannot upload over 50 MB); real 16 MB JAR in browser (Main-Class matches MANIFEST.MF); 22-byte empty JAR; IPA sample; ZIP renamed .apk; APK cut to 100 KB",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result header",
+    "what": "Nested brackets and wrong plural: 'notes.apk: 4 files, 1129 bytes (1.10 KiB) (1832 bytes (1.79 KiB) unpacked)' and 'components: 1 activities'.",
+    "suggestion": "Write '4 files, 1129 bytes (1.10 KiB), 1832 bytes (1.79 KiB) unpacked' and use singular for 1."
+   },
+   {
+    "severity": "ux",
+    "where": "result, incomplete download",
+    "what": "An APK whose download stopped early is refused with 'This file is not a ZIP archive (no end-of-central-directory record found)', which doesn't tell the person to download it again (same cause as on zip-extract).",
+    "suggestion": "Say 'This file is incomplete or damaged; download it again' when it starts with a ZIP signature."
+   }
+  ]
+ }
+]

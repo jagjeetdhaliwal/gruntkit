@@ -691,19 +691,6 @@ export function serialize(node: XNode): string {
   }
 }
 
-/** A path that leads to the node, with positions: /catalog/book[2]/@id. */
-export function pathOf(node: XNode): string {
-  if (node.kind === 'root') return '/';
-  const parts: string[] = [];
-  for (let n: XNode | null = node; n && n.kind !== 'root'; n = n.parent) {
-    if (n.kind === 'attribute') { parts.unshift(`@${n.name}`); continue; }
-    const test = n.kind === 'element' ? n.name : n.kind === 'text' ? 'text()' : n.kind === 'comment' ? 'comment()' : 'processing-instruction()';
-    const same = n.parent!.children.filter((s) => s.kind === n!.kind && (n!.kind !== 'element' || s.name === n!.name));
-    parts.unshift(same.length > 1 ? `${test}[${same.indexOf(n) + 1}]` : test);
-  }
-  return `/${parts.join('/')}`;
-}
-
 export function valueKind(v: Value): string {
   return isNodeSet(v) ? 'node-set' : typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : 'string';
 }

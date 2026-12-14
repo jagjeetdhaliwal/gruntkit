@@ -70,7 +70,9 @@ export const macAddress: Engine = {
       if (fixed.length === 0 && kind !== 'any') mac[0] = (mac[0]! & 0xfc) | (kind === 'local' ? 0x02 : 0);
       list.push(formatMac(mac, format, uppercase));
     }
-    return { text: list.join('\n'), data: { addresses: list } };
+    const multicast = fixed.length > 0 && Boolean(fixed[0]! & 1);
+    const note = multicast ? `The prefix sets the multicast bit (its first byte, ${formatMac(fixed.subarray(0, 1), 'none', uppercase)}, is odd), so these are multicast addresses, which a network interface cannot use as its own.` : undefined;
+    return { text: list.join('\n'), data: { addresses: list, ...(multicast ? { multicast } : {}) }, ...(note ? { note } : {}) };
   },
 };
 
@@ -157,36 +159,60 @@ export const randomIp: Engine = {
     version: { type: 'enum', values: ['4', '6'], description: 'IPv4 or IPv6.', default: '4' },
     count: { type: 'number', description: 'How many addresses (1-1000).', default: 5 },
     kind: { type: 'enum', values: ['public', 'private', 'documentation', 'any'], description: 'public leaves out every special-purpose range (private, loopback, multicast, documentation...); private draws from 10/8, 172.16/12 and 192.168/16, or fc00::/7; documentation from the ranges set aside for examples (192.0.2.0/24 and friends, 2001:db8::/32). Ignored when a range is given.', default: 'public' },
-    range: { type: 'string', description: 'Draw only from this CIDR block instead, such as 10.20.0.0/16 or 2001:db8:1::/48.', default: '' },
+    range: { type: 'string', description: 'Draw only from this CIDR block instead, such as 10.20.0.0/16 or 2001:db8:1::/48; the IP version follows the block. In an IPv4 block of more than 2 addresses, the network and broadcast addresses are left out.', default: '' },
     seed: { type: 'string', description: 'Any text: the same seed gives the same addresses. Empty uses the secure random generator.', default: '' },
   },
   run({ version, count, kind, range, seed }) {
     if (!Number.isInteger(count) || count < 1 || count > 1000) throw new ToolError('count must be a whole number from 1 to 1000');
-    const v = version === '6' ? 6 : 4;
-    const special = (v === 4 ? V4_SPECIAL : V6_SPECIAL).map(([cidr]) => parseCidr(cidr, v));
+    const cidr = range.trim();
+    // A block written with colons is IPv6 whatever version says, and one with dots IPv4.
+    const v = cidr ? (cidr.includes(':') ? 6 : 4) : version === '6' ? 6 : 4;
+    const special = (v === 4 ? V4_SPECIAL : V6_SPECIAL).map(([block]) => parseCidr(block, v));
     let pools: Block[];
     let exclude: Block[] = [];
-    if (range.trim() !== '') pools = [parseCidr(range, v)];
+    if (cidr !== '') pools = [parseCidr(cidr, v)];
     else if (kind === 'private') pools = (v === 4 ? ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'] : ['fc00::/7']).map((c) => parseCidr(c, v));
     else if (kind === 'documentation') pools = (v === 4 ? ['192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24'] : ['2001:db8::/32']).map((c) => parseCidr(c, v));
     else if (kind === 'public' && v === 6) pools = [parseCidr('2000::/3', 6)];
     else pools = [{ start: 0n, size: v === 4 ? 1n << 32n : 1n << 128n, bits: v === 4 ? 32 : 128 }];
-    if (kind === 'public' && range.trim() === '') exclude = special;
+    if (kind === 'public' && cidr === '') exclude = special;
+    // The first and last address of an IPv4 subnet name the network and its broadcast, not hosts.
+    const ends = cidr !== '' && v === 4 && pools[0]!.size > 2n;
+    if (ends) pools = [{ start: pools[0]!.start + 1n, size: pools[0]!.size - 2n, bits: 32 }];
     const total = pools.reduce((sum, block) => sum + block.size, 0n);
     const random = byteSource(seed);
-    const list: string[] = [];
-    for (let tries = 0; list.length < count;) {
-      if (++tries > count * 1000) throw new ToolError('Could not find enough addresses outside the excluded ranges');
-      let pick = randomBelow(random, total);
-      let value = 0n;
-      for (const block of pools) {
-        if (pick < block.size) { value = block.start + pick; break; }
-        pick -= block.size;
+    const format = (value: bigint) => (v === 4 ? formatV4(value) : formatV6(value));
+    let list: string[];
+    let note: string | undefined;
+    if (total <= BigInt(count) && exclude.length === 0) {
+      // No more addresses than asked for: each once, in random order.
+      const all = pools.flatMap((block) => Array.from({ length: Number(block.size) }, (_, i) => block.start + BigInt(i)));
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Number(randomBelow(random, BigInt(i + 1)));
+        [all[i], all[j]] = [all[j]!, all[i]!];
       }
-      if (exclude.some((b) => inBlock(value, b))) continue;
-      list.push(v === 4 ? formatV4(value) : formatV6(value));
+      list = all.map(format);
+      if (all.length < count) {
+        const where = cidr || `the ${kind} ranges`;
+        note = `Only ${all.length} address${all.length === 1 ? '' : 'es'} in ${where}${ends ? ' once the network and broadcast addresses are left out' : ''}, so ${all.length === 1 ? 'it is' : 'each is'} listed once rather than ${count}.`;
+      }
+    } else {
+      const seen = new Set<bigint>();
+      list = [];
+      for (let tries = 0; list.length < count;) {
+        if (++tries > count * 1000) throw new ToolError('Could not find enough addresses outside the excluded ranges');
+        let pick = randomBelow(random, total);
+        let value = 0n;
+        for (const block of pools) {
+          if (pick < block.size) { value = block.start + pick; break; }
+          pick -= block.size;
+        }
+        if (seen.has(value) || exclude.some((b) => inBlock(value, b))) continue;
+        seen.add(value);
+        list.push(format(value));
+      }
     }
-    return { text: list.join('\n'), data: { addresses: list } };
+    return { text: list.join('\n'), data: { addresses: list }, ...(note ? { note } : {}) };
   },
 };
 

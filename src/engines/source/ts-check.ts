@@ -72,7 +72,16 @@ export const typescriptCheck: Engine = {
     };
     const run = await check({ files: [...set].map(([path, body]) => ({ path, text: body })), compilerOptions });
     const refused = run.diagnostics.find((d) => d.file === 'tsconfig.json');
-    if (refused) throw new ToolError(`TypeScript ${run.version} refused the options: ${refused.message}`);
+    if (refused) {
+      // A bad lib name gets the whole list of good ones; name the bad ones and a few common good ones instead.
+      const known = /'--lib'/.test(refused.message) ? [...refused.message.matchAll(/'([a-z0-9.]+)'/g)].map((m) => m[1]!) : [];
+      const unknown = libs.filter((name) => !known.includes(name));
+      if (known.length > 5 && unknown.length) {
+        const list = unknown.map((name) => `"${name}"`).join(' and ');
+        throw new ToolError(`${list} ${unknown.length === 1 ? 'is not a TypeScript lib name' : 'are not TypeScript lib names'}; common ones: ${['es2022', 'esnext', 'dom', 'dom.iterable', 'webworker'].filter((name) => known.includes(name)).join(', ')} (TypeScript ${run.version} knows ${known.length}, from es5 to ${known.filter((name) => /^es\d{4}$/.test(name)).at(-1) ?? 'esnext'} and their parts, such as es2022.array).`);
+      }
+      throw new ToolError(`TypeScript ${run.version} refused the options: ${refused.message}`);
+    }
     // The same order from both compilers: files as given, then by position and code.
     const order = [...set.keys()];
     const rank = (d: TypeScriptDiagnostic) => (d.file === null ? -1 : order.indexOf(d.file));

@@ -614,9 +614,34 @@ function usesDefault(node: XNode): boolean {
   return !node.name.includes(':') || node.children.some((c) => c.kind === 'element' && usesDefault(c));
 }
 
+// XPath 2.0 functions people reach for most, to say why they are missing here.
+const XPATH2_FUNCTIONS = new Set(['upper-case', 'lower-case', 'replace', 'matches', 'tokenize', 'ends-with', 'string-join', 'format-date',
+  'format-dateTime', 'current-date', 'current-dateTime', 'distinct-values', 'max', 'min', 'avg', 'abs', 'exists', 'empty', 'index-of', 'reverse', 'subsequence']);
+
+/** An error from a 2.0 or 3.0 stylesheet, or a 2.0 function, with what this tool supports added. */
+function versionHint(error: unknown, sheet: XNode): unknown {
+  if (!(error instanceof ToolError)) return error;
+  const root = sheet.children.find((n) => n.kind === 'element');
+  const version = Number(root?.attributes.find((a) => a.name === 'version')?.value);
+  const fn = /unknown function ([\w.-]+)\(\)/.exec(error.message)?.[1];
+  const known2 = fn !== undefined && XPATH2_FUNCTIONS.has(fn);
+  if (!(version >= 2) && !known2) return error;
+  const parts = [error.message.replace(/\.$/, '')];
+  parts.push(version >= 2
+    ? `This tool runs XSLT 1.0 with XPath 1.0; the stylesheet declares version ${root!.attributes.find((a) => a.name === 'version')!.value}, and XSLT 2.0 and 3.0 are not supported`
+    : 'This tool runs XSLT 1.0 with XPath 1.0');
+  if (known2) {
+    const instead = fn === 'upper-case' ? ' (in 1.0, use translate(., \'abcdefghijklmnopqrstuvwxyz\', \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\'))'
+      : fn === 'lower-case' ? ' (in 1.0, use translate(., \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\', \'abcdefghijklmnopqrstuvwxyz\'))' : '';
+    parts.push(`${fn}() is an XPath 2.0 function${instead}`);
+  }
+  return new ToolError(parts.join('. '));
+}
+
 export function transform(xmlText: string, xslText: string): { text: string; method: string; messages: string[] } {
   const sheet = parseDocument(xslText, 'stylesheet');
-  const processor = new Processor(sheet);
+  let processor: Processor;
+  try { processor = new Processor(sheet); } catch (error) { throw versionHint(error, sheet); }
   const source = parseDocument(xmlText, 'XML document');
   let run: ReturnType<Processor['run']>;
   try {
@@ -624,7 +649,7 @@ export function transform(xmlText: string, xslText: string): { text: string; met
   } catch (error) {
     // Deep recursion can exhaust the stack before the template depth limit is reached.
     if (error instanceof RangeError) throw new ToolError(`Templates call each other too deeply (${processor.depth} levels when the stack ran out); is there endless recursion?`);
-    throw error;
+    throw versionHint(error, sheet);
   }
   const { tree, messages } = run;
   const { text, method } = serializeTree(tree, processor.output);

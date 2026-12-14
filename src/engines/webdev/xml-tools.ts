@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { evaluate, inScope, isNodeSet, numberToString, parseDocument, parseXPath, pathOf, serialize, stringValue, valueKind, type Value, type XNode } from './xpath.ts';
+import { evaluate, inScope, isNodeSet, localName, namespaceUri, numberToString, parseDocument, parseXPath, serialize, stringValue, valueKind, type Value, type XNode } from './xpath.ts';
 
 /**
  * Prefixes the expression can use: those in scope on the document element, then any declared
@@ -17,6 +17,55 @@ function documentPrefixes(doc: XNode): Map<string, string> {
   return map;
 }
 import { transform } from './xslt.ts';
+
+/**
+ * A path that selects the node again when pasted back, with positions: /catalog/book[2]/@id.
+ * A name in a namespace is written with a prefix bound to it, or as *[local-name()='x'] when
+ * none is (as under a default xmlns="..."), with the position counted the same way.
+ */
+function pathTo(node: XNode, prefixes: Map<string, string>): string {
+  if (node.kind === 'root') return '/';
+  const prefixFor = (n: XNode, uri: string): string | undefined => {
+    const own = n.name.includes(':') ? n.name.slice(0, n.name.indexOf(':')) : '';
+    if (own && prefixes.get(own) === uri) return own;
+    for (const [prefix, bound] of prefixes) if (bound === uri) return prefix;
+    return undefined;
+  };
+  const parts: string[] = [];
+  for (let n: XNode | null = node; n && n.kind !== 'root'; n = n.parent) {
+    const uri = namespaceUri(n);
+    const local = localName(n.name);
+    const prefix = uri ? prefixFor(n, uri) : undefined;
+    if (n.kind === 'attribute') {
+      parts.unshift(!uri ? `@${local}` : prefix ? `@${prefix}:${local}` : `@*[local-name()='${local}']`);
+      continue;
+    }
+    let test: string;
+    let same: (s: XNode) => boolean;
+    if (n.kind === 'element') {
+      const byLocal = uri !== '' && !prefix;
+      test = !uri ? local : prefix ? `${prefix}:${local}` : `*[local-name()='${local}']`;
+      same = (s) => s.kind === 'element' && localName(s.name) === local && (byLocal || namespaceUri(s) === uri);
+    } else {
+      test = n.kind === 'text' ? 'text()' : n.kind === 'comment' ? 'comment()' : 'processing-instruction()';
+      same = (s) => s.kind === n!.kind;
+    }
+    const siblings = n.parent!.children.filter(same);
+    parts.unshift(siblings.length > 1 ? `${test}[${siblings.indexOf(n) + 1}]` : test);
+  }
+  return `/${parts.join('/')}`;
+}
+
+/** The first default namespace (xmlns="...") the document declares, if any. */
+function defaultNamespace(node: XNode): string | undefined {
+  for (const [prefix, uri] of node.namespaces) if (prefix === '' && uri) return uri;
+  for (const child of node.children) {
+    if (child.kind !== 'element') continue;
+    const found = defaultNamespace(child);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 export const xpathTest: Engine = {
   id: 'xpath-test',
@@ -49,10 +98,19 @@ export const xpathTest: Engine = {
       const shown = typeof value === 'number' ? numberToString(value) : String(value);
       return { text: shown, data: { type: valueKind(value), value } };
     }
-    const items = value.map((node) => ({ kind: node.kind, path: pathOf(node), text: stringValue(node), xml: serialize(node) }));
+    const items = value.map((node) => ({ kind: node.kind, path: pathTo(node, prefixes), text: stringValue(node), xml: serialize(node) }));
     const lines = items.map((item) => (show === 'paths' ? item.path : show === 'text' ? item.text : item.xml));
     const header = `${items.length} node${items.length === 1 ? '' : 's'} matched`;
-    return { text: items.length ? `${header}\n\n${lines.join('\n')}` : header, data: { type: 'node-set', count: items.length, nodes: items } };
+    const data = { type: 'node-set', count: items.length, nodes: items };
+    if (items.length) return { text: `${header}\n\n${lines.join('\n')}`, data };
+    // Nothing found under a default namespace: most often an unprefixed name that cannot match there.
+    const uri = defaultNamespace(doc);
+    const name = /(?:^|[/[(|,\s])([A-Za-z_][\w.-]*)(?![\w.:-]|\s*\(|\s*::)/.exec(xpath.replace(/(["'])[^"']*\1/g, ''))?.[1];
+    if (!uri || !name || ['and', 'or', 'div', 'mod'].includes(name)) return { text: header, data };
+    const bound = [...prefixes].find(([, value]) => value === uri)?.[0];
+    const note = `The document's elements are in the namespace ${uri} (its default xmlns), and in XPath 1.0 a name without a prefix matches only elements in no namespace. `
+      + (bound ? `Write ${bound}:${name} (${bound} is bound to it), or *[local-name()='${name}'].` : `Add a prefix for it under Namespaces (a=${uri}) and write a:${name}, or use *[local-name()='${name}'].`);
+    return { text: `${header}\n\n${note}`, data };
   },
 };
 

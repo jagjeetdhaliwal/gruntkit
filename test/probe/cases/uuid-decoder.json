@@ -194,6 +194,39 @@
     "input": "c232ab00941411ecb3c89f6bdeced8461"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-one-bad-line",
+   "kind": "edge",
+   "title": "one bad line among good ones: the good ones are decoded, the bad one listed",
+   "args": {
+    "input": "C232AB00-9414-11EC-B3C8-9F6BDECED846\nnot-a-uuid\n017F22E2-79B0-7CC3-98C4-DC0C0C07398F"
+   },
+   "expect": {
+    "contains": [
+     "version: 1",
+     "version: 7"
+    ],
+    "data": {
+     "ids": [
+      {
+       "canonical": "c232ab00-9414-11ec-b3c8-9f6bdeced846",
+       "version": 1
+      },
+      {
+       "canonical": "017f22e2-79b0-7cc3-98c4-dc0c0c07398f",
+       "version": 7
+      }
+     ],
+     "errors": [
+      {
+       "line": 2,
+       "input": "not-a-uuid"
+      }
+     ]
+    }
+   },
+   "source": "RFC 9562 Appendix A test vectors (v1 C232AB00-..., v7 017F22E2-...); Python uuid.UUID gives versions 1 and 7. Added after the by-hand review (2026-12-14): one typo failed the whole list."
   }
  ]
 }

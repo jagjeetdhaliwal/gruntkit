@@ -185,6 +185,8 @@ ${body}
 export const patchView: Engine = {
   id: 'patch-view',
   outputsFiles: true,
+  // One row per diff line: wrapping a long line would hide where the next one starts.
+  display: { pre: true },
   params: {
     input: { type: 'text', description: 'A unified diff or git patch: the output of git diff, git show, git format-patch or diff -u.', required: true },
     output: { type: 'enum', values: ['text', 'summary', 'html'], description: 'text lists every hunk with old and new line numbers; summary lists the files with their counts; html also makes a standalone page to open in a browser.', default: 'text' },

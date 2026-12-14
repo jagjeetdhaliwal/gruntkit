@@ -25567,5 +25567,29 @@
   "status": "fixed",
   "firstSeen": "2026-12-14",
   "lastSeen": "2026-12-14"
+ },
+ {
+  "id": "F2148",
+  "tool": "badge-generator",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-escape",
+  "verdict": "wrong",
+  "summary": "wrong: markup in label and message is escaped — text does not match /^(?![\\s\\S]*<script>)/: \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"161\\\" height=\\\"20\\\" role=\\\"img\\\" aria-label=\\\"&lt;x&gt;&amp;&quot;: a&lt;/text&gt;&lt;script&gt;\\\"><title>&lt;x&gt;&amp;&quot;: a&lt;/text&gt;&lt;script&gt;</title><linearGradient id=\\\"s\\\" x2=\\\"0\\\" y2=\\\"100%\\\"><stop offset=\\\"0\\\" stop-color=\\\"#bbb\\\" stop-opacity=\\\".1\\\"/><s…\"",
+  "status": "fixed",
+  "firstSeen": "2026-12-14",
+  "lastSeen": "2026-12-14"
+ },
+ {
+  "id": "F2149",
+  "tool": "random-ip-address",
+  "layer": "engine",
+  "origin": "cases",
+  "caseId": "e-v6-range-compressed",
+  "verdict": "wrong",
+  "summary": "wrong: IPv6 /126 range shows RFC 5952 text — text does not match /^(2001:db8::[0-3]?\\n){5}2001:db8::[0-3]?$/: \"2001:db8::3\\n2001:db8::1\\n2001:db8::\\n2001:db8::2\"",
+  "status": "fixed",
+  "firstSeen": "2026-12-14",
+  "lastSeen": "2026-12-14"
  }
 ]

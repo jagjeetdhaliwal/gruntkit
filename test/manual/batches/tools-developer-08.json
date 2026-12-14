@@ -1,0 +1,365 @@
+[
+ {
+  "page": "typescript-check",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; strict errors with Unicode identifiers, tabs, missing module, null to string; syntax garbage; empty; jsx react-jsx; lib es2022 using document; lib 'es2099, foo'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, bad Lib value",
+    "what": "Lib 'es2099, foo' gives 'TypeScript 5.9.3 refused the options: Argument for '--lib' option must be: ...' followed by a 3,000-character list of every lib name, and never says which of the given values was wrong.",
+    "suggestion": "Check each comma-separated lib name before calling TypeScript and say e.g. '\"es2099\" and \"foo\" are not TypeScript lib names; common ones: es2022, esnext, dom, dom.iterable, webworker'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "uuid-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (v7); v1 in braces, v6 urn:uuid:, ULID, KSUID, nil, max, v4, v5, unhyphenated with trailing space (checked v1/v7 times and clock sequence with Python uuid); one bad line among 10; blank",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, several IDs with one bad line",
+    "what": "Pasting 10 valid IDs plus one typo ('not-a-uuid') gives only the error '\"not-a-uuid\" is not a UUID...'; the 10 valid ones are not decoded at all, and the message does not give the line number.",
+    "suggestion": "Decode the valid lines and report the bad one in place (line N: not a UUID, ULID or KSUID).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop, result column",
+    "what": "In the narrow result column long values are wrapped at hyphens mid-ID, e.g. 'canonical: 1ec9414c-232a-6b00-b3c8-' / '9f6bdeced846' and 'as a UUID: 01563e3a-b5d3-d676-4c61-' / 'efb99302bd5b', so a UUID reads as two lines and is awkward to select.",
+    "suggestion": "Keep IDs unbroken (white-space: pre with sideways scroll, or overflow-wrap only at spaces) for this text result.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ulid-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; uuidv7 at 2024-02-29T23:59:59.999+05:30 with seed (time checked in Python); KSUID at Unix ms 1700000000000 (decoded with Python, 1700000000 s); date-only time; ULID before 1970; KSUID before 2014; 'next tuesday'; count 5000 (refusals all clear)"
+ },
+ {
+  "page": "snowflake-decoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (Discord); X id, Mastodon id, Instagram id, custom epoch 0 (all fields checked with Python bit shifts); padded and blank lines; 22-digit number; 'abc-123'; '-5' (refusals clear)"
+ },
+ {
+  "page": "objectid-to-date",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; ObjectId(\"...\"), extended JSON {$oid}, upper case with spaces; from-date with -08:00 offset and date-only (hex checked in Python); 23 hex digits; 1969 date; ObjectId given in from-date mode (refusals clear)"
+ },
+ {
+  "page": "random-mac-address",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; explain six MACs in hyphen, Cisco dot, bare hex, broadcast, IPv4 multicast, Docker 02:42 with dot + uppercase (EUI-64 and link-local checked by hand); generate with OUI prefix + seed; prefix 01:00; 7-byte prefix; 5-byte MAC; non-hex MAC",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "generate with a prefix",
+    "what": "Prefix '01:00' silently produces multicast addresses (01:00:8f:67:a6:0a ...), which a network card cannot use, though the page says generated addresses are unicast except with kind 'any'. Nothing warns that the prefix's first byte has the multicast bit set.",
+    "suggestion": "Add a note under the result when the prefix's first byte is odd: 'Your prefix sets the multicast bit (first byte odd); these are not usable as interface addresses.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-ip-address",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; IPv6 public with seed (all in 2000::/3); IPv4 documentation x10 (all in the three TEST-NETs); range 10.20.30.0/30 x5; /32 x5; IPv6 range with version 4; /33; 10.0.0.7/24",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, small CIDR range",
+    "what": "Range 10.20.30.0/30 with count 5 gives '10.20.30.1, 10.20.30.1, 10.20.30.3, 10.20.30.0, 10.20.30.2' and 192.168.1.5/32 x5 gives the same address five times, with no note. The list has repeats and includes the network (.0) and broadcast (.3) addresses, which are not usable host addresses, so 'test data' from it can break a test that expects unique hosts.",
+    "suggestion": "Draw without repeats while the block is large enough and say 'only N addresses in this block' when count exceeds it; mention whether network/broadcast addresses are included.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, IPv6 range while version is 4",
+    "what": "Range '2001:db8::/32' with the default version 4 fails with '\"2001:db8::\" is not an IPv4 address', which reads as if the range were malformed.",
+    "suggestion": "Take the version from the range when one is given, or say 'This is an IPv6 range: set version to 6.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "port-reference",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 5432; 443 udp; 'postgres'; 'dns'; 51820; range 8000-8100; 70000; reversed range 9100-9000; 'zzzqqq'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, reversed range",
+    "what": "'9100-9000' (low and high swapped) is refused with 'Ports run from 0 to 65535; give a number or a range low-high', which blames the numbers' size rather than the order; both numbers are valid ports.",
+    "suggestion": "Accept a reversed range by swapping, or say 'The range starts at 9100 but ends at 9000; put the lower number first.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "umask-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (022); 0027; u=rwx,g=rx,o=; 7; 1022 (sticky digit dropped to 0022, as the kernel does); 0002 with trailing space; 088; u=rwx,g=rwz (refusal clear). Values match bash umask."
+ },
+ {
+  "page": "protobuf-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; hand-built message (Python) with int32 -1 as 10-byte varint, UTF-8 string with emoji, double, packed repeated, nested message, float, raw bytes, field 536870911, as spaced hex and as URL-safe Base64 unpadded with json output (all values match what was encoded); per-byte 0x hex; '0x089601'; '08:96:01'; 'hello world'; '0f'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto encoding, hex with 0x on every byte",
+    "what": "'0x08 0x96 0x01' (hex as copied from a C array or debugger; the hint says '0x allowed') is read as Base64 in auto mode and fails with 'Not a valid protobuf message: an end-group tag for field 7 has no matching start'. With encoding hex it decodes to '1: 150'. Cause: src/engines/payloads/bytes.ts HEX_ONLY = /^(?:0x)?[0-9a-fA-F\\s:,-]*$/ allows 0x only once at the start, so any later 0x makes auto choose Base64. The same helper serves msgpack-decoder, where it silently returns wrong numbers.",
+    "suggestion": "Use /^(?:0x|[0-9a-fA-F\\s:,-])*$/i for HEX_ONLY (matching what decodeHex strips).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "msgpack-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; hand-built MessagePack map as Base64 (UTF-8 with emoji, -1, uint64 max, float64, bin, nil/true) decodes exactly; CBOR with tag 1 date, int key and half float; same CBOR forced as msgpack; truncated BSON; 'not base64 at all!'; truncated msgpack; per-byte 0x hex",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto encoding, hex with 0x on every byte",
+    "what": "The msgpack.org example written as '0x82 0xa7 0x63 0x6f ... 0x00' (hex with 0x per byte, which the hint says is allowed) is silently read as Base64 and shown as a 'successful' array of six huge integers [2249217158512058039, ...] instead of {\"compact\": true, \"schema\": 0}. Same cause as protobuf-decoder: HEX_ONLY in src/engines/payloads/bytes.ts allows 0x only at the very start.",
+    "suggestion": "Fix HEX_ONLY to /^(?:0x|[0-9a-fA-F\\s:,-])*$/i; it may also help to show 'read as: hex/Base64, N bytes' above the JSON so a wrong guess is visible.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "base64-to-image",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; real 120x120 JPEG as a data URI wrongly labelled image/png with 76-column MIME line breaks and filename avatar.png; PNG Base64 wrapped in JSON quotes and a comma; truncated PNG data URI (header only)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, truncated image",
+    "what": "'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA' (a PNG cut off after 18 bytes, as happens when a long data URI is copied incompletely) is reported as 'type: PNG image (image/png)' with a 'Download image.png' button and status Done. No pixel size is shown and nothing says the image is incomplete; the downloaded file will not open.",
+    "suggestion": "When the size cannot be read from the header (or the preview fails to load), say 'The data ends early: this PNG is incomplete (18 bytes); check the whole Base64 text was copied.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, filename with wrong extension",
+    "what": "JPEG bytes with filename 'avatar.png' are saved as avatar.png (image/jpeg). The note mentions the data URI's wrong type but not that the chosen file name's extension does not match the image, so the user ends up with a JPEG named .png.",
+    "suggestion": "Replace a mismatching image extension with the detected one (avatar.jpg), or add a note: 'avatar.png holds a JPEG; consider .jpg'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "error, quoted Base64",
+    "what": "Base64 copied with its JSON quotes and trailing comma (\"iVBOR...\",) is refused with '\"\"\" at character 1 is not a Base64 character'. The message is accurate but quotes around pasted strings are very common and easy to strip.",
+    "suggestion": "Trim surrounding quotes, commas and whitespace before decoding, or say 'remove the quotes around the Base64'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "base64-to-file",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 3; URL-safe unpadded Base64 of a ZIP holding a UTF-8 CRLF CSV (file checked with unzip: bytes intact); percent-encoded data:text/csv URI; data:application/octet-stream of 256 bytes; data:application/json; data:text/calendar (CLI); truncated ZIP 'UEsDBBQAAAAIAA'; 'abc$'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, text data URIs",
+    "what": "A data URI that declares a specific text type loses it: 'data:text/csv;charset=utf-8,name%2Ccity...' with filename 'people' is saved as people.txt (text/plain) with the note 'the data URI says text/csv, but the bytes are text/plain'; data:text/calendar becomes invite.txt the same way. CSV and iCalendar are plain text, so the bytes do not contradict the declared type; content sniffing can only say 'text', and the more specific declared type should win.",
+    "suggestion": "When sniffing finds only generic text (text/plain) and the data URI declares a text/* (or other textual) type, keep the declared type and its extension (.csv, .ics) and drop the note.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, truncated data",
+    "what": "'UEsDBBQAAAAIAA' (the first 10 bytes of a ZIP, as from an incomplete copy) is accepted as 'ZIP archive (application/zip), 10 bytes' and offered as file.zip with no warning; the file will not open.",
+    "suggestion": "For formats with a checkable structure (ZIP end record, PDF %%EOF, PNG IEND) add a note when it is missing: 'this ZIP looks incomplete; check all of the Base64 was copied'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "har-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; hand-built Chrome-style HAR (6 entries: JWT in query and Authorization header, cookies, Set-Cookie, JSON login body and token response, 1.5 MB script served from cache with _transferSize 0, blocked request status 0, 30 s 503, 301 with secret in Location/redirectURL, Unicode URL) as summary, redacted (checked with grep and Python: every secret replaced, user name kept) and csv; total duration checked by hand",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, summary result",
+    "what": "The summary is a column-aligned table, but on a 390px phone the result text wraps, so each request row breaks across 2-3 lines and the size unit lands on its own line ('47.1' / 'KB', '120' / 'B'), making the Requests and Slowest lists hard to read.",
+    "suggestion": "Show this tool's text result unwrapped with sideways scrolling (as code results now do), or put the URL on its own line under the aligned columns.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "summary, cached requests",
+    "what": "A 1.5 MB script served from the browser cache (content size 1520334, _transferSize 0) is listed as 'script 0 B' in both By type and Requests, with nothing saying it came from cache, so the page weight looks 1.5 MB lighter than it is.",
+    "suggestion": "Show '(cache)' or the content size next to 0 B transfers, e.g. '0 B (1.5 MB, cache)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "log-parser",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 9 nginx lines: percent-encoded Unicode path, IPv6 client, authenticated user, 404 probe, '-' bytes, query variants, a TLS handshake sent to the HTTP port ('\\x16\\x03\\x01...' 400), extra timing fields after the agent, a tab in the path, and one non-log line; top 5; csv; json (CLI); only junk text. Counts checked by hand.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "summary, Methods and Top paths",
+    "what": "A garbage request line, very common in real nginx logs (TLS or scanner bytes sent to port 80: \"\\x16\\x03\\x01\\x00\\xa5\" 400), is counted as an HTTP method '\\x16\\x03\\x01\\x00\\xa5' under Methods and as an empty path under Top paths (a row reading '1' followed by nothing). It looks like a parsing fault rather than a bad request.",
+    "suggestion": "When the request field is not 'METHOD path PROTOCOL', count it under a label such as '(malformed request)' in Methods and Top paths.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "xpath-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Atom feed with default xmlns, media: prefix, tabs, Unicode/emoji, &amp;, CDATA and a comment: prefixed query with a namespace and $variable; sum() (19.5, same as xmllint); attribute with show=paths; unprefixed //entry; union of comment() and text() as text; unclosed predicate; mismatched tags",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "show = paths, document with a default namespace",
+    "what": "'//media:thumbnail/@url' on an Atom feed (xmlns=\"http://www.w3.org/2005/Atom\") gives the path '/feed/entry[1]/media:thumbnail/@url'. The feed and entry steps carry no prefix, so under the tool's own XPath 1.0 rules that path matches nothing when pasted back in; the 'path to each node' is not a working XPath.",
+    "suggestion": "Write default-namespace steps as *[local-name()='feed'] (or with a generated prefix that is listed, e.g. 'a = http://www.w3.org/2005/Atom') so each path re-selects its node.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, 0 matches under a default namespace",
+    "what": "'//entry' on the Atom feed says only '0 nodes matched'. The page description explains the default-namespace rule, but the result gives no hint, and this is the most common reason an XPath finds nothing.",
+    "suggestion": "When nothing matches and the document has a default xmlns, add: 'The document's elements are in namespace http://www.w3.org/2005/Atom; add a prefix for it under Namespaces (a=...) and write //a:entry, or use *[local-name()=\"entry\"].'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "xslt-transformer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Atom feed (default xmlns, emoji, CDATA) with an HTML-output stylesheet using xsl:key, xsl:param, xsl:sort numeric descending, xsl:number format i, format-number and exclude-result-prefixes: output identical to xsltproc; bad XPath in select; plain HTML as stylesheet; version 2.0 stylesheet using upper-case()",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, XSLT 2.0 stylesheet",
+    "what": "A stylesheet with version=\"2.0\" calling upper-case() fails with 'XPath: unknown function upper-case()'; it does not say that XSLT/XPath 2.0 is not supported, so the user may think they mistyped.",
+    "suggestion": "When the stylesheet's version is 2.0 or 3.0 (or a known 2.0 function is called), say 'This tool runs XSLT 1.0; upper-case() is an XPath 2.0 function (use translate() in 1.0).'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'mailto: Link Builder', which has nothing to do with transforming XML.",
+    "suggestion": "Prefer XML tools (XML formatter, XML to JSON, XML validator) in this page's related list.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "git-diff-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; real 'git diff --cached' from a scratch repo (CRLF file with Unicode and tab, binary file, deletion, 3,000-character line, file without final newline, add) as text, summary and html split (counts match git --stat: +4 -3); HTML output with <script> in a changed line (escaped correctly); text that is not a diff",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop and phone, text result",
+    "what": "A long changed line (a 3,000-character minified string) is wrapped in the result, filling about 30 rows of 'aaaa...' with no line number or +/- marker on the continuation rows, so it is hard to tell where the next diff line starts. Diff text should keep one row per line like other code results.",
+    "suggestion": "Render this result as code (no wrap, sideways scroll), as the site now does for code results.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "license-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (MIT); BSD-3-Clause with Unicode holder, ampersand and email, year range; Apache-2.0 header with # comments; MPL-2.0 header as HTML comment and // ; MIT and 0BSD headers; compare; year '24'; reversed range; MIT with no holder (CLI); Apache LICENSE file (CLI). Licence texts match the SPDX texts.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "header output for Apache-2.0 and MPL-2.0",
+    "what": "The page promises 'a per-file header with an SPDX tag', and MIT/0BSD headers do include 'SPDX-License-Identifier: MIT', but the Apache-2.0 and MPL-2.0 headers are only the long standard notices with no SPDX-License-Identifier line, so tools such as REUSE or license scanners that look for the tag will not find one.",
+    "suggestion": "Add 'SPDX-License-Identifier: Apache-2.0' / 'MPL-2.0' to those headers too, or reword the description.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "badge-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; for-the-badge with Unicode/emoji label and message, hex colours #e05d44 and 555, link with query and quotes; one-part badge with <script> message (escaped correctly in SVG, title and aria-label); colour 'notacolour'; empty message; CLI run",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The page promises 'the Markdown and HTML to show it' and the Link field says it is what 'the Markdown and HTML snippets link to', but the result shows only the raw SVG source, the preview and Download badge.svg. The Markdown and HTML are built (src/engines/webdev/project.ts returns them in data.markdown / data.html) but only appear if the user clicks 'Copy as JSON' and digs them out, so the Link field appears to do nothing.",
+    "suggestion": "Put the Markdown and HTML snippets in the text result (above or instead of the SVG source), e.g. 'Markdown: [![build: passing](badge.svg)](https://...)' and 'HTML: <a href=...><img ...></a>'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "semver-range-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; '^0.2.3 || >=1.2.0-beta.1 <1.3.0' against comma/space/newline-separated versions with prereleases, v prefix and build metadata; '~1.2 || 1.x || 1.2.3 - 2.3' with includePrerelease; '=1.2.4', '1.0', 'banana'; broken range '^1.2.3 <<'. Every yes/no and the expanded comparators match npm's semver module (strict mode)."
+ },
+ {
+  "page": "html-table-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; tab-separated paste with Unicode, CJK, comma inside a number, a | in a cell, a quoted cell containing a tab, and <b> markup, with align left,center,right and a caption containing < & (escaped correctly); a spreadsheet paste with a multi-line quoted cell (CLI); CSV with a quoted comma; blank 2x2; rows 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, cells pasted from a spreadsheet",
+    "what": "Excel and Google Sheets copy a cell that contains a line break or tab as a double-quoted field (Deploy<TAB>\"line one<LF>line two\"). The tool splits the input into lines first and does not read quotes in tab-separated text, so that row becomes two rows ('\"line one' and 'line two\"' in different rows), and a quoted tab adds a phantom extra column with an empty header. Cause: src/engines/webdev/markup.ts tableGenerate splits on newlines (line 51) before splitCells, and splitCells only honours quotes for commas (tab branch at line 34 is a plain split).",
+    "suggestion": "Parse the whole input as delimited text with quote handling (RFC 4180 style) for tab and comma, so quoted fields may hold tabs, commas and newlines; render embedded newlines as <br>.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "markdown-table-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; tab-separated paste with Unicode, CJK, a | (escaped as \\| correctly), a quoted cell containing a tab, inline HTML, align left,center,right; a spreadsheet paste with a multi-line quoted cell (CLI); CSV with a quoted comma; blank 2x2; rows 0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, cells pasted from a spreadsheet",
+    "what": "A cell with a line break copied from Excel/Google Sheets (Deploy<TAB>\"line one<LF>line two\"<TAB>Zoë) gives a broken table: '| Deploy | \"line one | |' then '| line two\" | Zoë | |', i.e. the row is split in two and later cells shift columns. A quoted tab likewise adds an extra empty column. Same cause as html-table-generator: src/engines/webdev/markup.ts splits lines before parsing and ignores quotes in tab-separated input.",
+    "suggestion": "Parse quoted fields across tabs and newlines; write an embedded newline as <br> in the Markdown cell.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, CJK text",
+    "what": "Columns are padded by character count, so a row with full-width characters ('| 山田 太郎 | 東京         |') is visibly out of line with the others in the source, though the page promises lined-up columns.",
+    "suggestion": "Pad by display width (East Asian Wide/Fullwidth characters and emoji count as 2).",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -83,7 +83,8 @@ export const payloadsExamples: Examples = {
   ],
   'random-ip-address': [
     { title: 'public IPv4, seeded', args: { seed: 'a', count: 3 }, expect: { text: '218.193.252.99\n216.10.109.10\n211.157.174.80' } },
-    { title: 'within a CIDR block', args: { seed: 'a', count: 3, range: '10.1.2.0/30' }, expect: { text: '10.1.2.2\n10.1.2.0\n10.1.2.3' } },
+    // Hosts of 10.1.2.0/29 are .1 to .6: .0 names the network and .7 is its broadcast address.
+    { title: 'within a CIDR block', args: { seed: 'a', count: 3, range: '10.1.2.0/29' }, expect: { matches: '^(10\\.1\\.2\\.[1-6]\\n){2}10\\.1\\.2\\.[1-6]$' } },
     { title: 'IPv6 documentation addresses', args: { seed: 'b', count: 2, version: '6', kind: 'documentation' }, expect: { matches: '^2001:db8:[0-9a-f:]+\\n2001:db8:[0-9a-f:]+$' } },
   ],
   'port-reference': [

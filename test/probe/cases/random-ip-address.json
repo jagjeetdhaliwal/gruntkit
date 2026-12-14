@@ -40,9 +40,9 @@
     "count": 8
    },
    "expect": {
-    "matches": "^(10\\.0\\.0\\.[4-7]\\n){7}10\\.0\\.0\\.[4-7]$"
+    "matches": "^(10\\.0\\.0\\.5\\n10\\.0\\.0\\.6|10\\.0\\.0\\.6\\n10\\.0\\.0\\.5)$"
    },
-   "source": "RFC 4632: 10.0.0.5/30 is 10.0.0.4-10.0.0.7"
+   "source": "RFC 4632: 10.0.0.5/30 is 10.0.0.4-10.0.0.7; Changed after the by-hand review (2026-12-14): a /30 holds two hosts (.5 and .6); the network (.4) and broadcast (.7) addresses are left out and nothing repeats, so 8 asked gives the two, once each."
   },
   {
    "id": "n-documentation-v4",
@@ -91,8 +91,9 @@
     "count": 2
    },
    "expect": {
-    "text": "192.0.2.1\n192.0.2.1"
-   }
+    "text": "192.0.2.1"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a /32 holds one address, now listed once (with a note) instead of repeated."
   },
   {
    "id": "e-v6-range-compressed",
@@ -105,9 +106,9 @@
     "seed": "a"
    },
    "expect": {
-    "matches": "^(2001:db8::[0-3]?\\n){5}2001:db8::[0-3]?$"
+    "matches": "^(?=(?:[\\s\\S]*\\n)?2001:db8::(?:\\n|$))(?=(?:[\\s\\S]*\\n)?2001:db8::1(?:\\n|$))(?=(?:[\\s\\S]*\\n)?2001:db8::2(?:\\n|$))(?=(?:[\\s\\S]*\\n)?2001:db8::3(?:\\n|$))(2001:db8::[0-3]?\\n){3}2001:db8::[0-3]?$"
    },
-   "source": "RFC 5952 4.2: 2001:db8:: and 2001:db8::1..3"
+   "source": "RFC 5952 4.2: 2001:db8:: and 2001:db8::1..3; Changed after the by-hand review (2026-12-14): a /126 holds 4 addresses (2001:db8:: to ::3); asked for 6, each is now listed once instead of repeating."
   },
   {
    "id": "b-bad-prefix",
@@ -153,6 +154,32 @@
    "expect": {
     "error": "count must be"
    }
+  },
+  {
+   "id": "e-hosts-no-repeats",
+   "kind": "edge",
+   "title": "a /29 with count 6 gives each host once",
+   "args": {
+    "range": "10.0.0.0/29",
+    "count": 6
+   },
+   "expect": {
+    "matches": "^(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.1(?:\\n|$))(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.2(?:\\n|$))(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.3(?:\\n|$))(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.4(?:\\n|$))(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.5(?:\\n|$))(?=(?:[\\s\\S]*\\n)?10\\.0\\.0\\.6(?:\\n|$))(10\\.0\\.0\\.[1-6]\\n){5}10\\.0\\.0\\.[1-6]$"
+   },
+   "source": "Python ipaddress.ip_network('10.0.0.0/29').hosts() = .1 to .6. Added after the by-hand review (2026-12-14): small ranges repeated addresses and included .0 and the broadcast."
+  },
+  {
+   "id": "e-v6-range-default-version",
+   "kind": "edge",
+   "title": "an IPv6 block with version left at 4",
+   "args": {
+    "range": "2001:db8::/32",
+    "count": 3
+   },
+   "expect": {
+    "matches": "^(2001:db8:[0-9a-f:]+\\n){2}2001:db8:[0-9a-f:]+$"
+   },
+   "source": "RFC 3849 documentation block. Added after the by-hand review (2026-12-14): it failed with 'not an IPv4 address'."
   }
  ]
 }

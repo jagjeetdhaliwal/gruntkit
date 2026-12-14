@@ -178,6 +178,54 @@
     "xpath": "string-length(/l)"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-paths-default-namespace",
+   "kind": "edge",
+   "title": "paths under a default xmlns select their node again",
+   "args": {
+    "input": "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:media=\"http://search.yahoo.com/mrss/\"><entry><id>1</id><media:thumbnail url=\"a.jpg\"/></entry><entry><id>2</id><media:thumbnail url=\"b.jpg\"/></entry></feed>",
+    "xpath": "//media:thumbnail/@url",
+    "show": "paths"
+   },
+   "expect": {
+    "text": "2 nodes matched\n\n/*[local-name()='feed']/*[local-name()='entry'][1]/media:thumbnail/@url\n/*[local-name()='feed']/*[local-name()='entry'][2]/media:thumbnail/@url"
+   },
+   "source": "xmllint --shell with setns media=...: xpath string(/*[local-name()='feed']/*[local-name()='entry'][2]/media:thumbnail/@url) gives b.jpg. Added after the by-hand review (2026-12-14): the path /feed/entry[1]/media:thumbnail/@url matched nothing when pasted back."
+  },
+  {
+   "id": "e-paths-bound-prefix",
+   "kind": "edge",
+   "title": "paths use the prefix given for the default namespace",
+   "args": {
+    "input": "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:media=\"http://search.yahoo.com/mrss/\"><entry><id>1</id><media:thumbnail url=\"a.jpg\"/></entry><entry><id>2</id><media:thumbnail url=\"b.jpg\"/></entry></feed>",
+    "xpath": "//a:id",
+    "show": "paths",
+    "namespaces": "a=http://www.w3.org/2005/Atom"
+   },
+   "expect": {
+    "text": "2 nodes matched\n\n/a:feed/a:entry[1]/a:id\n/a:feed/a:entry[2]/a:id"
+   },
+   "source": "XPath 1.0 2.3: a:id with a bound to the Atom URI. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-default-namespace-hint",
+   "kind": "edge",
+   "title": "no match under a default xmlns explains why",
+   "args": {
+    "input": "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:media=\"http://search.yahoo.com/mrss/\"><entry><id>1</id><media:thumbnail url=\"a.jpg\"/></entry><entry><id>2</id><media:thumbnail url=\"b.jpg\"/></entry></feed>",
+    "xpath": "//entry"
+   },
+   "expect": {
+    "contains": [
+     "0 nodes matched\n\nThe document's elements are in the namespace http://www.w3.org/2005/Atom",
+     "(a=http://www.w3.org/2005/Atom) and write a:entry, or use *[local-name()='entry']"
+    ],
+    "data": {
+     "count": 0
+    }
+   },
+   "source": "XPath 1.0 2.3: an unprefixed name test matches only no-namespace elements. Added after the by-hand review (2026-12-14): the result gave no hint."
   }
  ]
 }

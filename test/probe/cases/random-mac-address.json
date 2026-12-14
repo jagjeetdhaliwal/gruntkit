@@ -151,6 +151,22 @@
    "expect": {
     "error": "count must be"
    }
+  },
+  {
+   "id": "e-multicast-prefix",
+   "kind": "edge",
+   "title": "a prefix whose first byte is odd gives multicast addresses, flagged",
+   "args": {
+    "prefix": "01:00",
+    "count": 2
+   },
+   "expect": {
+    "matches": "^01:00:[0-9a-f]{2}:[0-9a-f]{2}:[0-9a-f]{2}:[0-9a-f]{2}\\n01:00(:[0-9a-f]{2}){4}$",
+    "data": {
+     "multicast": true
+    }
+   },
+   "source": "IEEE 802: bit 0 of the first byte is the individual/group (multicast) bit. Added after the by-hand review (2026-12-14): nothing warned that the prefix made multicast addresses."
   }
  ]
 }

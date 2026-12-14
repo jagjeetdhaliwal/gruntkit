@@ -201,6 +201,23 @@
    "expect": {
     "error": "nested more than 256 deep"
    }
+  },
+  {
+   "id": "e-hex-0x-each-byte",
+   "kind": "edge",
+   "title": "msgpack.org example as hex with 0x before every byte",
+   "args": {
+    "input": "0x82 0xa7 0x63 0x6f 0x6d 0x70 0x61 0x63 0x74 0xc3 0xa6 0x73 0x63 0x68 0x65 0x6d 0x61 0x00",
+    "indent": 0
+   },
+   "expect": {
+    "text": "{\"compact\":true,\"schema\":0}",
+    "data": {
+     "format": "msgpack",
+     "bytes": 18
+    }
+   },
+   "source": "msgpack.org front-page example (same bytes as n-msgpack-org). Added after the by-hand review (2026-12-14): auto read 0x-per-byte hex as Base64."
   }
  ]
 }

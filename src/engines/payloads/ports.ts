@@ -143,7 +143,8 @@ export const portReference: Engine = {
     const span = /^(\d+)\s*-\s*(\d+)$/.exec(query);
     if (single !== null || span) {
       const [from, to] = span ? [Number(span[1]), Number(span[2])] : [single!, single!];
-      if (from > 65535 || to > 65535 || from > to) throw new ToolError('Ports run from 0 to 65535; give a number or a range low-high');
+      if (from > 65535 || to > 65535) throw new ToolError('Ports run from 0 to 65535; give a number or a range low-high');
+      if (from > to) throw new ToolError(`The range starts at ${from} but ends at ${to}; put the lower number first (${to}-${from})`);
       found = PORTS.filter((p) => p.port >= from && p.port <= to);
       if (single !== null) note = `${single} is in the ${rangeOf(single)}.`;
     } else {

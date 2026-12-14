@@ -168,6 +168,32 @@
     "text": "4194304"
    },
    "source": "2 * 2^21"
+  },
+  {
+   "id": "b-xslt2-function",
+   "kind": "bad",
+   "title": "version 2.0 stylesheet calling upper-case() says 2.0 is not supported",
+   "args": {
+    "input": "<a>hi</a>",
+    "stylesheet": "<xsl:stylesheet version=\"2.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"text\"/><xsl:template match=\"/\"><xsl:value-of select=\"upper-case(/a)\"/></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "error": "the stylesheet declares version 2.0, and XSLT 2.0 and 3.0 are not supported. upper-case() is an XPath 2.0 function (in 1.0, use translate("
+   },
+   "source": "xsltproc (libxslt, XSLT 1.0) also fails: 'function upper-case not found'. Added after the by-hand review (2026-12-14): the error read as a typo."
+  },
+  {
+   "id": "b-xpath2-function-in-1.0",
+   "kind": "bad",
+   "title": "upper-case() in a 1.0 stylesheet is named as XPath 2.0",
+   "args": {
+    "input": "<a>hi</a>",
+    "stylesheet": "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"text\"/><xsl:template match=\"/\"><xsl:value-of select=\"upper-case(/a)\"/></xsl:template></xsl:stylesheet>"
+   },
+   "expect": {
+    "error": "upper-case() is an XPath 2.0 function"
+   },
+   "source": "XPath 2.0 Functions and Operators 7.4.7 fn:upper-case; not in XPath 1.0 (section 4). Added after the by-hand review (2026-12-14)."
   }
  ]
 }

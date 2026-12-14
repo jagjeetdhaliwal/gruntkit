@@ -157,6 +157,34 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-sheet-quoted-newline-tab",
+   "kind": "edge",
+   "title": "spreadsheet copy: quoted cell with a line break, quoted cell with a tab",
+   "args": {
+    "input": "Task\tNotes\tOwner\nDeploy\t\"line one\nline two\"\tZoë\nTest\t\"a\tb\"\tBo"
+   },
+   "expect": {
+    "text": "| Task   | Notes                | Owner |\n| ------ | -------------------- | ----- |\n| Deploy | line one<br>line two | Zoë   |\n| Test   | a b                  | Bo    |",
+    "data": {
+     "rows": 2,
+     "columns": 3
+    }
+   },
+   "source": "Python csv.reader(delimiter='\\t') reads Excel/Sheets clipboard text; embedded newline written as <br>, tab as a space. Added after the by-hand review (2026-12-14): the row was split in two and a quoted tab added a column."
+  },
+  {
+   "id": "e-cjk-width",
+   "kind": "edge",
+   "title": "columns padded by display width with CJK text",
+   "args": {
+    "input": "Name,City\n山田 太郎,東京\nAnn,Paris"
+   },
+   "expect": {
+    "text": "| Name      | City  |\n| --------- | ----- |\n| 山田 太郎 | 東京  |\n| Ann       | Paris |"
+   },
+   "source": "Python unicodedata.east_asian_width: W/F characters take two columns. Added after the by-hand review (2026-12-14): padding counted characters, not display width."
   }
  ]
 }

@@ -92,6 +92,14 @@
    "title": "nothing to check",
    "args": { "input": "" },
    "expect": { "error": "Paste some TypeScript" }
+  },
+  {
+   "id": "b-unknown-lib",
+   "kind": "breaking",
+   "title": "lib names TypeScript does not know are named, not buried in the full list",
+   "args": { "input": "let a = 1;", "lib": "es2099, foo" },
+   "expect": { "error": "\"es2099\" and \"foo\" are not TypeScript lib names; common ones: es2022, esnext, dom, dom.iterable, webworker" },
+   "source": "TypeScript's --lib list (tsc --help --all) has no es2099 or foo. Added after the by-hand review (2026-12-14): the error was the 3,000-character list of every lib."
   }
  ]
 }
