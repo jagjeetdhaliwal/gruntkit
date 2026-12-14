@@ -1,7 +1,7 @@
 {
  "tool": "ini-to-json",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected JSON from python configparser where its rules match, otherwise from the tool description. SECURITY (high): an [__proto__] section writes its keys onto Object.prototype (prototype pollution of the whole process, e.g. the long-running MCP server) and is dropped from the output (b-proto, kept last because it pollutes the worker). [constructor] is refused as clashing with a key 'above the first section' (e-constructor-section).",
  "cases": [
   {
@@ -145,6 +145,42 @@
     "text": "{\n  \"__proto__\": {\n    \"polluted\": \"1\"\n  },\n  \"s\": {\n    \"__proto__\": \"x\"\n  }\n}"
    },
    "source": "security: the section must be an own key; today it is dropped and Object.prototype.polluted is set to \"1\" for the whole process (checked out of band)"
+  },
+  {
+   "id": "b-continuation-lines",
+   "kind": "edge",
+   "title": "indented lines continue the value above (setup.cfg)",
+   "args": {
+    "input": "[options]\ninstall_requires =\n    requests>=2\n    click\npython_requires = >=3.8"
+   },
+   "expect": {
+    "text": "{\n  \"options\": {\n    \"install_requires\": \"\\nrequests>=2\\nclick\",\n    \"python_requires\": \">=3.8\"\n  }\n}"
+   },
+   "source": "python configparser (optionxform=str, no interpolation). Added after the by-hand review (2026-12-14): continuation lines became made-up keys"
+  },
+  {
+   "id": "b-continuation-blank-line",
+   "kind": "edge",
+   "title": "a blank line between continuation lines is kept (tox.ini)",
+   "args": {
+    "input": "[testenv]\ncommands =\n    pytest\n\n    flake8\ndeps = tox"
+   },
+   "expect": {
+    "text": "{\n  \"testenv\": {\n    \"commands\": \"\\npytest\\n\\nflake8\",\n    \"deps\": \"tox\"\n  }\n}"
+   },
+   "source": "python configparser (optionxform=str, no interpolation). Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-quoted-then-comment",
+   "kind": "edge",
+   "title": "a quoted value followed by an inline comment is unquoted (php.ini)",
+   "args": {
+    "input": "[Date]\ndate.timezone = \"Europe/Berlin\" ; comment\nb = 'x' # y"
+   },
+   "expect": {
+    "text": "{\n  \"Date\": {\n    \"date.timezone\": \"Europe/Berlin\",\n    \"b\": \"x\"\n  }\n}"
+   },
+   "source": "tool description (quoted values are unquoted; ; and # start comments); PHP parse_ini_string gives Europe/Berlin. Added after the by-hand review (2026-12-14): quotes were kept"
   }
  ]
 }

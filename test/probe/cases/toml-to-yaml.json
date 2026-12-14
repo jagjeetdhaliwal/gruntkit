@@ -1,7 +1,7 @@
 {
  "tool": "toml-to-yaml",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "TOML read with python tomllib for expectations; YAML checked by reading it back with yaml-to-json. inf is refused though YAML could write .inf (allowed: either).",
  "cases": [
   {
@@ -140,6 +140,18 @@
    },
    "outcome": "either",
    "source": "YAML has .inf, so converting would be fine; refusing is acceptable too"
+  },
+  {
+   "id": "b-whole-floats",
+   "kind": "edge",
+   "title": "floats with no fraction stay floats (3.0, not 3)",
+   "args": {
+    "input": "f = 3.0\nversion = 1.0\ntimeout = 30.0\nbig = 1_000.0\nexp = 2e3\npi = 3.14\ncount = 2\nlist = [1.0, 2]\n"
+   },
+   "expect": {
+    "text": "f: 3.0\nversion: 1.0\ntimeout: 30.0\nbig: 1000.0\nexp: 2000.0\npi: 3.14\ncount: 2\nlist:\n  - 1.0\n  - 2"
+   },
+   "source": "python tomllib values; YAML 1.2 reads 3.0 as a float and 3 as an integer. Added after the by-hand review (2026-12-14): 3.0 came out as the integer 3"
   }
  ]
 }

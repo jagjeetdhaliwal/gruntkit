@@ -4,12 +4,13 @@ import { isObject, parseJson } from '../data/json-tools.ts';
 import { assertJsonDepth } from '../json-deep.ts';
 import { assertExactNumbers } from '../json-number.ts';
 import { jsonWithBigints } from '../payloads/bytes.ts';
+import { ExactNumber } from '../json-number.ts';
 import { parseYaml, toYaml } from '../data/yaml.ts';
 import { findRecords, xmlRecord } from '../office/sheet-tools.ts';
 import { parseXml as parseLooseXml } from '../office/xml.ts';
 import { isQName, readXml, toXmlName } from '../data/xml.ts';
 import {
-  envLine, escapeProperty, flattenToPairs, json5ToJson, jsonToXml, nestPairs, parseEnv, parseIni, parsePlist,
+  envForm, escapeProperty, flattenToPairs, json5ToJson, jsonToXml, nestPairs, parseEnv, parseIni, parsePlist,
   parseProperties, shellQuote, toIni, toPlist, xmlToJson,
 } from './formats.ts';
 import { parseToml, toToml } from './toml.ts';
@@ -19,11 +20,13 @@ const json = (value: unknown, indent: number) => jsonWithBigints(value, Math.min
 /**
  * The tree as plain JSON data. A TOML integer beyond Number.MAX_SAFE_INTEGER is a BigInt, which
  * JSON.stringify cannot write: it becomes raw JSON digits where JSON.rawJSON exists, else a string.
+ * A TOML float with no fraction (an ExactNumber "3.0") is written as 3.0 the same way, else as 3.
  */
 function plainData(value: unknown): unknown {
   const raw = (JSON as unknown as { rawJSON?: (text: string) => unknown }).rawJSON;
   const walk = (v: unknown): unknown => {
     if (typeof v === 'bigint') return raw ? raw(v.toString()) : v.toString();
+    if (v instanceof ExactNumber) return raw ? raw(v.text) : Number(v.text);
     if (Array.isArray(v)) return v.map(walk);
     if (isObject(v)) return Object.fromEntries(Object.entries(v).map(([k, item]) => [k, walk(item)]));
     return v;
@@ -44,7 +47,7 @@ function readTree(input: string, from: string): unknown {
 function writeTree(value: unknown, to: string, indent: number): string {
   if (to === 'toml') return toToml(value);
   if (to === 'yaml') return toYaml(value);
-  return json(value, indent);
+  return json(plainData(value), indent);
 }
 
 export const tomlConvert: Engine = {
@@ -204,6 +207,7 @@ export const envConvert: Engine = {
   },
   run({ input, from, to }) {
     let pairs: [string, string][];
+    const literal = new Map<string, boolean>();
     if (from === 'json') {
       const value = parseJson(input);
       if (!isObject(value)) throw new ToolError('The JSON must be an object of names and values');
@@ -212,18 +216,36 @@ export const envConvert: Engine = {
         if (typeof v === 'object' && v !== null) throw new ToolError(`"${k}" holds an object or array; .env values are plain text`);
         return [k, v === null ? '' : String(v)];
       });
-    } else pairs = parseEnv(input);
+    } else pairs = parseEnv(input, literal);
     const seen = new Set<string>();
-    const dupes = pairs.filter(([k]) => (seen.has(k) ? true : (seen.add(k), false))).map(([k]) => k);
+    const dupes = [...new Set(pairs.filter(([k]) => (seen.has(k) ? true : (seen.add(k), false))).map(([k]) => k))];
     const object = Object.fromEntries(pairs);
+    const notes: string[] = [];
     let text: string;
     if (to === 'json') text = json(object, 2);
     else if (to === 'yaml') text = toYaml(object);
-    else if (to === 'compose') text = `environment:\n${toYaml(object).split('\n').map((l) => `  ${l}`).join('\n')}`;
-    else if (to === 'docker-run') text = Object.entries(object).map(([k, v]) => `-e ${shellQuote(`${k}=${v}`)}`).join(' \\\n');
-    else text = Object.entries(object).map(([k, v]) => envLine(k, v)).join('\n');
+    else if (to === 'compose') {
+      // Compose fills in $VAR and ${VAR} in its files; a value that was literal in the .env keeps its $ as $$.
+      const kept = Object.fromEntries(Object.entries(object).map(([k, v]) => [k, literal.get(k) ? v.replace(/\$/g, () => '$$') : v]));
+      text = `environment:\n${toYaml(kept).split('\n').map((l) => `  ${l}`).join('\n')}`;
+      const escaped = Object.keys(object).filter((k) => literal.get(k) && object[k]!.includes('$'));
+      if (escaped.length) notes.push(`$ is written as $$ in ${escaped.join(', ')}, whose quotes in the .env kept it literal; other $ references are left for Compose to fill in.`);
+    } else if (to === 'docker-run') text = Object.entries(object).map(([k, v]) => `-e ${shellQuote(`${k}=${v}`)}`).join(' \\\n');
+    else {
+      const forms = Object.entries(object).map(([k, v]) => [k, v, envForm(k, v)] as const);
+      text = forms.map(([, , f]) => f.line).join('\n');
+      const ticked = forms.filter(([, , f]) => f.exact && f.line.endsWith('`')).map(([k]) => k);
+      if (ticked.length) notes.push(`${ticked.join(', ')} ${ticked.length === 1 ? 'is' : 'are'} in backticks, which the Node dotenv package reads as written; other readers, such as python-dotenv, do not take backticks.`);
+      const inexact = forms.filter(([, , f]) => !f.exact).map(([k]) => k);
+      if (inexact.length) notes.push(`${inexact.join(', ')} ${inexact.length === 1 ? 'holds' : 'hold'} a backtick, a quote and a " or \\ together, which no .env quoting keeps exactly: written with \\ escapes in double quotes, which Docker Compose reads back but the dotenv package does not.`);
+      // Only single quotes stop Docker Compose and dotenv-expand reading $NAME as a variable.
+      const expands = forms.filter(([k, v, f]) => v.includes('$') && f.line[k.length + 1] !== "'").map(([k]) => k);
+      if (expands.length) notes.push(`${expands.join(', ')} ${expands.length === 1 ? 'holds' : 'hold'} a $ but cannot go in single quotes, so Docker Compose and dotenv-expand would read $NAME in ${expands.length === 1 ? 'it' : 'them'} as a variable; the dotenv package alone keeps the text.`);
+    }
     if (pairs.length === 0) text = to === 'json' ? '{}' : '';
-    return { text: text + (dupes.length ? `\n\nNote: set more than once, the last value kept: ${[...new Set(dupes)].join(', ')}` : ''), data: { variables: Object.keys(object).length, duplicates: [...new Set(dupes)] } };
+    if (dupes.length) notes.push(`Set more than once, the last value kept: ${dupes.join(', ')}.`);
+    const note = notes.length ? notes.join(' ') : undefined;
+    return { text, data: { variables: Object.keys(object).length, duplicates: dupes }, ...(note ? { note } : {}) };
   },
 };
 

@@ -1,4 +1,4 @@
-import { inflateSync } from 'fflate';
+import { inflateSync, unzlibSync } from 'fflate';
 import { ToolError, type Engine } from '../../registry.ts';
 import { setOwn } from '../data/json-tools.ts';
 import { xml } from '../data/xml.ts';
@@ -47,11 +47,20 @@ function toXml(input: string): { xml: string; binding: string; parameter?: strin
   const bytes = decodeBase64(value);
   const head = new TextDecoder().decode(bytes.subarray(0, 64)).trimStart();
   if (head.startsWith('<')) return { xml: new TextDecoder().decode(bytes), binding: 'HTTP-POST (Base64)', parameter };
-  try {
-    return { xml: new TextDecoder().decode(inflateSync(bytes)), binding: 'HTTP-Redirect (DEFLATE + Base64)', parameter };
-  } catch {
-    throw new ToolError('The decoded bytes are neither XML nor DEFLATE-compressed XML; this is not a SAML message');
-  }
+  // The binding uses raw DEFLATE; some libraries send it zlib-wrapped (a 2-byte header and a checksum).
+  const inflated = (inflate: (data: Uint8Array) => Uint8Array) => {
+    try {
+      const text = new TextDecoder().decode(inflate(bytes));
+      return text.trimStart().startsWith('<') ? text : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const raw = inflated(inflateSync);
+  if (raw !== undefined) return { xml: raw, binding: 'HTTP-Redirect (DEFLATE + Base64)', parameter };
+  const wrapped = inflated(unzlibSync);
+  if (wrapped !== undefined) return { xml: wrapped, binding: 'HTTP-Redirect (zlib-wrapped DEFLATE + Base64)', parameter };
+  throw new ToolError('The decoded bytes are neither XML nor DEFLATE-compressed XML; this is not a SAML message');
 }
 
 function summarise(root: XmlEl): Record<string, unknown> {

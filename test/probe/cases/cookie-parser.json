@@ -1,7 +1,7 @@
 {
  "tool": "cookie-parser",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Dates by the RFC 6265 5.1.1 cookie-date algorithm, checked by hand and with python email.utils.parsedate_to_datetime; prefixes by RFC 6265bis 4.1.3. Open: b-huge-max-age: a Max-Age too large for a Date (e.g. 99999999999999999) crashes with RangeError in toISOString; RFC 6265bis 5.6.2 caps Max-Age at 400 days, so it should answer. Cookie names __proto__ and constructor stay ordinary entries (array of pairs); Object.prototype is not touched.",
  "cases": [
   {
@@ -228,6 +228,21 @@
     }
    },
    "source": "security: names are data; Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "b-names-like-attributes",
+   "kind": "edge",
+   "title": "a Cookie header with names such as path-hint and secure.flag is not a Set-Cookie",
+   "args": {
+    "input": "_ga=GA1.2.1; csrftoken=Xy9==; path-hint=/app; secure.flag=1; lang=en"
+   },
+   "expect": {
+    "text": "_ga = GA1.2.1\ncsrftoken = Xy9==\npath-hint = /app\nsecure.flag = 1\nlang = en",
+    "data": {
+     "kind": "cookie"
+    }
+   },
+   "source": "RFC 6265 section 4.2.1 (cookie-string is name=value pairs joined by '; '); Set-Cookie attributes are Path=, Domain=, Secure... Added after the by-hand review (2026-12-14): read as one Set-Cookie with unknown attributes"
   }
  ]
 }

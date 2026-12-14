@@ -21,7 +21,14 @@ export const basicAuth: Engine = {
       const value = `Basic ${credentials}`;
       return { text: `Authorization: ${value}`, data: { header: `Authorization: ${value}`, value, credentials } };
     }
-    const raw = String(header).trim().replace(/^(?:Proxy-)?Authorization:\s*/i, '').replace(/^Basic\s+/i, '');
+    const value = String(header).trim().replace(/^(?:Proxy-)?Authorization:\s*/i, '');
+    // Base64 has no spaces, so a word and a space first name another scheme (Bearer, Digest, Negotiate).
+    const scheme = /^([A-Za-z][\w.+-]*)\s+\S/.exec(value)?.[1];
+    if (scheme && scheme.toLowerCase() !== 'basic') {
+      const jwt = /^bearer$/i.test(scheme) && /^\S+\s+[\w-]+\.[\w-]+\.[\w-]*$/.test(value);
+      throw new ToolError(`This is a ${scheme} ${/^bearer$/i.test(scheme) ? 'token' : 'header'}, not Basic credentials${jwt ? '; it is a JWT, which JWT Decode reads' : ''}`);
+    }
+    const raw = value.replace(/^Basic\s+/i, '');
     if (!raw) throw new ToolError('header is empty; paste "Authorization: Basic ..." to decode');
     let bytes: Uint8Array;
     try {
@@ -158,7 +165,10 @@ export const cookieParse: Engine = {
     if (Number.isNaN(now.getTime())) throw new ToolError(`at "${atText}" is not a date`);
     const rows = String(input).split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
     if (!rows.length) throw new ToolError('input is empty');
-    const isSet = kind === 'set-cookie' || (kind === 'auto' && (rows.some((r) => /^set-cookie:/i.test(r)) || (!/^cookie:/i.test(rows[0]!) && rows.some((r) => /;\s*(expires|max-age|path|domain|secure|httponly|samesite|partitioned)\b/i.test(r)))));
+    // An attribute is a known name after a ";" followed by "=", or a flag standing alone; a cookie
+    // named path-hint or secure.flag in a Cookie header is not one.
+    const attribute = /;\s*(?:(?:expires|max-age|path|domain|samesite)\s*=|(?:secure|httponly|partitioned)\s*(?:;|$))/i;
+    const isSet = kind === 'set-cookie' || (kind === 'auto' && (rows.some((r) => /^set-cookie:/i.test(r)) || (!/^cookie:/i.test(rows[0]!) && rows.some((r) => attribute.test(r)))));
     if (!isSet) {
       const pairs = rows.map((r) => r.replace(/^cookie:\s*/i, '')).join('; ').split(';').map((p) => p.trim()).filter(Boolean).map((p) => {
         const eq = p.indexOf('=');
@@ -227,7 +237,8 @@ function parsePolicy(text: string): { directives: Directive[]; warnings: string[
   return { directives, warnings };
 }
 
-function audit(directives: Directive[], meta: boolean): string[] {
+/** Checks on what one policy says. */
+function auditPolicy(directives: Directive[], meta: boolean): string[] {
   const warnings: string[] = [];
   const get = (name: string) => directives.find((d) => d.name === name);
   for (const d of directives) {
@@ -240,20 +251,28 @@ function audit(directives: Directive[], meta: boolean): string[] {
     if (meta && NO_META.includes(d.name)) warnings.push(`${d.name} does not work in a <meta> tag; send it as an HTTP header`);
   }
   const script = get('script-src') ?? get('default-src');
-  if (!script) warnings.push('no script-src or default-src: scripts from anywhere are allowed');
-  else {
+  if (script) {
     const s = script.sources.map((x) => x.toLowerCase());
     const hasNonceOrHash = s.some((x) => /^'(nonce|sha256|sha384|sha512)-/.test(x));
     if (s.includes("'unsafe-inline'") && !hasNonceOrHash) warnings.push(`${script.name}: 'unsafe-inline' allows any inline script, which defeats most XSS protection`);
     if (s.includes("'unsafe-eval'")) warnings.push(`${script.name}: 'unsafe-eval' allows eval() and new Function()`);
     if (!s.includes("'strict-dynamic'") && s.some((x) => x === '*' || x === 'https:' || x === 'http:' || x === 'data:')) warnings.push(`${script.name}: allows scripts from ${s.filter((x) => ['*', 'https:', 'http:', 'data:'].includes(x)).join(' ')}, so an attacker can load their own`);
   }
-  const object = get('object-src') ?? get('default-src');
-  if (!object || !object.sources.includes("'none'")) warnings.push("object-src is not 'none': plugins can load content; add object-src 'none'");
-  if (!get('base-uri')) warnings.push("no base-uri: an injected <base> tag can redirect relative script URLs; add base-uri 'self' or 'none'");
-  if (!meta && !get('frame-ancestors')) warnings.push("no frame-ancestors: other sites may frame this page (clickjacking); add frame-ancestors 'self' or 'none'");
   return warnings;
 }
+
+/** Checks on what is missing. A resource must pass every policy, so a directive set in any one of them counts. */
+function auditMissing(policies: Directive[][], meta: boolean): string[] {
+  const warnings: string[] = [];
+  const any = (test: (get: (name: string) => Directive | undefined) => unknown) => policies.some((p) => test((name) => p.find((d) => d.name === name)));
+  if (!any((get) => get('script-src') ?? get('default-src'))) warnings.push('no script-src or default-src: scripts from anywhere are allowed');
+  if (!any((get) => (get('object-src') ?? get('default-src'))?.sources.includes("'none'"))) warnings.push("object-src is not 'none': plugins can load content; add object-src 'none'");
+  if (!any((get) => get('base-uri'))) warnings.push("no base-uri: an injected <base> tag can redirect relative script URLs; add base-uri 'self' or 'none'");
+  if (!meta && !any((get) => get('frame-ancestors'))) warnings.push("no frame-ancestors: other sites may frame this page (clickjacking); add frame-ancestors 'self' or 'none'");
+  return warnings;
+}
+
+const audit = (directives: Directive[], meta: boolean) => [...auditPolicy(directives, meta), ...auditMissing([directives], meta)];
 
 function fromBuildInput(input: string): Directive[] {
   const text = input.trim();
@@ -278,7 +297,7 @@ export const csp: Engine = {
     mode: { type: 'enum', values: ['parse', 'build'], description: 'parse explains and checks an existing policy; build writes a clean policy, quoting keywords such as self and none for you.', default: 'parse' },
   },
   run({ input, mode }) {
-    let directives: Directive[];
+    let policies: Directive[][];
     let warnings: string[] = [];
     if (mode === 'parse') {
       let text = String(input).trim();
@@ -287,11 +306,17 @@ export const csp: Engine = {
       if (meta) text = (meta[1] ?? meta[2] ?? meta[3]!).replace(/&#0*39;|&#x0*27;|&apos;/gi, "'").replace(/&quot;|&#0*34;|&#x0*22;/gi, '"').replace(/&amp;/g, '&');
       text = text.replace(/^content-security-policy(-report-only)?:\s*/i, '');
       if (!text) throw new ToolError('input is empty');
-      const policies = text.split(',');
-      if (policies.length > 1) warnings.push(`there are ${policies.length} policies (separated by commas); a resource must pass all of them`);
-      const parsed = parsePolicy(policies[0]!);
-      directives = parsed.directives;
-      warnings.push(...parsed.warnings, ...audit(directives, Boolean(meta)));
+      // Policies joined by commas (as one header carries several) each apply in full.
+      const parts = text.split(',').filter((p) => p.trim());
+      if (!parts.length) throw new ToolError('input has no directives');
+      if (parts.length > 1) warnings.push(`there are ${parts.length} policies (separated by commas); a resource must pass all of them`);
+      policies = parts.map((part, i) => {
+        const parsed = parsePolicy(part);
+        const label = parts.length > 1 ? `policy ${i + 1}: ` : '';
+        warnings.push(...[...parsed.warnings, ...auditPolicy(parsed.directives, Boolean(meta))].map((w) => label + w));
+        return parsed.directives;
+      });
+      warnings.push(...auditMissing(policies, Boolean(meta)));
     } else {
       const seen = new Map<string, Directive>();
       for (const d of fromBuildInput(String(input))) {
@@ -300,17 +325,25 @@ export const csp: Engine = {
         if (existing) existing.sources.push(...sources.filter((s) => !existing.sources.includes(s)));
         else seen.set(d.name, { name: d.name, sources: [...new Set(sources)] });
       }
-      directives = [...seen.values()];
-      if (!directives.length) throw new ToolError('input has no directives; write one per line, such as "default-src self"');
-      warnings = audit(directives, false);
+      const built = [...seen.values()];
+      if (!built.length) throw new ToolError('input has no directives; write one per line, such as "default-src self"');
+      policies = [built];
+      warnings = audit(built, false);
     }
-    const policy = directives.map((d) => [d.name, ...d.sources].join(' ')).join('; ');
-    const metaPolicy = directives.filter((d) => !NO_META.includes(d.name)).map((d) => [d.name, ...d.sources].join(' ')).join('; ');
+    const directives = policies.flat();
+    const write = (list: Directive[]) => list.map((d) => [d.name, ...d.sources].join(' ')).join('; ');
+    const policy = policies.map(write).join(', ');
+    const metaPolicy = policies.map((p) => write(p.filter((d) => !NO_META.includes(d.name)))).join(', ');
     const header = `Content-Security-Policy: ${policy}`;
     const metaTag = `<meta http-equiv="Content-Security-Policy" content="${metaPolicy.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`;
+    // The meta tag leaves out what browsers ignore there; say so, as the header and tag then differ.
+    const dropped = directives.filter((d) => NO_META.includes(d.name)).map((d) => d.name);
+    const metaNote = dropped.length ? [`note: ${dropped.join(', ')} ${dropped.length === 1 ? 'is' : 'are'} left out of the meta tag because browsers ignore ${dropped.length === 1 ? 'it' : 'them'} there; send ${dropped.length === 1 ? 'it' : 'them'} as a header`] : [];
+    const list = (p: Directive[]) => p.map((d) => `${d.name}: ${d.sources.join(' ') || '(no value)'}`);
+    const listed = policies.length > 1 ? policies.flatMap((p, i) => [...(i ? [''] : []), `policy ${i + 1}:`, ...list(p).map((l) => `  ${l}`)]) : list(directives);
     const text = mode === 'build'
-      ? [header, metaTag, ...warnings.map((w) => `warning: ${w}`)].join('\n')
-      : [...directives.map((d) => `${d.name}: ${d.sources.join(' ') || '(no value)'}`), ...(warnings.length ? ['', ...warnings.map((w) => `warning: ${w}`)] : [])].join('\n');
-    return { text, data: { policy, header, meta: metaTag, directives, warnings } };
+      ? [header, metaTag, ...metaNote, ...warnings.map((w) => `warning: ${w}`)].join('\n')
+      : [...listed, ...(warnings.length ? ['', ...warnings.map((w) => `warning: ${w}`)] : [])].join('\n');
+    return { text, data: { policy, header, meta: metaTag, directives, ...(policies.length > 1 ? { policies } : {}), warnings } };
   },
 };

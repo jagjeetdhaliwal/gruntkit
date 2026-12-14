@@ -1,7 +1,7 @@
 {
  "tool": "json-to-plist",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected XML from python plistlib.dumps(sort_keys=False), checked with plutil -lint. Open bugs: a whole number beyond 64 bits (1e21) is written as <integer>1e+21</integer>, which plutil rejects (e-huge-whole-number, high); U+0001 is written raw into the XML, which is not well-formed XML 1.0 (python plistlib refuses it) (e-control-char).",
  "cases": [
   {
@@ -12,9 +12,9 @@
     "input": "{\"s\": \"a<b&c\", \"i\": -5, \"r\": 1.5, \"t\": true, \"f\": false, \"arr\": [1, \"x\"]}"
    },
    "expect": {
-    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>s</key>\n\t<string>a&lt;b&amp;c</string>\n\t<key>i</key>\n\t<integer>-5</integer>\n\t<key>r</key>\n\t<real>1.5</real>\n\t<key>t</key>\n\t<true/>\n\t<key>f</key>\n\t<false/>\n\t<key>arr</key>\n\t<array>\n\t\t<integer>1</integer>\n\t\t<string>x</string>\n\t</array>\n</dict>\n</plist>"
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>s</key>\n  <string>a&lt;b&amp;c</string>\n  <key>i</key>\n  <integer>-5</integer>\n  <key>r</key>\n  <real>1.5</real>\n  <key>t</key>\n  <true/>\n  <key>f</key>\n  <false/>\n  <key>arr</key>\n  <array>\n    <integer>1</integer>\n    <string>x</string>\n  </array>\n</dict>\n</plist>"
    },
-   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts"
+   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts; Changed after the by-hand review (2026-12-14): plists are indented with two spaces, not tabs"
   },
   {
    "id": "n-nested",
@@ -24,9 +24,9 @@
     "input": "{\"app\": {\"name\": \"X\", \"ver\": 2}, \"d\": {}, \"a\": []}"
    },
    "expect": {
-    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>app</key>\n\t<dict>\n\t\t<key>name</key>\n\t\t<string>X</string>\n\t\t<key>ver</key>\n\t\t<integer>2</integer>\n\t</dict>\n\t<key>d</key>\n\t<dict/>\n\t<key>a</key>\n\t<array/>\n</dict>\n</plist>"
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>app</key>\n  <dict>\n    <key>name</key>\n    <string>X</string>\n    <key>ver</key>\n    <integer>2</integer>\n  </dict>\n  <key>d</key>\n  <dict/>\n  <key>a</key>\n  <array/>\n</dict>\n</plist>"
    },
-   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts"
+   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts; Changed after the by-hand review (2026-12-14): plists are indented with two spaces, not tabs"
   },
   {
    "id": "n-top-array",
@@ -36,9 +36,9 @@
     "input": "[1, \"two\", 3.25]"
    },
    "expect": {
-    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<array>\n\t<integer>1</integer>\n\t<string>two</string>\n\t<real>3.25</real>\n</array>\n</plist>"
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<array>\n  <integer>1</integer>\n  <string>two</string>\n  <real>3.25</real>\n</array>\n</plist>"
    },
-   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts"
+   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts; Changed after the by-hand review (2026-12-14): plists are indented with two spaces, not tabs"
   },
   {
    "id": "e-unicode",
@@ -48,9 +48,9 @@
     "input": "{\"name\": \"Zoë 😀\"}"
    },
    "expect": {
-    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>name</key>\n\t<string>Zoë 😀</string>\n</dict>\n</plist>"
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>name</key>\n  <string>Zoë 😀</string>\n</dict>\n</plist>"
    },
-   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts"
+   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts; Changed after the by-hand review (2026-12-14): plists are indented with two spaces, not tabs"
   },
   {
    "id": "e-whole-float",
@@ -60,9 +60,9 @@
     "input": "{\"w\": 2.0}"
    },
    "expect": {
-    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>w</key>\n\t<integer>2</integer>\n</dict>\n</plist>"
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>w</key>\n  <integer>2</integer>\n</dict>\n</plist>"
    },
-   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts"
+   "source": "python plistlib.dumps(sort_keys=False), which plutil -lint accepts; Changed after the by-hand review (2026-12-14): plists are indented with two spaces, not tabs"
   },
   {
    "id": "e-huge-whole-number",

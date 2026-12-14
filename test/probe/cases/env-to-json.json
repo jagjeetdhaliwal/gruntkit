@@ -1,7 +1,7 @@
 {
  "tool": "env-to-json",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected JSON from python-dotenv (interpolate=False, as the tool leaves ${VAR} alone).",
  "cases": [
   {
@@ -151,6 +151,36 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "b-compose-literal-dollar",
+   "kind": "edge",
+   "title": "compose: $ in a single-quoted value is written $$",
+   "args": {
+    "input": "SECRET='single $NOT_EXPANDED'\nREF=${HOME}/x",
+    "to": "compose"
+   },
+   "expect": {
+    "text": "environment:\n  SECRET: \"single $$NOT_EXPANDED\"\n  REF: \"${HOME}/x\""
+   },
+   "source": "Compose file spec (interpolation): $$ is a literal $; single quotes in .env mean the text as written, ${VAR} references are left for Compose. Added after the by-hand review (2026-12-14): the $ was copied unescaped, so Compose replaced it (the YAML writer double-quotes values holding $)"
+  },
+  {
+   "id": "b-duplicate-note-outside",
+   "kind": "edge",
+   "title": "the note about a name set twice is not part of the JSON",
+   "args": {
+    "input": "N=1\nN=2"
+   },
+   "expect": {
+    "text": "{\n  \"N\": \"2\"\n}",
+    "data": {
+     "duplicates": [
+      "N"
+     ]
+    }
+   },
+   "source": "python-dotenv keeps the last value. Added after the by-hand review (2026-12-14): the note was appended to the copied JSON, which then did not parse"
   }
  ]
 }

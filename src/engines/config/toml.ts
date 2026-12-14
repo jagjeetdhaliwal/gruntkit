@@ -3,6 +3,7 @@ import { impossibleDate } from '../iso-date.ts';
 import { isObject, setOwn } from '../data/json-tools.ts';
 import { pushAll } from '../extremes.ts';
 import { depthGuard } from '../json-deep.ts';
+import { ExactNumber } from '../json-number.ts';
 
 // TOML 1.0, read and written.
 //
@@ -10,7 +11,9 @@ import { depthGuard } from '../json-deep.ts';
 // arrays of tables and dotted keys, with the spec's rules on redefinition.
 // Dates and times have no JSON equivalent, so they become strings exactly as
 // written. Integers cover TOML's whole 64-bit range: those beyond
-// Number.MAX_SAFE_INTEGER are read as BigInt so no digit is lost.
+// Number.MAX_SAFE_INTEGER are read as BigInt so no digit is lost. A float with
+// no fraction (3.0) is read as an ExactNumber holding "3.0", so the writers keep it
+// a float rather than turn it into the integer 3.
 //
 // Writing: an object becomes key/value pairs, then [tables], then
 // [[arrays of tables]]. null has no TOML form and is an error.
@@ -173,7 +176,7 @@ export function parseToml(input: string): Record<string, unknown> {
     }
   };
 
-  const number = (raw: string): number | bigint => {
+  const number = (raw: string): number | bigint | ExactNumber => {
     const clean = (digits: string, allowed: RegExp) => {
       if (!allowed.test(digits) || /__|^_|_$/.test(digits)) err(`"${raw}" is not a valid number`);
       return digits.replaceAll('_', '');
@@ -199,6 +202,7 @@ export function parseToml(input: string): Record<string, unknown> {
       return Number.isSafeInteger(Number(exact)) ? Number(exact) : exact;
     }
     if (integer && !Number.isSafeInteger(value)) err(`the integer ${raw} is too large to convert exactly`);
+    if (!integer && Number.isInteger(value) && Math.abs(value) < 1e21) return new ExactNumber(Object.is(value, -0) ? '-0.0' : `${value}.0`);
     return value;
   };
 
@@ -267,7 +271,7 @@ export function parseToml(input: string): Record<string, unknown> {
     }
     let next = table[part];
     if (Array.isArray(next) && !dotted && meta.get(next)?.arrayOfTables) next = next.at(-1);
-    if (!isObject(next)) return err(`"${part}" is already a value, not a table`);
+    if (!isObject(next) || !meta.has(next)) return err(`"${part}" is already a value, not a table`);
     const info = meta.get(next)!;
     if (info.inline && !inlineTop) err(`"${part}" is an inline table and cannot be extended`);
     if (dotted && info.explicit && !info.dotted) err(`"${part}" was defined as a [table] and cannot be extended with dotted keys here`);

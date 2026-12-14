@@ -1,0 +1,369 @@
+[
+ {
+  "page": "oauth-url-builder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; Google endpoint with existing ?hd= query, Unicode/+ in state, extra lines with spaces and @; Microsoft inspect URL with fragment in redirect_uri and id_token without nonce; relative URL; missing client id; short code challenge; empty URL"
+ },
+ {
+  "page": "saml-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; real-shaped signed Azure-style SAMLResponse with Unicode NameID, multi-valued attributes and two audiences (plain Base64, 76-column CRLF-wrapped, and as a urlencoded form body); HTTP-Redirect LogoutRequest URL with SigAlg/Signature; zlib-wrapped redirect value; 'hello world'; Base64 of non-XML; broken XML; empty. Summary fields checked against the XML built in Python",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "HTTP-Redirect values with a zlib header",
+    "what": "A SAMLRequest that was compressed with a zlib header (zlib.compress / Deflater with default settings, which several SP libraries send by mistake and most SAML decoders accept) is refused with 'The decoded bytes are neither XML nor DEFLATE-compressed XML; this is not a SAML message'. src/engines/auth/saml.ts toXml only tries raw inflateSync.",
+    "suggestion": "Fall back to fflate unzlibSync (and say 'zlib-wrapped DEFLATE' in the binding line) before refusing.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "basic-auth-header",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; UTF-8 user jörg@acme.io and password with colons and €, cross-checked with base64 and decoded back; Latin-1 encoded credentials (falls back correctly); 'Authorization: Bearer <JWT>'; Base64 with no colon; username with colon; empty fields",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "decode, Bearer header",
+    "what": "Pasting 'Authorization: Bearer eyJ…' (the most common Authorization header) in decode says 'The credentials are not valid Base64', which does not tell the person that this is a different scheme.",
+    "suggestion": "In src/engines/auth/headers.ts basicAuth decode, detect a leading non-Basic scheme (Bearer, Digest, Negotiate) and say 'This is a Bearer token, not Basic credentials; use JWT Decoder'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cookie-parser",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; Cookie header from a real site (_ga, csrftoken with ==, quoted %20 value, emoji name, session-id, path-hint); four Set-Cookie lines (AWSALB with Expires, Max-Age 99999999 + Partitioned, __Host- with Path=/app and empty Domain, no-name cookie with 2-digit-year Expires and unknown attribute) at a fixed time, expiries checked by hand (400-day cap → 2028-01-18); empty; at=yesterday; at as Unix seconds",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "auto kind, Cookie header without the 'Cookie:' prefix",
+    "what": "'_ga=GA1.2.1; csrftoken=Xy9==; path-hint=/app; lang=en' is read as ONE Set-Cookie: only _ga is listed as a cookie and every other cookie is shown as 'warning: \"csrftoken\" is not a cookie attribute browsers know'. Any cookie whose name starts with path, domain, secure, expires, max-age, httponly, samesite or partitioned followed by '-' or '.' (path-hint, secure.flag, domain-id) triggers it, because the auto test in cookieParse uses /;\\s*(expires|…|partitioned)\\b/ and \\b matches before '-'.",
+    "suggestion": "Require the attribute name to be followed by optional spaces and '=' , ';' or end of line (/;\\s*(expires|max-age|path|domain|samesite)\\s*=|;\\s*(secure|httponly|partitioned)\\s*(;|$)/i).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csp-builder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2; nonce + strict-dynamic policy; two comma-joined policies; <meta> tag with frame-ancestors and unquoted self; build from JSON with hash, sandbox, upgrade-insecure-requests, report-uri with &; build from lines with 'directive:' colons, CRLF and a repeated img-src (merged); bad JSON; header with no value",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "parse, policies joined by a comma",
+    "what": "For \"default-src 'self'; script-src 'self' 'nonce-abc' 'strict-dynamic' https:; object-src 'none'; base-uri 'none', frame-ancestors 'none'; script-src 'unsafe-eval' *\" the tool says 'there are 2 policies' but lists and audits only the first: the second policy's directives are not shown, its 'unsafe-eval' and * are not flagged, and it then warns 'no frame-ancestors' although the second policy sets it. src/engines/auth/headers.ts csp.run parses only policies[0].",
+    "suggestion": "Parse and list every policy (headed 'policy 1', 'policy 2'), audit each, and only warn about a missing directive when no policy has it.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "build, meta tag line",
+    "what": "With frame-ancestors (or sandbox, report-uri) in the input the meta tag silently leaves it out, so the header and meta tag differ with no explanation; a person copying the meta tag loses clickjacking protection without knowing.",
+    "suggestion": "Add a line such as 'note: frame-ancestors is left out of the meta tag because browsers ignore it there; send it as a header'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "toml-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; a pyproject.toml with inline-table arrays, trailing commas, quoted dotted key, hex/octal/binary, 1_000_000, int64 max, local/offset date-times, multi-line basic string with line-ending backslash, literal strings, \\U escapes, [[bin]] with sub-table (all values compared with Python tomllib: identical); signed hex, inf (clear refusals); duplicate key and table; JSON pasted; empty; CRLF file"
+ },
+ {
+  "page": "json-to-toml",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; object with mixed arrays, nested arrays of tables, empty table/array, key with space, Unicode key, escapes, 1e300, -0.0 (round-tripped through Python tomllib: equal); 20-digit integer (clear refusal); null; top-level array; trailing-comma JSON"
+ },
+ {
+  "page": "yaml-to-toml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a GitHub Actions workflow with anchors/aliases, flow lists, yes/on, 0o17, date and time, ${{ }} values, | and > blocks (checked with tomllib); two documents; null; broken flow list",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / meta description",
+    "what": "'reading YAML with the same rules as yaml-to-json' names another tool by its id; a visitor does not know what those rules are.",
+    "suggestion": "Say the rule itself, e.g. 'YAML 1.2 rules: yes/no and on/off stay text, anchors are expanded'. (src/tools/config-formats.ts)",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "toml-to-yaml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 20 strings that YAML would misread unquoted (yes, on, 1.0, null, ~, '- dash', 'key: value', #hash, leading spaces, 0x1F, @at, *star, .inf, 0o17…) all correctly quoted; dates, empty key, nested empty arrays/tables",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, float values",
+    "what": "A TOML float with no fraction (f = 3.0, version = 1.0, timeout = 30.0) comes out as YAML 'f: 3', which YAML readers load as an integer, so the type changes on the way through even though YAML can write 3.0. toml-to-json does the same (\"pi\": 3). Unlike json-to-toml, the page does not mention it.",
+    "suggestion": "Keep TOML floats as floats when writing YAML (write 3.0); or at least state it in the description.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ini-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; php.ini excerpt (On, 128M, E_ALL & ~E_DEPRECATED, quoted value with inline comment, #fff, Windows path with inline comment, URL with = and ?, empty value, Unicode key, 0042) with and without types; setup.cfg with an indented multi-line install_requires; plain text; []",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "quoted value followed by an inline comment",
+    "what": "date.timezone = \"Europe/Berlin\" ; comment (the php.ini style) gives \"date.timezone\": \"\\\"Europe/Berlin\\\"\" — the quotes are kept, although the description promises quoted values are unquoted. iniScalar in src/engines/config/formats.ts tests for quotes before stripping the inline comment, and the quote test needs the quote to be the last character.",
+    "suggestion": "Strip a trailing ' ;…' / ' #…' that follows a closing quote first (or match /^\"(.*)\"\\s*([;#].*)?$/) and then unquote.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "indented continuation lines (setup.cfg, tox.ini, Python configparser style)",
+    "what": "'[options]\\ninstall_requires =\\n    requests>=2\\npython_requires = >=3.8' converts without any error to {\"install_requires\": \"\", \"requests>\": \"2\", …}: the continuation line becomes a made-up key. With a second continuation line ('    click') it fails with 'expected key = value or [section], found \"click\"', which does not explain that continuation lines are the problem.",
+    "suggestion": "Treat an indented line after a key as a continuation of that key's value (joined with \\n), as configparser does; or refuse it with 'line 5 is indented: multi-line values are not supported'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "The hint under the box reads 'The INI file (or JSON, when converting the other way)', but this page has no way to convert the other way.",
+    "suggestion": "Give ini-to-json a paramDescriptions.input of 'The INI file.' in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-ini",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; top-level scalars, value with ; and #, spaces at the ends, empty and null, key with =, section name with ], Unicode section (output read back by ini-to-json: identical apart from types); value with both ' and \"; 3-level nesting; array",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'The INI file (or JSON, when converting the other way).' on the page whose input is JSON.",
+    "suggestion": "paramDescriptions: { input: 'A JSON object: plain values at the top, one nested object per [section].' } for json-to-ini in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "properties-to-yaml",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Spring application.properties with = : and space separators, escaped = and :, \\u escapes, backslash continuation, list and list-of-object indexes, ! comment, escaped spaces in key, empty value, Unicode key, tab escape (values checked against java.util.Properties: identical); key that is both a value and a parent (clear refusal); gap in list index; duplicate key; empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The hint reads 'The .properties file (or YAML / JSON, when converting the other way)', but the page only converts one way; the same text appears on yaml-to-properties, where the input is YAML.",
+    "suggestion": "Per-page paramDescriptions.input in src/tools/config-formats.ts ('The .properties file.' here).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "yaml-to-properties",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Spring application.yml with URL, password with = : # !, dotted YAML key, emoji (surrogate-pair \\u escapes), | block, leading spaces, flow list, list of objects with nested list, empty string, null, empty list/map, keys with spaces and = : (output loaded with java.util.Properties: every value correct)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'The .properties file (or YAML / JSON, when converting the other way)' on the page whose input is YAML or JSON.",
+    "suggestion": "paramDescriptions: { input: 'The YAML or JSON to flatten.' } for yaml-to-properties in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "plist-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; an Info.plist made by plutil from JSON plus a <date> and <data> (Unicode, emoji, &lt;&amp;, nested ATS dicts, empty array/dict, 2^53-1) compared with Python plistlib: all 18 keys equal; binary plist header; bare <dict> without <plist>; 17-digit integer; plain text",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related (all config converter pages)",
+    "what": "Related is the first five tools of the job group (src: web/src/tool-page.ts related(), place.group.items.slice(0, 5)), so every page in this group shows the same TOML/INI links and none links to its own reverse: plist-to-json does not offer JSON to Plist, env-to-json not JSON to .env, properties-to-yaml not YAML to .properties, json5/hcl pages only TOML/INI tools.",
+    "suggestion": "Put a tool's reverse (same engine, swapped preset) first in Related, then fill from the group.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-plist",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 18-key Info.plist-style JSON (Unicode, emoji, <&>, nested dicts, empty array/dict, 2^53-1, newline and tab): plutil -lint OK and plutil back to JSON equal to the input; 1e21, 1.0, -0.5; top-level string; null",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The input hint says 'An XML property list (or JSON, when converting the other way)' on the page whose input is JSON.",
+    "suggestion": "paramDescriptions: { input: 'The JSON to convert.' } for json-to-plist in src/tools/config-formats.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, result",
+    "what": "The plist is indented with tabs and the result box shows tabs 8 columns wide, so at 390px a third-level <key> starts a third of the way across and most lines wrap.",
+    "suggestion": "Set tab-size: 2 (or 4) on the result <pre>, or indent plists with the indent setting the other writers use.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json5-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; a tsconfig-style JSON5 with line and block comments, trailing commas, single quotes with escaped quote, bare key with $, hex 0x1F and 0xFFFFFFFFFFFFFFFF (kept exact), -.5, +1, 5., line continuation in a string, // inside a URL string, \\u and \\x escapes; Infinity; unclosed object; only a comment; two values"
+ },
+ {
+  "page": "env-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a real .env (export prefix, URL with # and @ in double quotes, single-quoted $VAR and #, \\n in double quotes, empty value, spaces around = with trailing comment, abc#def, ${VAR}, multi-line PEM, backtick quotes, duplicate key) to json, yaml, compose, docker-run and env",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "to = compose",
+    "what": "Values are copied into the compose environment: block unchanged, but Compose interpolates $ in compose files. SECRET='single $NOT_EXPANDED' (single quotes in .env mean literal) becomes SECRET: \"single $NOT_EXPANDED # not comment\", which Compose replaces with an empty variable and a warning; the value the app gets changes.",
+    "suggestion": "In the compose writer (src/engines/config/engines.ts envConvert), write $ as $$ for values that were literal (single-quoted) in the .env, or for all values with a note that ${VAR} references are kept for Compose to fill in.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result when a name is repeated",
+    "what": "The note 'Note: set more than once, the last value kept: DUP' is appended to the JSON/YAML/compose text itself, so Copy result gives a file that no longer parses (JSON followed by a sentence).",
+    "suggestion": "Show the note outside the copied text (data.duplicates already holds it), or as a YAML/.env # comment for those formats.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint and Options",
+    "what": "The hint says 'A .env file (or a JSON object of names and values, with from set to json)', but the page has no 'from' control.",
+    "suggestion": "paramDescriptions: { input: 'The .env file.' } for env-to-json in src/tools/config-formats.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "json-to-env",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; numbers, true, value with space, value with $ \" and ' together, newline, empty, null, #x, Unicode, 1e21 (read back by env-to-json: equal); key with space; nested object; array",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "values holding a single quote together with a double quote or backslash",
+    "what": "PASS = p$ss\"w'rd is written PASS=\"p$ss\\\"w'rd\". The tool's own reader undoes \\\" and \\\\, but the Node dotenv package only expands \\n and \\r inside double quotes, so it loads p$ss\\\"w'rd (backslash kept), and Docker Compose expands $ss inside double quotes. envLine in src/engines/config/formats.ts escapes \" and \\ with backslashes.",
+    "suggestion": "For such values use backtick quotes (dotenv reads `…` literally) when the value has no backtick, and mention that $ in double quotes is expanded by Compose and dotenv-expand.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "hcl-to-json",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; a real main.tf (terraform block with required_providers and backend, comments of all three kinds, variable, locals with template, object with quoted key, trailing comma, 1.5e2, null, for expression, arithmetic, <<-EOT heredoc with Unicode, conditional, resource with count, file() with nested template, merge(), repeated nested blocks, lifecycle); provider and depends_on; unclosed string and block; duplicate attribute; JSON input; .tfvars; 20-digit number",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "meta-arguments: provider, depends_on, lifecycle ignore_changes",
+    "what": "provider = aws.west becomes \"provider\": \"${aws.west}\", depends_on = [aws_s3_bucket.b] becomes [\"${aws_s3_bucket.b}\"] and ignore_changes = [tags] becomes [\"${tags}\"]. Terraform's JSON syntax reads these meta-arguments as bare references (\"aws.west\", [\"aws_s3_bucket.b\"], [\"tags\"]), not as templates, so the converted file is rejected by terraform validate even though the description promises Terraform's JSON syntax.",
+    "suggestion": "In src/engines/config/hcl.ts, write references without ${ } for provider, depends_on, ignore_changes, replace_triggered_by (and providers in module blocks).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "robots-txt-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 and 2; disallow with wildcards and $, an allow exception, two sitemaps (one IDN, punycoded), AI crawlers blocked, crawl delay 2.5; path with a space; path without /; nothing at all; block-all with an allow; crawl delay 100; relative sitemap",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "desktop, result box",
+    "what": "With AI crawlers blocked the result is about 30 lines, but the result <pre> is capped at 460px (src/style.css .output-text max-height: 460px) and scrolls inside itself. The visible part ends at the AI group's 'Disallow: /'; the person's own rules (User-agent: *, /admin/, /tmp/) and the Sitemap line are hidden below a faint scroll edge, while the result panel beside the tall form has some 400px of empty space. The same cap hides most of the meta-tag-generator output.",
+    "suggestion": "Let .output-text grow to the panel's height (or drop the max-height for text results under a few hundred lines) so the result fills the space the form makes.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "robots-txt-tester",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; a robots.txt with *, a two-agent group (Googlebot+Bingbot) and GPTBot: Allow inside Disallow, *.pdf$ with and without a query, /search vs /search/about, /fish*.php, café as raw and percent-encoded, $-anchored allow, case-insensitive agent, GPTBot/1.1, /robots.txt itself (all decided as RFC 9309 says); a full browser User-Agent string; empty robots.txt; ftp:// URL",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "User agent field",
+    "what": "Pasting the user-agent string from a server log ('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)') answers 'ALLOWED … Using the group for all crawlers (*)' although the robots.txt has a Googlebot group that blocks other paths: the tool takes 'mozilla' as the product token with no warning.",
+    "suggestion": "When the value contains spaces or parentheses, pick a known token from it (Googlebot, Bingbot, GPTBot…) or say 'give the product token, such as Googlebot, not the whole User-Agent string'."
+   }
+  ]
+ },
+ {
+  "page": "sitemap-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; URLs with Unicode path and & query (escaped correctly), per-line date and date-time with offset, default lastmod/changefreq/priority, a duplicate written without the trailing slash, a URL on another host, a #fragment; 2024-02-30; relative URL; priority 0.75; empty; 50,001 URLs in the page (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The warnings the tool works out are never shown: 'https://example.com/' and 'https://example.com' produce one <url> with no note that a line was dropped, and a URL on other.com is written into example.com's sitemap with no warning, though src/engines/site/files.ts sitemapGenerate collects both messages in data.warnings. The text result is only the XML.",
+    "suggestion": "Show data.warnings under the result (as other tools do with 'warning:' lines), outside the XML that Copy result copies."
+   },
+   {
+    "severity": "ux",
+    "where": "URL with #fragment",
+    "what": "https://example.com/a#frag is written as its own <loc> next to https://example.com/a; search engines ignore fragments, so the sitemap lists the same page twice.",
+    "suggestion": "Drop the fragment (and then de-duplicate), or warn about it."
+   },
+   {
+    "severity": "copy",
+    "where": "Options, changefreq",
+    "what": "The options list reads 'One of: , always, hourly…' — the empty choice shows as a stray comma, and the select's first option is blank with no label.",
+    "suggestion": "Label the empty value 'leave out' in the select and the options list."
+   }
+  ]
+ },
+ {
+  "page": "meta-tag-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; an 87-character title with & \" < > ’ and Unicode, a 200+ character description with tab and newline, canonical URL with é and &, image URL with a space, alt text with &, article type, @handle, en_GB, #0F172A, noindex (all escaped correctly); title only",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The description promises it 'warns when the title or description is longer than search results show', but no warning ever appears: an 87-character title and a 216-character description give only the tags. metaTags in src/engines/site/files.ts puts the warnings (and 'no description', 'no image') only in data.warnings, which the page does not show.",
+    "suggestion": "Append the warnings to the result as lines after the tags (or show data.warnings under the result, outside the copied HTML)."
+   },
+   {
+    "severity": "ux",
+    "where": "desktop, result box",
+    "what": "The result is cut off at 460px inside the box (scrolling inside it) while the panel beside the 11-field form has ~500px of empty space below, so the Open Graph and Twitter tags are hidden; see robots-txt-generator for the cause.",
+    "suggestion": "Let the result fill the panel height.",
+    "fixed": true
+   }
+  ]
+ }
+]

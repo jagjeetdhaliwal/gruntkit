@@ -1,7 +1,7 @@
 {
  "tool": "json-to-env",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Each expected .env text is checked to read back to the same values with python-dotenv, and round-trips through env-to-json. The input parameter's help text mentions a 'from' option that json-to-env does not have (shared wording).",
  "cases": [
   {
@@ -50,7 +50,7 @@
     "input": "{\"C\": \"it's \\\"q\\\"\"}"
    },
    "expect": {
-    "text": "C=\"it's \\\"q\\\"\""
+    "text": "C=`it's \"q\"`"
    },
    "then": {
     "tool": "env-to-json",
@@ -59,7 +59,7 @@
      "text": "{\n  \"C\": \"it's \\\"q\\\"\"\n}"
     }
    },
-   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json"
+   "source": "the expected .env is read back to the same values by python-dotenv; round trip through env-to-json; Changed after the by-hand review (2026-12-14): the dotenv package keeps the backslashes of \\\" in double quotes, so a value with ' and \" goes in backticks, which it reads as written"
   },
   {
    "id": "e-dollar-hash",
@@ -163,6 +163,25 @@
     }
    },
    "source": "round trip"
+  },
+  {
+   "id": "b-quote-dollar-backslash",
+   "kind": "edge",
+   "title": "a value with ', \" and $ goes in backticks",
+   "args": {
+    "input": "{\"PASS\": \"p$ss\\\"w'rd\", \"WIN\": \"C:\\\\dir\\\\it's\"}"
+   },
+   "expect": {
+    "text": "PASS=`p$ss\"w'rd`\nWIN=`C:\\dir\\it's`"
+   },
+   "then": {
+    "tool": "env-to-json",
+    "into": "input",
+    "expect": {
+     "text": "{\n  \"PASS\": \"p$ss\\\"w'rd\",\n  \"WIN\": \"C:\\\\dir\\\\it's\"\n}"
+    }
+   },
+   "source": "dotenv (npm) lib/main.js parse: backtick-quoted values are taken literally, double-quoted ones only expand \\n and \\r. Added after the by-hand review (2026-12-14): written as \"p$ss\\\"w'rd\", which dotenv read with the backslash"
   }
  ]
 }

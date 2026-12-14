@@ -1,7 +1,7 @@
 {
  "tool": "csp-builder",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expectations from CSP Level 3 (W3C) and the CSP Evaluator checks (unsafe-inline, missing object-src, base-uri, frame-ancestors). Open: (1) e-meta-tag: a <meta> tag whose content uses single-quoted keywords (as every real policy does) is cut at the first single quote, because the content regex stops at either quote kind; 'default-src 'self'; object-src 'none'...' is read as 'default-src' with no value, and the audit then gives false warnings. The tool's own build output is such a meta tag (n-build-roundtrip). (2) b-proto-directive: directive names __proto__ and constructor hit the DEPRECATED lookup through Object.prototype and print 'warning: __proto__ [object Object]' and 'warning: constructor function Object() { [native code] }' instead of 'is not a CSP directive'. Object.prototype is not polluted.",
  "cases": [
   {
@@ -237,6 +237,34 @@
     ]
    },
    "source": "CSP3: unknown directive names are ignored; Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "b-two-policies",
+   "kind": "edge",
+   "title": "comma-joined policies are each listed and audited; a directive in either counts",
+   "args": {
+    "input": "default-src 'self'; script-src 'self' 'nonce-abc' 'strict-dynamic' https:; object-src 'none'; base-uri 'none', frame-ancestors 'none'; script-src 'unsafe-eval' *"
+   },
+   "expect": {
+    "text": "policy 1:\n  default-src: 'self'\n  script-src: 'self' 'nonce-abc' 'strict-dynamic' https:\n  object-src: 'none'\n  base-uri: 'none'\n\npolicy 2:\n  frame-ancestors: 'none'\n  script-src: 'unsafe-eval' *\n\nwarning: there are 2 policies (separated by commas); a resource must pass all of them\nwarning: policy 2: script-src: 'unsafe-eval' allows eval() and new Function()\nwarning: policy 2: script-src: allows scripts from *, so an attacker can load their own"
+   },
+   "source": "CSP Level 3 section 2.2.2 (a header value is a comma-separated list of policies, each enforced); worked out by hand. Added after the by-hand review (2026-12-14): only the first policy was read, so policy 2's 'unsafe-eval' and * went unflagged and frame-ancestors was reported missing"
+  },
+  {
+   "id": "b-build-meta-note",
+   "kind": "edge",
+   "title": "build: says frame-ancestors is left out of the meta tag",
+   "args": {
+    "input": "default-src self\nobject-src none\nbase-uri self\nframe-ancestors none",
+    "mode": "build"
+   },
+   "expect": {
+    "contains": [
+     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; object-src 'none'; base-uri 'self'\">",
+     "note: frame-ancestors is left out of the meta tag"
+    ]
+   },
+   "source": "CSP Level 3 section 6.1.2: frame-ancestors, report-uri and sandbox are ignored in a meta element. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

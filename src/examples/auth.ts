@@ -202,7 +202,7 @@ export const authExamples: Examples = {
     {
       title: 'build a header and meta tag, adding the quotes keywords need',
       args: { input: 'default-src self\nscript-src self cdn.example.com nonce-r4nd0m\nobject-src none\nbase-uri none\nframe-ancestors none', mode: 'build' },
-      expect: { text: 'Content-Security-Policy: default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'; frame-ancestors \'none\'\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'">' },
+      expect: { text: 'Content-Security-Policy: default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'; frame-ancestors \'none\'\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'">\nnote: frame-ancestors is left out of the meta tag because browsers ignore it there; send it as a header' },
     },
   ],
 };

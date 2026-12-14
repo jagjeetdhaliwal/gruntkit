@@ -1,7 +1,7 @@
 {
  "tool": "basic-auth-header",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected values from python base64.b64encode of the UTF-8 'user:pass' string (RFC 7617 section 2 and its 'test:123£' example in 2.1). Decoding falls back to Latin-1 when the bytes are not UTF-8, as RFC 7617 allows for old clients.",
  "cases": [
   {
@@ -172,6 +172,19 @@
     "header": "Authorization: Basic "
    },
    "outcome": "refused"
+  },
+  {
+   "id": "u-bearer-header",
+   "kind": "edge",
+   "title": "decode: a Bearer header is named as such",
+   "args": {
+    "direction": "decode",
+    "header": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"
+   },
+   "expect": {
+    "error": "This is a Bearer token, not Basic credentials"
+   },
+   "source": "RFC 6750 (Bearer) and RFC 7617 (Basic) are different schemes. Added after the by-hand review (2026-12-14): it said the credentials were not valid Base64"
   }
  ]
 }

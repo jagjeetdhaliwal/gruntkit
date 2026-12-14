@@ -13,12 +13,15 @@ const lines = (input: string) => input.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/
 
 export interface IniOptions { types: boolean }
 
+/** An inline comment needs whitespace before it, so "a;b" and "#fff" stay values. */
+const stripIniComment = (text: string) => text.replace(/\s+[;#].*$/, '');
+
 function iniScalar(raw: string, types: boolean): unknown {
   let value = raw.trim();
-  const quoted = /^"(.*)"$|^'(.*)'$/.exec(value);
+  // A quoted value, maybe followed by a comment (date.timezone = "Europe/Berlin" ; php.ini style).
+  const quoted = /^"([^"]*)"\s*(?:[;#].*)?$|^'([^']*)'\s*(?:[;#].*)?$/.exec(value) ?? /^"(.*)"$|^'(.*)'$/.exec(value);
   if (quoted) return quoted[1] ?? quoted[2];
-  // An inline comment needs whitespace before it, so "a;b" and "#fff" stay values.
-  value = value.replace(/\s+[;#].*$/, '');
+  value = stripIniComment(value);
   if (!types) return value;
   if (/^(true|yes|on)$/i.test(value)) return true;
   if (/^(false|no|off)$/i.test(value)) return false;
@@ -31,12 +34,23 @@ export function parseIni(input: string, { types }: IniOptions): { value: Record<
   const warnings: string[] = [];
   let section = root;
   let sectionName = '';
+  // The key a line indented deeper than it continues (setup.cfg, tox.ini), as Python's configparser reads it.
+  let last: { key: string; indent: number; blanks: number } | undefined;
   lines(input).forEach((line, i) => {
     const text = line.trim();
-    if (!text || text.startsWith(';') || text.startsWith('#')) return;
+    if (!text) { if (last) last.blanks++; return; }
+    if (text.startsWith(';') || text.startsWith('#')) return;
     // A section or key name may be quoted ("a]b", 'k=v'); quotes hold the text as written, with no escapes.
     const quotedHeader = /^\[\s*(?:"([^"]*)"|'([^']*)')\s*\]\s*([;#].*)?$/.exec(text);
     const header = quotedHeader ?? /^\[([^\]]*)\]\s*([;#].*)?$/.exec(text);
+    const indent = line.search(/\S/);
+    if (last && !header && indent > last.indent) {
+      // Joined with line breaks; blank lines between continuation lines are kept, as configparser keeps them.
+      setOwn(section, last.key, `${String(section[last.key] ?? '')}${'\n'.repeat(last.blanks + 1)}${stripIniComment(text)}`);
+      last.blanks = 0;
+      return;
+    }
+    last = undefined;
     if (header) {
       sectionName = quotedHeader ? (quotedHeader[1] ?? quotedHeader[2]!) : header[1]!.trim();
       if (!sectionName) throw new ToolError(`INI line ${i + 1}: a section name cannot be empty`);
@@ -54,6 +68,7 @@ export function parseIni(input: string, { types }: IniOptions): { value: Record<
     const key = quotedKey ? (quotedKey[1] ?? quotedKey[2]!) : text.slice(0, eq).trim();
     if (Object.hasOwn(section, key)) warnings.push(`line ${i + 1}: "${sectionName ? `${sectionName}.` : ''}${key}" is set again; the later value is kept`);
     setOwn(section, key, iniScalar(text.slice(eq + 1), types));
+    last = { key, indent, blanks: 0 };
   });
   return { value: root, warnings };
 }
@@ -286,11 +301,12 @@ function xmlText(text: string, path: string): string {
   return text;
 }
 
+/** An XML property list, indented two spaces a level (plutil and plistlib read any indentation). */
 export function toPlist(value: unknown): string {
   assertJsonDepth(value);
   const out: string[] = [PLIST_HEADER, '<plist version="1.0">'];
   const write = (v: unknown, depth: number, path: string) => {
-    const pad = '\t'.repeat(depth);
+    const pad = '  '.repeat(depth);
     if (v === null) throw new ToolError(`${path || 'the value'} is null, which a property list cannot hold`);
     if (typeof v === 'string') out.push(`${pad}<string>${xmlEscape(xmlText(v, path))}</string>`);
     else if (typeof v === 'boolean') out.push(`${pad}<${v}/>`);
@@ -306,7 +322,7 @@ export function toPlist(value: unknown): string {
       if (entries.length === 0) { out.push(`${pad}<dict/>`); return; }
       out.push(`${pad}<dict>`);
       for (const [k, item] of entries) {
-        out.push(`${pad}\t<key>${xmlEscape(xmlText(k, path ? `${path}.${k}` : k))}</key>`);
+        out.push(`${pad}  <key>${xmlEscape(xmlText(k, path ? `${path}.${k}` : k))}</key>`);
         write(item, depth + 1, path ? `${path}.${k}` : k);
       }
       out.push(`${pad}</dict>`);
@@ -460,8 +476,12 @@ export function json5ToJson(input: string, indent: number): string {
 
 // ------------------------------------------------------------------ .env
 
-/** Read a .env file as dotenv does: export prefixes, comments, quotes, and multi-line double-quoted values. */
-export function parseEnv(input: string): [string, string][] {
+/**
+ * Read a .env file as dotenv does: export prefixes, comments, quotes, and multi-line double-quoted values.
+ * `literal`, when given, records for each name whether its last value was in single quotes or backticks,
+ * which mean the text as written ($ included).
+ */
+export function parseEnv(input: string, literal?: Map<string, boolean>): [string, string][] {
   const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const pairs: [string, string][] = [];
   let pos = 0;
@@ -491,6 +511,7 @@ export function parseEnv(input: string): [string, string][] {
       at = end;
     }
     pairs.push([m[1]!, value]);
+    literal?.set(m[1]!, q === "'" || q === '`');
     pos = at + 1;
     line++;
   }
@@ -499,10 +520,19 @@ export function parseEnv(input: string): [string, string][] {
 
 const ENV_SAFE = /^[A-Za-z0-9_./:@+,%=-]*$/;
 
-export function envLine(key: string, value: string): string {
-  if (ENV_SAFE.test(value)) return `${key}=${value}`;
-  if (!value.includes("'") && !/[\n\r]/.test(value)) return `${key}='${value}'`;
-  return `${key}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`;
+/**
+ * A .env line that the dotenv package reads back unchanged. dotenv takes single quotes and backticks
+ * literally, and in double quotes turns only \n and \r into line breaks (a \" or \\ keeps its backslash).
+ * `exact` is false when no dotenv form holds the value: it has a backtick, " or \, and ' or a line break.
+ */
+export function envForm(key: string, value: string): { line: string; exact: boolean } {
+  if (ENV_SAFE.test(value)) return { line: `${key}=${value}`, exact: true };
+  if (!/['\n\r]/.test(value)) return { line: `${key}='${value}'`, exact: true };
+  const escaped = value.replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+  if (!/["\\]/.test(value)) return { line: `${key}="${escaped}"`, exact: true };
+  if (!value.includes('`')) return { line: `${key}=\`${value}\``, exact: true };
+  // No dotenv form holds this; escaped double quotes at least read back here and in Docker Compose.
+  return { line: `${key}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`, exact: false };
 }
 
 export const shellQuote = (s: string) => (/^[A-Za-z0-9_./:@+,%=-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`);

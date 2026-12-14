@@ -1,7 +1,7 @@
 {
  "tool": "saml-decoder",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Messages made with python zlib (raw DEFLATE, wbits -15) + base64 + urllib.parse.quote, following the SAML 2.0 Bindings spec 3.4.4.1 (Redirect) and 3.5.4 (POST); content modelled on the OneLogin SAML examples. A DOCTYPE with an internal subset (billion laughs, XXE) is refused. Not tested: a DEFLATE bomb (a useful one is too big for a case file). Open: e-proto-attribute: an Attribute named __proto__ is silently dropped from the summary (assigned through attributes['__proto__'], which sets the object's prototype); Object.prototype itself is not polluted.",
  "cases": [
   {
@@ -182,6 +182,24 @@
    "expect": {
     "error": "not well-formed"
    }
+  },
+  {
+   "id": "u-zlib-wrapped-redirect",
+   "kind": "edge",
+   "title": "a redirect value compressed with a zlib header (zlib.compress) still decodes",
+   "args": {
+    "input": "SAMLRequest=eJx9j70KwkAQhF8lXG9ySWGxJAcBm4A2KhY2coSFBO7P2z0IPr1nbGIjTDMzy3xsS9qaAH3iyZ3xmZC4WKxxBGvRiRQdeE0zgdMWCXiES386QlNKCNGzH70RxXDoxONVi%2BKGkWbvOpH7HBMlHByxdpwj2ex3ss66Sgmr7kK1HxCsl3GD%2Fk%2FWRBg5g4SamANBVVEocdE2GCxHb9tqM6u%2B7vdN9Qbsy1Xg",
+    "output": "summary"
+   },
+   "expect": {
+    "contains": [
+     "binding: HTTP-Redirect (zlib-wrapped DEFLATE + Base64)",
+     "type: AuthnRequest",
+     "ID: _z1",
+     "Issuer: https://sp.example.com"
+    ]
+   },
+   "source": "input made with python zlib.compress + base64 + urllib.parse.quote; the binding (SAML Bindings 3.4.4.1) asks for raw DEFLATE, but common decoders accept the zlib form. Added after the by-hand review (2026-12-14): it was refused"
   }
  ]
 }

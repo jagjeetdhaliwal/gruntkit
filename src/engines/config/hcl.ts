@@ -7,6 +7,26 @@ import { setOwn } from '../data/json-tools.ts';
 // function calls, operators, for expressions) becomes a "${...}" string, which
 // Terraform reads back as the same expression.
 
+/**
+ * Meta-arguments Terraform's JSON syntax reads as bare references ("aws.west", ["aws_s3_bucket.b"]),
+ * not as "${...}" templates, by the block they appear in.
+ */
+const REFERENCES: Record<string, string[]> = {
+  resource: ['provider', 'depends_on'],
+  data: ['provider', 'depends_on'],
+  module: ['providers', 'depends_on'],
+  output: ['depends_on'],
+  lifecycle: ['ignore_changes', 'replace_triggered_by'],
+};
+
+/** Drop the ${ } around references, in a list or an object of them too. */
+const bareReferences = (value: unknown): unknown => {
+  if (typeof value === 'string') return value.startsWith('${') && value.endsWith('}') ? value.slice(2, -1) : value;
+  if (Array.isArray(value)) return value.map(bareReferences);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, bareReferences(v)]));
+  return value;
+};
+
 interface Tok { type: 'ident' | 'number' | 'string' | 'heredoc' | 'punct' | 'newline'; text: string; start: number; end: number; value?: string }
 
 function lexHcl(src: string): Tok[] {
@@ -199,7 +219,8 @@ export function hclToJson(src: string): Record<string, unknown> {
         if (Object.hasOwn(out, t.text)) fail(`the attribute "${t.text}" is set twice`, t);
         // Terraform's JSON syntax writes a variable's type constraint as bare text, such as "list(string)".
         const typeConstraint = blockType === 'variable' && t.text === 'type';
-        setOwn(out, t.text, typeConstraint ? src.slice(toks[i]!.start, toks[end - 1]!.end).replace(/\s+/g, ' ') : expression(i, end));
+        const value = typeConstraint ? src.slice(toks[i]!.start, toks[end - 1]!.end).replace(/\s+/g, ' ') : expression(i, end);
+        setOwn(out, t.text, REFERENCES[blockType]?.includes(t.text) ? bareReferences(value) : value);
         i = end;
         if (toks[i] && toks[i]!.type !== 'newline' && !(toks[i]!.text === '}' && close)) fail(`unexpected "${toks[i]!.text}" after the value of ${t.text}`);
         continue;
