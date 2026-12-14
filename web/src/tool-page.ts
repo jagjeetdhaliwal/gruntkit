@@ -385,6 +385,13 @@ function laidOut(text: string): boolean {
 
 const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
 
+/** A drawing the result also offers as an SVG file is shown once, as the file's preview. */
+function sameAsFile(result: { data?: unknown; text: string; files?: FileData[] }): boolean {
+  const own = (result.data as { svg?: unknown } | undefined)?.svg;
+  const drawn = typeof own === 'string' ? own : result.text;
+  return (result.files ?? []).some((f) => /\.svg$/i.test(f.name) && new TextDecoder().decode(f.bytes).trim() === drawn.trim());
+}
+
 export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
@@ -495,7 +502,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       last = { text: result.text, data: result.data, input: args.input };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');
       outputText.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(result.text));
-      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), result.files?.some((f) => /\.svg$/i.test(f.name)) ? '' : diagram(result.data, result.text));
+      tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tiles(result.data), sameAsFile(result) ? '' : diagram(result.data, result.text));
       showFiles(result.files ?? []);
       showPreview?.(result.data);
       status.textContent = 'Done';
