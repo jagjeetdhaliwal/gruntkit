@@ -1,0 +1,374 @@
+[
+ {
+  "page": "sql-insert-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; mysqldump with CREATE TABLE, multi-row VALUES, hex blobs, Unicode, \\' escapes, NULL, CR LF inside strings; mixed column-list and positional INSERTs; pg_dump-style schema.table; SQLite-style backslash paths; ::date cast; empty; unterminated string; unknown table",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, data loss",
+    "what": "When a table has INSERTs without a column list (the mysqldump default) and also one INSERT with a column list, the header comes only from the named list and every positional value past it is silently dropped. E.g. 'INSERT INTO t VALUES (1,2,3); INSERT INTO t (a) VALUES (4);' gives a single column 'a' with 1 and 4; columns 2 and 3 vanish with no warning.",
+    "suggestion": "In src/engines/data/table-tools.ts sqlInsertToCsv.run, when any chosen statement has no column list, pad the header with column<N> names up to the widest positional row (or refuse with a message) instead of discarding values at index >= header.length."
+   },
+   {
+    "severity": "bug",
+    "where": "result, SQLite and pg_dump input",
+    "what": "Backslash is always read as a MySQL escape, but SQLite .dump and pg_dump (standard_conforming_strings) write backslashes literally. 'INSERT INTO t VALUES(''C:\\temp\\'',2);' (a Windows path ending in a backslash) fails with 'a string is never closed', and a literal 'a\\nb' in a SQLite dump becomes a real newline. The description promises SQLite and pg_dump support.",
+    "suggestion": "In quoted() (table-tools.ts readInserts) only treat backslash as an escape for E'...' strings or when the dump looks like MySQL (backtick names, /*!40101 comments, LOCK TABLES), or retry without backslash escapes when the first parse fails."
+   },
+   {
+    "severity": "ux",
+    "where": "result header",
+    "what": "A default mysqldump (no --complete-insert) has positional INSERTs; the CREATE TABLE just above them names the columns, but the CSV header is column1..column6. Users of the stated main case get no real column names.",
+    "suggestion": "Read the column names from a CREATE TABLE for the same table when the INSERT has no column list."
+   },
+   {
+    "severity": "bug",
+    "where": "result, Postgres input",
+    "what": "A Postgres cast after a value, e.g. VALUES ('2024-01-01'::date, 1), is refused with 'SQL line 1: expected \",\" or \")\"'.",
+    "suggestion": "After a quoted value in value(), swallow a trailing ::type cast."
+   }
+  ]
+ },
+ {
+  "page": "sqlite-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; own .db built with Python sqlite3 (table name with a space, Unicode, NULL, blobs, embedded newline and quotes, 20,000-row table, empty table, WITHOUT ROWID table, a view); table '*' in the page (3 downloads); json output; random bytes and package.json renamed .db/.sqlite. big.csv checked row by row against sqlite3: identical.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, single-table export",
+    "what": "The description says it 'Lists the tables', but exporting one table (the default) shows only that table's CSV; the other table names are never shown. Someone with a multi-table database has to guess a name, use '*', or trigger the 'No table' error to learn them.",
+    "suggestion": "Add a line such as 'Tables in this file: my people, big, e, wr' to the result when a single table is exported, or fill the Table field with a select of names once a file is chosen."
+   },
+   {
+    "severity": "copy",
+    "where": "result, table '*'",
+    "what": "'e: 0 rows x 1 columns' — plural on a count of 1.",
+    "suggestion": "Use the plural() helper for the column count in the per-table summary (src/engines/data/sqlite.ts)."
+   }
+  ]
+ },
+ {
+  "page": "csv-to-parquet",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; BOM + CR LF CSV with quoted commas/newlines, leading-zero zips, true/FALSE, empty cells, 9007199254740993, mixed date formats; semicolon file with European decimals; 20-digit integer; ragged rows; duplicate header; empty; header only; Windows-1252 file via Open file; PDF renamed .csv via Open file. Downloaded data.parquet read back with DuckDB (wasm): types and values match the input exactly.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, type detection",
+    "what": "A whole-number column whose values do not fit INT64 (e.g. 99999999999999999999, a 20-digit order or account number) is written as DOUBLE and read back as 100000000000000000000: digits are lost silently. The description promises codes stay text only for leading zeros.",
+    "suggestion": "In src/engines/data/parquet.ts type inference, treat an integer-looking column with any value outside the INT64 range (or more than 15 significant digits) as UTF-8 text rather than DOUBLE."
+   },
+   {
+    "severity": "bug",
+    "where": "Open file (site-wide, web/src/tool-page.ts opener)",
+    "what": "A Windows-1252 CSV opened with Open file (e.g. 'Zoë Müller;Köln') is decoded as UTF-8 with file.text(), so every accented letter becomes U+FFFD (Zo� M�ller) in the box and in the Parquet output, with no warning. Excel on Windows still saves 'CSV' in this encoding.",
+    "suggestion": "In the opener, decode with TextDecoder('utf-8', {fatal: true}) and fall back to windows-1252 on failure (or at least say the file is not UTF-8)."
+   },
+   {
+    "severity": "ux",
+    "where": "result header, after Open file with a non-text file",
+    "what": "Opening a PDF renamed .csv gives a sensible refusal, but it is printed in small monospace text squeezed into the RESULT header bar beside the label, where it reads like a status and is easy to miss.",
+    "suggestion": "Show this refusal in the result body (as errors are) or under the Open file button."
+   }
+  ]
+ },
+ {
+  "page": "data-anonymizer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; BOM + CR LF CSV with a quoted header 'Phone, mobile', Unicode names, embedded newline, empty cells, repeated values; every method (hash, mask, redact, pseudonym, remove) with a salt; hashes recomputed with Python hashlib (sha256(salt+value)[:16]): identical; semicolon CSV without setting the delimiter; wrong-case column name; empty input.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, semicolon-separated CSV",
+    "what": "A semicolon (European Excel) CSV with the default delimiter fails with 'No column named \"b\" (columns: a;b)'. The message lists the whole header as one column but does not say the delimiter is probably wrong, so the user is left puzzled.",
+    "suggestion": "When the header is a single field that contains ; or a tab, say 'This looks semicolon-separated: set Delimiter to ;' (or detect the delimiter automatically)."
+   },
+   {
+    "severity": "copy",
+    "where": "error for an unknown column",
+    "what": "The list of columns in 'No column named \"Phone\" (columns: Name, Email, Phone, mobile, Notes, Card)' joins names with ', ', so a column named 'Phone, mobile' reads as two columns 'Phone' and 'mobile', which is exactly why the user's 'Phone' looked right.",
+    "suggestion": "Quote each column name in the list, e.g. \"Name\", \"Email\", \"Phone, mobile\"."
+   }
+  ]
+ },
+ {
+  "page": "email-list-cleaner",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 19 entries mixing \"Doe, John\" <...>, ; and , separators, gmial/yahooo typos, role address, googlemail dots+tag, IDN address, @@, missing @, trailing dots, localhost, mailto:, <x@y.co>, quoted local part; all options on; empty.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The page shows only the kept addresses. The description promises invalid ones are dropped 'with the reason' and the Fix typos hint says 'each fix is listed', but the summary (8 invalid with reasons, 2 duplicates, 1 role address, typos fixed jane@gmial.com -> jane@gmail.com) exists only in data.summary and is never shown on the page; in the example 'not-an-email' simply vanishes and the user cannot tell gmial was corrected.",
+    "suggestion": "Return the summary as the result's note (as html-table-to-csv does) in src/engines/data/table-tools.ts emailListCleaner, so the page shows it under the list."
+   },
+   {
+    "severity": "bug",
+    "where": "result, quoted local part",
+    "what": "'\"quoted local\"@example.com' is split at the space into 'quoted' and 'local\"@example.com', both reported invalid, so a (rare but valid) address is lost and reported as two bogus entries.",
+    "suggestion": "Treat a double-quoted run as one token when splitting on spaces, as is already done for \"Doe, John\" display names."
+   }
+  ]
+ },
+ {
+  "page": "vcf-merge-split",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; two own files in the page: vCard 2.1 quoted-printable UTF-8 name, 3.0 with escaped comma, multi-line ADR, folded NOTE and folded base64 PHOTO, 4.0 with tel: URI and upper-case email, a Chinese name, a card named /:*?\"<>|; merge keep-first and combine (Zoë and Ann Lee matched by email / last 9 phone digits, folded NOTE unfolded, photo dropped as stated); split with and without ZIP (unsafe name became _.vcf, repeated name 'Ann Lee (2).vcf', UTF-8 name flag set in the ZIP); CSV, text and empty files as .vcf refused clearly. Downloads opened and read back."
+ },
+ {
+  "page": "phone-number-formatter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 19 lines with country GB: UK national/international, US (212) without +, ext., 0049 and +49 (0) forms, FR, IN, AU, CN mobiles, tel: URI, 0800, 911, short +1, letters, +999, a blank line; outputs check and international.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, e164/international/national/rfc3966 outputs",
+    "what": "Numbers that the check output calls invalid are still formatted with no flag in the single-format outputs: with country GB, '(212) 555-0199' becomes '+44 21 2555 0199' and '07700 900123' '+44 7700 900123'. The Output hint says a number that cannot be formatted gives 'invalid: reason', so a user converting a list to E.164 for import gets made-up numbers that look fine.",
+    "suggestion": "In src/engines/data/phone.ts, for the single-format outputs write 'invalid: <reason>' (or append ' (invalid: ...)') whenever the number is not valid, not only when it cannot be parsed."
+   }
+  ]
+ },
+ {
+  "page": "ics-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (not on page, see issue); own Outlook-style invite via Open file and CLI: VTIMEZONE 'W. Europe Standard Time', escaped , and ; in SUMMARY/LOCATION, folded DESCRIPTION, quoted CN with comma, Chinese attendee, VALARM, monthly RRULE with EXDATE, all-day event with no DTEND, floating time, CANCELLED status, an event starting in the repeated hour of a US DST change with DURATION P1DT2H; layouts simple, outlook (UTC), google (Asia/Kolkata). Times checked by hand: 14:00 CEST = 12:00 UTC = 17:30 IST; NY 01:30 EDT = 05:30 UTC, end 03:30 EST = 08:30 UTC. All right.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "page, Examples section",
+    "what": "The page has no worked Examples section and the 'Use it from an AI agent' box shows only 'npx -y gruntkit describe …', although src/examples/spreadsheets.ts has examples for this tool, so a first-time visitor has nothing to try and no sample of the result. Cause: scripts/prerender.ts shownExamples() only shows examples whose expect has an exact 'text'; this tool's examples check 'contains' or 'data'. The same filter hides examples on sqlite-to-csv, vcf-merge-split (fixtures), csv-to-ics, ics-event-generator and all ten statistics pages in this batch.",
+    "suggestion": "In shownExamples, when expect.text is missing, run the example (as the probe does) at build time and show its actual output, or add exact 'text' to the first example of each tool."
+   },
+   {
+    "severity": "ux",
+    "where": "result, google and outlook layouts",
+    "what": "A repeating event (RRULE, here monthly until December) is written as a single row in the Google and Outlook layouts with no warning; neither CSV import supports repeats, so the user imports only the first meeting and does not know the rest are missing. The simple layout also leaves out the EXDATE exception.",
+    "suggestion": "Add a note to the result such as '1 repeating event was written as its first occurrence only: Google and Outlook CSV cannot hold repeats' (src/engines/data/ics.ts icsToCsv), and mention exceptions in the Repeats text."
+   }
+  ]
+ },
+ {
+  "page": "ics-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (not on page); own Outlook invite via Open file in the page (same file as ics-to-csv); timezone Asia/Tokyo; LF-only copy; a CSV pasted in; a truncated calendar; unknown zone Mars/Base (clear refusals).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "page, Examples section",
+    "what": "The page has no worked Examples section and the 'Use it from an AI agent' box shows only 'npx -y gruntkit describe …', although src/examples/spreadsheets.ts has examples for this tool, so a first-time visitor has nothing to try and no sample of the result. Cause: scripts/prerender.ts shownExamples() only shows examples whose expect has an exact 'text'; this tool's examples check 'contains' or 'data'. The same filter hides examples on sqlite-to-csv, vcf-merge-split (fixtures), csv-to-ics, ics-event-generator and all ten statistics pages in this batch.",
+    "suggestion": "In shownExamples, when expect.text is missing, run the example (as the probe does) at build time and show its actual output, or add exact 'text' to the first example of each tool."
+   },
+   {
+    "severity": "bug",
+    "where": "result, repeating event",
+    "what": "The invite repeats monthly on the second Tuesday with EXDATE 2025-08-12, but the viewer says only 'Repeats: every month on the second Tuesday, until 2025-12-31'. Someone reading the invitation is told the August meeting happens when it was cancelled.",
+    "suggestion": "In src/engines/data/ics.ts icsViewer, add 'except Tue 12 Aug 2025' (from EXDATE, and RECURRENCE-ID overrides) to the Repeats line."
+   },
+   {
+    "severity": "ux",
+    "where": "result, Reminders line",
+    "what": "'Reminders: 1' gives a count, not when: the VALARM says TRIGGER:-PT15M.",
+    "suggestion": "Write 'Reminders: 15 minutes before'."
+   }
+  ]
+ },
+ {
+  "page": "csv-to-ics",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own semicolon CSV with BOM and CR LF via Open file in the page (download saved and read): quoted subject with ;, location with comma, multi-line description, dd/mm/yyyy, dd.mm.yyyy, ISO and 3/4/2025 dates, 12-hour times, all-day range, an event in the hour before the Berlin DST change, timezone Europe/Berlin. UTC times checked by hand (09:30 CET = 08:30Z, 12:00 CEST = 10:00Z, all-day end exclusive). CR LF line endings and 75-octet folding without splitting UTF-8 checked with Python. 31/02/2025, missing Start column and ambiguous 03/04 vs 04/05 refused clearly."
+ },
+ {
+  "page": "ics-event-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; title with accents, comma, quotes and semicolon; event on the Paris DST-end night; HH:MM end; two-line description; 30-min reminder; monthly x3 and weekly without end (VTIMEZONE then runs years ahead); 2025-02-30; 'tomorrow'; 14/03/2025; a time skipped by US DST; end before start; ISO 'T' form.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "Timezone hint",
+    "what": "The hint says 'the file then gives UTC times every calendar places right', but the file actually writes DTSTART;TZID=Europe/Paris:... with a VTIMEZONE block, not UTC times.",
+    "suggestion": "Reword to 'the file names the zone (with its daylight-saving rules) so every calendar places the times right' in src/engines/data/ics.ts icsEvent params."
+   },
+   {
+    "severity": "copy",
+    "where": "error for an unreadable start",
+    "what": "'start: \"tomorrow\" is not a date (use YYYY-MM-DD, or set dateFormat)' points to a dateFormat option this tool does not have; and '14/03/2025 10:00' is refused as 'is not a real date', which is wrong (it is a real date, just not in the YYYY-MM-DD form asked for).",
+    "suggestion": "For this tool say 'write it as YYYY-MM-DD HH:MM, for example 2025-03-14 10:00'; reserve 'not a real date' for impossible dates such as 2025-02-30."
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The result is the raw iCalendar text (VTIMEZONE, RDATE, TZOFFSETFROM...), with no plain line saying what was made. A non-expert cannot check at a glance that the event is right (date, time, zone, repeats, reminder).",
+    "suggestion": "Put a short summary above or instead of the file text, e.g. 'Book club: Wed 7 May 2025 19:00–20:30 (Europe/London), monthly, 6 times, reminder 30 minutes before', as ics-viewer already writes."
+   }
+  ]
+ },
+ {
+  "page": "sample-size-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; ±2.5% at 90% with p 20% and population 5000 (checked in Python: n0 692.6, n 608.5 → 609); margin 0, 60 and 0.05; confidence 0 and 100; proportion 0, 100 and 0.5; population 0, 1.5 and 10.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, fractions typed for percentages",
+    "what": "Typing a margin of 0.05 (meaning 5%) silently gives a sample of 3,841,459, and a proportion of 0.5 (meaning 50%) gives 8. The binomial tool already catches this ('write 30% as 0.3'); here a common slip passes without a word.",
+    "suggestion": "When marginOfError or proportion is below 1, add a note: 'Margin of error is in percent: 0.05 means 0.05%, not 5%' (sampleSize in src/engines/stats/inference.ts; same for margin-of-error's proportion)."
+   }
+  ]
+ },
+ {
+  "page": "margin-of-error",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; n 1200, 99%, p 38%, population 20000 (checked in Python: 3.4994% with the finite population correction); n 0, 1, 2.5; population smaller than and equal to n.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, range line",
+    "what": "For a sample of 1 the result says 'range: -47.998199227% to 147.998199227%': a share cannot be below 0% or above 100%, and nothing warns that the normal approximation does not hold for so small a sample.",
+    "suggestion": "Clamp the range to 0–100% (src/engines/stats/inference.ts line ~224) and add a note when n p or n (1 - p) is below about 10 that the margin is unreliable (suggest the Wilson interval in confidence-interval)."
+   }
+  ]
+ },
+ {
+  "page": "confidence-interval",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 7 values separated by commas, semicolon, tab and spaces at 99% (checked in Python: 11.5699 to 14.8301); 3 of 10 successes at 90% (Wilson checked: 0.12688 to 0.55830); decimal-comma values one per line; '1,500'; 'n/a' in data; one value; all equal; successes > n; mean without sd; data plus mean/sd/n.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, numbers with decimal commas",
+    "what": "Numbers written with a decimal comma, one per line ('12,5\\n13,1\\n11,9', as copied from a European spreadsheet), are split at the commas into six whole numbers (12, 5, 13, 1, 11, 9) and a confident but wrong answer is shown (mean 8.5, n 6 instead of mean 12.5, n 3). '1,500' likewise becomes 1 and 500. Same in t-test-calculator ('5,1\\n4,9\\n5,3' vs '6,0\\n5,8\\n6,2' gives t 0, p 1, n 6) and every tool using parseNumbers in src/engines/stats/inference.ts.",
+    "suggestion": "In parseNumbers (src/engines/calc/util.ts), when the input has one value per line and each line is digits,digits, read the comma as a decimal point; otherwise, when a comma sits between digits with no space and lines hold one comma each, refuse with 'Is 12,5 a decimal? Write it as 12.5'."
+   },
+   {
+    "severity": "ux",
+    "where": "result, data and mean/sd/n both filled",
+    "what": "With data filled and also mean 4, sd 1, n 3, the typed mean/sd/n are ignored without a word (the interval is centred on the data's mean 2).",
+    "suggestion": "Say 'Using the data; mean, sd and n were ignored' in the result, or refuse the mix."
+   }
+  ]
+ },
+ {
+  "page": "t-test-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; Welch one-sided (greater) at 90% on 9 vs 7 exam scores (t 2.8919, df 13.98, p 0.005922 checked in Python with my own incomplete-beta code); paired with zero spread; equal samples; one value; letters; decimal commas.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, numbers with decimal commas",
+    "what": "Decimal-comma samples one per line ('5,1\\n4,9\\n5,3' vs '6,0\\n5,8\\n6,2') are split at the commas into 6 whole numbers each and the page reports t 0, p 1, nA 6, nB 6 with no warning. See confidence-interval for the same parser fault (parseNumbers in src/engines/calc/util.ts).",
+    "suggestion": "In parseNumbers (src/engines/calc/util.ts), when the input has one value per line and each line is digits,digits, read the comma as a decimal point; otherwise, when a comma sits between digits with no space and lines hold one comma each, refuse with 'Is 12,5 a decimal? Write it as 12.5'."
+   }
+  ]
+ },
+ {
+  "page": "chi-square-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; tab-separated 3×3 table with header and labels, one label quoted with a comma (χ² 15.6174, p 0.003578, V 0.1976 checked in Python); 2×2 with small counts (Fisher warning shown); goodness of fit with '50% 30% 20%' and wrong-length expected; ragged rows; fractional counts; an empty row; Yates on 2×3.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, fractional counts",
+    "what": "A table of counts with 1.5 in it is accepted and tested. Chi-square needs whole counts; a user pasting percentages or averages instead of counts gets a p-value that means nothing.",
+    "suggestion": "Refuse non-whole observed counts: 'Counts must be whole numbers; the test needs how many, not percentages or averages'."
+   },
+   {
+    "severity": "ux",
+    "where": "result, expected line",
+    "what": "Expected counts are shown as a JSON array, 'expected: [[35,31,34],[24.5,21.7,23.8],[10.5,9.3,10.2]]', which is hard to read against the table the user typed.",
+    "suggestion": "Print the expected table as rows lined up under the input's row and column labels."
+   },
+   {
+    "severity": "ux",
+    "where": "expected field",
+    "what": "The hint says expected may be 'counts or proportions', but '50% 30% 20%' is refused with '\"50%\" is not a valid number'.",
+    "suggestion": "Accept a trailing % in expected (they are scaled anyway)."
+   }
+  ]
+ },
+ {
+  "page": "correlation-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; height/weight pairs with a header (r 0.998421, Spearman 1, t 35.544, p 3.739e-6 checked with Python statistics and my own t distribution); semicolon pairs; header with spaces and brackets; a pair with a missing value; constant y; two pairs. No Examples section on the page (see ics-to-csv).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, pairs with a missing value",
+    "what": "Pasting two spreadsheet columns where one row has an empty cell ('160,') gives only 'Give x and y as two lists, or one \"x, y\" pair per line', without saying which line is wrong; with a few hundred rows the user cannot find it.",
+    "suggestion": "In pairs() (src/engines/stats/inference.ts) name the first bad line: 'Line 5 (\"160,\") has 1 value; each line needs an x and a y'. Same for linear-regression."
+   }
+  ]
+ },
+ {
+  "page": "linear-regression",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; 6 height/weight pairs with a header and predict 200 (slope 1.169643, intercept -133.5208, prediction 100.4077 checked with Python statistics.linear_regression); tab-separated pairs; two points; identical x (refused clearly). No Examples section on the page (see ics-to-csv); the missing-value message is as in correlation-calculator."
+ },
+ {
+  "page": "p-value-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; t -2.5 df 7 left (0.020496); chi-square 12.3 df 4; F 4.2 (3, 20); z 9 and 40; t without df; negative chi-square; fractional df. Values checked with my own incomplete beta/gamma code in Python.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, chi-square and F with the default tail",
+    "what": "Choosing distribution chi-square (or F) leaves Tail at two-tailed, so χ² 12.3 with 4 df gives p 0.0305, twice the right-tail p 0.01525 that a chi-square test uses (F 4.2 on 3 and 20 df: 0.0371 instead of 0.01856). The hint admits these tests are usually right-tailed, but a user who just picks the distribution gets a doubled p-value and can wrongly call a result not significant at 3%.",
+    "suggestion": "Default the tail to right for chi-square and F (or treat 'two-tailed' as right for them and say so), in pValue in src/engines/stats/inference.ts; at least add a note to the result when two-tailed is used with chi-square or F."
+   },
+   {
+    "severity": "ux",
+    "where": "result, very large statistic",
+    "what": "z = 40 gives 'p: 0', which reads as impossible rather than extremely small.",
+    "suggestion": "Write 'p < 1e-300' (or the log10) when the value underflows."
+   }
+  ]
+ },
+ {
+  "page": "anova-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; three labelled groups with an umlaut, brackets and a comma in a label, unequal sizes, trailing blank lines (F 9.1739, p 0.006729 checked in Python); one group; a group of one; no spread; tab-separated rows with a label but no colon; year labels; unlabelled comma rows. No Examples section on the page (see ics-to-csv).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "groups field, pasted spreadsheet rows",
+    "what": "Rows copied from a spreadsheet ('Group A<TAB>4<TAB>5<TAB>6') are refused with '\"Group\" is not a valid number'; only 'Label: numbers' is understood, and the message does not say to add a colon.",
+    "suggestion": "Treat leading non-numeric text before the first number (or the first tab-separated cell) as the label, or say 'Start a line with a label and a colon, as in Diet A: 4, 5, 6'."
+   }
+  ]
+ },
+ {
+  "page": "ab-test-significance",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 48,213 vs 47,990 visitors one-sided (z 1.56488, p 0.05881, interval -0.0453 to 0.4041 points checked in Python); 10% vs 8% on 100 each; 0 of 10 both; conversions above visitors (clear refusal in the page); 1/20 vs 6/20; B worse with 'greater'. No Examples section on the page (see ics-to-csv).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, small samples",
+    "what": "1 of 20 against 6 of 20 is declared 'yes: B beat A at 95% confidence' (p 0.037) with no warning, although the z-test's expected conversions are below 5 and an exact test gives p about 0.09. The chi-square page warns in exactly this case; this one does not.",
+    "suggestion": "When any expected count (pooled rate × visitors, or its complement) is below 5, add the same warning as chi-square-calculator and suggest Fisher's exact test."
+   }
+  ]
+ }
+]

@@ -6,7 +6,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { aliases } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import type { Args, Tool } from '../src/registry.ts';
+import { runTool, type Args, type Tool } from '../src/registry.ts';
+import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
@@ -122,9 +123,34 @@ function page({ path, title, description, body, trail = [], index = true, app, l
 }
 
 /** Worked examples that read well on a page: plain arguments and a short exact result. */
+/**
+ * Worked examples whose expectation is not the exact text (a pattern, data fields) are run here once, so their
+ * pages can show real output too. Each gets a few seconds; one that fails, is slow or prints nothing is left out.
+ */
+const ranText = new Map<Example, string>();
+async function runUnwrittenExamples(): Promise<void> {
+  const { nodePlatform } = await import('../src/node/platform.ts');
+  const platform = await nodePlatform();
+  for (const tool of tools) {
+    const list = examples[tool.id] ?? [];
+    if (list.some((example) => !example.expect.error && example.expect.text !== undefined)) continue;
+    for (const example of list.filter((each) => !each.expect.error && !JSON.stringify(each.args).includes('"fixture"')).slice(0, 2)) {
+      if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) continue;
+      const result = await Promise.race([
+        runTool(tool, example.args as Args, platform).then((done) => done.text, () => undefined),
+        new Promise<undefined>((resolve) => setTimeout(resolve, 4000).unref()),
+      ]);
+      const text = result?.trimEnd();
+      if (text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD')) ranText.set(example, text);
+    }
+  }
+}
+await runUnwrittenExamples();
+
 function shownExamples(tool: Tool, command: string) {
   return (examples[tool.id] ?? [])
-    .filter((example) => !example.expect.error && example.expect.text !== undefined && example.expect.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"'))
+    .map((example) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
+    .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"'))
     .slice(0, 3)
     .map((example) => {
       const parts = ['npx -y gruntkit', command];
@@ -132,7 +158,7 @@ function shownExamples(tool: Tool, command: string) {
         if (typeof value === 'boolean') parts.push(value ? flag(key) : `--no-${flag(key).slice(2)}`);
         else parts.push(flag(key), quote(typeof value === 'string' ? value : JSON.stringify(value)));
       }
-      return { title: example.title, command: parts.join(' '), output: example.expect.text! };
+      return { title: example.title, command: parts.join(' '), output: example.text! };
     })
     .filter((example) => example.command.length <= 600);
 }

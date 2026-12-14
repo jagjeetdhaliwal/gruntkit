@@ -303,6 +303,19 @@ function diagram(data: unknown, text?: string): HTMLElement | '' {
     h('pre', { className: 'output-text keep-lines payload', textContent: fields.payload, tabIndex: 0, attrs: { 'aria-label': 'Text in the code' } }));
 }
 
+/**
+ * A text file's contents. Text that is not valid UTF-8 is almost always an older Windows export (Excel's CSV
+ * among them), so it is read as Windows-1252 rather than turned into replacement characters.
+ */
+async function readText(file: Blob): Promise<{ text: string; legacy: boolean }> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), legacy: false };
+  } catch {
+    return { text: new TextDecoder('windows-1252').decode(bytes), legacy: true };
+  }
+}
+
 /** A picture of a result; formats the browser cannot show (TGA, DDS, PSD) get a note instead of a broken icon. */
 function resultPicture(url: string, name: string, crisp?: boolean): HTMLElement {
   const img = h('img', { src: url, alt: `Preview of ${name}`, className: crisp ? 'crisp' : '' });
@@ -492,7 +505,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         picker.value = '';
         return;
       }
-      putText(field.control, await file.text());
+      const { text, legacy } = await readText(file);
+      putText(field.control, text);
+      if (legacy) status.textContent = `${file.name} is not UTF-8, so it was read as Windows-1252 (Western European). Check accented letters before using the result.`;
     });
     const open = h('button', { type: 'button', className: 'link-btn', textContent: 'Open file', attrs: textFields.length > 1 ? { 'aria-label': `Open a file into ${name}` } : {} });
     open.addEventListener('click', () => picker.click());
@@ -526,7 +541,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       transfer.items.add(handed);
       (fileField.control as HTMLInputElement).files = transfer.files;
     } else if (textField) {
-      void handed.text().then((text) => putText(textField.control, text));
+      void readText(handed).then(({ text }) => putText(textField.control, text));
     }
     handedNote = h('p', { className: 'handed' }, 'Loaded ', h('strong', { textContent: handed.name }), live ? '.' : '. Check the options, then run it.');
   }
