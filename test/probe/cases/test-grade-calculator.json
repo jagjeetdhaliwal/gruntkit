@@ -30,6 +30,9 @@
   {"id": "b-zero-total", "kind": "breaking", "title": "total 0", "args": {"score": 5, "total": 0}, "outcome": "refused"},
   {"id": "b-negative", "kind": "breaking", "title": "a negative score", "args": {"score": -1, "total": 10}, "outcome": "refused"},
   {"id": "b-table-big", "kind": "breaking", "title": "a chart for 1001 marks", "args": {"score": 5, "total": 1001, "table": true}, "outcome": "refused"},
-  {"id": "b-table-fraction", "kind": "breaking", "title": "a chart for 2.5 marks", "args": {"score": 2, "total": 2.5, "table": true}, "outcome": "refused"}
+  {"id": "b-table-fraction", "kind": "breaking", "title": "a chart for 2.5 marks", "args": {"score": 2, "total": 2.5, "table": true}, "outcome": "refused"},
+  {"id": "e-two-decimals", "kind": "edge", "title": "26/30 shown as 86.67%, exact in the data", "args": {"score": 26, "total": 30}, "expect": {"data": {"percent": 86.6666666667, "grade": "B"}, "contains": ["26/30 = 86.67% = B"]}, "source": "26/30 = 86.666...%, by hand. Added after the by-hand review (2026-12-14): the text showed 10 decimals"},
+  {"id": "e-extra-credit-line", "kind": "edge", "title": "25/20: extra credit 5, not missed -5", "args": {"score": 25, "total": 20}, "expect": {"data": {"percent": 125}, "contains": ["extra credit: 5"], "matches": "^(?![\\s\\S]*missed: -)"}, "source": "25 - 20 = 5. Added after the by-hand review (2026-12-14): the text said missed: -5"},
+  {"id": "e-round-not-across-cut", "kind": "edge", "title": "89.996/100 shows 89.99%, not 90% beside a B+", "args": {"score": 89.996, "total": 100}, "expect": {"data": {"grade": "B+"}, "contains": ["= 89.99% = B+"]}, "source": "89.996 < 90, the A- cut. Added after the by-hand review (2026-12-14)"}
  ]
 }

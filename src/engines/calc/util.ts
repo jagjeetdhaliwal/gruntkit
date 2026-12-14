@@ -66,15 +66,20 @@ function checkFinite(value: unknown): void {
 /** Check every number in a result, and every number written into its text, is finite. */
 export const assertFiniteResult = (value: unknown): void => checkFinite(value);
 
-/** Build a result: one `key: value` line per entry, and the same record as data. */
-export function out(record: Record<string, unknown>): ToolResult {
+/**
+ * Build a result: one `key: value` line per entry, and the same record as data. `labels` gives words
+ * for the text in place of a key ("standard deviation" for standardDeviation); null leaves the line
+ * out of the text, keeping it in the data.
+ */
+export function out(record: Record<string, unknown>, labels: Record<string, string | null> = {}): ToolResult {
   const data: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(record)) {
     if (value === undefined) continue;
     checkFinite(value);
     data[key] = value;
   }
-  return { text: Object.entries(data).map(([key, value]) => `${key}: ${show(value)}`).join('\n'), data };
+  const label = (key: string) => (Object.hasOwn(labels, key) ? labels[key] : key);
+  return { text: Object.entries(data).filter(([key]) => label(key) !== null).map(([key, value]) => `${label(key)}: ${show(value)}`).join('\n'), data };
 }
 
 /**

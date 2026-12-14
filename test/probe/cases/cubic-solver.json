@@ -208,6 +208,23 @@
     "input": "x^2 + y"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-superscript-powers",
+   "kind": "edge",
+   "title": "superscript powers: x^3-6x²+11x-6",
+   "args": {
+    "input": "x^3-6x²+11x-6"
+   },
+   "expect": {
+    "contains": [
+     "x^3 - 6x^2 + 11x - 6 = 0",
+     "x = 1",
+     "x = 2",
+     "x = 3"
+    ]
+   },
+   "source": "(x-1)(x-2)(x-3), by hand. Added after the by-hand review (2026-12-14): ² was refused as an unexpected character"
   }
  ]
 }

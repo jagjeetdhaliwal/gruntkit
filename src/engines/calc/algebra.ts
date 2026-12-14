@@ -6,7 +6,7 @@ import { clean, need } from './util.ts';
 import {
   ONE, ZERO, lcmBig, q, qAbs, qAdd, qDiv, qEq, qIsZero, qMul, qNeg, qNumber, qSub, qText, type Q,
 } from './exact.ts';
-import { Inexact, MAX_RESULT_DIGITS, RATIONAL, exactRoot, parseWith, qPow, qShow, readQ, sqrtExact, surd, type NumberKind } from './exact-expr.ts';
+import { Inexact, MAX_RESULT_DIGITS, RATIONAL, exactRoot, parseWith, qDecimal, qPow, qShow, readQ, readSuperscripts, sqrtExact, surd, type NumberKind } from './exact-expr.ts';
 import { factorise, withSteps } from './numeric.ts';
 import { gcdBig } from './util.ts';
 
@@ -59,7 +59,7 @@ export function polyText(p: Poly, name = 'x'): string {
 
 /** Read "x^3 - 6x^2 + 11x - 6 = 0" (any one letter) or coefficients "1, -6, 11, -6", highest power first. */
 function readPolynomial(input: string): { poly: Poly; name: string } {
-  const text = String(input).trim();
+  const text = readSuperscripts(String(input).trim());
   need(text !== '', 'Give a polynomial such as x^3 - 6x^2 + 11x - 6 or its coefficients 1, -6, 11, -6');
   if (/^[-+\d\s./,;]+$/.test(text) && /[,;]|\d\s+[-+]?\d/.test(text)) {
     const coefficients = text.split(/[\s,;]+/).filter(Boolean).map((part, i) => readQ(part, `coefficient ${i + 1}`));
@@ -909,6 +909,13 @@ export const sequenceCalculator: Engine = {
     let a1: Q;
     let step: Q;
     const steps: string[] = [];
+    // Typed as decimals (a ratio of 1.05), the text shows decimals; the data keeps the exact fractions.
+    const decimal = /\./.test(String(termsText).trim() ? String(termsText) : `${firstText} ${stepText}`);
+    const show = (x: Q) => (decimal ? qShow(x) : qText(x));
+    const value = (x: Q) => (!decimal ? short(x) : qDecimal(x, 15).exact ? qDecimal(x, 15).text : `≈ ${qShow(x)}`);
+    // "= 12.5", or "≈ 12.348" alone when the value is rounded.
+    const equals = (x: Q) => { const text = value(x); return text.startsWith('≈') ? ` ${text}` : ` = ${text}`; };
+    const bracket = (x: Q) => (x.n < 0n || (!decimal && x.d !== 1n) ? `(${show(x)})` : show(x));
     if (String(termsText).trim()) {
       const terms = String(termsText).split(/[\s,;]+/).filter(Boolean).map((t, i) => readQ(t, `term ${i + 1}`));
       need(terms.length >= 2, 'Give at least two terms');
@@ -924,11 +931,11 @@ export const sequenceCalculator: Engine = {
       if (kind === 'arithmetic') {
         need(arithmetic, 'The terms do not have a common difference');
         step = diffs[0]!;
-        steps.push(`Each term is the one before plus ${qText(step)}, so it is arithmetic with d = ${qText(step)}`);
+        steps.push(`Each term is the one before plus ${show(step)}, so it is arithmetic with d = ${show(step)}`);
       } else {
         need(geometric, 'The terms do not have a common ratio');
         step = ratios![0]!;
-        steps.push(`Each term is the one before times ${qText(step)}, so it is geometric with r = ${qText(step)}`);
+        steps.push(`Each term is the one before times ${show(step)}, so it is geometric with r = ${show(step)}`);
       }
     } else {
       need(String(firstText).trim() !== '' && String(stepText).trim() !== '', 'Give the first few terms, or "first" and "step"');
@@ -943,9 +950,9 @@ export const sequenceCalculator: Engine = {
       nth = qAdd(a1, qMul(qSub(N, ONE), step));
       sum = qDiv(qMul(N, qAdd(a1, nth)), q(2n));
       const constant = qSub(a1, step);
-      formula = `aₙ = ${qText(a1)} + (n - 1) × ${br(step)}${qIsZero(step) ? '' : ` = ${qEq(step, ONE) ? '' : qEq(step, q(-1n)) ? '-' : step.d === 1n ? qText(step) : br(step)}n${qIsZero(constant) ? '' : constant.n < 0n ? ` - ${qText(qNeg(constant))}` : ` + ${qText(constant)}`}`}`;
+      formula = `aₙ = ${show(a1)} + (n - 1) × ${bracket(step)}${qIsZero(step) ? '' : ` = ${qEq(step, ONE) ? '' : qEq(step, q(-1n)) ? '-' : step.d === 1n || decimal ? show(step) : br(step)}n${qIsZero(constant) ? '' : constant.n < 0n ? ` - ${show(qNeg(constant))}` : ` + ${show(constant)}`}`}`;
       sumFormula = 'Sₙ = n(a₁ + aₙ) / 2';
-      steps.push(`a${n} = ${qText(a1)} + (${n} - 1) × ${br(step)} = ${qText(nth)}`, `S${n} = ${n} × (${qText(a1)} + ${br(nth)}) / 2 = ${qText(sum)}`);
+      steps.push(`a${n} = ${show(a1)} + (${n} - 1) × ${bracket(step)}${equals(nth)}`, `S${n} = ${n} × (${show(a1)} + ${bracket(nth)}) / 2${equals(sum)}`);
       for (let i = 0; i < Math.min(n, 20); i++) list.push(qAdd(a1, qMul(q(BigInt(i)), step)));
     } else {
       need(!qIsZero(step), 'A geometric sequence needs a ratio other than 0');
@@ -958,32 +965,32 @@ export const sequenceCalculator: Engine = {
         const big = Math.abs(rLog) > 0 && rLog > 0;
         const sumText = big
           ? fromLog((a1.n < 0n) !== (step.n < 0n && n % 2 === 1) !== (qNumber(step) < 1), log10Q(a1) + n * rLog - log10Q(qSub(step, ONE)))
-          : `${short(qDiv(a1, qSub(ONE, step)))} (rⁿ is below 10^-${MAX_RESULT_DIGITS}, so the sum equals a₁ / (1 - r) to every digit shown)`;
+          : `${value(qDiv(a1, qSub(ONE, step)))} (rⁿ is below 10^-${MAX_RESULT_DIGITS}, so the sum equals a₁ / (1 - r) to every digit shown)`;
         const firstTerms: Q[] = [];
         for (let i = 0, t = a1; i < 20; i++, t = qMul(t, step)) firstTerms.push(t);
-        const formulaText = `aₙ = ${qText(a1)} × ${br(step)}^(n - 1)`;
+        const formulaText = `aₙ = ${show(a1)} × ${bracket(step)}^(n - 1)`;
         const lines = [
-          `type: geometric (r = ${qText(step)})`,
+          `type: geometric (r = ${show(step)})`,
           `nth term: ${formulaText}`,
           `term ${n}: ${nthText} (more than ${MAX_RESULT_DIGITS.toLocaleString('en')} digits, so shown from logarithms)`,
           `sum of the first ${n} terms: ${sumText}`,
-          `first terms: ${firstTerms.map(qText).join(', ')}, ...`,
+          `first terms: ${firstTerms.map(value).join(', ')}, ...`,
         ];
         return { text: lines.join('\n'), data: { type: kind, first: qText(a1), step: qText(step), formula: formulaText, sumFormula: 'Sₙ = a₁(1 - rⁿ) / (1 - r)', nthTerm: nthText, sum: sumText, terms: firstTerms.map(qText), exact: false } };
       }
       nth = qMul(a1, qPow(step, q(BigInt(n - 1))));
       sum = qEq(step, ONE) ? qMul(a1, N) : qDiv(qMul(a1, qSub(ONE, qPow(step, N))), qSub(ONE, step));
-      formula = `aₙ = ${qText(a1)} × ${br(step)}^(n - 1)`;
+      formula = `aₙ = ${show(a1)} × ${bracket(step)}^(n - 1)`;
       sumFormula = qEq(step, ONE) ? 'Sₙ = n × a₁' : 'Sₙ = a₁(1 - rⁿ) / (1 - r)';
-      steps.push(`a${n} = ${qText(a1)} × ${br(step)}^${n - 1} = ${short(nth)}`, `S${n} = ${qEq(step, ONE) ? `${n} × ${qText(a1)}` : `${qText(a1)} × (1 - ${br(step)}^${n}) / (1 - ${br(step)})`} = ${short(sum)}`);
+      steps.push(`a${n} = ${show(a1)} × ${bracket(step)}^${n - 1}${equals(nth)}`, `S${n} = ${qEq(step, ONE) ? `${n} × ${show(a1)}` : `${show(a1)} × (1 - ${bracket(step)}^${n}) / (1 - ${bracket(step)})`}${equals(sum)}`);
       for (let i = 0, t = a1; i < Math.min(n, 20); i++, t = qMul(t, step)) list.push(t);
     }
     const lines = [
-      `type: ${kind} (${kind === 'arithmetic' ? `d = ${qText(step)}` : `r = ${qText(step)}`})`,
+      `type: ${kind} (${kind === 'arithmetic' ? `d = ${show(step)}` : `r = ${show(step)}`})`,
       `nth term: ${formula}`,
-      `term ${n}: ${short(nth)}`,
-      `sum of the first ${n} terms: ${short(sum)}`,
-      `first terms: ${list.map(qText).join(', ')}${n > 20 ? ', ...' : ''}`,
+      `term ${n}: ${value(nth)}`,
+      `sum of the first ${n} terms: ${value(sum)}`,
+      `first terms: ${list.map(value).join(', ')}${n > 20 ? ', ...' : ''}`,
     ];
     const data: Record<string, unknown> = {
       type: kind, first: qText(a1), step: qText(step), formula, sumFormula,
@@ -991,7 +998,7 @@ export const sequenceCalculator: Engine = {
     };
     if (kind === 'geometric' && qNumber(qAbs(step)) < 1) {
       const infinite = qDiv(a1, qSub(ONE, step));
-      lines.push(`sum to infinity: ${qText(infinite)} (|r| < 1, so S∞ = a₁ / (1 - r))`);
+      lines.push(`sum to infinity: ${value(infinite)} (|r| < 1, so S∞ = a₁ / (1 - r))`);
       data.sumToInfinity = qText(infinite);
     }
     return { text: withSteps(lines.join('\n'), steps), data: { ...data, steps } };

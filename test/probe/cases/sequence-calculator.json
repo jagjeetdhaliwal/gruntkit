@@ -201,6 +201,29 @@
    "title": "no terms, no first term",
    "args": {},
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-ratio",
+   "kind": "edge",
+   "title": "ratio typed as 1.05: decimals in the text",
+   "args": {
+    "first": "3",
+    "step": "1.05",
+    "type": "geometric",
+    "n": 30
+   },
+   "expect": {
+    "data": {
+     "step": "21/20"
+    },
+    "contains": [
+     "r = 1.05",
+     "first terms: 3, 3.15, 3.3075,",
+     "a30 = 3 × 1.05^29 ≈ 12.3484067861447"
+    ],
+    "matches": "^(?![\\s\\S]*= ≈)"
+   },
+   "source": "Python fractions: 3 × (21/20)^29 = 12.34840678614..., by hand 3 × 1.05 = 3.15. Added after the by-hand review (2026-12-14): the text showed r = 21/20, 25-digit fractions and \"= ≈\""
   }
  ]
 }

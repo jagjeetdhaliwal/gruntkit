@@ -17,6 +17,9 @@
   {"id": "b-lower-case", "kind": "breaking", "title": "h2o", "args": {"formula": "h2o"}, "expect": {"error": "start with a capital"}},
   {"id": "b-bracket", "kind": "breaking", "title": "an extra bracket", "args": {"formula": "H2O)"}, "expect": {"error": "Brackets do not match"}},
   {"id": "b-unknown", "kind": "breaking", "title": "Xx2", "args": {"formula": "Xx2"}, "expect": {"error": "not an element symbol"}},
-  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"formula": ""}, "expect": {"error": "Give a chemical formula"}}
+  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"formula": ""}, "expect": {"error": "Give a chemical formula"}},
+  {"id": "e-subscript-digits", "kind": "edge", "title": "CO₂ with a subscript digit", "args": {"formula": "CO₂"}, "expect": {"data": {"molarMass": "44.009 g/mol", "atoms": 3}, "contains": ["molar mass: 44.009 g/mol"]}, "source": "12.011 + 2 × 15.999 = 44.009. Added after the by-hand review (2026-12-14): ₂ was refused with a message about capital letters"},
+  {"id": "e-subscript-sulfuric", "kind": "edge", "title": "H₂SO₄ with subscript digits", "args": {"formula": "H₂SO₄"}, "expect": {"data": {"molarMass": "98.072 g/mol"}}, "source": "2 × 1.008 + 32.06 + 4 × 15.999 = 98.072. Added after the by-hand review (2026-12-14)"},
+  {"id": "b-bad-character", "kind": "breaking", "title": "a percent sign in the formula", "args": {"formula": "H2O%"}, "expect": {"error": "counts as plain digits"}, "source": "Added after the by-hand review (2026-12-14): the message now says what a formula may hold"}
  ]
 }

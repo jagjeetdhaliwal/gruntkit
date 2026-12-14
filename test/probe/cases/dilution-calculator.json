@@ -15,6 +15,7 @@
   {"id": "b-smaller-v2", "kind": "breaking", "title": "v2 smaller than v1", "args": {"c1": 1, "v1": 10, "v2": 5}, "expect": {"error": "cannot be higher"}},
   {"id": "b-zero", "kind": "breaking", "title": "c1 = 0", "args": {"c1": 0, "v1": 10, "c2": 1}, "expect": {"error": "greater than 0"}},
   {"id": "b-two-given", "kind": "breaking", "title": "two values", "args": {"c1": 1, "v1": 10}, "expect": {"error": "are empty"}},
-  {"id": "b-overflow", "kind": "breaking", "title": "1e300 x 1e300 / 1e-300", "args": {"c1": 1e300, "v1": 1e300, "c2": 1e-300}, "expect": {"error": "not a finite number"}}
+  {"id": "b-overflow", "kind": "breaking", "title": "1e300 x 1e300 / 1e-300", "args": {"c1": 1e300, "v1": 1e300, "c2": 1e-300}, "expect": {"error": "not a finite number"}},
+  {"id": "e-words-in-text", "kind": "edge", "title": "10 mL of 2 M to 0.5 M: labels in words", "args": {"c1": 2, "v1": 10, "c2": 0.5}, "expect": {"data": {"v2": 40, "solventToAdd": 30, "dilutionFactor": 4}, "contains": ["solvent to add: 30", "dilution factor: 4"]}, "source": "2 × 10 / 0.5 = 40; 40 - 10 = 30. Added after the by-hand review (2026-12-14): the text said solventToAdd and dilutionFactor"}
  ]
 }

@@ -29,6 +29,7 @@
   {"id": "b-p-above-1", "kind": "breaking", "title": "p written as a percentage number", "args": {"n": 10, "p": 30, "k": 1}, "expect": {"error": "from 0 to 1"}},
   {"id": "b-fractional-n", "kind": "breaking", "title": "n not whole", "args": {"n": 10.5, "p": 0.5, "k": 1}, "expect": {"error": "whole number"}},
   {"id": "b-kto-below-k", "kind": "breaking", "title": "kTo below k", "args": {"n": 10, "p": 0.5, "k": 5, "kTo": 2}, "expect": {"error": "kTo"}},
-  {"id": "b-n-too-big", "kind": "breaking", "title": "n over the limit", "args": {"n": 2000000, "p": 0.5, "k": 1}, "outcome": "refused"}
+  {"id": "b-n-too-big", "kind": "breaking", "title": "n over the limit", "args": {"n": 2000000, "p": 0.5, "k": 1}, "outcome": "refused"},
+  {"id": "e-words-in-text", "kind": "edge", "title": "10 fair coin tosses: standard deviation in words", "args": {"n": 10, "p": 0.5, "k": 5}, "expect": {"data": {"standardDeviation": 1.58113883008}, "contains": ["standard deviation: 1.58113883008"]}, "source": "sqrt(10 × 0.5 × 0.5) = 1.58113883008. Added after the by-hand review (2026-12-14): the text said standardDeviation"}
  ]
 }

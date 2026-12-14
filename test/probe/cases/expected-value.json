@@ -29,6 +29,7 @@
   {"id": "b-div-zero", "kind": "breaking", "title": "1/0 as a probability", "args": {"outcomes": "1 1/0\n2"}, "expect": {"error": "not a probability"}},
   {"id": "b-two-missing", "kind": "breaking", "title": "two lines without a probability", "args": {"outcomes": "1\n2"}, "expect": {"error": "Only one outcome"}},
   {"id": "b-negative-p", "kind": "breaking", "title": "negative probability", "args": {"outcomes": "1 -0.5\n2"}, "expect": {"error": "not between 0 and 1"}},
-  {"id": "b-empty", "kind": "breaking", "title": "nothing given", "args": {"outcomes": "  \n "}, "expect": {"error": "at least one outcome"}}
+  {"id": "b-empty", "kind": "breaking", "title": "nothing given", "args": {"outcomes": "  \n "}, "expect": {"error": "at least one outcome"}},
+  {"id": "e-money-thousands", "kind": "edge", "title": "£1,000 at 1%, otherwise lose £20", "args": {"outcomes": "£1,000 1%\n-£20"}, "expect": {"data": {"expectedValue": "-49/5 ≈ -9.8"}, "contains": ["expected value: -49/5 ≈ -9.8", "standard deviation: "]}, "source": "1000 × 0.01 - 20 × 0.99 = -9.8, by hand. Added after the by-hand review (2026-12-14): a currency sign with a thousands comma was refused"}
  ]
 }

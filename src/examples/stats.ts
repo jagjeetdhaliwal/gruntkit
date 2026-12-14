@@ -20,7 +20,7 @@ export const statsExamples: Examples = {
     { title: 'p is a probability, not a percentage', args: { n: 10, p: 30, k: 2 }, expect: { error: 'write 30% as 0.3' } },
   ],
   'expected-value': [
-    { title: 'a roulette bet on one number', args: { outcomes: '35, 1/38\n-1' }, expect: { contains: ['expectedValue: -1/19 ≈ -0.0526315789474', 'verdict: unfavourable', 'outcomes: 35 × 1/38 = 35/38, -1 × 37/38 = -37/38'] }, source: '(35 - 37) / 38 = -1/19' },
+    { title: 'a roulette bet on one number', args: { outcomes: '35, 1/38\n-1' }, expect: { contains: ['expected value: -1/19 ≈ -0.0526315789474', 'verdict: unfavourable', 'outcomes: 35 × 1/38 = 35/38, -1 × 37/38 = -37/38'] }, source: '(35 - 37) / 38 = -1/19' },
     { title: 'percentages', args: { outcomes: '100 10%\n20 30%\n0 60%' }, expect: { data: { expectedValue: 16, variance: 864 } }, source: HAND },
     { title: 'probabilities must add up to 1', args: { outcomes: '1 0.5\n2 0.4' }, expect: { error: 'add up to 9/10' } },
   ],

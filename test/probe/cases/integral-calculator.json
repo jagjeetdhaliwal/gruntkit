@@ -136,18 +136,23 @@
   {
    "id": "e-gaussian",
    "kind": "edge",
-   "title": "the Gaussian over the real line, numerically",
+   "title": "e^(-x^2) over the whole line = sqrt(pi)",
    "args": {
     "expression": "e^(-x^2)",
-    "lower": "-Infinity",
-    "upper": "Infinity"
+    "lower": "-infinity",
+    "upper": "infinity"
    },
    "expect": {
     "data": {
-     "decimal": 1.772453851
-    }
+     "found": true,
+     "result": "sqrt(pi)",
+     "decimal": 1.77245385091
+    },
+    "contains": [
+     "from -∞ to ∞"
+    ]
    },
-   "source": "√π = 1.7724538509055159"
+   "source": "Gaussian integral; erf(±∞) = ±1. Added after the by-hand review (2026-12-14): nerdamer could not take the limit of sqrt(pi)*erf(x)/2 at ±∞, and the heading said -Infinity"
   },
   {
    "id": "e-abs",
@@ -295,6 +300,23 @@
     }
    },
    "source": "x^2+1 > 0. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-half-gaussian",
+   "kind": "edge",
+   "title": "e^(-x^2) from 0 to infinity = sqrt(pi)/2",
+   "args": {
+    "expression": "e^(-x^2)",
+    "lower": "0",
+    "upper": "infinity"
+   },
+   "expect": {
+    "data": {
+     "found": true,
+     "result": "sqrt(pi)/2"
+    }
+   },
+   "source": "half the Gaussian integral. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

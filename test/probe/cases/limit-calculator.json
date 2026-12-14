@@ -201,6 +201,72 @@
     "approaches": "0"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-conjugate-estimate",
+   "kind": "edge",
+   "title": "sqrt(x^2+x)-x as x → ∞: a labelled numerical estimate of 1/2",
+   "args": {
+    "expression": "sqrt(x^2+x)-x",
+    "approaches": "infinity"
+   },
+   "expect": {
+    "data": {
+     "found": false,
+     "estimate": 0.5,
+     "looksLike": "1/2"
+    },
+    "contains": [
+     "≈ 0.5 (numerical estimate, not exact)"
+    ],
+    "allowWords": [
+     "Infinity"
+    ]
+   },
+   "source": "(x^2+x-x^2)/(sqrt(x^2+x)+x) → 1/2. Added after the by-hand review (2026-12-14): it said only no limit found"
+  },
+  {
+   "id": "e-tan-left",
+   "kind": "edge",
+   "title": "tan(x) as x → pi/2 from the left = ∞",
+   "args": {
+    "expression": "tan(x)",
+    "approaches": "pi/2",
+    "direction": "left"
+   },
+   "expect": {
+    "data": {
+     "found": true,
+     "result": "Infinity"
+    },
+    "contains": [
+     "= ∞"
+    ],
+    "allowWords": [
+     "Infinity"
+    ]
+   },
+   "source": "sin → 1, cos → 0⁺. Added after the by-hand review (2026-12-14): nerdamer found none for tan, so it is retried in sines and cosines"
+  },
+  {
+   "id": "e-tan-two-sided",
+   "kind": "edge",
+   "title": "tan(x) as x → pi/2: no two-sided limit",
+   "args": {
+    "expression": "tan(x)",
+    "approaches": "pi/2"
+   },
+   "expect": {
+    "data": {
+     "exists": false,
+     "left": "Infinity",
+     "right": "-Infinity"
+    },
+    "allowWords": [
+     "Infinity"
+    ]
+   },
+   "source": "∞ from the left, -∞ from the right. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

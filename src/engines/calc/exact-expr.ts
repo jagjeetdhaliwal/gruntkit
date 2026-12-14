@@ -49,6 +49,15 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
+const SUPERSCRIPT_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** Powers typed on a phone or pasted from the web, x² or x⁻¹, written as ^2 and ^(-1). */
+export function readSuperscripts(text: string): string {
+  return text.replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => {
+    const digits = [...run.replace('⁻', '')].map((ch) => SUPERSCRIPT_DIGITS.indexOf(ch)).join('');
+    return run.startsWith('⁻') ? `^(-${digits})` : `^${digits}`;
+  });
+}
+
 export interface ParseOptions {
   variables?: readonly string[];
   implicit?: boolean;

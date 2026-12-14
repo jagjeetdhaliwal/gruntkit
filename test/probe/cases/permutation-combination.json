@@ -5,7 +5,7 @@
  "notes": "Expected values from Python 3.12 math.perm and math.comb (exact integers). Open: (1) with repetition, n = 0 and r > 0 gives combinations C(r - 1, r) = 1 and \"1 in 1\"; there are no multisets of size r from nothing, so it should be 0 (e-rep-empty-set, choose() swaps r for n - r when r > n and returns 1); (2) a long result is shown as a power of ten with its leading digits cut off rather than rounded: 1000000P10000 starts 1.6395014133778..., shown as 1.63950141337 × 10^59978 instead of 1.63950141338 (e-huge-rounding, low).",
  "cases": [
   {"id": "n-10-3", "kind": "normal", "title": "10P3 and 10C3", "args": {"n": 10, "r": 3}, "expect": {"data": {"permutations": "720", "combinations": "120"}}, "source": "math.perm(10,3), math.comb(10,3)"},
-  {"id": "n-lottery", "kind": "normal", "title": "6 from 49 lottery", "args": {"n": 49, "r": 6}, "expect": {"data": {"permutations": "10068347520", "combinations": "13983816"}, "contains": ["1 in 13983816"]}, "source": "math.comb(49,6) = 13983816"},
+  {"id": "n-lottery", "kind": "normal", "title": "6 from 49 lottery", "args": {"n": 49, "r": 6}, "expect": {"data": {"permutations": "10068347520", "combinations": "13983816"}, "contains": ["1 in 13,983,816"]}, "source": "math.comb(49,6) = 13983816. Changed after the by-hand review (2026-12-14): long whole numbers in the text are grouped in thousands"},
   {"id": "n-poker", "kind": "normal", "title": "five-card hands", "args": {"n": 52, "r": 5}, "expect": {"data": {"permutations": "311875200", "combinations": "2598960"}}, "source": "math.perm(52,5), math.comb(52,5)"},
   {"id": "n-repetition", "kind": "normal", "title": "with repetition", "args": {"n": 10, "r": 3, "repetition": true}, "expect": {"data": {"permutations": "1000", "combinations": "220"}}, "source": "10^3; math.comb(12,3)"},
   {"id": "n-past-2-53", "kind": "normal", "title": "60C30 is past 2^53 and must stay exact", "args": {"n": 60, "r": 30}, "expect": {"data": {"combinations": "118264581564861424"}}, "source": "math.comb(60,30)"},
@@ -18,6 +18,7 @@
   {"id": "b-r-over-n", "kind": "breaking", "title": "r larger than n without repetition", "args": {"n": 3, "r": 5}, "expect": {"error": "at most"}},
   {"id": "b-negative", "kind": "breaking", "title": "negative n", "args": {"n": -1, "r": 0}, "expect": {"error": "0 or more"}},
   {"id": "b-fraction", "kind": "breaking", "title": "fractional n", "args": {"n": 5.5, "r": 2}, "expect": {"error": "whole number"}},
-  {"id": "b-too-large", "kind": "breaking", "title": "n over the limit", "args": {"n": 1000001, "r": 1}, "expect": {"error": "limited"}}
+  {"id": "b-too-large", "kind": "breaking", "title": "n over the limit", "args": {"n": 1000001, "r": 1}, "expect": {"error": "limited"}},
+  {"id": "e-poker-grouped", "kind": "edge", "title": "5-card hands from 52: digits grouped in the text", "args": {"n": 52, "r": 5}, "expect": {"data": {"combinations": "2598960", "permutations": "311875200"}, "contains": ["1 in 2,598,960", "= 311,875,200"]}, "source": "math.comb(52,5) = 2598960, math.perm(52,5) = 311875200. Added after the by-hand review (2026-12-14): the text had no digit grouping"}
  ]
 }

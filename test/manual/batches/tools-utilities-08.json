@@ -1,0 +1,296 @@
+[
+ {
+  "page": "surface-area-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sphere r=2 (example); cone r=3 h=4 (24π, 12π by hand); frustum R=4 r=1 h=4 (42π, 28π); square pyramid 6x6 h=4 (96, 48); capsule; hemisphere with cm; triangular prism 1,2,5 (refused: no triangle); negative radius (refused); phone dark, desktop light"
+ },
+ {
+  "page": "cubic-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 2x^3-3x^2-3x+2 (discriminant 729 by hand); x^3-2; x^3=8; x^4-1; (x-1)^3; x^5-x-1; 3x^3+0.5x; coefficients list; y^3-y; hello; empty; x^3-6x²+11x-6",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related list",
+    "what": "Second entry is Cubic Bezier Easing Checker (cubic-bezier-editor), a CSS animation tool that only shares the word 'cubic'; polynomial kin such as derivative-calculator or simplify-expression would fit better.",
+    "suggestion": "Down-weight the shared word 'cubic' across sections or exclude design tools from maths pages' Related list.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "Superscript powers pasted from the web or a phone keyboard ('x^3-6x²+11x-6') are refused: 'Unexpected character \"²\" at position 7'.",
+    "suggestion": "Read ², ³ and other superscript digits as ^2, ^3 in the polynomial parser (or say 'write powers as x^2').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "matrix-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example det; 3x3 det/inverse/rank/rref/trace/eigenvalues (all checked with numpy); complex eigenvalues of rotation; 2x3 times 3x2; mismatched multiply; singular inverse; ragged rows; power -2; fractions and decimals inverse; det of non-square; phone dark with 3x3 inverse"
+ },
+ {
+  "page": "complex-number-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples; exp(i pi), ln(-1), i^i (=e^-π/2), polar(2,30), arg(-1-i), sqrt(-4), (1+i)^0.5, sin(i), conj, 2j*3j (checked by hand/Python); 1/0; '(2+i' (clear refusal); '3 + '; phone dark"
+ },
+ {
+  "page": "vector-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; (1,2,3)x(4,-5,6) cross 27,6,-13, |cross|=√934, angle 68.56° (by hand); 2D (3,4)/(1,0); zero vector; mismatched lengths; single vector; 'abc'"
+ },
+ {
+  "page": "sequence-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 3,7,11; 2,6,18 n=8 (sum 6560); 16,8,4 (S∞ 32); 1,4,9,16 (refused, clear); first 5 step -2; first 3 ratio 1.05 n=30 (12.3484, 199.3165 checked in Python); 1/2,1/4,1/8; n=100000; 5 alone; 1,2,4 forced arithmetic",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, geometric with a decimal ratio",
+    "what": "first 3, step 1.05, type geometric, n 30: the 'first terms' line lists exact fractions that grow to 25 digits, e.g. '4291706070725955984963/655360000000000000000', and the ratio is shown as 'r = 21/20' though the user typed 1.05. The term and sum themselves are given as decimals (≈ 12.3484067861447).",
+    "suggestion": "In src/engines/calc/algebra.ts (sequence, lines ~966-986) show list terms with short() (decimal when the fraction is long) instead of qText, and echo the ratio as typed when it was a decimal.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "steps, geometric with long fractions",
+    "what": "Steps read 'a30 = 3 × (21/20)^29 = ≈ 12.3484067861447' and 'S30 = … = ≈ 199.31654250904' (an '=' followed by '≈').",
+    "suggestion": "When short() returns an approximation, join with ' ≈ ' instead of ' = ≈ ' (algebra.ts line ~978).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "derivative-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; ln(x^2+1) at 1 (=1); e^(2x) 3rd order; x^x; sqrt(1-x^2) at 1/2 (-√3/3); tan'' at pi/4 (=4); constants a,b; variable t; x² superscript (accepted); arcsin; log10; 'sin(x' (refused); abs(x) at 0 (clear refusal with one-sided slopes); 1/x at 0; phone dark"
+ },
+ {
+  "page": "integral-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; x^2 0..3 (9); sin 0..pi (2); 1/x 1..e (1); 1/x^2 1..∞ (1); 1/(1+x^2) 0..1 (π/4); sqrt(1-x^2) -1..1 (π/2); sin(x)/x 0..1 (Si(1)); e^(-x^2) antiderivative and -∞..∞; 1/x -1..1 and 0..1 (diverges, refused); one limit only (refused); ln(x)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "definite integral with infinite limits",
+    "what": "e^(-x^2) from -infinity to infinity gives 'no exact value found. The antiderivative has no finite exact value at a limit. ≈ 1.772453851'. The antiderivative it finds itself, sqrt(pi)*erf(x)/2, does have finite values at ±∞ (±√π/2), so the exact answer √π is missed and the stated reason is false. The heading also prints 'from -Infinity to Infinity' (JavaScript spelling).",
+    "suggestion": "In src/engines/calc/cas.ts edge() (~line 568) nerdamer's limit of erf at ±Infinity fails; substitute erf(±Infinity)=±1 (and similar known limits) before calling limit, and change the message to 'could not find the antiderivative's exact value at a limit'. Print ∞/-∞ in the plain-text heading.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "limit-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; 1/x at 0 both and right; abs(x)/x at 0 (does not exist, -1/1); (x^2-1)/(x-1) at 1; rational at -infinity (3/2); x ln x at 0+; sin(1/x) at 0; (sqrt(x+4)-2)/x at 0 (1/4); x^(1/x) at ∞; sqrt(x^2+x)-x at ∞; x*(sqrt(1+1/x)-1) at ∞; tan(x) at pi/2 both and left; approaches 'abc' (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Common textbook limits return 'no limit found (nerdamer found none)': sqrt(x^2+x)-x as x → infinity (= 1/2), x*(sqrt(1+1/x)-1) as x → infinity (= 1/2), and tan(x) as x → pi/2 from the left (= Infinity; two-sided it does not exist). The tool already checks answers numerically, so it could at least say what the numbers suggest.",
+    "suggestion": "When nerdamer fails, add a numeric line like the integral tool's ('≈ 0.5 (numerical, not exact)') and, for two-sided cases, compare one-sided numeric values to say the limit does not exist (src/engines/calc/cas.ts limit section).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result heading",
+    "what": "Infinity is printed in JavaScript spelling in the plain text: 'lim (x → Infinity) …', 'lim (x → 0⁺) 1/x = Infinity', 'the limit from the left is -Infinity' (the LaTeX line correctly has \\infty).",
+    "suggestion": "Show ∞ and -∞ in the plain-text lines.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "simplify-expression",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; expand (x+1)^3, (2x+3)(x-4); factor x^2-5x+6, 2x^3-8x, x^4-16, 6x^2+11x-10, x^2+1, x^2-2; simplify sin^2+cos^2, (a+b)^2-(a-b)^2, (x^2+2x+1)/(x^2-1), x/2+x/3, sqrt(8), e^(ln(x)); '2*x*' (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result note, simplify",
+    "what": "'x/2 + x/3' gives '= 5x/6' followed by 'nerdamer found no simpler form.', and 'sqrt(8)' gives '= 2sqrt(2)' with the same note: the note contradicts the simplification just shown.",
+    "suggestion": "In src/engines/calc/cas.ts ~line 744, 'unchanged' only compares nerdamer's parsed form with its result plus the function names; also require plain(result) to equal the input as typed (normalised for spaces) before saying no simpler form was found.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, factor",
+    "what": "2x^3-8x factors to '2(x+2)*x*(x-2)': the x is wedged between the brackets with stray * signs, where 2x(x+2)(x-2) is the expected form.",
+    "suggestion": "Order monomial factors before bracketed ones and drop * between factors in the plain text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "multiplication-table",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "7 to 5 (list); 2-4 grid; 1-12 grid on desktop and phone (grid scrolls sideways inside the result on phone, readable); '13, 17' from 11 to 13; -3; 2.5; 'abc', '5-1', from 10 to 1, 1-1000 (all clear refusals)"
+ },
+ {
+  "page": "math-worksheet",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (6 add, 3 columns, seed abc); mixed 12 qs 2-12 3 columns; divide max 10; subtract with negatives; min 20 max 5 and count 0 (refused clearly); checked every answer of the mixed and divide sheets by hand",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box and Generate again, with a seed",
+    "what": "With seed 'abc' filled in (the first worked example), the agent box shows '(prints a new random value each time it runs)' instead of the sheet, though the same seed always gives the same sheet; Generate again just redraws the identical sheet.",
+    "suggestion": "In web/src/tool-page.ts (~line 562-567) 'random' is decided once by running twice; for tools with a seed parameter, treat the run as not random when the seed is non-empty (show the output in the agent box) and either hide Generate again or clear the seed when it is pressed.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "desktop 1280px, result panel",
+    "what": "The result panel is about 350px wide, so the sheet's own lines (428px for the default 2 columns) run past it; with the worked example's 3 columns the whole third column (questions 3 and 6) and 'Score: ___ / 6' are hidden, and the sheet looks as if questions are missing until you scroll the box sideways.",
+    "suggestion": "Give text results that are wider than the panel a full-width layout (or wrap the sheet to fewer columns on screen), or at least show a sideways-scroll hint."
+   }
+  ]
+ },
+ {
+  "page": "z-score-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; x 130 μ 100 σ 15 (z 2, 0.97725, within 0.9545); z -1.96 μ 50 σ 10 (x 30.4, 0.025); x 5; x 100; sd 0, neither, both (clear refusals)"
+ },
+ {
+  "page": "normal-distribution",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "85<X<130 μ100 σ15 (0.818594614, checked with erfc); P(X>10) 7.62e-24; inverse 0.975 (1.959964); p 1.5, upper<lower, no bounds (clear refusals); P(X<-40) shows 0 (below double range); phone dark shaded curve readable"
+ },
+ {
+  "page": "probability-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 1/6 and 1/2 independent with 4 trials (671/1296 by hand); 0.3 and 40% exclusive; given 0.5/0.4/0.2; exclusive summing over 1; P(A and B) over P(A); 1.5; '0,3'; A only",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "form label, hint and agent command line",
+    "what": "The P(A and B) option is named pAandB, which the page splits into the label 'P aand b' and the relation hint '(use \"P aand b\")', and the command line shows '--p-aand-b' (also P(A)/P(B) are labelled 'P a', 'P b'). An agent or CLI user can't guess '--p-aand-b'.",
+    "suggestion": "Rename the parameter (e.g. pAB or pBoth) or give these fields explicit labels 'P(A)', 'P(B)', 'P(A and B)' in src/tools for probability-calculator.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "permutation-combination",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 10P3; 52C5 (2598960, 311875200 checked in Python); 10,4 with repetition (10000, 715); 5,7 without (refused, clear) and with repetition; 1000,500 (300 digits, exact digits in JSON); 60,30; 0,0; -1; 5.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Long whole numbers have no digit grouping: '1 in 2598960', '= 311875200', '1 in 118264581564861424' (60C30) are hard to read at a glance, for a tool about lottery odds.",
+    "suggestion": "Group digits with thousands separators (2,598,960) in the text, keeping the raw digits in the JSON.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "binomial-probability",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; n10 p0.5 k3 (120/1024 by hand); n20 p0.1 k2..5 (0.59699987 checked in Python); n1000 p0.01 k30 tails (6.42e-8 checked); p 1.2, k 11 (refused); p 0; p '50%' (refused as not a number)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result text",
+    "what": "The last line reads 'standardDeviation: 1.58113883008' (a code name in the result text, not just a tile). Same in expected-value ('expectedValue:', 'standardDeviation:'), molar-mass-calculator ('molarMass:'), molarity-calculator ('molarMass:') and dilution-calculator ('solventToAdd:', 'dilutionFactor:').",
+    "suggestion": "These engines return out(record) with camelCase keys (e.g. src/engines/stats/inference.ts line ~172); use readable keys ('standard deviation', 'solvent to add') or a label map when formatting text. If this is the known 'tiles show code names' issue, note it also reaches the plain-text result, CLI and agent box.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "expected-value",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example roulette 35 1/38, -1 (-1/19, variance 33.2078 by hand); 100 at 0.1, -10 rest (EV 1, var 1089); 5,50% / -3,50%; probabilities over and under 1 (refused clearly); two blank probabilities (refused); 'abc'; '£1,000 1%' / '-£20'; phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "Values written as money, '£1,000 1%' then '-£20', are refused with '\"£1,000 1%\" should be a value and a probability, such as \"35, 1/38\"', which does not say that the currency sign or thousands comma is the problem. Bets and prizes are naturally typed with a currency sign.",
+    "suggestion": "Strip a leading currency symbol and read thousands separators in the value, as the money tools do; or name the bad character in the message.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "test-grade-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 17/20 (85% B); 89.5/100 (B+); 26/30 uk-gcse (8); 7/9 us (C); 18/20 with table; 25/20 (extra credit); total 0; score -1",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, extra credit",
+    "what": "25/20 gives 'missed: -5' alongside the extra-credit note; a negative number of missed points reads as an error.",
+    "suggestion": "Leave out the missed line (or say 'extra: 5') when the score is above the total.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Percentages that don't come out even are shown to 10 decimal places, e.g. '26/30 = 86.6666666667% = 8', '7/9 = 77.7777777778% = C'; teachers write grades as 86.67% or 86.7%.",
+    "suggestion": "Round the shown percentage to two decimals (keeping the exact value in JSON).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "molar-mass-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example H2O; CuSO4·5H2O with 10 g (249.677, 0.04005 mol); C6H12O6 0.5 mol; K4[Fe(CN)6] (368.345); NaCl; Ca3(PO4)2 (310.174, checked by hand); h2o, Xy2, 'H2O(' (clear refusals); CO₂",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "input",
+    "what": "Formulas copied from the web with subscript digits ('CO₂', 'H₂SO₄') are refused, and the message is wrong about the cause: 'Unexpected \"₂\" in \"CO₂\"; element symbols start with a capital letter (Co is cobalt, CO is carbon monoxide)'. Same parser is likely used by molarity-calculator and equation-balancer.",
+    "suggestion": "Map subscript digits ₀-₉ to 0-9 (and superscript charges) before parsing; otherwise say 'write subscripts as plain digits: CO2'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "Second line 'exact: 18.015' repeats the molar mass with no explanation of what 'exact' means (it is the same number).",
+    "suggestion": "Drop the line from the text, or label what it is (e.g. unrounded sum).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "equation-balancer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; propane; KMnO4 + HCl (2,16,2,2,8,5); permanganate/iron ion equation (charges balance 17=17 by hand); Fe^3+ + e^-; Cu + HNO3 (3,8,3,2,4); glucose with →; given coefficients ignored; NaCl extra (refused); two independent reactions (refused, clear); no '=' (refused)"
+ },
+ {
+  "page": "dilution-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; c1 2 c2 0.5 v2 100 (v1 25, solvent 75); c1 12 v1 10 c2 1 (v2 120); c2 above c1 (refused, clear); two missing; none missing (refused). Code-name keys noted under binomial-probability"
+ },
+ {
+  "page": "molarity-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 0.1 M 250 mL NaCl (1.461 g by hand); 5 g in 0.5 L at 40 g/mol (0.25 M); volume from 2 M and 10 g NaOH (125.01 mL); no formula (refused); bad element (refused)"
+ }
+]

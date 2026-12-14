@@ -20,6 +20,16 @@ function letter(fraction: Q, scale: string): string {
   return '';
 }
 
+/**
+ * A percentage to 2 decimals for the text (86.67%); the data keeps 12 digits. Rounded down instead
+ * where rounding up would cross into the next grade (89.996% shows as 89.99%, a B+, not 90%).
+ */
+function shownPercent(percent: number | string, fraction: Q, scale: string): number | string {
+  if (typeof percent !== 'number') return percent;
+  const near = Math.round(percent * 100) / 100;
+  return letter(qDiv(qFromNumber(near), q(100n)), scale) === letter(fraction, scale) ? near : Math.floor(percent * 100) / 100;
+}
+
 export const testGrade: Engine = {
   id: 'calc-test-grade',
   params: {
@@ -36,9 +46,10 @@ export const testGrade: Engine = {
     const pct = qApprox(qMul(fraction, q(100n)));
     const grade = scale === 'none' ? '' : letter(fraction, scale);
     const wrong = qApprox(qSub(t, s));
-    const lines = [`${score}/${total} = ${pct}%${grade ? ` = ${grade}` : ''}`, `missed: ${wrong}`];
+    const lines = [`${score}/${total} = ${shownPercent(pct, fraction, scale)}%${grade ? ` = ${grade}` : ''}`];
+    // Above the total, the points over are extra credit, not a negative number missed.
+    lines.push(score > total ? `extra credit: ${qApprox(qSub(s, t))} (the score is above the total)` : `missed: ${wrong}`);
     const data: Record<string, unknown> = { percent: pct, grade, missed: wrong };
-    if (score > total) lines.push('note: the score is above the total (extra credit)');
     if (table) {
       need(Number.isInteger(total) && total <= 1000, 'A grading table needs a whole-number total of at most 1000');
       const rows: [number, number, string][] = [];
@@ -46,7 +57,7 @@ export const testGrade: Engine = {
         const f = qDiv(q(BigInt(k)), t);
         rows.push([k, clean(qNumber(qMul(f, q(100n)))), scale === 'none' ? '' : letter(f, scale)]);
       }
-      lines.push('', 'score  percent  grade', ...rows.map(([k, p, g]) => `${String(k).padStart(5)}  ${`${p}%`.padStart(7)}  ${g}`.trimEnd()));
+      lines.push('', 'score  percent  grade', ...rows.map(([k, p, g]) => `${String(k).padStart(5)}  ${`${shownPercent(p, qDiv(q(BigInt(k)), t), scale)}%`.padStart(7)}  ${g}`.trimEnd()));
       data.table = rows.map(([k, p, g]) => ({ score: k, percent: p, grade: g }));
     }
     return { text: lines.join('\n'), data };

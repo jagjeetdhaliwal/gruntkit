@@ -4,6 +4,7 @@
 import type { Engine, ToolResult } from '../../registry.ts';
 import { clean, integer, need, num, optNum, out, parseNumber, parseNumbers } from '../calc/util.ts';
 import { ONE, ZERO, q, qAdd, qApprox, qDiv, qMul, qNumber, qParse, qSub, qText, type Q } from '../calc/exact.ts';
+import { readQ } from '../calc/exact-expr.ts';
 import { chiSquareSf, fSf, lnGamma, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
 import { displayWidth } from '../text/shared.ts';
 
@@ -56,10 +57,10 @@ function choose(n: bigint, r: bigint): bigint {
   for (let i = 1n; i <= r; i++) result = (result * (n - r + i)) / i;
   return result;
 }
-/** A BigInt as digits, or as a rounded power of ten when it is very long. */
+/** A BigInt as digits grouped in thousands (2,598,960), or as a rounded power of ten when it is very long. */
 function bigText(x: bigint): string {
   const digits = x.toString();
-  if (digits.length <= 60) return digits;
+  if (digits.length <= 60) return digits.replace(/\B(?=(\d{3})+$)/g, ',');
   // Twelve significant digits, rounded half up on the thirteenth (not cut off).
   let lead = BigInt(digits.slice(0, 12)) + (digits[12]! >= '5' ? 1n : 0n);
   let exponent = digits.length - 1;
@@ -170,7 +171,7 @@ export const binomialProbability: Engine = {
     record.mean = clean(n * p);
     record.variance = clean(n * p * (1 - p));
     record.standardDeviation = clean(Math.sqrt(n * p * (1 - p)));
-    return out(record);
+    return out(record, { standardDeviation: 'standard deviation' });
   },
 };
 
@@ -719,12 +720,15 @@ export const expectedValue: Engine = {
     const lines = (outcomes as string).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     need(lines.length >= 1, 'Give at least one outcome: a value and its probability');
     const items = lines.map((line) => {
-      const parts = line.split(/[\s,;]+/).filter(Boolean);
-      need(parts.length <= 2, `"${line}" should be a value and a probability, such as "35, 1/38"`);
+      // Value and probability are split by spaces, semicolons or commas, but a comma between thousands
+      // groups stays in the number: "£1,000 1%" is 1000 with 1%, "35,1/38" is 35 with 1/38.
+      const parts = line.split(/[\s;]+/).filter(Boolean)
+        .flatMap((part) => (/^[+-]?[$£€¥₹]?[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?,?$/.test(part) ? [part.replace(/,$/, '')] : part.split(',')))
+        .filter(Boolean);
+      need(parts.length <= 2, `"${line}" should be a value and a probability, such as "35, 1/38" or "£1,000 1%"${/\d,\d/.test(line) ? '; a comma inside a number must separate groups of three digits, as in 1,000' : ''}`);
       // A currency sign may lead, after a minus sign for a loss: $10, -$5, £-3.
-      const value = qParse(parts[0]!.replace(/^([+-]?)[$£€]/, '$1'));
-      need(value, `"${parts[0]}" is not a number`);
-      return { value: value!, probability: parts[1] === undefined ? null : readProbability(parts[1]) };
+      const value = readQ(parts[0]!.replace(/^([+-]?)[$£€¥₹]/, '$1'), parts[0]!);
+      return { value, probability: parts[1] === undefined ? null : readProbability(parts[1]) };
     });
     const missing = items.filter((item) => item.probability === null);
     need(missing.length <= 1, 'Only one outcome may leave its probability out');
@@ -749,7 +753,7 @@ export const expectedValue: Engine = {
       variance: varianceNumber,
       standardDeviation: typeof varianceNumber === 'number' ? clean(Math.sqrt(varianceNumber)) : sqrtScientific(varianceNumber),
       outcomes: items.map((item) => `${qText(item.value)} × ${qText(item.probability!)} = ${qText(qMul(item.value, item.probability!))}`),
-    });
+    }, { expectedValue: 'expected value', standardDeviation: 'standard deviation' });
   },
 };
 

@@ -19,7 +19,10 @@ export interface Formula {
 
 /** Read a formula such as Ca(OH)2, CuSO4·5H2O, [Fe(CN)6]^3- or K4[Fe(CN)6]. */
 export function parseFormula(input: string): Formula {
-  let text = input.replace(/\s+/g, '');
+  // Subscript counts and a superscript charge, as pasted from the web: H₂SO₄, SO₄²⁻.
+  let text = input.replace(/\s+/g, '')
+    .replace(/[₀-₉]/g, (ch) => String(ch.charCodeAt(0) - 0x2080))
+    .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/, (_, digits: string, sign: string) => `^${[...digits].map((ch) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(ch)).join('')}${sign === '⁺' ? '+' : '-'}`);
   need(text !== '', 'Give a chemical formula, such as H2O or Ca(OH)2');
   let charge = 0;
   const chargeMatch = /\^(\d*)([+-])$/.exec(text) ?? /\{(\d*)([+-])\}$/.exec(text);
@@ -59,7 +62,9 @@ export function parseFormula(input: string): Formula {
         for (const [el, c] of inner) outer.set(el, (outer.get(el) ?? 0) + c * n);
       } else {
         const m = /^[A-Z][a-z]?/.exec(part.slice(pos));
-        need(m, `Unexpected "${ch}" in "${input}"; element symbols start with a capital letter (Co is cobalt, CO is carbon monoxide)`);
+        need(m, /[a-z]/.test(ch)
+          ? `"${pos > 0 && /[A-Z]/.test(part[pos - 1]!) ? part[pos - 1]! + ch : ch}" in "${input}" is not an element symbol; symbols start with a capital letter (Co is cobalt, CO is carbon monoxide)`
+          : `Unexpected "${ch}" in "${input}"; write element symbols, counts as plain digits (CO2, H2SO4) and brackets`);
         let symbol = m![0];
         // "Co" could be meant as C + o; a capital-lower pair that is not an element falls back to one letter.
         if (!MASS.has(symbol) && symbol.length === 2 && MASS.has(symbol[0]!)) symbol = symbol[0]!;
@@ -98,7 +103,8 @@ export const molarMass: Engine = {
     if (grams !== undefined) record[`moles in ${grams} g`] = clean(grams / total);
     if (moles !== undefined) record[`grams in ${moles} mol`] = clean(moles * total);
     if (isotopes.length) record.note = `${isotopes.join(', ')} ha${isotopes.length === 1 ? 's' : 've'} no standard atomic weight; the mass number of the longest-lived isotope was used.`;
-    return out(record);
+    // The unrounded sum is shown only when rounding changed it.
+    return out(record, { molarMass: 'molar mass', exact: roundTo(total, 3) === clean(total) ? null : 'unrounded sum (g/mol)' });
   },
 };
 
@@ -213,7 +219,7 @@ export const dilution: Engine = {
       c1: clean(r.c1!), v1: clean(r.v1!), c2: clean(r.c2!), v2: clean(r.v2!),
       solventToAdd: clean(Math.abs(r.v2! - r.v1!) <= 1e-12 * r.v2! ? 0 : r.v2! - r.v1!),
       dilutionFactor: clean(r.c1! / r.c2!),
-    });
+    }, { solventToAdd: 'solvent to add', dilutionFactor: 'dilution factor' });
   },
 };
 
@@ -251,7 +257,7 @@ export const molarity: Engine = {
       moles: `${clean(g / mm!)} mol`,
       molarMass: `${clean(mm!)} g/mol`,
       formula: 'M = (mass / molar mass) / litres of solution',
-    });
+    }, { molarMass: 'molar mass' });
   },
 };
 

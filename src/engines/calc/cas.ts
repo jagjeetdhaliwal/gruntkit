@@ -6,6 +6,7 @@
 // Gauss-Kronrod quadrature, and a rewrite against the original at sample points. When the
 // check fails, or nerdamer finds nothing, the tool says so instead of guessing.
 import { ToolError, type Args, type Engine, type Param, type ToolResult } from '../../registry.ts';
+import { readSuperscripts } from './exact-expr.ts';
 
 interface Expr {
   toString(): string;
@@ -63,9 +64,9 @@ const CONSTANTS = new Set(['e', 'pi']);
 
 /** Turn what people type into nerdamer's syntax, refusing anything outside plain algebra. */
 export function normalise(input: string, what = 'expression'): string {
-  let text = String(input).trim()
+  let text = readSuperscripts(String(input).trim())
     .replace(/[π]/g, 'pi').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-')
-    .replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^').replace(/√\s*\(/g, 'sqrt(');
+    .replace(/\*\*/g, '^').replace(/√\s*\(/g, 'sqrt(');
   if (!text) throw new ToolError(`The ${what} is empty`);
   if (text.length > 2000) throw new ToolError(`The ${what} is longer than 2,000 characters`);
   const bad = text.match(/[^0-9A-Za-z_\s+\-*/^().,!]/);
@@ -230,6 +231,30 @@ const plain = (e: Expr): string => {
 };
 /** The input as typed (after normalising), with ln for the natural log. */
 const shown = (text: string): string => text.replace(/\s+/g, '').replace(/\blog\(/g, 'ln(');
+/** ±Infinity written ∞ and -∞ in the plain-text lines; the data keeps nerdamer's spelling. */
+const infinity = (text: string): string => text.replace(/\bInfinity\b/g, '∞');
+
+/** Rewrite each call name(inner) in nerdamer's text; replace returns the new text, or undefined to keep the call. */
+function replaceCalls(text: string, names: string[], replace: (name: string, inner: string) => string | undefined): string {
+  let out = '';
+  let at = 0;
+  for (const match of text.matchAll(new RegExp(`\\b(${names.join('|')})\\(`, 'g'))) {
+    const start = match.index;
+    if (start < at) continue;
+    let depth = 0;
+    let end = start + match[1]!.length;
+    for (; end < text.length; end++) {
+      if (text[end] === '(') depth++;
+      else if (text[end] === ')' && --depth === 0) break;
+    }
+    const inner = text.slice(start + match[1]!.length + 1, end);
+    const next = replace(match[1]!, inner);
+    if (next === undefined) continue;
+    out += text.slice(at, start) + next;
+    at = end + 1;
+  }
+  return out + text.slice(at);
+}
 const unevaluated = (e: Expr, fn: string): boolean => new RegExp(`\\b${fn}\\(`).test(e.toString());
 const isInfinite = (e: Expr): 1 | -1 | 0 => { const s = e.toString(); return s === 'Inf' || s === 'Infinity' ? 1 : s === '-Inf' || s === '-Infinity' ? -1 : 0; };
 
@@ -546,13 +571,13 @@ const integralInline: Engine = {
     const [lo, hi] = [toNumber(N, a), toNumber(N, b)];
     if (others.some((o) => o !== v)) throw new ToolError(`A definite integral needs an expression in ${v} alone; it also has ${others.filter((o) => o !== v).join(', ')}`);
     if (Number.isNaN(lo) || Number.isNaN(hi)) throw new ToolError('The limits must be real numbers or ±infinity');
-    if (lo === hi) return { text: `∫ from ${shown(a)} to ${shown(b)} of ${shown(text)} d${v} = 0`, data: { input: shown(text), found: true, result: '0', latex: '0', decimal: 0 } };
+    if (lo === hi) return { text: `∫ from ${infinity(shown(a))} to ${infinity(shown(b))} of ${shown(text)} d${v} = 0`, data: { input: shown(text), found: true, result: '0', latex: '0', decimal: 0 } };
     const [from, to] = lo < hi ? [lo, hi] : [hi, lo];
     const sign = lo < hi ? 1 : -1;
     const approx = integrateNumerically(fx, from, to);
-    const head = `∫ from ${shown(a)} to ${shown(b)} of ${shown(text)} d${v}`;
+    const head = `∫ from ${infinity(shown(a))} to ${infinity(shown(b))} of ${shown(text)} d${v}`;
     const texHead = `\\int_{${latex(N(a))}}^{${latex(N(b))}} ${latex(f)}\\, d${v}`;
-    const numericLine = approx ? `≈ ${Number((sign * approx.value).toPrecision(10))} (numerical, not exact)` : '';
+    const numericLine = approx ? `≈ ${Number((sign * approx.value).toPrecision(10))} (numerical, by adaptive Gauss-Kronrod quadrature; not exact)` : '';
     if (!approx) {
       throw new ToolError(`${head}: numerical integration does not settle, so the integral probably diverges (or the integrand is not real on the interval). No value is given`);
     }
@@ -575,13 +600,28 @@ const integralInline: Engine = {
           // fall through to the limit
         }
       }
+      const settled = (value: Expr) => !unevaluated(value, 'limit') && isInfinite(value) === 0 && !value.hasDecimal();
       const value = N(`limit(${F!.toString()},${v},${at},${side})`);
-      if (unevaluated(value, 'limit') || isInfinite(value) !== 0 || value.hasDecimal()) return undefined;
-      return value;
+      if (settled(value)) return value;
+      if (at !== 'Infinity' && at !== '-Infinity') return undefined;
+      // nerdamer takes erf(x) to 1 at infinity, but not (√π/2)·erf(x): put in the known values at ±∞
+      // of erf, atan and tanh wherever their argument runs off to ±∞, then try again.
+      const ends: Record<string, string> = { erf: '1', atan: 'pi/2', tanh: '1' };
+      try {
+        const known = replaceCalls(F!.toString(), Object.keys(ends), (name, inner) => {
+          const to = isInfinite(N(`limit(${inner},${v},${at})`));
+          return to === 0 ? undefined : `(${to < 0 ? '-' : ''}${ends[name]})`;
+        });
+        if (known === F!.toString()) return undefined;
+        const next = N(known).variables().includes(v) ? N(`limit(${known},${v},${at},${side})`) : N(known);
+        return settled(next) ? next : undefined;
+      } catch {
+        return undefined;
+      }
     };
     const top = edge(lo < hi ? b : a, 'left');
     const bottom = edge(lo < hi ? a : b, 'right');
-    if (!top || !bottom) return fail('The antiderivative has no finite exact value at a limit.');
+    if (!top || !bottom) return fail('Nerdamer found an antiderivative but could not find its exact value at a limit.');
     let result = N(`(${top.toString()})-(${bottom.toString()})`);
     if (sign < 0) result = N(`-(${result.toString()})`);
     if (result.hasDecimal()) return fail('Nerdamer gave only a decimal value at a limit.');
@@ -629,13 +669,14 @@ const limitInline: Engine = {
     const fx = numeric(f, v, []);
     const infinite = !Number.isFinite(atValue);
     const where = infinite ? (atValue > 0 ? 'Infinity' : '-Infinity') : shown(at);
-    const arrow = `${v} → ${where}${infinite || direction === 'both' ? '' : direction === 'left' ? '⁻' : '⁺'}`;
+    const whereText = infinity(where);
+    const arrow = `${v} → ${whereText}${infinite || direction === 'both' ? '' : direction === 'left' ? '⁻' : '⁺'}`;
     const head = `lim (${arrow}) ${shown(text)}`;
     const texHead = `\\lim_{${v} \\to ${infinite ? (atValue > 0 ? '\\infty' : '-\\infty') : latex(N(at))}${infinite || direction === 'both' ? '' : direction === 'left' ? '^-' : '^+'}} ${latex(f)}`;
 
-    /** One side's limit, checked; a string explains why there is none. */
-    const side = (dir: 'left' | 'right' | 'both'): Expr | string => {
-      const value = N(`limit(${f.toString()},${v},${at},${dir})`);
+    /** One side's limit of g (f, or f rewritten), checked against f's values; a string explains why there is none. */
+    const side = (g: Expr, dir: 'left' | 'right' | 'both'): Expr | string => {
+      const value = N(`limit(${g.toString()},${v},${at},${dir})`);
       if (unevaluated(value, 'limit')) return 'nerdamer found none';
       let result = value;
       if (value.hasDecimal()) {
@@ -649,8 +690,8 @@ const limitInline: Engine = {
       for (const s of sides) {
         const values = approach(fx, atValue, s);
         const agrees = limitAgrees(values, target);
-        if (agrees === 'unclear') return `the expression is not real ${infinite ? 'there' : `on the ${s < 0 ? 'left' : 'right'} of ${where}`}`;
-        if (agrees === 'no') return `nerdamer gave ${plain(result)}, but values close to ${where} (${describe(values)}) do not support it`;
+        if (agrees === 'unclear') return `the expression is not real ${infinite ? 'there' : `on the ${s < 0 ? 'left' : 'right'} of ${whereText}`}`;
+        if (agrees === 'no') return `nerdamer gave ${infinity(plain(result))}, but values close to ${whereText} (${describe(values)}) do not support it`;
       }
       return result;
     };
@@ -659,32 +700,92 @@ const limitInline: Engine = {
       const value = plain(answer);
       const decimal = toNumber(N, answer.toString());
       return {
-        text: `${head} = ${value}${Number.isFinite(decimal) && !/^-?\d+$/.test(value) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}\nLaTeX: ${texHead} = ${latex(answer)}\n${exactNote}`,
+        text: `${head} = ${infinity(value)}${Number.isFinite(decimal) && !/^-?\d+$/.test(value) ? ` ≈ ${Number(decimal.toPrecision(12))}` : ''}\nLaTeX: ${texHead} = ${latex(answer)}\n${exactNote}`,
         data: { input: shown(text), variable: v, approaches: where, direction, found: true, exists: true, result: value, latex: latex(answer), ...(Number.isFinite(decimal) ? { decimal: Number(decimal.toPrecision(12)) } : {}) },
       };
     }
 
-    let answer: Expr | string;
-    if (infinite || direction !== 'both') {
-      answer = side(infinite ? 'both' : direction);
-    } else {
+    /** The exact limit of g (f, or f rewritten) as a result, or why there is none. */
+    const solve = (g: Expr): ToolResult | string => {
+      if (infinite || direction !== 'both') {
+        const one = side(g, infinite ? 'both' : direction);
+        return typeof one === 'string' ? one : found(one);
+      }
       // The two-sided search first, checked from both sides; failing that, each side on its own.
-      const both = side('both');
+      const both = side(g, 'both');
       if (typeof both !== 'string') return found(both);
-      const left = side('left');
-      const right = side('right');
-      if (typeof left !== 'string' && typeof right !== 'string' && left.toString() !== right.toString()) {
+      const left = side(g, 'left');
+      const right = side(g, 'right');
+      if (typeof left === 'string') return left;
+      if (typeof right === 'string') return right;
+      if (left.toString() === right.toString()) return found(left);
+      return {
+        text: `${head} does not exist: the limit from the left is ${infinity(plain(left))} and from the right is ${infinity(plain(right))}.\nExact one-sided limits by nerdamer, each checked numerically.`,
+        data: { input: shown(text), variable: v, approaches: where, direction, exists: false, left: plain(left), right: plain(right) },
+      };
+    };
+
+    let outcome = solve(f);
+    // nerdamer takes sin(x)/cos(x) to infinity at pi/2 but not tan(x), so try again in sines and cosines.
+    const trig: Record<string, (u: string) => string> = { tan: (u) => `(sin(${u})/cos(${u}))`, sec: (u) => `(1/cos(${u}))`, csc: (u) => `(1/sin(${u}))`, cot: (u) => `(cos(${u})/sin(${u}))` };
+    if (typeof outcome === 'string' && /\b(tan|sec|csc|cot)\(/.test(f.toString())) {
+      try {
+        const again = solve(N(replaceCalls(f.toString(), Object.keys(trig), (name, inner) => trig[name]!(inner))));
+        if (typeof again !== 'string') outcome = again;
+      } catch {
+        // keep the first reason
+      }
+    }
+    if (typeof outcome !== 'string') return outcome;
+
+    // No exact limit: say what the values close to the point suggest, labelled as an estimate.
+    type Estimate = { value: number; values: number[]; shown: string; looks?: string };
+    const estimate = (s: 1 | -1): Estimate | undefined => {
+      const values = approach(fx, atValue, s);
+      for (const end of [Infinity, -Infinity]) if (limitAgrees(values, end) === 'yes') return { value: end, values, shown: end > 0 ? '∞' : '-∞' };
+      // The second-finest value, as the finest can lose digits to rounding; the three finest must agree.
+      const n = values.length;
+      const [before, value, last] = [values[n - 3]!, values[n - 2]!, values[n - 1]!];
+      if (![before, value, last].every(Number.isFinite)) return undefined;
+      const scale = Math.max(1, Math.abs(value));
+      const spread = Math.max(Math.abs(value - before), Math.abs(last - value)) / scale;
+      if (spread > 1e-4 || limitAgrees(values, value) !== 'yes') return undefined;
+      // Keep only the digits the values agree on.
+      const digits = Math.min(10, Math.max(2, Math.floor(-Math.log10(spread || 1e-12)) - 1));
+      const rounded = Number((Math.round((value / scale) * 10 ** digits) / 10 ** digits * scale).toPrecision(12)) || 0;
+      let looks: string | undefined;
+      for (let q = 2; q <= 12 && !looks; q++) {
+        const p = Math.round(value * q);
+        if (p % q !== 0 && Math.abs(value - p / q) <= Math.max(10 * spread * scale, 1e-9) && limitAgrees(values, p / q) === 'yes') looks = `${p}/${q}`;
+      }
+      return { value: rounded, values, shown: String(rounded), looks };
+    };
+    const sides: (1 | -1)[] = infinite ? [atValue > 0 ? -1 : 1] : direction === 'both' ? [-1, 1] : [direction === 'left' ? -1 : 1];
+    const estimates = sides.map(estimate);
+    const base = { input: shown(text), variable: v, approaches: where, direction, found: false, reason: outcome, method: 'numerical' };
+    const why = outcome === 'nerdamer found none' ? 'nerdamer found no exact limit.' : `No exact limit was found (${outcome}).`;
+    if (estimates.every((e): e is Estimate => e !== undefined)) {
+      const [one, other] = [estimates[0]!, estimates[1]];
+      const same = !other || (Number.isFinite(one.value) ? close(one.value, other.value, 1e-4) : one.value === other.value);
+      const valuesLine = estimates.map((e, k) => `${sides.length > 1 ? (k === 0 ? 'from the left' : 'from the right') : `as ${v} → ${whereText}`}: ${describe(e.values)}`).join('; ');
+      if (!same) {
         return {
-          text: `${head} does not exist: the limit from the left is ${plain(left)} and from the right is ${plain(right)}.\nExact one-sided limits by nerdamer, each checked numerically.`,
-          data: { input: shown(text), variable: v, approaches: where, direction, exists: false, left: plain(left), right: plain(right) },
+          text: `${head} does not exist, by a numerical estimate: from the left the values approach ${one.shown} and from the right ${other!.shown}.\n${why} Values ${valuesLine}. These are estimates, not exact.`,
+          data: { ...base, exists: false, left: one.shown, right: other!.shown },
         };
       }
-      answer = typeof left === 'string' ? left : typeof right === 'string' ? right : left;
+      const data = { ...base, estimate: Number.isFinite(one.value) ? one.value : one.value > 0 ? 'Infinity' : '-Infinity', ...(one.looks ? { looksLike: one.looks } : {}) };
+      if (!Number.isFinite(one.value)) {
+        return { text: `${head}: the values grow without bound, towards ${one.shown} (numerical estimate, not exact).\n${why} Values ${valuesLine}.`, data };
+      }
+      return {
+        text: `${head} ≈ ${one.shown} (numerical estimate, not exact)\n${why} Values ${valuesLine}${one.looks ? `; they close in on ${one.looks}, though that is not proved` : ''}.`,
+        data,
+      };
     }
-    if (typeof answer !== 'string') return found(answer);
     return {
-      text: `${head}: no limit found (${answer}).\nNo answer is given rather than a guess. The limit may not exist (it may oscillate), or it may be beyond the engine.`,
-      data: { input: shown(text), variable: v, approaches: where, direction, found: false, reason: answer },
+      text: `${head}: no limit found (${outcome}).\nNo answer is given rather than a guess. The limit may not exist (it may oscillate), or it may be beyond the engine.`,
+      data: { input: shown(text), variable: v, approaches: where, direction, found: false, reason: outcome },
     };
   },
 };
@@ -712,6 +813,41 @@ function exactlyEqual(N: Nerdamer, f: Expr, g: Expr, vars: string[]): number {
   return agreed;
 }
 
+/**
+ * A factored product written the usual way, number first, then single factors, then bracketed ones:
+ * 2x(x+2)(x-2) where nerdamer's LaTeX gives 2·(x+2)·x·(x-2). Undefined when it is not a plain product
+ */
+function productOrder(e: Expr): { text: string; tex: string } | undefined {
+  const whole = latex(e);
+  const sign = whole.startsWith('-') ? '-' : '';
+  const tex = whole.slice(sign.length);
+  // The factors are the parts between top-level \cdot; a top-level + or - means it is a sum.
+  const parts: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < tex.length; i++) {
+    if (tex.startsWith('\\left', i) || tex[i] === '{') depth++;
+    else if (tex.startsWith('\\right', i) || tex[i] === '}') depth--;
+    else if (depth === 0 && (tex[i] === '+' || tex[i] === '-')) return undefined;
+    else if (depth === 0 && tex.startsWith(' \\cdot ', i)) { parts.push(tex.slice(from, i)); from = i + 7; i += 6; }
+  }
+  parts.push(tex.slice(from));
+  const rank = (part: string) => (/^\d+$/.test(part) ? 0 : part.startsWith('\\left(') ? 2 : 1);
+  const sorted = parts.map((part, k) => ({ part, k })).sort((p, q) => rank(p.part) - rank(q.part) || p.k - q.k).map((p) => p.part);
+  if (parts.length < 2) return undefined;
+  try {
+    const text = texToText(sign + sorted.join(' \\cdot '));
+    // Read back, it must be the same expression, as in plain().
+    const back = loaded?.(text);
+    if (back === undefined || !sameExpression(back, e)) return undefined;
+    const joined = sorted.reduce((out, part, k) => (k === 0 ? part : `${out}${rank(sorted[k - 1]!) === 0 || rank(part) === 2 ? ' ' : ' \\cdot '}${part}`), '');
+    // x(x+2) rather than x*(x+2); a power keeps its * (x^2*(x+1)).
+    return { text: text.replace(/(?<=[A-Za-z])\*\(/g, '('), tex: sign + joined };
+  } catch {
+    return undefined;
+  }
+}
+
 const rewriteInline: Engine = {
   id: 'cas-rewrite',
   params: {
@@ -737,16 +873,16 @@ const rewriteInline: Engine = {
       agreed = exactPoints;
       check = `Exact, by nerdamer, and checked exactly at ${exactPoints} rational points.`;
     }
-    const same = result.toString() === f.toString();
-    // nerdamer may rewrite an expression while reading it (sqrt(x^2) is read as abs(x)), so the result
-    // is unchanged only when it also uses the same functions as the input as typed.
-    const functions = (t: string) => [...new Set(t.match(/[a-z]\w*(?=\()/gi) ?? [])].sort().join(',');
-    const unchanged = same && functions(plain(result)) === functions(shown(text));
+    const ordered = operation === 'factor' ? productOrder(result) : undefined;
+    const [printed, tex] = ordered ? [ordered.text, ordered.tex] : [plain(result), latex(result)];
+    // nerdamer rewrites while it reads (x/2+x/3 is read as 5x/6), so compare what is shown, not its forms.
+    const bare = (t: string) => t.replace(/[\s*]/g, '');
+    const unchanged = bare(printed) === bare(shown(text));
     const note = operation === 'factor' && unchanged ? 'It does not factor over the rationals.'
-      : operation === 'simplify' ? (unchanged ? 'nerdamer found no simpler form.' : same ? `nerdamer reads it as ${plain(result)}; it found no simpler form than that.` : 'The two are equal wherever the original is defined.') : '';
+      : operation === 'simplify' ? (unchanged ? 'nerdamer found no simpler form.' : 'The two are equal wherever the original is defined.') : '';
     return {
-      text: [`${shown(text)} = ${plain(result)}`, `LaTeX: ${latex(result)}`, note, check].filter(Boolean).join('\n'),
-      data: { input: shown(text), operation, result: plain(result), latex: latex(result), unchanged },
+      text: [`${shown(text)} = ${printed}`, `LaTeX: ${tex}`, note, check].filter(Boolean).join('\n'),
+      data: { input: shown(text), operation, result: printed, latex: tex, unchanged },
     };
   },
 };

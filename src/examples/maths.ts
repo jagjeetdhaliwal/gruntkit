@@ -236,7 +236,7 @@ export const mathsExamples: Examples = {
     { title: 'an improper integral at 0', args: { expression: 'ln(x)', lower: '0', upper: '1' }, expect: { data: { result: '-1' } }, source: 'lim x→0⁺ (x ln x - x) = 0' },
     { title: 'logarithms are combined', args: { expression: '1/(x^2-1)', lower: '2', upper: '3' }, expect: { data: { result: 'ln(3/2)/2' } }, source: HAND },
     { title: 'no elementary antiderivative: said plainly', args: { expression: 'e^(x^2)' }, expect: { data: { found: false }, contains: ['no closed form found'] }, source: 'Liouville: e^(x^2) has no elementary antiderivative' },
-    { title: 'no closed form, so only a labelled numerical value', args: { expression: 'e^(-x^2)', lower: '0', upper: '1' }, expect: { data: { found: false, decimal: 0.7468241328 }, contains: ['no exact value found', '(numerical, not exact)'] }, source: '(√π/2)·erf(1) = 0.746824132812427' },
+    { title: 'no closed form, so only a labelled numerical value', args: { expression: 'e^(-x^2)', lower: '0', upper: '1' }, expect: { data: { found: false, decimal: 0.7468241328 }, contains: ['no exact value found', '(numerical, by adaptive Gauss-Kronrod quadrature; not exact)'] }, source: '(√π/2)·erf(1) = 0.746824132812427' },
     { title: 'a divergent integral gets no value', args: { expression: '1/x', lower: '-1', upper: '1' }, expect: { error: 'probably diverges' } },
   ],
   'limit-calculator': [
@@ -260,8 +260,8 @@ export const mathsExamples: Examples = {
     { title: 'factor a quadratic', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { contains: ['x^2-5x+6 = (x-2)(x-3)'] }, source: 'by hand: roots 2 and 3' },
     { title: 'a trigonometric identity', args: { expression: 'sin(x)^2+cos(x)^2' }, expect: { data: { result: '1' } }, source: 'Pythagorean identity' },
     { title: 'expand', args: { expression: '(x+1)^3', operation: 'expand' }, expect: { data: { result: 'x^3+3x^2+3x+1', latex: 'x^{3}+3 \\cdot x^{2}+3 \\cdot x+1' } }, source: 'binomial theorem' },
-    { title: 'factor', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { data: { result: '(x-2)(x-3)', latex: '\\left(x-2\\right) \\cdot \\left(x-3\\right)' } }, source: HAND },
-    { title: 'factor with two letters', args: { expression: 'x^2*y-y', operation: 'factor' }, expect: { data: { result: 'y*(x-1)(x+1)' } }, source: HAND },
+    { title: 'factor', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { data: { result: '(x-2)(x-3)', latex: '\\left(x-2\\right) \\left(x-3\\right)' } }, source: HAND },
+    { title: 'factor with two letters', args: { expression: 'x^2*y-y', operation: 'factor' }, expect: { data: { result: 'y(x-1)(x+1)' } }, source: HAND },
     { title: 'irreducible over the rationals', args: { expression: 'x^2-2', operation: 'factor' }, expect: { data: { unchanged: true }, contains: ['does not factor over the rationals'] }, source: '√2 is irrational' },
   ],
 };
