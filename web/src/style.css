@@ -318,7 +318,7 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .status { font: 12px var(--mono); color: var(--dim); }
 .bar[data-state="ok"] .status { color: var(--ok); }
 .bar[data-state="error"] .status { color: var(--bad); }
-.output-text { margin: 0; overflow: auto; max-height: 460px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 3em; }
+.output-text { margin: 0; overflow: auto; max-height: min(75vh, 1200px); /* tall enough for a whole robots.txt or tag block; long results still scroll */ font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 3em; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .tiles:empty { display: none; }
 .result-diagram { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; border: 1px solid var(--line); background: #fff; }
