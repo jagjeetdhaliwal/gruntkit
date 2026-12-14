@@ -14,6 +14,8 @@ export interface Entry {
   kind: 'tool' | 'app' | 'alias';
   /** For an alias, the tool or app it opens. */
   target?: string;
+  /** For a preset tool, the general tool on the same engine. */
+  hub?: string;
 }
 
 export type Lookup = (id: string) => Entry | undefined;

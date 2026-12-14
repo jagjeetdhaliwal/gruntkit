@@ -9,7 +9,7 @@ import { examples } from '../src/examples/index.ts';
 import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
-import { relatedTools } from '../web/src/related.ts';
+import { hubsOf, relatedTools } from '../web/src/related.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
 import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
@@ -41,7 +41,8 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 // Every page the site can show, for names in lists and links.
 const entries = new Map<string, Entry>();
-for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool' });
+const hubs = hubsOf(tools);
+for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}) });
 for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' });
 for (const alias of aliases) {
   const target = entries.get(alias.target);

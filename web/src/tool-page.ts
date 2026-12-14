@@ -121,7 +121,29 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
       if (files.length === 0) return undefined;
       return param.multiple ? files : files[0];
     };
-    return { key, param, control: input, el: h('div', { className: 'field' }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
+    if (!param.multiple) return { key, param, control: input, el: h('div', { className: 'field' }, h('label', { htmlFor: id, textContent: labelText }), input, hint), read };
+    // Several files: each pick adds to those already chosen, so files from different folders can go together
+    // (two files to compare), and each can be taken out again.
+    let kept: File[] = [];
+    const list = h('ul', { className: 'picked-files', attrs: { 'aria-label': `Chosen files for ${labelText.replace(/ \(required\)$/, '')}` } });
+    const setFiles = (files: File[]) => {
+      kept = files;
+      const transfer = new DataTransfer();
+      for (const file of files) transfer.items.add(file);
+      input.files = transfer.files;
+      list.replaceChildren(...files.map((file, index) => h('li', {}, h('span', { textContent: file.name }),
+        h('button', { type: 'button', className: 'link-btn', textContent: 'Remove', attrs: { 'aria-label': `Remove ${file.name}` },
+          onclick: () => { setFiles(kept.filter((_, i) => i !== index)); input.dispatchEvent(new Event('change', { bubbles: true })); } }))));
+    };
+    input.addEventListener('change', () => {
+      const chosen = [...(input.files ?? [])];
+      if (chosen.length === 0) { setFiles([]); return; }
+      const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+      // A pick the page made itself (setFiles) already holds every kept file.
+      if (chosen.length === kept.length && chosen.every((file, i) => same(file, kept[i]!))) return;
+      setFiles([...kept, ...chosen.filter((file) => !kept.some((k) => same(k, file)))]);
+    }, { capture: true });
+    return { key, param, control: input, el: h('div', { className: 'field' }, h('label', { htmlFor: id, textContent: labelText }), input, list, hint), read };
   }
   if (param.type === 'boolean') {
     const input = h('input', { type: 'checkbox', id, checked: param.default === true });

@@ -1,7 +1,22 @@
 // Which tools a page lists as Related, and in what order.
 import { placeOf } from '../../src/taxonomy.ts';
-/** A page's name and search words. */
-export type Find = (id: string) => { name: string; keywords: readonly string[] } | undefined;
+/** A page's name, search words and, for a preset of a general tool, that tool's id. */
+export type Find = (id: string) => { name: string; keywords: readonly string[]; hub?: string } | undefined;
+
+/**
+ * For each preset tool (Markdown to Word), the general tool on the same engine with nothing fixed (Document
+ * Converter), when there is exactly one.
+ */
+export function hubsOf(list: readonly { id: string; engine: unknown; preset?: Record<string, unknown> }[]): Map<string, string> {
+  const general = new Map<unknown, string[]>();
+  for (const tool of list) if (Object.keys(tool.preset ?? {}).length === 0) general.set(tool.engine, [...(general.get(tool.engine) ?? []), tool.id]);
+  const hubs = new Map<string, string>();
+  for (const tool of list) {
+    const found = general.get(tool.engine);
+    if (Object.keys(tool.preset ?? {}).length > 0 && found?.length === 1) hubs.set(tool.id, found[0]!);
+  }
+  return hubs;
+}
 
 const OPPOSITES: [string, string][] = [['encode', 'decode'], ['encoder', 'decoder'], ['escape', 'unescape'], ['flatten', 'unflatten'],
   ['minify', 'beautify'], ['minifier', 'beautifier'], ['encrypt', 'decrypt'], ['compress', 'decompress'], ['merge', 'split'], ['zip', 'unzip']];
@@ -43,13 +58,17 @@ function topicWords(id: string, find: Find): Set<string> {
  * so the list is the same before and after the page's script runs.
  */
 export function relatedTools(pageId: string, targetId: string, find: Find): { items: { id: string }[]; section: { slug: string; title: string } } | undefined {
-  const place = placeOf(targetId);
+  // A preset page (Markdown to Word) is placed and ranked as itself, and its underlying tool (Document
+  // Converter, which does every pair) comes first when that tool has a page of its own.
+  const place = placeOf(pageId) ?? placeOf(targetId);
   if (!place) return undefined;
-  const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId);
+  const hubId = pageId !== targetId ? targetId : find(pageId)?.hub;
+  const hub = hubId && hubId !== pageId && placeOf(hubId) ? [{ id: hubId }] : [];
+  const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId && item.id !== hubId);
   // A tool's counterpart (encode and decode, a-to-b and b-to-a) and its closest names come first; the
   // group's own order breaks ties.
   const ranked = candidates
-    .map((item, index) => ({ item, index, score: closeness(targetId, item.id, find) }))
+    .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
   // A tool alone in its group on its subject (nanoid among the SQL tools) borrows close tools from the rest of
   // its section first.
@@ -58,11 +77,11 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
     const seen = new Set([pageId, targetId, ...near.map((entry) => entry.item.id)]);
     const wider = place.section.groups.flatMap((group) => group.items)
       .filter((item) => !seen.has(item.id) && (seen.add(item.id), true))
-      .map((item, index) => ({ item, index, score: closeness(targetId, item.id, find) }))
+      .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
       .filter((entry) => entry.score >= 2)
       .sort((a, b) => b.score - a.score || a.index - b.index);
     near.push(...wider.slice(0, 3 - near.length));
   }
-  const items = [...near, ...ranked.filter((entry) => !near.includes(entry))].slice(0, 5).map(({ item }) => item);
+  const items = [...hub, ...[...near, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
   return { items, section: place.section };
 }

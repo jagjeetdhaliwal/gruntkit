@@ -42,6 +42,8 @@ test('a document converter loads pandoc on first run, shows progress, and conver
   expect(xml).toContain('Passport');
 
   // The same page session keeps pandoc started: the hub converts text without fetching it again.
+  // Through the section page, which lists every converter (Related lists the closest five).
+  await page.locator('main a.small-link').first().click();
   await page.locator('main a[href="/document-converter"]').first().click();
   await expect(page).toHaveURL(/\/document-converter$/);
   await page.getByLabel('Input', { exact: true }).fill('Title\n=====\n\nSee `the docs <https://example.com>`_.\n');

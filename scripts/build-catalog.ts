@@ -1,7 +1,8 @@
 // Writes the machine-readable catalog and llms.txt that the website serves.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildCatalog, buildLlmsTxt } from '../src/catalog.ts';
-import { groups } from '../src/tools.ts';
+import { groups, tools } from '../src/tools.ts';
+import { hubsOf } from '../web/src/related.ts';
 
 const out = new URL('../web/public/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -9,7 +10,9 @@ writeFileSync(new URL('catalog.json', out), JSON.stringify(buildCatalog(), null,
 writeFileSync(new URL('llms.txt', out), buildLlmsTxt());
 
 // What the website needs to list and find tools without loading their code.
-const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords, group })));
+// A preset tool names its general tool (hub), so Related can link Markdown to Word to Document Converter.
+const hubs = hubsOf(tools);
+const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}) })));
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
