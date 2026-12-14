@@ -26,6 +26,7 @@ export async function download(url: string, options: { gzip?: boolean; onProgres
 
 /** "3.2 of 12.0 MB" */
 export const megabytes = ({ loaded, total }: Progress): string => {
-  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+  // MB of a million bytes, as the pages state sizes.
+  const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
   return total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`;
 };

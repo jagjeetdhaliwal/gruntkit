@@ -3,7 +3,7 @@
 // overlapping tiles that are blended together, which keeps memory use flat.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { IMAGE_ACCEPT, OUTPUT_PARAMS, getPixels, load, pickFormat, produce, result, stem } from '../compose/util.ts';
-import { aiPlatform, checkModelSize, modelNote } from './pixels.ts';
+import { aiPlatform, checkModelSize, modelNote, working } from './pixels.ts';
 
 const TILE = 256;
 const OVERLAP = 32;
@@ -25,6 +25,17 @@ const ramp = (i: number, size: number, first: boolean, last: boolean) => {
   const fromEnd = last ? Infinity : (size - i) / (OVERLAP + 1);
   return Math.min(1, fromStart, fromEnd);
 };
+
+/** "Cleaning tile 12 of 250, about 20 minutes left…" */
+export function tileNews(done: number, tiles: number, since: number, now = Date.now()): string {
+  const step = `Cleaning ${tiles === 1 ? 'the picture' : `tile ${done + 1} of ${tiles}`}`;
+  if (done === 0) return tiles > 20 ? `${step} (${tiles} tiles: a large photo can take many minutes without WebGPU)…` : `${step}…`;
+  if (done < 2) return `${step}…`;
+  const left = ((now - since) / (done - 1)) * (tiles - done) / 1000;
+  if (left < 60) return `${step}, less than a minute left…`;
+  const minutes = Math.round(left / 60);
+  return `${step}, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left…`;
+}
 
 export const denoiseImage: Engine = {
   id: 'denoise-image',
@@ -50,8 +61,14 @@ export const denoiseImage: Engine = {
     const ys = starts(ph, th);
     const sum = new Float32Array(3 * plane);
     const weights = new Float32Array(plane);
+    const tiles = xs.length * ys.length;
+    // The time left is judged from the tiles after the first, which also waits for the model to start.
+    let done = 0;
+    let since = 0;
     for (const [yi, y0] of ys.entries()) {
       for (const [xi, x0] of xs.entries()) {
+        working(tileNews(done, tiles, since));
+        if (done === 1) since = Date.now();
         // The tile is read straight from the pixels; past the picture's edge the last row and column repeat.
         const tile = new Float32Array(3 * tw * th);
         for (let y = 0; y < th; y++) {
@@ -73,6 +90,7 @@ export const denoiseImage: Engine = {
             for (let c = 0; c < 3; c++) sum[c * plane + at] = sum[c * plane + at]! + out[c * tw * th + y * tw + x]! * w;
           }
         }
+        done++;
       }
     }
     for (let y = 0; y < height; y++) {
@@ -84,7 +102,6 @@ export const denoiseImage: Engine = {
     const result_ = graphics.create(width, height);
     result_.context.putImageData(pixels, 0, 0);
     const produced = await produce(graphics, result_, `${stem(input.name)}-denoised`, pickFormat(String(args.format), input), args.quality);
-    const tiles = xs.length * ys.length;
     return result(`Removed noise in ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}. ${modelNote('SCUNet')}`, [produced], { tiles });
   },
 };

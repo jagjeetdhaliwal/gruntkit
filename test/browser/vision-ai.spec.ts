@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { MODELS, storedName, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import { PORTRAIT_JPEG } from '../../src/examples/vision-ai-samples.ts';
-import { download, expect, openPage, pngSize, test } from './helpers.ts';
+import { download, expect, makePng, openPage, pngSize, test } from './helpers.ts';
 
 const fetched = (model: AiModel) => model.files.every((file) => existsSync(new URL(`../../vendor-build/${model.name}/${model.version}/${storedName(file)}`, import.meta.url)));
 const missing = (model: AiModel) => (fetched(model) && fetched(MODELS.onnxruntime) ? undefined : `${model.name} is not in vendor-build/ (node scripts/fetch-ai-models.ts ${model.name})`);
@@ -15,6 +15,7 @@ test('remove-object paints a mark over the photo and fills it in with LaMa', asy
   await openPage(page, '/remove-object');
   const status = page.locator('.app [role=status]').first();
   await expect(page.getByRole('button', { name: 'Remove' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeHidden();
   await page.getByLabel('Photo', { exact: true }).setInputFiles({ name: 'astronaut.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(PORTRAIT_JPEG, 'base64') });
   await expect(status).toContainText('160 x 160');
   // Without a mark there is nothing to do.
@@ -45,6 +46,16 @@ test('remove-object paints a mark over the photo and fills it in with LaMa', asy
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(status).toHaveText('Went back one step.');
   await expect(page.getByRole('link', { name: 'Download PNG' })).toBeHidden();
+});
+
+test('remove-object refuses a photo over 24 million pixels as soon as it is chosen, before any painting', async ({ page }) => {
+  await openPage(page, '/remove-object');
+  const status = page.locator('.app [role=status]').first();
+  await page.getByLabel('Photo', { exact: true }).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: makePng(5000, 4900) });
+  await expect(status).toHaveText('The picture is 5000 x 4900 pixels; this tool takes up to 24 million pixels. Make it smaller first with Image Resize.', { timeout: 30_000 });
+  await expect(status.getByRole('link', { name: 'Image Resize' })).toHaveAttribute('href', '/image-resize');
+  await expect(page.locator('canvas.ai-paint')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Remove' })).toBeDisabled();
 });
 
 test('webcam-virtual-background opens the camera only when asked, and draws each frame with MODNet', async ({ page, browserName }) => {

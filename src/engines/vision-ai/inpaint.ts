@@ -4,7 +4,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import type { Surface } from '../../platform.ts';
 import { IMAGE_ACCEPT, OUTPUT_PARAMS, getPixels, load, parseRegions, pickFormat, produce, result, stem, type Rect } from '../compose/util.ts';
-import { aiPlatform, checkModelSize, modelNote, resizePlane, rgbTensor, scaled } from './pixels.ts';
+import { aiPlatform, checkModelSize, modelNote, resizePlane, rgbTensor, scaled, working } from './pixels.ts';
 
 const SIZE = 512;
 
@@ -93,6 +93,7 @@ export const removeObject: Engine = {
     const small = resizePlane(areaMask, area.width, area.height, SIZE, SIZE).map((v) => (v > 0 ? 1 : 0));
     const pixels = image.data as Float32Array;
     for (let i = 0; i < SIZE * SIZE; i++) if (small[i]) { pixels[i] = 0; pixels[SIZE * SIZE + i] = 0; pixels[2 * SIZE * SIZE + i] = 0; }
+    working('Filling in the marked area…');
     const { output } = await inference.run('lama', 'inpainting_lama_2025jan.onnx', { image, mask: { type: 'float32', data: small, dims: [1, 1, SIZE, SIZE] } });
     if (!output) throw new ToolError('LaMa returned no picture');
     const filled = [0, 1, 2].map((c) => resizePlane((output.data as Float32Array).subarray(c * SIZE * SIZE, (c + 1) * SIZE * SIZE), SIZE, SIZE, area.width, area.height));

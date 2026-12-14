@@ -1,0 +1,191 @@
+[
+ {
+  "page": "depth-map",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (headless Chromium, no GPU adapter, so WebAssembly): first run with download throttled to 3 MB/s (progress 0.5 -> 26.0 of 26.0 MB, then ONNX Runtime), NASA astronaut portrait 1920x2400 (7.3 s first run incl. download, 6.7 s second run, no refetch - cached), two people 637x912 heat + invert + JPEG, 4032x3024 Sonoma wallpaper (7.7 s), 3x3 PNG, 12x16 JPEG, text renamed .jpg (clear refusal), 6000x5000 (refused, names Image Resize)",
+  "note": "Model runs. Quality good: astronaut, helmet in the foreground brightest, flag and shuttle model behind darker, clean edges round the head; two-person heat map correctly puts the nearer man nearer. Second run is byte-identical.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "status line while the model runs (all AI image tools)",
+    "what": "After the download the status reads 'Starting ONNX Runtime…' for the whole of the actual work (about 7 s here, 8-15 s on the colouriser and caption model) and then jumps straight to 'Done'. A person waiting cannot tell whether the runtime is stuck starting or the picture is being processed; there is no step for the inference itself.",
+    "suggestion": "After the session is created, announce the work: 'Estimating depth…' / 'Colouring…' / 'Describing the picture…' (and a tile count where there are tiles).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "download progress vs page text (all AI tools)",
+    "what": "Progress counts in MiB but says MB (web/src/download.ts megabytes() divides by 1024*1024), while the page and Your data use decimal MB (modelMegabytes divides by 1e6). The page promises 'about 27 MB', the progress ends at '26.0 of 26.0 MB'; DDColor says about 136 MB and downloads '129.3 of 129.3 MB'; Florence-2 about 216 MB vs four parts adding to 205 MB.",
+    "suggestion": "Use one unit: divide by 1e6 in megabytes() so the numbers match the page.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "while a model downloads",
+    "what": "There is no way to cancel a model download or a run: the Run button stays enabled and no Stop/Cancel appears (checked with the download throttled to 3 MB/s). On the 136-216 MB models a person on a slow line who changes their mind can only leave the page.",
+    "suggestion": "Show a Cancel button next to the progress that aborts the fetch (AbortController in download()) and resets the form."
+   }
+  ]
+ },
+ {
+  "page": "colorize-old-photo",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): first run throttled to 8 MB/s (progress 11.5 -> 129.3 of 129.3 MB, 22 s download, 31.8 s total) on Lincoln 1920x2474 real 1863 black-and-white photo; Lincoln at strength 200 (10.1 s); greyscale copy of a colour photo of two men in suits 637x912 (8.6 s, model cached, no refetch); 3x3 PNG; text renamed .jpg (clear refusal); 6000x5000 (refused, names Image Resize)",
+  "note": "Model runs and is cached for the second run. Quality: on the greyscale copy of a modern colour photo it is convincing (skin tones, dark wood door, red/white flag, beige suit, purple tie). On the real old photo (Lincoln) it adds almost nothing: 'average chroma 1.8', a faint blue-grey background and a face that stays grey; strength 200 only reaches chroma 3.5 and the face is still grey. That looks like a limit of the tiny DDColor model on low-contrast old prints rather than a bug (same code colours the modern photo well), but it is exactly the photo this tool is for.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result on a real old black-and-white portrait",
+    "what": "On Lincoln (1920x2474) the result looks the same as the input (average chroma 1.8; face grey even at strength 200) and the page reports it as a normal success. A person sees 'Added colour' and a picture that has hardly changed, with no idea what to try.",
+    "suggestion": "When the mean chroma is very low (say under 5), say so: 'The model found little colour to add to this photo; try strength 200, or a crop of the face'. Consider the larger DDColor model if size allows.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "'Added colour (average chroma 1.8)' - 'chroma' and the bare number mean nothing to most people, and are the only measure given.",
+    "suggestion": "Drop the number from the sentence (keep it in JSON) or say 'Added colour (faint)' / '(strong)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "alt-text-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): first run throttled to 20 MB/s on the NASA astronaut portrait (45.8 s incl. four model files, 205 MB), second run 20.6 s (cached, no refetch); detailed on two men by a door; paragraph on the Oval Office portrait; short on Lincoln, a Sonoma wallpaper, a photo of a printed page, a 3x3 PNG; text renamed .jpg; 6000x5000",
+  "note": "Model runs. Descriptions are accurate and usable as alt text: 'A man in an orange space suit holding a helmet.', 'A black and white photo of a man in a suit and bow tie.', 'A paper with writing on it on a table.', detailed: 'two men standing and smiling... two flags and a wooden door', paragraph: 'A portrait of a man in a black suit... blue tie with white dots... two flags behind the man.' About 20 s a run on WebAssembly, inside the 'one to two minutes' the page warns of. Bad file and over-size photo refused clearly.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first run, download progress",
+    "what": "The 216 MB model comes as four files fetched one after another while the model runs, and the progress counter restarts for each: 'Downloading Florence-2 base (once): 77.5 of 77.5 MB', then ~16 s of 'Starting ONNX Runtime…', then '13.0 of 37.6 MB', then '14.3 of 28.7 MB', then '4.5 of 61.4 MB'. A person sees the download finish, then start again three times, and never sees how much is left in total.",
+    "suggestion": "Report one running total across the model's files ('Downloading Florence-2 base (once): 120 of 216 MB'), and fetch all four files before starting the first session.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "a 3x3 pixel picture",
+    "what": "A 3x3 PNG is described confidently as 'A blurry picture of a light in the sky.' - made-up alt text for an image with no content.",
+    "suggestion": "Refuse (or warn on) pictures under about 32 px a side: 'This picture is too small to describe.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "denoise-image",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): two men by a door 637x912 with added Gaussian + luminance noise (first run 97.7 s incl. 70 MB download in under a second on localhost; second run 96.8 s, cached, no refetch); 3x3 PNG and 12x16 JPEG (1 tile, 1.3 s); text renamed .jpg (clear refusal); 6000x5000 (refused: up to 16 million pixels, names Image Resize)",
+  "note": "Model runs. Quality very good: grain gone from skin, suits and the wooden door, faces and tie pattern kept, only slightly softer than the clean original. Speed is the problem: about 6.5 s a 256-px tile on WebAssembly, so 15 tiles take 97 s and a 12 MP phone photo (about 250 tiles, which the form now accepts) would take roughly 25-30 minutes. Not run at full phone size to spare the shared laptop.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "status while denoising",
+    "what": "For the whole run the status reads 'Starting ONNX Runtime…' (97 s on a 637x912 photo; on a 12 MP photo, which the field description invites, it would be about half an hour) with no tile count, no percentage and no way to stop. The page looks hung and a person will reload it.",
+    "suggestion": "Announce progress per tile ('Cleaning tile 12 of 250, about 20 minutes left') from the tile loop in src/engines/vision-ai/denoise.ts, and offer Cancel; give a time estimate before starting a large picture.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "inpaint-image",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): NASA astronaut portrait 1920x2400 with region '1470,200,380,1110' over the space shuttle model, first run throttled to 15 MB/s (progress 8.8 -> 88.3 of 88.3 MB, 37.8 s total), second run 26.1 s (cached, no refetch, byte-identical); 3x3 PNG with region 0,0,2,2 (refused: 'The mask marks the whole picture, which leaves nothing to fill it from'); text renamed .jpg; 6000x5000 (refused, names Image Resize)",
+  "note": "Model runs. Quality good: the shuttle model is gone and the mottled studio backdrop continues naturally; where my rectangle overlapped the shoulder flag patch, LaMa rebuilt a plausible, slightly smeared patch. Result keeps JPEG format and full size. Status shows 'Starting ONNX Runtime…' for the 26 s of work (reported once under depth-map). The 'whole picture' refusal has no full stop (cosmetic)."
+ },
+ {
+  "page": "remove-object",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly, same browser profile as inpaint-image so LaMa was already cached - no fetch): loaded the 1920x2400 astronaut portrait, painted with the mouse over the shuttle model, Remove (27.8 s), painted over the shoulder flag patch, Remove (21.2 s), Undo, Download PNG after each step; Remove before choosing a photo (disabled); text file (refused); 6000x5000 JPEG; 3x3 PNG; 12x16 JPEG; phone dark",
+  "note": "Model runs and the app works end to end. Black-and-white stripe marks are easy to see on the photo. Results: shuttle removed cleanly with the backdrop filled in (the dark table under it grows a soft dark bump where the mark ended - acceptable); the flag patch becomes plain orange suit fabric, slightly blurred. Undo now goes back and Download PNG after Undo saves the one-removal picture (byte-identical to the first download), so the earlier Undo/Download bug is fixed. Status shows 'Starting ONNX Runtime…' for the whole 26 s removal (reported under depth-map).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "a photo over 24 megapixels",
+    "what": "A 6000x5000 photo loads and shows normally ('6000 x 5000. Paint over what should go...'), the person paints their marks, and only on Remove is it refused: 'The picture is 6000 x 5000 pixels; this tool takes up to 24 million pixels. Make it smaller first with Image Resize.' (plain text, no link). The painting is wasted.",
+    "suggestion": "Check the size when the photo is chosen (web/src/apps/vision-ai.ts load()) and say so at once, with a link to Image Resize, or shrink it to 24 MP automatically for editing.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "change-background",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): two men by a door 637x912 to transparent, first run throttled to 5 MB/s (progress 1.5 -> 24.7 of 24.7 MB, 9.7 s total), second run 2.6 s (cached, no refetch); Oval Office portrait 1920x2398 with a Sonoma wallpaper as background picture (2.5 s); astronaut 1920x2400 on 'navy' as JPEG (2.1 s); a landscape with no person (Sonoma wallpaper 4032x3024); 3x3 PNG; text renamed .jpg; 6000x5000",
+  "note": "Model runs, fast. Cut-outs are very good: hair, ears and suit edges clean on both men; the astronaut keeps the helmet he holds; the picture background is scaled to cover and looks natural. Named colour 'navy' now works.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "a photo with no person in it",
+    "what": "A landscape (Sonoma wallpaper, no people) is reported as a success, 'Put #ffffff behind the people (3% of the picture)', and the result is a white page with two coloured smudges: 97% of the photo erased. The 'No person was found' check only fires when not one pixel of the matte passes 0.5 (coverage() in src/engines/vision-ai/background.ts), so a few stray blobs count as people. Same on blur-background (whole landscape blurred except two smudges).",
+    "suggestion": "Treat a small or fragmented matte (say under 5% of the picture, or no connected region of reasonable size) as no person found, or at least warn: 'Only 3% of the picture looked like a person; check the result'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "'Put transparent behind the people (67.85% of the picture)' - 'put transparent' is ungrammatical, and the percentage reads as the size of the background when it is the share that is person. Two decimals add nothing.",
+    "suggestion": "'Made the background transparent; the people fill 68% of the picture.' / 'Put navy behind the people (they fill 42% of the picture).'",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for a picture with no person",
+    "what": "'...for a flat-coloured background, try remove-background.' names the other tool by its id, as plain text (same message on blur-background).",
+    "suggestion": "'...try Remove Flat Background' as a link.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "blur-background",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly, MODNet already cached from change-background, no fetch): Oval Office portrait 1920x2398 default blur (2.9 s); two men by a door 637x912 at blur 40 (2.4 s); landscape with no person (4.2 s); 3x3 PNG ('No person was found'); text renamed .jpg; 6000x5000 (refused)",
+  "note": "Model runs, fast. Result looks like a real shallow-focus photo: flags, curtains and the door are smoothly blurred, the people stay sharp with clean edges round hair and shoulders; JPEG kept as JPEG. Same false 'person' on a landscape as change-background (reported there): the whole wallpaper is blurred and the result says '(3% of the picture)' as a success.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result line",
+    "what": "'Blurred the background behind the people (50.98% of the picture) with a 28.8-pixel radius' - the percentage is the people's share but sits after 'background', and the radius in pixels is not something the person chose (they chose 12).",
+    "suggestion": "'Blurred the background (the people fill 51% of the picture).' Keep the radius in the JSON.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "webcam-virtual-background",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "port 4501 with models served (WebAssembly): Chromium fake camera playing a 640x480 still of a man in a suit in front of flags and curtains (Oval Office portrait); Turn on camera (model downloaded with progress, camera on in 1.5 s), Blur, Colour, a 4032x3024 background picture (mode switches to Picture, 'Background picture ready (4032 × 3024).'), Take photo (640x480 PNG downloaded), Turn off camera ('Camera off.'), then on again in the same browser (no refetch, on in 1.1 s)",
+  "note": "Model runs. Matting is clean in all three modes: hair and shoulder edges tidy, the flags and curtains fully replaced, no halo on the blue colour or the wallpaper; the saved photo matches the screen. The earlier status bugs (red error left after a good picture, Picture with none chosen) are fixed. Frame rate was 2.3-2.4 frames a second here, on WebAssembly in headless Chromium with no GPU; that is too choppy for a call but says little about a real machine with WebGPU, so not reported as an issue."
+ },
+ {
+  "page": "raw-to-jpg",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "port 4501: real Canon EOS 450D CR2 (2.7 s), Nikon D3200 NEF (4.5 s), Apple iPhone 12 Pro DNG (2.6 s) from the earlier review's samples; downloaded JPEGs read back with Pillow and macOS Spotlight",
+  "note": "The missing shot details are fixed: all three real files now list taken date, exposure, aperture, ISO and focal length (Canon 2016:09:25 15:24:20, 1/2000 s, f/5.6, ISO 400, 146 mm; Nikon 2016:11:30 13:10:53, 1/60 s, f/2.8, ISO 800, 50 mm - matching Pillow's reading; iPhone 2020:12:29 14:24:45, 1/5556 s, f/1.6, ISO 32, 4.2 mm, plus the lens).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "download",
+    "what": "Still open from the earlier review: the developed JPEGs carry no EXIF at all (Pillow finds 0 tags; Spotlight shows no camera, exposure or f-number and dates them today), although the page now reads every detail. Photo libraries file the pictures under the conversion date.",
+    "suggestion": "Write the details already read (DateTimeOriginal, Make, Model, exposure, f-number, ISO, focal length, lens, orientation) into the JPEG/WebP as an EXIF block."
+   },
+   {
+    "severity": "copy",
+    "where": "result text, shot details",
+    "what": "The details use code keys and EXIF's raw date form: 'iso: 32', 'focalLength: 4.2 mm', 'taken: 2020:12:29 14:24:45'; the camera shows as 'Apple iPhone13,3 back camera' (the model code) while the lens line says 'iPhone 12 Pro'.",
+    "suggestion": "Label them 'ISO', 'Focal length', and write the date as 2020-12-29 14:24:45.",
+    "fixed": true
+   }
+  ]
+ }
+]

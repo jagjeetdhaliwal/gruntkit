@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { inferenceClient, type HostPort } from '../src/engines/vision-ai/client.ts';
+import { STOPPED, begin, inferenceClient, working, type HostPort } from '../src/engines/vision-ai/client.ts';
+import { tileNews } from '../src/engines/vision-ai/denoise.ts';
 import { labToRgb, rgbToLab } from '../src/engines/vision-ai/colorize.ts';
 import { decodeTokens } from '../src/engines/vision-ai/caption.ts';
 import type { HostReply, HostRequest } from '../src/engines/vision-ai/host.ts';
@@ -120,6 +121,43 @@ test('the SCUNet external weights travel with their graph', async () => {
   await client.run('scunet', 'scunet_color_real_psnr.onnx', { image: { type: 'float32', data: new Float32Array(1), dims: [1] } });
   const load = log.find((r) => r.op === 'load') as Extract<HostRequest, { op: 'load' }>;
   assert.deepEqual(load.external?.map((e) => e.path), ['scunet_color_real_psnr.onnx.data']);
+});
+
+test('after a model starts, the status says what the engine is doing, or that the model is running', async () => {
+  const heard: string[] = [];
+  const client = inferenceClient({ start: async () => fakePort([]), file: async () => new Uint8Array(4), announce: (text) => heard.push(text) });
+  const x = { type: 'float32' as const, data: new Float32Array([0]), dims: [1] };
+  begin();
+  await client.run('modnet', 'model.onnx', { x });
+  assert.deepEqual(heard, ['Starting MODNet portrait matting…', 'Running MODNet portrait matting…']);
+  heard.length = 0;
+  begin();
+  working('Estimating depth…');
+  await client.run('depth-anything', 'model_quantized.onnx', { x });
+  assert.deepEqual(heard, ['Estimating depth…', 'Starting Depth Anything V2 Small…', 'Estimating depth…']);
+});
+
+test('cancel stops the run in progress and the next one, until an engine begins again', async () => {
+  let stoppedThreads = 0;
+  const client = inferenceClient({ start: async () => ({ ...fakePort([], 200), terminate: () => { stoppedThreads++; } }), file: async () => new Uint8Array(4) });
+  const x = { type: 'float32' as const, data: new Float32Array([0]), dims: [1] };
+  begin();
+  const running = client.run('modnet', 'model.onnx', { x });
+  setTimeout(() => client.cancel(), 20);
+  await assert.rejects(running, (error: Error) => error instanceof ToolError && error.message === STOPPED);
+  assert.equal(stoppedThreads, 1, 'the thread is stopped');
+  await assert.rejects(client.run('modnet', 'model.onnx', { x }), new RegExp(STOPPED.slice(0, 20)));
+  begin();
+  assert.ok((await client.run('modnet', 'model.onnx', { x })).y);
+});
+
+test('denoising tells which tile it is on and, from the second, about how long is left', () => {
+  assert.equal(tileNews(0, 1, 0), 'Cleaning the picture…');
+  assert.equal(tileNews(0, 12, 0), 'Cleaning tile 1 of 12…');
+  assert.match(tileNews(0, 250, 0), /^Cleaning tile 1 of 250 \(250 tiles: a large photo can take many minutes without WebGPU\)…$/);
+  // Tiles after the first took 5 s each: 240 left is about 20 minutes.
+  assert.equal(tileNews(10, 250, 0, 45_000), 'Cleaning tile 11 of 250, about 20 minutes left…');
+  assert.equal(tileNews(10, 12, 0, 45_000), 'Cleaning tile 11 of 12, less than a minute left…');
 });
 
 test('every model is pinned: a size, a SHA-256, a permissive licence and a source', () => {

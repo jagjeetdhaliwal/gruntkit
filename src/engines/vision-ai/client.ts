@@ -10,6 +10,38 @@ import { MODELS, type AiModel, type ModelName } from './models.ts';
 /** Longest one model run may take, which is well beyond a run on a slow computer without WebGPU. */
 export const INFERENCE_LIMIT_MS = 300_000;
 
+/** The error a cancelled download or run ends with. */
+export const STOPPED = 'Stopped before it finished; nothing was changed.';
+
+/** The inference capability as this client offers it, with a way to stop it. */
+export interface AiInference extends Inference {
+  backend(): string | undefined;
+  /** Stops the download or run in progress (it fails with STOPPED) and frees the thread; later runs fail too until the next begin(). */
+  cancel(): void;
+}
+
+// Shared by the module, not kept per client: the engines reach them through pixels.ts, past the
+// platform's wrapper around the client, and a page has one client anyway.
+const news = {
+  /** The engine's own words for the work; without them, "Running <model>…" follows the start-up. */
+  task: undefined as string | undefined,
+  /** Set by cancel(), so an engine between two runs (denoise's tiles) stops at its next one. */
+  stopped: false,
+  announce: undefined as ((text: string) => void) | undefined,
+};
+
+/** What the engine is doing ("Estimating depth…"): shown now, and again once a model has started. */
+export function working(text: string): void {
+  news.task = text;
+  news.announce?.(text);
+}
+
+/** Called as an engine starts: forgets the last engine's words and an earlier cancel. */
+export function begin(): void {
+  news.task = undefined;
+  news.stopped = false;
+}
+
 export interface HostPort {
   post(request: HostRequest, transfer: ArrayBuffer[]): void;
   listen(handler: (reply: HostReply) => void): void;
@@ -27,10 +59,12 @@ export interface ClientOptions {
   file: (model: AiModel, name: string) => Promise<Uint8Array>;
   /** Progress for people watching ("Loading the model…"). */
   announce?: (text: string) => void;
+  /** Called by cancel(), so the caller can abort its downloads. */
+  onCancel?: () => void;
   limitMs?: number;
 }
 
-export function inferenceClient(options: ClientOptions): Inference & { backend(): string | undefined } {
+export function inferenceClient(options: ClientOptions): AiInference {
   const limit = options.limitMs ?? INFERENCE_LIMIT_MS;
   let port: Promise<HostPort> | undefined;
   let serial = 0;
@@ -38,6 +72,7 @@ export function inferenceClient(options: ClientOptions): Inference & { backend()
   const pending = new Map<number, { resolve: (reply: HostReply) => void; reject: (error: Error) => void }>();
   const loaded = new Set<string>();
   let queue: Promise<unknown> = Promise.resolve();
+  if (options.announce) news.announce = options.announce;
 
   const reset = (error: Error) => {
     const current = port;
@@ -87,6 +122,7 @@ export function inferenceClient(options: ClientOptions): Inference & { backend()
     options.announce?.(`Starting ${model.title.split(' (')[0]}…`);
     await call({ op: 'load', key, model: bytes, external: data.length ? data : undefined }, [bytes.buffer as ArrayBuffer, ...data.map((d) => d.data.buffer as ArrayBuffer)], `Loading ${model.title.split(' (')[0]}`);
     loaded.add(key);
+    options.announce?.(news.task ?? `Running ${model.title.split(' (')[0]}…`);
     return key;
   };
 
@@ -95,6 +131,7 @@ export function inferenceClient(options: ClientOptions): Inference & { backend()
       const model: AiModel = MODELS[name];
       if (!model.files.some((f) => f.name === file)) return Promise.reject(new UnsupportedError(`${file} is not a file of the ${name} model`));
       const job = queue.then(async () => {
+        if (news.stopped) throw new ToolError(STOPPED);
         const key = await load(model, file);
         // Feeds are copied, not moved: an engine may pass the same tensor to several runs.
         const reply = await call({ op: 'run', key, feeds, outputs }, [], model.title.split(' (')[0]!);
@@ -106,8 +143,15 @@ export function inferenceClient(options: ClientOptions): Inference & { backend()
     file(name: ModelName, file: string) {
       const model: AiModel = MODELS[name];
       if (!model.files.some((f) => f.name === file)) return Promise.reject(new UnsupportedError(`${file} is not a file of the ${name} model`));
+      if (news.stopped) return Promise.reject(new ToolError(STOPPED));
       return options.file(model, file);
     },
     backend: () => backend,
+    cancel() {
+      news.stopped = true;
+      news.task = undefined;
+      options.onCancel?.();
+      reset(new ToolError(STOPPED));
+    },
   };
 }

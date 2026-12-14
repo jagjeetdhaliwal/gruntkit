@@ -332,7 +332,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const fields = Object.entries(tool.params).filter(([, param]) => !param.online && !param.agentOnly).map(([key, param]) => field(key, param, alias?.preset?.[key], tool.params));
 
   const status = h('span', { className: 'status', textContent: live ? 'Type to see the result' : 'No output yet', attrs: { role: 'status' } });
-  const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status);
+  // Shown while a download or model run that can be stopped is under way (the AI tools send a cancel with their news).
+  const stop = h('button', { type: 'button', className: 'link-btn stop-run', textContent: 'Cancel', hidden: true });
+  let cancelRun: (() => void) | undefined;
+  stop.addEventListener('click', () => { cancelRun?.(); stop.hidden = true; });
+  const bar = h('div', { className: 'pane-head bar' }, h('span', { className: 'eyebrow', textContent: 'Result' }), status, stop);
   const tileBox = h('div');
   const outputText = h('pre', { className: `output-text${tool.engine.display?.pre ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}`, tabIndex: 0, attrs: { 'aria-label': 'Output' } });
   const downloads = h('ul', { className: 'downloads' });
@@ -397,11 +401,20 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     const turn = ++runs;
     const args = await readArgs();
     // Media tools report FFmpeg's download and start-up here (see media.ts).
-    const onMedia = (event: Event) => { if (turn === runs) status.textContent = (event as CustomEvent<{ text: string }>).detail.text; };
+    const onMedia = (event: Event) => {
+      if (turn !== runs) return;
+      const news = (event as CustomEvent<{ text: string; cancel?: () => void }>).detail;
+      status.textContent = news.text;
+      cancelRun = news.cancel;
+      stop.hidden = !news.cancel;
+    };
     addEventListener('gruntkit:media', onMedia);
     try {
       status.textContent = 'Working…';
-      const result = await runTool(tool, args, browserPlatform).finally(() => removeEventListener('gruntkit:media', onMedia));
+      const result = await runTool(tool, args, browserPlatform).finally(() => {
+        removeEventListener('gruntkit:media', onMedia);
+        if (turn === runs) { stop.hidden = true; cancelRun = undefined; }
+      });
       if (turn !== runs) return; // A newer run has started.
       last = { text: result.text, data: result.data };
       showText(outputText, result.text, result.files?.length ? undefined : 'Nothing to show: the result is empty (nothing was found, or there was nothing to work on).');

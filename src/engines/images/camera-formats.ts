@@ -43,7 +43,8 @@ export const RAW_EXTENSIONS = ['.dng', '.cr2', '.cr3', '.crw', '.nef', '.nrw', '
 function shotDetails(tags: Record<string, string | number>): Record<string, string | number> {
   const shot: Record<string, string | number> = {};
   const put = (key: string, value: string | number | undefined) => { if (value !== undefined && value !== '' && value !== 0) shot[key] = value; };
-  put('taken', tags.dateTimeOriginal);
+  // EXIF writes dates as 2020:12:29 14:24:45; shown as 2020-12-29 14:24:45.
+  put('taken', typeof tags.dateTimeOriginal === 'string' ? tags.dateTimeOriginal.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3') : tags.dateTimeOriginal);
   put('exposure', tags.exposureTime);
   put('aperture', typeof tags.fNumber === 'number' && tags.fNumber > 0 ? `f/${tags.fNumber}` : undefined);
   put('iso', tags.iso);
@@ -51,6 +52,9 @@ function shotDetails(tags: Record<string, string | number>): Record<string, stri
   put('lens', tags.lensModel);
   return shot;
 }
+
+/** The words each shot detail is shown with. */
+const SHOT_LABEL: Record<string, string> = { taken: 'Taken', exposure: 'Exposure', aperture: 'Aperture', iso: 'ISO', focalLength: 'Focal length', lens: 'Lens' };
 
 export const rawToImage: Engine = {
   id: 'raw-decode',
@@ -74,7 +78,7 @@ export const rawToImage: Engine = {
     return {
       text: [
         `${summary(out, decoded, args.format)} (from ${file.name}: camera raw${camera ? `, ${camera}` : ''}; developed by LibRaw with ${args.whiteBalance === 'auto' ? 'automatic' : 'the camera\'s'} white balance)`,
-        ...Object.entries(shot).map(([key, value]) => `  ${key}: ${value}`),
+        ...Object.entries(shot).map(([key, value]) => `  ${SHOT_LABEL[key] ?? key}: ${value}`),
       ].join('\n'),
       data: { name: out.name, width: decoded.width, height: decoded.height, format: args.format, bytes: out.bytes.length, camera: { make, model }, shot },
       files: [out],

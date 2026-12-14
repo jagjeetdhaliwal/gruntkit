@@ -3,7 +3,7 @@
 // full grey range, nearer as lighter.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { IMAGE_ACCEPT, PNG_OUTPUT_PARAMS, load, pickFormat, produce, result, stem } from '../compose/util.ts';
-import { aiPlatform, checkModelSize, modelNote, multipleOf, resizePlane, rgbTensor, scaled } from './pixels.ts';
+import { aiPlatform, checkModelSize, modelNote, multipleOf, resizePlane, rgbTensor, scaled, working } from './pixels.ts';
 
 const SIDE = 518;
 
@@ -38,6 +38,7 @@ export const depthMap: Engine = {
     const w = multipleOf(width * scale, 14);
     const h = multipleOf(height * scale, 14);
     const pixel_values = rgbTensor(scaled(graphics, source, w, h), [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
+    working('Estimating depth…');
     const { predicted_depth: depth } = await inference.run('depth-anything', 'model_quantized.onnx', { pixel_values });
     if (!depth) throw new ToolError('Depth Anything returned no depth');
     const map = resizePlane(depth.data as Float32Array, depth.dims[2]!, depth.dims[1]!, width, height);

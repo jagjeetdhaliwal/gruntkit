@@ -3,7 +3,7 @@
 // photo's own lightness at full size, so no detail moves: only colour is added.
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { IMAGE_ACCEPT, OUTPUT_PARAMS, getPixels, load, numberInRange, pickFormat, produce, result, stem } from '../compose/util.ts';
-import { aiPlatform, checkModelSize, modelNote, resizePlane, scaled } from './pixels.ts';
+import { aiPlatform, checkModelSize, modelNote, resizePlane, scaled, working } from './pixels.ts';
 
 const SIZE = 512;
 const WHITE = [0.95047, 1, 1.08883] as const;
@@ -35,6 +35,17 @@ export function labToRgb(l: number, a: number, b: number): [number, number, numb
   return [lr, lg, lb].map((v) => Math.min(1, Math.max(0, toGamma(Math.min(1, Math.max(0, v)))))) as [number, number, number];
 }
 
+/** The result in words, from the average colourfulness (CIELAB chroma) added: under 5 is hard to see at all. */
+function colourNews(meanChroma: number, strength: number): string {
+  if (strength === 0) return 'No colour was added: the strength is 0.';
+  if (meanChroma < 5) {
+    const tip = strength < 2 ? 'try strength 200, or a crop around the face or main subject' : 'try a crop around the face or main subject';
+    return `The model found little colour to add to this photo, so the result looks almost the same; ${tip}.`;
+  }
+  const amount = meanChroma < 12 ? 'faint' : meanChroma < 25 ? 'moderate' : 'strong';
+  return `Added colour (${amount}). The colours are the model's guess, not a record of the real ones.`;
+}
+
 export const colorizeOldPhoto: Engine = {
   id: 'colorize-old-photo',
   outputsFiles: true,
@@ -57,6 +68,7 @@ export const colorizeOldPhoto: Engine = {
       const [r, g, b] = labToRgb(l, 0, 0);
       grey[i] = r; grey[plane + i] = g; grey[2 * plane + i] = b;
     }
+    working('Colouring the photo…');
     const { ab } = await inference.run('ddcolor', 'model.onnx', { gray_rgb: { type: 'float32', data: grey, dims: [1, 3, SIZE, SIZE] } });
     if (!ab) throw new ToolError('DDColor returned no colours');
     const { width, height } = source;
@@ -76,6 +88,6 @@ export const colorizeOldPhoto: Engine = {
     out.context.putImageData(photo, 0, 0);
     const produced = await produce(graphics, out, `${stem(input.name)}-colour`, pickFormat(String(args.format), input), args.quality);
     const meanChroma = Math.round((chroma / (width * height)) * 10) / 10;
-    return result(`Added colour (average chroma ${meanChroma}). The colours are the model's guess, not a record of the real ones. ${modelNote('DDColor')}`, [produced], { meanChroma });
+    return result(`${colourNews(meanChroma, strength)} ${modelNote('DDColor')}`, [produced], { meanChroma });
   },
 };

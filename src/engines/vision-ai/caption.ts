@@ -5,9 +5,11 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import type { Inference, TensorData } from '../../platform.ts';
 import { IMAGE_ACCEPT, load } from '../compose/util.ts';
-import { aiPlatform, checkModelSize, rgbTensor, scaled } from './pixels.ts';
+import { aiPlatform, checkModelSize, rgbTensor, scaled, working } from './pixels.ts';
 
 const SIDE = 768;
+/** The smallest side a picture may have to be described. */
+const MIN_SIDE = 32;
 const LAYERS = 6;
 const HEADS = 12;
 const BOS = 0;
@@ -125,7 +127,10 @@ export const altTextGenerator: Engine = {
     const { graphics, inference } = aiPlatform(platform);
     const source = await load(graphics, args.input as FileData);
     checkModelSize(source);
+    // Below this the model still writes a confident sentence, about nothing.
+    if (Math.min(source.width, source.height) < MIN_SIDE) throw new ToolError(`This picture is too small to describe (${source.width} x ${source.height} pixels): it needs at least ${MIN_SIDE} pixels on each side.`);
     const detail = args.detail as keyof typeof PROMPTS;
+    working('Describing the picture…');
     const pixels = rgbTensor(scaled(graphics, source, SIDE, SIDE), [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
     const { text, tokens } = await caption(inference, pixels, detail);
     if (!text) throw new ToolError('Florence-2 could not describe this picture');

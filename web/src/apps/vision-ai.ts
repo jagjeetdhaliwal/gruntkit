@@ -2,8 +2,10 @@
 // live webcam background (MODNet finds you in each frame). Both run their model through the
 // inference capability (web/src/vision-ai.ts): in a worker, with the model downloaded once.
 import { personMatte } from '../../../src/engines/vision-ai/background.ts';
+import { begin } from '../../../src/engines/vision-ai/client.ts';
 import { removeObject } from '../../../src/engines/vision-ai/inpaint.ts';
 import { MODELS, modelMegabytes } from '../../../src/engines/vision-ai/models.ts';
+import { MAX_MODEL_PIXELS } from '../../../src/engines/vision-ai/pixels.ts';
 import { ToolError } from '../../../src/errors.ts';
 import type { Surface } from '../../../src/platform.ts';
 import { browserPlatform } from '../platform.ts';
@@ -109,6 +111,12 @@ export const removeObjectApp: WebApp = {
       try {
         const surface = await graphics.decode(new Uint8Array(await file.arrayBuffer()));
         if (scope.done) return;
+        // Refused now, before any painting, rather than when Remove is pressed.
+        if (surface.width * surface.height > MAX_MODEL_PIXELS) {
+          status.replaceChildren(`The picture is ${surface.width} x ${surface.height} pixels; this tool takes up to ${MAX_MODEL_PIXELS / 1e6} million pixels. Make it smaller first with `, h('a', { href: '/image-resize', textContent: 'Image Resize' }), '.');
+          status.dataset.state = 'error';
+          return;
+        }
         name = file.name.replace(/\.[^.]+$/, '') || 'photo';
         forget();
         showSave();
@@ -144,6 +152,9 @@ export const removeObjectApp: WebApp = {
     scope.on(view, 'pointerup', () => { last = undefined; });
     scope.on(view, 'pointercancel', () => { last = undefined; });
 
+    // Stops the model download or the run; Remove then ends with "Stopped…".
+    const stop = button('Cancel', () => browserInference.cancel());
+    stop.hidden = true;
     const remove = button('Remove', async () => {
       if (!photo || !marks) return;
       remove.disabled = true;
@@ -160,7 +171,8 @@ export const removeObjectApp: WebApp = {
         setStatus(status, 'Removing…');
         const input = { name: `${name}.png`, type: 'image/png', bytes: await graphics.encode(photo, 'png') };
         const maskFile = painted ? { name: 'mask.png', type: 'image/png', bytes: await graphics.encode(mask, 'png') } : undefined;
-        const result = await withProgress(status, async () => removeObject.run({ input, mask: maskFile, regions: typed, format: 'png', quality: 90 }, browserPlatform));
+        stop.hidden = false;
+        const result = await withProgress(status, async () => removeObject.run({ input, mask: maskFile, regions: typed, format: 'png', quality: 90 }, browserPlatform)).finally(() => { stop.hidden = true; });
         if (scope.done) return;
         const bytes = result.files![0]!.bytes;
         history.push({ photo, ...current });
@@ -199,7 +211,7 @@ export const removeObjectApp: WebApp = {
     root.append(
       filePicker('Photo', 'image/*', (file) => void load(file), stage),
       row(field('Brush size', brush), field('Or rectangles (x,y,width,height; …)', regions)),
-      row(remove, undo, clear, save),
+      row(remove, stop, undo, clear, save),
       status,
       stage,
       note('Mark a little beyond the edges of what should go. Large areas work less well than small ones; you can remove a few things one after another.'),
@@ -317,6 +329,7 @@ export const webcamBackgroundApp: WebApp = {
         video.srcObject = opened;
         await video.play().catch(() => {});
         running = true;
+        begin();
         setStatus(status, 'Loading the model…');
         await withProgress(status, async () => { await frame(); });
         if (!running) return;

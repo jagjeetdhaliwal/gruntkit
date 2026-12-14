@@ -25,7 +25,7 @@
       "model": "Model One"
      },
      "shot": {
-      "taken": "2022:07:08 09:10:11",
+      "taken": "2022-07-08 09:10:11",
       "exposure": "1/125 s",
       "aperture": "f/2.8",
       "iso": 200
@@ -40,7 +40,7 @@
      }
     }
    },
-   "source": "exiftool on the DNG: Make GruntCam, ISO 200, ExposureTime 1/125, FNumber 2.8, DateTimeOriginal 2022:07:08 09:10:11"
+   "source": "exiftool on the DNG: Make GruntCam, ISO 200, ExposureTime 1/125, FNumber 2.8, DateTimeOriginal 2022:07:08 09:10:11 Changed after the by-hand review (2026-12-14): the date taken is now given as YYYY-MM-DD HH:MM:SS rather than EXIF's colon form."
   },
   {
    "id": "n-orientation-6",
@@ -266,7 +266,7 @@
       "model": "Test Sensor"
      },
      "shot": {
-      "taken": "2016:11:30 13:10:53",
+      "taken": "2016-11-30 13:10:53",
       "exposure": "1/60 s",
       "aperture": "f/2.8",
       "iso": 800,
@@ -275,7 +275,7 @@
      }
     }
    },
-   "source": "Changed after the by-hand review (2026-12-14): the by-hand review found no shot details for real CR2, NEF and DNG files. A 32 x 24 DNG written by hand like the example one, plus an Exif sub-IFD holding ExposureTime 1/60, FNumber 28/10, ISO 800, DateTimeOriginal 2016:11:30 13:10:53, FocalLength 50/1 and LensModel \"Test Lens 50mm\"; Nikon NEF and iPhone DNG files are big-endian and keep the shot details in the Exif sub-IFD (tag 0x8769)."
+   "source": "Changed after the by-hand review (2026-12-14): the by-hand review found no shot details for real CR2, NEF and DNG files. A 32 x 24 DNG written by hand like the example one, plus an Exif sub-IFD holding ExposureTime 1/60, FNumber 28/10, ISO 800, DateTimeOriginal 2016:11:30 13:10:53, FocalLength 50/1 and LensModel \"Test Lens 50mm\"; Nikon NEF and iPhone DNG files are big-endian and keep the shot details in the Exif sub-IFD (tag 0x8769). Changed after the by-hand review (2026-12-14): the date taken is now given as YYYY-MM-DD HH:MM:SS rather than EXIF's colon form."
   },
   {
    "id": "n-exif-ifd-type",
@@ -304,7 +304,7 @@
       "model": "Test Sensor"
      },
      "shot": {
-      "taken": "2016:11:30 13:10:53",
+      "taken": "2016-11-30 13:10:53",
       "exposure": "1/60 s",
       "aperture": "f/2.8",
       "iso": 800,
@@ -313,7 +313,7 @@
      }
     }
    },
-   "source": "Changed after the by-hand review (2026-12-14): the by-hand review found no shot details for real CR2, NEF and DNG files. A 32 x 24 DNG written by hand like the example one, plus an Exif sub-IFD holding ExposureTime 1/60, FNumber 28/10, ISO 800, DateTimeOriginal 2016:11:30 13:10:53, FocalLength 50/1 and LensModel \"Test Lens 50mm\"; some writers give the Exif pointer TIFF type 13 (IFD); it used to be skipped."
+   "source": "Changed after the by-hand review (2026-12-14): the by-hand review found no shot details for real CR2, NEF and DNG files. A 32 x 24 DNG written by hand like the example one, plus an Exif sub-IFD holding ExposureTime 1/60, FNumber 28/10, ISO 800, DateTimeOriginal 2016:11:30 13:10:53, FocalLength 50/1 and LensModel \"Test Lens 50mm\"; some writers give the Exif pointer TIFF type 13 (IFD); it used to be skipped. Changed after the by-hand review (2026-12-14): the date taken is now given as YYYY-MM-DD HH:MM:SS rather than EXIF's colon form."
   },
   {
    "id": "b-quality-before-develop",

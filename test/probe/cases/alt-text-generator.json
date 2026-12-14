@@ -56,7 +56,7 @@
   {
    "id": "e-tiny",
    "kind": "edge",
-   "title": "an 8 x 8 picture still gets a sentence",
+   "title": "an 8 x 8 picture is too small to describe",
    "args": {
     "input": {
      "file": {
@@ -65,8 +65,10 @@
      }
     }
    },
-   "outcome": "ok",
-   "timeoutMs": 120000
+   "expect": {
+    "error": "too small to describe"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Florence-2 wrote made-up alt text for a 3 x 3 picture, so pictures under 32 pixels a side are refused."
   },
   {
    "id": "e-transparent",
@@ -86,7 +88,7 @@
   {
    "id": "e-strip",
    "kind": "edge",
-   "title": "a 400 x 20 strip",
+   "title": "a 400 x 20 strip is too thin to describe",
    "args": {
     "input": {
      "file": {
@@ -95,8 +97,10 @@
      }
     }
    },
-   "outcome": "ok",
-   "timeoutMs": 120000
+   "expect": {
+    "error": "at least 32 pixels on each side"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): pictures under 32 pixels on a side are refused; the model invented a sentence for them."
   },
   {
    "id": "b-not-image",

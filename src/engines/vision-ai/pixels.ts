@@ -3,6 +3,7 @@
 import { ToolError } from '../../registry.ts';
 import { need, type Graphics, type Platform, type Surface, type TensorData } from '../../platform.ts';
 import { blank, getPixels } from '../compose/util.ts';
+import { begin, working as tell } from './client.ts';
 
 /** The most pixels a picture handed to a model may have; larger ones are refused with a clear error. */
 export const MAX_MODEL_PIXELS = 24_000_000;
@@ -65,10 +66,14 @@ export function resizePlane(plane: Float32Array, sw: number, sh: number, width: 
   return out;
 }
 
-/** The inference capability, with the graphics the AI tools also need. */
+/** The inference capability, with the graphics the AI tools also need. Called as an engine starts. */
 export function aiPlatform(platform: Platform) {
+  begin();
   return { graphics: need(platform, 'graphics'), inference: need(platform, 'inference') };
 }
+
+/** Tells the person what the model is doing ("Estimating depth…"), where someone is watching (the website). */
+export const working = (text: string): void => tell(text);
 
 /** Rounds to the nearest multiple of `step`, never below `step`. */
 export const multipleOf = (value: number, step: number): number => Math.max(step, Math.round(value / step) * step);
