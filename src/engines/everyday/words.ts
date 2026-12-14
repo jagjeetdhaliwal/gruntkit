@@ -3,6 +3,7 @@
 // zxcvbn-ts English frequency lists, which only order words and never add any.
 import { ToolError, type Engine } from '../../registry.ts';
 import { need, type Platform } from '../../platform.ts';
+import { isOffensive } from './offensive.ts';
 
 /** Read the front-coded list: an upper-case letter (A = 0) gives the letters shared with the word before. */
 export function decodeWords(encoded: string): string[] {
@@ -44,7 +45,7 @@ export const COMMON = 30_000;
 const CRUDE = /^(?:fuck|shit|cunt|twat|wank|whor|slut|bastard|asshole|arsehole|nigg|fag|kike|gook|jizz|dick|bitch|piss|dildo|porn|boner|titt)|^(?:cocks?|pricks?|tits?|pussy|pussies|cum|cums|horny|pubic|dykes?|spics?|chinks?|retards?|retarded|boobs?|booby|boobies|arse|arses)$/;
 
 export function order(words: string[], rank: Map<string, number>): { common: string[]; rarer: string[] } {
-  const r = (w: string) => (CRUDE.test(w) ? Infinity : rank.get(w) ?? Infinity);
+  const r = (w: string) => (CRUDE.test(w) || isOffensive(w) ? Infinity : rank.get(w) ?? Infinity);
   const sorted = [...words].sort((a, b) => r(a) - r(b) || (a < b ? -1 : a > b ? 1 : 0));
   return { common: sorted.filter((w) => r(w) < COMMON), rarer: sorted.filter((w) => r(w) >= COMMON) };
 }

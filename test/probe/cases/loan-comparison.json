@@ -281,6 +281,23 @@
    "expect": {
     "error": "from 0 to 100"
    }
+  },
+  {
+   "id": "n-readable",
+   "kind": "normal",
+   "title": "20,000 over 6 and 60 months: worded rows and money amounts",
+   "args": {
+    "amount": 20000,
+    "rateA": 7,
+    "monthsA": 6,
+    "rateB": 8,
+    "monthsB": 60,
+    "feesB": 100
+   },
+   "expect": {
+    "matches": "monthly payment +3,401\\.72 +405\\.53\\ntotal interest +410\\.31 +4,331\\.62\\nfees +0\\.00 +100\\.00\\ntotal cost +410\\.31 +4,431\\.62\\ntotal paid +20,410\\.31 +24,431\\.62\\nAPR +7% +8\\.213%"
+   },
+   "source": "Added after the by-hand review (2026-12-14): rows were code names with bare numbers. Python: payments 20000 i/(1-(1+i)^-n) = 3,401.72 and 405.53."
   }
  ]
 }

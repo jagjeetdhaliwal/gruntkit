@@ -53,9 +53,31 @@ function ticket90(random: () => number): Card {
   throw new ToolError('Could not lay out a ticket; try another seed');
 }
 
-function cardSvg(cards: Card[], heading: string[]): string {
+// Advance widths in em, a little wider than Verdana (the widest common sans), so text never spills.
+const charEm = (ch: string) => (/[ilIj.,'!|:;]/.test(ch) ? 0.42 : /[frt\- ]/.test(ch) ? 0.45 : /[mwMW@%]/.test(ch) ? 1 : /[A-Z0-9]/.test(ch) ? 0.8 : 0.65);
+const textEm = (text: string) => [...text].reduce((sum, ch) => sum + charEm(ch), 0);
+
+/** A phrase on up to three lines in a square, at the largest size up to `max` that fits. */
+function fitSquare(text: string, room: number, max: number): { size: number; lines: string[] } {
+  const words = text.split(/\s+/);
+  for (let size = max; size >= 6; size -= 0.5) {
+    const width = room / size;
+    if (words.some((w) => textEm(w) > width)) continue;
+    const lines: string[] = [];
+    for (const w of words) {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && textEm(`${last} ${w}`) <= width) lines[lines.length - 1] = `${last} ${w}`;
+      else lines.push(w);
+    }
+    if (lines.length <= 3 && lines.length * size * 1.2 <= room) return { size, lines };
+  }
+  // Too long for three lines even small: one line, as small as it takes.
+  return { size: Math.floor((room / textEm(text)) * 10) / 10, lines: [text] };
+}
+
+function cardSvg(cards: Card[], heading: string[], words: boolean): string {
   const cols = cards[0]![0]!.length, rows = cards[0]!.length;
-  const cell = cols === 9 ? 44 : 64, pad = 20;
+  const cell = cols === 9 ? 44 : words ? 96 : 64, pad = 20;
   const cw = cols * cell, ch = (rows + (heading.length ? 1 : 0)) * cell;
   const per = cols === 9 ? 1 : 2;
   const w = per * (cw + pad) + pad, h = Math.ceil(cards.length / per) * (ch + pad) + pad;
@@ -66,10 +88,17 @@ function cardSvg(cards: Card[], heading: string[]): string {
     const top = oy + (heading.length ? cell : 0);
     card.forEach((row, r) => row.forEach((v, c) => {
       parts.push(`<rect x="${ox + c * cell}" y="${top + r * cell}" width="${cell}" height="${cell}" fill="${v === null ? '#eee' : '#fff'}" stroke="#000"/>`);
-      if (v !== null) {
-        const size = v.length > 6 ? Math.max(9, Math.floor((cell * 1.6) / v.length)) : v === 'FREE' ? cell * 0.25 : cell * 0.38;
-        parts.push(`<text x="${ox + c * cell + cell / 2}" y="${top + r * cell + cell / 2 + size * 0.35}" text-anchor="middle" font-size="${size}">${esc(v)}</text>`);
+      if (v === null) return;
+      const x = ox + c * cell + cell / 2;
+      if (words && v !== 'FREE') {
+        // Phrases wrap onto up to three lines, centred in the square, and shrink only when they must.
+        const { size, lines: rowsOf } = fitSquare(v, cell - 10, 18);
+        const y = top + r * cell + cell / 2 - ((rowsOf.length - 1) * size * 1.2) / 2 + size * 0.35;
+        parts.push(`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}">${rowsOf.map((l, k) => `<tspan x="${x}"${k ? ` dy="${size * 1.2}"` : ''}>${esc(l)}</tspan>`).join('')}</text>`);
+        return;
       }
+      const size = v.length > 6 ? Math.max(9, Math.floor((cell * 1.6) / v.length)) : v === 'FREE' ? cell * 0.25 : cell * 0.38;
+      parts.push(`<text x="${x}" y="${top + r * cell + cell / 2 + size * 0.35}" text-anchor="middle" font-size="${size}">${esc(v)}</text>`);
     }));
   });
   return svgDoc(w, h, 'Bingo cards', parts.join(''));
@@ -77,6 +106,8 @@ function cardSvg(cards: Card[], heading: string[]): string {
 
 export const bingoCards: Engine = {
   id: 'bingo-cards',
+  // The cards are columns of text: keep their lines, never wrap them.
+  display: { pre: true },
   params: {
     type: { type: 'enum', values: ['75-ball', '90-ball', 'words'], default: '75-ball', description: '75-ball: 5 × 5 cards under B I N G O; 90-ball: 3 × 9 tickets with 15 numbers; words: 5 × 5 cards from your own list.' },
     count: num('Number of cards, 1 to 100.', 4),
@@ -105,7 +136,7 @@ export const bingoCards: Engine = {
     const width = Math.max(4, ...cards.flat(2).map((v) => (v ?? '').length));
     const text = cards.map((card, i) => [`card ${i + 1}`, ...(heading.length ? [heading.map((l) => l.padEnd(width)).join(' ').trimEnd()] : []),
       ...card.map((row) => row.map((v) => (v ?? '--').padEnd(width)).join(' ').trimEnd())].join('\n')).join('\n\n') + `\n\nseed: ${used}`;
-    return { text, data: { seed: used, cards, svg: cardSvg(cards, heading) } };
+    return { text, data: { seed: used, cards, svg: cardSvg(cards, heading, type === 'words') } };
   },
 };
 
@@ -168,6 +199,7 @@ const CLUES: Record<string, number> = { easy: 40, medium: 32, hard: 26 };
 
 export const sudoku: Engine = {
   id: 'sudoku',
+  display: { pre: true },
   params: {
     mode: { type: 'enum', values: ['solve', 'generate'], default: 'solve', description: 'solve: fill in a puzzle you give; generate: make a new puzzle with one solution.' },
     puzzle: { type: 'text', default: '', description: 'For solve: the 81 cells row by row, digits for givens and . or 0 for blanks; spaces, bars and line breaks are ignored.' },
@@ -214,13 +246,20 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function letterGridSvg(grid: string[][], title: string, words: string[]): string {
   const cell = 32, o = 16, n = grid.length, m = grid[0]!.length;
   const parts = grid.flatMap((row, r) => row.map((ch, c) => `<text x="${o + c * cell + cell / 2}" y="${o + r * cell + cell * 0.7}" text-anchor="middle" font-size="20" font-family="monospace">${ch}</text>`));
+  // The picture is as wide as the grid; the word list under it is set at 80% of the grid letters,
+  // in as many columns as the longest word allows.
+  const width = o * 2 + m * cell, size = 16, line = 24;
+  const column = Math.max(...words.map((w) => w.length), 1) * size * 0.62 + size;
+  const cols = Math.max(1, Math.min(4, Math.floor((width - 2 * o) / column)));
+  const step = (width - 2 * o) / cols;
   const listTop = o * 2 + n * cell;
-  words.forEach((w, i) => parts.push(`<text x="${o + (i % 3) * 200}" y="${listTop + Math.floor(i / 3) * 22 + 16}" font-size="15">${esc(w)}</text>`));
-  return svgDoc(Math.max(o * 2 + m * cell, 620), listTop + Math.ceil(words.length / 3) * 22 + o, title, `<rect x="${o - 4}" y="${o - 4}" width="${m * cell + 8}" height="${n * cell + 8}" fill="none" stroke="#000"/>${parts.join('')}`);
+  words.forEach((w, i) => parts.push(`<text x="${o + (i % cols) * step}" y="${listTop + Math.floor(i / cols) * line + size}" font-size="${size}">${esc(w)}</text>`));
+  return svgDoc(width, listTop + Math.ceil(words.length / cols) * line + o, title, `<rect x="${o - 4}" y="${o - 4}" width="${m * cell + 8}" height="${n * cell + 8}" fill="none" stroke="#000"/>${parts.join('')}`);
 }
 
 export const wordSearch: Engine = {
   id: 'word-search',
+  display: { pre: true },
   params: {
     words: { type: 'text', required: true, description: 'The words to hide, one per line, in letters A to Z (accents are dropped, spaces removed; a word in another script is listed as skipped).' },
     size: num('Grid size in letters across and down, 5 to 30; 0 picks one to fit.', 0),
@@ -337,6 +376,7 @@ function layCrossword(entries: { word: string; clue: string }[], random: () => n
 
 export const crossword: Engine = {
   id: 'crossword',
+  display: { pre: true },
   params: {
     entries: { type: 'text', required: true, description: 'One answer and its clue per line, as "ANSWER: clue", such as "OSLO: Capital of Norway". Answers keep only their letters A to Z: ICE-CREAM is entered as ICECREAM.' },
     seed: seedParam,
@@ -395,6 +435,8 @@ export const crossword: Engine = {
 
 export const maze: Engine = {
   id: 'maze',
+  // A wide maze is long rows of walls and spaces: keep its lines and let them scroll sideways.
+  display: { pre: true },
   params: {
     width: num('Width in cells, 2 to 60.', 12),
     height: num('Height in cells, 2 to 60.', 12),

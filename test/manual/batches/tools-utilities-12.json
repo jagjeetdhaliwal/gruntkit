@@ -1,0 +1,235 @@
+[
+ {
+  "page": "ev-charging-cost",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (60 kWh 20-80% 7 kW 0.30: 12, 36/40 kWh, 5 h 43 min, 225 km - checked by hand); 77 kWh 10-100% 11 kW 0.287 88% (22.60 by hand); from 80 to 20 (clear refusal); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, cost line (page, CLI, agent box)",
+    "what": "The cost is printed as a bare rounded number: 'cost: 12' for the example and 'cost: 22.6' for 77 kWh at 0.287. It does not read as money (no two decimals) and has nothing tying it to the price's currency, unlike the money tools, which now show 22.60.",
+    "suggestion": "src/engines/travel/cars.ts evChargingCost returns money() from calc/util.ts, which only rounds to 2 places. Format it as text with two decimals (e.g. '22.60 (at 0.287 per kWh)'), or use the money tools' formatter; the same calc/util money() is likely used by other non-money tools."
+   }
+  ]
+ },
+ {
+  "page": "ev-range",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (75 kWh 80% 18 kWh/100km 250 km: 333.3 km, arrive 20% - by hand); 82 kWh 90% 3.5 mi/kWh 200 mi trip (258.3 mi, 20.3% - by hand); 60 kWh 50% 300 km trip (fails); 15% charge with 20% reserve; consumption 0 (refused); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, trip that cannot be made (e.g. battery 60, charge 50, consumption 18, trip 300)",
+    "what": "The result says 'arrivalCharge: -40%'. A battery cannot be at minus 40%; a person reads it as a glitch. The verdict line below it is right ('you need to charge about 50 more percentage points').",
+    "suggestion": "In src/engines/travel/cars.ts evRange, when the arrival charge is below 0, say where the car runs out instead (e.g. 'arrivalCharge: empty after about 167 km of 300 km')."
+   }
+  ]
+ },
+ {
+  "page": "vin-check-digit",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1M8GDM9AXKP042788 (X correct); JHMCM56557C404453 lower case (5 correct); WVWZZZ1JZXW000001, 5YJ3E1EA7KF317000, WBA3A5C51CF256551, SALGA2BE5KA123456 (wrong digits, expected digit checked in Python: 0, 2, 3, 1); 9-character VIN (clear refusal); desktop light, phone dark"
+ },
+ {
+  "page": "speed-eta",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (08:30, 300 km at 90, 30 min breaks: 12:20 - by hand); 23:15 400 km at 100 + 45 min (04:00 +1 day); dated overnight departure; '9pm' (refused); speed 0 and 25:00 (clear refusals); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "refusal for a 12-hour time (depart '9pm')",
+    "what": "'9pm' is refused with '\"9pm\" is not a time; write 09:00 or 2026-07-01 09:00'. The suggested fix is wrong: 9pm is 21:00, so a person who follows the hint gets an arrival twelve hours off. The site's meeting planner already accepts 9am.",
+    "suggestion": "Accept 12-hour times (9pm, 9:30 am) in the departure parser in src/engines/travel/trips.ts speedEta, or at least make the hint say 21:00 for a pm time (use the same reader as the meeting planner).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "distance-between-cities",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example London-Paris (344 km, 148 deg SSE; haversine 343.9 km, bearing 148.2); Sydney-Santiago 11370 km (haversine 11347); Sao Paulo-Bombay; St Petersburg-Washington; Reykjavik-Auckland; London-London; Paris, Texas (refused); Cambridge (refused with suggestions); Zurich, Zürich, Cologne, Köln, Koln, Urumqi, Malmo, Muenchen; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "city lookup, src/engines/travel/trips.ts findCity + src/engines/travel/geonames.ts",
+    "what": "Cities whose GeoNames ASCII name spells an umlaut as ue/oe are only found under that spelling: 'Zurich', 'Zürich', 'Cologne', 'Köln', 'Koln', 'Malmo', 'Malmö', 'Urumqi' are all refused as 'not in the table' (the table holds 'Zuerich', 'Koeln', 'Malmoe', 'UEruemqi', 'Duesseldorf', 'Tuerkmenabat', 'Camagueey'; about 23 such names). The OTHER_NAMES alias koln -> 'Cologne' points at a name the table does not have, so even the alias fails.",
+    "suggestion": "Store the GeoNames display name (or add the 'alternatenames' English/local spellings) and fold ü/ö/ä to u/o/a as well as ue/oe/ae when matching; fix the koln alias to the table's entry. Show the proper name in results ('Zürich', not 'Zuerich').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result and 'did you mean' list",
+    "what": "Names show in GeoNames ASCII form ('Camagueey, CU', 'UEruemqi') and the suggestions give bare two-letter country codes (GN, CU) that many people will not recognise.",
+    "suggestion": "Use the display names, and the country name in suggestions ('Camagüey, Cuba').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "plug-voltage-by-country",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example Japan from UK (adapter + converter, matches IEC World Plugs); US from Germany (adapter, voltage and 50/60 Hz notes); Brazil from US; India; Switzerland from France; South Africa from UK; Italy from Switzerland; Narnia (clear refusal); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "voltage verdict when the destination has two voltages (e.g. country Brazil, from US)",
+    "what": "Brazil is listed as '127/220 V', yet the verdict is 'same voltage range (120 V at home): no converter needed'. Many Brazilian states and Brasília are 220 V, so a US traveller told 'no converter needed' can plug a 120 V-only device into 220 V and destroy it.",
+    "suggestion": "In src/engines/travel/countries.ts plugVoltage, sameBand is true when ANY band overlaps; require all of the destination's voltages to be in the home band, and otherwise say 'some areas use 220 V: check the socket; chargers marked 100-240 V are fine'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "tipping-by-country",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example Japan; USA; United Kingdom; Iceland; China; Nepal (refused: not covered, says 51 countries); Brasil (refused); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description and meta description (also plug-voltage-by-country, random-country)",
+    "what": "The description ends 'City and country names from GeoNames (CC BY 4.0).' on tools that take no city at all, and on tipping it pushes the meta description to 157 characters with an attribution sentence.",
+    "suggestion": "Say 'Country names from GeoNames (CC BY 4.0).' on the country-only tools, or move the credit out of the description into the page footnote.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-country",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (3, seed quiz); 5 from Oceania seed 7; count 300 and 0 (clear refusal); continent Atlantis (refused, lists options); flags render; desktop light, phone dark"
+ },
+ {
+  "page": "plant-spacing",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 240x120 cm at 30 cm (32 = 8x4, by hand); 8x4 ft at 6 in square (128) and triangular (140 = 5x16 + 4x15, 9 rows at 5.2 in, by hand); 20x20 cm at 30 (clear refusal); spacing 0 (refused); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result with feet/inches input (length 8, width 4, ft, spacing 6 in)",
+    "what": "With an imperial bed the result still gives 'rowGap: 13.2 cm' and only 'perSquareMetre: 47.09'; the bed area has sq ft but the row gap a person must mark out is in cm only.",
+    "suggestion": "In src/engines/travel/garden.ts give rowGap in the spacing unit as well (5.2 in) and plants per sq ft next to per m².",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "golf-handicap",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (5 rounds: 14.0, differential (113/131)(88-71.8)=13.97 by hand); 3 rounds (lowest -2.0 = 18.0); 6 differentials (mean of lowest 2 -1.0 = 17.2); 4 rounds with course handicap 18.1x140/113+1.5 = 24 (by hand, WHS table); slope 30 (clear refusal); plus handicap shown as +14.0; desktop light, phone dark"
+ },
+ {
+  "page": "bowling-score",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example perfect game 300; mixed game in symbols and the same as pin counts (156 both, by hand); 9/ x10 with 9 = 190; 7 5 (clear refusal); X X X in progress (score so far 30); desktop light, phone dark"
+ },
+ {
+  "page": "batting-average",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (.300/.381/.538/.919); 2023 Ohtani line 497 AB 151 H 26/8/44 91 BB 3 HBP 3 SF (.304/.412/.654 - matches published); hits > at-bats, extra-base hits > hits, 6.3 innings, 0 innings (clear refusals); pitching 0.2 IP 3 ER (ERA 40.50); desktop light, phone dark"
+ },
+ {
+  "page": "cricket-run-rate",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (5.38; 131 from 120 = 6.55; NRR +0.123); T20 chase 181 at 120 after 14.2 (61 from 34 = 10.76, current 8.37, by hand); target already passed; no balls left (clear refusal); overs 0 (refused); desktop light, phone dark"
+ },
+ {
+  "page": "climbing-grade-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples V5 (6C/6C+), 5.11a (6b+, VIII-); 7a and 7A; 5.9; VB; V10 (7C+); 6b+; VI+; 9c; 5.12; f7a; E5; Z9 (refused); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "grade reading (grade '7a' vs '7A', 'f7a', '5.12')",
+    "what": "Whether a grade is a sport route or a boulder rests on letter case alone: '7a' gives French route 5.11d / VIII+, '7A' gives Font boulder V6, and the result does not mention the other reading, though many climbers write Font grades in lower case. The common written forms 'f7a'/'F7A' (Font) and '5.12' (YDS without a letter) are refused as 'not a grade this tool knows'.",
+    "suggestion": "In the climbing engine (src/engines, climbing-grade-converter) accept an f/F prefix as Font and a bare 5.10-5.15 as its a-d span, and when a 6-9 grade could be either system, add a line 'as a boulder (Font 7A): V6' so the case mix-up is visible.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "elo-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (1500 v 1500: 1516/1484; draw 1800 v 2000 K20: 1805.2); 2100 v 1700 B wins K20 (2081.8 / 1718.2, checked in Python); K 0 (clear refusal); desktop light, phone dark"
+ },
+ {
+  "page": "block-circle-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 7; diameter 25 outline (picture and text agree, symmetric); 3 filled; 40 sphere (4064 blocks in 40 layers); 0, 2.5, 1000 (refused; 0 says 'must be a whole number', a little off but acted on); desktop light, phone dark"
+ },
+ {
+  "page": "nether-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples (1000,-250 -> 125,64,-32; back 1000,64,-248); -1003, 70, 77 -> -126, 70, 9 (floor division by hand); 'abc' (refused); desktop light, phone dark"
+ },
+ {
+  "page": "sensitivity-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example CS2 2 @800 -> Valorant 0.6286, 25.98 cm/360; Valorant 0.35 @1600 -> CS2 1.1136, 23.33 cm (yaw 0.07/0.022 by hand); Overwatch 2 6 @800 -> Apex at 1600 DPI 0.9; negative (clear refusal); desktop light, phone dark"
+ },
+ {
+  "page": "fps-frame-time",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples 144 fps (6.944 ms), 20 ms (50 fps); 59.94 fps (16.683 ms); 16.67 ms; 2000 ms (0.5 fps); 0 (refused); desktop light, phone dark"
+ },
+ {
+  "page": "drop-chance",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "examples 1/512 x512, 5% x100 at least 3; 0.1% x1000 (63.2305%, Python); '1 in 128' x200 at least 2 (46.3593%, binomial in Python); 0.004; 100%; 1/0 and drops > tries (clear refusals); desktop light, phone dark"
+ },
+ {
+  "page": "poker-odds",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples AhKh v QsQd on Kd7h2c (92.02/7.98) and on Th Jh 2h (98.18) - both match my own brute-force evaluator; three-way on the turn (30.95/61.90/7.14, brute force agrees); AA v 3 unknown (63.9%) and AKs v 8 unknown in the browser (20.7%, 2.6 s, matches published tables); 72o alone v one random (34.8%); full board; 2-card board, 'Xd', one card (clear refusals); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result with all five board cards (hands 'Ah Kh / Qs Qd', board 'Kd 7h 2c 9s 3d')",
+    "what": "The last line reads 'every one of the 1 possible boards counted'.",
+    "suggestion": "When the board is complete, say 'the board is complete: the hand is decided' (and '42 possible river cards' on the turn would read better than 'boards').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sudoku-solver",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (Wikipedia puzzle, known solution); Arto Inkala's 'hardest' puzzle (812753649... matches the published solution); the example pasted in grid form with bars and dashes; empty grid (one of many solutions, says so); '123' (clear refusal); generate hard in the browser (26 givens, picture grid, Generate again); desktop light, phone dark"
+ },
+ {
+  "page": "word-search-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "10 fruit words size 12 hard (all 10 answers checked in Python against the grid); café / ice cream / Москва / sun (accents dropped, space removed, Cyrillic listed as skipped); elephant in 5, 31-letter word, empty (clear refusals); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result picture (the printable grid), desktop",
+    "what": "In the picture the word list under the grid is set at about a third of the size of the grid letters (roughly 7 px on screen at 1280 wide), and the grid fills only about half the picture's width, so the list a child must read off is hard to read on screen and small when printed.",
+    "suggestion": "In the word-search SVG, size the word list relative to the grid letters (e.g. 70-80% of the cell letter size) and let the grid use the full width.",
+    "fixed": true
+   }
+  ]
+ }
+]

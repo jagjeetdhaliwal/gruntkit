@@ -175,6 +175,28 @@
     "currentAge": 30
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-readable",
+   "kind": "normal",
+   "title": "30,000 basic from 55 to 58: readable lines and a year table",
+   "args": {
+    "monthlyBasic": 30000,
+    "currentAge": 55
+   },
+   "expect": {
+    "contains": [
+     "balance at retirement: 241,143.48",
+     "employer contributions: 84,600.00",
+     "to the pension scheme (EPS): 45,000.00",
+     "58       30,000.00  241,143.48"
+    ],
+    "data": {
+     "balanceAtRetirement": 241143.48,
+     "employerContributions": 84600
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): text was code-named keys and a run-on yearly list. Python: employer 3,600 - EPS 1,250 (8.33% of 15,000) = 2,350 a month; monthly balances with interest at 8.25%/12 credited yearly give 241,143.48."
   }
  ]
 }

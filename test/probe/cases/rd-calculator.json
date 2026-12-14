@@ -141,6 +141,25 @@
    "expect": {
     "error": "greater than 0"
    }
+  },
+  {
+   "id": "n-readable",
+   "kind": "normal",
+   "title": "5,000 a month at 7% for 12 months: readable lines",
+   "args": {
+    "monthlyDeposit": 5000,
+    "annualRatePercent": 7,
+    "months": 12
+   },
+   "expect": {
+    "contains": [
+     "maturity value: 62,310.66\ntotal deposited: 60,000.00\ninterest earned: 2,310.66"
+    ],
+    "data": {
+     "maturityValue": 62310.66
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): text was code-named keys. Python: sum of 5000 x (1 + 0.07/4)^(k/3) for k = 1..12 = 62,310.66."
   }
  ]
 }

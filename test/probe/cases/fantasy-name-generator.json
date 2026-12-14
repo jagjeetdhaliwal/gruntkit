@@ -13,6 +13,7 @@
   {"id": "e-no-doubled-vowels", "kind": "edge", "title": "doubled vowels at the joins are folded", "args": {"kind": "elf", "count": 50, "familyName": false, "seed": "v"}, "expect": {"matches": "^(?:(?!([aeiouy])\\1)[\\s\\S])*\\n\\nElf names; seed"}, "source": "comment in wordplay.ts"},
   {"id": "b-count-zero", "kind": "breaking", "title": "count 0", "args": {"count": 0}, "outcome": "refused"},
   {"id": "b-count-51", "kind": "breaking", "title": "count 51", "args": {"count": 51}, "outcome": "refused"},
-  {"id": "b-kind-unknown", "kind": "breaking", "title": "an unknown people", "args": {"kind": "goblin"}, "outcome": "refused"}
+  {"id": "b-kind-unknown", "kind": "breaking", "title": "an unknown people", "args": {"kind": "goblin"}, "outcome": "refused"},
+  {"id": "n-no-triple-letter", "kind": "normal", "title": "halfling names, seed z: no letter three times running", "args": {"kind": "halfling", "seed": "z"}, "expect": {"matches": "^(?![\\s\\S]*(\\w)\\1\\1)[\\s\\S]*Lilewise Hilleaf"}, "source": "Added after the by-hand review (2026-12-14): seed z gave \"Lilewise Hillleaf\"; a join that would make three of a letter drops one."}
  ]
 }

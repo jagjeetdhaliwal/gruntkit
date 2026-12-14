@@ -152,6 +152,8 @@ const S = {
   doVerb: words('sang laughed waited danced slept whistled wandered shouted sneezed giggled paused listened worked rested shivered'),
   adverb: words('slowly quietly happily carefully suddenly proudly gently loudly bravely secretly cheerfully nervously patiently politely eagerly'),
   time: ['yesterday', 'this morning', 'last Tuesday', 'at midnight', 'after lunch', 'before dawn', 'every Sunday', 'during the storm', 'on a rainy afternoon', 'just before tea'],
+  // For "If you visit ...": times still to come, or that come round again, never past ones.
+  laterTime: ['tomorrow', 'next Tuesday', 'this weekend', 'at midnight', 'after lunch', 'before dawn', 'every Sunday', 'in the spring', 'on a rainy afternoon', 'just before tea'],
   feeling: words('glad surprised worried delighted puzzled amused relieved confused excited calm'),
 };
 
@@ -159,11 +161,11 @@ const article = (word: string) => (/^[aeiou]/i.test(word) ? `an ${word}` : `a ${
 
 const TEMPLATES: ((r: () => number) => string)[] = [
   (r) => `The ${pick(S.adjective, r)} ${pick(S.person, r)} ${pick(S.pastVerb, r)} ${article(pick(S.thing, r))} near ${pick(S.place, r)}.`,
-  (r) => `${cap(pick(S.time, r))}, ${article(pick(S.adjective, r))} ${pick(S.animal, r)} ${pick(S.doVerb, r)} ${pick(S.adverb, r)} in ${pick(S.place, r)}.`,
+  (r) => `${cap(pick(S.time, r))}, ${article(pick(S.adjective, r))} ${pick(S.animal, r)} ${pick(S.doVerb, r)} ${pick(S.adverb, r)} near ${pick(S.place, r)}.`,
   (r) => `Nobody expected the ${pick(S.animal, r)} to bring ${article(pick(S.thing, r))} to ${pick(S.place, r)}.`,
   (r) => `My ${pick(S.adjective, r)} neighbour, ${article(pick(S.person, r))}, ${pick(S.doVerb, r)} until the ${pick(S.thing, r)} fell over.`,
   (r) => `The ${pick(S.person, r)} was ${pick(S.feeling, r)} to see ${article(pick(S.animal, r))} with ${article(pick(S.thing, r))}.`,
-  (r) => `If you visit ${pick(S.place, r)} ${pick(S.time, r)}, bring ${article(pick(S.adjective, r))} ${pick(S.thing, r)}.`,
+  (r) => `If you visit ${pick(S.place, r)} ${pick(S.laterTime, r)}, bring ${article(pick(S.adjective, r))} ${pick(S.thing, r)}.`,
   (r) => `${cap(article(pick(S.adjective, r)))} ${pick(S.animal, r)} and ${article(pick(S.person, r))} ${pick(S.pastVerb, r)} the same ${pick(S.thing, r)} ${pick(S.time, r)}.`,
   (r) => `Why did the ${pick(S.person, r)} leave ${article(pick(S.thing, r))} at ${pick(S.place, r)}?`,
 ];
@@ -290,7 +292,8 @@ export const fantasyNameGenerator: Engine = {
       // Fold doubled vowels at the joins ("Aeiel" reads badly).
       given = given.replace(/([aeiouy])\1+/gi, '$1');
       const family = args.familyName && folk.family ? ` ${pick(folk.family[0], random)}${pick(folk.family[1], random)}` : '';
-      names.add(`${given}${family}`);
+      // No letter three times running where parts join (Hill + leaf is Hilleaf).
+      names.add(`${given}${family}`.replace(/(\p{L})\1\1+/giu, '$1$1'));
     }
     const list = [...names];
     return { text: `${list.join('\n')}\n\n${folk.label} names; seed: ${used}`, data: { names: list, kind: args.kind, seed: used } };

@@ -7,6 +7,7 @@ import { randomSource } from '../design/util.ts';
 import { seedOf } from '../games/puzzles.ts';
 import type { Platform } from '../../platform.ts';
 import { COMMON, lettersOnly, line, loadRanks, loadWords, order } from './words.ts';
+import { isOffensive } from './offensive.ts';
 import { CMU_CREDIT, loadPronunciations, nearKey, respell, type Rhymer } from './pronounce.ts';
 
 const seedParam = { type: 'string', default: '', description: 'Any text; the same seed and settings give the same words. Empty picks a random seed, which is reported.' } as const;
@@ -25,7 +26,7 @@ export const randomWord: Engine = {
     minLength: { type: 'number', default: 3, description: 'Shortest word, 2 to 15 letters.' },
     maxLength: { type: 'number', default: 8, description: 'Longest word, 2 to 15 letters.' },
     startsWith: { type: 'string', default: '', description: 'Only words that start with these letters.' },
-    common: { type: 'boolean', default: true, description: 'Only everyday words (the 30,000 most used in English speech); off draws from all 172,823 words of the ENABLE list, many of them rare.' },
+    common: { type: 'boolean', default: true, description: 'Only everyday words (the 30,000 most used in English speech); off draws from the whole ENABLE list of 172,823 words, many of them rare. Slurs and crude words are left out either way.' },
     seed: seedParam,
   },
   async run(args, platform) {
@@ -35,7 +36,8 @@ export const randomWord: Engine = {
     if (min > max) throw new ToolError('"minLength" is more than "maxLength"');
     const starts = lettersOnly(args.startsWith, 'startsWith');
     const [words, rank] = await Promise.all([loadWords(platform), loadRanks()]);
-    const pool = words.filter((w) => w.length >= min && w.length <= max && w.startsWith(starts) && (!args.common || (rank.get(w) ?? Infinity) < COMMON));
+    // Slurs and crude words are never drawn, from either pool: the draws are for games and classrooms.
+    const pool = words.filter((w) => w.length >= min && w.length <= max && w.startsWith(starts) && (!args.common || (rank.get(w) ?? Infinity) < COMMON) && !isOffensive(w));
     if (pool.length === 0) throw new ToolError('No words fit these settings; allow other lengths or turn off "common"');
     const used = seedOf(args.seed);
     const random = randomSource(used);

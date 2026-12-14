@@ -58,7 +58,7 @@ export const wordplayExamples: Examples = {
       expect: { text: '"glimbight" is not in the CMU Pronouncing Dictionary (BSD), so its sound is unknown. These words are matched by spelling only: they end in the same letters from the last vowel, which may not sound the same.\n\nSpelling only, ending in -ight (127): right, night, might, tonight … and 123 more', data: { method: 'spelling', ending: 'ight', count: 127 } } },
   ],
   'random-word': [
-    { args: { count: 3, seed: 'picnic' }, expect: { data: { words: ['lad', 'relish', 'waitress'], pool: 15973, seed: 'picnic' } } },
+    { args: { count: 3, seed: 'picnic' }, expect: { data: { words: ['ladder', 'relish', 'waits'], pool: 15821, seed: 'picnic' } } },
     { title: 'short words starting with qu', args: { count: 2, startsWith: 'qu', maxLength: 5, seed: 'p' }, expect: { data: { words: ['quid', 'quote'], pool: 24 } } },
   ],
   'random-sentence': [

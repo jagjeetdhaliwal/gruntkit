@@ -79,6 +79,31 @@ export function findEconomy(data: CpiData, typed: string): Economy {
   throw new ToolError(`"${raw}" is not a country in the World Bank data. Use its name or ISO code, such as Japan or JPN.`);
 }
 
+// The World Bank's list names some countries in catalogue form ("Venezuela, RB", "Korea, Rep.");
+// in a sentence they read by their everyday names.
+const PLAIN_NAMES: Record<string, string> = {
+  'Bahamas, The': 'the Bahamas', 'Gambia, The': 'the Gambia', 'Congo, Dem. Rep.': 'the Democratic Republic of the Congo', 'Congo, Rep.': 'the Republic of the Congo',
+  'Egypt, Arab Rep.': 'Egypt', 'Micronesia, Fed. Sts.': 'Micronesia', 'Hong Kong SAR, China': 'Hong Kong', 'Macao SAR, China': 'Macao', 'Iran, Islamic Rep.': 'Iran',
+  'Korea, Rep.': 'South Korea', 'Lao PDR': 'Laos', 'Venezuela, RB': 'Venezuela', 'Yemen, Rep.': 'Yemen', 'Kyrgyz Republic': 'Kyrgyzstan', 'Slovak Republic': 'Slovakia',
+  'Russian Federation': 'Russia', 'Syrian Arab Republic': 'Syria', 'Brunei Darussalam': 'Brunei', 'Viet Nam': 'Vietnam', 'Turkiye': 'Türkiye', 'Naoero': 'Nauru',
+  "Cote d'Ivoire": "Côte d'Ivoire", 'Curacao': 'Curaçao', 'Sao Tome and Principe': 'São Tomé and Príncipe', 'Sint Maarten (Dutch part)': 'Sint Maarten',
+  'St. Kitts and Nevis': 'Saint Kitts and Nevis', 'St. Lucia': 'Saint Lucia', 'St. Vincent and the Grenadines': 'Saint Vincent and the Grenadines',
+  'West Bank and Gaza': 'the West Bank and Gaza', 'World': 'the world', 'Euro area': 'the euro area', 'European Union': 'the European Union', 'Arab World': 'the Arab world',
+};
+// Countries whose English names take "the".
+const WITH_THE = new Set(['United States', 'United Kingdom', 'United Arab Emirates', 'Netherlands', 'Philippines', 'Central African Republic', 'Dominican Republic',
+  'Solomon Islands', 'Cayman Islands', 'Comoros', 'Maldives']);
+const REGION = /^(Africa|Central Europe|East Asia|Europe|Latin America|Middle East|North America|South Asia|Sub-Saharan)/;
+
+/** The economy's name as it reads in a sentence: "the United States", "Venezuela", 'the "IDA only" group'. */
+export function placeName(e: Economy): string {
+  if (PLAIN_NAMES[e.name]) return PLAIN_NAMES[e.name]!;
+  if (WITH_THE.has(e.name)) return `the ${e.name}`;
+  if (e.aggregate && !REGION.test(e.name)) return `the "${e.name}" group`;
+  return e.name;
+}
+const capFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The price level of `to` over `from`: the product of each year's (1 + rate) after the earlier year. */
 export function priceFactor(economy: Economy, from: number, to: number): { factor: number; missing: number[] } {
   const [lo, hi] = from <= to ? [from, to] : [to, from];
@@ -134,15 +159,15 @@ export const inflationByCountry: Engine = {
     // A year's price level is known from the year before its first rate (the rate links the two).
     const earliest = economy.first - 1;
     for (const year of [from, to]) {
-      if (year < earliest || year > economy.last) throw new ToolError(`${economy.name} has figures for ${earliest}-${economy.last} in the World Bank data; ${year} is outside that`);
+      if (year < earliest || year > economy.last) throw new ToolError(`${capFirst(placeName(economy))} has figures for ${earliest}-${economy.last} in the World Bank data; ${year} is outside that`);
     }
     const { factor, missing } = priceFactor(economy, from, to);
-    if (missing.length) throw new ToolError(`The World Bank data for ${economy.name} has no inflation figure for ${yearRanges(missing)}, so ${from} and ${to} cannot be linked; pick years without gaps between them`);
+    if (missing.length) throw new ToolError(`The World Bank data for ${placeName(economy)} has no inflation figure for ${yearRanges(missing)}, so ${from} and ${to} cannot be linked; pick years without gaps between them`);
     const result = value * factor;
     const span = Math.abs(to - from);
     const yearly = span > 0 ? (Math.pow(from <= to ? factor : 1 / factor, 1 / span) - 1) * 100 : 0;
     const lines = [
-      `${amount(value)} in ${from} is worth ${amount(result)} in ${to} in ${economy.name} (${economy.iso3}).`,
+      `${amount(value)} in ${from} is worth ${amount(result)} in ${to} in ${placeName(economy)} (${economy.iso3}).`,
     ];
     if (span === 0) lines.push('The two years are the same, so nothing changes.');
     else {

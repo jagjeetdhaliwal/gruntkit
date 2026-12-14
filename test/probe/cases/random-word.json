@@ -13,6 +13,8 @@
   {"id": "b-no-match", "kind": "breaking", "title": "a prefix no word has", "args": {"count": 3, "startsWith": "xyzq"}, "expect": {"error": "No words fit"}},
   {"id": "b-min-over-max", "kind": "breaking", "title": "min above max", "args": {"minLength": 9, "maxLength": 3}, "expect": {"error": "more than"}},
   {"id": "b-accent", "kind": "breaking", "title": "an accented prefix", "args": {"startsWith": "é"}, "expect": {"error": "only the letters a to z"}},
-  {"id": "b-length-1", "kind": "breaking", "title": "minLength 1", "args": {"minLength": 1}, "expect": {"error": "from 2 to 15"}}
+  {"id": "b-length-1", "kind": "breaking", "title": "minLength 1", "args": {"minLength": 1}, "expect": {"error": "from 2 to 15"}},
+  {"id": "n-blocklist-f", "kind": "normal", "title": "everyday words starting with f, 4 to 6 letters: slurs and crude words are not in the pool", "args": {"count": 100, "minLength": 4, "maxLength": 6, "startsWith": "f", "seed": "x"}, "expect": {"data": {"pool": 449}}, "source": "Added after the by-hand review (2026-12-14): seed x drew swear words from this pool. Counted in Python: ENABLE words ranked in the top 30,000 of the spoken list, 4-6 letters, starting with f, minus the 395-word list in src/engines/everyday/offensive.ts: 449 (455 before)."},
+  {"id": "n-blocklist-full", "kind": "normal", "title": "whole list, 6 letters starting with n: offensive words left out there too", "args": {"common": false, "count": 1, "minLength": 6, "maxLength": 6, "startsWith": "n", "seed": "x"}, "expect": {"data": {"pool": 289}}, "source": "Added after the by-hand review (2026-12-14): counted in Python over the full ENABLE list minus the offensive-word list: 289."}
  ]
 }

@@ -189,6 +189,51 @@
    "expect": {
     "matches": "^(?![\\s\\S]*(Infinity|NaN|undefined))"
    }
+  },
+  {
+   "id": "n-the-united-states",
+   "kind": "normal",
+   "title": "default: \"in the United States\"",
+   "args": {
+    "country": "United States",
+    "fromYear": 2010,
+    "toYear": 2024
+   },
+   "expect": {
+    "contains": [
+     "in 2024 in the United States (USA)."
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): the sentence read \"in United States\"."
+  },
+  {
+   "id": "e-venezuela-name",
+   "kind": "edge",
+   "title": "Venezuela out of range: plain name in the refusal",
+   "args": {
+    "country": "VEN",
+    "fromYear": 2000
+   },
+   "expect": {
+    "error": "Venezuela has figures for 2008-2016"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the refusal read \"Venezuela, RB has figures\"."
+  },
+  {
+   "id": "n-korea-name",
+   "kind": "normal",
+   "title": "Korea, Rep. reads as South Korea",
+   "args": {
+    "country": "KOR",
+    "fromYear": 2010,
+    "toYear": 2020
+   },
+   "expect": {
+    "contains": [
+     "in 2020 in South Korea (KOR)."
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): World Bank catalogue names are shown as everyday names."
   }
  ]
 }

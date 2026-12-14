@@ -251,6 +251,22 @@
     "taxBands": "above, 150"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-readable-uk",
+   "kind": "normal",
+   "title": "UK 2025-26 on 60,000: readable lines",
+   "args": {
+    "grossAnnual": 60000,
+    "rates": "uk-2025-26"
+   },
+   "expect": {
+    "contains": [
+     "gross annual: 60,000.00\nincome tax: 11,432.00\nNational Insurance: 3,210.60\ntotal deductions: 14,642.60\nnet annual: 45,357.40\nnet monthly: 3,779.78",
+     "effective rate: 24.4%\nmarginal rate: 42%\n\nPersonal allowance"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): text was code-named keys with bare numbers and no gap before the notes. By hand: tax 37,700 x 20% + 9,730 x 40% = 11,432; NI 37,700 x 8% + 9,730 x 2% = 3,210.60; net 45,357.40 / 12 = 3,779.78."
   }
  ]
 }

@@ -161,6 +161,72 @@
    "expect": {
     "error": "above 0"
    }
+  },
+  {
+   "id": "n-subcent-break-even",
+   "kind": "normal",
+   "title": "coin at 0.00001234, 500 invested: break-even keeps 4 significant figures",
+   "args": {
+    "buyPrice": 1.234e-05,
+    "sellPrice": 2e-05,
+    "investment": 500
+   },
+   "expect": {
+    "contains": [
+     "break-even price: 0.00001234",
+     "coins: 40,518,638.57374392",
+     "profit: 310.37"
+    ],
+    "data": {
+     "breakEvenPrice": 1.234e-05,
+     "proceeds": 810.37
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): break-even showed as 0 (rounded to 2 places). By hand: 500 / 0.00001234 = 40,518,638.57 coins; x 0.00002 = 810.37; break-even with no fees is the buy price."
+  },
+  {
+   "id": "n-subcent-fees",
+   "kind": "normal",
+   "title": "sub-cent coin with 0.5% fees each way",
+   "args": {
+    "buyPrice": 1.234e-05,
+    "sellPrice": 2e-05,
+    "investment": 500,
+    "buyFeePercent": 0.5,
+    "sellFeePercent": 0.5
+   },
+   "expect": {
+    "contains": [
+     "buy fee: 2.50",
+     "break-even price: 0.00001246"
+    ],
+    "data": {
+     "breakEvenPrice": 1.246e-05
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): Python: coins = 497.50 / 0.00001234 = 40,316,045.38; break-even = 500 / (coins x 0.995) = 0.000012464."
+  },
+  {
+   "id": "n-readable",
+   "kind": "normal",
+   "title": "readable labels and money with thousands commas",
+   "args": {
+    "buyPrice": 40000,
+    "sellPrice": 50000,
+    "quantity": 0.025,
+    "buyFeePercent": 0.1,
+    "sellFeePercent": 0.1
+   },
+   "expect": {
+    "contains": [
+     "total cost: 1,001.00",
+     "sale value: 1,250.00",
+     "proceeds: 1,248.75",
+     "return on investment: 24.75%",
+     "break-even price: 40,080.08"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): text was code-named keys with bare numbers. By hand: 1,000 + 0.1% = 1,001; 1,250 - 1.25 = 1,248.75; break-even 1,001 / (0.025 x 0.999) = 40,080.08."
   }
  ]
 }

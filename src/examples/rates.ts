@@ -62,7 +62,7 @@ export const ratesExamples: Examples = {
     {
       title: 'back in time: today\'s money in an earlier year',
       args: { country: 'uk', amount: 50, fromYear: 2024, toYear: 1990 },
-      expect: { contains: ['50.00 in 2024 is worth 20.72 in 1990 in United Kingdom (GBR).', '+141.27% from 1990 to 2024 (34 years)'] },
+      expect: { contains: ['50.00 in 2024 is worth 20.72 in 1990 in the United Kingdom (GBR).', '+141.27% from 1990 to 2024 (34 years)'] },
       source: WORLD_BANK,
     },
     { title: 'a year the data does not reach', args: { country: 'United States', fromYear: 2000, toYear: 2025 }, expect: { error: '1959-2024' } },

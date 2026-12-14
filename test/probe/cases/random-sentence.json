@@ -4,7 +4,7 @@
  "updated": "2026-12-13",
  "notes": "Seeded output repeatable (two runs matched). Checked by reading the templates in src/engines/text/wordplay.ts: articles follow the next word (a/an by first vowel letter), each sentence starts with a capital and ends with . or ?.",
  "cases": [
-  {"id": "n-seeded", "kind": "normal", "title": "three sentences, seed s", "args": {"count": 3, "seed": "s"}, "expect": {"data": {"sentences": ["If you visit the market at midnight, bring a noisy piano.", "At midnight, a busy koala slept bravely in the bakery.", "My shiny neighbour, a pilot, giggled until the feather fell over."], "seed": "s"}}, "source": "repeatability: two runs matched; grammar checked by hand"},
+  {"id": "n-seeded", "kind": "normal", "title": "three sentences, seed s", "args": {"count": 3, "seed": "s"}, "expect": {"data": {"sentences": ["If you visit the market at midnight, bring a noisy piano.", "At midnight, a busy koala slept bravely near the bakery.", "My shiny neighbour, a pilot, giggled until the feather fell over."], "seed": "s"}}, "source": "repeatability: two runs matched; grammar checked by hand; Changed after the by-hand review (2026-12-14): the \"<time>, a <animal> <verb> <adverb> in <place>\" template now says \"near <place>\" (\"in the hilltop\", \"in the old bridge\" read badly)."},
   {"id": "n-shape", "kind": "normal", "title": "sentences start with a capital and end with . or ?", "args": {"count": 20}, "expect": {"matches": "^([A-Z][^\\n]*[.?]\\n){20}\\nseed: [a-km-z2-9]{8}$"}, "source": "templates"},
   {"id": "n-articles", "kind": "normal", "title": "no 'a' before a vowel and no 'an' before a consonant", "args": {"count": 50, "seed": "articles"}, "expect": {"matches": "^(?![\\s\\S]*\\b[Aa] [aeiou])(?![\\s\\S]*\\b[Aa]n [^aeiou])"}, "source": "English article rule (all words here have regular a/an)"},
   {"id": "e-max", "kind": "edge", "title": "50 sentences", "args": {"count": 50}, "expect": {"matches": "^([^\\n]+\\n){50}\\nseed: "}, "source": "description"},
@@ -12,6 +12,7 @@
   {"id": "e-unicode-seed", "kind": "edge", "title": "a right-to-left seed", "args": {"seed": "مرحبا"}, "expect": {"data": {"seed": "مرحبا"}}, "source": "description"},
   {"id": "b-zero", "kind": "breaking", "title": "count 0", "args": {"count": 0}, "expect": {"error": "from 1 to 50"}},
   {"id": "b-51", "kind": "breaking", "title": "count 51", "args": {"count": 51}, "expect": {"error": "from 1 to 50"}},
-  {"id": "b-fraction", "kind": "breaking", "title": "count 2.5", "args": {"count": 2.5}, "outcome": "refused"}
+  {"id": "b-fraction", "kind": "breaking", "title": "count 2.5", "args": {"count": 2.5}, "outcome": "refused"},
+  {"id": "n-visit-future", "kind": "normal", "title": "50 sentences, seed q: \"If you visit\" takes only times to come or that recur", "args": {"count": 50, "seed": "q"}, "expect": {"matches": "^(?![\\s\\S]*If you visit [^,]* (yesterday|this morning|last Tuesday|during the storm),)[\\s\\S]*If you visit the station tomorrow, bring a shiny blanket\\."}, "source": "Added after the by-hand review (2026-12-14): seed q gave \"If you visit the station yesterday, bring a shiny blanket.\"; that template now draws from its own list of future or habitual times. Checked by reading the 50 sentences."}
  ]
 }

@@ -112,7 +112,10 @@ export const loanComparison: Engine = {
     const saving = a.cost > b.cost ? a.cost - b.cost : b.cost - a.cost;
     const cheaper = a.cost === b.cost ? 'neither' : a.cost < b.cost ? 'A' : 'B';
     const show = ({ cost, ...rest }: ReturnType<typeof loanFigures>) => rest;
-    const rows = (['monthlyPayment', 'totalInterest', 'fees', 'totalCost', 'totalPaid', 'aprPercent'] as const).map((k) => [k, String(a[k]), String(b[k])]);
+    // Amounts are whole cents, so n * 100 rounds back to them exactly.
+    const cash = (n: number) => money(BigInt(Math.round(n * 100)));
+    const labels = { monthlyPayment: 'monthly payment', totalInterest: 'total interest', fees: 'fees', totalCost: 'total cost', totalPaid: 'total paid' } as const;
+    const rows = [...(Object.keys(labels) as (keyof typeof labels)[]).map((k) => [labels[k], cash(a[k]), cash(b[k])]), ['APR', `${a.aprPercent}%`, `${b.aprPercent}%`]];
     return {
       text: [table(['', 'A', 'B'], rows), '', cheaper === 'neither' ? 'Both cost the same in total.' : `Offer ${cheaper} is cheaper in total by ${money(saving)}.`, 'The total cost is the interest plus the fees; a longer term can mean a lower payment but more interest.'].join('\n'),
       data: { a: show(a), b: show(b), cheaper, saving: num(saving) },
@@ -231,10 +234,20 @@ export const cryptoProfit: Engine = {
     const profit = proceeds - cost;
     // The sale price at which the proceeds after the sell fee repay the cost (0 when the cost rounds to 0).
     const breakEven = div(fromCents(cost), mul(coins, ONE - sellFee));
-    return out({
+    // Below 1 the break-even keeps 4 significant figures, so a sub-cent coin does not show as 0.
+    const even = round(breakEven, 20);
+    const evenText = breakEven >= ONE || breakEven === 0n ? money(toCents(breakEven)) : even.toFixed(Math.min(20, 3 - Math.floor(Math.log10(even))));
+    const roi = cost === 0n ? undefined : round(div(fromCents(profit) * 100n, fromCents(cost)), 2);
+    const note = cost === 0n ? 'The cost rounds to 0.00, so there is no return on investment to give.' : undefined;
+    const result = out({
       coins: round(coins, 8), totalCost: num(cost), buyFee: num(fee), saleValue: num(grossSale), sellFee: num(saleFee), proceeds: num(proceeds),
-      profit: num(profit), roiPercent: cost === 0n ? undefined : round(div(fromCents(profit) * 100n, fromCents(cost)), 2), breakEvenPrice: round(breakEven, 2),
-      note: cost === 0n ? 'The cost rounds to 0.00, so there is no return on investment to give.' : undefined,
+      profit: num(profit), roiPercent: roi, breakEvenPrice: breakEven >= ONE ? round(breakEven, 2) : Number(evenText), note,
     });
+    const text = [
+      `coins: ${round(coins, 8).toLocaleString('en-US', { maximumFractionDigits: 8 })}`, `total cost: ${money(cost)}`, `buy fee: ${money(fee)}`,
+      `sale value: ${money(grossSale)}`, `sell fee: ${money(saleFee)}`, `proceeds: ${money(proceeds)}`, `profit: ${money(profit)}`,
+      ...(roi === undefined ? [] : [`return on investment: ${roi}%`]), `break-even price: ${evenText}`, ...(note ? ['', note] : []),
+    ].join('\n');
+    return { ...result, text };
   },
 };

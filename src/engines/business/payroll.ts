@@ -383,7 +383,15 @@ export const takeHomePay: Engine = {
       totalDeductions: num(deductions), netAnnual: num(net), netMonthly: num(toCents(fromCents(net) / 12n)), netWeekly: num(toCents(fromCents(net) / 52n)),
       effectiveRatePercent: gross > 0n ? roundTo(Number(deductions * 10000n / gross) / 100, 2) : 0, marginalRatePercent: marginal,
     });
-    return { text: [result.text, '', ...notes, named, ESTIMATE].filter(Boolean).join('\n'), data: { ...(result.data as object), rates: system ? system.name : 'your own bands' } };
+    const d = result.data as Record<string, number>;
+    // Readable lines; a label keeps its capital only when it is a name (National Insurance).
+    const said = (label: string) => (/^[A-Z]\w* [A-Z]/.test(label) ? label : label[0]!.toLowerCase() + label.slice(1));
+    const text = [
+      `gross annual: ${money(gross)}`, ...rowsOut.map(([label, amount]) => `${said(label)}: ${money(amount)}`),
+      `total deductions: ${money(deductions)}`, `net annual: ${money(net)}`, `net monthly: ${money(cents(d.netMonthly!, 'netMonthly'))}`, `net weekly: ${money(cents(d.netWeekly!, 'netWeekly'))}`,
+      `effective rate: ${d.effectiveRatePercent}%`, `marginal rate: ${d.marginalRatePercent}%`, '', ...notes, named, ESTIMATE,
+    ].join('\n');
+    return { text, data: { ...d, rates: system ? system.name : 'your own bands' } };
   },
 };
 

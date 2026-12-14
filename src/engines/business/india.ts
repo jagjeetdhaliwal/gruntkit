@@ -1,6 +1,6 @@
 // Indian savings and salary rules: recurring deposits, PPF, EPF, gratuity and the HRA exemption.
 import type { Engine } from '../../registry.ts';
-import { need, num as numParam, out } from '../calc/util.ts';
+import { need, num as numParam } from '../calc/util.ts';
 import { ONE, cents, centsTimes, div, fromCents, fx, money, mul, num, perPeriod, powReal, table, toCents, type Cents } from '../money/fixed.ts';
 import { ESTIMATE, percentOf } from './shared.ts';
 
@@ -26,7 +26,11 @@ export const rdCalculator: Engine = {
     for (let k = 1; k <= months; k++) maturity += mul(fromCents(each), powReal(growth, (k * perYear) / 12));
     const total = toCents(maturity);
     const paid = each * BigInt(months);
-    return out({ maturityValue: num(total), totalDeposited: num(paid), interestEarned: num(total - paid), note: 'Before any tax deducted at source (TDS) on the interest.' });
+    const note = 'Before any tax deducted at source (TDS) on the interest.';
+    return {
+      text: [`maturity value: ${money(total)}`, `total deposited: ${money(paid)}`, `interest earned: ${money(total - paid)}`, '', note].join('\n'),
+      data: { maturityValue: num(total), totalDeposited: num(paid), interestEarned: num(total - paid), note },
+    };
   },
 };
 
@@ -102,6 +106,7 @@ export const epfCalculator: Engine = {
     let pension = 0n;
     let interestTotal = 0n;
     const yearly: { age: number; monthlyBasic: number; balance: number }[] = [];
+    const rows: string[][] = [];
     for (let age = currentAge; age < retirementAge; age++) {
       // Contributions are rounded to the rupee. Of the employer's 12%, 8.33% of pay up to ₹15,000 goes to the pension scheme (EPS).
       const employee = rupee(percentOf(basic, employeePercent));
@@ -116,14 +121,19 @@ export const epfCalculator: Engine = {
       balance += credited;
       mine += employee * 12n; theirs += employer * 12n; pension += eps * 12n; interestTotal += credited;
       yearly.push({ age: age + 1, monthlyBasic: num(basic), balance: num(balance) });
+      rows.push([String(age + 1), money(basic), money(balance)]);
       basic = toCents(mul(fromCents(basic), ONE + fx(salaryIncreasePercent) / 100n));
     }
-    return out({
-      balanceAtRetirement: num(balance), yourContributions: num(mine), employerContributions: num(theirs), interestEarned: num(interestTotal),
-      toPensionSchemeEps: num(pension), years: retirementAge - currentAge,
-      note: `At ${annualRatePercent}% every year, with interest on each month's opening balance added at the year end. The EPS pension money is not part of the EPF balance. ${ESTIMATE}`,
-      yearly,
-    });
+    const years = retirementAge - currentAge;
+    const note = `At ${annualRatePercent}% every year, with interest on each month's opening balance added at the year end. The EPS pension money is not part of the EPF balance. ${ESTIMATE}`;
+    return {
+      text: [
+        `balance at retirement: ${money(balance)}`, `your contributions: ${money(mine)}`, `employer contributions: ${money(theirs)}`, `interest earned: ${money(interestTotal)}`,
+        `to the pension scheme (EPS): ${money(pension)}`, `years: ${years}`, '',
+        table(['age', 'monthly basic', 'balance'], rows), '', note,
+      ].join('\n'),
+      data: { balanceAtRetirement: num(balance), yourContributions: num(mine), employerContributions: num(theirs), interestEarned: num(interestTotal), toPensionSchemeEps: num(pension), years, note, yearly },
+    };
   },
 };
 

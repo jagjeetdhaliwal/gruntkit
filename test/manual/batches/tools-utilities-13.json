@@ -1,0 +1,296 @@
+[
+ {
+  "page": "crossword-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (CAT/ACE); 8 European capitals seed 1 (grid checked cell by cell: all crossings valid, numbering row-major right); line without colon (clear refusal naming the line); phone dark, desktop light"
+ },
+ {
+  "page": "maze-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 3x3 (path traced by hand: 7 cells, right); 40x25 with solution seed x; width 100 (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result text and agent box, desktop and phone",
+    "what": "A maze wider than about 33 cells (e.g. 40 x 25, with or without the solution) is printed as text that wraps, so the ASCII maze turns into a jumble of broken rows on both desktop and phone; the agent box wraps it too. Cause: laidOut() in web/src/tool-page.ts treats any line over 100 characters with 10+ ' \\S' runs as prose, and maze rows like '|  |     |' or '|()|() ()' match that.",
+    "suggestion": "Give the maze engine display: { pre: true } (src/engines/games/puzzles.ts) so its lines are kept and scroll sideways; the same applies to the other grid puzzles there (bingo, word search, crossword).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "bingo-card-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "75-ball example; 90-ball example (rows each have 5 numbers, columns in the right decades 1-9/10-19/.../80-90, sorted down); words mode with 25 meeting-bingo phrases x2 cards, seed m",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result picture (SVG), words mode",
+    "what": "Phrases longer than about 11 characters overflow their square and print over the neighbouring squares (e.g. 'Someone mentions the weather', 'Lets take this offline', 'Can you see my screen'), so a printed meeting-bingo card is unreadable. cardSvg() in src/engines/games/puzzles.ts only shrinks the font to a floor of 9px (Math.max(9, floor(cell*1.6/len))) and never wraps, so a 28-character phrase is ~140px wide in a 64px cell.",
+    "suggestion": "Wrap long words cards' text onto 2-3 lines (tspans) within the cell, and/or make words-mode cells larger; only then shrink the font.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text, words mode, desktop and phone",
+    "what": "The text version of word cards wraps phrases across lines ('Lets take / this offline', 'Kid / appears'), so the 5 columns cannot be read; same in the agent box. Same cause as maze-generator: laidOut() in web/src/tool-page.ts sees long rows with many spaces as prose.",
+    "suggestion": "Set display: { pre: true } on the bingo-cards engine.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "answer-ball",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 'Will it rain?' seed one; empty question; desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists random animal/word/country/sentence/date generators but not Coin Flip (coin-flip) or Random Picker (random-picker), the tools someone asking a yes-or-no question would actually want next; the keywords 'yes or no' and 'decision maker' point there.",
+    "suggestion": "Borrow coin-flip and random-picker as close kin for answer-ball (e.g. a shared 'decision' keyword)."
+   }
+  ]
+ },
+ {
+  "page": "random-animal",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 3 from all (seed zoo); 20 reptiles (refused: 'only 11 animals to draw from', clear); groups checked against the list in src/engines/games/fun.ts"
+ },
+ {
+  "page": "random-date",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (5 sorted 2024 dates); example 2 long format weekdays (weekday names checked in Python: 25 Mar 2024 Monday, 21 Thursday, 27 Wednesday); 2024-02-30 (clear refusal); 30 unique weekdays in March 2024 (refused: only 21 weekdays, correct)"
+ },
+ {
+  "page": "take-home-pay",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "UK 2025-26 £60,000 (by hand: tax 7,540 + 3,892 = 11,432; NI 3,016 + 194.60 = 3,210.60; net 45,357.40; marginal 42%: all match); worked examples £110k (62% taper) and £150k (47%) checked; gross -5 (clear refusal); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text and agent box",
+    "what": "The result is a dump of code-named keys with bare numbers ('incomeTax: 11432', 'nationalInsurance: 3210.6', 'netMonthly: 3779.78', 'effectiveRatePercent: 24.4'): no thousands separators, money not to two decimals, camelCase labels. Its siblings (ppf-calculator, gratuity-calculator, hra-calculator, stamp-duty-calculator) print readable labels and 1,234.00 amounts, so this page looks unfinished next to them. Cause: takeHomePay in src/engines/business/payroll.ts (out({...}) on line ~381; the '' spacer line is also dropped by filter(Boolean), so the notes run straight on from the numbers) builds its text with the generic out() key: value formatter instead of its own lines.",
+    "suggestion": "Write readable lines like the PPF and gratuity pages do (e.g. 'maturity value: 62,310.66').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "stamp-duty-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "England first-time buyer £450,000 (5% of 150,000 = 7,500, right); Scotland first-time £300,000 (4,000, right: 0% to 175k, 2%, 5%); Wales main £300,000 (75,000 x 6% = 4,500, right); Wales first-time (says no relief, right); worked examples England/Scotland/Wales checked against the published bands",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone, result and agent box",
+    "what": "On a phone the band table (band / rate / taxed / tax) wraps, so each row breaks over two lines and the columns no longer line up (e.g. '300,000.00 to 500,000.00    5%' then '150,000.00  7,500.00' under the wrong headings). Cause: laidOut() in web/src/tool-page.ts returns false for the whole result because the long 'Source: GOV.UK ...' sentence is prose, so the table wraps with it.",
+    "suggestion": "Let a table keep its lines even when a prose note follows (e.g. judge laid-out text per paragraph, or put the source in the result note), or set display.pre on this engine."
+   }
+  ]
+ },
+ {
+  "page": "rd-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 5,000/month 7% 12 months; 2,000/month 6.8% 24 months = 51,531.61 (Python: sum 2000 x 1.017^(k/3), k=1..24, same); months 0 (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text and agent box",
+    "what": "The result is a dump of code-named keys with bare numbers ('maturityValue: 62310.66', 'totalDeposited: 60000', 'interestEarned: 2310.66'): no thousands separators, money not to two decimals, camelCase labels. Its siblings (ppf-calculator, gratuity-calculator, hra-calculator, stamp-duty-calculator) print readable labels and 1,234.00 amounts, so this page looks unfinished next to them. Cause: rdCalculator in src/engines/business/india.ts builds its text with the generic out() key: value formatter instead of its own lines.",
+    "suggestion": "Write readable lines like the PPF and gratuity pages do (e.g. 'maturity value: 62,310.66').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ppf-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1.5 lakh a year for 15 years (Python yearly compounding at 7.1%: 4,068,209.22 vs 4,068,209.23, rounding of yearly credits); 100 a year (clear refusal naming the 500 to 1,50,000 limits); year table readable desktop and phone"
+ },
+ {
+  "page": "epf-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 30,000 basic age 30 to 32 (by hand: employee 3,600, EPS 1,250 on the capped 15,000 wage, employer EPF 2,350; year-1 interest 5,950 x 66 x 8.25%/12 = 2,699.81, balance 74,099.81: matches); retirement age below current age (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result text and agent box",
+    "what": "The result is a dump of code-named keys with bare numbers ('balanceAtRetirement: 154312.86', 'yourContributions: 86400', 'toPensionSchemeEps: 30000'): no thousands separators, money not to two decimals, camelCase labels. Its siblings (ppf-calculator, gratuity-calculator, hra-calculator, stamp-duty-calculator) print readable labels and 1,234.00 amounts, so this page looks unfinished next to them. Cause: epfCalculator in src/engines/business/india.ts builds its text with the generic out() key: value formatter instead of its own lines.",
+    "suggestion": "Write readable lines like the PPF and gratuity pages do (e.g. 'maturity value: 62,310.66').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description and intro",
+    "what": "The description says '3.67% from the employer after the pension share', but for any basic above ₹15,000 the tool (correctly) puts 12% minus a capped ₹1,250 EPS into EPF, e.g. ₹2,350 a month on ₹30,000 basic, not 3.67% (₹1,101). A user checking the result against the description will think it is wrong.",
+    "suggestion": "Say 'the employer's 12% minus the pension (EPS) share, 8.33% of pay up to ₹15,000'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gratuity-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 60,000 x 15/26 x 11 = 380,769.23 (by hand, right); outside the Act 15/30 x 10 = 300,000 (right); 3 years 2 months (warns about the five-year rule, good); years -1 (clear refusal)"
+ },
+ {
+  "page": "hra-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example metro (216,000 - 60,000 = 156,000, right); rent below 10% of salary (exempt 0, explained); limits listed underneath"
+ },
+ {
+  "page": "loan-comparison",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 20,000 at 6.9% vs 5.9% + 800 fee over 60 months (Python: payments 395.08 / 385.73, B's APR 7.6097% nominal: match); 200,000 at 6.5% 30 years vs 15 years (1,264.14 right); months 0 (refused); phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result table and agent box",
+    "what": "The comparison table's row labels are code names (monthlyPayment, totalInterest, totalCost, totalPaid, aprPercent) and the amounts are bare numbers ('3704.9', '23704.9', '255085.82'), while the sentence under it uses 238.64 / 141,486.57 style. Hard to read as a money comparison.",
+    "suggestion": "Use words ('monthly payment', 'APR %') and show amounts as 3,704.90 in loanComparison (src/engines/business/money-extra.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "crypto-profit",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1,000 at 40,000 out at 50,000, 0.1% fees (break-even 1000 / (0.024975 x 0.999) = 40,080.12, right); loss example; buy price 0 (refused); memecoin bought at 0.00001234 and sold at 0.00002 with 500 invested",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, low-priced coins",
+    "what": "For a coin priced below a cent the break-even price is shown as 0: buying at 0.00001234 with 500 invested gives 'breakEvenPrice: 0' (it should be about 0.00001234). The coins and profit are right. Cause: cryptoProfit in src/engines/business/money-extra.ts rounds breakEven with round(breakEven, 2).",
+    "suggestion": "Round the break-even price to significant figures (or to as many decimals as the buy price has, at least 2).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result text and agent box",
+    "what": "The result is code-named keys with bare numbers ('totalCost: 1000', 'saleValue: 1248.75', 'roiPercent: 24.75', 'proceeds: 1247.5'), not readable money lines like other money tools.",
+    "suggestion": "Readable labels and 1,247.50 amounts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-word",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 3 words seed picnic; 'qu' max 5; 100 common words starting fu / sh / cu / ni / wh, 4 to 6 letters; min > max (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, 'Common' (everyday words) on",
+    "what": "The everyday-word pool, offered 'for drawing games, charades or writing prompts', includes racial slurs and profanity: starting-letter draws gave 'nigger', 'cunt', 'cunts', 'fuck', 'fucker', 'fucked', 'whore', 'shit', 'shitty' (seed x, lengths 4 to 6). Any plain draw can land on them (they are in the 15,973-word default pool), which is a real risk in a classroom or party game. The pool is the ENABLE list filtered only by frequency rank (randomWord in src/engines/everyday/word-finders.ts); speech frequency ranks swear words high.",
+    "suggestion": "Filter the common pool (and ideally the full one, or behind an explicit 'include offensive words' switch) through a blocklist of slurs and profanity; also consider dropping proper nouns that slipped in (fuhrer, sharif, shawn, fuji).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-sentence",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2 sentences seed story; 6 sentences seed q; count 0 (refused)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "The 'If you visit <place> <time>, bring …' template pairs a future instruction with past times, giving ungrammatical sentences such as 'If you visit the station yesterday, bring a shiny blanket.' (seed q); 'last Tuesday' and 'this morning' do the same. The page promises grammatical sentences. Cause: TEMPLATES in src/engines/text/wordplay.ts draws from the shared S.time list (yesterday, last Tuesday, this morning…) for that template.",
+    "suggestion": "Give that template its own list of future/habitual times (at midnight, after lunch, every Sunday, on a rainy afternoon, before dawn).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-letter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 5 letters seed scat; 30 unique letters (clear refusal); count 5000 (refused, 1 to 100); English weighting table checked against the usual Lewand frequencies"
+ },
+ {
+  "page": "username-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 3 seed handle; own word 'Jaggi!!' (punctuation dropped, word built in); count 0 (refused)"
+ },
+ {
+  "page": "fantasy-name-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example elves seed quest; dwarf, orc, dragon, halfling x6 seed z; kind goblin (refused with the list of kinds)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, halfling family names",
+    "what": "Joined name parts can repeat a letter three times: 'Lilewise Hillleaf' (halfling, seed z).",
+    "suggestion": "When joining family-name parts, drop one letter where the join would make three of the same in a row (fantasyName in src/engines/text/wordplay.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "currency-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "the local preview has no /api/, so the page was run with a Playwright route forwarding /api/rates to gruntkit.com (script in the scratch folder); 1,250.50 usd to inr in lower case (115,352.34 INR at 92.245, both rates and date shown); 250 USD to EUR via CLI; XYZ (clear refusal naming a three-letter code)"
+ },
+ {
+  "page": "historical-exchange-rates",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "the local preview has no /api/, so the page was run with a Playwright route forwarding /api/rates to gruntkit.com (script in the scratch folder); 100 GBP to USD on 2008-09-15 (1.78632, matches the ECB USD 1.4238 / GBP 0.79705 cross); 1,000 GBP to EUR on 2024-01-02 via CLI (1.15271 = 1 / 0.86753 ECB); 1990-01-02 (clear refusal: rates start 1999-01-04); a Saturday (served from the multi-source table for that date)"
+ },
+ {
+  "page": "currency-chart",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "the local preview has no /api/, so the page was run with a Playwright route forwarding /api/rates to gruntkit.com (script in the scratch folder); USD to JPY 1 year (start, end, change, high, low agree with the series); desktop light and phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result chart, desktop and phone",
+    "what": "The chart is drawn 760 px wide with 11 px labels (chartSvg, src/engines/data/chart.ts) and shown shrunk to the ~350 px result panel, so the axis numbers, the 50-odd rotated weekly date labels and even the title come out about 5 px high: the y-axis values and dates cannot be read on either desktop or phone.",
+    "suggestion": "Let this chart take the full width under the form (as wide diagrams now do), and label only a handful of dates (e.g. one per month for 1y) so each label can be larger."
+   }
+  ]
+ },
+ {
+  "page": "inflation-by-country",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example India 2020 to 2023 (World Bank 5.13 / 6.70 / 5.65%, product 1.1851: right); United States 2000 to 2024 (+82.16%, matches CPI-U averages 172.2 to 313.7); UK 1950 (clear refusal: data 1959-2025); Venezuela 2010 to 2024 (clear refusal: figures only 2008-2016)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related includes 'Plug Type and Voltage by Country', unrelated to inflation (it matches only on the word 'country'), ahead of closer kin such as a salary/pay-raise or CPI tool.",
+    "suggestion": "Treat 'country' as a weak, generic word for relatedness, like the other filler words."
+   },
+   {
+    "severity": "copy",
+    "where": "result first line",
+    "what": "Country names are dropped in raw from the World Bank list, so the sentence reads '100.00 in 2000 is worth 182.16 in 2024 in United States (USA).' (no 'the') and refusals say 'Venezuela, RB has figures for 2008-2016'.",
+    "suggestion": "Keep a short list of display names that need 'the' (United States, United Kingdom, Netherlands, Philippines…) and tidy World Bank suffixes such as ', RB'.",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -133,7 +133,7 @@ export const businessTools: Tool[] = [
     description: 'Public Provident Fund maturity over 15 years (or with extensions): interest on the monthly balance, added each March, with a year-by-year table, at 7.1% by default.',
     keywords: ['ppf', 'public provident fund', 'ppf maturity', 'ppf interest', 'ppf 15 years'] }),
   defineTool(epfCalculator, { id: 'epf-calculator', name: 'EPF Calculator', category: 'utilities',
-    description: 'Employees\' Provident Fund balance at retirement: 12% from you, 3.67% from the employer after the pension share, pay rises and 8.25% interest (2024-25). An estimate.',
+    description: 'Employees\' Provident Fund balance at retirement: 12% from you, the employer\'s 12% minus the pension (EPS) share of 8.33% of pay up to ₹15,000, pay rises and 8.25% interest (2024-25). An estimate.',
     keywords: ['epf', 'pf calculator', 'provident fund', 'epf balance', 'eps', 'pf maturity'] }),
   defineTool(gratuityCalculator, { id: 'gratuity-calculator', name: 'Gratuity Calculator (India)', category: 'utilities',
     description: 'Gratuity under India\'s Payment of Gratuity Act: last pay × 15 / 26 × years, with over six months counting as a year, and the ₹20 lakh tax-free limit. An estimate.',
