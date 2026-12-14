@@ -15,7 +15,12 @@ import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, snippet, LEAVES, sec
 
 const SITE = 'https://gruntkit.com';
 /** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
-const capitalFirst = (text: string): string => { const up = text.charAt(0).toUpperCase(); return (up.length === 1 ? up : text.charAt(0)) + text.slice(1); };
+const capitalFirst = (text: string): string => {
+  // A word written with a capital inside (iPhone, eBay, macOS) keeps its own spelling.
+  if (/^\p{Ll}+\p{Lu}/u.test(text)) return text;
+  const up = text.charAt(0).toUpperCase();
+  return (up.length === 1 ? up : text.charAt(0)) + text.slice(1);
+};
 
 // GRUNTKIT_DIST names another build folder under web/ (a build made beside the one being served, then swapped in).
 const dist = new URL(`../web/${process.env.GRUNTKIT_DIST ?? 'dist'}/`, import.meta.url);
@@ -195,8 +200,25 @@ function closeness(a: string, b: string): number {
     const i = x.indexOf(p!);
     return i >= 0 && y.join('-') === [...x.slice(0, i), q!, ...x.slice(i + 1)].join('-');
   }));
-  const shared = x.filter((word) => word !== 'to' && y.includes(word)).length;
-  return (swapped || opposite ? 10 : 0) + shared;
+  const shared = x.filter((word) => word !== 'to' && !COMMON.has(word) && y.includes(word)).length;
+  // Words the two share in their names and keywords count too, at a lower weight, so a tool whose id
+  // shares nothing (nanoid) still sits beside the tools about the same thing.
+  const [m, n] = [topicWords(a), topicWords(b)];
+  const topical = [...m].filter((word) => n.has(word)).length;
+  return (swapped || opposite ? 10 : 0) + shared * 2 + Math.min(topical, 4);
+}
+
+const COMMON = new Set(['to', 'of', 'in', 'on', 'by', 'or', 'is', 'it', 'as', 'at', 'an', 'be', 'my', 'no', 'the', 'and', 'for', 'from', 'with', 'into', 'your', 'tool', 'tools', 'online', 'free', 'generator', 'converter', 'calculator', 'checker', 'maker', 'viewer', 'editor']);
+const topicCache = new Map<string, Set<string>>();
+function topicWords(id: string): Set<string> {
+  let words = topicCache.get(id);
+  if (!words) {
+    const entry = entries.get(id);
+    const text = [entry?.name ?? id, ...(entry?.keywords ?? [])].join(' ').toLowerCase();
+    words = new Set(text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !COMMON.has(word)));
+    topicCache.set(id, words);
+  }
+  return words;
 }
 
 function related(pageId: string, targetId: string): string {
@@ -205,11 +227,22 @@ function related(pageId: string, targetId: string): string {
   const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId);
   // A tool's counterpart (encode and decode, a-to-b and b-to-a) and its closest names come first; the
   // group's own order breaks ties.
-  const others = candidates
+  const ranked = candidates
     .map((item, index) => ({ item, index, score: closeness(targetId, item.id) }))
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .slice(0, 5)
-    .map(({ item }) => item);
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+  // A tool alone in its group on its subject (nanoid among the SQL tools) borrows close tools from the rest of
+  // its section first.
+  const near = ranked.filter((entry) => entry.score >= 2);
+  if (near.length < 3) {
+    const seen = new Set([pageId, targetId, ...near.map((entry) => entry.item.id)]);
+    const wider = place.section.groups.flatMap((group) => group.items)
+      .filter((item) => !seen.has(item.id) && (seen.add(item.id), true))
+      .map((item, index) => ({ item, index, score: closeness(targetId, item.id) }))
+      .filter((entry) => entry.score >= 2)
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+    near.push(...wider.slice(0, 3 - near.length));
+  }
+  const others = [...near, ...ranked.filter((entry) => !near.includes(entry))].slice(0, 5).map(({ item }) => item);
   return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${place.section.slug}" class="small-link">All ${esc(place.section.title.toLowerCase())} tools →</a></div>`;
 }
 
