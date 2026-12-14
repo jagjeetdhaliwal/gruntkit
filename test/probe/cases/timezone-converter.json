@@ -211,6 +211,129 @@
     "to": "UTC"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-bst-is-london",
+   "kind": "breaking",
+   "title": "BST is British Summer Time, not Bangladesh",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "America/New_York",
+    "to": "BST"
+   },
+   "expect": {
+    "contains": [
+     "BST was read as Europe/London"
+    ],
+    "data": {
+     "zones": [
+      {
+       "timeZone": "America/New_York"
+      },
+      {
+       "timeZone": "Europe/London",
+       "local": "2026-07-01T14:00:00+01:00"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); Python zoneinfo"
+  },
+  {
+   "id": "b-est-in-summer",
+   "kind": "breaking",
+   "title": "EST in July is New York time (EDT)",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "EST",
+    "to": "UTC"
+   },
+   "expect": {
+    "contains": [
+     "EST names only half the year"
+    ],
+    "data": {
+     "utc": "2026-07-01T13:00:00.000Z",
+     "zones": [
+      {
+       "timeZone": "America/New_York",
+       "utcOffset": "-04:00"
+      },
+      {
+       "timeZone": "UTC"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); Python zoneinfo"
+  },
+  {
+   "id": "b-ist-ambiguous",
+   "kind": "breaking",
+   "title": "IST is refused with the choices",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "IST",
+    "to": "UTC"
+   },
+   "expect": {
+    "error": "Asia/Kolkata"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-old-alias",
+   "kind": "breaking",
+   "title": "an old alias is refused, naming the zone",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "Japan",
+    "to": "UTC"
+   },
+   "expect": {
+    "error": "write Asia/Tokyo"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-lower-case-from",
+   "kind": "edge",
+   "title": "a lower-case from zone is shown canonical",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "asia/kolkata",
+    "to": "europe/berlin"
+   },
+   "expect": {
+    "data": {
+     "zones": [
+      {
+       "timeZone": "Asia/Kolkata"
+      },
+      {
+       "timeZone": "Europe/Berlin",
+       "local": "2026-07-01T05:30:00+02:00"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); Python zoneinfo"
+  },
+  {
+   "id": "e-offset-zone",
+   "kind": "edge",
+   "title": "an offset still works",
+   "args": {
+    "input": "2026-07-01T09:00",
+    "from": "+05:30",
+    "to": "UTC"
+   },
+   "expect": {
+    "data": {
+     "utc": "2026-07-01T03:30:00.000Z"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type Param, type ToolResult } from '../../registry.ts';
 import { encodeComponent } from '../uri.ts';
+import { relativeLuminance } from './color.ts';
 import { inRange, parseColor, toHex } from './util.ts';
 
 // QR Code Model 2 (ISO/IEC 18004), byte mode, versions 1-40.
@@ -309,20 +310,33 @@ const RENDER_PARAMS = {
   light: { type: 'string', description: 'Background colour as hex, rgb() or hsl().', default: '#ffffff' },
 } as const satisfies Record<string, Param>;
 
-function render(payload: string, args: Record<string, any>): ToolResult {
+/** A warning for colours many scanners cannot read: light modules on a dark ground, or too little contrast. */
+function colourWarning(dark: { r: number; g: number; b: number }, light: { r: number; g: number; b: number }): string | undefined {
+  const [ink, ground] = [relativeLuminance(dark), relativeLuminance(light)];
+  if (ink > ground) return 'The modules are lighter than the background (an inverted code): many phone cameras and scanners cannot read it, so test it before printing, or swap dark and light.';
+  const ratio = (ground + 0.05) / (ink + 0.05);
+  if (ratio < 4) return `The contrast between the dark and light colours is only ${ratio.toFixed(1)}:1; many scanners need about 4:1 or more, so test it before printing or use darker modules.`;
+  return undefined;
+}
+
+/** The QR picture as an SVG file (and data.svg), with what it holds in the text. */
+function render(payload: string, args: Record<string, any>, fileName: string): ToolResult {
   if (payload === '') throw new ToolError('Nothing to encode: the QR payload is empty');
   // A lone UTF-16 surrogate (half of an emoji) has no UTF-8 form; TextEncoder would quietly put U+FFFD in its place.
   if (/\p{Surrogate}/u.test(payload)) throw new ToolError('The text holds a lone surrogate (half of a character such as an emoji), which has no UTF-8 form; paste the character again');
   inRange('scale', args.scale, 1, 100, true);
   inRange('margin', args.margin, 0, 20, true);
   const symbol = encodeQr(new TextEncoder().encode(payload), args.errorCorrection as EccLevel);
-  const svg = qrSvg(symbol, {
-    scale: args.scale, margin: args.margin,
-    dark: toHex(parseColor(args.dark, 'dark')), light: toHex(parseColor(args.light, 'light')),
-  });
+  const [dark, light] = [parseColor(args.dark, 'dark'), parseColor(args.light, 'light')];
+  const svg = qrSvg(symbol, { scale: args.scale, margin: args.margin, dark: toHex(dark), light: toHex(light) });
+  const warning = colourWarning(dark, light);
   return {
-    text: svg,
+    text: `QR code, version ${symbol.version} (${symbol.size}×${symbol.size} modules), error correction ${symbol.level}, in ${fileName}. It holds:\n${payload}`,
+    files: [{ name: fileName, type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
+    ...(warning ? { note: warning } : {}),
     data: {
+      svg,
+      ...(warning ? { warnings: [warning] } : {}),
       payload,
       version: symbol.version,
       errorCorrection: symbol.level,
@@ -335,15 +349,17 @@ function render(payload: string, args: Record<string, any>): ToolResult {
 
 export const qr: Engine = {
   id: 'qr',
+  outputsFiles: true,
   params: {
     input: { type: 'text', description: 'Text or URL to encode, as UTF-8 bytes (up to 2953 bytes at level L).', required: true },
     ...RENDER_PARAMS,
   },
-  run: (args) => render(args.input, args),
+  run: (args) => render(args.input, args, 'qr-code.svg'),
 };
 
 export const wifiQr: Engine = {
   id: 'qr-wifi',
+  outputsFiles: true,
   params: {
     input: { type: 'text', description: 'Network name (SSID).', required: true },
     password: { type: 'string', description: 'Network password; required unless encryption is nopass.', default: '' },
@@ -364,8 +380,10 @@ export const wifiQr: Engine = {
     if (encryption === 'WEP' && ![5, 13].includes(password.length) && !/^(?:[0-9a-fA-F]{10}|[0-9a-fA-F]{26})$/.test(password)) warnings.push('A WEP key is 5 or 13 characters, or 10 or 26 hex digits; this one is neither');
     const escape = (value: string) => value.replace(/([\\;,:"])/g, '\\$1');
     const payload = `WIFI:T:${encryption};S:${escape(ssid)};${encryption === 'nopass' ? '' : `P:${escape(password)};`}${hidden ? 'H:true;' : ''};`;
-    const result = render(payload, args);
-    return warnings.length ? { ...result, data: { ...(result.data as object), warnings } } : result;
+    const result = render(payload, args, 'wifi-qr.svg');
+    if (!warnings.length) return result;
+    const all = [...warnings, ...((result.data as { warnings?: string[] }).warnings ?? [])];
+    return { ...result, data: { ...(result.data as object), warnings: all } };
   },
 };
 
@@ -404,6 +422,7 @@ function fold(line: string): string {
 
 export const vcardQr: Engine = {
   id: 'qr-vcard',
+  outputsFiles: true,
   params: {
     input: { type: 'text', description: 'Full name as it should be displayed, e.g. "Ada Lovelace".', required: true },
     firstName: { type: 'string', description: 'Given name for the structured name; if both this and lastName are empty, the full name is split at its last space.', default: '' },
@@ -433,7 +452,7 @@ export const vcardQr: Engine = {
     if (address.some(Boolean)) lines.push(`ADR:;;${address.join(';')}`);
     if (field('note')) lines.push(`NOTE:${field('note')}`);
     lines.push('END:VCARD');
-    return render(lines.map(fold).join('\r\n'), args);
+    return render(lines.map(fold).join('\r\n'), args, 'contact-qr.svg');
   },
 };
 
@@ -442,6 +461,7 @@ const VPA = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/;
 
 export const upiQr: Engine = {
   id: 'qr-upi',
+  outputsFiles: true,
   params: {
     input: { type: 'string', description: 'The payee\'s UPI ID, such as shop@okhdfcbank.', required: true },
     name: { type: 'string', description: 'Payee name shown in the payer\'s app.', required: true },
@@ -474,7 +494,7 @@ export const upiQr: Engine = {
     if (reference && !/^[A-Za-z0-9_-]{1,35}$/.test(reference)) throw new ToolError('reference must be 1 to 35 letters, digits, - or _');
     if (reference) parts.push(`tr=${reference}`);
     const link = `upi://pay?${parts.join('&')}`;
-    const result = render(link, args);
+    const result = render(link, args, 'upi-qr.svg');
     return { ...result, data: { link, ...(result.data as object) } };
   },
 };

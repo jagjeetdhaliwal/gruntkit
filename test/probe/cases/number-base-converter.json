@@ -16,7 +16,7 @@
   {"id": "e-huge", "kind": "edge", "title": "50,000 nines to base 7", "args": {"input": {"repeat": "9", "times": 50000}, "to": 7}, "outcome": "ok"},
   {"id": "b-bad-digit", "kind": "breaking", "title": "2 in base 2", "args": {"input": "12", "from": 2}, "expect": {"error": "not a digit in base 2"}},
   {"id": "b-prefix-only", "kind": "breaking", "title": "0x alone", "args": {"input": "0x", "to": 10}, "expect": {"error": "no digits"}},
-  {"id": "b-fraction", "kind": "breaking", "title": "1.5", "args": {"input": "1.5"}, "expect": {"error": "not a digit"}},
+  {"id": "b-fraction", "kind": "breaking", "title": "1.5", "args": {"input": "1.5"}, "expect": {"error": "Only whole numbers can be converted"}, "source": "Changed after the by-hand review (2026-12-14): a fraction is now refused as such (\".\" is not a digit in any base, so the old message pointed at the base)"},
   {"id": "b-base-1", "kind": "breaking", "title": "from base 1", "args": {"input": "10", "from": 1}, "expect": {"error": "from 2 to 36"}},
   {"id": "b-base-37", "kind": "breaking", "title": "to base 37", "args": {"input": "10", "to": 37}, "expect": {"error": "from 2 to 36"}}
  ]

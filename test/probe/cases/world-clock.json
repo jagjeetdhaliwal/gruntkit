@@ -149,6 +149,34 @@
     "at": "teatime"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-abbreviations",
+   "kind": "breaking",
+   "title": "PST and AEST read with daylight saving",
+   "args": {
+    "zones": "PST, AEST",
+    "at": "2026-01-15T00:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "PST was read as America/Los_Angeles",
+     "AEST was read as Australia/Sydney"
+    ],
+    "data": {
+     "zones": [
+      {
+       "timeZone": "America/Los_Angeles",
+       "local": "2026-01-14T16:00:00-08:00"
+      },
+      {
+       "timeZone": "Australia/Sydney",
+       "local": "2026-01-15T11:00:00+11:00"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); Python zoneinfo"
   }
  ]
 }

@@ -14,6 +14,7 @@
   {"id": "b-too-many-unique", "kind": "breaking", "title": "3 unique from 2", "args": {"input": "a\nb", "count": 3}, "expect": {"error": "Cannot pick 3 different options from 2"}},
   {"id": "b-empty", "kind": "breaking", "title": "only blank lines", "args": {"input": "\n\n"}, "expect": {"error": "no options"}},
   {"id": "b-count", "kind": "breaking", "title": "count 10001", "args": {"input": "x", "count": 10001, "unique": false}, "expect": {"error": "from 1 to 10000"}},
-  {"id": "b-big-list", "kind": "breaking", "title": "100,000 options, pick 10,000", "args": {"input": {"repeat": "option\n", "times": 100000}, "count": 10000}, "outcome": "ok"}
+  {"id": "b-big-list", "kind": "breaking", "title": "100,000 options, pick 10,000", "args": {"input": {"repeat": "option\n", "times": 100000}, "count": 10000}, "outcome": "ok"},
+  {"id": "e-blank-lines", "kind": "edge", "title": "blank lines around one option", "args": {"input": "\nonly\n\n"}, "expect": {"text": "only", "data": {"options": 1}}, "source": "Added after the by-hand review (2026-12-14): moved from the worked examples"}
  ]
 }

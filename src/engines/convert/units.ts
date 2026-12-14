@@ -102,15 +102,20 @@ const TABLE: Record<string, UnitSpec[]> = {
     u('GB', 'gigabyte', '1000000000'),
     u('TB', 'terabyte', '1000000000000'),
     u('PB', 'petabyte', '1000000000000000'),
+    u('EB', 'exabyte', '1000000000000000000'),
+    u('ZB', 'zettabyte', '1000000000000000000000'),
     u('KiB', 'kibibyte', '1024'),
     u('MiB', 'mebibyte', '1048576'),
     u('GiB', 'gibibyte', '1073741824'),
     u('TiB', 'tebibyte', '1099511627776'),
     u('PiB', 'pebibyte', '1125899906842624'),
+    u('EiB', 'exbibyte', '1152921504606846976'),
+    u('ZiB', 'zebibyte', '1180591620717411303424'),
     u('kbit', 'kilobit', '125'),
     u('Mbit', 'megabit', '125000'),
     u('Gbit', 'gigabit', '125000000'),
     u('Tbit', 'terabit', '125000000000'),
+    u('Pbit', 'petabit', '125000000000000'),
   ],
   time: [
     u('s', 'second', '1', 'sec'),
@@ -132,12 +137,12 @@ const TABLE: Record<string, UnitSpec[]> = {
   ],
   // Base unit: the degree. A radian is 180/π degrees, with π to 60 digits, far beyond any digits shown.
   angle: [
-    u('deg', 'degree', '1', 'degrees'),
+    u('deg', 'degree', '1', 'degrees', '°'),
     u('rad', 'radian', `180/${PI_60}`, 'radians'),
     u('grad', 'gradian', '0.9', 'gon', 'gradians'),
     u('turn', 'turn', '360', 'turns', 'revolution', 'rev'),
-    u('arcmin', 'minute of arc', '1/60', 'arcminute', 'arcminutes'),
-    u('arcsec', 'second of arc', '1/3600', 'arcsecond', 'arcseconds'),
+    u('arcmin', 'minute of arc', '1/60', 'arcminute', 'arcminutes', '′'),
+    u('arcsec', 'second of arc', '1/3600', 'arcsecond', 'arcseconds', '″'),
     u('mrad', 'milliradian', `0.18/${PI_60}`, 'milliradians', 'mil'),
   ],
   energy: [
@@ -190,15 +195,17 @@ for (const unit of UNITS) {
 }
 
 // A lower-case b is a bit: "Mb" is a megabit (as in "100 Mb broadband") and "MB" a megabyte, 8 times as much.
-const BIT_SYMBOLS: Record<string, string> = { Kb: 'kbit', Mb: 'Mbit', Gb: 'Gbit', Tb: 'Tbit' };
+const BIT_SYMBOLS: Record<string, string> = { Kb: 'kbit', Mb: 'Mbit', Gb: 'Gbit', Tb: 'Tbit', Pb: 'Pbit' };
 // All in lower case, "kb", "mb", "gb" and "tb" are written for both bits and bytes ("500kb" is usually a file
 // size, though kb is the SI kilobit), so they are refused, not guessed: either guess could be 8 times out.
-const EITHER = new Set(['kb', 'mb', 'gb', 'tb']);
+const EITHER = new Set(['kb', 'mb', 'gb', 'tb', 'pb']);
 
 /** Units a caller's text could mean: an exact symbol wins, otherwise names and aliases without regard to case. */
 function candidates(text: string, category: string): Unit[] {
   const pool = UNITS.filter((unit) => category === 'any' || unit.category === category);
-  const symbol = text.trim().replaceAll('²', '2').replaceAll('³', '3').replace(/^°/, '');
+  const trimmed = text.trim();
+  // A lone ° is the degree of angle; before a letter (°C, °F) it is dropped.
+  const symbol = trimmed === '°' ? 'deg' : trimmed.replaceAll('²', '2').replaceAll('³', '3').replace(/^°/, '');
   const exact = pool.filter((unit) => unit.symbol === symbol);
   if (exact.length > 0) return exact;
   const bit = BIT_SYMBOLS[symbol];
@@ -220,7 +227,7 @@ const listUnits = (category: string) =>
 const EXAMPLE_NAMES: Record<string, string> = {
   length: '"inches" or "metres"', mass: '"pounds" or "kilograms"', area: '"square feet" or "acres"', volume: '"cups" or "litres"',
   speed: '"knots" or "miles per hour"', temperature: '"celsius" or "fahrenheit"', data: '"megabytes" or "megabits"', time: '"hours" or "days"',
-  pressure: '"bar" or "atmosphere"', angle: '"degrees" or "radians"', energy: '"kilowatt hour" or "calorie"',
+  pressure: '"bar" or "atmosphere"', angle: '"degrees" or "radians" (or ° ′ ″ for degrees, arcminutes and arcseconds)', energy: '"kilowatt hour" or "calorie"',
 };
 const HINT_NOTES: Record<string, string> = {
   volume: ' Gallon, quart, pint, cup and fl oz on their own are US measures; impgal, impqt, imppt, impfloz (or "uk pint") are imperial.',

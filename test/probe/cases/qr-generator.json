@@ -60,10 +60,17 @@
      "errorCorrection": "M"
     },
     "contains": [
-     "width=\"264\" height=\"264\""
-    ]
+     "It holds:\nhttps://example.com"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "width=\"264\" height=\"264\""
+     ]
+    }
    },
-   "source": "ISO/IEC 18004 table 7: 19 bytes exceed 1-M (14), fit 2-M (26); (25 + 8) x 8 = 264; zxing-cpp decodes"
+   "source": "ISO/IEC 18004 table 7: 19 bytes exceed 1-M (14), fit 2-M (26); (25 + 8) x 8 = 264; zxing-cpp decodes; Changed after the by-hand review (2026-12-14): the SVG now comes as a file (and data.svg), not as the text; checked again by decoding it with qr-scanner"
   },
   {
    "id": "n-unicode",
@@ -193,11 +200,14 @@
     "margin": 0
    },
    "expect": {
-    "contains": [
-     "width=\"21\" height=\"21\""
-    ]
+    "files": {
+     "count": 1,
+     "contains": [
+      "width=\"21\" height=\"21\""
+     ]
+    }
    },
-   "source": "21 modules"
+   "source": "21 modules; Changed after the by-hand review (2026-12-14): the SVG now comes as a file"
   },
   {
    "id": "b-too-long",
@@ -272,6 +282,42 @@
     "input": "a\ud800b"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-inverted-colours",
+   "kind": "breaking",
+   "title": "light modules on a dark ground are warned about",
+   "args": {
+    "input": "HELLO",
+    "dark": "#ffffff",
+    "light": "#000000"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "The modules are lighter than the background (an inverted code): many phone cameras and scanners cannot read it, so test it before printing, or swap dark and light."
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-low-contrast",
+   "kind": "breaking",
+   "title": "#eeeeee on white is warned about",
+   "args": {
+    "input": "HELLO",
+    "dark": "#eeeeee",
+    "light": "#ffffff"
+   },
+   "expect": {
+    "data": {
+     "warnings": [
+      "The contrast between the dark and light colours is only 1.2:1; many scanners need about 4:1 or more, so test it before printing or use darker modules."
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); WCAG contrast (1 + 0.05) / (0.855 + 0.05) = 1.16 by hand"
   }
  ]
 }

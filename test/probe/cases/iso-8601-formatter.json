@@ -229,6 +229,22 @@
     "input": "2016-12-31T23:59:60Z"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-bst",
+   "kind": "breaking",
+   "title": "BST is read as Europe/London",
+   "args": {
+    "input": "2026-07-01T12:00:00Z",
+    "timeZone": "BST"
+   },
+   "expect": {
+    "data": {
+     "timeZone": "Europe/London",
+     "local": "2026-07-01T13:00:00+01:00"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14); Python zoneinfo"
   }
  ]
 }

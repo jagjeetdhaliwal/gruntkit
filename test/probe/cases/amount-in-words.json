@@ -16,6 +16,14 @@
   {"id": "b-negative", "kind": "breaking", "title": "-0.56", "args": {"input": "-0.56"}, "expect": {"error": "cannot be negative"}},
   {"id": "b-exponent", "kind": "breaking", "title": "1e3", "args": {"input": "1e3"}, "expect": {"error": "written in digits"}},
   {"id": "b-fullwidth", "kind": "breaking", "title": "full-width digits", "args": {"input": "１２"}, "outcome": "refused"},
-  {"id": "b-too-long", "kind": "breaking", "title": "67 digits", "args": {"input": "1000000000000000000000000000000000000000000000000000000000000000000"}, "expect": {"error": "more than 36 digits"}}
+  {"id": "b-too-long", "kind": "breaking", "title": "67 digits", "args": {"input": "1000000000000000000000000000000000000000000000000000000000000000000"}, "expect": {"error": "more than 36 digits"}},
+  {"id": "b-decimal-comma-euros", "kind": "breaking", "title": "\"12,50\" euros is twelve euros fifty, not 1250", "args": {"input": "12,50", "currency": "euros"}, "expect": {"text": "Twelve and 50/100 euros"}, "source": "Added after the by-hand review (2026-12-14): the by-hand review found 1250 here"},
+  {"id": "b-european-amount", "kind": "breaking", "title": "\"1.234,56\" euros", "args": {"input": "1.234,56", "currency": "euros"}, "expect": {"text": "One thousand two hundred thirty-four and 56/100 euros"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "b-comma-neither", "kind": "breaking", "title": "\"1,234,5\" is refused, not guessed", "args": {"input": "1,234,5"}, "expect": {"error": "does not read as one number"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "n-dollar-sign", "kind": "normal", "title": "\"$1,234.56\" with the sign", "args": {"input": "$1,234.56"}, "expect": {"text": "One thousand two hundred thirty-four and 56/100 dollars"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "b-sign-currency-clash", "kind": "breaking", "title": "a rupee sign with \"dollars\" is refused", "args": {"input": "₹100"}, "expect": {"error": "sign ₹"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "n-lakh", "kind": "normal", "title": "rupees in lakh", "args": {"input": "2500000.05", "currency": "rupees"}, "expect": {"text": "Twenty-five lakh and 05/100 rupees", "data": {"numbering": "indian"}}, "source": "Added after the by-hand review (2026-12-14): 25,00,000 is 25 lakh"},
+  {"id": "n-lakh-grouping", "kind": "normal", "title": "Indian grouping and the ₹ sign", "args": {"input": "₹12,34,567.5", "currency": "rupees"}, "expect": {"text": "Twelve lakh thirty-four thousand five hundred sixty-seven and 50/100 rupees"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "e-international-rupees", "kind": "edge", "title": "rupees with international numbering", "args": {"input": "2500000", "currency": "rupees", "numbering": "international"}, "expect": {"text": "Two million five hundred thousand and 00/100 rupees"}, "source": "Added after the by-hand review (2026-12-14)"}
  ]
 }

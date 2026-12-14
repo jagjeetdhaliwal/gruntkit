@@ -320,9 +320,12 @@ test('qr-generator: module matrix of a known symbol', async () => {
     '100000100001010000000',
     '111111101111111110101',
   ]);
-  assert.match(result.text, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="21" height="21" viewBox="0 0 21 21" shape-rendering="crispEdges"><rect width="21" height="21" fill="#ffffff"\/><path fill="#000000" d="M0 0h7v1h-7zM8 0h2v1h-2zM12 0h1v1h-1zM14 0h7v1h-7z/);
+  // The SVG comes as a file and in data.svg; the text says what the code holds.
+  assert.match(result.text, /It holds:\nHELLO WORLD$/);
+  assert.equal(new TextDecoder().decode(result.files![0]!.bytes), d.svg);
+  assert.match(d.svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="21" height="21" viewBox="0 0 21 21" shape-rendering="crispEdges"><rect width="21" height="21" fill="#ffffff"\/><path fill="#000000" d="M0 0h7v1h-7zM8 0h2v1h-2zM12 0h1v1h-1zM14 0h7v1h-7z/);
   // The SVG path draws exactly the dark modules.
-  const drawn = [...result.text.matchAll(/M\d+ \d+h(\d+)v1/g)].reduce((sum, run) => sum + Number(run[1]), 0);
+  const drawn = [...(d.svg as string).matchAll(/M\d+ \d+h(\d+)v1/g)].reduce((sum, run) => sum + Number(run[1]), 0);
   assert.equal(drawn, d.rows.join('').split('1').length - 1);
 });
 
@@ -363,7 +366,8 @@ test('wifi-qr and vcard-qr build the right payload', async () => {
     'BEGIN:VCARD', 'VERSION:3.0', 'N:Lovelace;Ada;;;', 'FN:Ada Lovelace', 'ORG:Analytical Engines\\, Ltd',
     'TEL;TYPE=CELL:+44 20 7946 0000', 'EMAIL:ada@example.com', 'ADR:;;;London;;;UK', 'END:VCARD',
   ].join('\r\n'));
-  assert.match(card.text, /^<svg /);
+  assert.match((card.data as Record<string, any>).svg, /^<svg /);
+  assert.equal(card.files?.[0]?.name, 'contact-qr.svg');
   assert.equal((await data('vcard-qr', { input: 'Cher' })).payload, 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Cher;;;\r\nFN:Cher\r\nEND:VCARD');
   await assert.rejects(call('vcard-qr', { input: '  ' }), ToolError);
 });

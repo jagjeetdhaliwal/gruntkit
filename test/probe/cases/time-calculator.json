@@ -164,6 +164,64 @@
    "expect": {
     "error": "too large"
    }
+  },
+  {
+   "id": "n-timesheet-lines",
+   "kind": "normal",
+   "title": "one duration per line",
+   "args": {
+    "input": "8:45\n7:30\n9:15"
+   },
+   "expect": {
+    "data": {
+     "clock": "25:30:00",
+     "totalSeconds": 91800
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 525 + 450 + 555 = 1530 minutes by hand"
+  },
+  {
+   "id": "n-lines-with-minus",
+   "kind": "normal",
+   "title": "lines and a minus",
+   "args": {
+    "input": "8:45\n- 1:00\n\n30 mins"
+   },
+   "expect": {
+    "data": {
+     "clock": "8:15:00"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 8:45 - 1:00 + 0:30 by hand"
+  },
+  {
+   "id": "n-unit-words",
+   "kind": "normal",
+   "title": "unit words",
+   "args": {
+    "input": "1 hour 20 minutes + 2 hours"
+   },
+   "expect": {
+    "data": {
+     "clock": "3:20:00",
+     "totalSeconds": 12000
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-plural-short-words",
+   "kind": "normal",
+   "title": "hrs, mins, secs and a day",
+   "args": {
+    "input": "2 hrs 30 mins 15 secs + 1 day"
+   },
+   "expect": {
+    "data": {
+     "clock": "26:30:15"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 24 + 2:30:15 by hand"
   }
  ]
 }

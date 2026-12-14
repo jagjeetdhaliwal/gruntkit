@@ -52,10 +52,12 @@ export const convertExamples: Examples = {
     { args: { value: 180, from: 'deg', to: 'rad' }, expect: { text: '180 deg (degree) = 3.14159265359 rad (radian)' }, source: 'π to 12 digits' },
     { title: 'a radian in degrees', args: { value: 1, from: 'rad', to: 'deg' }, expect: { data: { result: '57.2957795131' } }, source: 'Python math.degrees(1)' },
     { title: 'gradians', args: { value: 90, from: 'degrees', to: 'grad' }, expect: { data: { result: '100', exact: true } }, source: 'by hand: 100 gradians to a right angle' },
+    { title: 'the degree sign and the prime for arcminutes', args: { value: 1.5, from: '°', to: '′' }, expect: { text: '1.5 deg (degree) = 90 arcmin (minute of arc)' }, source: 'by hand: 60 arcminutes to a degree' },
   ],
   'bytes-converter': [
     { args: { value: 1, from: 'GiB', to: 'MB' }, expect: { text: '1 GiB (gibibyte) = 1073.741824 MB (megabyte)' }, source: '2^30 / 10^6' },
     { args: { value: 8, from: 'Mbit', to: 'kB' }, expect: { data: { result: '1000' } }, source: '8,000,000 bits / 8 / 1000' },
+    { title: 'past petabytes', args: { value: 1, from: 'EiB', to: 'PB' }, expect: { data: { result: '1152.92150461' } }, source: 'Python 2**60 / 10**15 = 1152.921504606847' },
   ],
   'time-calculator': [
     {
@@ -64,6 +66,8 @@ export const convertExamples: Examples = {
       source: 'by hand: 5400 + 2700 - 20 = 8080 s',
     },
     { title: 'clock notation, going negative', args: { input: '0:30 - 1:15:30' }, expect: { data: { clock: '-0:45:30', negative: true, totalSeconds: -2730 } }, source: 'by hand' },
+    { title: 'a timesheet, one duration per line', args: { input: '8:45\n7:30\n9:15' }, expect: { data: { clock: '25:30:00', totalHours: 25.5 } }, source: 'by hand: 525 + 450 + 555 = 1530 minutes' },
+    { title: 'unit words', args: { input: '1 hour 20 minutes + 2 hours' }, expect: { data: { clock: '3:20:00' } }, source: 'by hand' },
     { title: 'a dangling operator is an error', args: { input: '1h +' }, expect: { error: 'ends with an operator' } },
   ],
   'date-difference': [
@@ -115,6 +119,13 @@ export const convertExamples: Examples = {
       source: 'Python zoneinfo',
     },
     { title: 'a time skipped by a DST change is an error', args: { input: '2026-03-08T02:30', from: 'America/New_York', to: 'UTC' }, expect: { error: 'does not exist' }, source: 'US clocks jump 02:00 -> 03:00 on 2026-03-08' },
+    {
+      title: 'abbreviations are read as the zones people mean, with daylight saving',
+      args: { input: '2026-07-01T09:00', from: 'Europe/London', to: 'BST, EST' },
+      expect: { contains: ['America/New_York  2026-07-01T04:00:00-04:00  Wednesday', 'note: BST was read as Europe/London', 'EST names only half the year'], data: { zones: [{ timeZone: 'Europe/London', utcOffset: '+01:00' }, { timeZone: 'America/New_York', utcOffset: '-04:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    { title: 'an ambiguous abbreviation is refused with the choices', args: { input: '2026-07-01T09:00', from: 'IST', to: 'UTC' }, expect: { error: 'India (Asia/Kolkata' } },
   ],
   'world-clock': [
     {
@@ -137,7 +148,7 @@ export const convertExamples: Examples = {
   ],
   'random-picker': [
     { title: 'random: checks shape only', args: { input: 'Ada\nAlan\nGrace', count: 2 }, expect: { matches: '^(Ada|Alan|Grace)\\n(Ada|Alan|Grace)$' } },
-    { title: 'one option is always picked', args: { input: '\nonly\n\n' }, expect: { text: 'only', data: { options: 1 } } },
+    { title: 'three raffle winners from eight names', args: { input: 'Amara\nBen\nChloé\nDev\nElif\nFinn\nGrace\nHiro', count: 3 }, expect: { matches: '^(Amara|Ben|Chloé|Dev|Elif|Finn|Grace|Hiro)\\n(Amara|Ben|Chloé|Dev|Elif|Finn|Grace|Hiro)\\n(Amara|Ben|Chloé|Dev|Elif|Finn|Grace|Hiro)$', data: { options: 8 } } },
     { title: 'more unique picks than options is an error', args: { input: 'a\nb', count: 3 }, expect: { error: 'Cannot pick 3' } },
   ],
   'dice-roller': [
@@ -152,6 +163,7 @@ export const convertExamples: Examples = {
     { args: { input: '255' }, expect: { text: 'binary: 11111111\noctal: 377\ndecimal: 255\nhex: ff' }, source: 'Python bin/oct/hex' },
     { title: 'prefix read automatically, big number', args: { input: '0xFFFFFFFFFFFFFFFFFF', to: 10 }, expect: { text: '4722366482869645213695' }, source: 'Python int("FF"*9, 16)' },
     { title: 'a digit outside the base is an error', args: { input: '19', from: 8 }, expect: { error: '"9" is not a digit in base 8' } },
+    { title: 'a fraction is an error', args: { input: '12.5' }, expect: { error: 'Only whole numbers can be converted' } },
   ],
   'roman-numerals': [
     { args: { input: '1994' }, expect: { text: 'MCMXCIV' } },
@@ -161,10 +173,15 @@ export const convertExamples: Examples = {
   'number-to-words': [
     { args: { input: '1234' }, expect: { text: 'one thousand two hundred thirty-four' } },
     { args: { input: '-1,000,000.05' }, expect: { text: 'minus one million point zero five' } },
+    { title: 'a decimal comma', args: { input: '1.234,56' }, expect: { text: 'one thousand two hundred thirty-four point five six', data: { note: 'Read "1.234,56" as 1234.56, with a decimal comma.' } } },
+    { title: 'a comma that is neither a thousands separator nor a decimal comma is an error', args: { input: '1,234,5' }, expect: { error: 'does not read as one number' } },
   ],
   'amount-in-words': [
     { args: { input: '1234.56' }, expect: { text: 'One thousand two hundred thirty-four and 56/100 dollars' } },
     { args: { input: '70.5', currency: 'euros' }, expect: { text: 'Seventy and 50/100 euros' } },
+    { title: 'a decimal comma is not read as a thousands separator', args: { input: '12,50', currency: 'euros' }, expect: { text: 'Twelve and 50/100 euros' } },
+    { title: 'a currency sign', args: { input: '$1,234.56' }, expect: { text: 'One thousand two hundred thirty-four and 56/100 dollars' } },
+    { title: 'rupees in lakh and crore', args: { input: '2500000.05', currency: 'rupees' }, expect: { text: 'Twenty-five lakh and 05/100 rupees', data: { numbering: 'indian' } }, source: 'by hand: 25,00,000 is 25 lakh' },
     { title: 'more than two decimals is an error', args: { input: '1.005' }, expect: { error: 'at most two decimal places' } },
   ],
   'password-strength-checker': [

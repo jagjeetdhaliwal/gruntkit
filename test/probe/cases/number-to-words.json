@@ -18,6 +18,11 @@
   {"id": "b-37-digits", "kind": "breaking", "title": "37 digits", "args": {"input": "1000000000000000000000000000000000000"}, "expect": {"error": "more than 36 digits"}},
   {"id": "b-exponent", "kind": "breaking", "title": "1e6", "args": {"input": "1e6"}, "expect": {"error": "written in digits"}},
   {"id": "b-letters", "kind": "breaking", "title": "letters", "args": {"input": "twelve"}, "outcome": "refused"},
-  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"input": ""}, "outcome": "refused"}
+  {"id": "b-empty", "kind": "breaking", "title": "empty", "args": {"input": ""}, "outcome": "refused"},
+  {"id": "b-decimal-comma-short", "kind": "breaking", "title": "\"1,23\" is a decimal comma, not 123", "args": {"input": "1,23"}, "expect": {"text": "one point two three"}, "source": "Added after the by-hand review (2026-12-14): a comma before two digits cannot group thousands"},
+  {"id": "b-decimal-comma-european", "kind": "breaking", "title": "\"1.234,56\" European style", "args": {"input": "1.234,56"}, "expect": {"text": "one thousand two hundred thirty-four point five six"}, "source": "Added after the by-hand review (2026-12-14): points group thousands, the comma is the decimal mark"},
+  {"id": "b-comma-neither", "kind": "breaking", "title": "\"1,234,5\" is refused, not guessed", "args": {"input": "1,234,5"}, "expect": {"error": "does not read as one number"}, "source": "Added after the by-hand review (2026-12-14)"},
+  {"id": "e-zero-comma", "kind": "edge", "title": "\"0,500\" is a half, not five hundred", "args": {"input": "0,500"}, "expect": {"text": "zero point five zero zero"}, "source": "Added after the by-hand review (2026-12-14): no thousands group starts with 0"},
+  {"id": "n-indian", "kind": "normal", "title": "Indian numbering", "args": {"input": "123456789", "numbering": "indian"}, "expect": {"text": "twelve crore thirty-four lakh fifty-six thousand seven hundred eighty-nine"}, "source": "Added after the by-hand review (2026-12-14): 12,34,56,789 by hand"}
  ]
 }

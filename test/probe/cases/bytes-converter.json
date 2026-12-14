@@ -226,6 +226,54 @@
     }
    },
    "source": "by hand: 10^9 bits / 8 = 125 x 10^6 bytes. Added after the by-hand review (2026-12-14): \"Gb\" was read as a gigabyte"
+  },
+  {
+   "id": "n-exabyte",
+   "kind": "normal",
+   "title": "EB to PB",
+   "args": {
+    "value": 1,
+    "from": "EB",
+    "to": "PB"
+   },
+   "expect": {
+    "data": {
+     "result": "1000"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-zebibyte",
+   "kind": "normal",
+   "title": "ZiB to EiB",
+   "args": {
+    "value": 1,
+    "from": "ZiB",
+    "to": "EiB"
+   },
+   "expect": {
+    "data": {
+     "result": "1024"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 2**70 / 2**60"
+  },
+  {
+   "id": "n-petabit",
+   "kind": "normal",
+   "title": "Pb is a petabit",
+   "args": {
+    "value": 1,
+    "from": "Pb",
+    "to": "TB"
+   },
+   "expect": {
+    "data": {
+     "result": "125"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 10**15 / 8 / 10**12"
   }
  ]
 }

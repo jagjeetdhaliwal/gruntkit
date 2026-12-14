@@ -1,8 +1,8 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { formatRational, parseDecimal } from './rational.ts';
 import {
-  addMonths, canonicalZone, dayNumber, formatDate, formatTime, fromDayNumber, isLeapYear, isoOffset,
-  isoWeekday, pad, parseDate, parseInstant, utcMs, wallFromMs, wallInZone, weekdayName, type CalendarDate,
+  addMonths, dayNumber, formatDate, formatTime, fromDayNumber, isLeapYear, isoOffset,
+  isoWeekday, pad, parseDate, parseInstant, resolveZone, utcMs, wallFromMs, wallInZone, weekdayName, type CalendarDate,
 } from './time-core.ts';
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -110,11 +110,11 @@ export const isoFormat: Engine = {
   id: 'iso-format',
   params: {
     input: { type: 'string', description: '"now", a Unix timestamp (seconds, or milliseconds from 12 digits up), or an ISO 8601 date-time; without an offset it is read as UTC.', default: 'now' },
-    timeZone: { type: 'string', description: 'IANA time zone for the local forms, such as Asia/Tokyo.', default: 'UTC' },
+    timeZone: { type: 'string', description: 'IANA time zone for the local forms, such as Asia/Tokyo, or UTC or an offset such as +05:30; common abbreviations (EST, BST, CET…) are read as the zone people mean, with a note.', default: 'UTC' },
   },
   run({ input, timeZone }) {
     const ms = parseInstant(input, 'input');
-    const zone = canonicalZone(timeZone);
+    const { zone, note } = resolveZone(timeZone);
     const utc = wallFromMs(ms);
     const { wall, offsetSeconds } = wallInZone(ms, zone);
     const offset = offsetSeconds === 0 ? 'Z' : isoOffset(offsetSeconds);
@@ -132,7 +132,8 @@ export const isoFormat: Engine = {
       unixSeconds: Math.floor(ms / 1000),
       unixMilliseconds: ms,
     };
-    return { text: Object.entries(data).map(([key, value]) => `${key}: ${value}`).join('\n'), data };
+    const text = Object.entries(data).map(([key, value]) => `${key}: ${value}`).join('\n');
+    return note ? { text, note, data: { ...data, note } } : { text, data };
   },
 };
 
@@ -262,9 +263,17 @@ export const workingDays: Engine = {
   },
 };
 
-const UNIT_MS: Record<string, number> = {
-  w: 604_800_000, d: 86_400_000, h: 3_600_000, hr: 3_600_000, m: 60_000, min: 60_000, s: 1000, sec: 1000, ms: 1,
-};
+const UNIT_MS: Record<string, number> = {};
+// Symbols, short forms and the words with their plurals ("1 hour 20 minutes", "2 hrs", "90 secs").
+for (const [size, ...names] of [
+  [604_800_000, 'w', 'wk', 'week'], [86_400_000, 'd', 'day'], [3_600_000, 'h', 'hr', 'hour'], [60_000, 'm', 'min', 'minute'],
+  [1000, 's', 'sec', 'second'], [1, 'ms', 'msec', 'millisecond'],
+] as [number, ...string[]][]) {
+  for (const name of names) {
+    UNIT_MS[name] = size;
+    if (name.length > 1 && name !== 'ms') UNIT_MS[`${name}s`] = size;
+  }
+}
 
 /** One duration, in milliseconds: "1:30", "1:30:15.5" or "1d 2h 30m 15s". */
 function parseDurationTerm(term: string): number {
@@ -272,12 +281,12 @@ function parseDurationTerm(term: string): number {
   if (clock) return Number(clock[1]) * 3_600_000 + Number(clock[2]) * 60_000 + Math.round(Number(clock[3] ?? 0) * 1000);
   const pieces = [...term.matchAll(/(\d+(?:\.\d+)?|\.\d+)\s*([a-z]+)\s*/gy)];
   if (pieces.length === 0 || pieces.reduce((length, piece) => length + piece[0].length, 0) !== term.length) {
-    throw new ToolError(`Could not read "${term}" as a duration. Write H:MM, H:MM:SS, or units such as "1d 2h 30m 15s" (w, d, h, m, s, ms)`);
+    throw new ToolError(`Could not read "${term}" as a duration. Write H:MM, H:MM:SS, or units such as "1d 2h 30m 15s" or "1 hour 20 minutes"`);
   }
   let total = 0n;
   for (const [, amount, unit] of pieces) {
     const size = UNIT_MS[unit!];
-    if (size === undefined) throw new ToolError(`Unknown duration unit "${unit}" in "${term}". Use w, d, h, m, s or ms`);
+    if (size === undefined) throw new ToolError(`Unknown duration unit "${unit}" in "${term}". Use w, d, h, m, s or ms, or the words (weeks, days, hours, minutes, seconds)`);
     const value = parseDecimal(amount!)!;
     const scaled = value.n * BigInt(size);
     total += (scaled * 2n + value.d) / (value.d * 2n);
@@ -291,18 +300,23 @@ export const timeCalc: Engine = {
   params: {
     input: {
       type: 'text', required: true,
-      description: 'Durations joined by + and -, each written H:MM, H:MM:SS or with units (w, d, h, m, s, ms), for example "1:45:00 + 2h 30m - 15m".',
+      description: 'Durations joined by + and -, or one per line (a line break adds), each written H:MM, H:MM:SS or with units (w, d, h, m, s, ms, or words such as hours and minutes), for example "1:45:00 + 2h 30m - 15m".',
     },
   },
   run({ input }) {
     const expression = input.trim().toLowerCase();
     if (expression === '') throw new ToolError('input is empty; give durations such as "1h 30m + 45m"');
-    const tokens = expression.split(/([+-])/).map((token: string) => token.trim());
+    // A line break between durations adds them, so a timesheet column can be pasted as it is.
+    const tokens = expression.split(/([+-]|\n)/).map((token: string) => (token === '\n' ? token : token.trim()));
     let total = 0;
     let sign = 1;
     let expectTerm = true;
     for (const token of tokens) {
       if (token === '') continue;
+      if (token === '\n') {
+        if (!expectTerm) { sign = 1; expectTerm = true; }
+        continue;
+      }
       if (token === '+' || token === '-') {
         if (expectTerm && token === '-') sign = -sign;
         else if (expectTerm) continue;

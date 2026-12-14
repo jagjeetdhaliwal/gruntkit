@@ -1,10 +1,17 @@
 import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import {
-  canonicalZone, checkInstant, formatDate, formatTime, instantFromWall, isoOffset, parseDateTime, utcMs, wallInZone, weekdayName,
+  checkInstant, formatDate, formatTime, instantFromWall, isoOffset, parseDateTime, resolveZone, utcMs, wallInZone, weekdayName,
 } from './time-core.ts';
 
-function zoneList(text: string, label: string): string[] {
-  const zones = String(text).split(/[\n,]/).map((zone) => zone.trim()).filter(Boolean).map(canonicalZone);
+/** Resolve a zone, keeping the note for an abbreviation (see resolveZone) once in `notes`. */
+function zoneWithNote(text: string, notes: string[]): string {
+  const { zone, note } = resolveZone(text);
+  if (note && !notes.includes(`note: ${note}`)) notes.push(`note: ${note}`);
+  return zone;
+}
+
+function zoneList(text: string, label: string, notes: string[]): string[] {
+  const zones = String(text).split(/[\n,]/).map((zone) => zone.trim()).filter(Boolean).map((zone) => zoneWithNote(zone, notes));
   if (zones.length === 0) throw new ToolError(`${label} needs at least one IANA time zone, such as Europe/Paris`);
   if (zones.length > 100) throw new ToolError(`${label} accepts at most 100 time zones`);
   return zones;
@@ -35,14 +42,14 @@ export const timezoneConvert: Engine = {
   id: 'timezone-convert',
   params: {
     input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
-    from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York.', default: 'UTC' },
-    to: { type: 'text', description: 'IANA time zones to convert to, one per line or comma-separated.', required: true },
+    from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York, or UTC, GMT or an offset such as +05:30. Common abbreviations (EST, PST, BST, CET, AEST…) are read as the zone people mean, with daylight saving, and a note says so; ambiguous ones (IST, CST) are refused with the choices.', default: 'UTC' },
+    to: { type: 'text', description: 'Time zones to convert to, one per line or comma-separated, written the same way.', required: true },
   },
   run({ input, from, to }) {
-    const source = canonicalZone(from);
-    const targets = zoneList(to, 'to');
-    const parsed = parseDateTime(input, 'input');
     const notes: string[] = [];
+    const source = zoneWithNote(from, notes);
+    const targets = zoneList(to, 'to', notes);
+    const parsed = parseDateTime(input, 'input');
     let ms: number;
     if (parsed.instantMs !== undefined) ms = parsed.instantMs;
     else if (parsed.offsetSeconds !== undefined) ms = utcMs(parsed.wall) - parsed.offsetSeconds * 1000;
@@ -59,13 +66,14 @@ export const timezoneConvert: Engine = {
 export const worldClock: Engine = {
   id: 'world-clock',
   params: {
-    zones: { type: 'text', description: 'IANA time zones, one per line or comma-separated, such as "Europe/London, Asia/Tokyo".', required: true },
+    zones: { type: 'text', description: 'IANA time zones, one per line or comma-separated, such as "Europe/London, Asia/Tokyo"; UTC, offsets and common abbreviations (EST, BST, CET…) are read as described for the time zone converter.', required: true },
     at: { type: 'string', description: 'The instant to show: "now", a Unix timestamp, or ISO 8601 (read as UTC unless it carries an offset).', default: 'now' },
   },
   run({ zones, at }) {
     const parsed = parseDateTime(at, 'at');
     const ms = parsed.instantMs ?? utcMs(parsed.wall) - (parsed.offsetSeconds ?? 0) * 1000;
     checkInstant(ms, 'at');
-    return report(ms, zoneList(zones, 'zones'), {}, []);
+    const notes: string[] = [];
+    return report(ms, zoneList(zones, 'zones', notes), {}, notes);
   },
 };

@@ -179,6 +179,39 @@
    "expect": {
     "error": "digits must be a whole number"
    }
+  },
+  {
+   "id": "n-degree-sign",
+   "kind": "normal",
+   "title": "the degree sign",
+   "args": {
+    "value": 180,
+    "from": "°",
+    "to": "rad"
+   },
+   "expect": {
+    "data": {
+     "result": "3.14159265359"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): π"
+  },
+  {
+   "id": "n-primes",
+   "kind": "normal",
+   "title": "prime and double prime",
+   "args": {
+    "value": 1,
+    "from": "′",
+    "to": "″"
+   },
+   "expect": {
+    "data": {
+     "result": "60",
+     "exact": true
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -162,8 +162,9 @@ export const designExamples: Examples = {
     },
   ],
   'qr-generator': [
-    { args: { input: 'https://example.com' }, expect: { contains: ['<svg xmlns="http://www.w3.org/2000/svg" width="264" height="264"'], data: { version: 2, errorCorrection: 'M', modules: 25 } }, source: 'ISO/IEC 18004 capacity: 19 bytes exceed version 1-M (14) and fit 2-M (26); output decoded by macOS Vision' },
-    { args: { input: 'HELLO', errorCorrection: 'H', scale: 1, margin: 0 }, expect: { contains: ['width="21" height="21"'], data: { version: 1, errorCorrection: 'H', modules: 21 } }, source: 'version 1-H holds 7 bytes; decoded by macOS Vision' },
+    { args: { input: 'https://example.com' }, expect: { contains: ['in qr-code.svg. It holds:\nhttps://example.com'], data: { version: 2, errorCorrection: 'M', modules: 25 } }, source: 'ISO/IEC 18004 capacity: 19 bytes exceed version 1-M (14) and fit 2-M (26); output decoded by macOS Vision and by qr-scanner' },
+    { args: { input: 'HELLO', errorCorrection: 'H', scale: 1, margin: 0 }, expect: { data: { version: 1, errorCorrection: 'H', modules: 21 } }, source: 'version 1-H holds 7 bytes; decoded by macOS Vision' },
+    { title: 'light modules on a dark ground are warned about', args: { input: 'HELLO', dark: '#ffffff', light: '#000000' }, expect: { data: { warnings: ['The modules are lighter than the background (an inverted code): many phone cameras and scanners cannot read it, so test it before printing, or swap dark and light.'] } } },
     { title: 'more than version 40 holds is an error', args: { input: 'x'.repeat(2400), errorCorrection: 'H' }, expect: { error: 'holds at most 1273' }, source: 'ISO/IEC 18004 table 7: version 40-H holds 1273 bytes' },
   ],
   'wifi-qr': [

@@ -163,14 +163,107 @@ function formatterFor(zone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-/** Check an IANA zone name and return it; throws ToolError for an unknown zone. */
-export function canonicalZone(zone: string): string {
+interface Abbreviation {
+  zone: string;
+  /** What the letters stand for, such as "US Eastern time". */
+  name: string;
+  /** Standard and daylight-saving forms, such as ['EST', '-05:00']. */
+  standard: [string, string];
+  daylight?: [string, string];
+  /** A region on the same standard time that keeps it all year. */
+  allYear?: string;
+}
+
+const zoneTable = (rows: [string[], Abbreviation][]) => new Map(rows.flatMap(([keys, entry]) => keys.map((key) => [key, entry] as const)));
+
+/**
+ * Abbreviations people write for a zone, read as the IANA zone they mean, never as the runtime's legacy aliases
+ * (ICU reads BST as Bangladesh, AST as Alaska, and EST as a fixed -05:00 that New York keeps only in winter).
+ * A zone with daylight saving shows whichever half applies on the date; the note says so.
+ */
+const ABBREVIATIONS = zoneTable([
+  [['EST', 'EDT', 'ET'], { zone: 'America/New_York', name: 'US Eastern time', standard: ['EST', '-05:00'], daylight: ['EDT', '-04:00'] }],
+  [['CDT', 'CT'], { zone: 'America/Chicago', name: 'US Central time', standard: ['CST', '-06:00'], daylight: ['CDT', '-05:00'] }],
+  [['MST', 'MDT', 'MT'], { zone: 'America/Denver', name: 'US Mountain time', standard: ['MST', '-07:00'], daylight: ['MDT', '-06:00'], allYear: 'Arizona (America/Phoenix)' }],
+  [['PST', 'PDT', 'PT'], { zone: 'America/Los_Angeles', name: 'US Pacific time', standard: ['PST', '-08:00'], daylight: ['PDT', '-07:00'] }],
+  [['AKST', 'AKDT'], { zone: 'America/Anchorage', name: 'Alaska time', standard: ['AKST', '-09:00'], daylight: ['AKDT', '-08:00'] }],
+  [['HST'], { zone: 'Pacific/Honolulu', name: 'Hawaii time', standard: ['HST', '-10:00'] }],
+  [['NST', 'NDT'], { zone: 'America/St_Johns', name: 'Newfoundland time', standard: ['NST', '-03:30'], daylight: ['NDT', '-02:30'] }],
+  [['BST'], { zone: 'Europe/London', name: 'British Summer Time, the UK\'s summer clock', standard: ['GMT', '+00:00'], daylight: ['BST', '+01:00'] }],
+  [['WET', 'WEST'], { zone: 'Europe/Lisbon', name: 'Western European time', standard: ['WET', '+00:00'], daylight: ['WEST', '+01:00'] }],
+  [['CET', 'CEST', 'MET', 'MEST'], { zone: 'Europe/Berlin', name: 'Central European time', standard: ['CET', '+01:00'], daylight: ['CEST', '+02:00'] }],
+  [['EET', 'EEST'], { zone: 'Europe/Athens', name: 'Eastern European time', standard: ['EET', '+02:00'], daylight: ['EEST', '+03:00'] }],
+  [['MSK'], { zone: 'Europe/Moscow', name: 'Moscow time', standard: ['MSK', '+03:00'] }],
+  [['PKT'], { zone: 'Asia/Karachi', name: 'Pakistan time', standard: ['PKT', '+05:00'] }],
+  [['ICT'], { zone: 'Asia/Bangkok', name: 'Indochina time', standard: ['ICT', '+07:00'] }],
+  [['WIB'], { zone: 'Asia/Jakarta', name: 'Western Indonesia time', standard: ['WIB', '+07:00'] }],
+  [['HKT'], { zone: 'Asia/Hong_Kong', name: 'Hong Kong time', standard: ['HKT', '+08:00'] }],
+  [['SGT'], { zone: 'Asia/Singapore', name: 'Singapore time', standard: ['SGT', '+08:00'] }],
+  [['AWST'], { zone: 'Australia/Perth', name: 'Australian Western time', standard: ['AWST', '+08:00'] }],
+  [['JST'], { zone: 'Asia/Tokyo', name: 'Japan time', standard: ['JST', '+09:00'] }],
+  [['KST'], { zone: 'Asia/Seoul', name: 'Korea time', standard: ['KST', '+09:00'] }],
+  [['ACST', 'ACDT'], { zone: 'Australia/Adelaide', name: 'Australian Central time', standard: ['ACST', '+09:30'], daylight: ['ACDT', '+10:30'], allYear: 'the Northern Territory (Australia/Darwin)' }],
+  [['AEST', 'AEDT', 'AET'], { zone: 'Australia/Sydney', name: 'Australian Eastern time', standard: ['AEST', '+10:00'], daylight: ['AEDT', '+11:00'], allYear: 'Queensland (Australia/Brisbane)' }],
+  [['NZST', 'NZDT'], { zone: 'Pacific/Auckland', name: 'New Zealand time', standard: ['NZST', '+12:00'], daylight: ['NZDT', '+13:00'] }],
+  [['WAT'], { zone: 'Africa/Lagos', name: 'West Africa time', standard: ['WAT', '+01:00'] }],
+  [['CAT'], { zone: 'Africa/Maputo', name: 'Central Africa time', standard: ['CAT', '+02:00'] }],
+  [['SAST'], { zone: 'Africa/Johannesburg', name: 'South Africa time', standard: ['SAST', '+02:00'] }],
+  [['EAT'], { zone: 'Africa/Nairobi', name: 'East Africa time', standard: ['EAT', '+03:00'] }],
+  [['BRT'], { zone: 'America/Sao_Paulo', name: 'Brasília time', standard: ['BRT', '-03:00'] }],
+]);
+
+// Letters that name more than one zone in common use: refused with the choices.
+const AMBIGUOUS: Record<string, string> = {
+  IST: 'India (Asia/Kolkata, +05:30), Israel (Asia/Jerusalem) or Ireland (Europe/Dublin, where IST is the summer clock)',
+  CST: 'US Central time (America/Chicago), China (Asia/Shanghai) or Cuba (America/Havana)',
+  AST: 'Atlantic time (America/Halifax, or America/Puerto_Rico without daylight saving) or Arabia (Asia/Riyadh)',
+  SST: 'Singapore (Asia/Singapore) or Samoa (Pacific/Pago_Pago)',
+  ART: 'Argentina (America/Argentina/Buenos_Aires)',
+  GST: 'Gulf time (Asia/Dubai) or South Georgia (Atlantic/South_Georgia)',
+};
+
+const ZONE_NAMES = new Map(Intl.supportedValuesOf('timeZone').map((zone) => [zone.toLowerCase(), zone]));
+const UNIVERSAL = new Map([['utc', 'UTC'], ['gmt', 'GMT'], ['uct', 'UTC'], ['zulu', 'UTC'], ['universal', 'UTC'], ['greenwich', 'GMT'], ['z', 'UTC']]);
+
+const describeAbbreviation = (typed: string, entry: Abbreviation) => {
+  const [std, stdOffset] = entry.standard;
+  if (!entry.daylight) return `${typed} was read as ${entry.zone} (${entry.name}, ${stdOffset} all year).`;
+  const [dst, dstOffset] = entry.daylight;
+  const half = typed === std || typed === dst ? ` ${typed} names only half the year:` : '';
+  const allYear = entry.allYear ? ` ${entry.allYear} keeps ${std} all year.` : '';
+  return `${typed} was read as ${entry.zone} (${entry.name}).${half} the zone is on ${std} (${stdOffset}) in standard time and ${dst} (${dstOffset}) during daylight saving, and the time shown is whichever applies on the date; for a fixed offset all year, write it as ${typed === dst ? dstOffset : stdOffset}.${allYear}`;
+};
+
+/**
+ * Check a time zone and return its IANA name with a note when it was given as an abbreviation. Accepted: IANA
+ * Area/Location names (any letter case), UTC and GMT, Etc/ names, offsets such as +05:30, and the common
+ * abbreviations in ABBREVIATIONS. Other short names (old aliases such as Japan or EST5EDT) are refused with the
+ * zone they stand for, since the runtime's reading of them is often not what people mean.
+ */
+export function resolveZone(zone: string): { zone: string; note?: string } {
   const name = zone.trim();
   if (name === '') throw new ToolError('A time zone name is empty. Use an IANA name such as Europe/Paris');
-  // Some runtimes resolve to legacy spellings (Asia/Calcutta); keep the caller's name and only fix its letter case.
+  const upper = name.toUpperCase();
+  const universal = UNIVERSAL.get(name.toLowerCase());
+  if (universal) return { zone: universal };
+  const abbreviation = ABBREVIATIONS.get(upper);
+  if (abbreviation) return { zone: abbreviation.zone, note: describeAbbreviation(upper, abbreviation) };
+  if (AMBIGUOUS[upper]) throw new ToolError(`"${name}" is an abbreviation used for more than one zone: ${AMBIGUOUS[upper]}. Write the IANA name of the one you mean`);
   const resolved = formatterFor(name).resolvedOptions().timeZone;
-  return resolved.toLowerCase() === name.toLowerCase() ? resolved : name;
+  if (/^[+-]\d/.test(name)) return { zone: resolved };
+  if (!name.includes('/')) {
+    throw new ToolError(`"${name}" is an abbreviation or old alias, not an Area/Location time zone name, so it is not guessed at (some systems read such letters as another zone). It stands for ${resolved} here: if that is the zone you mean, write ${resolved}`);
+  }
+  // Fix the letter case: from the runtime's list, or for a newer name it lists under an older one
+  // (Asia/Kolkata as Asia/Calcutta), word by word.
+  const etc = /^etc\/(gmt|utc)([+-]\d+)?$/i.exec(name);
+  if (etc) return { zone: `Etc/${etc[1]!.toUpperCase()}${etc[2] ?? ''}` };
+  const known = ZONE_NAMES.get(name.toLowerCase()) ?? (resolved.toLowerCase() === name.toLowerCase() ? resolved : undefined);
+  return { zone: known ?? name.replace(/(^|[/_-])([a-z])/g, (_, sep: string, letter: string) => sep + letter.toUpperCase()) };
 }
+
+/** Check a time zone (see resolveZone) and return its IANA name; throws ToolError for an unknown zone. */
+export const canonicalZone = (zone: string): string => resolveZone(zone).zone;
 
 /** The wall-clock time an instant has in a zone, and that zone's offset from UTC then. */
 export function wallInZone(ms: number, zone: string): { wall: WallTime; offsetSeconds: number } {

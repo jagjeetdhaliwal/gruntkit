@@ -27,6 +27,8 @@ export const numberBase: Engine = {
       body = body.slice(2);
     }
     if (body === '') throw new ToolError('input has no digits');
+    // "12.5": no base helps, so say what is wrong rather than blame the base.
+    if (/^[0-9a-z]*\.[0-9a-z]+$/.test(body)) throw new ToolError(`Only whole numbers can be converted; "${input.trim()}" has a fractional part`);
     let value = 0n;
     for (const ch of body) {
       const digit = DIGITS.indexOf(ch);
@@ -108,11 +110,8 @@ function belowThousand(n: number): string {
 
 /** Spell out a string of decimal digits (short scale, no "and"). */
 function integerWords(digits: string): string {
-  const trimmed = digits.replace(/^0+(?=\d)/, '');
-  if (trimmed.length > MAX_DIGITS) throw new ToolError(`Numbers with more than ${MAX_DIGITS} digits before the decimal point are not supported`);
-  if (/^0*$/.test(trimmed)) return 'zero';
   const groups: string[] = [];
-  for (let end = trimmed.length; end > 0; end -= 3) groups.unshift(trimmed.slice(Math.max(0, end - 3), end));
+  for (let end = digits.length; end > 0; end -= 3) groups.unshift(digits.slice(Math.max(0, end - 3), end));
   return groups
     .map((group, i) => {
       const n = Number(group);
@@ -123,39 +122,109 @@ function integerWords(digits: string): string {
     .join(' ');
 }
 
+/** Spell out digits in the Indian system: thousand, lakh (100,000), crore (10,000,000), and crores of crores. */
+function indianWords(digits: string): string {
+  const n = BigInt(digits);
+  const crore = n / 10_000_000n;
+  const rest = Number(n % 10_000_000n);
+  const parts: string[] = [];
+  if (crore > 0n) parts.push(`${indianWords(crore.toString())} crore`);
+  const lakh = Math.floor(rest / 100_000);
+  const thousand = Math.floor(rest / 1000) % 100;
+  if (lakh) parts.push(`${belowThousand(lakh)} lakh`);
+  if (thousand) parts.push(`${belowThousand(thousand)} thousand`);
+  if (rest % 1000) parts.push(belowThousand(rest % 1000));
+  return parts.join(' ');
+}
+
+function wholeWords(digits: string, indian: boolean): string {
+  const trimmed = digits.replace(/^0+(?=\d)/, '');
+  if (trimmed.length > MAX_DIGITS) throw new ToolError(`Numbers with more than ${MAX_DIGITS} digits before the decimal point are not supported`);
+  if (/^0*$/.test(trimmed)) return 'zero';
+  return indian ? indianWords(trimmed) : integerWords(trimmed);
+}
+
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+interface Reading { negative: boolean; whole: string; fraction: string; note?: string }
+
+/**
+ * Read a number written in digits. A comma separates thousands only between digit groups (1,234,567, or the
+ * Indian 12,34,567); a single comma that cannot be that is a decimal comma (12,50 or 1.234,56). Anything else is
+ * refused, not guessed: reading a decimal comma as a separator would make an amount 100 times bigger.
+ */
+function readNumber(input: string): Reading {
+  const text = input.trim().replace(/[\s_]/g, '');
+  const sign = /^[+-]/.exec(text)?.[0] ?? '';
+  let body = text.slice(sign.length);
+  let note: string | undefined;
+  if (body.includes(',')) {
+    const thousands = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(body) || /^[1-9]\d?(,\d\d)*,\d{3}(\.\d*)?$/.test(body);
+    const decimalComma = /^\d{1,3}(\.\d{3})+,\d+$/.test(body) || /^\d*,\d+$/.test(body);
+    if (thousands) {
+      const plain = body.replaceAll(',', '');
+      // "1,234" is 1234 in English but 1.234 where the comma is the decimal mark: say which was used.
+      if (/^\d{1,3},\d{3}$/.test(body)) note = `Read "${body}" as ${plain}, the comma separating thousands; for a decimal comma, write ${body.replace(',', '.')} instead.`;
+      body = plain;
+    } else if (decimalComma) {
+      const plain = body.replaceAll('.', '').replace(',', '.');
+      note = `Read "${body}" as ${plain}, with a decimal comma.`;
+      body = plain;
+    } else {
+      throw new ToolError(`"${body}" does not read as one number: use a point for decimals and commas only between groups of three digits (1,234.56), or a decimal comma with points between the groups (1.234,56)`);
+    }
+  }
+  const match = /^(\d*)(?:\.(\d*))?$/.exec(body);
+  if (!match || (match[1] === '' && (match[2] ?? '') === '')) {
+    if (/^\d{1,3}(\.\d{3}){2,}$/.test(body)) throw new ToolError(`"${body}" has several points; if they separate thousands, write ${body.replaceAll('.', '')}, or 1,234,567 with commas`);
+    throw new ToolError('input must be a number written in digits, for example 1234.56');
+  }
+  return { negative: sign === '-', whole: match[1] || '0', fraction: match[2] ?? '', note };
+}
+
+// A currency sign before or after a cheque amount, and the currency word it must agree with.
+const SIGNS: Record<string, RegExp> = { '$': /dollar/i, '€': /euro/i, '£': /pound|sterling/i, '₹': /rupee|inr/i, '¥': /yen|yuan|renminbi/i };
+const RUPEES = /rupee|^inr$/i;
 
 export const numberWords: Engine = {
   id: 'number-words',
   params: {
-    input: { type: 'text', description: 'A decimal number written in digits, such as 1234 or -0.56; thousands separators (commas, spaces, underscores) are ignored.', required: true },
-    style: { type: 'enum', values: ['standard', 'cheque'], description: 'standard: plain words. cheque: capitalised words for the whole part, then the hundredths as a fraction.', default: 'standard' },
+    input: { type: 'text', description: 'A decimal number written in digits, such as 1234 or -0.56. Commas may separate thousands (1,234,567 or the Indian 12,34,567); a lone comma that cannot be that is read as a decimal comma (12,50 or 1.234,56), and anything else with a comma is refused. Spaces and underscores are ignored.', required: true },
+    style: { type: 'enum', values: ['standard', 'cheque'], description: 'standard: plain words. cheque: capitalised words for the whole part, then the hundredths as a fraction; a currency sign ($, €, £, ₹, ¥ or Rs) before or after the amount is allowed.', default: 'standard' },
     currency: { type: 'string', description: 'Word that follows the amount, such as "dollars" or "euros"; empty for none.', default: 'dollars' },
+    numbering: { type: 'enum', values: ['auto', 'international', 'indian'], description: 'international: thousand, million, billion. indian: thousand, lakh, crore. auto: indian when the currency is rupees or the amount starts with ₹ or Rs, otherwise international.', default: 'auto' },
   },
-  run({ input, style, currency }) {
-    const cleaned = input.trim().replace(/[,\s_]/g, '');
-    const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(cleaned);
-    if (!match || (match[2] === '' && (match[3] ?? '') === '')) {
-      throw new ToolError('input must be a number written in digits, for example 1234.56');
+  run({ input, style, currency, numbering }) {
+    const unit = String(currency ?? '').trim();
+    let text = String(input).trim();
+    let sign = '';
+    if (style === 'cheque') {
+      const found = /^(?:([$€£₹¥])|(rs\.?|inr)(?=[\s\d.]))\s*|\s*([$€£₹¥])$/i.exec(text);
+      if (found) {
+        sign = found[1] ?? found[3] ?? '₹';
+        text = text.slice(0, found.index) + text.slice(found.index + found[0].length);
+        if (unit && !SIGNS[sign]!.test(unit)) throw new ToolError(`The amount has the sign ${sign}, but the currency word is "${unit}"; change the currency, or leave the sign out`);
+      }
     }
-    const negative = match[1] === '-';
-    const whole = match[2] || '0';
-    const fraction = match[3] ?? '';
+    const { negative, whole, fraction, note } = readNumber(text);
+    const indian = numbering === 'indian' || (numbering !== 'international' && (sign === '₹' || RUPEES.test(unit)));
 
     if (style === 'cheque') {
       if (negative) throw new ToolError('An amount on a cheque cannot be negative');
       // Trailing zeros past the cents change nothing: 12.340 is 12.34.
-      if (fraction.replace(/0+$/, '').length > 2) throw new ToolError('An amount on a cheque has at most two decimal places; round it first');
+      if (fraction.replace(/0+$/, '').length > 2) {
+        const thousands = fraction.length === 3 && !String(input).includes(',') ? `; if the point separates thousands, write ${whole}${fraction}` : '';
+        throw new ToolError(`An amount on a cheque has at most two decimal places; round it first${thousands}`);
+      }
       const cents = fraction.slice(0, 2).padEnd(2, '0');
-      const unit = String(currency).trim();
-      const text = `${capitalise(integerWords(whole))} and ${cents}/100${unit ? ` ${unit}` : ''}`;
-      return { text, data: { words: text, whole: whole.replace(/^0+(?=\d)/, ''), hundredths: cents } };
+      const words = `${capitalise(wholeWords(whole, indian))} and ${cents}/100${unit ? ` ${unit}` : ''}`;
+      return { text: words, ...(note ? { note } : {}), data: { words, whole: whole.replace(/^0+(?=\d)/, ''), hundredths: cents, numbering: indian ? 'indian' : 'international', ...(note ? { note } : {}) } };
     }
 
     const isZero = /^0*$/.test(whole) && /^0*$/.test(fraction);
-    let words = integerWords(whole);
+    let words = wholeWords(whole, indian);
     if (fraction !== '') words += ` point ${[...fraction].map((digit) => ONES[Number(digit)]).join(' ')}`;
     if (negative && !isZero) words = `minus ${words}`;
-    return { text: words, data: { words } };
+    return { text: words, ...(note ? { note } : {}), data: { words, ...(indian ? { numbering: 'indian' } : {}), ...(note ? { note } : {}) } };
   },
 };
