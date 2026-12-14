@@ -4,6 +4,8 @@
 import type { WebApp } from './types.ts';
 import { Scope, button, check, copyButton, field, filePicker, formatBytes, h, note, row, saveBlob, select, setStatus, statusLine, tabs } from './dom.ts';
 
+/** The JSON Lines page opens on records, one per line. */
+const LINES_SAMPLE = '{"id": 1, "event": "signup", "user": "ada", "ok": true}\n{"id": 2, "event": "login", "user": "lin", "ok": true}\n{"id": 3, "event": "login", "user": "ada", "ok": false, "error": "wrong password"}';
 const SAMPLE = '{\n  "name": "gruntkit",\n  "version": "0.1.0",\n  "private": false,\n  "tags": ["mcp", "cli", "web"],\n  "limits": { "maxItems": 250, "timeoutMs": 3000, "retry": null },\n  "owners": [\n    { "id": 1, "name": "Ada", "active": true },\n    { "id": 2, "name": "Lin", "active": false }\n  ]\n}';
 const CHUNK = 200;
 const IDENT = /^[A-Za-z_$][\w$]*$/;
@@ -162,9 +164,9 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
   return {
     ...meta,
     category: 'data',
-    mount(root) {
+    mount(root, preset = {}) {
       const scope = new Scope();
-      const source = h('textarea', { value: SAMPLE, spellcheck: false, rows: 9 });
+      const source = h('textarea', { value: preset.sample === 'lines' ? LINES_SAMPLE : SAMPLE, spellcheck: false, rows: 9 });
       const status = statusLine('');
       let data: unknown;
       let valid = false;
@@ -303,7 +305,12 @@ function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description'
                 let start = 0;
                 for (const line of lines) {
                   const bad = line.trim() ? jsonErrorAt(line) : undefined;
-                  if (bad !== undefined) { errorAt = start + bad; break; }
+                  if (bad !== undefined) {
+                    errorAt = start + bad;
+                    // That record's own complaint, not the whole text's ("non-whitespace after JSON").
+                    try { JSON.parse(line); } catch (lineError) { error = lineError; }
+                    break;
+                  }
                   start += line.length + 1;
                 }
               }

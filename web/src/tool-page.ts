@@ -529,6 +529,22 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     box.hidden = true;
     preview.replaceChildren(box);
   }
+  // A thread is posted one post at a time: each gets its own Copy button.
+  if (tool.id === 'thread-splitter') {
+    const list = h('ol', { className: 'thread-posts' });
+    showPreview = (data) => {
+      const posts = (data as { posts?: { text?: unknown }[] } | undefined)?.posts;
+      list.replaceChildren(...(Array.isArray(posts) ? posts : []).map((post, i) => {
+        const text = typeof post?.text === 'string' ? post.text : '';
+        const copy = h('button', { type: 'button', className: 'btn', textContent: `Copy post ${i + 1}` });
+        copy.addEventListener('click', () => void copyText(text, copy));
+        return h('li', {}, h('p', { className: 'thread-post', textContent: text }), copy);
+      }));
+      list.hidden = list.childElementCount === 0;
+    };
+    list.hidden = true;
+    preview.replaceChildren(list);
+  }
   // The grammar and spell checkers mark each problem in the text, with buttons that fix it.
   const proofreadInput = fields.find((f) => f.key === 'input')?.control;
   if ((tool.id === 'grammar-checker' || tool.id === 'spell-checker') && proofreadInput instanceof HTMLTextAreaElement) {

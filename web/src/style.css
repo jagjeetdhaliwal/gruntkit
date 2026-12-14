@@ -504,3 +504,8 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .html-preview-box { margin-bottom: 12px; }
 .html-preview-box .hint { margin: 0 0 6px; }
 .html-preview { width: 100%; height: min(60vh, 520px); border: 1px solid var(--line, #ddd); border-radius: 8px; background: #fff; }
+
+/* Thread splitter: one card per post, each with its own Copy button. */
+.thread-posts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.thread-posts li { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; justify-items: start; }
+.thread-posts .thread-post { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
