@@ -132,6 +132,23 @@ export function parseDecimal(text: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/**
+ * The choice a value names. Agents write sha256 or sha-256 for SHA-256, and p256 for P-256: an exact match wins,
+ * then one ignoring case, then one ignoring case, spaces and punctuation, each only when exactly one choice fits.
+ * Choices told apart by punctuation alone (1,234.56 and 1.234,56; - and * bullets) still need the exact spelling.
+ */
+export function enumChoice(values: readonly string[], value: string): string | undefined {
+  if (values.includes(value)) return value;
+  const one = (same: (choice: string) => boolean) => {
+    const found = values.filter(same);
+    return found.length === 1 ? found[0] : undefined;
+  };
+  const lower = value.trim().toLowerCase();
+  const loose = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}+#]/gu, '');
+  return one((choice) => choice.toLowerCase() === lower)
+    ?? (loose(value) ? one((choice) => loose(choice) === loose(value)) : undefined);
+}
+
 function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown {
   const fail = (expected: string): never => {
     // An empty box on a form ("" for a number) is a value not given yet, not a wrong one.
@@ -154,10 +171,10 @@ function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown 
       if (value === 'true') return true;
       if (value === 'false') return false;
       return fail('true or false');
-    case 'enum':
-      return typeof value === 'string' && param.values?.includes(value)
-        ? value
-        : fail(`one of: ${param.values?.join(', ')}`);
+    case 'enum': {
+      const chosen = typeof value === 'string' && param.values ? enumChoice(param.values, value) : undefined;
+      return chosen ?? fail(`one of: ${param.values?.join(', ')}`);
+    }
     case 'file': {
       const isFile = (v: unknown): v is FileData => !!v && typeof v === 'object' && (v as FileData).bytes instanceof Uint8Array;
       if (param.multiple) {
