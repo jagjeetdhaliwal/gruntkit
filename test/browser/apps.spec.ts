@@ -2126,7 +2126,7 @@ test('diagram-editor loads mermaid only when opened, draws every template safely
   const kinds: Record<string, string> = { flowchart: 'flowchart', sequence: 'sequence diagram', class: 'class diagram', state: 'state diagram', er: 'ER diagram', gantt: 'Gantt chart', 'org-chart': 'flowchart', mindmap: 'mind map', pie: 'pie chart', timeline: 'timeline' };
   for (const [id, kind] of Object.entries(kinds)) {
     await page.getByLabel('Template').selectOption(id);
-    await expect(status(page), id).toHaveText(`Drawn as a ${kind}.`, { timeout: 10_000 });
+    await expect(status(page), id).toHaveText(`Drawn as ${/^ER\b/.test(kind) ? 'an' : 'a'} ${kind}.`, { timeout: 10_000 });
     await expect(preview.locator('foreignObject')).toHaveCount(0);
     // Line breaks in an org-chart box become separate lines of SVG text.
     if (id === 'org-chart') await expect(preview.locator('svg text tspan.row').filter({ hasText: /^Head teacher$/ })).toHaveCount(1);
