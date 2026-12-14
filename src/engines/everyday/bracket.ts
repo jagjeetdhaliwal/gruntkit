@@ -89,15 +89,47 @@ function asText(rounds: Round[], type: string): string {
   })].join('\n')).join('\n\n');
 }
 
+/**
+ * Width of a label at 13 px in a sans-serif font, a little over typical glyph widths so the
+ * estimate errs on the wide side: wide letters, narrow ones, capitals, digits, CJK at full width.
+ */
+function textWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    width += /[MWmw@%]/.test(ch) ? 12 : /[ijlI.,:;'|!]/.test(ch) ? 3.8 : /[ ()[\]{}frt\-\/]/.test(ch) ? 4.8
+      : /[A-Z]/.test(ch) ? 9.4 : /[0-9]/.test(ch) ? 7.6 : ch.codePointAt(0)! >= 0x2e80 ? 13.5 : 7.4;
+  }
+  return width;
+}
+
+const PAD = 8;
+const MAX_COLUMN = 340;
+
+/** A label cut with an ellipsis to fit `room` pixels, keeping a seed such as " (3)" at the end. */
+function fit(text: string, room: number): string {
+  if (textWidth(text) <= room) return text;
+  const seed = / \(\d+\)$/.exec(text)?.[0] ?? '';
+  const chars = [...text.slice(0, text.length - seed.length)];
+  const cut = () => `${chars.join('').trimEnd()}…${seed}`;
+  while (chars.length > 1 && textWidth(cut()) > room) chars.pop();
+  return cut();
+}
+
 function asSvg(rounds: Round[], type: string): string {
-  const colWidth = 200;
+  // Columns widen to the longest label, up to MAX_COLUMN; longer labels are cut, with the full name in a title.
+  const labels = rounds.flatMap((round) => round.matches.flatMap((m) => [label(m.a), label(m.b)]));
+  const colWidth = Math.min(MAX_COLUMN, Math.max(200, Math.ceil(Math.max(...labels.map(textWidth)) + 2 * PAD)));
   const gap = 40;
   const row = 22;
   const parts: string[] = [];
+  const line = (x: number, y: number, text: string) => {
+    const shown = fit(text, colWidth - 2 * PAD);
+    return `<text x="${x + PAD}" y="${y}">${shown === text ? '' : `<title>${escapeXml(text)}</title>`}${escapeXml(shown)}</text>`;
+  };
   const box = (x: number, y: number, a: string, b: string, title: string) => {
     parts.push(`<g><title>${escapeXml(title)}</title><rect x="${x}" y="${y}" width="${colWidth}" height="${row * 2}" fill="#fff" stroke="#888"/>`
       + `<line x1="${x}" y1="${y + row}" x2="${x + colWidth}" y2="${y + row}" stroke="#ccc"/>`
-      + `<text x="${x + 8}" y="${y + 15}">${escapeXml(a)}</text><text x="${x + 8}" y="${y + row + 15}">${escapeXml(b)}</text></g>`);
+      + `${line(x, y + 15, a)}${line(x, y + row + 15, b)}</g>`);
   };
   let width: number;
   let height: number;
@@ -149,7 +181,11 @@ export const tournament: Engine = {
     let teams = String(input).split(/\r\n|\r|\n/).map((line) => line.trim()).filter(Boolean);
     if (teams.length < 2) throw new ToolError('A tournament needs at least 2 teams, one per line');
     if (teams.length > 256) throw new ToolError('A tournament takes at most 256 teams');
-    if (new Set(teams.map((t) => t.toLowerCase())).size !== teams.length) throw new ToolError('Each team must have a different name');
+    const seen = new Set<string>();
+    for (const team of teams) {
+      if (seen.has(team.toLowerCase())) throw new ToolError(`"${team}" is listed twice; make each team name different`);
+      seen.add(team.toLowerCase());
+    }
     if (shuffle) {
       const random = randomSource(seed);
       for (let i = teams.length - 1; i > 0; i--) {

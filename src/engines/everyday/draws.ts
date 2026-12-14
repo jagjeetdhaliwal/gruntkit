@@ -258,6 +258,15 @@ export const teamGenerator: Engine = {
       if (!ratings) return { name: line, rating: 0 };
       const match = /^(.*?)\s*[,\t]\s*(-?\d+(?:\.\d+)?)$/.exec(line);
       if (!match || match[1] === '') throw new ToolError(`With ratings on, write "${line}" as "Name, number"`);
+      // Two numbers at the end ("a, 1,5"): a decimal comma when a spaced separator comes before it and
+      // the comma has no space around it and is not followed by 3 digits (1,500 may be thousands).
+      if (/[,\t]\s*-?\d+$/.test(match[1]!)) {
+        const decimal = /^(.*?)(\s*[,\t]\s*)(-?\d+),(\d+)$/.exec(line);
+        if (!decimal || decimal[1] === '' || !/\s/.test(decimal[2]!) || decimal[4]!.length === 3) {
+          throw new ToolError(`With ratings on, "${line}" ends in two numbers, so the name and rating are unclear; write the rating with a dot for decimals and no thousands separators, such as "Ada, 1.5"`);
+        }
+        return { name: decimal[1]!, rating: Number(`${decimal[3]}.${decimal[4]}`) };
+      }
       return { name: match[1]!, rating: Number(match[2]) };
     });
     readNames(people.map((person) => person.name).join('\n'));

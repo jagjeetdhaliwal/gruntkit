@@ -1,0 +1,342 @@
+[
+ {
+  "page": "paint-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (4 x 3 x 2.5 m room, 6.32 L checked by hand); imperial 12 x 10 x 8 ft with ceiling (437 ft2, 2.5 gal, checked); doors bigger than wall; both wall area and room length; room length only; 0 coats; empty fields"
+ },
+ {
+  "page": "tile-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (3 x 2 m, 30 cm tiles: 66/72 tiles, grout 1.54 kg checked by hand); imperial 11.5 x 9.25 ft with 24 x 12 in tiles, 15% waste, 8 per box (52.4 -> 53 / 61, checked in Python); area 0; area length missing (Run waits for it); 2.5 tiles per box; 150% waste"
+ },
+ {
+  "page": "dimensional-weight",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (50 x 40 x 30 cm, 8 kg); 61 x 46 x 46 cm, 10.2 kg, divisor 6000 (21.513 -> billed 22 kg, checked); 24 x 18 x 18 in, 22.4 lb (55.94 lb, checked); negative length; divisor 0",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box, all inputs",
+    "what": "The comparison across divisors prints as raw JSON: 'byDivisor: {\"4000\":15,\"5000\":12,\"6000\":10}'. A person cannot tell this means 'divisor 4000 -> 15 kg, 5000 -> 12 kg, 6000 -> 10 kg'. Cause: dimensionalWeight in src/engines/calc/build.ts returns out({... byDivisor: {...}}) and out()/show() in src/engines/calc/util.ts JSON-stringifies nested objects.",
+    "suggestion": "Give the engine its own text lines, as cbm does, e.g. 'by divisor: 4000 -> 15 kg, 5000 -> 12 kg, 6000 -> 10 kg'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cbm-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (100 cartons 60 x 50 x 40 cm, 15 kg); 350 cartons 24 x 16 x 12 in, 12.5 kg (0.0755 m3 each, checked); 30 pallets 1.2 x 1.0 x 1.5 m at 800 kg, 90% load (20 ft shows 162.7% full, 2 needed); 0 cartons; load factor 0"
+ },
+ {
+  "page": "secret-santa",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (4 names, seed xmas, and the one-loop example: checked to be a single loop); 6 Unicode names (Zoë, José María, 王芳, Siobhán) with 2 exclusion lines, mutual (all exclusions respected); duplicate name; one name; impossible exclusions; exclusion naming an unknown person; exclusion line without a colon. All refusals name the problem."
+ },
+ {
+  "page": "team-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (5 names, 2 teams, seed gym); 9 players with ratings into 3 teams (totals 19/18/17, greedy as described); 7 names with team size 3 (3/2/2); 5 teams from 2 people; ratings on with a line missing its number; 0 teams; ratings written with decimal commas",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "ratings on, names box",
+    "what": "A rating typed with a decimal comma is silently misread: 'a, 1,5' becomes a person named 'a, 1' with rating 5 (result 'Team 1 (2, total 9): a, 1, d'). People in comma-decimal countries will type 1,5; the name is then wrong and the balance is off by a factor, with no warning.",
+    "suggestion": "Split each line at the first comma (name, rating) and accept 1,5 as 1.5, or refuse a line whose rating part contains a second comma / whose name ends in digits, saying 'write ratings like 1.5'. Parser is in teamGenerator, src/engines/everyday/draws.ts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "tournament-bracket",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (6 seeded, byes for top 2; standard 1/4 and 2/3 halves checked); 12 teams (byes for seeds 1-4, 8v9, 5v12 etc. correct); round robin with 5 club names incl. Bayern München (10 matches, every pair once, one rest per round, checked); SVG output with long names; 1 team; duplicate team",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "output svg, long team names",
+    "what": "Names are not shortened or wrapped in the SVG drawing: each box is 200 px wide and the next round starts 240 px along, so a name such as 'Wolverhampton Wanderers Football Club (1)' runs out of its box and over the connector lines and the next round's column (rendered the CLI's SVG to check). 'Borussia Mönchengladbach (2)' already fills the box edge to edge.",
+    "suggestion": "Widen the boxes to the longest name (estimate about 7.5 px a character at 13 px) or cut long names with an ellipsis and keep the full name in <title>. Drawing code in src/engines/everyday/bracket.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "error for a repeated team",
+    "what": "'Each team must have a different name' does not say which name is repeated (Secret Santa's equivalent says '\"Ada\" is listed twice').",
+    "suggestion": "Name the repeated team, e.g. '\"A\" is listed twice; make each team name different'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "baby-name-explorer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Liam, both); Jordan 1995 both sexes (boys and girls blocks shown); top 5 of 1990 (Jessica, Michael first, as SSA); girls starting Ka, 5 letters, rising, 2025; Zoë (accent refused with a clear message); unknown name Xyzzyq; year 2026",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (390 px), result box",
+    "what": "Because the decade table keeps its layout, the whole result is laid out as fixed lines, so the summary sentences above it do not wrap on a phone: 'In 2025: rank 1, 20,818 births (1.22% of boys)' and 'Change since 2015: +13% (18,410 births then)' are cut at the right edge and must be scrolled sideways inside the box to read.",
+    "suggestion": "Wrap the prose lines (or split the summary and the decade table into separate blocks) so only the table keeps its columns."
+   }
+  ]
+ },
+ {
+  "page": "element-lookup",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (Fe); aluminum (US spelling -> Aluminium), 79, Cu, og (lower case), Lanthanum, Cr and Cu (anomalous configurations correct), Hg (liquid), Lr; 119, Unobtainium, Eisen (German name) refused with a clear hint. Masses checked against IUPAC values."
+ },
+ {
+  "page": "amortization-schedule",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (1,000 at 12% over 6 months, 172.55, checked); 350,000 at 6.5% over 360 months + 200 extra from 2027-01 (2,212.24; 286 payments, last 819.74, interest 338,308.14: all matched a cent-rounded Python schedule); 0% over 36 months; first payment 'Jan 2027'; 0 months; principal with 3 decimals; CSV download offered",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "phone (390 px), 'Use it from an AI agent' box",
+    "what": "The agent example's output is wrapped like prose, so the schedule table breaks apart: each row's principal and balance drop onto the next line under the 'date' column ('2026-11 1 172.55 10.00' / '162.55 837.45'), and the header splits the same way. The result box above keeps the table's lines (it scrolls sideways) but the agent box does not.",
+    "suggestion": "Give the agent example's output the same treatment as the result box: keep laid-out lines (horizontal scroll) when the output contains a table."
+   }
+  ]
+ },
+ {
+  "page": "apr-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (10,000 at 6% over 36 months, 300 fees: APR 8.057%, effective 8.362%, both matched a Python IRR); 250,000 mortgage at 6.75% over 360 with 4,500 fees financed (6.925%); fees equal to the loan; negative rate",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box and Another example",
+    "what": "Money amounts are printed as bare numbers, not as money: 'amountReceived: 9700', 'fees: 300', 'totalPaid: 5482.2', 'totalInterest: 482.2', 'totalPaid: 594247.45' (no two decimals, no thousands separators), while the amortisation schedule next door prints '1,035.28'. The site-wide 'money amounts show two decimals' fix does not reach this text: aprCalculator in src/engines/money/loans.ts builds its result with out() from src/engines/calc/util.ts, which prints num(cents) as a plain JS number.",
+    "suggestion": "Format cent amounts with money() (as amortizationSchedule does) in the text, keeping plain numbers in data; the same applies to the other loan tools built on out().",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "credit-card-payoff",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (fixed 200); 5,000 at 22.9% paying 200 (35 months, last 59.75, interest 1,859.75: matched a cent-rounded Python run); 3,250.75 at 24.99% cleared in 18 months (218.41, checked); 8,000 at 21.5% paying 2% minimum, floor 25 (887 months, 73 years 11 months: plausible by hand); payment that only covers interest; none of payment/months/minimum; two of them",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / meta description",
+    "what": "The description promises 'the payment needed to clear it by a date', but the form asks for a number of months ('Months: Clear the card in this many months instead'); there is no date field.",
+    "suggestion": "Say 'the payment needed to clear it in a number of months', or accept a target month (YYYY-MM).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Money amounts print as plain numbers: 'monthlyPayment: 200' next to 'finalPayment: 121.01' and 'totalInterest: 1521.01' (no two decimals, no thousands separators). Same cause as on apr-calculator: out() in src/engines/calc/util.ts prints num(cents).",
+    "suggestion": "Format money fields with money() in the text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "debt-payoff",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (3 debts, 700 a month: avalanche saves 191.01); 4 debts (Visa, Amex, car loan, student) 900 a month avalanche (order by APR correct, 46 months); '$4,200' with a thousands comma; semicolon-separated line with a decimal comma (22,9); budget below the minimums; budget below the interest",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Debts box, error message",
+    "what": "A balance written with a thousands separator, 'Visa, $4,200, 22.9%, 120', is refused with 'Debt line 1 (...) must be \"name, balance, APR %, minimum payment\"': the line already looks exactly like that to the person, so they cannot see what to change. The engine already strips $ and % (parseDebts in src/engines/money/loans.ts) but splits on every comma, so 4,200 becomes two fields. Lines separated by semicolons (natural where 22,9 is the decimal form) fail the same way.",
+    "suggestion": "When a line has more than 4 comma parts, say 'write amounts without thousands separators (4200, not 4,200)'; or accept ';' / tab as the separator so decimal commas can be used.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "debt-to-income",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (6,000 income, 450 debts, 1,500 housing: 32.5%, room 210, checked); 7,083.33 income, 685 debts, 2,350 housing, 43% limit (42.85% / 33.18%, room 10.83, checked); income 0; negative debts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "The verdict is printed as a raw boolean, 'withinTarget: true', and money as plain numbers ('totalMonthlyDebt: 3035', 'roomAtTarget: 210'). A person reads 'true' as code, and with a 28% housing ratio exceeded (33.18% here) nothing says so: only the overall limit is judged.",
+    "suggestion": "Write a sentence such as '42.85% is within your 43% limit (10.83 a month to spare); housing alone is 33.18%, above the common 28%'. Engine: debtToIncome in src/engines/money/loans.ts (out()).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "car-lease-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (money factor 0.00125, 383.38); 42,500 price, 45,000 MSRP, 58% residual, 4.8% APR, 2,000 down, 895 fee, 8.25% tax (606.04: depreciation 424.86 + rent 134.99 + tax 46.19, all checked by hand); no lease rate; residual above the price; money factor 2.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Money is printed as plain numbers with a varying number of decimals: 'basePayment: 358.3', 'grossCapitalizedCost: 32895', 'residualValue: 20300', next to 'monthlyPayment: 383.38'. Same cause as apr-calculator: carLease in src/engines/money/loans.ts uses out() from src/engines/calc/util.ts.",
+    "suggestion": "Print cent amounts with money() (358.30, 32,895.00).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "refinance-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 312,000 at 7.25% (330 left) to 6.1% over 360 with 5,200 financed (2,184.25 -> 1,922.22, checked); 200,000 at 6% to 5.9%, same 300 months, 6,000 closing costs paid up front; refinance to a higher rate (negative saving); 0 months left",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "verdict",
+    "what": "With the same term (300 months left, new term 300) and a small rate cut (6% -> 5.9%) but 6,000 closing costs, the verdict says 'Refinancing costs 2,341.38 more in total, even though the monthly payment is lower: the longer term adds interest.' The term is not longer and the new interest is lower (182,923.45 vs 186,582.07); the extra cost is the closing costs. Cause: refinance in src/engines/money/loans.ts adds the 'longer term' clause whenever saving > 0 and lifetime < 0, without checking newMonths > monthsLeft.",
+    "suggestion": "Explain by cause: if newMonths > monthsLeft blame the longer term; otherwise say the closing costs are more than the interest saved.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "breakEvenMonths",
+    "what": "In the same case 'breakEvenMonths: 492' is shown for a loan with only 300 months left, with no remark that the costs are never recovered before the loan ends.",
+    "suggestion": "When break-even is after the new loan's last payment (or after monthsLeft), say 'the monthly saving never covers the closing costs within the loan' instead of a month count.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Money printed as plain numbers ('currentPayment: 1288.6', 'monthlySaving: 12.2', 'currentRemainingCost: 386582.07'), though the verdict line uses 2,341.38. Same out() cause as apr-calculator.",
+    "suggestion": "Use money() for the amounts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "house-affordability",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (housing ratio limits, 353,460.88); 95,000 income, 600 debts, 40,000 down, 6.8%, 1.1% tax, 1,800 insurance, 150 HOA (292,826.86; P&I 1,648.24 and tax 268.42 checked in Python; 28% = 2,216.67 binds before 36% - 600); income whose debts use the whole 36% (clear refusal)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "The headline answer is printed as a raw number: 'maxHomePrice: 353460.88', 'downPayment: 60000', 'monthlyInsurance: 125', 'monthlyHoa: 0' (no thousands separators, inconsistent decimals). Same out() cause as apr-calculator (houseAffordability in src/engines/money/loans.ts).",
+    "suggestion": "Print amounts with money() (353,460.88; 60,000.00).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rent-vs-buy",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (10 years, buying ahead by 2,914.50); 450,000 home, 90,000 down, 6.5%, 7 years, rent 2,400 rising 4% (payment 2,275.44, balance after 84 months and home value 572,525.67 checked in Python); cash buyer (down = price); down above price; 2.5 years",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "The answer is shown as 'better: buying' / 'advantage: 2914.5' and the rest as raw numbers ('totalRentPaid: 95564.4', 'loanBalanceAtEnd: 0'): no thousands separators and dropped trailing zeros, so 2914.5 reads oddly as money. Same out() cause as apr-calculator (rentVsBuy in src/engines/money/loans.ts).",
+    "suggestion": "Lead with a sentence ('Buying leaves you 2,914.50 better off after 10 years') and print amounts with money().",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "extra-mortgage-payment",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (300,000 at 6%, 30 years, +200 a month: 279 months, interest 256,341.57, matched a cent-rounded Python run); 200,000 at 4.2%, 18.5 years left, own payment 1,600, 15,000 lump sum, 1,000 yearly; payment below the interest (clear refusal); lump sum above the balance",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Years and Payment fields",
+    "what": "When a payment is given, 'Years' is silently ignored: 200,000 at 4.2% with 18.5 years left and a payment of 1,600 reports 'monthsBefore: 165' (13 years 9 months), contradicting the 18.5 years the person typed, with no remark. A payment of 1,600 does not fit an 18.5-year term (about 1,381 would), so one of the two numbers is wrong and the page should say so.",
+    "suggestion": "If the given payment and years disagree by more than a month or so, add a note: 'At 1,600 a month the loan ends after 13 years 9 months, not 18.5 years; using your payment.' (extraPayment in src/engines/money/loans.ts).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Money printed as raw numbers ('normalPayment: 1600', 'interestBefore: 347515.44', 'totalPaidAfter: 200000'). Same out() cause as apr-calculator.",
+    "suggestion": "Use money() for amounts.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "down-payment-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; 390,000 home, 20% down, 5% costs, 15,000 saved, 1,800 a month at 4.5% (42 months, interest 8,666.79: matched Python); same target in 24 months (3,235.32 a month, matched the annuity formula); savings already above a 10% target; both monthly saving and months",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Amounts print as raw numbers ('downPayment: 78000', 'closingCosts: 0', 'stillToSave: 82500'), and when the savings already cover the target the result just says 'stillToSave: 0' with no months line and no sentence saying the person already has enough. Same out() cause as apr-calculator (downPaymentCalc in src/engines/money/loans.ts).",
+    "suggestion": "Print amounts with money(), and add 'You already have enough saved' when stillToSave is 0.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "student-loan-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (30,000 at 5.5%, 6 months grace = 825, +100 extra saves 34 months); 27,500 at 6.53%, 10 years, 6 months grace (897.90 capitalised, 322.89 a month: matched Python); 200 grace months; 0 years",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Money printed as raw numbers with dropped zeros: 'interestDuringGrace: 897.9', 'balanceAtRepayment: 28397.9', 'interestDuringGrace: 825'. Same out() cause as apr-calculator (studentLoan in src/engines/money/loans.ts).",
+    "suggestion": "Use money() for amounts (897.90, 28,397.90).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cd-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (10,000 at 5% APY, 12 months); 25,000 at 4.35% nominal daily for 180 days (25,542.06, APY 4.4457%: matched Python); 10,000 at 5.1% APY for 18 months (10,774.67, matched); 0 months",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Term months / Term days",
+    "what": "'Term months' is required, so a person who fills in only 'Term days' (as the hint 'Term in days instead of months' invites) cannot run the tool: the page waits for Term months. They must type some month count that is then ignored. Cause: cdCalculator in src/engines/money/invest.ts declares termMonths with numParam('Term in months.') (no default, so required) and only uses it when termDays is absent.",
+    "suggestion": "Make termMonths optional and require exactly one of termMonths / termDays, as other money tools do with 'Give exactly one of …'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "Long raw decimals: 'apyPercent: 4.44572871615', 'termYears: 0.493150684932'; and money without decimals ('maturityValue: 10500', 'interestEarned: 500').",
+    "suggestion": "Show APY to 2-3 decimals (4.446%), the term as '180 days (0.49 years)', and money with money().",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "investment-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (1,000 + 200 a month at 7% for 5 years: 15,736.21; year 1 checked by the FV formula); 50,000 + 6,500 yearly at the start, 8%, 3 years, contributions +3% a year (87,089.08, every year matched Python); no amounts at all; 2.5 years",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result box",
+    "what": "The summary lines above the table print money raw while the table below formats it: 'totalContributions: 13000' and 'finalValue: 15736.21' above '2,400.00 ... 15,736.21' in the table. Same out() cause as apr-calculator (investmentCalculator in src/engines/money/invest.ts).",
+    "suggestion": "Format the summary with money() like the table.",
+    "fixed": true
+   }
+  ]
+ }
+]

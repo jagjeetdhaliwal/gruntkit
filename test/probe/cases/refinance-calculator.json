@@ -1,7 +1,7 @@
 {
  "tool": "refinance-calculator",
  "testedBy": "money tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Open (root cause in src/engines/money/fixed.ts use: the monthly rate is pct(annual) / 12n, an integer division that truncates at 30 decimals): when balance x rate/12 is exactly half a cent (e.g. 234,570.00 x 7%/12 = 1,368.325) the truncated rate gives 1,368.3249... and the interest rounds down instead of half away from zero as documented. n-basic: the current loan at 7% totals 280,083.43 interest; exact half-up gives 280,083.50 (month 45 interest 1,368.325).",
  "cases": [
   {
@@ -214,6 +214,56 @@
    "expect": {
     "error": "greater than 0"
    }
+  },
+  {
+   "id": "e-costs-outweigh",
+   "kind": "edge",
+   "title": "same term, small rate cut, 6,000 costs: costs never recovered",
+   "args": {
+    "balance": 200000,
+    "currentRatePercent": 6,
+    "monthsLeft": 300,
+    "newRatePercent": 5.9,
+    "newMonths": 300,
+    "closingCosts": 6000
+   },
+   "expect": {
+    "data": {
+     "currentPayment": 1288.6,
+     "newPayment": 1276.4,
+     "monthlySaving": 12.2,
+     "breakEvenMonths": 492,
+     "costsRecovered": false,
+     "currentInterestLeft": 186582.07,
+     "newInterest": 182923.45,
+     "lifetimeSaving": -2341.38
+    },
+    "contains": [
+     "the closing costs (6,000.00) are more than the 3,658.62 of interest saved",
+     "breakEvenMonths: never"
+    ],
+    "matches": "^(?![\\s\\S]*longer term)"
+   },
+   "source": "by-hand review 2026-12-14; the verdict blamed a longer term that was not longer, and showed break-even month 492 on a 300-month loan. python3.12 decimal schedules: interest 186582.07 vs 182923.45, saved 3658.62 < 6000; 6000/12.20 -> 492 > 300"
+  },
+  {
+   "id": "e-higher-rate-reason",
+   "kind": "edge",
+   "title": "a higher rate, same term: the reason is the rate",
+   "args": {
+    "balance": 100000,
+    "currentRatePercent": 5,
+    "monthsLeft": 120,
+    "newRatePercent": 6,
+    "newMonths": 120
+   },
+   "expect": {
+    "contains": [
+     "from a higher rate (6% against 5%)"
+    ],
+    "matches": "^(?![\\s\\S]*longer term)"
+   },
+   "source": "by-hand review 2026-12-14; the reason must match the cause"
   }
  ]
 }

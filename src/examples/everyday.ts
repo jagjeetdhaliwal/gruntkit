@@ -164,7 +164,7 @@ export const everydayExamples: Examples = {
       source: 'circle method by hand: every pair meets once',
     },
     { title: 'SVG drawing', args: { teams: 'Ada\nBob', output: 'svg' }, expect: { matches: '^<svg xmlns="http://www.w3.org/2000/svg"[^>]*>.*<text[^>]*>Final</text>.*Ada \\(1\\).*Bob \\(2\\).*</svg>$' } },
-    { title: 'names must differ', args: { teams: 'Ada\nada' }, expect: { error: 'different name' } },
+    { title: 'names must differ', args: { teams: 'Ada\nada' }, expect: { error: '"ada" is listed twice' } },
   ],
   'element-lookup': [
     { args: { query: 'Fe' }, expect: { text: 'Iron (Fe)\nAtomic number: 26\nAtomic mass: 55.845\nCategory: transition metal\nGroup: 8, period: 4, block: d\nElectron configuration: [Ar] 3d6 4s2\nState at 20 °C: solid' }, source: 'IUPAC standard atomic weight; NIST ground-state configuration' },

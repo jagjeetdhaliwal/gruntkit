@@ -1,7 +1,7 @@
 {
  "tool": "debt-to-income",
  "testedBy": "money tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "cases": [
   {
    "id": "n-basic",
@@ -163,6 +163,32 @@
    "expect": {
     "error": "0 or greater"
    }
+  },
+  {
+   "id": "e-housing-above-28",
+   "kind": "edge",
+   "title": "within a 43% limit but housing above 28%",
+   "args": {
+    "grossMonthlyIncome": 7083.33,
+    "monthlyDebtPayments": 685,
+    "housingPayment": 2350,
+    "targetPercent": 43
+   },
+   "expect": {
+    "data": {
+     "debtToIncomePercent": 42.85,
+     "housingRatioPercent": 33.18,
+     "withinTarget": true,
+     "housingWithin28Percent": false,
+     "roomAtTarget": 10.83
+    },
+    "contains": [
+     "42.85% is within your 43% limit (10.83 a month to spare); housing alone is 33.18%, above the common 28% for housing.",
+     "totalMonthlyDebt: 3,035.00"
+    ],
+    "matches": "^(?![\\s\\S]*withinTarget: true)"
+   },
+   "source": "by-hand review 2026-12-14; by hand: 3035/7083.33 = 42.847%, 2350/7083.33 = 33.176%, 7083.33 x 43% = 3045.83, minus 3035 = 10.83"
   }
  ]
 }

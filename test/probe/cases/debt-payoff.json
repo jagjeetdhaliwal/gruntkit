@@ -1,7 +1,7 @@
 {
  "tool": "debt-payoff",
  "testedBy": "money tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "cases": [
   {
    "id": "n-three",
@@ -244,8 +244,9 @@
     "monthlyBudget": 300
    },
    "expect": {
-    "error": "must be \"name, balance, APR %, minimum payment\""
-   }
+    "error": "it needs 4: name, balance, APR %, minimum payment"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the message now counts the parts and gives an example line."
   },
   {
    "id": "b-51",
@@ -273,15 +274,68 @@
   },
   {
    "id": "b-thousands",
-   "kind": "breaking",
-   "title": "a thousands comma splits the line into too many fields",
+   "kind": "edge",
+   "title": "\"$4,200\": a thousands comma between digit groups is read as 4200",
    "args": {
-    "debts": "Visa, 4,200, 22.9, 120",
+    "debts": "Visa, $4,200, 22.9, 120",
     "monthlyBudget": 300
    },
    "expect": {
-    "error": "must be \"name, balance, APR %, minimum payment\""
-   }
+    "data": {
+     "totalDebt": 4200,
+     "avalanche": {
+      "months": 17,
+      "totalInterest": 733.7,
+      "totalPaid": 4933.7
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a thousands comma between digit groups is now accepted (it was refused with a message that did not say what to change); python3.12 decimal: 4200 at 22.9%/12 half-up, 300 a month -> 17 months, 733.70 interest."
+  },
+  {
+   "id": "e-semicolons-decimal-comma",
+   "kind": "edge",
+   "title": "semicolons between the parts, a decimal comma in the APR",
+   "args": {
+    "debts": "Visa; 4200; 22,9; 120",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "data": {
+     "totalDebt": 4200,
+     "avalanche": {
+      "months": 17,
+      "totalInterest": 733.7
+     }
+    }
+   },
+   "source": "by-hand review 2026-12-14; same debt as b-thousands: python3.12 decimal, 17 months, 733.70 interest"
+  },
+  {
+   "id": "b-decimal-comma-with-commas",
+   "kind": "breaking",
+   "title": "a decimal comma with commas between the parts",
+   "args": {
+    "debts": "Visa, 4200, 22,9, 120",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "error": "put semicolons between the parts"
+   },
+   "source": "by-hand review 2026-12-14; ambiguous: the message says what to change"
+  },
+  {
+   "id": "b-ambiguous-comma",
+   "kind": "breaking",
+   "title": "semicolon line with \"4,200\": thousands or 4.2",
+   "args": {
+    "debts": "Visa; 4,200; 22.9; 120",
+    "monthlyBudget": 300
+   },
+   "expect": {
+    "error": "could be 4200 or 4.2"
+   },
+   "source": "by-hand review 2026-12-14; ambiguous with decimal commas allowed"
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
  "tool": "extra-mortgage-payment",
  "testedBy": "money tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "cases": [
   {
    "id": "n-monthly",
@@ -179,6 +179,27 @@
    "expect": {
     "error": "0 or greater"
    }
+  },
+  {
+   "id": "e-payment-disagrees-with-years",
+   "kind": "edge",
+   "title": "a payment that does not fit the years given",
+   "args": {
+    "balance": 200000,
+    "annualRatePercent": 4.2,
+    "years": 18.5,
+    "payment": 1600
+   },
+   "expect": {
+    "data": {
+     "monthsBefore": 165,
+     "normalPayment": 1600
+    },
+    "contains": [
+     "ends after 13 years 9 months (165 months), not the 18 years 6 months given; the figures use your payment (1,297.28 a month fits 18 years 6 months)"
+    ]
+   },
+   "source": "by-hand review 2026-12-14; years were silently ignored. Python: cent schedule at 1600 -> 165 months; level payment 200000 at 4.2%/12 over 222 months = 1297.275 -> 1297.28"
   }
  ]
 }

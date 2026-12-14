@@ -1,7 +1,7 @@
 {
  "tool": "team-generator",
  "testedBy": "numbers tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Rating balance worked out by hand from the rule in the description (strongest first, each into the team with the lowest total that still has room): with distinct ratings the result does not depend on the seed. Random splits are checked by team sizes only (sizes differ by at most one). 10+9+8+7+6+5 = 45 split 23/22 is also the best possible split.",
  "cases": [
   {"id": "n-balanced", "kind": "normal", "title": "six rated players into two teams", "args": {"names": "A, 10\nB, 9\nC, 8\nD, 7\nE, 6\nF, 5", "ratings": true, "seed": "r"},
@@ -28,6 +28,8 @@
   {"id": "b-fraction-teams", "kind": "breaking", "title": "2.5 teams", "args": {"names": "a\nb\nc", "teams": 2.5}, "outcome": "refused"},
   {"id": "b-missing-rating", "kind": "breaking", "title": "ratings on, a line without a number", "args": {"names": "A, 5\nB", "ratings": true}, "outcome": "refused"},
   {"id": "b-duplicate", "kind": "breaking", "title": "a repeated name", "args": {"names": "Ada\nada"}, "expect": {"error": "listed twice"}},
+  {"id": "e-decimal-comma-rating", "kind": "edge", "title": "ratings on, \"a, 1,5\" is a rating of 1.5", "args": {"names": "a, 1,5\nb, 2\nc, 3\nd, 4", "ratings": true, "seed": "r"}, "expect": {"data": {"teams": [{"team": 1, "members": ["d", "a"], "total": 5.5}, {"team": 2, "members": ["c", "b"], "total": 5}]}}, "source": "by-hand review 2026-12-14; was read as a person \"a, 1\" rated 5. By hand: 4->T1, 3->T2, 2->T2 (3<4), 1.5->T1 (T2 full)"},
+  {"id": "b-two-numbers", "kind": "breaking", "title": "ratings on, \"a,1,5\" is unclear", "args": {"names": "a,1,5\nb, 2", "ratings": true}, "expect": {"error": "ends in two numbers"}, "source": "by-hand review 2026-12-14; refused, naming the line"},
   {"id": "b-empty", "kind": "breaking", "title": "no names", "args": {"names": "\n\n"}, "outcome": "refused"}
  ]
 }

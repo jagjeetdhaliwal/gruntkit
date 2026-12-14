@@ -1,7 +1,7 @@
 {
  "tool": "tournament-bracket",
  "testedBy": "numbers tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Bracket order from the standard seeding (Wikipedia, 'Single-elimination tournament': in an 8-slot bracket 1 v 8, 4 v 5, 2 v 7, 3 v 6, so 1 and 2 can meet only in the final); byes go to the top seeds. A knockout of n teams has n - 1 matches; a round robin has n(n-1)/2 matches in n-1 rounds (n even) or n rounds (n odd), each team resting once when n is odd (circle method). The 5-team round robin was checked by hand to hold all 10 pairs once. Minor: with shuffle on and no seed, the order is random but the seed used is not reported, unlike the other draw tools (not counted as a bug; the description says empty draws a new order).",
  "cases": [
   {
@@ -196,6 +196,35 @@
     "teams": "Team 1\nTeam 2\nTeam 3\nTeam 4\nTeam 5\nTeam 6\nTeam 7\nTeam 8\nTeam 9\nTeam 10\nTeam 11\nTeam 12\nTeam 13\nTeam 14\nTeam 15\nTeam 16\nTeam 17\nTeam 18\nTeam 19\nTeam 20\nTeam 21\nTeam 22\nTeam 23\nTeam 24\nTeam 25\nTeam 26\nTeam 27\nTeam 28\nTeam 29\nTeam 30\nTeam 31\nTeam 32\nTeam 33\nTeam 34\nTeam 35\nTeam 36\nTeam 37\nTeam 38\nTeam 39\nTeam 40\nTeam 41\nTeam 42\nTeam 43\nTeam 44\nTeam 45\nTeam 46\nTeam 47\nTeam 48\nTeam 49\nTeam 50\nTeam 51\nTeam 52\nTeam 53\nTeam 54\nTeam 55\nTeam 56\nTeam 57\nTeam 58\nTeam 59\nTeam 60\nTeam 61\nTeam 62\nTeam 63\nTeam 64\nTeam 65\nTeam 66\nTeam 67\nTeam 68\nTeam 69\nTeam 70\nTeam 71\nTeam 72\nTeam 73\nTeam 74\nTeam 75\nTeam 76\nTeam 77\nTeam 78\nTeam 79\nTeam 80\nTeam 81\nTeam 82\nTeam 83\nTeam 84\nTeam 85\nTeam 86\nTeam 87\nTeam 88\nTeam 89\nTeam 90\nTeam 91\nTeam 92\nTeam 93\nTeam 94\nTeam 95\nTeam 96\nTeam 97\nTeam 98\nTeam 99\nTeam 100\nTeam 101\nTeam 102\nTeam 103\nTeam 104\nTeam 105\nTeam 106\nTeam 107\nTeam 108\nTeam 109\nTeam 110\nTeam 111\nTeam 112\nTeam 113\nTeam 114\nTeam 115\nTeam 116\nTeam 117\nTeam 118\nTeam 119\nTeam 120\nTeam 121\nTeam 122\nTeam 123\nTeam 124\nTeam 125\nTeam 126\nTeam 127\nTeam 128\nTeam 129\nTeam 130\nTeam 131\nTeam 132\nTeam 133\nTeam 134\nTeam 135\nTeam 136\nTeam 137\nTeam 138\nTeam 139\nTeam 140\nTeam 141\nTeam 142\nTeam 143\nTeam 144\nTeam 145\nTeam 146\nTeam 147\nTeam 148\nTeam 149\nTeam 150\nTeam 151\nTeam 152\nTeam 153\nTeam 154\nTeam 155\nTeam 156\nTeam 157\nTeam 158\nTeam 159\nTeam 160\nTeam 161\nTeam 162\nTeam 163\nTeam 164\nTeam 165\nTeam 166\nTeam 167\nTeam 168\nTeam 169\nTeam 170\nTeam 171\nTeam 172\nTeam 173\nTeam 174\nTeam 175\nTeam 176\nTeam 177\nTeam 178\nTeam 179\nTeam 180\nTeam 181\nTeam 182\nTeam 183\nTeam 184\nTeam 185\nTeam 186\nTeam 187\nTeam 188\nTeam 189\nTeam 190\nTeam 191\nTeam 192\nTeam 193\nTeam 194\nTeam 195\nTeam 196\nTeam 197\nTeam 198\nTeam 199\nTeam 200\nTeam 201\nTeam 202\nTeam 203\nTeam 204\nTeam 205\nTeam 206\nTeam 207\nTeam 208\nTeam 209\nTeam 210\nTeam 211\nTeam 212\nTeam 213\nTeam 214\nTeam 215\nTeam 216\nTeam 217\nTeam 218\nTeam 219\nTeam 220\nTeam 221\nTeam 222\nTeam 223\nTeam 224\nTeam 225\nTeam 226\nTeam 227\nTeam 228\nTeam 229\nTeam 230\nTeam 231\nTeam 232\nTeam 233\nTeam 234\nTeam 235\nTeam 236\nTeam 237\nTeam 238\nTeam 239\nTeam 240\nTeam 241\nTeam 242\nTeam 243\nTeam 244\nTeam 245\nTeam 246\nTeam 247\nTeam 248\nTeam 249\nTeam 250\nTeam 251\nTeam 252\nTeam 253\nTeam 254\nTeam 255\nTeam 256\nTeam 257"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-svg-long-name",
+   "kind": "edge",
+   "title": "a very long name is cut with an ellipsis, full name in a title",
+   "args": {
+    "teams": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\nAjax",
+    "output": "svg"
+   },
+   "expect": {
+    "contains": [
+     "<title>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM (1)</title>",
+     "… (1)</text>",
+     "width=\"340\""
+    ]
+   },
+   "source": "by-hand review 2026-12-14; long names ran out of their 200 px boxes; checked by rendering the SVG with @napi-rs/canvas"
+  },
+  {
+   "id": "b-repeated-named",
+   "kind": "breaking",
+   "title": "a repeated team is named",
+   "args": {
+    "teams": "Ada\nBob\nada"
+   },
+   "expect": {
+    "error": "\"ada\" is listed twice"
+   },
+   "source": "by-hand review 2026-12-14; the message now names the team"
   }
  ]
 }

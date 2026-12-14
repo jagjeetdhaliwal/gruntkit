@@ -2,9 +2,9 @@
 // found from prices or payments (an IRR, a yield) is solved numerically in floating point.
 import type { Engine } from '../../registry.ts';
 import { dayNumber, parseDate } from '../convert/time-core.ts';
-import { clean, need, num as numParam, optNum, out, parseNumbers } from '../calc/util.ts';
+import { clean, need, num as numParam, optNum, out, parseNumbers, roundTo } from '../calc/util.ts';
 import {
-  ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, mul, num, pct, perPeriod, pow, powReal,
+  ONE, bisect, ceilCents, cents, centsTimes, div, floorDiv, fromCents, fromFloat, fx, fxInt, money, moneyOut, mul, num, pct, perPeriod, pow, powReal,
   rateFx, round, roots, share, span, table, times, toCents, toNumber, toPercent, type Cents, type Fx,
 } from './fixed.ts';
 
@@ -24,16 +24,17 @@ export const cdCalculator: Engine = {
     ratePercent: numParam('The rate in percent, as the bank quotes it.'),
     rateType: { type: 'enum', values: ['apy', 'nominal'], default: 'apy', description: 'apy when the rate already includes compounding (the usual US CD quote); nominal for a rate compounded as set in compounding.' },
     compounding: frequencyParam('With a nominal rate: how often interest is added.', 'daily'),
-    termMonths: numParam('Term in months.'),
-    termDays: optNum('Term in days instead of months, for daily compounding (a year is 365 days).'),
+    termMonths: optNum('Term in months. Give this or termDays.'),
+    termDays: optNum('Term in days instead of months, for daily compounding (a year is 365 days); used when both are given.'),
   },
   run({ deposit, ratePercent, rateType, compounding, termMonths, termDays }) {
     const start = cents(deposit, 'deposit');
     need(start > 0n, '"deposit" must be greater than 0');
     percentIn('ratePercent', ratePercent, -100, 100);
-    need(Number.isInteger(termMonths) && termMonths >= 1 && termMonths <= 1200, '"termMonths" must be a whole number from 1 to 1200');
+    need(termMonths !== undefined || termDays !== undefined, 'Give the term, in months ("termMonths") or in days ("termDays")');
     if (termDays !== undefined) need(Number.isInteger(termDays) && termDays >= 1 && termDays <= 36500, '"termDays" must be a whole number of days');
-    const years = termDays !== undefined ? termDays / 365 : termMonths / 12;
+    else need(Number.isInteger(termMonths) && termMonths! >= 1 && termMonths! <= 1200, '"termMonths" must be a whole number from 1 to 1200');
+    const years = termDays !== undefined ? termDays / 365 : termMonths! / 12;
     const rate = pct(ratePercent);
     let factor: Fx;
     let apy: Fx;
@@ -51,14 +52,18 @@ export const cdCalculator: Engine = {
       formula = `maturity = deposit × (1 + rate/${n})^(${n} × years), ${clean(periods)} periods`;
     }
     const maturity = toCents(mul(fromCents(start), factor));
-    return out({
-      maturityValue: num(maturity),
-      interestEarned: num(maturity - start),
+    const result = moneyOut({
+      maturityValue: maturity,
+      interestEarned: maturity - start,
       apyPercent: toPercent(apy),
       termYears: clean(years),
       formula,
       note: 'Before tax, and assumes nothing is withdrawn early (early withdrawal usually costs a penalty).',
     });
+    // The text rounds the APY and states the term as given; the data keeps 12 significant digits.
+    const term = termDays !== undefined ? `${termDays} day${termDays === 1 ? '' : 's'}` : `${termMonths} month${termMonths === 1 ? '' : 's'}`;
+    const text = result.text.replace(/^apyPercent: .*$/m, `apyPercent: ${roundTo(toPercent(apy), 3)}`).replace(/^termYears: .*$/m, `term: ${term} (${roundTo(years, 2)} years)`);
+    return { ...result, text };
   },
 };
 
@@ -105,10 +110,10 @@ export const investmentCalculator: Engine = {
       rows.push([year, money(added), money(growth), money(toCents(balance))]);
     }
     const final = toCents(balance);
-    const { text, data } = out({
-      finalValue: num(final),
-      totalContributions: num(contributed),
-      totalGrowth: num(final - contributed),
+    const { text, data } = moneyOut({
+      finalValue: final,
+      totalContributions: contributed,
+      totalGrowth: final - contributed,
       byYear,
     });
     return {

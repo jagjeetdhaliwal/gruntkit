@@ -1,7 +1,8 @@
 // Exact decimal arithmetic for the money calculators. Amounts that change hands are whole
 // cents (BigInt). Rates and growth factors are fixed-point decimals with 30 places, rounded
 // half away from zero at each step, so a cent is never lost to binary floating point.
-import { need } from '../calc/util.ts';
+import type { ToolResult } from '../../registry.ts';
+import { need, out } from '../calc/util.ts';
 import { maxOf } from '../extremes.ts';
 
 /** A fixed-point decimal: value * 10^30. */
@@ -175,6 +176,15 @@ export function money(c: Cents): string {
   const abs = negative ? -c : c;
   const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${negative ? '-' : ''}${whole}.${(abs % 100n).toString().padStart(2, '0')}`;
+}
+
+/**
+ * A `key: value` result, as out() builds, where amounts given as Cents read as money in the text
+ * (1,199.10) and stay plain numbers in the data (1199.1).
+ */
+export function moneyOut(record: Record<string, unknown>): ToolResult {
+  const as = (show: (c: Cents) => unknown) => Object.fromEntries(Object.entries(record).map(([key, value]) => [key, typeof value === 'bigint' ? show(value) : value]));
+  return { ...out(as(num)), text: out(as(money)).text };
 }
 
 /** Split `total` cents into parts proportional to `weights`, so the parts add up exactly (largest remainder). */
