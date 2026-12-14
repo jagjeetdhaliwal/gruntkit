@@ -91,7 +91,9 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
           }))));
         table.replaceChildren(h('thead', {}, head), body);
         more.hidden = view.length <= shown;
-        count.textContent = `${Math.min(shown, view.length)} of ${view.length} rows shown${view.length === rows.length ? '' : ` (${rows.length} in total)`}, ${header.length} columns.`;
+        count.textContent = view.length === 0 && rows.length > 0
+          ? `No rows match the filter (${rows.length} in total), ${header.length} columns.`
+          : `${Math.min(shown, view.length)} of ${view.length} rows shown${view.length === rows.length ? '' : ` (${rows.length} in total)`}, ${header.length} columns.`;
       };
       filter.addEventListener('input', () => { shown = PAGE; computeView(); renderTable(); });
       const exportCsv = () => [header, ...view].map((r) => r.map((cell) => quote(cell, used)).join(used)).join('\n');
@@ -208,7 +210,10 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
           return setStatus(status, (error as Error).message, 'error');
         }
         const width = parsed.reduce((max, r) => Math.max(max, r.length), 0);
-        const first = hasHeader.input.checked ? parsed.shift() ?? [] : [];
+        // A first row of nothing but numbers is data, not names: taking it as the header would lose a value.
+        const allNumbers = (r: string[] | undefined) => !!r && r.some((cell) => cell.trim() !== '') && r.every((cell) => cell.trim() === '' || toNumber(cell) !== undefined);
+        const numberRow = hasHeader.input.checked && allNumbers(parsed[0]);
+        const first = hasHeader.input.checked && !numberRow ? parsed.shift() ?? [] : [];
         header = Array.from({ length: width }, (_, i) => first[i]?.trim() || `column ${i + 1}`);
         rows = parsed;
         sortBy = -1;
@@ -230,7 +235,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
         renderColumns();
         if (currentTab === 'chart') renderChart();
         // Odd rows are those that differ from the usual (most common) number of fields, named by their place in the file.
-        const all = hasHeader.input.checked ? [first, ...rows] : rows;
+        const all = hasHeader.input.checked && !numberRow ? [first, ...rows] : rows;
         const lengths = new Map<number, number>();
         for (const r of all) lengths.set(r.length, (lengths.get(r.length) ?? 0) + 1);
         const usual = [...lengths].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? width;
@@ -240,7 +245,7 @@ function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' |
           : odd.length === 1 ? ` 1 row (row ${list}) has ${all[odd[0]! - 1]!.length} fields; the others have ${usual}.`
           : ` ${odd.length} rows (rows ${list}) do not have the usual ${usual} fields.`;
         const name = DELIMITERS.find(([value]) => value === used)?.[1].toLowerCase() ?? used;
-        setStatus(status, `${rows.length} rows, ${width} columns, split on ${name}.${raggedText}`, odd.length ? '' : 'ok');
+        setStatus(status, `${rows.length} rows, ${width} columns, split on ${name}.${raggedText}${numberRow ? ' The first row is all numbers, so it is read as data, not column names.' : ''}`, odd.length ? '' : 'ok');
       };
       let pending = 0;
       scope.add(() => clearTimeout(pending));

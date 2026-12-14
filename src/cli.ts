@@ -88,14 +88,15 @@ async function readStdin(): Promise<string> {
   return data.replace(/\r?\n$/, '');
 }
 
-function describe(tool: Tool): string {
+function describe(tool: Tool, preset: Record<string, unknown> = {}): string {
   const lines = [`${tool.id}: ${tool.description}`, ''];
   const entries = Object.entries(tool.params);
   if (entries.length === 0) lines.push('  (no parameters)');
   for (const [key, param] of entries) {
     const flag = `--${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
     const type = param.type === 'enum' ? param.values!.join('|') : param.type === 'file' ? (param.multiple ? 'file path (repeatable)' : 'file path') : param.type;
-    const note = param.required ? 'required' : `default: ${JSON.stringify(param.default)}`;
+    // Under an alias with options set, those values are what a run gets.
+    const note = key in preset ? `set by this name: ${JSON.stringify(preset[key])}` : param.required ? 'required' : `default: ${JSON.stringify(param.default)}`;
     lines.push(`  ${flag.padEnd(14)} ${type}  (${note})  ${param.description}`);
   }
   if (tool.engine.outputsFiles) lines.push(`  ${'--output-dir'.padEnd(14)} directory  (default: beside the input)  Where to save output files; never overwrites.`);
@@ -227,7 +228,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (isDescribe) {
     if (found.alias) console.log(`${found.alias.id} is another name for ${tool.id}.\n`);
-    console.log(describe(tool));
+    console.log(describe(tool, found.alias?.preset ?? {}));
     return 0;
   }
   return run(tool, rest, found.preset);

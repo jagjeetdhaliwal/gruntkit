@@ -255,6 +255,7 @@ export const mathsExamples: Examples = {
       expect: { text: '(x^2-1)/(x-1) = 1+x\nLaTeX: x+1\nThe two are equal wherever the original is defined.\nExact, by nerdamer, and checked numerically at 10 points.' },
       source: 'x^2 - 1 = (x - 1)(x + 1)',
     },
+    { title: 'factor a quadratic', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { contains: ['(-3+x)*(-2+x)'] }, source: 'by hand: roots 2 and 3' },
     { title: 'a trigonometric identity', args: { expression: 'sin(x)^2+cos(x)^2' }, expect: { data: { result: '1' } }, source: 'Pythagorean identity' },
     { title: 'expand', args: { expression: '(x+1)^3', operation: 'expand' }, expect: { data: { result: '1+3*x+3*x^2+x^3', latex: 'x^{3}+3 \\cdot x^{2}+3 \\cdot x+1' } }, source: 'binomial theorem' },
     { title: 'factor', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { data: { result: '(-3+x)*(-2+x)', latex: '\\left(x-2\\right) \\cdot \\left(x-3\\right)' } }, source: HAND },

@@ -144,7 +144,50 @@ async function runUnwrittenExamples(): Promise<void> {
     const written = list.filter((example) => !example.expect.error && example.expect.text !== undefined).length;
     const unwritten = list.filter((each) => !each.expect.error && each.expect.text === undefined && !JSON.stringify(each.args).includes('"fixture"'));
     for (const example of unwritten.slice(0, Math.max(0, 3 - written))) {
-      if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) continue;
+      const text = await runForPage(tool, example, platform);
+      if (text) ranText.set(example, text);
+    }
+  }
+  // A preset page (binary-to-decimal) whose tool has no example doing its job gets one: the tool's first
+  // examples with the preset laid over them, run here and shown only if they work.
+  for (const alias of aliases) {
+    const tool = alias.app || !alias.preset ? undefined : tools.find((each) => each.id === alias.target);
+    if (!tool) continue;
+    const preset = alias.preset as Record<string, unknown>;
+    const list = examples[tool.id] ?? [];
+    const fitting = list.filter((example) => !example.expect.error && fitsPreset(tool, preset, example.args as Record<string, unknown>));
+    if (fitting.some((example) => example.expect.text !== undefined || ranText.has(example))) continue;
+    // Fitting examples checked by data alone have not been run yet: run them first.
+    let ran = 0;
+    for (const example of fitting.filter((each) => !JSON.stringify(each.args).includes('"fixture"')).slice(0, 3)) {
+      const text = await runForPage(tool, example, platform);
+      if (text) { ranText.set(example, text); ran += 1; }
+    }
+    if (ran) continue;
+    const made: Example[] = [];
+    for (const example of list.filter((each) => !each.expect.error && !JSON.stringify(each.args).includes('"fixture"')).slice(0, 4)) {
+      const args = { ...example.args, ...preset } as Example['args'];
+      if (made.some((done) => JSON.stringify(done.args) === JSON.stringify(args))) continue;
+      const tried: Example = { args, expect: {} } as Example;
+      const text = await runForPage(tool, tried, platform);
+      if (text) { ranText.set(tried, text); made.push(tried); }
+      if (made.length === 2) break;
+    }
+    if (made.length) madeForAlias.set(alias.id, made);
+  }
+}
+
+/** True when an example does what the preset page promises: each preset option set, or defaulted, the same way. */
+function fitsPreset(tool: Tool, preset: Record<string, unknown>, args: Record<string, unknown>): boolean {
+  // An example that leaves a preset option out ran with the tool's default, so the default is what it shows.
+  return Object.keys(preset).every((key) => (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
+}
+
+const madeForAlias = new Map<string, Example[]>();
+
+/** The example's text, or undefined when it fails, is slow, prints nothing usable or depends on the date. */
+async function runForPage(tool: Tool, example: Example, platform: Awaited<ReturnType<typeof import('../src/node/platform.ts')['nodePlatform']>>): Promise<string | undefined> {
+      if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) return undefined;
       // Run on two different days with the clock held still: an example whose text depends on the date (today
       // in a zone) would be stale on the built page, so it is not shown.
       const at = async (when: number) => {
@@ -162,22 +205,19 @@ async function runUnwrittenExamples(): Promise<void> {
         } finally { globalThis.Date = Real; }
       };
       const result = await at(Date.now());
-      if (result !== undefined && await at(Date.now() - 3 * 86_400_000) !== result) continue;
+      if (result !== undefined && await at(Date.now() - 3 * 86_400_000) !== result) return undefined;
       const text = result?.trimEnd();
-      if (text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD')) ranText.set(example, text);
-    }
-  }
+      return text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD') ? text : undefined;
 }
 await runUnwrittenExamples();
 
-function shownExamples(tool: Tool, command: string, preset: Record<string, unknown> = {}) {
-  // On a preset page (lbs-to-kg) an example that sets a preset option another way (kg to lb) would show the
-  // wrong job: those are left out, and the ones that match the most preset options come first.
+function shownExamples(pageId: string, tool: Tool, command: string, preset: Record<string, unknown> = {}) {
+  // On a preset page (lbs-to-kg) an example doing another job (kg to lb) is left out, and the ones that set
+  // the most preset options come first; with none left, the ones made for the page are shown.
   const keys = Object.keys(preset);
-  const agrees = (args: Record<string, unknown>) => keys.every((key) => !(key in args) || args[key] === preset[key]);
   const matched = (args: Record<string, unknown>) => keys.filter((key) => args[key] === preset[key]).length;
-  return (examples[tool.id] ?? [])
-    .filter((example) => agrees(example.args as Record<string, unknown>))
+  return (madeForAlias.get(pageId) ?? examples[tool.id] ?? [])
+    .filter((example) => fitsPreset(tool, preset, example.args as Record<string, unknown>))
     .map((example, index) => ({ example, index }))
     .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
     .map(({ example }) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
@@ -196,8 +236,10 @@ function shownExamples(tool: Tool, command: string, preset: Record<string, unkno
 }
 
 function details(pageId: string, tool: Tool, command: string): { html: string; first?: string } {
-  const shown = shownExamples(tool, command, getAlias(pageId)?.preset ?? {});
-  const params = Object.entries(tool.params);
+  const preset: Record<string, unknown> = getAlias(pageId)?.preset ?? {};
+  const shown = shownExamples(pageId, tool, command, preset);
+  // On a preset page the option's value there is the default a visitor gets.
+  const params = Object.entries(tool.params).map(([key, param]) => [key, key in preset ? { ...param, default: preset[key] as typeof param.default } : param] as const);
   const first = shown[0];
   const firstText = first && `$ ${first.command}\n${first.output}`;
   // The page script puts the first example back in the agent box it rebuilds, so it travels with the section.

@@ -48,7 +48,8 @@ if (option('--example')) {
 }
 if (option('--args')) args = { ...args, ...JSON.parse(option('--args')!) };
 // The page shows the alias's preset values; filled in again here so the check for required fields sees them.
-if (args) args = { ...resolveTool(pageId)?.preset, ...args };
+const preset = resolveTool(pageId)?.preset;
+if (args || (preset && many('--file').length)) args = { ...preset, ...args };
 for (const spec of many('--file')) {
   const [key, path] = [spec.slice(0, spec.indexOf('=')), spec.slice(spec.indexOf('=') + 1)];
   const file = { name: basename(path), type: '', bytes: new Uint8Array(await readFile(path)) };
