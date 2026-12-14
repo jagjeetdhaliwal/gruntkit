@@ -381,6 +381,8 @@ const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(format
 function laidOut(text: string): boolean {
   const lines = text.split('\n').filter((line) => line.trim());
   if (lines.length < 3) return false;
+  // Long lines of prose (a report with indented sub-points) wrap: kept whole they run off the box.
+  if (lines.some((line) => line.length > 100 && (line.match(/ \S/g) ?? []).length >= 10)) return false;
   const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
   const columns = lines.filter((line) => /\S {2,}\S/.test(line.trim())).length;
   const diff = lines.some((line) => /^@@ -\d/.test(line)); // a unified diff's hunk header, not a bulleted list
@@ -488,10 +490,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   let random: boolean | undefined;
   const again = h('button', { type: 'button', className: 'btn-fill', textContent: 'Generate again', hidden: true });
   again.addEventListener('click', () => void run());
-  const agentText = (args: Args, text: string) => random || /PRIVATE KEY-----/.test(text)
+  const agentText = (args: Args, text: string) => random || /PRIVATE KEY( BLOCK)?-----/.test(text)
     ? `$ ${cliCommand(tool, args)}\n${random ? '(prints a new random value each time it runs)' : '(prints a new key pair)'}`
     : `$ ${cliCommand(tool, args)}\n${shortened(text, AGENT_TEXT)}`;
   const checkRandom = async (args: Args, text: string) => {
+    // Pages with a Run button already make a new value on each run; only a new key needs the agent box quiet.
     if (random !== undefined || !live) return;
     random = false;
     try { random = (await runTool(tool, args, browserPlatform)).text !== text; } catch { random = false; }

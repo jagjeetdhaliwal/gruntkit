@@ -157,7 +157,8 @@ await runUnwrittenExamples();
 function shownExamples(tool: Tool, command: string) {
   return (examples[tool.id] ?? [])
     .map((example) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
-    .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"'))
+    // A private key printed on a public page is everyone's key: such examples are not shown.
+    .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"') && !/PRIVATE KEY/.test(example.text))
     .slice(0, 3)
     .map((example) => {
       const parts = ['npx -y gruntkit', command];
