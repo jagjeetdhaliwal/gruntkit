@@ -393,7 +393,7 @@ const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(format
  */
 function laidOut(text: string): boolean {
   const lines = text.split('\n').filter((line) => line.trim());
-  if (lines.length < 3) return false;
+  if (lines.length < 2) return false;
   // Long lines of prose (a report with indented sub-points) wrap: kept whole they run off the box.
   if (lines.some((line) => line.length > 100 && (line.match(/ \S/g) ?? []).length >= 10)) return false;
   const indented = lines.filter((line) => /^(\t| {2,})\S/.test(line)).length;
@@ -437,6 +437,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   // The same call for an agent: a worked example from the page until the visitor runs it.
   const example = (details && detailsPath === pageId ? details.dataset.first : undefined) ?? `$ npx -y gruntkit describe ${tool.id}`;
   const agentCode = h('code', { textContent: example });
+  // A laid-out answer in the agent box (a times table, a two-column list) keeps its lines like the result does.
+  const agentLayout = () => {
+    const text = agentCode.textContent ?? '';
+    agentCode.parentElement?.classList.toggle('keep-lines', keepsLines(tool, pageId) || laidOut(text.slice(text.indexOf('\n') + 1)));
+  };
 
   let objectUrls: string[] = [];
   const showFiles = (files: FileData[]) => {
@@ -543,7 +548,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     };
     try { random = text !== undefined && (await still()) !== (await still()); } catch { random = false; }
     again.hidden = !random;
-    if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); }
+    if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout(); }
   };
   // A TOTP code for "now" changes every period: it is worked out again each second while it is on screen.
   let tick: ReturnType<typeof setInterval> | undefined;
@@ -578,7 +583,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
       agentCode.textContent = agentText(args, result.text);
-      sizeClass(agentCode.parentElement, agentCode.textContent);
+      sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
       void checkRandom(args, result.text);
       if (tool.id === 'totp-generator') {
         clearInterval(tick);
@@ -600,7 +605,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       // A refusal is the same on the command line; a missing browser download or capability is not, so the
       // agent box then shows only the command.
       agentCode.textContent = error instanceof UnsupportedError ? `$ ${cliCommand(tool, args)}` : `$ ${cliCommand(tool, args)}\n${message}`;
-      sizeClass(agentCode.parentElement, agentCode.textContent);
+      sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
     }
   }
 
@@ -745,7 +750,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
+        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) || laidOut(example.slice(example.indexOf('\n') + 1)) ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
         tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
         usesPandoc(tool) ? pandocNotice() : '',
         tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',

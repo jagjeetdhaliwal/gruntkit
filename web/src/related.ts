@@ -46,7 +46,7 @@ const sharesName = (a: string, b: string): boolean => {
   const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
   return b.split('-').some((word) => mine.includes(word));
 };
-const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
   let words = topicCache.get(id);
