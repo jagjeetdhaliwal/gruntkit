@@ -36,7 +36,8 @@ function closeness(a: string, b: string, find: Find): number {
   // Words the two share in their names and keywords count too, at a lower weight, so a tool whose id
   // shares nothing (nanoid) still sits beside the tools about the same thing.
   const [m, n] = [topicWords(a, find), topicWords(b, find)];
-  const topical = [...m].filter((word) => n.has(word)).length;
+  // Words already counted from the ids are not counted again (half-life and split-pdf-in-half share only 'half').
+  const topical = [...m].filter((word) => n.has(word) && !(x.includes(word) && y.includes(word))).length;
   return (swapped || opposite ? 10 : 0) + shared * 2 + Math.min(topical, 4);
 }
 
