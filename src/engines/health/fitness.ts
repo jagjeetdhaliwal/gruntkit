@@ -374,10 +374,15 @@ export const cyclingPower: Engine = {
     const wheel = (v: number) => { const p = parts(v); return p.gravity + p.rolling + p.drag; };
     let v: number;
     let watts: number;
+    let braking = 0;
     if (speed !== undefined) {
       need(speed > 0 && speed <= 120, '"speed" must be above 0 and at most 120 km/h');
       v = speed / 3.6;
-      watts = wheel(v) / eff;
+      // Downhill, gravity can supply more than drag and rolling take: no pedalling, and the
+      // surplus is what the brakes must take off. The drivetrain loss applies only to pedal power.
+      const atWheel = wheel(v);
+      watts = atWheel > 0 ? atWheel / eff : 0;
+      braking = atWheel < 0 ? -atWheel : 0;
     } else {
       need(power! >= 0 && power! <= 2500, '"power" must be from 0 to 2500 W');
       watts = power!;
@@ -395,11 +400,20 @@ export const cyclingPower: Engine = {
       v = (lo + hi) / 2;
     }
     const p = parts(v);
-    return out({
-      speedKmh: roundTo(v * 3.6, 2), speedMph: roundTo((v * 3600) / MILE_M, 2), powerWatts: roundTo(watts, 1),
+    // Each part is the power at the wheel; the drivetrain line is what the chain and gears take
+    // from the pedals, so the four add up to the pedal power (less any braking).
+    const breakdown = { drag: roundTo(p.drag, 1), rolling: roundTo(p.rolling, 1), gravity: roundTo(p.gravity, 1), drivetrain: roundTo(watts * (1 - eff), 1) };
+    const kmh = roundTo(v * 3.6, 2);
+    const record = {
+      speedKmh: kmh, speedMph: roundTo((v * 3600) / MILE_M, 2), powerWatts: roundTo(watts, 1),
       wattsPerKg: roundTo(watts / riderWeight, 2),
-      breakdownWatts: { drag: roundTo(p.drag / eff, 1), rolling: roundTo(p.rolling / eff, 1), gravity: roundTo(p.gravity / eff, 1) },
+      brakingWatts: braking > 0 ? roundTo(braking, 1) : undefined,
+      freewheeling: braking > 0 ? `no pedalling needed: gravity supplies ${roundTo(braking, 1)} W more than the drag and rolling losses, so you would have to brake to hold ${kmh} km/h` : undefined,
+      breakdownWatts: breakdown,
       note: 'Steady-state physics: power = (m·g·sin θ + m·g·cos θ·Crr + ½·ρ·CdA·(v + wind)²) · v / (1 − drivetrain loss). Real rides add acceleration, braking and changing wind.',
-    });
+    };
+    const gravityText = breakdown.gravity >= 0 ? `climbing ${breakdown.gravity} W` : `gravity gives ${-breakdown.gravity} W`;
+    const text = `drag ${breakdown.drag} W, rolling ${breakdown.rolling} W, ${gravityText}, drivetrain loss ${breakdown.drivetrain} W`;
+    return { ...out(record), text: out({ ...record, breakdownWatts: text }).text };
   },
 };

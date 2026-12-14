@@ -161,6 +161,24 @@
     "size": "225/00R17"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-compare-text",
+   "kind": "normal",
+   "title": "comparison reads side by side, not as JSON",
+   "args": {
+    "size": "225/45R17",
+    "compare": "235/40R18"
+   },
+   "expect": {
+    "contains": [
+     "225/45R17 → 235/40R18",
+     "diameter: 634.3 mm (24.97 in) → 645.2 mm (25.4 in)",
+     "revsPerMile: 807.6 → 794"
+    ],
+    "matches": "^(?![\\s\\S]*\\{)"
+   },
+   "source": "18 x 25.4 + 2 x 235 x 0.40 = 645.2 mm; 1.609344e6 / (pi x 645.2) = 794.0 revs/mile (by hand). Added after the by-hand review (2026-12-14): each tyre was a line of raw JSON"
   }
  ]
 }

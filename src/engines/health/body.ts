@@ -5,6 +5,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { dayNumber } from '../convert/time-core.ts';
 import { readDay } from '../dates/common.ts';
 import { need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
+import { div, fx, fxInt, moneyOut, mul, toCents, type Fx } from '../money/fixed.ts';
 
 const LB = 0.45359237;
 const NOT_ADVICE = 'An estimate for information, not medical advice.';
@@ -54,11 +55,19 @@ export const a1c: Engine = {
         : from === 'eag-mg/dL' ? (value + 46.7) / 28.7 : (value * GLUCOSE + 46.7) / 28.7;
     need(pct >= 3 && pct <= 20, 'That works out to an HbA1c outside 3 to 20%; check the unit');
     const eag = 28.7 * pct - 46.7;
-    const range = pct < 5.7 ? 'below 5.7%: the normal range' : pct < 6.5 ? '5.7 to 6.4%: the prediabetes range' : '6.5% or more: the diabetes range';
+    // The range is read from the figure as shown, so a result never reads "6.5" next to "5.7 to
+    // 6.4%". A reading in mmol/mol is banded on that scale's own cut-offs (39 and 48 mmol/mol, the
+    // IFCC equivalents of 5.7 and 6.5%), with the percent to 2 places so the two agree.
+    const ifcc = from === 'mmol/mol';
+    const mmol = roundTo(ifcc ? value : (pct - 2.152) / 0.09148, 0);
+    const shownPct = roundTo(pct, ifcc ? 2 : 1);
+    const range = ifcc
+      ? (mmol < 39 ? 'below 39 mmol/mol (5.7%): the normal range' : mmol < 48 ? '39 to 47 mmol/mol (5.7 to 6.4%): the prediabetes range' : '48 mmol/mol (6.5%) or more: the diabetes range')
+      : (shownPct < 5.7 ? 'below 5.7%: the normal range' : shownPct < 6.5 ? '5.7 to 6.4%: the prediabetes range' : '6.5% or more: the diabetes range');
     return out({
-      percent: roundTo(pct, 1), mmolPerMol: roundTo((pct - 2.152) / 0.09148, 0),
+      percent: shownPct, mmolPerMol: mmol,
       averageGlucoseMgDl: roundTo(eag, 0), averageGlucoseMmolL: roundTo(eag / GLUCOSE, 1), adaRange: range,
-      note: `eAG = 28.7 × A1C − 46.7 mg/dL (ADAG study, 2008); mmol/mol from the NGSP–IFCC master equation. Ranges are the ADA's diagnostic cut-offs, for reference only. ${NOT_ADVICE}`,
+      note: `eAG = 28.7 × A1C − 46.7 mg/dL (ADAG study, 2008); mmol/mol from the NGSP–IFCC master equation. Ranges are the ADA's diagnostic cut-offs (5.7 and 6.5%, or 39 and 48 mmol/mol), applied to the figure as shown, for reference only. ${NOT_ADVICE}`,
     });
   },
 };
@@ -205,12 +214,16 @@ export const leanBodyMass: Engine = {
       measured = { fromBodyFat: show(kg * (1 - bodyFatPercent / 100)) };
     }
     const implied = Object.fromEntries(Object.entries({ boer: fat(boer), james: fat(james), hume: fat(hume) }).filter(([, v]) => v !== undefined));
-    return out({
+    const record = {
       boer: show(boer), james: show(james), hume: show(hume), ...measured, unit: units === 'imperial' ? 'lb' : 'kg',
       impliedBodyFatPercent: implied,
       bmi: roundTo(bmi, 1),
       note: `Estimates from height and weight by Boer (1984), James (1976) and Hume (1966). They assume an average build, so they miss muscular or very lean people${james === undefined ? `; James's formula is left out above a BMI of 35 (this is ${roundTo(bmi, 1)}), where it turns over and gives far too little lean mass` : ''}${bmi > 60 ? '. At a BMI over 60 all three are well outside the people they were fitted to, so treat them as rough' : ''}. ${NOT_ADVICE}`,
-    });
+    };
+    // The text reads "Boer 23.2%, James 21.6%, Hume 27.8%"; the data keeps the object.
+    const names: Record<string, string> = { boer: 'Boer', james: 'James', hume: 'Hume' };
+    const impliedText = Object.entries(implied).map(([k, v]) => `${names[k]} ${v}%`).join(', ');
+    return { ...out(record), text: out({ ...record, impliedBodyFatPercent: impliedText }).text };
   },
 };
 
@@ -242,15 +255,19 @@ export const waistRatios: Engine = {
       positive('hip', hip);
       const whr = waist / hip;
       need(whr >= 0.5 && whr <= 2, `A waist of ${waist} ${unit} with hips of ${hip} ${unit} is a waist-to-hip ratio of ${roundTo(whr, 2)}; adults range from about 0.6 to 1.3 (0.5 to 2 is allowed), so check the two measurements`);
-      result.waistToHip = roundTo(whr, 2);
-      result.waistToHipRisk = whr >= (male ? 0.9 : 0.85) ? 'substantially increased' : 'not increased';
+      // Bands are read from the ratio as shown (2 places, as the cut-offs are written), so 0.897
+      // shows as 0.9 and rates as 0.90.
+      const shown = roundTo(whr, 2);
+      result.waistToHip = shown;
+      result.waistToHipRisk = shown >= (male ? 0.9 : 0.85) ? 'substantially increased' : 'not increased';
     }
     if (height !== undefined) {
       positive('height', height);
       const whtr = waist / height;
       need(whtr >= 0.25 && whtr <= 1.5, `A waist of ${waist} ${unit} at a height of ${height} ${unit} is a waist-to-height ratio of ${roundTo(whtr, 2)}; adults range from about 0.35 to 1.2 (0.25 to 1.5 is allowed), so check the two measurements`);
-      result.waistToHeight = roundTo(whtr, 2);
-      result.waistToHeightBand = whtr < 0.4 ? 'under 0.4: ask whether you are underweight' : whtr < 0.5 ? '0.4 to 0.49: healthy' : whtr < 0.6 ? '0.5 to 0.59: increased health risk' : '0.6 or more: high health risk';
+      const shown = roundTo(whtr, 2);
+      result.waistToHeight = shown;
+      result.waistToHeightBand = shown < 0.4 ? 'under 0.4: ask whether you are underweight' : shown < 0.5 ? '0.4 to 0.49: healthy' : shown < 0.6 ? '0.5 to 0.59: increased health risk' : '0.6 or more: high health risk';
     }
     need(hip !== undefined || height !== undefined, 'Give "hip", "height" or both, to work out a ratio');
     return out({
@@ -307,11 +324,12 @@ export const quitSmoking: Engine = {
     const now = readDay(String(asOf), 'asOf', 'UTC');
     const days = dayNumber(now) - dayNumber(quit);
     if (days < 0) throw new ToolError('The quit date is after the date counted to; savings start from the quit date');
-    const perCigarette = packPrice / packSize;
-    const daily = perDay * perCigarette;
-    return out({
-      daysSmokeFree: days, cigarettesNotSmoked: Math.round(perDay * days), moneySaved: roundTo(daily * days, 2),
-      perWeek: roundTo(daily * 7, 2), perMonth: roundTo((daily * 365.25) / 12, 2), perYear: roundTo(daily * 365.25, 2), perTenYears: roundTo(daily * 3652.5, 2),
+    // Exact decimals, so the money reads 3,870.00 in the text and rounds half away from zero.
+    const daily = div(mul(fx(perDay), fx(packPrice)), fxInt(packSize));
+    const saved = (dayCount: Fx) => toCents(mul(daily, dayCount));
+    return moneyOut({
+      daysSmokeFree: days, cigarettesNotSmoked: Math.round(perDay * days), moneySaved: saved(fxInt(days)),
+      perWeek: saved(fxInt(7)), perMonth: toCents(div(mul(daily, fx(365.25)), fxInt(12))), perYear: saved(fx(365.25)), perTenYears: saved(fx(3652.5)),
       note: 'Savings at today\'s price, with no price rises or interest. For help to stop, ask a doctor or pharmacist or call your national quitline.',
     });
   },

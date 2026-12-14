@@ -200,6 +200,28 @@
     "asOf": "2026-03-01"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-text-money",
+   "kind": "normal",
+   "title": "money reads with two decimals and commas",
+   "args": {
+    "perDay": 15,
+    "packPrice": 15,
+    "quitDate": "2026-01-01",
+    "asOf": "2026-12-11"
+   },
+   "expect": {
+    "contains": [
+     "moneySaved: 3,870.00",
+     "perTenYears: 41,090.63"
+    ],
+    "data": {
+     "moneySaved": 3870,
+     "perTenYears": 41090.63
+    }
+   },
+   "source": "15 x 15/20 = 11.25 a day; x 344 = 3870.00; x 3652.5 = 41090.625 -> 41090.63 (Python Decimal, half up). Added after the by-hand review (2026-12-14): money was bare numbers"
   }
  ]
 }

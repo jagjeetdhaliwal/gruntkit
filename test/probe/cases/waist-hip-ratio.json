@@ -175,6 +175,41 @@
     "height": 100
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-whtr-0497",
+   "kind": "edge",
+   "title": "82/165 = 0.497 shows 0.5 and is banded 0.5",
+   "args": {
+    "sex": "female",
+    "waist": 82,
+    "hip": 100,
+    "height": 165
+   },
+   "expect": {
+    "data": {
+     "waistToHeight": 0.5,
+     "waistToHeightBand": "0.5 to 0.59: increased health risk"
+    }
+   },
+   "source": "82/165 = 0.49697 (Python), shown to 2 places as the NICE cut-off 0.5 is written. Added after the by-hand review (2026-12-14): the band was read from the unrounded ratio"
+  },
+  {
+   "id": "e-whr-0896",
+   "kind": "edge",
+   "title": "89.6/100 = 0.896 shows 0.9 and rates as 0.90 for a man",
+   "args": {
+    "sex": "male",
+    "waist": 89.6,
+    "hip": 100
+   },
+   "expect": {
+    "data": {
+     "waistToHip": 0.9,
+     "waistToHipRisk": "substantially increased"
+    }
+   },
+   "source": "WHO 2008 cut-off 0.90 for men, applied to the ratio as shown (0.896 -> 0.90). Added after the by-hand review (2026-12-14): the band was read from the unrounded ratio"
   }
  ]
 }

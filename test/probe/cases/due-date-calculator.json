@@ -215,6 +215,27 @@
     "asOf": "2026-03-01"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-ivf5-no-window",
+   "kind": "edge",
+   "title": "an IVF transfer gives an equivalent conception date, no fertile window",
+   "args": {
+    "from": "ivf-day-5",
+    "date": "2026-10-01",
+    "asOf": "2026-12-14"
+   },
+   "expect": {
+    "contains": [
+     "equivalent conception date: 2026-09-26 (transfer date − 5 days)"
+    ],
+    "matches": "^(?![\\s\\S]*fertile window)",
+    "data": {
+     "dueDate": "2027-06-19",
+     "conception": "2026-09-26"
+    }
+   },
+   "source": "day-5 embryo: conception = transfer - 5 days; due = transfer + 261 days (Python dates). Added after the by-hand review (2026-12-14): an IVF transfer printed a likely conception date and a fertile window"
   }
  ]
 }

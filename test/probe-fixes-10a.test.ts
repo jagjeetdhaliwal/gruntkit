@@ -133,7 +133,7 @@ test('health tools refuse impossible bodies and say what is plausible', async ()
   await refused('due-date-calculator', { date: '2031-01-01', asOf: '2026-03-01' }, /after 2026-03-01/);
   await refused('due-date-calculator', { from: 'due-date', date: '2031-01-01', asOf: '2026-03-01' }, /more than 40 weeks/);
   assert.equal((await data('due-date-calculator', { from: 'due-date', date: '2026-10-01', asOf: '2026-03-01' })).dueDate, '2026-10-01');
-  await refused('baby-growth-percentile', { sex: 'male', ageMonths: 12, weight: 300 }, /6 standard deviations.*5\.5 to 20\.9 kg/);
+  await refused('baby-growth-percentile', { sex: 'male', ageMonths: 12, weight: 300 }, /biologically implausible.*5\.3 to 20\.7 kg/);
   await refused('chocolate-toxicity-dog', { dogWeight: 5000, amount: 100 }, /150 kg/);
   await refused('chocolate-toxicity-dog', { dogWeight: 0.001, amount: 100 }, /0\.2 kg/);
   await refused('calories-burned', { minutes: 60, weight: 5000 }, /20 to 300 kg/);

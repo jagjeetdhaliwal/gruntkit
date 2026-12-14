@@ -49,13 +49,13 @@
    },
    "expect": {
     "data": {
-     "percent": 6.5,
+     "percent": 6.54,
      "mmolPerMol": 48,
      "averageGlucoseMgDl": 141,
-     "adaRange": "6.5% or more: the diabetes range"
+     "adaRange": "48 mmol/mol (6.5%) or more: the diabetes range"
     }
    },
-   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal"
+   "source": "ADAG (Nathan et al., Diabetes Care 2008): eAG mg/dL = 28.7 x A1C - 46.7; NGSP = 0.09148 x IFCC + 2.152 (IFCC-NGSP master equation); ADA cut-offs 5.7 and 6.5%. Computed in python3.12 decimal Changed after the by-hand review (2026-12-14): a reading in mmol/mol is banded on the IFCC cut-offs (39 and 48 mmol/mol) and the percent shown to 2 places so the two agree"
   },
   {
    "id": "n-eag",
@@ -190,6 +190,38 @@
     "value": -7
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-47-mmolmol",
+   "kind": "edge",
+   "title": "47 mmol/mol is prediabetes, not 6.5%",
+   "args": {
+    "value": 47,
+    "from": "mmol/mol"
+   },
+   "expect": {
+    "data": {
+     "percent": 6.45,
+     "mmolPerMol": 47,
+     "adaRange": "39 to 47 mmol/mol (5.7 to 6.4%): the prediabetes range"
+    }
+   },
+   "source": "NGSP = 0.09148 x 47 + 2.152 = 6.4516 (Python Decimal); IFCC/ADA diabetes cut-off 48 mmol/mol. Added after the by-hand review (2026-12-14): the range was taken from the unrounded 6.45 while 6.5 was shown"
+  },
+  {
+   "id": "e-5.65-shown",
+   "kind": "edge",
+   "title": "5.65% shows as 5.7 and is banded as 5.7",
+   "args": {
+    "value": 5.65
+   },
+   "expect": {
+    "data": {
+     "percent": 5.7,
+     "adaRange": "5.7 to 6.4%: the prediabetes range"
+    }
+   },
+   "source": "ADA cut-off 5.7%, applied to the figure as shown (1 place). Added after the by-hand review (2026-12-14): the range came from the unrounded value"
   }
  ]
 }

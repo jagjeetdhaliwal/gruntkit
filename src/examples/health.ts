@@ -22,7 +22,7 @@ export const healthExamples: Examples = {
     { title: 'from a body fat percentage', args: { sex: 'female', weight: 60, height: 165, bodyFatPercent: 25 }, expect: { data: { fromBodyFat: 45 } }, source: '60 × 0.75' },
   ],
   'waist-hip-ratio': [
-    { title: 'a woman, waist 82, hips 100, 165 cm tall', args: { sex: 'female', waist: 82, hip: 100, height: 165 }, expect: { data: { waistToHip: 0.82, waistToHipRisk: 'not increased', waistRisk: 'increased', waistToHeight: 0.5 } }, source: 'WHO 2008 cut-offs' },
+    { title: 'a woman, waist 82, hips 100, 165 cm tall', args: { sex: 'female', waist: 82, hip: 100, height: 165 }, expect: { data: { waistToHip: 0.82, waistToHipRisk: 'not increased', waistRisk: 'increased', waistToHeight: 0.5, waistToHeightBand: '0.5 to 0.59: increased health risk' } }, source: 'WHO 2008 cut-offs; 82 / 165 = 0.497 shows as 0.5 and is banded as 0.5 (NICE)' },
     { title: 'a ratio needs hips or height', args: { sex: 'male', waist: 90 }, expect: { error: 'to work out a ratio' } },
   ],
   'water-intake': [
@@ -34,7 +34,7 @@ export const healthExamples: Examples = {
   ],
   'a1c-converter': [
     { title: 'an A1C of 7%', args: { value: 7 }, expect: { data: { mmolPerMol: 53, averageGlucoseMgDl: 154, averageGlucoseMmolL: 8.6 } }, source: 'ADA eAG table: 7% = 154 mg/dL (8.6 mmol/L), 53 mmol/mol' },
-    { title: '48 mmol/mol', args: { value: 48, from: 'mmol/mol' }, expect: { data: { percent: 6.5 } }, source: 'IFCC 48 = NGSP 6.5%' },
+    { title: '48 mmol/mol', args: { value: 48, from: 'mmol/mol' }, expect: { data: { percent: 6.54, adaRange: '48 mmol/mol (6.5%) or more: the diabetes range' } }, source: 'IFCC 48 = NGSP 0.09148 × 48 + 2.152 = 6.54%' },
   ],
   'quit-smoking-savings': [
     { title: '15 a day at 15 a pack', args: { perDay: 15, packPrice: 15, quitDate: '2026-01-01', asOf: '2026-12-11' }, expect: { data: { daysSmokeFree: 344, cigarettesNotSmoked: 5160, moneySaved: 3870 } }, source: '344 days × 15 × 0.75' },

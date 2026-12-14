@@ -1,0 +1,252 @@
+[
+ {
+  "page": "ideal-weight",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example male 180 cm (Devine 75, Robinson 72.6, Miller 71.5, Hamwi 77.3, BMI range 59.9–80.7, checked by hand); female 64 in (54.7/55.8/58.5/54.3 checked); 5 in (clear refusal with the range in cm and ft); all four layouts"
+ },
+ {
+  "page": "lean-body-mass",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example male 80 kg 180 cm (Boer 61.4, James 62.7, Hume 57.8 checked by hand); female 150 lb 65 in imperial with 30% body fat (fromBodyFat 105 lb checked); bodyFatPercent 0 (refusal); desktop light, phone dark",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, impliedBodyFatPercent line",
+    "what": "The implied body fat line is printed as raw JSON: 'impliedBodyFatPercent: {\"boer\":23.2,\"james\":21.6,\"hume\":27.8}' (out() in src/engines/calc/util.ts shows a nested object with JSON.stringify).",
+    "suggestion": "Flatten it into three lines (boer body fat: 23.2%, …) or one sentence, keeping the object in data.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "waist-hip-ratio",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example woman 82/100/165 cm; woman 32/40/65 in (0.8, 0.49 checked); waist only (clear refusal); hip 0 (refusal); male 89.6/100/179.5 cm to test the cut-offs; layouts",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, waistToHeight and waistToHip lines (worked example 1 shows it)",
+    "what": "The ratio is shown rounded to 2 places but the band is chosen from the unrounded ratio, so the page contradicts itself. The first worked example (woman, waist 82, height 165) shows 'waistToHeight: 0.5' next to 'waistToHeightBand: 0.4 to 0.49: healthy' (82/165 = 0.497). Likewise waist 89.6, hips 100 (male) shows 'waistToHip: 0.9' with 'waistToHipRisk: not increased', though the note says the cut-off is 0.90. src/engines/health/body.ts waistRatios compares whr/whtr before roundTo.",
+    "suggestion": "Pick the band from the rounded value shown (or show 3 decimals near a cut-off), so 0.5 reads 'increased health risk' and 0.90 'substantially increased'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "water-intake",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 65 kg woman 30 min (1.9 L, 8 glasses, 2.3 L by weight); 150 lb woman 45 min + hot weather (2.6 L, 86 US fl oz, checked by hand: 1.6 + 0.45 + 0.5); exerciseMinutes -5 (refusal); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Paint Calculator and Dog Food Calculator (presumably matching 'calculator'/'intake'/'daily' words) while closer health tools such as Calorie/Protein are crowded out; Paint Calculator has nothing to do with drinking water.",
+    "suggestion": "Weigh down generic shared words for this page so health and nutrition tools fill the list."
+   }
+  ]
+ },
+ {
+  "page": "blood-sugar-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 5.5 mmol/L = 99.1 mg/dL; 7.8 mmol/L = 140.5 mg/dL; 126 mg/dL = 6.99 mmol/L (×/÷ 18.0156 checked); 0 (refusal); layouts"
+ },
+ {
+  "page": "a1c-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 7% = 53 mmol/mol, 154 mg/dL, 8.6 mmol/L (matches the published ADA/IFCC tables); eAG 154 mg/dL back to 7%; 47 mmol/mol; 48 as percent (refusal asking to check the unit); layouts",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, from mmol/mol or eAG near a cut-off",
+    "what": "The ADA range is chosen from the unrounded percent but the percent is shown rounded to 1 place, so 47 mmol/mol reads 'percent: 6.5' next to 'adaRange: 5.7 to 6.4%: the prediabetes range' (0.09148×47+2.152 = 6.452). Same pattern at 5.7%. src/engines/health/body.ts a1c.",
+    "suggestion": "Choose the range from the displayed (rounded) percent, or for mmol/mol input use the IFCC cut-offs (39 and 48 mmol/mol) and say so.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "quit-smoking-savings",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 15/day at 15 a pack from 2026-01-01 to 2026-12-11 (344 days, 5160, 3870 checked); 15/day at 12.50 to 2026-12-14 (347 days, 3253.13, 285.35/month checked in Python); quitDate 01/01/2026 (refusal names the format); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, money lines",
+    "what": "Money amounts are bare numbers with no two decimals or thousands separators: 'moneySaved: 3870', 'perTenYears: 41090.63', unlike the site's money format elsewhere (two decimals with commas). The engine (src/engines/health/body.ts quitSmoking) uses roundTo rather than the money formatter.",
+    "suggestion": "Show 3,870.00 and 41,090.63 like other money tools; keep numbers in data.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "heart-rate-zones",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example age 40 fox (180 max, 90–108 … checked); age 40 Tanaka with resting 60 (Karvonen 120–132 … checked by hand); no age and no max (clear refusal); layouts"
+ },
+ {
+  "page": "vo2-max",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example Cooper; Cooper 2400 m = 42.4 (checked); Rockport 15:00, 140 bpm, 80 kg, 40 y = 39.2 (Kline formula in Python); Rockport time '15' (refusal shows the mm:ss format); layouts"
+ },
+ {
+  "page": "one-rep-max",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 100 × 5 (seven formulas and the 115.5 average checked in Python); reps 15 (clear refusal); layouts"
+ },
+ {
+  "page": "powerlifting-score",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; male 90 kg 600 total (Wilks 383.04, DOTS 387.96, IPF GL 79.77 checked in Python with the published coefficients); female 132 lb bench 700 lb; layouts"
+ },
+ {
+  "page": "calories-burned",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example running 6 mph 30 min 70 kg (9.8 × 70 × 0.5 = 343 kcal, 1435 kJ checked); layouts"
+ },
+ {
+  "page": "steps-to-distance",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example; 10,000 steps, 170 cm woman, 70 kg (7.02 km, 358 kcal checked by hand); no height (clear refusal); layouts"
+ },
+ {
+  "page": "race-time-predictor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 10K in 50:00 (5K 23:59, marathon 3:50:01 checked with Riegel in Python); 5K 25:00 to 42.195 km (3:59:47 checked); layouts"
+ },
+ {
+  "page": "cycling-power",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 200 W flat (33.42 km/h, re-checked that 33.42 km/h needs 200 W); 30 km/h at −5% grade; layouts",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, speed given on a downhill",
+    "what": "Speed 30 km/h, rider 75 kg, gradePercent −5 returns 'powerWatts: -200.1' and 'wattsPerKg: -2.67' with no explanation. Negative pedal power means gravity alone exceeds that speed (the rider must brake); and dividing the negative wheel power by the drivetrain efficiency (watts = wheel(v)/eff in src/engines/health/fitness.ts cyclingPower) makes the braking figure bigger, which is wrong for a drivetrain loss. The breakdown also divides gravity by efficiency.",
+    "suggestion": "When wheel power ≤ 0, report 0 W needed and a line such as 'freewheeling: gravity alone holds 30 km/h here; you would brake about 195 W', and only apply drivetrain loss to positive power.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "due-date-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example LMP 2026-03-01 as of 2026-06-15; LMP 2026-09-01 as of 2026-12-14 (due 2027-06-08, 14w6d, checked with Python dates); 32-day cycle (+4 days); IVF day-5 transfer 2026-10-01 (due 2027-06-19 = +261 days, checked); 2026-13-01 (clear refusal); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, IVF transfer (worked example 2)",
+    "what": "For an IVF transfer the result still prints 'likely conception … (fertile window 2026-03-05 to 2026-03-11)'. With a known transfer date there is no fertile window, and 'likely' is wrong: the embryo age fixes the dates. src/engines/health/pregnancy.ts prints the conception line for every 'from'.",
+    "suggestion": "For ivf-day-3/5 (and conception) drop the fertile window and say 'equivalent conception date' (transfer − 3 or − 5 days).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "baby-growth-percentile",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example; boy 12 months 10 kg 75 cm head 46 cm (all about 40th percentile, medians 10.31 kg / 75.52 cm match the CDC infant tables); girl 8 y 30 kg 130 cm (BMI 17.8, 80th); girl 8 y 66 lb imperial; girl 8 y 300 kg 130 cm; layouts",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, implausible weight not refused",
+    "what": "An 8-year-old girl of 300 kg (130 cm) is accepted: 'weight-for-age: percentile > 99.9 (z 4.82)', 'BMI: 177.5 kg/m2, obesity'. The 6-SD guard in src/engines/health/growth.ts uses the plain LMS z, which is squashed on the high side by the strong skew of weight and BMI (L < 0), so no adult-size typo is ever caught. The CDC's own biologically-implausible-value check uses the modified z-score (beyond +3 extended linearly using the 2-to-3 SD distance; flags weight > +8, BMI > +8, height > +4).",
+    "suggestion": "Use the CDC modified z-score for the plausibility guard (and perhaps the reported z above +3), so 300 kg at 8 years is refused with the accepted range.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Baby Name Popularity Explorer (US)' second, matched on the word 'baby' only.",
+    "suggestion": "Weigh 'baby' lightly or prefer the health/BMI tools (BMI calculator, child height predictor)."
+   }
+  ]
+ },
+ {
+  "page": "tire-size-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 225/45R17 (diameter 634.3 mm, 807.6 revs/mile checked by hand); compare with 235/40R18 (+1.72%, 101.7 checked); 225/45 (clear refusal); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result and agent box, compare mode (worked example 2)",
+    "what": "Comparing two sizes prints each tyre as one line of raw JSON: '225/45R17: {\"width\":\"225 mm (8.86 in)\",\"sidewall\":…,\"revsPerMile\":807.6}', which wraps into an unreadable block on a phone (see the phone screenshot) and repeats in the agent box and More examples. src/engines/travel/cars.ts tyreSize returns nested objects keyed by size into out().",
+    "suggestion": "Write the comparison as a side-by-side table or 'diameter: 634.3 mm → 645.2 mm' lines, keeping the objects in data.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gear-ratio",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 5 gears, 3.94, 205/55R16 at 3000 rpm (27.0 km/h in 1st, 2878 rpm at 100 km/h in 5th, checked by hand); tyre '26'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "input, tyre as a bare number",
+    "what": "A bare number is taken as a diameter in mm with no range check, so a bike rider typing 26 (inches) gets '1.1 km/h … 270123 rpm at 100 km/h' instead of a refusal (src/engines/travel/cars.ts gearRatio only checks diameter > 0).",
+    "suggestion": "Refuse diameters outside about 300–1500 mm, saying 'a diameter in mm such as 632 (26 in = 660 mm)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "horsepower-torque",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 300 lb-ft at 5252 rpm; 300 hp at 6000 rpm (262.61 lb-ft, 223.71 kW, 304.16 PS checked); all three given (clear refusal); layouts"
+ },
+ {
+  "page": "engine-displacement",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 86 × 86 mm × 4 = 1998.2 cc, 121.9 cu in (checked by hand); layouts"
+ },
+ {
+  "page": "two-stroke-mix",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 50:1 with 5 L = 100 mL; 40:1 with 1 US gal = 94.6 mL, 3.2 US fl oz (checked); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "The first Related entry is 'Mix Two Audio Tracks' (shares only the word 'mix').",
+    "suggestion": "Weigh 'mix' lightly here, or prefer the other engine tools (fuel cost, ratio calculator)."
+   }
+  ]
+ },
+ {
+  "page": "car-depreciation",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 30,000 over 5 years at 20% then 15% (12,528.15 left, 58.2%, checked: 30000 × 0.8 × 0.85⁴); layouts",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, money lines",
+    "what": "Values are shown as bare numbers ('value after 5 years: 12528.15', 'year 1: worth 24000, lost 6000') with no thousands separators and mixed decimals, unlike the two-decimal, comma-separated money shown on other money tools. src/engines/travel/cars.ts carDepreciation builds the text with money() (rounding only).",
+    "suggestion": "Format the text with the site money formatter: 12,528.15 and 24,000.00.",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -168,6 +168,24 @@
     "years": 2.5
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-text-money",
+   "kind": "normal",
+   "title": "money reads with commas and two decimals",
+   "args": {
+    "price": 30000
+   },
+   "expect": {
+    "contains": [
+     "value after 5 years: 12,528.15",
+     "year 1: worth 24,000.00, lost 6,000.00"
+    ],
+    "data": {
+     "value": 12528.15
+    }
+   },
+   "source": "30000 x 0.8 x 0.85^4 = 12528.15 (by hand). Added after the by-hand review (2026-12-14): money was bare numbers"
   }
  ]
 }

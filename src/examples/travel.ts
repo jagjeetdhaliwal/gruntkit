@@ -6,12 +6,13 @@ const HAND = 'worked by hand';
 export const travelExamples: Examples = {
   'tire-size-calculator': [
     { title: 'one size', args: { size: '225/45R17' }, expect: { data: { size: '225/45R17', sidewall: '101.3 mm (3.99 in)', diameter: '634.3 mm (24.97 in)', revsPerKm: 501.8, revsPerMile: 807.6 } }, source: '17 × 25.4 + 2 × 225 × 0.45 = 634.3 mm' },
-    { title: 'compare two sizes', args: { size: '225/45R17', compare: '235/40R18' }, expect: { contains: ['diameterDifference: +1.72% (10.9 mm)', 'speedometer: when it shows 100, you are doing 101.7'] }, source: '645.2 / 634.3' },
+    { title: 'compare two sizes', args: { size: '225/45R17', compare: '235/40R18' }, expect: { contains: ['diameter: 634.3 mm (24.97 in) → 645.2 mm (25.4 in)', 'diameterDifference: +1.72% (10.9 mm)', 'speedometer: when it shows 100, you are doing 101.7'] }, source: '645.2 / 634.3' },
     { title: 'a flotation size', args: { size: '33x12.50R15' }, expect: { data: { diameter: '838.2 mm (33 in)', sidewall: '228.6 mm (9 in)' } }, source: HAND },
     { title: 'not a size', args: { size: '225R17' }, expect: { error: 'is not a tyre size' } },
   ],
   'gear-ratio': [
     { title: 'speed in each gear at 3000 rpm', args: { gears: '3.36, 2.09, 1.47, 1.10, 0.87', finalDrive: 3.94, tyre: '205/55R16', rpm: 3000 }, expect: { contains: ['gear 1 (3.36 × 3.94 = 13.2384): 27 km/h, 16.8 mph; 11114 rpm at 100 km/h', 'gear 5 (0.87 × 3.94 = 3.4278): 104.2 km/h, 64.8 mph; 2878 rpm at 100 km/h'] }, source: 'rpm / overall ratio × π × 631.9 mm × 60' },
+    { title: 'a bare 26 is not read as 26 mm', args: { gears: '1', finalDrive: 4, tyre: '26' }, expect: { error: 'if you meant 26 inches' } },
   ],
   'horsepower-torque': [
     { title: 'torque and rpm to power', args: { torque: 300, rpm: 5252 }, expect: { contains: ['power: 299.99 hp, 223.71 kW, 304.15 PS', 'torque: 300 lb-ft, 406.75 Nm'] }, source: 'the curves cross near 5252 rpm (5252.1 exactly)' },
@@ -26,7 +27,7 @@ export const travelExamples: Examples = {
     { title: 'a US gallon at 50:1', args: { ratio: 50, fuel: 1, fuelUnit: 'US gal' }, expect: { data: { oil: '75.7 mL', oilUsFlOz: '2.56 US fl oz' } }, source: '128 fl oz / 50' },
   ],
   'car-depreciation': [
-    { args: { price: 30000, years: 5 }, expect: { contains: ['value after 5 years: 12528.15', 'total depreciation: 17471.85 (58.2%)', 'year 1: worth 24000, lost 6000'] }, source: '30000 × 0.8 × 0.85⁴' },
+    { args: { price: 30000, years: 5 }, expect: { contains: ['value after 5 years: 12,528.15', 'total depreciation: 17,471.85 (58.2%)', 'year 1: worth 24,000.00, lost 6,000.00'] }, source: '30000 × 0.8 × 0.85⁴' },
   ],
   'ev-charging-cost': [
     { title: '20 to 80% on a 7 kW wallbox', args: { battery: 60, from: 20, to: 80, power: 7, price: 0.3, consumption: 16 }, expect: { data: { cost: 12, energyAdded: '36 kWh into the battery', energyDrawn: '40 kWh from the charger', time: '5 h 43 min at a steady 7 kW', rangeAdded: '225 km (140 mi)' } }, source: '36 kWh / 0.9 = 40 kWh; 40 / 7 h' },

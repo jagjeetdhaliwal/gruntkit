@@ -179,6 +179,29 @@
     "height": 180
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-text-implied",
+   "kind": "normal",
+   "title": "implied body fat reads as words, not JSON",
+   "args": {
+    "sex": "male",
+    "weight": 80,
+    "height": 180
+   },
+   "expect": {
+    "contains": [
+     "impliedBodyFatPercent: Boer 23.2%, James 21.6%, Hume 27.8%"
+    ],
+    "data": {
+     "impliedBodyFatPercent": {
+      "boer": 23.2,
+      "james": 21.6,
+      "hume": 27.8
+     }
+    }
+   },
+   "source": "(1 - 61.44/80) x 100 = 23.2 (Boer), James 62.69 -> 21.6, Hume 57.78 -> 27.8, by hand. Added after the by-hand review (2026-12-14): the line was raw JSON"
   }
  ]
 }

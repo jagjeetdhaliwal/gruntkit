@@ -173,6 +173,56 @@
     "riderWeight": 1000000000.0
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-downhill-brake",
+   "kind": "edge",
+   "title": "30 km/h down 5%: no pedalling, about 195 W of braking",
+   "args": {
+    "speed": 30,
+    "riderWeight": 75,
+    "gradePercent": -5
+   },
+   "expect": {
+    "data": {
+     "powerWatts": 0,
+     "wattsPerKg": 0,
+     "brakingWatts": 195.1,
+     "breakdownWatts": {
+      "drag": 113.4,
+      "rolling": 34.3,
+      "gravity": -342.8
+     }
+    },
+    "contains": [
+     "no pedalling needed: gravity supplies 195.1 W more than the drag and rolling losses"
+    ]
+   },
+   "source": "m = 84 kg, theta = atan(-0.05): gravity -342.80 W, rolling 34.28 W, drag 0.5 x 1.225 x 0.32 x 8.333^3 = 113.43 W, sum -195.10 W at the wheel (Python). Added after the by-hand review (2026-12-14): it printed -200.1 W, the wheel power divided by the drivetrain efficiency"
+  },
+  {
+   "id": "n-breakdown-text",
+   "kind": "normal",
+   "title": "the breakdown reads as words and adds up to the pedal power",
+   "args": {
+    "speed": 30,
+    "riderWeight": 75
+   },
+   "expect": {
+    "contains": [
+     "breakdownWatts: drag 113.4 W, rolling 34.3 W, climbing 0 W, drivetrain loss 3.8 W"
+    ],
+    "data": {
+     "powerWatts": 151.5,
+     "breakdownWatts": {
+      "drag": 113.4,
+      "rolling": 34.3,
+      "gravity": 0,
+      "drivetrain": 3.8
+     }
+    }
+   },
+   "source": "wheel power 147.75 W (Python), / 0.975 = 151.54 W, loss 3.79 W. Added after the by-hand review (2026-12-14): the breakdown was raw JSON and divided each part by the efficiency"
   }
  ]
 }

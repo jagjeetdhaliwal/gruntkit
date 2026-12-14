@@ -2,6 +2,7 @@
 // displacement, two-stroke mixes, depreciation, EV charging and range, and VINs.
 import { parseDecimal, type Engine } from '../../registry.ts';
 import { assertFiniteResult, clean, money, need, num, optNum, out, positive, nonNegative, roundTo } from '../calc/util.ts';
+import { money as moneyText } from '../money/fixed.ts';
 
 const MM_PER_IN = 25.4;
 const KM_PER_MI = 1.609344;
@@ -52,12 +53,18 @@ export const tyreSize: Engine = {
     const b = parseTyre(compare);
     const ratio = b.diameter / a.diameter;
     const diff = (ratio - 1) * 100;
-    return out({
-      [a.label]: describeTyre(a), [b.label]: describeTyre(b),
+    const [da, db] = [describeTyre(a), describeTyre(b)];
+    const result = out({
+      [a.label]: da, [b.label]: db,
       diameterDifference: `${diff >= 0 ? '+' : ''}${roundTo(diff, 2)}% (${roundTo(b.diameter - a.diameter, 1)} mm)`,
       speedometer: `when it shows 100, you are doing ${roundTo(100 * ratio, 1)}`,
       advice: Math.abs(diff) <= 3 ? 'within 3%: the usual rule of thumb for a safe swap' : 'more than 3% apart: speedometer, ABS and clearance may be affected',
     });
+    // The text sets the two tyres side by side, one measure a line ("diameter: 634.3 mm → 645.2
+    // mm"); the data keeps an object per size.
+    const rows = (Object.keys(da) as (keyof typeof da)[]).map((key) => `${key}: ${da[key]} → ${db[key]}`);
+    const rest = result.text.split('\n').filter((line) => !line.startsWith(`${a.label}: `) && !line.startsWith(`${b.label}: `));
+    return { ...result, text: [`${a.label} → ${b.label}`, ...rows, ...rest].join('\n') };
   },
 };
 
@@ -68,7 +75,7 @@ export const gearRatio: Engine = {
   params: {
     gears: { type: 'string', required: true, description: 'Gear ratios, separated by commas, such as 3.36, 2.09, 1.47, 1.10, 0.87. One ratio is fine.' },
     finalDrive: num('Final drive (differential) ratio, such as 3.94.'),
-    tyre: { type: 'string', required: true, description: 'Tyre size such as 205/55R16, or the tyre\'s overall diameter in mm such as 632.' },
+    tyre: { type: 'string', required: true, description: 'Tyre size such as 205/55R16, or the tyre\'s overall diameter in mm such as 632 (or in inches as "26 in").' },
     rpm: num('Engine speed in revolutions per minute.', 3000),
   },
   run({ gears, finalDrive, tyre, rpm }) {
@@ -80,8 +87,18 @@ export const gearRatio: Engine = {
       return n;
     });
     need(ratios.length > 0 && ratios.length <= 12, 'Give from 1 to 12 gear ratios');
-    const diameter = /^\d+(\.\d+)?$/.test(tyre.trim()) ? Number(tyre) : parseTyre(tyre).diameter;
+    // A bare number is a diameter in mm, or in inches with "in" or a quote mark ("26 in"). Car and
+    // bike tyres are 300 to 1,500 mm across; a bare 26 is refused with its size in mm, never read
+    // as 26 mm.
+    const plain = /^(\d+(?:\.\d+)?)\s*(mm|in|inch|inches|")?$/i.exec(tyre.trim());
+    const diameter = plain ? Number(plain[1]) * (plain[2] && plain[2].toLowerCase() !== 'mm' ? MM_PER_IN : 1) : parseTyre(tyre).diameter;
     need(Number.isFinite(diameter) && diameter > 0, `"tyre" must be a size such as 205/55R16 or a diameter in mm`);
+    if (plain) {
+      const hint = !plain[2] && diameter >= 10 && diameter <= 60
+        ? `if you meant ${plain[1]} inches, write "${plain[1]} in" or ${roundTo(diameter * MM_PER_IN, 1)} (mm)`
+        : 'give the overall diameter in mm such as 632 (a 26-inch wheel is about 660 mm)';
+      need(diameter >= 300 && diameter <= 1500, `A tyre ${roundTo(diameter, 1)} mm across is outside the 300 to 1,500 mm of car and bike tyres; ${hint}, or a size such as 205/55R16`);
+    }
     const circumferenceM = (Math.PI * diameter) / 1000;
     const rows = ratios.map((ratio, i) => {
       const kmh = (rpm / (ratio * finalDrive)) * circumferenceM * 60 / 1000;
@@ -208,10 +225,12 @@ export const carDepreciation: Engine = {
       schedule.push({ year, value: money(value), lost: money(lost) });
     }
     const total = price - value;
+    // The text reads as money (12,528.15); the data keeps plain numbers.
+    const show = (x: number) => moneyText(BigInt(Math.round(money(x) * 100)));
     const text = [
-      `value after ${years} year${years === 1 ? '' : 's'}: ${money(value)}`,
-      `total depreciation: ${money(total)} (${roundTo((total / price) * 100, 1)}%)`,
-      ...schedule.map((s) => `year ${s.year}: worth ${s.value}, lost ${s.lost}`),
+      `value after ${years} year${years === 1 ? '' : 's'}: ${show(value)}`,
+      `total depreciation: ${show(total)} (${roundTo((total / price) * 100, 1)}%)`,
+      ...schedule.map((s) => `year ${s.year}: worth ${show(s.value)}, lost ${show(s.lost)}`),
       'These are estimates from the rates given; real values depend on make, mileage and condition.',
     ].join('\n');
     return { text, data: { value: money(value), depreciation: money(total), percentLost: roundTo((total / price) * 100, 1), schedule } };

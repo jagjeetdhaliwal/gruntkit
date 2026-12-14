@@ -37,7 +37,10 @@ export const dueDate: Engine = {
     const lines = [
       `due date: ${day(280)}`,
       ...(progress ? [`on ${formatDate(fromDayNumber(now))}: ${progress}; ${280 - age >= 0 ? `${280 - age} days to the due date` : `${age - 280} days past the due date`}`] : []),
-      `likely conception: ${day(14)} (fertile window ${day(9)} to ${day(15)})`,
+      // Only a last period leaves conception to guess; a transfer's embryo age fixes it.
+      from === 'last-period' || from === 'due-date' ? `likely conception: ${day(14)} (fertile window ${day(9)} to ${day(15)})`
+        : from === 'conception' ? `conception: ${day(14)}`
+          : `equivalent conception date: ${day(14)} (transfer date − ${from === 'ivf-day-3' ? 3 : 5} days)`,
       `second trimester from ${day(98)}, third trimester from ${day(196)}`,
       `full term (39 weeks) from ${day(273)}; early term from ${day(259)}; late term from ${day(287)}`,
       'Naegele\'s rule: due date = last period + 280 days, moved by cycle length − 28; term definitions are ACOG\'s. Only about 1 baby in 25 arrives on the due date. An estimate, not medical advice: an early scan dates a pregnancy best.',

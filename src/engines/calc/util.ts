@@ -31,9 +31,16 @@ export const positive = (name: string, value: number) => need(value > 0, `"${nam
 export const nonNegative = (name: string, value: number) => need(value >= 0, `"${name}" must be 0 or greater`);
 export const integer = (name: string, value: number) => need(Number.isSafeInteger(value), `"${name}" must be a whole number`);
 
+/**
+ * A value as one readable line: a list as "a, b, c"; an object as "drag 150, rolling 25"; a list
+ * of objects as "year 1, value 24000; year 2, value 20400". Nested lists and objects go in brackets.
+ * The data keeps the values themselves.
+ */
 function show(value: unknown): string {
-  if (Array.isArray(value)) return value.every((v) => typeof v !== 'object' || v === null) ? value.join(', ') : JSON.stringify(value);
-  if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+  const isObject = (v: unknown) => typeof v === 'object' && v !== null;
+  const inner = (v: unknown) => (isObject(v) ? `(${show(v)})` : String(v));
+  if (Array.isArray(value)) return value.every((v) => !isObject(v)) ? value.join(', ') : value.map((v) => (isObject(v) ? show(v) : String(v))).join('; ');
+  if (isObject(value)) return Object.entries(value as object).map(([key, v]) => `${key} ${inner(v)}`).join(', ');
   return String(value);
 }
 

@@ -74,13 +74,19 @@ export const growthPercentile: Engine = {
       const params = lms(tableName, s, months);
       need(params, `No CDC ${label} chart covers ${roundTo(months, 1)} months`);
       const z = zScore(x, params);
-      // Beyond 6 standard deviations a reading is almost surely a typo or the wrong unit (the WHO
-      // flags |z| > 5 or 6 as implausible); the message gives the range that would be accepted.
-      if (!(Math.abs(z) <= 6)) {
-        const [low, high] = [valueAt(-6, params), valueAt(6, params)];
+      // Plausibility uses the CDC's modified z-score (the 2000 charts' "biologically implausible
+      // values" check): the distance from the median in units of half the median-to-z=±2 gap on
+      // that side, so the skewed high side of weight and BMI is not squashed. The CDC limits:
+      // weight −5 to +8, height −5 to +4, BMI −4 to +8, head −5 to +5.
+      const M = params[1];
+      const [z2low, z2high] = [valueAt(-2, params) ?? 0, valueAt(2, params)!];
+      const modified = x < M ? (x - M) / ((M - z2low) / 2) : (x - M) / ((z2high - M) / 2);
+      const [lowZ, highZ] = label.startsWith('bmi') ? [-4, 8] : label.startsWith('weight') ? [-5, 8] : label.startsWith('head') ? [-5, 5] : [-5, 4];
+      if (!(modified >= lowZ && modified <= highZ)) {
+        const low = Math.max(0, M + (lowZ * (M - z2low)) / 2);
+        const high = M + (highZ * (z2high - M)) / 2;
         const unit = label.startsWith('bmi') ? 'kg/m2' : label.startsWith('weight') ? 'kg' : 'cm';
-        const range = low === undefined ? `up to ${roundTo(high!, 1)}` : high === undefined ? `${roundTo(low, 1)} or more` : `${roundTo(low, 1)} to ${roundTo(high, 1)}`;
-        throw new ToolError(`${label.replace(/ForAge$/, '')}: ${roundTo(x, 1)} ${unit} is ${roundTo(z, 1)} standard deviations from the median (${roundTo(params[1], 1)} ${unit}) at ${roundTo(months, 1)} months. Readings beyond 6 standard deviations are refused as almost certainly a mistake in the value or the unit; at this age that leaves ${range} ${unit}`);
+        throw new ToolError(`${label.replace(/ForAge$/, '')}: ${roundTo(x, 1)} ${unit} is far outside the CDC chart at ${roundTo(months, 1)} months (median ${roundTo(M, 1)} ${unit}; modified z-score ${roundTo(modified, 1)}). The CDC treats a modified z-score outside ${lowZ} to +${highZ} as biologically implausible, almost certainly a mistake in the value or the unit; at this age that leaves ${roundTo(low, 1)} to ${roundTo(high, 1)} ${unit}`);
       }
       result[label] = { percentile: pct(z), z: roundTo(z, 2), median: roundTo(params[1], 2) };
     };

@@ -171,6 +171,50 @@
     }
    },
    "source": "16 x 25.4 + 2 x 112.75"
+  },
+  {
+   "id": "b-bare-26",
+   "kind": "bad",
+   "title": "a bare 26 is refused, not read as 26 mm",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "26"
+   },
+   "expect": {
+    "error": "if you meant 26 inches"
+   },
+   "source": "car and bike tyres are 300 to 1,500 mm across; 26 in = 660.4 mm. Added after the by-hand review (2026-12-14): 26 was taken as 26 mm and gave 270123 rpm at 100 km/h"
+  },
+  {
+   "id": "n-inches",
+   "kind": "normal",
+   "title": "a diameter in inches",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "26 in"
+   },
+   "expect": {
+    "data": {
+     "tyreDiameterMm": 660.4
+    }
+   },
+   "source": "26 x 25.4 = 660.4 mm. Added after the by-hand review (2026-12-14) with the unit on a bare diameter"
+  },
+  {
+   "id": "b-diameter-5000",
+   "kind": "bad",
+   "title": "a 5 m tyre is refused",
+   "args": {
+    "gears": "1",
+    "finalDrive": 4,
+    "tyre": "5000"
+   },
+   "expect": {
+    "error": "outside the 300 to 1,500 mm"
+   },
+   "source": "plausible range 300 to 1,500 mm. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

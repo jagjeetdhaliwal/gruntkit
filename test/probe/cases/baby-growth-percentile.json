@@ -281,6 +281,39 @@
     ]
    },
    "source": "Changed after the by-hand review (2026-12-14): without a height the Child BMI page said nothing about BMI."
+  },
+  {
+   "id": "b-300kg-8y",
+   "kind": "bad",
+   "title": "300 kg at 8 years is refused",
+   "args": {
+    "sex": "female",
+    "ageYears": 8,
+    "weight": 300,
+    "height": 130
+   },
+   "expect": {
+    "error": "biologically implausible"
+   },
+   "source": "CDC 2000 BIV method: modified z = (x - M) / ((z2 - M) / 2) with z2 = M (1 + 2 L S)^(1/L); girls 96.5 months L -1.12768, M 25.757, S 0.172147 gives z2 39.83 kg and modified z 39 (Python), above the +8 weight limit. Added after the by-hand review (2026-12-14): it was accepted as percentile > 99.9 (LMS z 4.8)"
+  },
+  {
+   "id": "e-70kg-8y",
+   "kind": "edge",
+   "title": "70 kg at 8 years is heavy but plausible (modified z about 6.3)",
+   "args": {
+    "sex": "female",
+    "ageYears": 8.041666666666666,
+    "weight": 70
+   },
+   "expect": {
+    "data": {
+     "weightForAge": {
+      "percentile": "> 99.9"
+     }
+    }
+   },
+   "source": "modified z = (70 - 25.757) / ((39.825 - 25.757) / 2) = 6.29 (Python), inside the CDC limit of +8. Added after the by-hand review (2026-12-14) with the modified z-score check"
   }
  ]
 }
