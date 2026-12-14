@@ -1,8 +1,9 @@
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, type Args, type ToolResult } from '../../registry.ts';
+import type { Platform } from '../../platform.ts';
 import { decodeEntity } from '../text/html.ts';
 import type { El, Node } from '../text/html.ts';
 import { newPdf, pdfResult, plural } from '../pdf/util.ts';
-import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText } from './layout.ts';
+import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText, withWideFonts } from './layout.ts';
 import type { Align, Block, CounterKind, Length, Rgb, Span, TableBlock, TableCell, TextBlock, VAlign } from './layout.ts';
 import { SIDES, type BorderSide, type BorderStyle, type Borders, type Side } from './borders.ts';
 
@@ -846,31 +847,35 @@ export const htmlToPdf: Engine = {
     title: { type: 'string', description: 'Document title stored in the PDF metadata; empty uses the <title> element when it has one.', default: '' },
     name: { type: 'string', description: 'Output file name without the extension.', default: 'document' },
   },
-  async run(args, platform) {
-    checkPage(args);
-    const size = pageSize(args.pageSize, args.orientation === 'landscape', args.margin);
-    const name = String(args.name).replace(/^.*[\\/]/, '').replace(/\.pdf$/i, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'document';
-    const source = String(args.input);
-    if (source.trim() === '') throw new ToolError('"input" is empty; pass HTML source');
-    const root = parseDocument(source);
-    const converter = new Converter();
-    const blocks = converter.convert(root.children);
-    const doc = await newPdf();
-    const style = makeStyle(doc, args);
-    const title = (args.title as string) || findTitle(root) || '';
-    if (title) doc.setTitle(style.guard.clean(title));
-    cleanBlocks(blocks, style.guard);
-    const images = { images: 0, imagesNotShown: 0 };
-    await resolveImages(blocks, doc, platform, images);
-    renderBlocks(doc, size, args.margin, style, blocks);
-    const c = converter.counts;
-    const remarks = [
-      c.externalImages ? `${plural(c.externalImages, 'image')} not given as a data URL shown as a text placeholder (nothing is fetched)` : '',
-      images.imagesNotShown ? `${plural(images.imagesNotShown, 'data URL image')} that could not be decoded` : '',
-      c.svgDropped ? `${plural(c.svgDropped, 'inline SVG or MathML element')} dropped` : '', replacedNote(style.guard),
-    ].filter(Boolean);
-    const note = `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.listItems, 'list item')}, ${plural(c.tables, 'table')}, ${plural(c.codeBlocks, 'preformatted block')}, ${plural(images.images, 'image')}`
-      + `\nA document layout of the content; style sheets, classes and scripts are not applied, only a fixed set of inline styles (colour, size, font family, alignment, indent).${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
-    return pdfResult(doc, `${name}.pdf`, { ...c, ...images, title, replacedCharacters: style.guard.replaced }, note);
-  },
+  run: (args, platform) => withWideFonts((attempt) => convertHtml(args, platform, attempt)),
 };
+
+/** Converts HTML; `attempt` says whether the wide fonts are embedded (see withWideFonts). */
+async function convertHtml(args: Args, platform: Platform, attempt: 'first' | 'wide'): Promise<ToolResult> {
+  checkPage(args);
+  const size = pageSize(args.pageSize, args.orientation === 'landscape', args.margin);
+  const name = String(args.name).replace(/^.*[\\/]/, '').replace(/\.pdf$/i, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'document';
+  const source = String(args.input);
+  if (source.trim() === '') throw new ToolError('"input" is empty; pass HTML source');
+  const root = parseDocument(source);
+  const converter = new Converter();
+  const blocks = converter.convert(root.children);
+  const doc = await newPdf();
+  const style = await makeStyle(doc, args, platform, attempt);
+  const title = (args.title as string) || findTitle(root) || '';
+  if (title) doc.setTitle(style.guard.clean(title));
+  cleanBlocks(blocks, style.guard);
+  const images = { images: 0, imagesNotShown: 0 };
+  await resolveImages(blocks, doc, platform, images);
+  renderBlocks(doc, size, args.margin, style, blocks);
+  const c = converter.counts;
+  const remarks = [
+    c.externalImages ? `${plural(c.externalImages, 'image')} not given as a data URL shown as a text placeholder (nothing is fetched)` : '',
+    images.imagesNotShown ? `${plural(images.imagesNotShown, 'data URL image')} that could not be decoded` : '',
+    c.svgDropped ? `${plural(c.svgDropped, 'inline SVG or MathML element')} dropped` : '', replacedNote(style.guard),
+  ].filter(Boolean);
+  const note = `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.listItems, 'list item')}, ${plural(c.tables, 'table')}, ${plural(c.codeBlocks, 'preformatted block')}, ${plural(images.images, 'image')}`
+    + `\nA document layout of the content; style sheets, classes and scripts are not applied, only a fixed set of inline styles (colour, size, font family, alignment, indent).${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
+  return pdfResult(doc, `${name}.pdf`, { ...c, ...images, title, replacedCharacters: style.guard.replaced }, note);
+}
+

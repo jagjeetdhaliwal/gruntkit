@@ -1,0 +1,328 @@
+[
+ {
+  "page": "pdf-protect",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (sample.pdf, no copy); PDFKit-saved 6-page form PDF with password 'Zoë-pass1', owner 'boss', print low, no modify/assemble (checked with pdfinfo/pdftotext: AES-256, flags right, text intact, form kept); already-encrypted input with and without currentPassword; empty, not-a-PDF, renamed PNG, truncated, zero-page files; empty password; restrictions with no owner password; AES-128 with Unicode password; fillForms off with annotate on",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "User password, Owner password, Current password fields; 'Use it from an AI agent' box",
+    "what": "The password params are not marked secret, so the page shows them in plain text boxes (no masking, no Show toggle, browser may offer to remember them as form text) and, after a run, the agent box prints the real passwords in the example command: \"--user-password 'open-sesame' --owner-password 'owner-key'\". The MCP schema also lacks writeOnly for them. Same on pdf-restrict, pdf-unlock, pdf-change-password and pdf-linearize. Cause: src/engines/pdf/security.ts currentPasswordParam (line 28), userPassword/ownerPassword (102-103, 127, 177-179), password (150), and src/engines/pdf/linearize.ts:52 have no `secret: true` (pdf-digital-sign's certificate password in signature.ts:411 has it, and is masked).",
+    "suggestion": "Add secret: true to every PDF password param; the page then masks them and the command shows '<your user password>'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page intro and result",
+    "what": "The intro under the h1 is a 13-line block of spec detail (PDF Standard Security Handler, revision 6, SASLprep, MD5, V5/R6) before any control; a person wanting to lock a PDF has to scroll past it, and the result's first line says 'Encrypted with AES-256 (V5/R6)'. The same wall appears on pdf-restrict, pdf-unlock and pdf-change-password.",
+    "suggestion": "Lead with one plain sentence (\"Lock a PDF so it needs a password to open; you can also stop printing or copying\") and move the cipher and SASLprep detail to the Options section; drop '(V5/R6)' from the result or say 'strong (AES-256)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-restrict",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 10-page mixed-size/rotated form PDF with every permission off (pdfinfo: print/copy/change/addNotes all no, AES-256, text still extractable); already-encrypted input with and without currentPassword; empty, truncated; empty owner password; defaults with nothing restricted",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Owner password, Current password",
+    "what": "Password fields are plain text boxes and the agent box repeats the passwords typed; cause and fix as reported on pdf-protect (src/engines/pdf/security.ts params lack secret: true).",
+    "suggestion": "Add secret: true to ownerPassword (security.ts:127) and currentPasswordParam (security.ts:28).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form defaults",
+    "what": "The form opens with Print 'high' and every box ticked, i.e. nothing restricted, so choosing a file, typing an owner password and pressing Run always fails with 'Nothing is restricted: set \"print\" to …'. The only thing this page does is restrict, yet its starting state is the one input it refuses.",
+    "suggestion": "Start the page with a typical restriction (e.g. Copy and Modify unticked, or Print 'none'), or say above the checkboxes 'Untick what readers may not do'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-unlock",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; PDFKit-encrypted AES-128 6-page form PDF with its open password (pdfinfo: decrypted, form and text intact); wrong password in the page (clear refusal); AES-256 restricted-only file with the owner password and with an empty password; AES-256 file with a Unicode password (accepts the composed and decomposed forms); unencrypted PDF",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Password field",
+    "what": "Password fields are plain text boxes and the agent box repeats the passwords typed; cause and fix as reported on pdf-protect (src/engines/pdf/security.ts params lack secret: true).",
+    "suggestion": "Add secret: true to password (security.ts:150).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-change-password",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; PDFKit AES-128 file opened with its user password, new user+owner (pdfinfo opens with new password, AES-256); restricted-only AES-256 file given a new owner password (flags kept); no new password; unencrypted input; same new user and owner password",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Current password, User password, Owner password",
+    "what": "Password fields are plain text boxes and the agent box repeats the passwords typed; cause and fix as reported on pdf-protect (src/engines/pdf/security.ts params lack secret: true).",
+    "suggestion": "Add secret: true to currentPassword, userPassword, ownerPassword (security.ts:177-179).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-digital-sign",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (self-signed); own RSA .p12 with UTF-8 name 'Zoë Müller', visible box with sig.png on a page rotated 90° (box lands upright at the bottom-left of the displayed page; pdfsig: valid, whole document signed); second signature with an ECDSA P-256 .p12 (pdfsig: both valid, first marked partial); OpenSSL -legacy .p12; browser run with .p12 + image on report-v2 page 4; wrong .p12 password, PNG as certificate, no certificate and no selfSigned, encrypted PDF, page 99 (all clear refusals); certificate password is masked and kept out of the agent command"
+ },
+ {
+  "page": "pdf-verify-signature",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; file with two signatures (RSA then ECDSA: first 'changed after signing, 1 later signature', second intact); one byte flipped inside the signed range ('Digest does NOT match', Integrity CHANGED); 9 bytes appended after signing; unsigned PDF and encrypted PDF ('no digital signatures found'); empty, not-a-PDF, truncated (clear refusals). Agreed with pdfsig on every file."
+ },
+ {
+  "page": "docx-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (2 pages, table and page break, rendered with pdftoppm: right); macOS textutil .docx with headings, bullets, numbered list, € — “” and Zoë/Zürich (pdftotext matches); same file with '→' and 'Łukasz' (refused) and with Replace unsupported (2 '?'); .docx with a picture (pdfimages: kept); empty file, PDF and renamed .odt as .docx; font size 0; margin 400",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, any document with a non-Western-European character",
+    "what": "A Word letter that contains one arrow (→), a Polish/Czech/Turkish name (Łukasz, ő, ş, č), a Greek or Cyrillic word or an emoji is refused outright: 'The document contains \"→\" (U+2192) … only Latin text in the Windows-1252 (WinAnsi) set is supported.' The only way through is to tick 'Replace unsupported', which prints '?' in the person's name. The same applies to xlsx-, pptx-, html-, csv-, rtf-, odt- and ods-to-pdf (all draw with the 14 standard fonts, e.g. src/engines/office/*, no embedded font). certificate-maker had the same problem and was fixed by embedding a font; these converters were not.",
+    "suggestion": "Embed a wide-coverage font subset (as certificate-maker now does) when the text needs it; until then word the refusal plainly ('This tool's fonts can only draw Western European letters; Ł in \"Łukasz\" can't be printed. Tick Replace unsupported to print ? instead.').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "page intro",
+    "what": "The intro under the h1 is a 24-line paragraph listing every carried-over and dropped feature (WinAnsi, SmartArt, '[equation]', fields, tracked changes, 8 levels of nested tables…); the form starts below the first screen on a laptop. Other office converters (xlsx, pptx, html, rtf, odt, ods) have the same wall.",
+    "suggestion": "Keep one or two plain sentences on top ('Makes a clean PDF of a Word file's text, headings, lists, tables and pictures; it doesn't copy Word's exact layout') and move the detailed carried-over/dropped list into a 'What is kept' section below the tool.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "refusal for an empty or non-zip file",
+    "what": "A 0-byte file, or a PDF renamed to .docx, gets 'is not a .docx file that can be read: it is not a zip package'. 'zip package' means nothing to most people, and an empty file is not called empty. Same wording on xlsx-, pptx-, xps-to-pdf (src/engines/office/xml.ts:283).",
+    "suggestion": "Say 'x.docx is empty (0 bytes)' for an empty file, and otherwise 'x.docx is not a Word document (it looks like a PDF / is damaged)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "xlsx-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; 121-row x 7-column sales workbook (made with spreadsheet-converter) with Kraków/Zürich and a wide notes column: 5 landscape A4 pages, header repeated, numbers right-aligned (rendered and checked); 3-sheet workbook; sheet 'Nope' (lists the real sheet names); .ods and .docx renamed .xlsx; empty file; browser run with the sales workbook. Empty-file wording is in the docx-to-pdf entry."
+ },
+ {
+  "page": "pptx-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own 4-slide deck (title slide, two-level bullets with Zürich/Kraków/€, picture, speaker notes, a hidden slide, two side-by-side text boxes) with Notes on: 3 slide pages + notes page, hidden slide skipped and reported, picture kept at its aspect (pdftotext/pdfimages, rendered); image-only deck; .docx renamed .pptx; font size 200; phone dark screenshot"
+ },
+ {
+  "page": "html-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own invoice HTML (centred h1, table with thead/colspan/right-aligned cells, link, pre, blockquote, data: image, page-break-before) in the browser and CLI: 2 pages, title from <title> stored (pdfinfo), table and link text right (rendered); plain text with no tags; Cyrillic (refused, see docx-to-pdf); script/style only (blank page); remote <img> (alt shown as [image: logo]); empty input"
+ },
+ {
+  "page": "csv-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 120-row 7-column CSV with quoted commas and a title (5 landscape pages, header repeated on each, title in metadata; rendered); semicolon CSV from a European Excel; unclosed quote (clear refusal); ragged rows",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, semicolon-separated CSV",
+    "what": "A CSV saved by Excel in a European locale ('a;b;c' / '1;2,5;x') is laid out with the default ',' delimiter into a wrong two-column table ('a;b;c' header split nowhere, '1;2' | '5;x') and reported as success ('1 row x 2 columns'). Nothing hints that the delimiter is wrong. src/engines/office/odf.ts:39 csvToPdf uses ',' by default, while src/engines/data/csv.ts:29 already has detectDelimiter used by the data tools.",
+    "suggestion": "Default the delimiter to auto (detectDelimiter), or warn when a ';' or tab appears in every line but no ',' split happens.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rtf-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; macOS TextEdit/textutil RTF letter with headings, bullets, numbered list, table and Western European accents (pdftotext right, table laid out); same with '→' (refused); browser run of the example",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "worked example 1",
+    "what": "The first worked example (src/examples/pdf-extra.ts:304, fixture 'rtf') contains Polish 'Zażółć' and emoji and is run with replaceUnsupported, so the showcase result says '4 characters outside the WinAnsi set printed as \"?\"' and the PDF shows question marks. The first thing a visitor sees is the tool mangling text.",
+    "suggestion": "Make example 1 a clean Western European RTF that converts fully, and keep the '?' replacement as a later, titled example.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "odt-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; textutil .odt letter (heading-like text, bullets, numbered list, table: pdftotext right); hand-made letter with footnote; .odt with a picture (pdfimages: kept); .docx renamed .odt; .ods renamed .odt",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "refusal for the wrong OpenDocument kind",
+    "what": "A spreadsheet given to this page is refused with 'sales-as.odt is a application/vnd.oasis.opendocument.spreadsheet document, not .odt; use the converter for that kind of file': a raw MIME type, 'a application', and no name of the right tool. Same on ods-to-pdf for a text document. Source: src/engines/office/odf.ts:292.",
+    "suggestion": "Map the MIME type to words and the tool: 'sales-as.odt is a spreadsheet (.ods), not a text document; use ODS to PDF.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ods-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; 121-row .ods from spreadsheet-converter (5 landscape pages, header row, text matches); .odt renamed .ods (wording issue reported on odt-to-pdf); .xlsx given as .ods ('has no content.xml part': could name Excel to PDF, minor)"
+ },
+ {
+  "page": "xps-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own 2-page XPS (A4 portrait + landscape, Glyphs with Zürich/€/Łukasz, a line, an ImageBrush picture, a gradient): page sizes exact (pdfinfo), text at its positions, picture placed, gradient as average colour, 2 '?' for Ł/ś reported (rendered and pdftotext); .docx renamed .xps; empty; PDF renamed .xps; browser run"
+ },
+ {
+  "page": "eml-to-pdf",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; hand-written multipart/mixed > alternative > related email with RFC 2047 UTF-8 From/To/Subject, quoted-printable HTML, a cid: inline logo, a remote tracking image, a table and a PDF attachment (header block, inline logo drawn (pdfimages), remote image not fetched, attachment listed; pdftotext); Python-made email with emoji and Polish subject (9 '?'); --attachments (saved with Unicode names); empty file, PDF, plain text and a .docx renamed .msg as input; browser run desktop and phone dark",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result summary",
+    "what": "The result reuses HTML-to-PDF's wording, which makes little sense for an email: '2 headings, 14 paragraphs, 1 list item, 2 tables, 0 preformatted blocks, 1 image' (the header block counts as headings and a table), 'style sheets, classes and scripts are not applied, only a fixed set of inline styles', and '1 image not given as a data URL shown as a text placeholder (nothing is fetched)' for a remote tracking pixel. The '1 character outside the WinAnsi set printed as \"?\"' line does not say it was the sender's name (Ł in Łukasz).",
+    "suggestion": "For email say e.g. 'order2.pdf (1 page): message with 1 picture and 1 attachment; 1 remote picture not downloaded (shown as [image: pixel]); 1 character the PDF fonts can't draw printed as ? (in From)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-pptx",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; 10-page A4/Letter/landscape PDF with pages rotated 90 and 180 (slide pictures compared with pdftoppm renders: mean difference ~1.3/255, rotation right; landscape pages letterboxed on portrait slides as described); PDFKit form PDF pages 1-2 as PNG in the browser; encrypted, empty, truncated, not-a-PDF; pages 99; dpi 2000; pages '3-1' (silently gives 1-3, minor)"
+ },
+ {
+  "page": "pdf-to-markdown",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; macOS PDFKit 6-page report (each page: 'Chapter N: Results' heading + 4 body lines); 2-page Cyrillic/Greek/CJK PDF (text right); 120-page PDF pages 1-3; report-v2 (7 pages); scanned 2-page PDF (clear 'needs OCR' refusal); same report with Drop repeated off",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result (Drop repeated on, the default)",
+    "what": "On a 6-page report the Markdown keeps only 'Costs were higher than planned in two regions.' six times: every 'Chapter N: Results' heading and 3 of the 4 body lines per page are removed as 'running heads and footers' (JSON: repeatedLinesRemoved 24, the result text does not mention it). On a 120-page PDF the first two and last two body lines of every page are dropped. With Drop repeated off the output is complete and correct. Cause: furniture() in src/engines/pdf/structure.ts:124 takes the top 2 and bottom 2 lines of each page whatever their position (no check that they sit in the top/bottom margin or are set apart from the body), and compares them with digits replaced by '#', so 'Chapter 1: Results'/'Chapter 2: Results' and 'This is page 1 …'/'This is page 2 …' count as the same repeated line.",
+    "suggestion": "Only treat a line as furniture when it lies in the outer ~8-10% of the page height and is separated from the body by a larger-than-line gap; normalise digits only for short lines (page-number-like), not headings or sentences; say in the result how many lines were left out.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-csv",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; the 120-row, 7-column table PDF made by this site's CSV to PDF; the same data via Excel to PDF (ruled table); report PDF with no tables ('No tables found' refusal); compared the CSV with the source CSV in Python",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, neatly aligned tables with normal cell padding",
+    "what": "The site's own CSV to PDF and Excel to PDF tables (7 aligned columns: Date, Region, Product, Units, Price, Revenue, Notes) come back as 2 columns: 'Date Region Product' | 'Units Price Revenue Notes', and every row likewise ('2025-01-01 North Widget 0' | '69 56.78 3917.82 Long note…'); 0 of 121 rows match the source. Cause: cellsOf() in src/engines/pdf/structure.ts:261 starts a new cell only when the gap between text runs is at least 0.9 x the font size (8.1 pt at 9 pt); these tables put about 7 pt between columns, so only the one wider gap splits. Ruling lines are not used either.",
+    "suggestion": "Split on gaps clearly wider than a word space (e.g. > 0.4-0.5 em, or a gap that lines up down several rows), and/or use the vertical rules drawn between cells; add the round trip CSV to PDF -> PDF Tables to CSV as an example test.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-split-by-size",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 120-page text PDF at 0.03 MB (5 parts, all under, page ranges and text right: pdfinfo/pdftotext); 5-page photo PDF (1.07 MB) at 0.5 MB with one 735 kB page (flagged OVER THE LIMIT with a warning); PDFKit form PDF at 0.02 MB; encrypted, empty; max 0 and 10 MB; browser run",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "output parts of a PDF with form fields",
+    "what": "Splitting a PDF with fillable fields (annot.pdf: 5 text/choice fields on page 1) gives parts whose page still shows the widgets and values but has no AcroForm: pdfinfo says 'Form: none' and pdf-lib finds 0 fields (input: 5), so the form is no longer fillable. The description promises 'Pages are copied unchanged'.",
+    "suggestion": "When copying pages, carry the AcroForm entries for the fields whose widgets land in each part (as a merge tool must), or at least warn that form fields become flat.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result vs download buttons",
+    "what": "For a tool whose point is a size limit, the two sizes shown disagree: the result says 'photos-part2.pdf: page 3, 735.1 kB (735135 bytes) - OVER THE LIMIT' while its download button says '717.9 KB' (KiB labelled KB); part 1 is '168 kB' and '164.0 KB'. A person checking against a 750 KB upload limit cannot tell which to trust.",
+    "suggestion": "Show the download tile size in the same decimal kB/MB the tool uses (or label it KiB), at least on this page.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "The warning says 'compress the PDF first (pdf-compress)', but Compress PDF is not in Related (it lists split by bookmarks, in half, split, rotate, duplicate) and the warning is plain text, not a link.",
+    "suggestion": "Link Compress PDF from the warning and include it in Related."
+   }
+  ]
+ },
+ {
+  "page": "pdf-deskew",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; 4-page scan PDF built from 150-DPI renders: text page tilted +3° (fixed, 3.1°), -4° (fixed, 4.4°), -1° (0.9°), a level text page, a born-digital text page (left as is, text kept); a page with five text lines and a dark photo block, level and tilted -4°; the same page with the block whited out (then fixed); a sideways (90°) page tilted 6.5°; 10-page born-digital report (all level); encrypted, empty; browser run",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, scanned page with a picture",
+    "what": "A scanned page with five ordinary text lines and one dark picture block (a photo or logo, common on scanned letters and forms) is reported 'page 2: no lines of text to measure' and left crooked when tilted 4°; the same page is reported the same way when level. With the picture whited out the same page is measured and straightened (4.4°). The person is told there is no text on a page full of text. Likely cause: measureSkew in src/engines/images/deskew.ts takes every pixel darker than the Otsu threshold as ink, so the solid block contributes thousands of points to the squared row-count score and drowns the text-line peaks.",
+    "suggestion": "Drop large solid connected regions (or rows/columns where ink fills most of the run) before scoring, or score only thin, line-like components; if a page has text but no clear angle, say 'could not measure the tilt' rather than 'no lines of text'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result lines",
+    "what": "'page 1: turned 4.4° clockwise, straightened' reads as if the tool turned the page clockwise; in fact the page was tilted clockwise and was turned back anticlockwise. image-deskew words the same fact clearly ('The text was turned … and has been turned back').",
+    "suggestion": "Write 'page 1: tilted 4.4° clockwise; straightened'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-linearize",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1; PDFKit 6-page form PDF (pdfinfo: Optimized yes, form kept); PDFKit AES-128 PDF with its password in CLI and browser (Optimized yes, still encrypted, opens with the same password); missing and wrong password; empty, not-a-PDF, truncated, zero-page files",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Password field",
+    "what": "The password is a plain text box and is repeated in the agent command (src/engines/pdf/linearize.ts:52 lacks secret: true; see pdf-protect).",
+    "suggestion": "Add secret: true.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "refusal for a damaged PDF",
+    "what": "A truncated PDF gives 'qpdf could not rewrite truncated.pdf: this.program: can't find startxref' on the page ('cli.ts: can't find startxref' on the CLI); a zero-page file gives '…: cli.ts: (offset 110): no pages found while calculating linearization data'. The program-name prefix and qpdf internals leak through (src/engines/pdf/linearize.ts:69 passes qpdf's messages on). Other PDF tools say 'the file is damaged or incomplete'.",
+    "suggestion": "Map qpdf failures to 'truncated.pdf is damaged or incomplete and could not be rewritten' / 'has no pages', keeping the qpdf text only in data.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "title vs description",
+    "what": "The h1 and title say 'Linearize PDF' while the description and result say 'Linearise … linearised'.",
+    "suggestion": "Use one spelling on the page.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "djvu-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1; own 2-page DjVu encoded with DjVu.js's IW44 writer from 850x1100 page renders (one landscape): page sizes 612x792 and 792x612 pt (pdfinfo), renders match the source pictures (mean difference ~1.5/255); page 2 only as PNG in the browser; truncated DjVu (clear 'damaged' refusal); PDF and empty file renamed .djvu ('is not a DjVu document (it does not start with AT&TFORM and DJVU or DJVM)': an empty file is not called empty, and the magic-number wording is technical, minor). No JB2 (bitonal) DjVu available here, so that path is untested."
+ }
+]

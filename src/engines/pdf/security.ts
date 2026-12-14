@@ -13,7 +13,7 @@ const ALGORITHMS = ['aes-256', 'aes-128'] as const;
 
 const algorithmParam: Param = {
   type: 'enum', values: ALGORITHMS, default: 'aes-256',
-  description: 'Cipher to write. "aes-256" (PDF 2.0, revision 6) is the strong choice and opens in current readers; "aes-128" (PDF 1.6, revision 4) is for older readers, derives its key with MD5 and limits passwords to 32 printable ASCII characters.',
+  description: 'Cipher to write; every string and stream is encrypted, metadata included. "aes-256" (the PDF 2.0 scheme, revision 6) is the strong choice and opens in current readers: its passwords are UTF-8, up to 127 bytes, prepared with SASLprep as PDF 2.0 requires (some readers, macOS PDFKit among them, decompose accented letters first and then reject such a password, so ASCII passwords are the most portable). "aes-128" (PDF 1.6, revision 4) is for older readers, derives its key with MD5 and limits passwords to 32 printable ASCII characters.',
 };
 
 const permissionParams: Record<string, Param> = {
@@ -26,7 +26,7 @@ const permissionParams: Record<string, Param> = {
 };
 
 const currentPasswordParam: Param = {
-  type: 'string', default: '',
+  type: 'string', default: '', secret: true,
   description: 'Only for an input that is already password-protected: its owner password, or its password to open. The existing protection is then replaced entirely.',
 };
 
@@ -70,7 +70,7 @@ async function protect(file: FileData, opened: Opened, protection: Protection, s
   const samePassword = equalBytes(user, owner);
   const lines = [
     describeFile(out, opened.pages),
-    `Encrypted with ${algorithmLabel(algorithm)}.`,
+    algorithm === 'aes-256' ? 'Encrypted with AES-256, the strong current standard.' : 'Encrypted with AES-128, for older readers.',
     user.length === 0
       ? 'Opens without a password.'
       : samePassword
@@ -99,8 +99,8 @@ export const pdfProtect: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    userPassword: { type: 'string', required: true, description: 'Password needed to open the PDF.' },
-    ownerPassword: { type: 'string', default: '', description: 'Password that grants full rights. Leave empty to use the open password for both; it must differ from the open password when any permission is restricted.' },
+    userPassword: { type: 'string', required: true, secret: true, description: 'Password needed to open the PDF.' },
+    ownerPassword: { type: 'string', default: '', secret: true, description: 'Password that grants full rights. Leave empty to use the open password for both; it must differ from the open password when any permission is restricted.' },
     algorithm: algorithmParam,
     ...permissionParams,
     currentPassword: currentPasswordParam,
@@ -124,8 +124,11 @@ export const pdfRestrict: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    ownerPassword: { type: 'string', required: true, description: 'Password that lifts the restrictions.' },
+    ownerPassword: { type: 'string', required: true, secret: true, description: 'Password that lifts the restrictions.' },
+    // This tool only restricts, so it starts with copying and editing forbidden rather than with nothing restricted.
     ...permissionParams,
+    copy: { ...permissionParams.copy!, default: false },
+    modify: { ...permissionParams.modify!, default: false },
     algorithm: algorithmParam,
     currentPassword: currentPasswordParam,
   },
@@ -135,7 +138,7 @@ export const pdfRestrict: Engine = {
     const permissions = permissionsOf(args);
     if (ownerPassword === '') throw new ToolError('"ownerPassword" is empty; give the password that should lift the restrictions');
     if (!isRestricted(permissions)) {
-      throw new ToolError('Nothing is restricted: set "print" to "low" or "none", or at least one of "copy", "modify", "annotate", "fillForms", "assemble" to false');
+      throw new ToolError('Nothing is restricted: untick (set to false) at least one of "copy", "modify", "annotate", "fillForms", "assemble", or set "print" to "low" or "none"');
     }
     const opened = await openForProtecting(file, args.currentPassword as string);
     return protect(file, opened, { algorithm: args.algorithm as Algorithm, userPassword: '', ownerPassword, permissions }, 'restricted', replacedNote(opened));
@@ -147,7 +150,7 @@ export const pdfUnlock: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    password: { type: 'string', required: true, description: 'The owner password, or the password that opens the PDF. For a PDF that opens without a password but is restricted, this must be the owner password.' },
+    password: { type: 'string', required: true, secret: true, description: 'The owner password, or the password that opens the PDF. For a PDF that opens without a password but is restricted, this must be the owner password.' },
   },
   async run(args) {
     const file = args.input as FileData;
@@ -174,9 +177,9 @@ export const pdfChangePassword: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    currentPassword: { type: 'string', required: true, description: 'The current owner password, or the current password to open. For a PDF that opens without a password but is restricted, this must be the owner password.' },
-    userPassword: { type: 'string', default: '', description: 'New password to open the PDF. Leave empty for a PDF that opens without a password (then "ownerPassword" is required).' },
-    ownerPassword: { type: 'string', default: '', description: 'New owner password. Leave empty to use the new open password for both.' },
+    currentPassword: { type: 'string', required: true, secret: true, description: 'The current owner password, or the current password to open. For a PDF that opens without a password but is restricted, this must be the owner password.' },
+    userPassword: { type: 'string', default: '', secret: true, description: 'New password to open the PDF. Leave empty for a PDF that opens without a password (then "ownerPassword" is required).' },
+    ownerPassword: { type: 'string', default: '', secret: true, description: 'New owner password. Leave empty to use the new open password for both.' },
     algorithm: algorithmParam,
   },
   async run(args) {

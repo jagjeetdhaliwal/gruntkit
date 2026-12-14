@@ -133,16 +133,17 @@ test('docx-to-pdf: headings, runs, lists, tables, links, tracked changes, page b
   assert.equal(data.pages, 2);
 });
 
-test('docx-to-pdf: unsupported characters are rejected or replaced and counted', async () => {
-  const file = await docx(para(run('Alpha α and omega ω → end')));
-  await rejects('docx-to-pdf', { input: file }, /"α" \(U\+03B1\)/);
+test('docx-to-pdf: Greek letters and arrows are drawn with the embedded font; emoji are rejected or replaced and counted', async () => {
+  assert.ok((await convert('docx-to-pdf', { input: await docx(para(run('Alpha α and omega ω → end'))) })).all.includes('Alpha α and omega ω → end'));
+  const file = await docx(para(run('Alpha α and smile 😀 ✓ end')));
+  await rejects('docx-to-pdf', { input: file }, /"😀" \(U\+1F600\)/);
   const { all, data } = await convert('docx-to-pdf', { input: file, replaceUnsupported: true });
-  assert.ok(all.includes('Alpha ? and omega ? ? end'), all);
-  assert.equal(data.replacedCharacters, 3);
+  assert.ok(all.includes('Alpha α and smile ? ? end'), all);
+  assert.equal(data.replacedCharacters, 2);
 });
 
 test('docx-to-pdf: wrong inputs', async () => {
-  await rejects('docx-to-pdf', { input: { name: 'x.docx', type: '', bytes: strToU8('hello') } }, /not a zip/);
+  await rejects('docx-to-pdf', { input: { name: 'x.docx', type: '', bytes: strToU8('hello') } }, /is not a Word document \(\.docx\): it holds plain text/);
   await rejects('docx-to-pdf', { input: { name: 'old.doc', type: '', bytes: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]) } }, /older binary Word file/);
   await rejects('docx-to-pdf', { input: zip('x.docx', { 'readme.txt': 'hi' }) }, /no document\.xml part/);
 });
@@ -403,10 +404,10 @@ test('html-to-pdf: colours are read from a fixed set of forms only', () => {
 });
 
 test('html-to-pdf: unsupported characters', async () => {
-  await rejects('html-to-pdf', { input: '<p>Pi is &pi; and 中</p>' }, /"π" \(U\+03C0\)/);
+  await rejects('html-to-pdf', { input: '<p>Pi is &pi; and 中</p>' }, /"中" \(U\+4E2D\)/);
   const { all, data } = await convert('html-to-pdf', { input: '<p>Pi is &pi; and 中</p>', replaceUnsupported: true });
-  assert.ok(all.includes('Pi is ? and ?'));
-  assert.equal(data.replacedCharacters, 2);
+  assert.ok(all.includes('Pi is π and ?'), all);
+  assert.equal(data.replacedCharacters, 1);
   await rejects('html-to-pdf', { input: '   ' }, /empty/);
 });
 
@@ -414,8 +415,9 @@ test('descriptions say what is not reproduced', () => {
   assert.deepEqual(pdfOfficeTools.map((t) => t.id), ['docx-to-pdf', 'xlsx-to-pdf', 'pptx-to-pdf', 'html-to-pdf', 'csv-to-pdf', 'rtf-to-pdf', 'odt-to-pdf', 'ods-to-pdf', 'xps-to-pdf']);
   for (const tool of pdfOfficeTools) assert.equal(tool.category, 'pdf');
   for (const tool of pdfOfficeTools.slice(0, 4)) {
-    assert.match(tool.description, /not (a page-faithful|a copy|a picture|a browser)/);
-    assert.match(tool.description, /Dropped|Ignored/);
+    assert.match(tool.description, /not (a page-faithful|a copy|a picture|a browser)|does not copy/);
+    // The full list of what is kept and what is dropped sits with the input, not in the intro.
+    assert.match(tool.params.input!.description, /Dropped|Ignored|not drawn|left out/);
   }
 });
 

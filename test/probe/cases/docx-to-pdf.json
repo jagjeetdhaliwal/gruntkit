@@ -157,7 +157,7 @@
   {
    "id": "e-replace",
    "kind": "edge",
-   "title": "Greek replaced when asked",
+   "title": "Greek drawn even with replaceUnsupported on (nothing to replace)",
    "args": {
     "input": {
      "file": {
@@ -170,13 +170,14 @@
    "expect": {
     "files": {
      "pdfText": [
-      "Alpha is ? here."
+      "Alpha is α here."
      ]
     },
     "data": {
-     "replacedCharacters": 1
+     "replacedCharacters": 0
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "e-fixture-lists",
@@ -194,9 +195,9 @@
    }
   },
   {
-   "id": "b-greek",
-   "kind": "breaking",
-   "title": "Greek rejected by default, named",
+   "id": "n-greek",
+   "kind": "normal",
+   "title": "Greek drawn with the embedded font",
    "args": {
     "input": {
      "file": {
@@ -206,8 +207,16 @@
     }
    },
    "expect": {
-    "error": "α"
-   }
+    "files": {
+     "pdfText": [
+      "α"
+     ]
+    },
+    "data": {
+     "replacedCharacters": 0
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "b-not-zip",
@@ -221,7 +230,47 @@
      }
     }
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "x.docx is not a Word document (.docx): it holds plain text"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal said \"it is not a zip package\"; it now says what the file is."
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "an empty file is called empty",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.docx",
+      "text": ""
+     }
+    }
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "x.docx is empty (0 bytes)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a 0-byte file was refused as \"not a zip package\"."
+  },
+  {
+   "id": "b-pdf-renamed",
+   "kind": "breaking",
+   "title": "a PDF renamed .docx",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.docx",
+      "text": "%PDF-1.4\n%âãÏÓ\n1 0 obj\n<< >>\nendobj\n"
+     }
+    }
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "x.docx is not a Word document (.docx): it looks like a PDF document"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a PDF renamed .docx was refused as \"not a zip package\"."
   },
   {
    "id": "b-zip-no-document",

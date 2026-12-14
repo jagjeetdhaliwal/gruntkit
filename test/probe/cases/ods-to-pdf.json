@@ -169,7 +169,11 @@
      }
     }
    },
-   "outcome": "either"
+   "outcome": "refused",
+   "expect": {
+    "error": "x.ods is a text document (.odt), not a spreadsheet (.ods); use ODT to PDF (odt-to-pdf)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal named a raw MIME type; it now says the kind in words and names the right tool."
   },
   {
    "id": "b-not-zip",

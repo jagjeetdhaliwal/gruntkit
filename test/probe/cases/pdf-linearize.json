@@ -7,7 +7,7 @@
   {
    "id": "n-plain",
    "kind": "normal",
-   "title": "three pages linearised",
+   "title": "three pages linearized",
    "args": {
     "input": {
      "file": {
@@ -19,7 +19,7 @@
    "expect": {
     "contains": [
      "s3-web.pdf (3 pages, ",
-     "linearised for fast web view, checked by qpdf"
+     "linearized for fast web view, checked by qpdf"
     ],
     "data": {
      "file": "s3-web.pdf",
@@ -34,12 +34,12 @@
      ]
     }
    },
-   "source": "pdfinfo on the output: Optimized yes"
+   "source": "pdfinfo on the output: Optimized yes Changed after the by-hand review (2026-12-14): the page now spells \"linearize\" one way, as its title does."
   },
   {
    "id": "n-again",
    "kind": "normal",
-   "title": "linearising a linearised file says so",
+   "title": "linearizing a linearized file says so",
    "args": {
     "input": {
      "file": {
@@ -55,14 +55,15 @@
     "from": "file",
     "expect": {
      "contains": [
-      "was already linearised"
+      "was already linearized"
      ],
      "data": {
       "wasLinearized": true,
       "linearized": true
      }
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the page now spells \"linearize\" one way, as its title does."
   },
   {
    "id": "n-images",
@@ -246,6 +247,40 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-truncated-plain",
+   "kind": "breaking",
+   "title": "cut short: a plain refusal, not qpdf's own text",
+   "args": {
+    "input": {
+     "fromFixture": "pdf",
+     "truncate": 0.4
+    }
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "is damaged or incomplete and could not be rewritten"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): qpdf's own messages ('this.program: can't find startxref') reached the page."
+  },
+  {
+   "id": "b-zero-pages",
+   "kind": "breaking",
+   "title": "a PDF with no pages",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zeropage.pdf",
+      "base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFtdIC9Db3VudCAwID4+CmVuZG9iagp4cmVmCjAgMwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDMgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjExMAolJUVPRgo="
+     }
+    }
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "has no pages"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a zero-page file got qpdf's 'cli.ts: (offset 110): no pages found while calculating linearization data'."
   }
  ]
 }

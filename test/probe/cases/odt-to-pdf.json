@@ -118,7 +118,7 @@
   {
    "id": "e-replace",
    "kind": "edge",
-   "title": "Cyrillic replaced when asked",
+   "title": "Cyrillic drawn even with replaceUnsupported on (nothing to replace)",
    "args": {
     "input": {
      "file": {
@@ -129,15 +129,11 @@
     "replaceUnsupported": true
    },
    "expect": {
-    "files": {
-     "pdfText": [
-      "??????"
-     ]
-    },
     "data": {
-     "replacedCharacters": 6
+     "replacedCharacters": 0
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "e-fixture-minutes",
@@ -151,9 +147,9 @@
    "outcome": "ok"
   },
   {
-   "id": "b-cyrillic",
-   "kind": "breaking",
-   "title": "Cyrillic rejected by default",
+   "id": "n-cyrillic",
+   "kind": "normal",
+   "title": "Cyrillic drawn with the embedded font",
    "args": {
     "input": {
      "file": {
@@ -163,8 +159,16 @@
     }
    },
    "expect": {
-    "error": "П"
-   }
+    "files": {
+     "pdfText": [
+      "П"
+     ]
+    },
+    "data": {
+     "replacedCharacters": 0
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "b-ods-as-odt",
@@ -178,7 +182,11 @@
      }
     }
    },
-   "outcome": "either"
+   "outcome": "refused",
+   "expect": {
+    "error": "x.odt is a spreadsheet (.ods), not a text document (.odt); use ODS to PDF (ods-to-pdf)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal named a raw MIME type (\"a application/vnd.oasis.opendocument.spreadsheet document\"); it now says the kind in words and names the right tool."
   },
   {
    "id": "b-not-zip",
@@ -192,7 +200,11 @@
      }
     }
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "x.odt is not an OpenDocument text file (.odt): it holds plain text"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal said \"it is not a zip package\"; it now says what the file is."
   }
  ]
 }

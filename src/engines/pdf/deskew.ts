@@ -4,7 +4,7 @@
 // not chosen are copied unchanged, text and all.
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { checkMaxAngle, describeTurn, measureSkew, rotateSurface } from '../images/deskew.ts';
+import { checkMaxAngle, measureSkew, rotateSurface } from '../images/deskew.ts';
 import { encode, rasterOf } from '../images/io.ts';
 import { openPdfRenderer } from './render.ts';
 import { checkNumber, inputPdf, loadPdf, newPdf, copyInfo, pageSet, pdfResult, plural, stem } from './util.ts';
@@ -56,7 +56,15 @@ export const pdfDeskew: Engine = {
       fresh.drawImage(image, { x: 0, y: 0, width: replacement.width, height: replacement.height });
     }
     if (!rows.length) throw new ToolError('No pages were chosen');
-    const lines = rows.map((row) => `  page ${row.page}: ${row.found ? describeTurn(row.angle) : 'no lines of text to measure'}${row.straightened ? ', straightened' : ''}`);
+    // Say which way the page leans, then which way it was turned to undo that.
+    const describe = (row: (typeof rows)[number]) => {
+      if (!row.found) return 'could not measure the tilt (no clear lines of text)';
+      if (row.angle === 0) return 'level';
+      const [leans, back] = row.angle > 0 ? ['clockwise', 'anticlockwise'] : ['anticlockwise', 'clockwise'];
+      const size = `${Math.abs(row.angle)}°`;
+      return row.straightened ? `tilted ${size} ${leans}; turned ${size} ${back} to straighten it` : `tilted ${size} ${leans}, under the threshold, left as it is`;
+    };
+    const lines = rows.map((row) => `  page ${row.page}: ${describe(row)}`);
     const count = replacements.size;
     return pdfResult(out, `${stem(file.name)}-deskewed.pdf`, { straightened: count, checked: rows },
       `${plural(count, 'page')} straightened of ${rows.length} checked${count ? ` (redrawn at ${dpi} DPI as JPEG; any text layer on those pages is not kept)` : ''}:\n${lines.join('\n')}`);

@@ -2,25 +2,25 @@ import { defineTool, type Tool } from '../registry.ts';
 import { pdfChangePassword, pdfProtect, pdfRestrict, pdfUnlock } from '../engines/pdf/security.ts';
 import { pdfDigitalSign, pdfVerifySignature } from '../engines/pdf/signature.ts';
 
-const WRITES = 'Writes the PDF Standard Security Handler with AES-256 (revision 6, the PDF 2.0 scheme; default) or AES-128 (revision 4, for old readers); every string and stream is encrypted, including metadata. AES-256 passwords are UTF-8 (up to 127 bytes, prepared with SASLprep as PDF 2.0 requires; some readers, macOS PDFKit among them, decompose accented letters first and then reject such a password, so ASCII passwords are the most portable); AES-128 passwords are printable ASCII, up to 32 characters.';
-const ADVISORY = 'Permission flags are advisory: the file states them and cooperating readers honour them, but anyone who can open the file holds the decryption key, so they do not stop software that ignores them.';
-const REWRITE = 'The file is rewritten, which invalidates any digital signatures in it. Passwords are never included in the output text.';
-const NO_CRACKING = 'The password you give is checked against the file; no password is guessed, searched for or bypassed.';
+// Intros stay short and plain; cipher and password details live in the "algorithm" option's description.
+const ADVISORY = 'Restrictions are advisory: cooperating readers honour them, but they are not enforced by the encryption.';
+const REWRITE = 'Rewriting the file invalidates any digital signatures in it; passwords never appear in the result.';
+const NO_CRACKING = 'Your password is checked against the file; nothing is guessed or bypassed.';
 const TRUST = 'A "valid, trusted" mark in Adobe Acrobat needs a certificate from a trusted provider (Adobe Approved Trust List, AATL, or the EU Trusted List).';
-const READS = 'Reads RC4 40-bit and 128-bit, AES-128 and AES-256 password encryption (revisions 2 to 6); certificate-based encryption is rejected.';
+const READS = 'Reads RC4 and AES password encryption (revisions 2 to 6), not certificate-based encryption.';
 
 export const pdfSecurityTools: Tool[] = [
   defineTool(pdfProtect, { id: 'pdf-protect', name: 'Password-Protect PDF', category: 'pdf',
-    description: `Encrypt a PDF so that it needs a password to open, optionally with a separate owner password and restricted permissions (printing, copying, modifying, annotating, form filling, page assembly), and return the encrypted PDF. ${WRITES} ${ADVISORY} An input that is already encrypted is rejected unless "currentPassword" is given, in which case its protection is replaced. ${REWRITE}`,
+    description: `Lock a PDF so it needs a password to open (AES-256 by default); you can also stop printing, copying or editing, with a separate owner password that lifts those limits. ${ADVISORY} A PDF that is already locked needs its current password, and its protection is then replaced. ${REWRITE}`,
     keywords: ['encrypt', 'password', 'lock', 'secure', 'aes', 'owner password', 'user password'] }),
   defineTool(pdfRestrict, { id: 'pdf-restrict', name: 'Restrict PDF Permissions', category: 'pdf',
-    description: `Set permission flags on a PDF that still opens without a password: forbid or limit printing, copying, modifying, annotating, form filling or page assembly, with an owner password that lifts the restrictions; returns the encrypted PDF. ${ADVISORY} ${WRITES} An input that is already encrypted is rejected unless "currentPassword" is given, in which case its protection is replaced. ${REWRITE}`,
+    description: `Stop people printing, copying or editing a PDF that still opens without a password: choose what readers may not do and set an owner password that lifts the limits. ${ADVISORY} A PDF that is already locked needs its current password, and its protection is then replaced. ${REWRITE}`,
     keywords: ['permissions', 'no print', 'no copy', 'owner password', 'encrypt', 'restrictions', 'lock'] }),
   defineTool(pdfUnlock, { id: 'pdf-unlock', name: 'Remove PDF Password', category: 'pdf',
-    description: `Remove password protection from a PDF when you supply its password, and return the decrypted PDF with the algorithm and permissions it had. ${NO_CRACKING} The owner password always works; the password to open works too, but a file that opens without a password and is only restricted needs its owner password. ${READS} An input that is not encrypted is rejected. ${REWRITE}`,
+    description: `Remove the password from a PDF when you know it, and get back a PDF that opens freely, with a note of the protection it had. ${NO_CRACKING} The owner password always works; the password to open works too, except on a file that opens freely and is only restricted. ${READS} ${REWRITE}`,
     keywords: ['decrypt', 'remove password', 'unprotect', 'remove restrictions', 'unsecure'] }),
   defineTool(pdfChangePassword, { id: 'pdf-change-password', name: 'Change PDF Password', category: 'pdf',
-    description: `Replace the passwords of an encrypted PDF: decrypts it with the current password and re-encrypts it with a new password to open, a new owner password, or both, keeping its permission flags; returns the re-encrypted PDF. ${NO_CRACKING} The file is always re-encrypted with the chosen algorithm (AES-256 by default), whatever it used before. ${READS} An input that is not encrypted is rejected. ${REWRITE}`,
+    description: `Give a locked PDF a new password to open, a new owner password, or both, keeping its print and copy limits. ${NO_CRACKING} The file is re-encrypted with the chosen cipher (AES-256 by default), whatever it used before. ${READS} ${REWRITE}`,
     keywords: ['password', 'rekey', 're-encrypt', 'owner password', 'user password', 'upgrade encryption'] }),
   defineTool(pdfDigitalSign, { id: 'pdf-digital-sign', name: 'Digitally Sign a PDF', category: 'pdf',
     description: `Add a certificate-based digital signature to a PDF (PAdES-style: ETSI.CAdES.detached by default, or adbe.pkcs7.detached) using your .p12 or .pfx certificate and its password, with optional reason, location and contact details and an optional visible signature box (page, position, text, picture); invisible by default. The signature is appended as an incremental update covering the whole file, so the original bytes and earlier signatures are kept. Without a certificate, "selfSigned" makes a new key pair and a self-signed certificate for a name you give, on this device: PDF readers then show the signer's identity as unknown or not verified, because a self-signed certificate proves only that the file has not changed since signing, not who signed it; it is not a trusted or legal certification. ${TRUST} No timestamp authority is contacted and no revocation data (LTV) is embedded, so the signing time is the device clock. RSA and ECDSA (P-256, P-384, P-521) keys are supported; encrypted PDFs are rejected. The certificate password is never included in the output.`,

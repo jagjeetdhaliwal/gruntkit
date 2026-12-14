@@ -1,7 +1,7 @@
 import type { Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { parseCsv } from '../json-csv.ts';
-import { resolveDelimiter, stripBom } from '../data/csv.ts';
+import { pickDelimiter, stripBom } from '../data/csv.ts';
 import { describeFile, plural } from '../pdf/util.ts';
 import { htmlToPdf } from './html.ts';
 import { pageParams } from './layout.ts';
@@ -25,7 +25,7 @@ async function layout(html: string, args: Record<string, any>, name: string, tit
   const data = result.data as Record<string, unknown>;
   const replaced = Number(data.replacedCharacters ?? 0);
   return {
-    text: [describeFile(file, Number(data.pages)), summary, ...(replaced ? [`${plural(replaced, 'character')} outside the WinAnsi set printed as "?"`] : [])].join('\n'),
+    text: [describeFile(file, Number(data.pages)), summary, ...(replaced ? [`${plural(replaced, 'character')} the PDF fonts cannot draw (such as emoji) printed as "?"`] : [])].join('\n'),
     data: { file: file.name, pages: data.pages, bytes: file.bytes.length, ...extra, replacedCharacters: replaced },
     files: [file],
   };
@@ -41,14 +41,15 @@ export const csvToPdf: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'text', description: 'CSV text.', required: true },
-    delimiter: { type: 'string', description: 'Delimiter, one character (\\t for tab).', default: ',' },
+    delimiter: { type: 'string', description: 'Delimiter, one character (\\t for tab), or "auto" to use whichever of comma, semicolon, tab and bar the first line has most of (Excel in many European languages saves CSV with semicolons).', default: 'auto' },
     header: { type: 'boolean', description: 'Treat the first row as column headings: shown in bold and repeated at the top of every page.', default: true },
     title: { type: 'string', description: 'Optional heading above the table, also stored as the PDF title.', default: '' },
     ...pages(9, ['landscape', 'portrait']),
     name: { type: 'string', description: 'Output file name without the extension.', default: 'table' },
   },
   async run(args, platform) {
-    const rows = parseCsv(stripBom(String(args.input)), resolveDelimiter(args.delimiter)).filter((row) => !(row.length === 1 && row[0] === ''));
+    const delimiter = pickDelimiter(String(args.delimiter), String(args.input));
+    const rows = parseCsv(stripBom(String(args.input)), delimiter).filter((row) => !(row.length === 1 && row[0] === ''));
     if (rows.length === 0) throw new ToolError('The CSV is empty');
     if (rows.length > 20_000) throw new ToolError(`The CSV has ${rows.length} rows; the limit is 20,000`);
     const width = maxOf(rows.map((r) => r.length));
@@ -61,7 +62,9 @@ export const csvToPdf: Engine = {
     const cell = (tag: string, value: string, c: number) => `<${tag}${numeric[c] && tag === 'td' ? ' style="text-align:right"' : ''}>${esc(value)}</${tag}>`;
     const line = (row: string[], tag: string) => `<tr>${Array.from({ length: width }, (_, c) => cell(tag, row[c] ?? '', c)).join('')}</tr>`;
     const html = `${args.title ? `<h1>${esc(args.title)}</h1>\n` : ''}<table style="border-collapse:collapse">${args.header ? `<thead>${line(rows[0]!, 'th')}</thead>` : ''}<tbody>${body.map((r) => line(r, 'td')).join('\n')}</tbody></table>`;
-    return layout(html, args, args.name, args.title, platform, `${plural(body.length, 'row')} x ${plural(width, 'column')}${args.header ? ', with a header row' : ''}`, { rows: body.length, columns: width });
+    const auto = String(args.delimiter) === 'auto' || args.delimiter === '';
+    const read = auto && delimiter !== ',' ? `; read as ${{ ';': 'semicolon', '\t': 'tab', '|': 'bar' }[delimiter]}-separated` : '';
+    return layout(html, args, args.name, args.title, platform, `${plural(body.length, 'row')} x ${plural(width, 'column')}${args.header ? ', with a header row' : ''}${read}`, { rows: body.length, columns: width, delimiter });
   },
 };
 
@@ -77,6 +80,7 @@ export const rtfToPdf: Engine = {
   },
   async run(args, platform) {
     const file = args.input as FileData;
+    if (file.bytes.length === 0) throw new ToolError(`${file.name} is empty (0 bytes)`);
     const head = new TextDecoder('latin1').decode(file.bytes.subarray(0, 8));
     if (!head.startsWith('{\\rtf')) throw new ToolError(`${file.name} is not an RTF document (it does not start with {\\rtf)`);
     const result = readRtf(file.bytes);
@@ -285,12 +289,38 @@ class OdtWriter {
   }
 }
 
+/** OpenDocument kinds in words, with the tool on this site that converts each to PDF. */
+const ODF_KINDS: Record<string, { what: string; tool?: string }> = {
+  'application/vnd.oasis.opendocument.text': { what: 'a text document (.odt)', tool: 'ODT to PDF (odt-to-pdf)' },
+  'application/vnd.oasis.opendocument.spreadsheet': { what: 'a spreadsheet (.ods)', tool: 'ODS to PDF (ods-to-pdf)' },
+  'application/vnd.oasis.opendocument.presentation': { what: 'a presentation (.odp)' },
+  'application/vnd.oasis.opendocument.graphics': { what: 'a drawing (.odg)' },
+};
+
+/** Other office packages given the wrong extension, and the tool for each. */
+const OTHER_PACKAGES: [string, string, string][] = [
+  ['word/document.xml', 'a Word document (.docx)', 'Word to PDF (docx-to-pdf)'],
+  ['xl/workbook.xml', 'an Excel workbook (.xlsx)', 'Excel to PDF (xlsx-to-pdf)'],
+  ['ppt/presentation.xml', 'a PowerPoint presentation (.pptx)', 'PowerPoint to PDF (pptx-to-pdf)'],
+];
+
 function openOdf(file: FileData, extension: string, mime: string): OfficePackage {
   const pkg = new OfficePackage(file, extension, 'LibreOffice or OpenOffice');
   const declared = pkg.bytes('mimetype');
   const type = declared ? new TextDecoder().decode(declared).trim() : '';
-  if (type && type !== mime && !type.startsWith(`${mime}-template`)) throw new ToolError(`${file.name} is a ${type} document, not ${extension}; use the converter for that kind of file`);
-  if (!pkg.has('content.xml')) throw new ToolError(`${file.name} is not a ${extension} file that can be read: it has no content.xml part`);
+  const wanted = ODF_KINDS[mime]!.what;
+  if (type && type !== mime && !type.startsWith(`${mime}-template`)) {
+    const found = ODF_KINDS[type.replace(/-template$/, '')];
+    throw new ToolError(found
+      ? `${file.name} is ${found.what}, not ${wanted}${found.tool ? `; use ${found.tool}` : ''}`
+      : `${file.name} is not ${wanted}: it declares the type ${type}`);
+  }
+  if (!pkg.has('content.xml')) {
+    const other = OTHER_PACKAGES.find(([part]) => pkg.has(part));
+    throw new ToolError(other
+      ? `${file.name} is ${other[1]}, not ${wanted}; use ${other[2]}`
+      : `${file.name} is not ${wanted} that can be read: it has no content.xml part`);
+  }
   return pkg;
 }
 

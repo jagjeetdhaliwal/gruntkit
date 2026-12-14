@@ -119,15 +119,16 @@
   {
    "id": "b-polish",
    "kind": "breaking",
-   "title": "Polish letters rejected by default",
+   "title": "Polish letters drawn; the emoji in the same file is refused, named",
    "args": {
     "input": {
      "fixture": "rtf"
     }
    },
    "expect": {
-    "error": "ż"
-   }
+    "error": "😀"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "b-not-rtf",

@@ -1,5 +1,6 @@
 import { unzipSync } from 'fflate';
 import { ToolError, type FileData } from '../../registry.ts';
+import { binaryKind } from '../data/csv.ts';
 
 // Reading Office Open XML packages: a zip of XML parts tied together by relationship files.
 // The XML reader keeps only what the converters use: elements, attributes and text.
@@ -267,6 +268,12 @@ function resolvePath(base: string, target: string): string {
   return parts.join('/');
 }
 
+/** What a person calls each kind of package, for refusals. */
+const KINDS: Record<string, string> = {
+  '.docx': 'a Word document (.docx)', '.xlsx': 'an Excel workbook (.xlsx)', '.pptx': 'a PowerPoint presentation (.pptx)', '.xps': 'an XPS document (.xps)',
+  '.odt': 'an OpenDocument text file (.odt)', '.ods': 'an OpenDocument spreadsheet (.ods)',
+};
+
 export class OfficePackage {
   readonly name: string;
   private readonly files: Record<string, Uint8Array>;
@@ -276,11 +283,16 @@ export class OfficePackage {
   constructor(file: FileData, extension: string, product: string) {
     this.name = file.name;
     const bytes = file.bytes;
-    const wrong = (why: string): never => { throw new ToolError(`${file.name} is not a ${extension} file that can be read: ${why}`); };
+    const kind = KINDS[extension] ?? `a ${extension} file`;
+    if (bytes.length === 0) throw new ToolError(`${file.name} is empty (0 bytes)`);
     if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
-      wrong(`it is an older binary ${product} file or is password-protected; save it as ${extension} without a password first`);
+      throw new ToolError(`${file.name} is an older binary ${product} file or is password-protected; save it as ${extension} without a password first`);
     }
-    if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) wrong(`it is not a zip package; pass a ${extension} file saved by ${product} or a compatible program`);
+    // Office files are zip packages; anything else is another kind of file, or a damaged one.
+    if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
+      const looks = binaryKind(bytes);
+      throw new ToolError(`${file.name} is not ${kind}: ${looks ? `it looks like ${looks}` : 'it holds plain text'}${looks === 'binary data, not text' ? ' (the file may be damaged)' : ''}`);
+    }
     let total = 0;
     try {
       this.files = unzipSync(bytes, {
@@ -292,7 +304,7 @@ export class OfficePackage {
       });
     } catch (error) {
       if (error instanceof ToolError) throw error;
-      this.files = wrong('the zip package is damaged');
+      throw new ToolError(`${file.name} is damaged or incomplete, so it cannot be opened as ${kind}`);
     }
     for (const name of Object.keys(this.files)) this.lower.set(name.replace(/^\/+/, '').toLowerCase(), name);
   }

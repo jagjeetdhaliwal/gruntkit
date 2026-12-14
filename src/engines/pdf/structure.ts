@@ -24,7 +24,8 @@ export interface Line {
   pieces: Piece[];
 }
 
-export interface PageLines { page: number; height: number; lines: Line[] }
+/** `bottom` is the y of the page's lower edge; line baselines are measured on the same scale. */
+export interface PageLines { page: number; height: number; bottom: number; lines: Line[] }
 
 interface ItemLike { str?: string; dir?: string; transform?: number[]; width?: number; height?: number; fontName?: string; hasEOL?: boolean }
 interface FontLike { bold?: boolean; black?: boolean; italic?: boolean }
@@ -58,7 +59,7 @@ export async function readLines(file: FileData, platform: Platform, pages: strin
         for (const item of content.items as ItemLike[]) {
           if (item.fontName && !fonts.has(item.fontName)) fonts.set(item.fontName, objs.has(item.fontName) ? objs.get(item.fontName) : {});
         }
-        out.push({ page: index + 1, height: page.view[3]! - page.view[1]!, lines: buildLines(content.items as ItemLike[], fonts) });
+        out.push({ page: index + 1, height: page.view[3]! - page.view[1]!, bottom: page.view[1]!, lines: buildLines(content.items as ItemLike[], fonts) });
       } catch (error) {
         throw pdfjsError(error, file.name) ?? error;
       } finally {
@@ -120,21 +121,51 @@ const round = (n: number) => Math.round(n * 2) / 2;
 
 const escapeMd = (text: string): string => text.replace(/([\\`*])/g, '\\$1').replace(/^(#{1,6}\s|>|\d+[.)]\s|[-+]\s)/, '\\$1');
 
-/** Lines that repeat at the top or bottom of most pages (running heads, footers, page numbers). */
+const PAGE_NUMBER = /^(page\s*)?\d+(\s*(of|\/)\s*\d+)?$/i;
+
+/**
+ * The text a running head or footer is compared by. A page number is the only part allowed to change from
+ * page to page: "Page 3 of 9" at the start or end of the line, or a number set off by a separator ("Annual report | 3"). Other digits count,
+ * so "Chapter 1: Results" and "Chapter 2: Results" are different lines.
+ */
+function furnitureKey(text: string): string {
+  return text.toLowerCase()
+    .replace(/^page\s*\d+(\s*(of|\/)\s*\d+)?\b/, 'page #').replace(/\bpage\s*\d+(\s*(of|\/)\s*\d+)?$/, 'page #')
+    .replace(/^\d+\s*[|·•–—-]\s*/, '# ').replace(/\s*[|·•–—-]\s*\d+$/, ' #')
+    .replace(PAGE_NUMBER, '#');
+}
+
+/**
+ * Lines that repeat at the top or bottom of most pages (running heads, footers, page numbers). A line counts only
+ * when it sits in the outer tenth of the page, and, unless it is a bare page number, when the same line appears at
+ * the same place (within 3 pt) on at least half the pages, and at least three.
+ */
 function furniture(pages: PageLines[]): Set<Line> {
   const out = new Set<Line>();
-  const key = (line: Line) => line.text.replace(/\d+/g, '#').toLowerCase();
-  const counts = new Map<string, number>();
-  const edges = pages.map((p) => {
-    const sorted = [...p.lines].sort((a, b) => b.y - a.y);
-    return [...sorted.slice(0, 2), ...sorted.slice(-2)];
-  });
-  for (const lines of edges) for (const k of new Set(lines.map(key))) counts.set(k, (counts.get(k) ?? 0) + 1);
-  const needed = Math.max(3, Math.ceil(pages.length * 0.5));
-  for (const lines of edges) {
-    for (const line of lines) {
-      if (/^(page\s*)?\d+(\s*(of|\/)\s*\d+)?$/i.test(line.text) || (pages.length >= 3 && (counts.get(key(line)) ?? 0) >= needed)) out.add(line);
+  interface Edge { line: Line; page: number; band: 'top' | 'bottom'; place: number; key: string }
+  const edges: Edge[] = [];
+  for (const p of pages) {
+    const margin = p.height * 0.1;
+    for (const line of p.lines) {
+      const fromTop = p.bottom + p.height - line.y;
+      const fromBottom = line.y - p.bottom;
+      const band = fromTop <= margin ? 'top' : fromBottom <= margin ? 'bottom' : undefined;
+      if (band) edges.push({ line, page: p.page, band, place: band === 'top' ? fromTop : fromBottom, key: furnitureKey(line.text) });
     }
+  }
+  const needed = Math.max(3, Math.ceil(pages.length * 0.5));
+  const groups = new Map<string, Edge[]>();
+  for (const edge of edges) {
+    const id = `${edge.band}\u0000${edge.key}`;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id)!.push(edge);
+  }
+  for (const edge of edges) {
+    if (PAGE_NUMBER.test(edge.line.text)) { out.add(edge.line); continue; }
+    const same = groups.get(`${edge.band}\u0000${edge.key}`)!;
+    if (same.length < needed) continue;
+    const pagesWithIt = new Set(same.filter((other) => Math.abs(other.place - edge.place) <= 3).map((other) => other.page));
+    if (pagesWithIt.size >= needed) out.add(edge.line);
   }
   return out;
 }
@@ -235,7 +266,7 @@ export const pdfToMarkdown: Engine = {
   params: {
     input: inputPdf,
     pages: { type: 'string', description: 'Pages to convert, 1-based, such as "1-3,5"; empty means every page.', default: '' },
-    dropRepeated: { type: 'boolean', description: 'Leave out page numbers and lines repeated at the top or bottom of most pages (running heads and footers).', default: true },
+    dropRepeated: { type: 'boolean', description: 'Leave out page numbers, and lines repeated at the same place in the top or bottom margin of most pages (running heads and footers). The result says how many lines were left out.', default: true },
     pageBreaks: { type: 'boolean', description: 'Put a horizontal rule (---) between pages.', default: false },
   },
   async run({ input, pages, dropRepeated, pageBreaks }, platform) {
@@ -246,6 +277,7 @@ export const pdfToMarkdown: Engine = {
     const name = `${stem(file.name)}.md`;
     return {
       text: result.markdown.trimEnd(),
+      ...(result.removed > 0 ? { note: `${plural(result.removed, 'repeated line')} left out (page numbers, running heads and footers); turn off "dropRepeated" to keep them.` } : {}),
       data: { file: name, pages: read.length, headings: result.headings, paragraphs: result.paragraphs, listItems: result.listItems, repeatedLinesRemoved: result.removed },
       files: [{ name, type: 'text/markdown', bytes: new TextEncoder().encode(result.markdown) }],
     };
@@ -257,13 +289,17 @@ export const pdfToMarkdown: Engine = {
 
 interface Cell { text: string; x: number; right: number }
 
-/** Split a line into cells where the gap between runs is wider than a word space. */
+/**
+ * Split a line into cells where the gap between runs is clearly wider than a word space (0.4 em; a space is
+ * about 0.25 em). Tables with tight padding, such as the ones csv-to-pdf and xlsx-to-pdf draw (about 0.85 em
+ * between columns), split too; findTables then keeps only the column gaps that run down every row of the block.
+ */
 function cellsOf(line: Line): Cell[] {
   const cells: Cell[] = [];
   const pieces = [...line.pieces].filter((p) => p.str.trim() !== '').sort((a, b) => a.x - b.x);
   for (const piece of pieces) {
     const last = cells.at(-1);
-    if (last && piece.x - last.right < line.size * 0.9) {
+    if (last && piece.x - last.right < line.size * 0.4) {
       last.text += (piece.x - last.right > line.size * 0.15 && !/\s$/.test(last.text) ? ' ' : '') + piece.str;
       last.right = Math.max(last.right, piece.right);
     } else {
@@ -276,42 +312,62 @@ function cellsOf(line: Line): Cell[] {
 
 export interface Table { page: number; rows: string[][] }
 
+/**
+ * Whether the cells of one column line up, as a table's do: most of them (at least two, and 60%) share a left
+ * edge, a right edge or a centre within 1.5 pt. Words of prose that happen to leave a gap down a few lines do not.
+ */
+function aligned(cells: Cell[]): boolean {
+  if (cells.length < 2) return false;
+  const shared = (values: number[]) => Math.max(...values.map((v) => values.filter((w) => Math.abs(w - v) <= 1.5).length));
+  const best = Math.max(shared(cells.map((c) => c.x)), shared(cells.map((c) => c.right)), shared(cells.map((c) => (c.x + c.right) / 2)));
+  return best >= 2 && best >= cells.length * 0.6;
+}
+
 export function findTables(pages: PageLines[], minColumns: number): Table[] {
   const tables: Table[] = [];
   for (const p of pages) {
-    let run: Cell[][] = [];
+    let run: { cells: Cell[]; size: number }[] = [];
     const close = () => {
-      if (run.length >= 2) {
+      if (run.length >= 2 && !evenlySpaced(run)) {
         // Columns: the x ranges covered by cells, merged where they overlap.
-        const spans = run.flat().map((c) => [c.x, c.right] as [number, number]).sort((a, b) => a[0] - b[0]);
+        const spans = run.flatMap((r) => r.cells).map((c) => [c.x, c.right] as [number, number]).sort((a, b) => a[0] - b[0]);
         const columns: [number, number][] = [];
         for (const span of spans) {
           const last = columns.at(-1);
           if (last && span[0] <= last[1] + 1) last[1] = Math.max(last[1], span[1]);
           else columns.push([...span]);
         }
-        if (columns.length >= minColumns) {
-          const rows = run.map((cells) => {
-            const row = columns.map(() => '');
-            for (const cell of cells) {
-              const index = columns.findIndex(([from, to]) => cell.x >= from - 0.5 && cell.x <= to + 0.5);
-              row[index] = row[index] ? `${row[index]} ${cell.text}` : cell.text;
-            }
-            return row;
-          });
-          tables.push({ page: p.page, rows });
-        }
+        const placed = columns.map(() => [] as Cell[]);
+        const rows = run.map(({ cells }) => {
+          const row = columns.map(() => '');
+          for (const cell of cells) {
+            const index = columns.findIndex(([from, to]) => cell.x >= from - 0.5 && cell.x <= to + 0.5);
+            row[index] = row[index] ? `${row[index]} ${cell.text}` : cell.text;
+            placed[index]!.push(cell);
+          }
+          return row;
+        });
+        if (columns.length >= minColumns && placed.every(aligned)) tables.push({ page: p.page, rows });
       }
       run = [];
     };
     for (const line of p.lines) {
       const cells = cellsOf(line);
-      if (cells.length >= 2) run.push(cells);
+      if (cells.length >= 2) run.push({ cells, size: line.size });
       else close();
     }
     close();
   }
   return tables;
+}
+
+/**
+ * Words set with wide spaces: every gap in the block is narrower than 0.9 em and all are the same width (within
+ * 0.1 em). Table columns are padded to their widest cell, so their gaps vary from row to row.
+ */
+function evenlySpaced(run: { cells: Cell[]; size: number }[]): boolean {
+  const gaps = run.flatMap(({ cells, size }) => cells.slice(1).map((cell, i) => (cell.x - cells[i]!.right) / size));
+  return Math.max(...gaps) < 0.9 && Math.max(...gaps) - Math.min(...gaps) <= 0.1;
 }
 
 export const pdfTables: Engine = {

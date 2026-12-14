@@ -1,6 +1,7 @@
-import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, type Param, type Args, type ToolResult } from '../../registry.ts';
+import type { Platform } from '../../platform.ts';
 import { PAPER_NAMES, checkNumber, newPdf, pdfResult, plural, stem } from '../pdf/util.ts';
-import { Renderer, fontParam, makeStyle, pageSize, replaceParam, replacedNote } from './layout.ts';
+import { fontParam, makeStyle, pageSize, Renderer, replacedNote, replaceParam, withWideFonts } from './layout.ts';
 import type { Block, TableBlock, TableCell } from './layout.ts';
 import { BUILTIN_FORMATS, formatGeneral, formatNumber, formatText } from './numfmt.ts';
 import { OfficePackage, child, descend, elements, relOfType, textOf } from './xml.ts';
@@ -158,96 +159,100 @@ export const xlsxToPdf: Engine = {
   id: 'xlsx-to-pdf',
   outputsFiles: true,
   params,
-  async run(args, platform) {
-    void platform;
-    const file = args.input as FileData;
-    checkNumber(args.fontSize, 'fontSize', 4, 72);
-    checkNumber(args.margin, 'margin', 0, 400);
-    const portrait = pageSize(args.pageSize, false, args.margin);
-    const landscape = pageSize(args.pageSize, true, args.margin);
-    const book = openWorkbook(file);
-    const { listed } = book;
-    const wanted = String(args.sheets).split(',').map((part) => part.trim()).filter(Boolean);
-    let chosen = wanted.length > 0 ? wanted.map((want) => findSheet(listed, want, 'sheets')) : listed.filter((sheet) => !sheet.hidden);
-    const hiddenSkipped = wanted.length > 0 ? 0 : listed.length - chosen.length;
-    const chartSheets = chosen.filter((sheet) => sheet.chart).length;
-    chosen = chosen.filter((sheet) => !sheet.chart);
-    if (chosen.length === 0) throw new ToolError(`${file.name} has no visible worksheet to convert; name a hidden sheet in "sheets" to include it`);
-
-    const notes: Notes = { storedValues: 0, uncachedFormulas: 0 };
-    const doc = await newPdf();
-    const style = makeStyle(doc, { ...args, lineHeight: 1.3 });
-    const report: { sheet: string; rows: number; columns: number; firstCell: string; pages: number; orientation: string; fontSize: number }[] = [];
-    let cellsSoFar = 0;
-    let merged = 0;
-    let drawings = 0;
-
-    for (const entry of chosen) {
-      const sheet = loadSheet(file, book, entry, notes, style.guard.clean(entry.name));
-      // Text is checked once here, in sheet order, so that replaced characters are counted once.
-      for (const cells of sheet.rows.values()) for (const shown of cells.values()) shown.text = style.guard.clean(shown.text);
-      merged += sheet.merged;
-      if (sheet.hasDrawing) drawings++;
-      const pagesBefore = doc.getPageCount();
-      const title: Block = { kind: 'text', spans: [{ text: sheet.name }], heading: 3 };
-      if (sheet.maxRow < 0) {
-        new Renderer(doc, portrait, args.margin, style).render([title, { kind: 'text', spans: [{ text: '(empty sheet)', italic: true }] }]);
-        report.push({ sheet: sheet.name, rows: 0, columns: 0, firstCell: '', pages: doc.getPageCount() - pagesBefore, orientation: 'portrait', fontSize: args.fontSize });
-        continue;
-      }
-      const rowCount = sheet.maxRow - sheet.minRow + 1;
-      const columnCount = sheet.maxCol - sheet.minCol + 1;
-      cellsSoFar += rowCount * columnCount;
-      if (cellsSoFar > MAX_CELLS) {
-        throw new ToolError(`The sheet "${sheet.name}" spans ${rowCount} rows x ${columnCount} columns (${columnName(sheet.minCol)}${sheet.minRow + 1} to ${columnName(sheet.maxCol)}${sheet.maxRow + 1}), `
-          + `which takes the workbook past the limit of ${MAX_CELLS.toLocaleString('en-US')} cells; choose fewer sheets with "sheets", or delete stray cells far from the data`);
-      }
-      const tableFor = (fromCol: number, toCol: number): TableBlock => {
-        const rows: TableCell[][] = [];
-        for (let r = sheet.minRow; r <= sheet.maxRow; r++) {
-          const cells = sheet.rows.get(r);
-          const row: TableCell[] = [];
-          for (let c = fromCol; c <= toCol; c++) {
-            const shown = cells?.get(c);
-            row.push({ content: shown ? [[{ text: shown.text }]] : [], align: shown?.numeric ? 'right' : 'left', header: args.headerRow && r === sheet.minRow && sheet.maxRow > sheet.minRow });
-          }
-          rows.push(row);
-        }
-        return { kind: 'table', rows, headerRows: args.headerRow && rows.length > 1 ? 1 : 0, fontSize: args.fontSize, minFontSize: Math.min(6, args.fontSize) };
-      };
-      // Measure the whole sheet as one table to choose the orientation.
-      const whole = tableFor(sheet.minCol, sheet.maxCol);
-      let size = args.orientation === 'landscape' ? landscape : portrait;
-      if (args.orientation === 'auto') {
-        const scratch = new Renderer(await newPdf(), portrait, args.margin, style, { dry: true });
-        if (scratch.naturalTableWidth(whole, args.fontSize) > portrait[0] - 2 * args.margin) size = landscape;
-      }
-      // More columns than can each have a legible width are split into groups, one after the other.
-      const perPart = Math.max(1, Math.floor((size[0] - 2 * args.margin) / MIN_COLUMN));
-      const blocks: Block[] = [];
-      if (columnCount <= perPart) blocks.push(title, whole);
-      else {
-        for (let from = sheet.minCol; from <= sheet.maxCol; from += perPart) {
-          const to = Math.min(from + perPart - 1, sheet.maxCol);
-          if (from > sheet.minCol) blocks.push({ kind: 'pageBreak' });
-          blocks.push({ kind: 'text', spans: [{ text: `${sheet.name} (columns ${columnName(from)}-${columnName(to)})` }], heading: 3 }, tableFor(from, to));
-        }
-      }
-      new Renderer(doc, size, args.margin, style).render(blocks);
-      report.push({ sheet: sheet.name, rows: rowCount, columns: columnCount, firstCell: `${columnName(sheet.minCol)}${sheet.minRow + 1}`, pages: doc.getPageCount() - pagesBefore, orientation: size === landscape ? 'landscape' : 'portrait', fontSize: args.fontSize });
-    }
-
-    const remarks = [
-      notes.storedValues ? `${plural(notes.storedValues, 'cell')} with a number format that is not supported show${notes.storedValues === 1 ? 's' : ''} the stored value` : '',
-      notes.uncachedFormulas ? `${plural(notes.uncachedFormulas, 'formula')} without a stored result left empty` : '',
-      merged ? `${plural(merged, 'merged range')} shown as separate cells, value in the first` : '',
-      hiddenSkipped ? `${plural(hiddenSkipped, 'hidden sheet')} skipped` : '', chartSheets ? `${plural(chartSheets, 'chart sheet')} skipped` : '',
-      drawings ? `charts and pictures on ${plural(drawings, 'sheet')} dropped` : '', replacedNote(style.guard),
-    ].filter(Boolean);
-    const note = `${report.map((r) => `  ${r.sheet}: ${r.rows} x ${r.columns} cells${r.rows ? ` from ${r.firstCell}` : ''}, ${plural(r.pages, 'page')}, ${r.orientation}`).join('\n')}`
-      + `\nCell values in a plain table; the styling and layout of the workbook are not reproduced.${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
-    return pdfResult(doc, `${stem(file.name)}.pdf`, {
-      sheets: report.map(({ fontSize: _fontSize, ...rest }) => rest), ...notes, mergedRanges: merged, hiddenSheetsSkipped: hiddenSkipped, chartSheetsSkipped: chartSheets, replacedCharacters: style.guard.replaced,
-    }, note);
-  },
+  run: (args, platform) => withWideFonts((attempt) => convertXlsx(args, platform, attempt)),
 };
+
+/** Converts a workbook; `attempt` says whether the wide fonts are embedded (see withWideFonts). */
+async function convertXlsx(args: Args, platform: Platform, attempt: 'first' | 'wide'): Promise<ToolResult> {
+  void platform;
+  const file = args.input as FileData;
+  checkNumber(args.fontSize, 'fontSize', 4, 72);
+  checkNumber(args.margin, 'margin', 0, 400);
+  const portrait = pageSize(args.pageSize, false, args.margin);
+  const landscape = pageSize(args.pageSize, true, args.margin);
+  const book = openWorkbook(file);
+  const { listed } = book;
+  const wanted = String(args.sheets).split(',').map((part) => part.trim()).filter(Boolean);
+  let chosen = wanted.length > 0 ? wanted.map((want) => findSheet(listed, want, 'sheets')) : listed.filter((sheet) => !sheet.hidden);
+  const hiddenSkipped = wanted.length > 0 ? 0 : listed.length - chosen.length;
+  const chartSheets = chosen.filter((sheet) => sheet.chart).length;
+  chosen = chosen.filter((sheet) => !sheet.chart);
+  if (chosen.length === 0) throw new ToolError(`${file.name} has no visible worksheet to convert; name a hidden sheet in "sheets" to include it`);
+
+  const notes: Notes = { storedValues: 0, uncachedFormulas: 0 };
+  const doc = await newPdf();
+  const style = await makeStyle(doc, { ...args, lineHeight: 1.3 }, platform, attempt);
+  const report: { sheet: string; rows: number; columns: number; firstCell: string; pages: number; orientation: string; fontSize: number }[] = [];
+  let cellsSoFar = 0;
+  let merged = 0;
+  let drawings = 0;
+
+  for (const entry of chosen) {
+    const sheet = loadSheet(file, book, entry, notes, style.guard.clean(entry.name));
+    // Text is checked once here, in sheet order, so that replaced characters are counted once.
+    for (const cells of sheet.rows.values()) for (const shown of cells.values()) shown.text = style.guard.clean(shown.text);
+    merged += sheet.merged;
+    if (sheet.hasDrawing) drawings++;
+    const pagesBefore = doc.getPageCount();
+    const title: Block = { kind: 'text', spans: [{ text: sheet.name }], heading: 3 };
+    if (sheet.maxRow < 0) {
+      new Renderer(doc, portrait, args.margin, style).render([title, { kind: 'text', spans: [{ text: '(empty sheet)', italic: true }] }]);
+      report.push({ sheet: sheet.name, rows: 0, columns: 0, firstCell: '', pages: doc.getPageCount() - pagesBefore, orientation: 'portrait', fontSize: args.fontSize });
+      continue;
+    }
+    const rowCount = sheet.maxRow - sheet.minRow + 1;
+    const columnCount = sheet.maxCol - sheet.minCol + 1;
+    cellsSoFar += rowCount * columnCount;
+    if (cellsSoFar > MAX_CELLS) {
+      throw new ToolError(`The sheet "${sheet.name}" spans ${rowCount} rows x ${columnCount} columns (${columnName(sheet.minCol)}${sheet.minRow + 1} to ${columnName(sheet.maxCol)}${sheet.maxRow + 1}), `
+        + `which takes the workbook past the limit of ${MAX_CELLS.toLocaleString('en-US')} cells; choose fewer sheets with "sheets", or delete stray cells far from the data`);
+    }
+    const tableFor = (fromCol: number, toCol: number): TableBlock => {
+      const rows: TableCell[][] = [];
+      for (let r = sheet.minRow; r <= sheet.maxRow; r++) {
+        const cells = sheet.rows.get(r);
+        const row: TableCell[] = [];
+        for (let c = fromCol; c <= toCol; c++) {
+          const shown = cells?.get(c);
+          row.push({ content: shown ? [[{ text: shown.text }]] : [], align: shown?.numeric ? 'right' : 'left', header: args.headerRow && r === sheet.minRow && sheet.maxRow > sheet.minRow });
+        }
+        rows.push(row);
+      }
+      return { kind: 'table', rows, headerRows: args.headerRow && rows.length > 1 ? 1 : 0, fontSize: args.fontSize, minFontSize: Math.min(6, args.fontSize) };
+    };
+    // Measure the whole sheet as one table to choose the orientation.
+    const whole = tableFor(sheet.minCol, sheet.maxCol);
+    let size = args.orientation === 'landscape' ? landscape : portrait;
+    if (args.orientation === 'auto') {
+      const scratch = new Renderer(await newPdf(), portrait, args.margin, style, { dry: true });
+      if (scratch.naturalTableWidth(whole, args.fontSize) > portrait[0] - 2 * args.margin) size = landscape;
+    }
+    // More columns than can each have a legible width are split into groups, one after the other.
+    const perPart = Math.max(1, Math.floor((size[0] - 2 * args.margin) / MIN_COLUMN));
+    const blocks: Block[] = [];
+    if (columnCount <= perPart) blocks.push(title, whole);
+    else {
+      for (let from = sheet.minCol; from <= sheet.maxCol; from += perPart) {
+        const to = Math.min(from + perPart - 1, sheet.maxCol);
+        if (from > sheet.minCol) blocks.push({ kind: 'pageBreak' });
+        blocks.push({ kind: 'text', spans: [{ text: `${sheet.name} (columns ${columnName(from)}-${columnName(to)})` }], heading: 3 }, tableFor(from, to));
+      }
+    }
+    new Renderer(doc, size, args.margin, style).render(blocks);
+    report.push({ sheet: sheet.name, rows: rowCount, columns: columnCount, firstCell: `${columnName(sheet.minCol)}${sheet.minRow + 1}`, pages: doc.getPageCount() - pagesBefore, orientation: size === landscape ? 'landscape' : 'portrait', fontSize: args.fontSize });
+  }
+
+  const remarks = [
+    notes.storedValues ? `${plural(notes.storedValues, 'cell')} with a number format that is not supported show${notes.storedValues === 1 ? 's' : ''} the stored value` : '',
+    notes.uncachedFormulas ? `${plural(notes.uncachedFormulas, 'formula')} without a stored result left empty` : '',
+    merged ? `${plural(merged, 'merged range')} shown as separate cells, value in the first` : '',
+    hiddenSkipped ? `${plural(hiddenSkipped, 'hidden sheet')} skipped` : '', chartSheets ? `${plural(chartSheets, 'chart sheet')} skipped` : '',
+    drawings ? `charts and pictures on ${plural(drawings, 'sheet')} dropped` : '', replacedNote(style.guard),
+  ].filter(Boolean);
+  const note = `${report.map((r) => `  ${r.sheet}: ${r.rows} x ${r.columns} cells${r.rows ? ` from ${r.firstCell}` : ''}, ${plural(r.pages, 'page')}, ${r.orientation}`).join('\n')}`
+    + `\nCell values in a plain table; the styling and layout of the workbook are not reproduced.${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
+  return pdfResult(doc, `${stem(file.name)}.pdf`, {
+    sheets: report.map(({ fontSize: _fontSize, ...rest }) => rest), ...notes, mergedRanges: merged, hiddenSheetsSkipped: hiddenSkipped, chartSheetsSkipped: chartSheets, replacedCharacters: style.guard.replaced,
+  }, note);
+}
+

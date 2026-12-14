@@ -1,6 +1,7 @@
-import type { Engine, FileData } from '../../registry.ts';
+import type { Engine, FileData, Args, ToolResult } from '../../registry.ts';
+import type { Platform } from '../../platform.ts';
 import { newPdf, pdfResult, plural, stem } from '../pdf/util.ts';
-import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText } from './layout.ts';
+import { cellContent, checkPage, cleanBlocks, formatCounter, makeStyle, pageParams, pageSize, renderBlocks, replacedNote, resolveImages, spansText, withWideFonts } from './layout.ts';
 import type { Align, Block, CounterKind, Span, TableBlock, TableCell, TextBlock } from './layout.ts';
 import { OfficePackage, child, descend, elements, find, isEl, mediaFile, relOfType, textOf, toggle } from './xml.ts';
 import type { Relationship, XmlEl } from './xml.ts';
@@ -512,28 +513,32 @@ export const docxToPdf: Engine = {
     input: { type: 'file', description: 'The Word document (.docx). Older .doc files and password-protected files are rejected.', required: true, accept: ['.docx'] },
     ...pageParams(11),
   },
-  async run(args, platform) {
-    const file = args.input as FileData;
-    checkPage(args);
-    const size = pageSize(args.pageSize, args.orientation === 'landscape', args.margin);
-    const { blocks, counts: c } = readDocx(file);
-    const doc = await newPdf();
-    const style = makeStyle(doc, args);
-    cleanBlocks(blocks, style.guard);
-    const images = { images: 0, imagesNotShown: 0 };
-    await resolveImages(blocks, doc, platform, images);
-    renderBlocks(doc, size, args.margin, style, blocks);
-
-    const dropped = [
-      c.deletedRuns ? `${plural(c.deletedRuns, 'tracked deletion')} left out` : '', c.textBoxes ? `${plural(c.textBoxes, 'text box')} dropped` : '',
-      c.otherDrawings ? `${plural(c.otherDrawings, 'shape or chart')} dropped` : '', c.equations ? `${plural(c.equations, 'equation')} not shown` : '',
-      c.hiddenRuns ? `${plural(c.hiddenRuns, 'run')} of hidden text dropped` : '', images.imagesNotShown ? `${plural(images.imagesNotShown, 'image')} in a format that could not be decoded` : '',
-      c.linkedImages ? `${plural(c.linkedImages, 'linked image')} not fetched` : '', replacedNote(style.guard),
-    ].filter(Boolean);
-    const note = `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.listItems, 'list item')}, ${plural(c.tables, 'table')}, ${plural(images.images, 'image')}, ${plural(c.notes, 'note')}`
-      + `\nContent and basic structure only; the layout of the original is not reproduced.${dropped.length ? `\n${dropped.join('; ')}` : ''}`;
-    return pdfResult(doc, `${stem(file.name)}.pdf`, { ...c, ...images, replacedCharacters: style.guard.replaced }, note);
-  },
+  run: (args, platform) => withWideFonts((attempt) => convertDocx(args, platform, attempt)),
 };
+
+/** Converts a Word document; `attempt` says whether the wide fonts are embedded (see withWideFonts). */
+async function convertDocx(args: Args, platform: Platform, attempt: 'first' | 'wide'): Promise<ToolResult> {
+  const file = args.input as FileData;
+  checkPage(args);
+  const size = pageSize(args.pageSize, args.orientation === 'landscape', args.margin);
+  const { blocks, counts: c } = readDocx(file);
+  const doc = await newPdf();
+  const style = await makeStyle(doc, args, platform, attempt);
+  cleanBlocks(blocks, style.guard);
+  const images = { images: 0, imagesNotShown: 0 };
+  await resolveImages(blocks, doc, platform, images);
+  renderBlocks(doc, size, args.margin, style, blocks);
+
+  const dropped = [
+    c.deletedRuns ? `${plural(c.deletedRuns, 'tracked deletion')} left out` : '', c.textBoxes ? `${plural(c.textBoxes, 'text box')} dropped` : '',
+    c.otherDrawings ? `${plural(c.otherDrawings, 'shape or chart')} dropped` : '', c.equations ? `${plural(c.equations, 'equation')} not shown` : '',
+    c.hiddenRuns ? `${plural(c.hiddenRuns, 'run')} of hidden text dropped` : '', images.imagesNotShown ? `${plural(images.imagesNotShown, 'image')} in a format that could not be decoded` : '',
+    c.linkedImages ? `${plural(c.linkedImages, 'linked image')} not fetched` : '', replacedNote(style.guard),
+  ].filter(Boolean);
+  const note = `${plural(c.headings, 'heading')}, ${plural(c.paragraphs, 'paragraph')}, ${plural(c.listItems, 'list item')}, ${plural(c.tables, 'table')}, ${plural(images.images, 'image')}, ${plural(c.notes, 'note')}`
+    + `\nContent and basic structure only; the layout of the original is not reproduced.${dropped.length ? `\n${dropped.join('; ')}` : ''}`;
+  return pdfResult(doc, `${stem(file.name)}.pdf`, { ...c, ...images, replacedCharacters: style.guard.replaced }, note);
+}
+
 
 export const DOCX_NOTES = `${KEPT} ${DROPPED}`;

@@ -39,6 +39,51 @@ function otsu(histogram: Uint32Array, total: number): number {
   return threshold;
 }
 
+/** Sums of `values` over every rectangle from (0, 0), one row and column larger than the image. */
+function integral(values: Uint8Array, width: number, height: number): Uint32Array {
+  const sums = new Uint32Array((width + 1) * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) {
+      row += values[y * width + x]!;
+      sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1]! + row;
+    }
+  }
+  return sums;
+}
+
+/** How many of the values in the square of half-side `r` around (x, y), clipped to the image, are set; and the square's area. */
+function boxCount(sums: Uint32Array, width: number, height: number, x: number, y: number, r: number): [number, number] {
+  const [x0, y0, x1, y1] = [Math.max(0, x - r), Math.max(0, y - r), Math.min(width, x + r + 1), Math.min(height, y + r + 1)];
+  const w = width + 1;
+  return [sums[y1 * w + x1]! - sums[y0 * w + x1]! - sums[y1 * w + x0]! + sums[y0 * w + x0]!, (x1 - x0) * (y1 - y0)];
+}
+
+/**
+ * Pixels in or next to large solid areas of ink: photos, logos and filled boxes. Their thousands of dark pixels
+ * would swamp the row counts of the text lines, so they are left out. A square about 3% of the page across that
+ * is at least 75% ink is solid (text and ruled lines are far sparser at that scale); the mask is then widened by
+ * the same square, so the area's edges go too.
+ */
+function solidAreas(ink: Uint8Array, width: number, height: number): Uint8Array {
+  const r = Math.max(3, Math.round(Math.min(width, height) * 0.015));
+  const sums = integral(ink, width, height);
+  const centres = new Uint8Array(width * height);
+  let any = false;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!ink[y * width + x]) continue;
+      const [count, area] = boxCount(sums, width, height, x, y, r);
+      if (count >= area * 0.75) { centres[y * width + x] = 1; any = true; }
+    }
+  }
+  if (!any) return centres;
+  const near = integral(centres, width, height);
+  const solid = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (boxCount(near, width, height, x, y, r + 1)[0] > 0) solid[y * width + x] = 1;
+  return solid;
+}
+
 export function measureSkew(raster: Raster, maxAngle: number): Skew {
   const step = Math.max(1, Math.ceil(Math.max(raster.width, raster.height) / WORK_SIZE));
   const width = Math.floor(raster.width / step);
@@ -65,10 +110,13 @@ export function measureSkew(raster: Raster, maxAngle: number): Skew {
   const threshold = otsu(histogram, width * height);
   // Ink is the darker side; ignore a margin where scanner edges and punch holes sit.
   const margin = Math.round(Math.min(width, height) * 0.02);
+  const ink = new Uint8Array(width * height);
+  for (let i = 0; i < ink.length; i++) ink[i] = grey[i]! <= threshold && grey[i]! < 200 ? 1 : 0;
+  const solid = solidAreas(ink, width, height);
   const xs: number[] = [];
   const ys: number[] = [];
   for (let y = margin; y < height - margin; y++) {
-    for (let x = margin; x < width - margin; x++) if (grey[y * width + x]! <= threshold && grey[y * width + x]! < 200) { xs.push(x); ys.push(y); }
+    for (let x = margin; x < width - margin; x++) if (ink[y * width + x] && !solid[y * width + x]) { xs.push(x); ys.push(y); }
   }
   const inside = (width - 2 * margin) * (height - 2 * margin);
   if (xs.length < 50 || xs.length > inside * 0.6) return { angle: 0, found: false };

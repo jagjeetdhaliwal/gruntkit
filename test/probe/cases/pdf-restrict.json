@@ -17,7 +17,8 @@
     },
     "ownerPassword": "boss",
     "print": "none",
-    "copy": false
+    "copy": false,
+    "modify": true
    },
    "expect": {
     "contains": [
@@ -40,7 +41,7 @@
      ]
     }
    },
-   "source": "pdfinfo on the output: Encrypted yes (print:no copy:no change:yes addNotes:yes)",
+   "source": "pdfinfo on the output: Encrypted yes (print:no copy:no change:yes addNotes:yes) Changed after the by-hand review (2026-12-14): the form now starts with copying and editing forbidden, so cases that meant \"everything else allowed\" set copy/modify explicitly.",
    "then": {
     "tool": "pdf-unlock",
     "args": {
@@ -119,7 +120,9 @@
     },
     "ownerPassword": "boss",
     "annotate": false,
-    "fillForms": false
+    "fillForms": false,
+    "copy": true,
+    "modify": true
    },
    "then": {
     "tool": "pdf-unlock",
@@ -139,7 +142,8 @@
       }
      }
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the form now starts with copying and editing forbidden, so cases that meant \"everything else allowed\" set copy/modify explicitly."
   },
   {
    "id": "e-replace",
@@ -223,9 +227,9 @@
    }
   },
   {
-   "id": "b-nothing",
-   "kind": "breaking",
-   "title": "nothing restricted",
+   "id": "n-defaults",
+   "kind": "normal",
+   "title": "the starting form (owner password only) restricts copying and editing",
    "args": {
     "input": {
      "file": {
@@ -236,8 +240,42 @@
     "ownerPassword": "boss"
    },
    "expect": {
+    "data": {
+     "openPassword": false,
+     "permissions": {
+      "print": "high",
+      "copy": false,
+      "modify": false,
+      "annotate": true,
+      "fillForms": true,
+      "assemble": true
+     }
+    },
+    "files": {
+     "pdfLocked": false
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the reviewer found the starting form (nothing restricted) was always refused; the defaults now forbid copying and modifying."
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "nothing restricted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "s1.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgID4+CmVuZG9iagozIDAgb2JqCjw8IC9MZW5ndGggMzUgID4+CnN0cmVhbQpCVCAvRjEgMTggVGYgNzIgNzAwIFRkIChTb2xvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiAgPj4gL0NvbnRlbnRzIDMgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMTcwIDAwMDAwIG4gCjAwMDAwMDAyNTYgMDAwMDAgbiAKMDAwMDAwMDM4NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgNSAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dICA+PgpzdGFydHhyZWYKNDM0CiUlRU9GCg=="
+     }
+    },
+    "ownerPassword": "boss",
+    "copy": true,
+    "modify": true
+   },
+   "expect": {
     "error": "Nothing is restricted"
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the form now starts with copying and editing forbidden, so cases that meant \"everything else allowed\" set copy/modify explicitly."
   },
   {
    "id": "b-empty-owner",

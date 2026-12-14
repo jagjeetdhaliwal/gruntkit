@@ -149,6 +149,7 @@ export const pdfOfficeExamples: Examples = {
       expect: { files: { count: 1, type: 'application/pdf', pdfPages: 2, pdfText: ['Group', 'Item', 'Count', 'item 1', 'item 60', '180'] } },
       source: 'CSS 2.1 section 17.2 (table-header-group repeated on each page); the header position on page 2 is checked in test/table-layout.test.ts',
     },
-    { title: 'characters outside the built-in fonts are refused unless replaced', args: { input: '<p>π ≈ 3.14</p>' }, expect: { error: 'U+03C0' } },
+    { title: 'Greek letters and maths symbols drawn with the embedded font', args: { input: '<p>π ≈ 3.14, Ωμέγα → Łódź</p>' }, expect: { data: { replacedCharacters: 0 }, files: { count: 1, pdfText: ['π ≈ 3.14, Ωμέγα → Łódź'] } } },
+    { title: 'an emoji is refused unless replaced', args: { input: '<p>Thanks 😀</p>' }, expect: { error: 'U+1F600' } },
   ],
 };

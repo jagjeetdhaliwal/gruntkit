@@ -42,14 +42,14 @@ export function pdfPassword(password: string): string {
   return out;
 }
 
-const clean = (lines: string[]) => lines.map((line) => line.replace(/^qpdf: /, '').replace(/\/in\.pdf:?\s*/g, '').trim()).filter(Boolean);
+const clean = (lines: string[]) => lines.map((line) => line.replace(/^(?:qpdf|this\.program|[\w-]+\.[jt]s): /, '').replace(/\/in\.pdf:?\s*/g, '').trim()).filter(Boolean);
 
 export const pdfLinearize: Engine = {
   id: 'pdf-linearize',
   outputsFiles: true,
   params: {
     input: inputPdf,
-    password: { type: 'string', default: '', description: 'The password, if the PDF needs one to open; the result keeps the same protection' },
+    password: { type: 'string', default: '', secret: true, description: 'The password, if the PDF needs one to open; the result keeps the same protection' },
   },
   async run(args, platform) {
     const file = args.input as FileData;
@@ -66,7 +66,9 @@ export const pdfLinearize: Engine = {
     if (run.code !== 0 && run.code !== 3) {
       const messages = clean(run.output);
       if (messages.some((line) => /invalid password/i.test(line))) throw new ToolError(password ? 'The password is not correct for this PDF' : `${file.name} needs a password to open; give it as "password"`);
-      throw new ToolError(`qpdf could not rewrite ${file.name}: ${messages.slice(0, 3).join('; ') || `exit code ${run.code}`}`);
+      // qpdf's own wording (with its program name) is not for people; say what is wrong with the file.
+      if (messages.some((line) => /no pages found/i.test(line))) throw new ToolError(`${file.name} has no pages, so there is nothing to linearize`);
+      throw new ToolError(`${file.name} is damaged or incomplete and could not be rewritten`);
     }
     let bytes: Uint8Array;
     try {
@@ -83,12 +85,12 @@ export const pdfLinearize: Engine = {
     const count = qpdf(counter, ['--show-npages', ...(password ? [`--password=${password}`] : []), '/out.pdf']);
     const pages = Number(count.output.find((line) => /^\d+$/.test(line.trim())) ?? NaN);
     const valid = check.code === 0 && check.output.some((line) => /no linearization errors/i.test(line));
-    if (!valid) throw new ToolError(`qpdf wrote ${file.name} but its own check of the result failed: ${clean(check.output).slice(0, 3).join('; ')}`);
+    if (!valid) throw new ToolError(`${file.name} was rewritten, but the result did not pass qpdf's check; the file may be damaged`);
     const warnings = run.code === 3 ? clean(run.output) : [];
     const name = `${stem(file.name)}-web.pdf`;
     return {
       text: [
-        `${name} (${Number.isFinite(pages) ? `${plural(pages, 'page')}, ` : ''}${bytes.length} bytes): linearised for fast web view, checked by qpdf${before ? `; ${file.name} was already linearised and has been rewritten` : ''} (${file.name} was ${file.bytes.length} bytes)`,
+        `${name} (${Number.isFinite(pages) ? `${plural(pages, 'page')}, ` : ''}${bytes.length} bytes): linearized for fast web view, checked by qpdf${before ? `; ${file.name} was already linearized and has been rewritten` : ''} (${file.name} was ${file.bytes.length} bytes)`,
         ...warnings.map((line) => `  warning: ${line}`),
       ].join('\n'),
       data: { file: name, pages: Number.isFinite(pages) ? pages : undefined, bytes: bytes.length, inputBytes: file.bytes.length, wasLinearized: before, linearized: isLinearized(bytes), warnings },

@@ -29,6 +29,6 @@ export const documentsTools: Tool[] = [
     description: 'Find the tables in a PDF\'s text, lines with text in two or more aligned columns, and save each as a CSV file, or all of them in one. Columns are worked out from where the text sits, so it suits ruled or neatly aligned tables; scanned tables need OCR first.',
     keywords: ['pdf to csv', 'extract tables', 'pdf table', 'pdf to excel', 'bank statement', 'tabula', 'pdf to spreadsheet'] }),
   defineTool(pdfSplitBySize, { id: 'pdf-split-by-size', name: 'Split PDF by Size', category: 'pdf',
-    description: 'Split a PDF into consecutive parts that are each under a size in MB, for upload and email limits, with as many pages in each part as fit. Pages are copied unchanged; a page too large on its own becomes a part of its own and is flagged.',
+    description: 'Split a PDF into consecutive parts that are each under a size in MB, for upload and email limits, with as many pages in each part as fit. Pages are copied as they are, with their links and form fields (each field goes, still fillable, to the part that holds its page); a page too large on its own becomes a part of its own and is flagged.',
     keywords: ['split pdf by file size', 'pdf under 5mb', 'pdf too large to email', 'upload limit', 'split large pdf', 'mb'] }),
 ];

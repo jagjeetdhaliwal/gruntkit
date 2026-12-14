@@ -104,6 +104,28 @@
    }
   },
   {
+   "id": "n-email-summary",
+   "kind": "edge",
+   "title": "the result speaks of the message, not of HTML headings and paragraphs",
+   "args": {
+    "input": {
+     "file": {
+      "name": "order.eml",
+      "text": "From: =?UTF-8?B?UmVuw6llIER1cG9udA==?= <renee@example.org>\r\nTo: Bob <bob@example.com>\r\nCc: cy@example.com\r\nSubject: =?ISO-8859-1?Q?Caf=E9_meeting?=\r\nDate: Thu, 29 Feb 2024 12:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"OUT\"\r\n\r\n--OUT\r\nContent-Type: multipart/alternative; boundary=\"ALT\"\r\n\r\n--ALT\r\nContent-Type: text/plain; charset=ISO-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nPlain version: na=EFve soft=\r\nwrapped line.\r\n--ALT\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGh0bWw+PGJvZHk+PGgyPkFnZW5kYTwvaDI+PHA+SFRNTCB2ZXJzaW9uOiBjYWbDqSDigJMgPGI+Ym9sZDwvYj48L3A+PGltZyBzcmM9Imh0dHBzOi8vdHJhY2tlci5leGFtcGxlL3BpeGVsLmdpZiIgYWx0PSJ0cmFja2VyIj48c2NyaXB0PkJBRFNDUklQVDwvc2NyaXB0PjwvYm9keT48L2h0bWw+\r\n--ALT--\r\n--OUT\r\nContent-Type: text/csv; name=\"data.csv\"\r\nContent-Disposition: attachment; filename=\"data.csv\"\r\nContent-Transfer-Encoding: base64\r\n\r\nYSxiCjEsMgo=\r\n--OUT--\r\n"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "order.pdf (1 page, ",
+     "the message, 1 attachment listed at the end",
+     "1 remote picture not downloaded (shown as [image: …])"
+    ],
+    "matches": "^(?![\\s\\S]*(preformatted block|style sheets, classes))"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the summary was html-to-pdf's ('2 headings, 14 paragraphs, 0 preformatted blocks', 'style sheets, classes and scripts are not applied', '1 image not given as a data URL')."
+  },
+  {
    "id": "e-plain-only",
    "kind": "edge",
    "title": "a bare plain-text message with no MIME headers",

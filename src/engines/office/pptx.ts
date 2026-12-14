@@ -1,6 +1,7 @@
-import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { ToolError, type Engine, type FileData, type Args, type ToolResult } from '../../registry.ts';
+import type { Platform } from '../../platform.ts';
 import { checkNumber, newPdf, pdfResult, plural, stem } from '../pdf/util.ts';
-import { Renderer, cleanBlocks, fontParam, formatCounter, makeStyle, replaceParam, replacedNote, resolveImages, spansText } from './layout.ts';
+import { cleanBlocks, fontParam, formatCounter, makeStyle, Renderer, replacedNote, replaceParam, resolveImages, spansText, withWideFonts } from './layout.ts';
 import type { Block, CounterKind, Span, Style, TableCell } from './layout.ts';
 import { OfficePackage, child, descend, elements, find, isEl, mediaFile, relOfType, textOf } from './xml.ts';
 import type { Relationship, XmlEl } from './xml.ts';
@@ -247,97 +248,101 @@ export const pptxToPdf: Engine = {
     font: fontParam,
     replaceUnsupported: replaceParam,
   },
-  async run(args, platform) {
-    const file = args.input as FileData;
-    checkNumber(args.fontSize, 'fontSize', 4, 72);
-    checkNumber(args.lineHeight, 'lineHeight', 0.8, 5);
-    checkNumber(args.margin, 'margin', 0, 400);
-    const pkg = new OfficePackage(file, '.pptx', 'PowerPoint');
-    const main = pkg.main('ppt/presentation.xml', 'p:presentation', '.pptx');
-    const rels = pkg.rels(main.path);
-    const slideSize = child(main.root, 'p:sldSz');
-    const size: [number, number] = [(Number(slideSize?.attrs.cx) || 9144000) / EMU_PER_POINT, (Number(slideSize?.attrs.cy) || 6858000) / EMU_PER_POINT];
-    if (size[0] - 2 * args.margin < 72 || size[1] - 2 * args.margin < 72) throw new ToolError('"margin" leaves less than one inch of the slide; make it smaller');
-
-    const slidePaths = elements(child(main.root, 'p:sldIdLst'), 'p:sldId').map((entry) => rels.get(entry.attrs['r:id'] ?? '')?.target).filter((path): path is string => path !== undefined);
-    if (slidePaths.length === 0) throw new ToolError(`${file.name} has no slides`);
-
-    const doc = await newPdf();
-    const style = makeStyle(doc, args);
-    const counts = { tables: 0, pictures: 0, graphics: 0 };
-    const images = { images: 0, imagesNotShown: 0 };
-    const report: { slide: number; title: string; pages: number; scale: number; notesPages: number }[] = [];
-    let hidden = 0;
-    const layouts = new Map<string, { list: ReturnType<typeof placeholders>; masterPath: string | undefined }>();
-    const masters = new Map<string, { list: ReturnType<typeof placeholders>; styles: XmlEl | undefined }>();
-
-    for (const [index, path] of slidePaths.entries()) {
-      const root = pkg.xml(path);
-      if (!root || root.name !== 'p:sld') throw new ToolError(`${file.name}: slide ${index + 1} is missing from the package`);
-      if ((root.attrs.show === '0' || root.attrs.show === 'false') && !args.hiddenSlides) { hidden++; continue; }
-      const slideRels = pkg.rels(path);
-      const layoutPath = relOfType(slideRels, 'slideLayout')?.target;
-      if (layoutPath !== undefined && !layouts.has(layoutPath)) {
-        layouts.set(layoutPath, { list: placeholders(pkg.xml(layoutPath)), masterPath: relOfType(pkg.rels(layoutPath), 'slideMaster')?.target });
-      }
-      const layout = layoutPath === undefined ? undefined : layouts.get(layoutPath);
-      const masterPath = layout?.masterPath;
-      if (masterPath !== undefined && !masters.has(masterPath)) {
-        const masterRoot = pkg.xml(masterPath);
-        masters.set(masterPath, { list: placeholders(masterRoot), styles: child(masterRoot, 'p:txStyles') });
-      }
-      const master = masterPath === undefined ? undefined : masters.get(masterPath);
-      const items: Item[] = [];
-      const tree = descend(root, 'p:cSld', 'p:spTree');
-      if (tree) collect(tree, { pkg, rels: slideRels, layout: layout?.list ?? [], master: master?.list ?? [], masterStyles: master?.styles, counts }, items);
-      const ordered = readingOrder(items);
-      const blocks = ordered.flatMap((item) => item.blocks);
-      cleanBlocks(blocks, style.guard);
-      await resolveImages(blocks, doc, platform, images);
-      const hasText = blocks.some((block) => block.kind === 'text' || block.kind === 'table');
-      for (const block of blocks) if (block.kind === 'image' && hasText) block.maxHeightShare = 0.6;
-
-      // Find the largest text size at which the slide fits one page.
-      let scale = FIT_STEPS[FIT_STEPS.length - 1]!;
-      const scaled = (factor: number): Style => ({ ...style, base: style.base * factor });
-      for (const step of FIT_STEPS) {
-        const trial = new Renderer(await newPdf(), size, args.margin, scaled(step), { dry: true, imageScale: step });
-        trial.render(blocks);
-        if (trial.flow.pages === 1) { scale = step; break; }
-      }
-      const before = doc.getPageCount();
-      new Renderer(doc, size, args.margin, scaled(scale), { imageScale: scale }).render(blocks);
-      const pages = doc.getPageCount() - before;
-
-      let notesPages = 0;
-      if (args.notes) {
-        const notesPath = relOfType(slideRels, 'notesSlide')?.target;
-        const notesTree = descend(notesPath ? pkg.xml(notesPath) : undefined, 'p:cSld', 'p:spTree');
-        const noteBlocks = elements(notesTree, 'p:sp')
-          .filter((shape) => readPlaceholder(shape)?.type === 'body')
-          .flatMap((shape) => textBlocks(child(shape, 'p:txBody'), [descend(shape, 'p:txBody', 'a:lstStyle')]));
-        if (noteBlocks.length > 0) {
-          cleanBlocks(noteBlocks, style.guard);
-          const start = doc.getPageCount();
-          new Renderer(doc, size, args.margin, scaled(0.75)).render([{ kind: 'text', spans: [{ text: `Notes for slide ${index + 1}` }], heading: 3 }, ...noteBlocks]);
-          notesPages = doc.getPageCount() - start;
-        }
-      }
-      const titleBlock = ordered.find((item) => item.title)?.blocks[0];
-      report.push({ slide: index + 1, title: titleBlock?.kind === 'text' ? spansText(titleBlock.spans).replace(/\s+/g, ' ').trim() : '', pages, scale, notesPages });
-    }
-    if (report.length === 0) throw new ToolError(`Every slide of ${file.name} is hidden; set "hiddenSlides" to true to include them`);
-
-    const overflowed = report.filter((slide) => slide.pages > 1).length;
-    const remarks = [
-      hidden ? `${plural(hidden, 'hidden slide')} skipped` : '', counts.graphics ? `${plural(counts.graphics, 'chart or diagram')} dropped` : '',
-      images.imagesNotShown ? `${plural(images.imagesNotShown, 'picture')} in a format that could not be decoded` : '',
-      overflowed ? `${plural(overflowed, 'slide')} did not fit one page even at half size and run${overflowed === 1 ? 's' : ''} onto more` : '', replacedNote(style.guard),
-    ].filter(Boolean);
-    const note = `${plural(report.length, 'slide')} on ${Math.round(size[0])} x ${Math.round(size[1])} pt pages, ${plural(images.images, 'picture')}, ${plural(counts.tables, 'table')}`
-      + `\nSlide text and pictures in reading order; positions, shapes, themes and backgrounds are not reproduced.${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
-    return pdfResult(doc, `${stem(file.name)}.pdf`, {
-      slides: report, hiddenSlidesSkipped: hidden, ...images, tables: counts.tables, graphicsDropped: counts.graphics, replacedCharacters: style.guard.replaced,
-    }, note);
-  },
+  run: (args, platform) => withWideFonts((attempt) => convertPptx(args, platform, attempt)),
 };
+
+/** Converts a presentation; `attempt` says whether the wide fonts are embedded (see withWideFonts). */
+async function convertPptx(args: Args, platform: Platform, attempt: 'first' | 'wide'): Promise<ToolResult> {
+  const file = args.input as FileData;
+  checkNumber(args.fontSize, 'fontSize', 4, 72);
+  checkNumber(args.lineHeight, 'lineHeight', 0.8, 5);
+  checkNumber(args.margin, 'margin', 0, 400);
+  const pkg = new OfficePackage(file, '.pptx', 'PowerPoint');
+  const main = pkg.main('ppt/presentation.xml', 'p:presentation', '.pptx');
+  const rels = pkg.rels(main.path);
+  const slideSize = child(main.root, 'p:sldSz');
+  const size: [number, number] = [(Number(slideSize?.attrs.cx) || 9144000) / EMU_PER_POINT, (Number(slideSize?.attrs.cy) || 6858000) / EMU_PER_POINT];
+  if (size[0] - 2 * args.margin < 72 || size[1] - 2 * args.margin < 72) throw new ToolError('"margin" leaves less than one inch of the slide; make it smaller');
+
+  const slidePaths = elements(child(main.root, 'p:sldIdLst'), 'p:sldId').map((entry) => rels.get(entry.attrs['r:id'] ?? '')?.target).filter((path): path is string => path !== undefined);
+  if (slidePaths.length === 0) throw new ToolError(`${file.name} has no slides`);
+
+  const doc = await newPdf();
+  const style = await makeStyle(doc, args, platform, attempt);
+  const counts = { tables: 0, pictures: 0, graphics: 0 };
+  const images = { images: 0, imagesNotShown: 0 };
+  const report: { slide: number; title: string; pages: number; scale: number; notesPages: number }[] = [];
+  let hidden = 0;
+  const layouts = new Map<string, { list: ReturnType<typeof placeholders>; masterPath: string | undefined }>();
+  const masters = new Map<string, { list: ReturnType<typeof placeholders>; styles: XmlEl | undefined }>();
+
+  for (const [index, path] of slidePaths.entries()) {
+    const root = pkg.xml(path);
+    if (!root || root.name !== 'p:sld') throw new ToolError(`${file.name}: slide ${index + 1} is missing from the package`);
+    if ((root.attrs.show === '0' || root.attrs.show === 'false') && !args.hiddenSlides) { hidden++; continue; }
+    const slideRels = pkg.rels(path);
+    const layoutPath = relOfType(slideRels, 'slideLayout')?.target;
+    if (layoutPath !== undefined && !layouts.has(layoutPath)) {
+      layouts.set(layoutPath, { list: placeholders(pkg.xml(layoutPath)), masterPath: relOfType(pkg.rels(layoutPath), 'slideMaster')?.target });
+    }
+    const layout = layoutPath === undefined ? undefined : layouts.get(layoutPath);
+    const masterPath = layout?.masterPath;
+    if (masterPath !== undefined && !masters.has(masterPath)) {
+      const masterRoot = pkg.xml(masterPath);
+      masters.set(masterPath, { list: placeholders(masterRoot), styles: child(masterRoot, 'p:txStyles') });
+    }
+    const master = masterPath === undefined ? undefined : masters.get(masterPath);
+    const items: Item[] = [];
+    const tree = descend(root, 'p:cSld', 'p:spTree');
+    if (tree) collect(tree, { pkg, rels: slideRels, layout: layout?.list ?? [], master: master?.list ?? [], masterStyles: master?.styles, counts }, items);
+    const ordered = readingOrder(items);
+    const blocks = ordered.flatMap((item) => item.blocks);
+    cleanBlocks(blocks, style.guard);
+    await resolveImages(blocks, doc, platform, images);
+    const hasText = blocks.some((block) => block.kind === 'text' || block.kind === 'table');
+    for (const block of blocks) if (block.kind === 'image' && hasText) block.maxHeightShare = 0.6;
+
+    // Find the largest text size at which the slide fits one page.
+    let scale = FIT_STEPS[FIT_STEPS.length - 1]!;
+    const scaled = (factor: number): Style => ({ ...style, base: style.base * factor });
+    for (const step of FIT_STEPS) {
+      const trial = new Renderer(await newPdf(), size, args.margin, scaled(step), { dry: true, imageScale: step });
+      trial.render(blocks);
+      if (trial.flow.pages === 1) { scale = step; break; }
+    }
+    const before = doc.getPageCount();
+    new Renderer(doc, size, args.margin, scaled(scale), { imageScale: scale }).render(blocks);
+    const pages = doc.getPageCount() - before;
+
+    let notesPages = 0;
+    if (args.notes) {
+      const notesPath = relOfType(slideRels, 'notesSlide')?.target;
+      const notesTree = descend(notesPath ? pkg.xml(notesPath) : undefined, 'p:cSld', 'p:spTree');
+      const noteBlocks = elements(notesTree, 'p:sp')
+        .filter((shape) => readPlaceholder(shape)?.type === 'body')
+        .flatMap((shape) => textBlocks(child(shape, 'p:txBody'), [descend(shape, 'p:txBody', 'a:lstStyle')]));
+      if (noteBlocks.length > 0) {
+        cleanBlocks(noteBlocks, style.guard);
+        const start = doc.getPageCount();
+        new Renderer(doc, size, args.margin, scaled(0.75)).render([{ kind: 'text', spans: [{ text: `Notes for slide ${index + 1}` }], heading: 3 }, ...noteBlocks]);
+        notesPages = doc.getPageCount() - start;
+      }
+    }
+    const titleBlock = ordered.find((item) => item.title)?.blocks[0];
+    report.push({ slide: index + 1, title: titleBlock?.kind === 'text' ? spansText(titleBlock.spans).replace(/\s+/g, ' ').trim() : '', pages, scale, notesPages });
+  }
+  if (report.length === 0) throw new ToolError(`Every slide of ${file.name} is hidden; set "hiddenSlides" to true to include them`);
+
+  const overflowed = report.filter((slide) => slide.pages > 1).length;
+  const remarks = [
+    hidden ? `${plural(hidden, 'hidden slide')} skipped` : '', counts.graphics ? `${plural(counts.graphics, 'chart or diagram')} dropped` : '',
+    images.imagesNotShown ? `${plural(images.imagesNotShown, 'picture')} in a format that could not be decoded` : '',
+    overflowed ? `${plural(overflowed, 'slide')} did not fit one page even at half size and run${overflowed === 1 ? 's' : ''} onto more` : '', replacedNote(style.guard),
+  ].filter(Boolean);
+  const note = `${plural(report.length, 'slide')} on ${Math.round(size[0])} x ${Math.round(size[1])} pt pages, ${plural(images.images, 'picture')}, ${plural(counts.tables, 'table')}`
+    + `\nSlide text and pictures in reading order; positions, shapes, themes and backgrounds are not reproduced.${remarks.length ? `\n${remarks.join('; ')}` : ''}`;
+  return pdfResult(doc, `${stem(file.name)}.pdf`, {
+    slides: report, hiddenSlidesSkipped: hidden, ...images, tables: counts.tables, graphicsDropped: counts.graphics, replacedCharacters: style.guard.replaced,
+  }, note);
+}
+

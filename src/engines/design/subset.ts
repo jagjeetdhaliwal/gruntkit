@@ -53,12 +53,13 @@ const hex = (c: number) => `U+${c.toString(16).toUpperCase().padStart(4, '0')}`;
 
 /** Bit flags of hb_subset_flags_t (hb-subset.h). */
 const NO_HINTING = 0x1;
+const RETAIN_GIDS = 0x2;
 const NOTDEF_OUTLINE = 0x40;
 
 type Exports = Record<string, (...args: number[]) => number> & { memory: WebAssembly.Memory };
 
 /** Runs hb-subset on one sfnt font; returns the subset font's bytes. */
-export async function harfbuzzSubset(platform: Platform, font: Uint8Array, codePoints: Iterable<number>, options: { hinting: boolean; name: string }): Promise<Uint8Array> {
+export async function harfbuzzSubset(platform: Platform, font: Uint8Array, codePoints: Iterable<number>, options: { hinting: boolean; name: string; retainGids?: boolean }): Promise<Uint8Array> {
   const module = await need(platform, 'harfbuzzSubset')();
   const instance = await WebAssembly.instantiate(module, {});
   const hb = instance.exports as unknown as Exports;
@@ -76,7 +77,7 @@ export async function harfbuzzSubset(platform: Platform, font: Uint8Array, codeP
   try {
     const unicodes = hb.hb_subset_input_unicode_set!(input);
     for (const c of codePoints) hb.hb_set_add!(unicodes, c);
-    hb.hb_subset_input_set_flags!(input, NOTDEF_OUTLINE | (options.hinting ? 0 : NO_HINTING));
+    hb.hb_subset_input_set_flags!(input, NOTDEF_OUTLINE | (options.hinting ? 0 : NO_HINTING) | (options.retainGids ? RETAIN_GIDS : 0));
     const subset = hb.hb_subset_or_fail!(face, input);
     if (!subset) throw new ToolError(`HarfBuzz could not subset ${options.name}; its tables may be damaged`);
     const result = hb.hb_face_reference_blob!(subset);

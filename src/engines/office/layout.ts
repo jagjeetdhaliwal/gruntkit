@@ -4,6 +4,7 @@ import type { Platform } from '../../platform.ts';
 import { ToolError, type FileData, type Param } from '../../registry.ts';
 import { Flow, wrapRuns, type Run } from '../pdf/flow.ts';
 import { PAPER, PAPER_NAMES, checkNumber, embedFamily, embedImage, type FontFamily, type FontSet } from '../pdf/util.ts';
+import { embedWideFamily } from '../pdf/wide-font.ts';
 import { NO_REACH, reach, resolveBorder, runsThrough, sameBorder, strokeEdge, visible, type BorderSide, type Borders, type Joint, type Reach, type Side } from './borders.ts';
 import { pushAll } from '../extremes.ts';
 
@@ -133,19 +134,27 @@ const SPACES = /[\t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 const INVISIBLE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufe00-\ufe0f\ufeff]/g;
 const HYPHENS = /[\u2010\u2011\u2212]/g;
 
+/** Thrown on the first character the standard fonts cannot draw, so the conversion starts again with the wide fonts embedded. */
+export class NeedsWideFonts extends Error {}
+
 /**
- * The one rule for text the built-in fonts cannot draw. Tabs and the various Unicode spaces become a
- * plain space, invisible formatting characters are removed, and the hyphen, non-breaking hyphen and
- * minus sign become "-". Any other character outside WinAnsi is an error, or "?" when replacing.
+ * The one rule for text the fonts cannot draw. Tabs and the various Unicode spaces become a plain space,
+ * invisible formatting characters are removed, and the hyphen, non-breaking hyphen and minus sign become "-".
+ * Any other character none of the fonts has is an error, or "?" when replacing. With `retry`, a character
+ * outside the standard fonts throws NeedsWideFonts instead.
  */
 export class TextGuard {
   replaced = 0;
   private readonly known: Set<number>;
   private readonly replace: boolean;
+  private readonly retry: boolean;
+  private readonly wide: boolean;
 
-  constructor(font: PDFFont, replace: boolean) {
-    this.known = new Set(font.getCharacterSet());
+  constructor(fonts: PDFFont[], replace: boolean, options: { retry?: boolean; wide?: boolean } = {}) {
+    this.known = new Set(fonts.flatMap((font) => font.getCharacterSet()));
     this.replace = replace;
+    this.retry = options.retry === true;
+    this.wide = options.wide === true;
   }
 
   clean(text: string): string {
@@ -155,11 +164,13 @@ export class TextGuard {
     for (const ch of normal) {
       const code = ch.codePointAt(0)!;
       if (ch === '\n' || this.known.has(code)) { out += ch; continue; }
+      if (this.retry) throw new NeedsWideFonts();
       if (!this.replace) {
         const at = normal.indexOf(ch);
         const near = normal.slice(Math.max(0, at - 20), at + ch.length + 20).replace(/\n/g, ' ').trim();
-        throw new ToolError(`The document contains "${ch}" (U+${code.toString(16).toUpperCase().padStart(4, '0')}), near "${near}", which the built-in PDF fonts cannot draw; `
-          + 'only Latin text in the Windows-1252 (WinAnsi) set is supported. Set "replaceUnsupported" to true to print "?" in place of each such character');
+        throw new ToolError(`The document contains "${ch}" (U+${code.toString(16).toUpperCase().padStart(4, '0')}), near "${near}", which this tool's fonts cannot draw; `
+          + (this.wide ? 'they cover Latin, Greek and Cyrillic letters and common symbols, but not emoji or other scripts. ' : 'here they cover only Western European letters. ')
+          + 'Set "replaceUnsupported" to true (tick "Replace unsupported") to print "?" in place of each such character');
       }
       out += '?';
       this.replaced++;
@@ -171,10 +182,10 @@ export class TextGuard {
 // ---------------------------------------------------------------------------
 // Parameters shared by the converters
 
-export const fontParam: Param = { type: 'enum', values: ['helvetica', 'times'], description: 'Built-in font family for body text; code and preformatted text use Courier. The fonts of the source document are not used.', default: 'helvetica' };
+export const fontParam: Param = { type: 'enum', values: ['helvetica', 'times'], description: 'Font family for body text; code and preformatted text use Courier. The fonts of the source document are not used. Letters these PDF standard fonts lack (Polish, Czech, Turkish, Greek, Cyrillic, arrows and other symbols) are drawn with Liberation Sans, embedded with just the characters used.', default: 'helvetica' };
 export const replaceParam: Param = {
   type: 'boolean', default: false,
-  description: 'The built-in fonts draw only the Windows-1252 (WinAnsi) character set. By default a document with any other visible character is rejected, naming the first one; set this to print "?" in place of each such character and report how many were replaced.',
+  description: 'The fonts cover Latin, Greek and Cyrillic letters and common symbols, but not emoji, Chinese, Japanese, Korean, Arabic, Hebrew, Indic or other scripts. By default a document with such a character is refused, naming the first one; set this to print "?" in place of each and report how many were replaced.',
 };
 
 export const pageParams = (fontSize: number, orientation: readonly string[] = ['portrait', 'landscape']): Record<string, Param> => ({
@@ -207,18 +218,60 @@ export interface Style {
   base: number;
   leading: number;
   guard: TextGuard;
+  /** Liberation Sans, for characters the standard fonts lack; present only when the document has some. */
+  wide?: FontSet;
   /** For spans in another family: the document, the body family's name and the sets embedded so far (on first use). */
   doc?: PDFDocument;
   family?: FontFamily;
   others?: Map<FontFamily, FontSet>;
 }
 
-export function makeStyle(doc: PDFDocument, args: Record<string, any>): Style {
+/**
+ * The fonts for a conversion. The first attempt uses only the standard fonts and, when the platform can supply
+ * the wide fonts, stops at the first character they lack (NeedsWideFonts); withWideFonts then runs the conversion
+ * again with `attempt` "wide", which embeds Liberation Sans as well.
+ */
+export async function makeStyle(doc: PDFDocument, args: Record<string, any>, platform?: Platform, attempt: 'first' | 'wide' = 'first'): Promise<Style> {
   const body = embedFamily(doc, args.font);
-  return {
-    body, code: embedFamily(doc, 'courier'), base: args.fontSize, leading: args.lineHeight, guard: new TextGuard(body.regular, args.replaceUnsupported === true),
-    doc, family: args.font, others: new Map(),
-  };
+  const wide = attempt === 'wide' && platform ? await embedWideFamily(doc, platform) : undefined;
+  const replace = args.replaceUnsupported === true;
+  const guard = new TextGuard(wide ? [body.regular, wide.regular] : [body.regular], replace, { retry: attempt === 'first' && platform?.pdfAssets !== undefined, wide: wide !== undefined });
+  return { body, code: embedFamily(doc, 'courier'), base: args.fontSize, leading: args.lineHeight, guard, ...(wide ? { wide } : {}), doc, family: args.font, others: new Map() };
+}
+
+/** Runs a conversion with the standard fonts, and once more with the wide fonts when its text needs them. */
+export async function withWideFonts<T>(convert: (attempt: 'first' | 'wide') => Promise<T>): Promise<T> {
+  try {
+    return await convert('first');
+  } catch (error) {
+    if (!(error instanceof NeedsWideFonts)) throw error;
+  }
+  return convert('wide');
+}
+
+const charsets = new WeakMap<PDFFont, Set<number>>();
+const charsetOf = (font: PDFFont): Set<number> => {
+  let set = charsets.get(font);
+  if (!set) charsets.set(font, (set = new Set(font.getCharacterSet())));
+  return set;
+};
+
+/**
+ * `text` cut into pieces, each drawn with `font` or, for words with a character it lacks, with `wide`. Whole words
+ * change font, so a word is not split between two fonts (text extraction would then see two words).
+ */
+export function byFont(text: string, font: PDFFont, wide: PDFFont | undefined): { text: string; font: PDFFont }[] {
+  if (!wide || /^[\n\x20-\x7e]*$/.test(text)) return [{ text, font }];
+  const known = charsetOf(font);
+  const out: { text: string; font: PDFFont }[] = [];
+  for (const word of text.split(/(\s+)/)) {
+    if (word === '') continue;
+    const last = out.at(-1);
+    const use = /^\s+$/.test(word) ? last?.font ?? font : [...word].every((ch) => known.has(ch.codePointAt(0)!)) ? font : wide;
+    if (last?.font === use) last.text += word;
+    else out.push({ text: word, font: use });
+  }
+  return out;
 }
 
 /**
@@ -252,7 +305,7 @@ export function cleanBlocks(blocks: Block[], guard: TextGuard): void {
 }
 
 export const replacedNote = (guard: TextGuard): string =>
-  guard.replaced > 0 ? `${guard.replaced} character${guard.replaced === 1 ? '' : 's'} outside the WinAnsi set printed as "?"` : '';
+  guard.replaced > 0 ? `${guard.replaced} character${guard.replaced === 1 ? '' : 's'} the PDF fonts cannot draw (such as emoji) printed as "?"` : '';
 
 // ---------------------------------------------------------------------------
 // List counters
@@ -470,8 +523,8 @@ export class Renderer {
     return set;
   }
 
-  private font(span: Span, forceBold: boolean): PDFFont {
-    const set = this.fontSet(span);
+  private font(span: Span, forceBold: boolean, set: FontSet | undefined = this.fontSet(span)): PDFFont | undefined {
+    if (!set) return undefined;
     const bold = forceBold || span.bold === true;
     return bold ? (span.italic ? set.boldItalic : set.bold) : span.italic ? set.italic : set.regular;
   }
@@ -480,7 +533,8 @@ export class Renderer {
   private runs(spans: readonly Span[], size: number, forceBold = false): StyledRun[][] {
     const segments: StyledRun[][] = [[]];
     for (const span of spans) {
-      const font = this.font(span, forceBold);
+      const font = this.font(span, forceBold)!;
+      const wide = this.font(span, forceBold, this.style.wide);
       // A span's own size is the size the document asked for (kept between 0.3 and 4 times the body size).
       const at = span.size && span.size > 0 ? Math.min(Math.max(span.size, this.style.base * 0.3), this.style.base * 4) : size;
       const scaled = span.script ? at * 0.68 : span.code ? at * 0.92 : at;
@@ -490,13 +544,17 @@ export class Renderer {
       this.style.guard.clean(span.caps ? span.text.toUpperCase() : span.text).split('\n').forEach((piece, index) => {
         if (index > 0) segments.push([]);
         if (piece === '') return;
-        const base = { font, underline: span.underline, strike: span.strike, rise, color, background };
-        if (!span.smallCaps) { segments[segments.length - 1]!.push({ ...base, text: piece, size: scaled }); return; }
+        const base = { underline: span.underline, strike: span.strike, rise, color, background };
+        // Characters the span's font lacks are drawn with the wide font of the same style.
+        const push = (text: string, at: number) => {
+          for (const part of byFont(text, font, wide)) segments[segments.length - 1]!.push({ ...base, font: part.font, text: part.text, size: at });
+        };
+        if (!span.smallCaps) { push(piece, scaled); return; }
         // Small capitals: lower-case letters as capitals at 80 %.
         for (const part of piece.split(/(\p{Ll}+)/u)) {
           if (part === '') continue;
           const lower = /^\p{Ll}/u.test(part);
-          segments[segments.length - 1]!.push({ ...base, text: lower ? this.style.guard.clean(part.toUpperCase()) : part, size: lower ? scaled * 0.8 : scaled });
+          push(lower ? this.style.guard.clean(part.toUpperCase()) : part, lower ? scaled * 0.8 : scaled);
         }
       });
     }
@@ -545,7 +603,8 @@ export class Renderer {
     const spans = block.pre ? block.spans.map((span) => ({ ...span, code: true, text: span.text.replace(/\t/g, '    ') })) : block.spans;
     const fallbackFont = block.pre ? style.code.regular : style.body.regular;
     const marker = block.marker ? style.guard.clean(block.marker) : '';
-    const markerWidth = marker ? style.body.regular.widthOfTextAtSize(marker, size) : 0;
+    const markerFont = marker && style.wide && byFont(marker, style.body.regular, style.wide.regular).some((part) => part.font !== style.body.regular) ? style.wide.regular : style.body.regular;
+    const markerWidth = marker ? markerFont.widthOfTextAtSize(marker, size) : 0;
     let indent = Math.min(block.indent ?? 0, flow.width * 0.6);
     if (marker && markerWidth + 5 > indent) indent = Math.min(markerWidth + 5, flow.width * 0.6);
     if (block.pre) indent += 6;
@@ -577,7 +636,7 @@ export class Renderer {
           flow.page.drawLine({ start: { x: flow.margin + bar, y: flow.y }, end: { x: flow.margin + bar, y: flow.y - box }, thickness: 2, color: rgb(0.75, 0.75, 0.75) });
         }
         if (index === 0 && marker) {
-          flow.page.drawText(marker, { x: flow.margin + Math.max(indent - markerWidth - 5, 0), y: baseline, font: style.body.regular, size });
+          flow.page.drawText(marker, { x: flow.margin + Math.max(indent - markerWidth - 5, 0), y: baseline, font: markerFont, size });
         }
       }
       const free = width - Renderer.widthOf(line);

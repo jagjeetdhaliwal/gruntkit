@@ -26,6 +26,27 @@
    "source": "HTML 5 named character references; description: implied </li>, link text then address"
   },
   {
+   "id": "n-wide-letters",
+   "kind": "normal",
+   "title": "Polish, Czech, Turkish, Greek, Cyrillic and an arrow are drawn (embedded Liberation Sans), bold and italic too",
+   "args": {
+    "input": "<h1>Łukasz → Ωμέγα</h1><p>Привет, <b>Żółć</b> <i>ğüşıöç</i> and čřž</p>"
+   },
+   "expect": {
+    "data": {
+     "replacedCharacters": 0
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Łukasz → Ωμέγα",
+      "Привет, Żółć ğüşıöç and čřž"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): every office converter refused a document with one arrow or a Polish name; pdffonts on the output shows LiberationSans-Regular/Bold/Italic as embedded CID TrueType with ToUnicode, and pdftotext gives the text back."
+  },
+  {
    "id": "n-table",
    "kind": "normal",
    "title": "table with header and colspan",
@@ -173,7 +194,11 @@
    "args": {
     "input": "<p>中文</p>"
    },
-   "outcome": "refused"
+   "outcome": "refused",
+   "expect": {
+    "error": "U+4E2D"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Chinese is still beyond the fonts; the refusal now says what the fonts do cover."
   },
   {
    "id": "b-svg-only",

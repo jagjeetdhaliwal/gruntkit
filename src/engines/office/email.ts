@@ -82,7 +82,7 @@ export const emailToPdf: Engine = {
     body: { type: 'enum', values: ['auto', 'html', 'text'], default: 'auto', description: 'Which version of the body to lay out when the message has both: auto and html prefer the formatted (HTML) one, text the plain one.' },
     attachments: { type: 'boolean', default: false, description: 'Also return the attachments as files, next to the PDF.' },
     ...params,
-    replaceUnsupported: { ...params.replaceUnsupported!, default: true, description: 'The built-in PDF fonts draw only the Windows-1252 (WinAnsi) character set. On by default for email, which often holds emoji: each other character is printed as "?" and counted. Off rejects such a message instead, naming the first character.' },
+    replaceUnsupported: { ...params.replaceUnsupported!, default: true, description: 'The fonts cover Latin, Greek and Cyrillic letters and common symbols, but not emoji or other scripts. On by default for email, which often holds emoji: each such character is printed as "?" and counted. Off refuses such a message instead, naming the first character.' },
   },
   async run(args, platform) {
     const file = args.input as FileData;
@@ -103,8 +103,16 @@ export const emailToPdf: Engine = {
       files.length ? `Attachments: ${files.map((item) => `${item.name} (${sizeLabel(item.bytes.length)})`).join(', ')}` : 'Attachments: none',
       ...message.notes.map((note) => `Note: ${note}`)];
     const data = result.data as Record<string, unknown>;
+    // The email's own summary, in place of html-to-pdf's counts of headings and paragraphs.
+    const count = (key: string) => Number(data[key] ?? 0);
+    const remarks = [
+      count('externalImages') ? `${plural(count('externalImages'), 'remote picture')} not downloaded (shown as [image: …])` : '',
+      count('imagesNotShown') ? `${plural(count('imagesNotShown'), 'picture')} that could not be decoded` : '',
+      count('replacedCharacters') ? `${plural(count('replacedCharacters'), 'character')} the PDF fonts cannot draw (such as emoji) printed as "?"` : '',
+    ].filter(Boolean);
+    const made = `${String(data.file)} (${plural(count('pages'), 'page')}, ${count('bytes')} bytes): the message${count('images') ? ` with ${plural(count('images'), 'picture')}` : ''}${files.length ? `, ${plural(files.length, 'attachment')} listed at the end` : ''}`;
     return {
-      text: `${summary.join('\n')}\n${result.text}`,
+      text: `${summary.join('\n')}\n${[made, ...remarks].join('\n')}`,
       data: { ...data, subject: message.subject, from: message.from, to: message.to, date: message.date, body: body.kind, bodySource: source.source, attachments: files.map((item) => ({ name: item.name, type: item.type, bytes: item.bytes.length })), notes: message.notes },
       files: [...(result.files ?? []), ...(args.attachments ? files.map(({ name, type, bytes }) => ({ name, type, bytes })) : [])],
     };

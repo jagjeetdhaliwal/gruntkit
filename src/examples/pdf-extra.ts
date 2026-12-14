@@ -301,13 +301,14 @@ export const pdfExtraExamples: Examples = {
     { title: 'empty input', args: { input: '' }, expect: { error: 'The CSV is empty' } },
   ],
   'rtf-to-pdf': [
-    { args: { input: { fixture: 'rtf' }, replaceUnsupported: true }, expect: { data: { pages: 1 }, files: { ...ONE_PDF, pdfPages: 1 } } },
-    { title: 'characters the built-in fonts cannot draw', args: { input: { fixture: 'rtf' } }, expect: { error: 'cannot draw' } },
+    { args: { input: { fixture: 'rtf-wordpad' } }, expect: { data: { pages: 1, replacedCharacters: 0 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Meeting notes', 'Budget approved', 'Book the room', 'See you Friday'] } }, source: 'a WordPad letter; pdftotext shows the heading, both lists and the last line' },
+    { title: 'Polish letters drawn, an emoji printed as "?"', args: { input: { fixture: 'rtf' }, replaceUnsupported: true }, expect: { data: { pages: 1, replacedCharacters: 1 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Zażółć', '€', '?'] } } },
+    { title: 'an emoji is refused unless replaced', args: { input: { fixture: 'rtf' } }, expect: { error: 'U+1F600' } },
     { title: 'not RTF', args: { input: { fixture: 'txt' } }, expect: { error: 'is not an RTF document' } },
   ],
   'odt-to-pdf': [
     { args: { input: { fixture: 'odt' } }, expect: { contains: ['letter.pdf (1 page, ', '1 heading', '1 table', '1 note as endnotes'], data: { headings: 1, lists: 1, tables: 1, notes: 1 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Meeting notes', 'new plan', 'Book the room', 'Owner', 'See the minutes.'] } }, source: 'pdftotext: numbered list "1. Book the room", table row "Owner Ada", endnote "1. See the minutes."' },
-    { title: 'a spreadsheet is not a text document', args: { input: { fixture: 'ods' } }, expect: { error: 'not .odt' } },
+    { title: 'a spreadsheet is not a text document', args: { input: { fixture: 'ods' } }, expect: { error: 'is a spreadsheet (.ods), not a text document (.odt); use ODS to PDF' } },
   ],
   'ods-to-pdf': [
     { args: { input: { fixture: 'ods' } }, expect: { contains: ['2 sheets: Budget (2 x 2), Notes (1 x 1).'], data: { pages: 2, sheets: [{ name: 'Budget', rows: 2, columns: 2 }, { name: 'Notes', rows: 1, columns: 1 }] }, files: { ...ONE_PDF, pdfPages: 2, pdfText: ['Budget', '£1,234.50', 'Paid monthly'] } }, source: 'pdftotext; the million repeated empty rows and columns are trimmed' },

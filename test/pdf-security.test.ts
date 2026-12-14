@@ -127,7 +127,7 @@ for (const algorithm of ['aes-256', 'aes-128'] as const) {
     const result = await call('pdf-protect', { input: plain, userPassword: 'open sesame', ownerPassword: 'master key', algorithm, print: 'low', copy: false });
     const file = result.files![0]!;
     assert.equal(file.name, 'report-protected.pdf');
-    assert.match(result.text, algorithm === 'aes-256' ? /AES-256 \(V5\/R6\)/ : /AES-128 \(V4\/R4\)/);
+    assert.match(result.text, algorithm === 'aes-256' ? /Encrypted with AES-256/ : /Encrypted with AES-128/);
     assert.match(result.text, /advisory/);
     assert.doesNotMatch(result.text + JSON.stringify(result.data), /open sesame|master key/, 'passwords are not echoed');
 
@@ -151,7 +151,7 @@ for (const algorithm of ['aes-256', 'aes-128'] as const) {
   });
 
   test(`pdf-restrict (${algorithm}): opens without a password and states the restrictions`, async () => {
-    const file = await fileOf('pdf-restrict', { input: await fixture(), ownerPassword: 'master key', algorithm, print: 'none', modify: false, assemble: false });
+    const file = await fileOf('pdf-restrict', { input: await fixture(), ownerPassword: 'master key', algorithm, print: 'none', copy: true, modify: false, assemble: false });
     assert.equal(file.name, 'report-restricted.pdf');
     const expected = flags('COPY', 'MODIFY_ANNOTATIONS', 'FILL_INTERACTIVE_FORMS', 'COPY_FOR_ACCESSIBILITY');
     for (const password of [undefined, 'master key']) {
@@ -210,7 +210,7 @@ test('pdf-change-password: old passwords stop working, new ones work, flags and 
   const result = await call('pdf-change-password', { input: locked, currentPassword: 'old open', userPassword: 'new open', ownerPassword: 'new owner' });
   const changed = result.files![0]!;
   assert.equal(changed.name, 'report-protected-repassworded.pdf');
-  assert.match(result.text, /AES-256 \(V5\/R6\)/, 're-encrypted with the default algorithm');
+  assert.match(result.text, /Encrypted with AES-256/, 're-encrypted with the default algorithm');
   assert.doesNotMatch(result.text + JSON.stringify(result.data), /old open|old owner|new open|new owner/);
   for (const password of ['new open', 'new owner']) {
     const reading = await read(changed, password);
@@ -253,9 +253,10 @@ test('pdf-protect and pdf-restrict refuse settings that would not do what they s
   await rejects('pdf-protect', { input: plain, userPassword: '' }, /"userPassword" is empty/);
   await rejects('pdf-protect', { input: plain, userPassword: 'same', copy: false }, /needs an "ownerPassword" different/);
   await rejects('pdf-protect', { input: plain, userPassword: 'same', ownerPassword: 'same', print: 'none' }, /needs an "ownerPassword" different/);
-  await rejects('pdf-restrict', { input: plain, ownerPassword: 'boss' }, /Nothing is restricted/);
+  // pdf-restrict starts with copying and editing forbidden; allowing everything is refused.
+  await rejects('pdf-restrict', { input: plain, ownerPassword: 'boss', copy: true, modify: true }, /Nothing is restricted/);
   await rejects('pdf-restrict', { input: plain, ownerPassword: '', copy: false }, /"ownerPassword" is empty/);
-  await rejects('pdf-restrict', { input: plain, ownerPassword: 'boss', assemble: false }, /"assemble": false has no effect while "modify" is true/);
+  await rejects('pdf-restrict', { input: plain, ownerPassword: 'boss', modify: true, assemble: false }, /"assemble": false has no effect while "modify" is true/);
   await rejects('pdf-restrict', { input: plain, ownerPassword: 'boss', fillForms: false }, /"fillForms": false has no effect while "annotate" is true/);
   await rejects('pdf-protect', { input: plain, userPassword: 'tab\there' }, /control character/);
 });

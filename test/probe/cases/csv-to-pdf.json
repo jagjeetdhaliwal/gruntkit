@@ -116,6 +116,109 @@
    }
   },
   {
+   "id": "n-semicolon-auto",
+   "kind": "normal",
+   "title": "a semicolon CSV from a European Excel is read without setting the delimiter",
+   "args": {
+    "input": "a;b;c\n1;2,5;x\n"
+   },
+   "expect": {
+    "contains": [
+     "1 row x 3 columns",
+     "read as semicolon-separated"
+    ],
+    "data": {
+     "columns": 3,
+     "rows": 1,
+     "delimiter": ";"
+    },
+    "files": {
+     "pdfText": [
+      "2,5"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): 'a;b;c' / '1;2,5;x' came out as a 2-column table split at the decimal comma; the delimiter now defaults to auto (detectDelimiter)."
+  },
+  {
+   "id": "n-round-trip-pdf-to-csv",
+   "kind": "normal",
+   "title": "a 7-column table made here reads back cell for cell with PDF Tables to CSV",
+   "args": {
+    "input": "Date,Region,Product,Units,Price,Revenue,Notes\n2025-01-01,North,Widget 0,69,56.78,3917.82,\"Note 0, with a comma\"\n2025-02-02,Kraków,Widget 1,131,12.56,1645.36,\"Note 1, with a comma\"\n2025-03-03,South,Widget 2,242,64.86,15696.12,\"Note 2, with a comma\"\n2025-04-04,East,Widget 3,49,48.81,2391.69,\"Note 3, with a comma\"\n"
+   },
+   "expect": {
+    "data": {
+     "rows": 4,
+     "columns": 7
+    }
+   },
+   "then": {
+    "tool": "pdf-to-csv",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "tables": [
+       {
+        "rows": 5,
+        "columns": 7,
+        "cells": [
+         [
+          "Date",
+          "Region",
+          "Product",
+          "Units",
+          "Price",
+          "Revenue",
+          "Notes"
+         ],
+         [
+          "2025-01-01",
+          "North",
+          "Widget 0",
+          "69",
+          "56.78",
+          "3917.82",
+          "Note 0, with a comma"
+         ],
+         [
+          "2025-02-02",
+          "Kraków",
+          "Widget 1",
+          "131",
+          "12.56",
+          "1645.36",
+          "Note 1, with a comma"
+         ],
+         [
+          "2025-03-03",
+          "South",
+          "Widget 2",
+          "242",
+          "64.86",
+          "15696.12",
+          "Note 2, with a comma"
+         ],
+         [
+          "2025-04-04",
+          "East",
+          "Widget 3",
+          "49",
+          "48.81",
+          "2391.69",
+          "Note 3, with a comma"
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): pdf-to-csv read these tables (columns about 7 pt apart) as 2 columns; it now splits at gaps over 0.4 em that line up down the rows. The same round trip with the reviewer's 121-row CSV matched every row (checked in Python with the csv module)."
+  },
+  {
    "id": "e-no-header",
    "kind": "edge",
    "title": "header false: every row is data",
@@ -161,21 +264,22 @@
   {
    "id": "e-replace",
    "kind": "edge",
-   "title": "Greek replaced with ? when asked",
+   "title": "an emoji replaced with ? when asked; Greek kept",
    "args": {
-    "input": "w\nAlpha α beta",
+    "input": "w\nAlpha α beta 😀",
     "replaceUnsupported": true
    },
    "expect": {
     "files": {
      "pdfText": [
-      "Alpha ? beta"
+      "Alpha α beta ?"
      ]
     },
     "data": {
      "replacedCharacters": 1
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "e-tab",
@@ -194,13 +298,14 @@
   {
    "id": "b-greek",
    "kind": "breaking",
-   "title": "Greek without replaceUnsupported",
+   "title": "an emoji without replaceUnsupported is refused, named",
    "args": {
-    "input": "w\nAlpha α beta"
+    "input": "w\nAlpha α beta 😀"
    },
    "expect": {
-    "error": "α"
-   }
+    "error": "😀"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Greek, Cyrillic and Central European letters are now drawn with an embedded Liberation Sans, so they are no longer refused or replaced; the refusal and \"?\" are for emoji and other scripts."
   },
   {
    "id": "b-empty",
