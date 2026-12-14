@@ -57,7 +57,7 @@ function topicWords(id: string, find: Find): Set<string> {
  * when that has few on the same subject, from the rest of its section. Shared by the prerender and the page,
  * so the list is the same before and after the page's script runs.
  */
-export function relatedTools(pageId: string, targetId: string, find: Find): { items: { id: string }[]; section: { slug: string; title: string } } | undefined {
+export function relatedTools(pageId: string, targetId: string, find: Find): { items: { id: string }[]; section: { slug: string; title: string; heading: string } } | undefined {
   // A preset page (Markdown to Word) is placed and ranked as itself, and its underlying tool (Document
   // Converter, which does every pair) comes first when that tool has a page of its own.
   const place = placeOf(pageId) ?? placeOf(targetId);
@@ -85,3 +85,7 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   const items = [...hub, ...[...near, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
   return { items, section: place.section };
 }
+
+/** The link under Related: "All PDF tools", "All image tools", from the section's own heading. */
+export const sectionLink = (heading: string): string =>
+  `All ${/^[A-Z][a-z]/.test(heading) ? heading[0]!.toLowerCase() + heading.slice(1) : heading} →`;

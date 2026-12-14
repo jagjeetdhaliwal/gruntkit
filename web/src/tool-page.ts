@@ -1,7 +1,7 @@
 // A tool's page: its form and result side by side, the same call for an AI agent,
 // related tools, and the worked examples built into the page ahead of time.
 // Quick text tools run as you type; the others keep a Run button.
-import { relatedTools } from './related.ts';
+import { relatedTools, sectionLink } from './related.ts';
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldLabel, forPeople, humanName } from './labels.ts';
@@ -131,9 +131,13 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
       const transfer = new DataTransfer();
       for (const file of files) transfer.items.add(file);
       input.files = transfer.files;
-      list.replaceChildren(...files.map((file, index) => h('li', {}, h('span', { textContent: file.name }),
+      // Numbered, since the order is the order the tool uses (merge, interleave, join); a file can move up.
+      const update = (next: File[]) => { setFiles(next); input.dispatchEvent(new Event('change', { bubbles: true })); };
+      list.replaceChildren(...files.map((file, index) => h('li', {}, h('span', { textContent: `${index + 1}. ${file.name}` }),
+        index > 0 && h('button', { type: 'button', className: 'link-btn', textContent: 'Move up', attrs: { 'aria-label': `Move ${file.name} up` },
+          onclick: () => update([...kept.slice(0, index - 1), kept[index]!, kept[index - 1]!, ...kept.slice(index + 1)]) }),
         h('button', { type: 'button', className: 'link-btn', textContent: 'Remove', attrs: { 'aria-label': `Remove ${file.name}` },
-          onclick: () => { setFiles(kept.filter((_, i) => i !== index)); input.dispatchEvent(new Event('change', { bubbles: true })); } }))));
+          onclick: () => update(kept.filter((_, i) => i !== index)) }))));
     };
     input.addEventListener('change', () => {
       const chosen = [...(input.files ?? [])];
@@ -292,7 +296,7 @@ function related(pageId: string, targetId: string): HTMLElement | '' {
     h('h2', { textContent: 'Related' }),
     h('ul', { className: 'related-list' }, ...others.map((item) => h('li', {}, h('a', { href: `/${item.id}` },
       h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), h('span', { className: 'tid dim', textContent: item.id }))))),
-    h('a', { href: `/${section.slug}`, className: 'small-link', textContent: `All ${section.title.toLowerCase()} tools →` }));
+    h('a', { href: `/${section.slug}`, className: 'small-link', textContent: sectionLink(section.heading) }));
 }
 
 /** A flat record of numbers (word counts, sizes) shown as large figures beside the text. */

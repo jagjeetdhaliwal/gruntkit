@@ -9,7 +9,7 @@ import { examples } from '../src/examples/index.ts';
 import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
-import { hubsOf, relatedTools } from '../web/src/related.ts';
+import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
 import { categoryHtml, crumbHtml, esc, homeHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
@@ -192,7 +192,7 @@ function related(pageId: string, targetId: string): string {
   const picked = relatedTools(pageId, targetId, (id) => entries.get(id));
   if (!picked) return '';
   const { items: others, section } = picked;
-  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">All ${esc(section.title.toLowerCase())} tools →</a></div>`;
+  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
 }
 
 const head = (name: string, blurb: string, note = '') =>
