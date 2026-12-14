@@ -40,7 +40,13 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 /** A pinned file from /vendor/, refused unless it is exactly the file pinned. */
 async function vendorFile(file: VendorFile, what: string, progress: (text: string) => void): Promise<Uint8Array> {
   const bytes = await fetchWithProgress(vendorPath(file), what, progress, file.served.endsWith('.gz'));
-  if (bytes.length !== file.size || await sha256(bytes) !== file.sha256) throw new UnsupportedError(`The ${file.name} this site served is not the expected file, so it was not used`);
+  if (bytes.length !== file.size || await sha256(bytes) !== file.sha256) {
+    // A server without the file often answers with its own web page; say so rather than blame the file.
+    const page = /^\s*<(!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 64)));
+    throw new UnsupportedError(page
+      ? `${what} is not available on this server (a web page came back instead of ${file.name}); try again later`
+      : `The ${file.name} this site served was not the expected file (its checksum differs), so it was not used; try again later`);
+  }
   return bytes;
 }
 
