@@ -120,7 +120,19 @@ export const tableGenerate: Engine = {
 
 // ------------------------------------------------------------------ mailto
 
-const ADDRESS = /^[^\s@<>(),;:"[\]]+@[^\s@<>(),;:"[\]]+\.[^\s@<>(),;:"[\]]+$/;
+// The domain takes letters, digits, hyphens and dots (non-ASCII too, for international domains).
+const ADDRESS = /^[^\s@<>(),;:"[\]]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]+$/u;
+
+/** One pasted address: 'Name <addr>' and a leading mailto: are reduced to the bare address. */
+function bareAddress(item: string, label: string): string {
+  let a = item.trim();
+  const named = /<([^<>]*)>\s*$/.exec(a);
+  if (named) a = named[1]!.trim();
+  a = a.replace(/^mailto:/i, '');
+  if (/[?&]/.test(a)) throw new ToolError(`${label}: "${item}" contains ? or &; give only the address here and put the subject and body in their own fields`);
+  if (!ADDRESS.test(a)) throw new ToolError(`${label}: "${item}" is not an email address; give only the address, e.g. john@example.com`);
+  return a;
+}
 
 /** Percent-encode for a mailto: hfield value (RFC 6068): line breaks as %0D%0A. */
 const encodeField = (text: string, what: string) => encodeComponent(text.replace(/\r\n|\r|\n/g, '\r\n'), what);
@@ -137,9 +149,7 @@ export const mailtoBuild: Engine = {
   },
   run({ to, cc, bcc, subject, body, text }) {
     const list = (value: string, label: string) => {
-      const items = String(value).split(/[,;]/).map((a) => a.trim()).filter(Boolean);
-      for (const a of items) if (!ADDRESS.test(a)) throw new ToolError(`${label}: "${a}" is not an email address`);
-      return items;
+      return String(value).split(/[,;]/).map((a) => a.trim()).filter(Boolean).map((a) => bareAddress(a, label));
     };
     const [toList, ccList, bccList] = [list(to, 'to'), list(cc, 'cc'), list(bcc, 'bcc')];
     if (!toList.length && !ccList.length && !bccList.length && !subject && !body) throw new ToolError('Fill in at least one address, a subject or a body');
@@ -174,6 +184,7 @@ function videoId(input: string): { id: string; start?: number } {
   else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
     id = url.searchParams.get('v') ?? /^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(url.pathname)?.[1];
   }
+  if (!id && url.pathname === '/playlist' && url.searchParams.has('list')) throw new ToolError('Playlist links are not supported; open a video from the playlist and copy its link');
   if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new ToolError(`No video ID found in "${text}"; expected a link such as https://www.youtube.com/watch?v=dQw4w9WgXcQ or https://youtu.be/dQw4w9WgXcQ`);
   const t = url.searchParams.get('t') ?? url.searchParams.get('start');
   return { id, start: t ? seconds(t, 'the t= parameter') : undefined };
@@ -187,8 +198,12 @@ function seconds(text: string, label: string): number {
   const value = text.trim();
   let total: number | undefined;
   if (/^\d+s?$/.test(value)) total = parseInt(value, 10);
-  else if (/^\d+(:\d{1,2}){1,2}$/.test(value)) total = value.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-  else {
+  else if (/^\d+(:\d{1,2}){1,2}$/.test(value)) {
+    // Every part after the first is minutes or seconds, so 0-59.
+    const parts = value.split(':').map(Number);
+    if (parts.slice(1).some((p) => p > 59)) throw new ToolError(`${label} "${value}": minutes and seconds after the first part must be 0-59`);
+    total = parts.reduce((sum, part) => sum * 60 + part, 0);
+  } else {
     const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(value);
     if (m && value) total = Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
   }
@@ -280,6 +295,10 @@ export const accessibilityCheck: Engine = {
   run({ input }) {
     if (String(input).trim() === '') throw new ToolError('Paste some HTML to check');
     const root = parseHtml(input);
+    // Plain text or JSON has nothing to check; a clean result would read as a pass.
+    let elements = 0;
+    walk(root, (el) => { if (el !== root) elements++; });
+    if (!elements) throw new ToolError('No HTML elements found: paste the page\'s HTML source (View source, or the element\'s outer HTML)');
     const issues: Issue[] = [];
     const add = (level: Issue['level'], rule: string, wcag: string, el: El | null, message: string) => issues.push({ level, rule, wcag, message, element: el ? snippet(el) : '' });
     const ids = new Map<string, number>();

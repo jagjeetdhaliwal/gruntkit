@@ -138,8 +138,8 @@ test('less-to-css: no file or network access beyond the files given, and no Java
   }
   await assert.rejects(run('less-to-css', { input: '@plugin "plugin";\n.a { b: c }' }), /@plugin is not supported/);
   await assert.rejects(run('less-to-css', { input: '@plugin "a";', files: [src('a.less', '')] }), /@plugin is not supported/);
-  await assert.rejects(run('less-to-css', { input: '@x: `process.exit()`;\n.a { b: @x }' }), /Inline JavaScript is not enabled/);
-  await assert.rejects(run('less-to-css', { input: '@import "js";', files: [src('js.less', '.a { b: `1 + 1`; }')] }), /Less error in js\.less on line 1, column 9: Inline JavaScript is not enabled/);
+  await assert.rejects(run('less-to-css', { input: '@x: `process.exit()`;\n.a { b: @x }' }), /inline JavaScript \(`\.\.\.` in backticks\) is not supported/);
+  await assert.rejects(run('less-to-css', { input: '@import "js";', files: [src('js.less', '.a { b: `1 + 1`; }')] }), /Less error in js\.less on line 1, column 9: inline JavaScript \(`\.\.\.` in backticks\) is not supported/);
   // data-uri() would read a file; it never does, even when a file of that name is given.
   assert.equal(await text('less-to-css', { input: '.a { b: data-uri("x.png"); }' }), '.a {\n  b: url("x.png");\n}');
   assert.equal(await text('less-to-css', { input: '.a { b: data-uri("x.css"); }', files: [src('x.css', '.q{}')] }), '.a {\n  b: url("x.css");\n}');

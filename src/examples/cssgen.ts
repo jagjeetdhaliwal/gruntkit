@@ -80,7 +80,7 @@ export const cssgenExamples: Examples = {
     { title: 'an import that is not among the files', args: { input: "@import \"theme.less\";\n.a { color: @brand; }" }, expect: { error: 'Less error on line 1, column 1: Can\'t find "theme.less" among the files given: looked in the top folder for theme.less' } },
     { title: 'a path cannot climb out of the project', args: { input: '@import "../../secrets";', files: [{ fixture: 'less-project-zip' }] }, expect: { error: '"../../secrets" climbs out of the project\'s top folder' } },
     { title: 'an undefined variable', args: { input: ".a {\n  color: @brand;\n}" }, expect: { error: 'Less error on line 2, column 10: variable @brand is undefined' } },
-    { title: 'inline JavaScript is never run', args: { input: ".a { width: `1 + 1`; }" }, expect: { error: 'Inline JavaScript is not enabled' } },
+    { title: 'inline JavaScript is never run', args: { input: ".a { width: `1 + 1`; }" }, expect: { error: 'inline JavaScript (`...` in backticks) is not supported, as it would run code' } },
   ],
   'css-grid-generator': [
     {

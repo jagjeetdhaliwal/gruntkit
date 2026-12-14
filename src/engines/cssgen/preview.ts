@@ -61,6 +61,15 @@ export function cssValue(text: string): string {
   return chars.map((c, i) => (escape.has(i) || /[<>\n\r\f{}]/.test(c) ? hexEscape(c) : c)).join('');
 }
 
+/** A CSS identifier written without escapes (CSS Syntax 3, 4.3.9): non-ASCII letters are allowed. */
+const IDENT = /^(?:--|-?[A-Za-z_\u0080-\u{10FFFF}])[\w\u0080-\u{10FFFF}-]*$/u;
+
+export const isIdent = (name: string): boolean => IDENT.test(name);
+
+/** What to say when a name is not an identifier: the start rule is the one people miss. */
+export const identRule = (name: string): string =>
+  (/^-?\d/.test(name) ? 'it cannot start with a digit, or with a hyphen and a digit' : 'use letters, digits, - and _');
+
 /** A CSS length: a bare number is pixels; anything else must look like a length. */
 export function length(value: string | number, label: string): string {
   const text = String(value).trim();

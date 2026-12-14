@@ -224,7 +224,9 @@ async function compileScss({ input, files, entry, syntax, style }: Args): Promis
     const span = failure.span;
     const file = span?.url ? fromUrl(span.url) : undefined;
     const message = failure.sassMessage === "Can't find stylesheet to import." ? `Can't find "${span?.text ?? ''}" among the files given${job.set.size ? '' : `. No files were given: ${FILES_HINT}`}.` : failure.sassMessage;
-    throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}`);
+    // Indented lines and no braces at all: most likely .sass text read as SCSS.
+    const looksIndented = ext === '.scss' && (!file || file === job.entry) && !/[{}]/.test(job.text) && /^[ \t]+\S/m.test(job.text);
+    throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}${looksIndented ? ' If this is indented Sass (no braces), set Syntax to sass.' : ''}`);
   }
   const css = result.css;
   const loaded = result.loadedUrls.map((url) => fromUrl(url)).filter((path): path is string => path !== undefined && path !== job.entry);
@@ -319,7 +321,11 @@ async function compileLess({ input, files, entry, style }: Args): Promise<ToolRe
     const failure = error as LessError;
     if (typeof failure?.message !== 'string' || error instanceof RangeError || /call stack|too much recursion/i.test(failure.message)) tooDeep(error, 'Less');
     const line = typeof failure.line === 'number' ? failure.line : undefined;
-    throw new ToolError(`Less error${where(failure.filename, job.pasted, job.entry, line, line !== undefined && typeof failure.column === 'number' ? failure.column + 1 : undefined)}: ${failure.message}`);
+    // Less asks whether "it is set in your options"; there is no such option here, so say what to do instead.
+    const message = /inline javascript is not enabled/i.test(failure.message)
+      ? 'inline JavaScript (`...` in backticks) is not supported, as it would run code; compute the value with Less operations or functions instead.'
+      : failure.message;
+    throw new ToolError(`Less error${where(failure.filename, job.pasted, job.entry, line, line !== undefined && typeof failure.column === 'number' ? failure.column + 1 : undefined)}: ${message}`);
   }
   const css = result.css.replace(/\n$/, '');
   const loaded = (result.imports ?? []).filter((path) => path !== job.entry);

@@ -8,71 +8,143 @@
    "id": "n-pentagon",
    "kind": "normal",
    "title": "regular pentagon",
-   "args": { "shape": "regular-polygon", "sides": 5 },
-   "expect": { "contains": ["clip-path: polygon(50% 0%, 97.55% 34.55%, 79.39% 90.45%, 20.61% 90.45%, 2.45% 34.55%);"] },
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 5
+   },
+   "expect": {
+    "contains": [
+     "clip-path: polygon(50% 0%, 97.55% 34.55%, 79.39% 90.45%, 20.61% 90.45%, 2.45% 34.55%);"
+    ]
+   },
    "source": "Python: 50+50*cos/sin(-90deg + 72k deg)"
   },
   {
    "id": "n-octagon-rotated",
    "kind": "normal",
    "title": "regular octagon turned 22.5 degrees",
-   "args": { "shape": "regular-polygon", "sides": 8, "rotate": 22.5 },
-   "expect": { "contains": ["polygon(69.13% 3.81%, 96.19% 30.87%, 96.19% 69.13%, 69.13% 96.19%, 30.87% 96.19%, 3.81% 69.13%, 3.81% 30.87%, 30.87% 3.81%)"] },
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 8,
+    "rotate": 22.5
+   },
+   "expect": {
+    "contains": [
+     "polygon(69.13% 3.81%, 96.19% 30.87%, 96.19% 69.13%, 69.13% 96.19%, 30.87% 96.19%, 3.81% 69.13%, 3.81% 30.87%, 30.87% 3.81%)"
+    ]
+   },
    "source": "Python: 50+50*cos/sin(-67.5deg + 45k deg)"
   },
   {
    "id": "n-star",
    "kind": "normal",
    "title": "five-point star",
-   "args": { "shape": "star" },
-   "expect": { "contains": ["polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)"] },
+   "args": {
+    "shape": "star"
+   },
+   "expect": {
+    "contains": [
+     "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)"
+    ]
+   },
    "source": "Bennett Feely's Clippy star"
   },
   {
    "id": "n-hexagon-selector",
    "kind": "normal",
    "title": "hexagon on a class given with a leading dot",
-   "args": { "shape": "hexagon", "selector": ".badge" },
-   "expect": { "text": ".badge {\n  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);\n}" },
+   "args": {
+    "shape": "hexagon",
+    "selector": ".badge"
+   },
+   "expect": {
+    "text": ".badge {\n  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);\n}"
+   },
    "source": "Bennett Feely's Clippy hexagon"
   },
   {
    "id": "n-custom",
    "kind": "normal",
    "title": "custom points on separate lines",
-   "args": { "shape": "custom", "points": "50% 0%\n100% 100%\n0% 100%" },
-   "expect": { "data": { "value": "polygon(50% 0%, 100% 100%, 0% 100%)", "points": [[50, 0], [100, 100], [0, 100]] } },
+   "args": {
+    "shape": "custom",
+    "points": "50% 0%\n100% 100%\n0% 100%"
+   },
+   "expect": {
+    "data": {
+     "value": "polygon(50% 0%, 100% 100%, 0% 100%)",
+     "points": [
+      [
+       50,
+       0
+      ],
+      [
+       100,
+       100
+      ],
+      [
+       0,
+       100
+      ]
+     ]
+    }
+   },
    "source": "CSS Shapes 1, polygon()"
   },
   {
    "id": "e-unitless-zero",
    "kind": "edge",
    "title": "unitless zero and points outside the box",
-   "args": { "shape": "custom", "points": "0 0, 110% 0, -5.5% 100%" },
-   "expect": { "contains": ["polygon(0% 0%, 110% 0%, -5.5% 100%)"] },
+   "args": {
+    "shape": "custom",
+    "points": "0 0, 110% 0, -5.5% 100%"
+   },
+   "expect": {
+    "contains": [
+     "polygon(0% 0%, 110% 0%, -5.5% 100%)"
+    ]
+   },
    "source": "CSS Values 4: 0 may drop its unit; percentages outside 0-100 are valid"
   },
   {
    "id": "e-sides-24",
    "kind": "edge",
    "title": "the largest polygon allowed",
-   "args": { "shape": "regular-polygon", "sides": 24 },
-   "expect": { "contains": ["polygon(50% 0%, 62.94% 1.7%, 75% 6.7%"] },
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 24
+   },
+   "expect": {
+    "contains": [
+     "polygon(50% 0%, 62.94% 1.7%, 75% 6.7%"
+    ]
+   },
    "source": "Python: 50+50*sin(15deg)=62.94, 50-50*cos(15deg)=1.70"
   },
   {
    "id": "e-rotate-full-turn",
    "kind": "edge",
    "title": "a full turn is the same as no turn",
-   "args": { "shape": "regular-polygon", "sides": 6, "rotate": 360 },
-   "expect": { "contains": ["polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)"] },
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 6,
+    "rotate": 360
+   },
+   "expect": {
+    "contains": [
+     "polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)"
+    ]
+   },
    "source": "Python: hexagon from the top"
   },
   {
    "id": "e-unicode-class",
    "kind": "edge",
    "title": "a non-ASCII class name",
-   "args": { "shape": "triangle", "selector": "é-ü" },
+   "args": {
+    "shape": "triangle",
+    "selector": "é-ü"
+   },
    "outcome": "either",
    "source": "CSS Syntax 3: non-ASCII code points are ident code points"
   },
@@ -80,28 +152,47 @@
    "id": "b-sides-2",
    "kind": "breaking",
    "title": "a polygon of two sides",
-   "args": { "shape": "regular-polygon", "sides": 2 },
-   "expect": { "error": "3 to 24" }
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 2
+   },
+   "expect": {
+    "error": "3 to 24"
+   }
   },
   {
    "id": "b-css-injection",
    "kind": "breaking",
    "title": "points trying to close polygon() and add declarations",
-   "args": { "shape": "custom", "points": "0% 0%, 100% 0%, 50% 50%); background: url(x); --a: (0" },
-   "expect": { "error": "not a point" }
+   "args": {
+    "shape": "custom",
+    "points": "0% 0%, 100% 0%, 50% 50%); background: url(x); --a: (0"
+   },
+   "expect": {
+    "error": "not a point"
+   }
   },
   {
    "id": "b-html-selector",
    "kind": "breaking",
    "title": "a selector holding markup",
-   "args": { "shape": "hexagon", "selector": "a{}</style><script>alert(1)</script>" },
-   "expect": { "error": "class name" }
+   "args": {
+    "shape": "hexagon",
+    "selector": "a{}</style><script>alert(1)</script>"
+   },
+   "expect": {
+    "error": "class name"
+   }
   },
   {
    "id": "b-huge-rotate",
    "kind": "breaking",
    "title": "an enormous rotation",
-   "args": { "shape": "regular-polygon", "sides": 6, "rotate": 1e308 },
+   "args": {
+    "shape": "regular-polygon",
+    "sides": 6,
+    "rotate": 1e+308
+   },
    "outcome": "either",
    "source": "must not print NaN% points"
   },
@@ -109,8 +200,71 @@
    "id": "b-many-points",
    "kind": "breaking",
    "title": "50,000 custom points",
-   "args": { "shape": "custom", "points": { "repeat": "1% 1%, ", "times": 50000 } },
+   "args": {
+    "shape": "custom",
+    "points": {
+     "repeat": "1% 1%, ",
+     "times": 50000
+    }
+   },
    "outcome": "either"
+  },
+  {
+   "id": "n-pasted-polygon",
+   "kind": "normal",
+   "title": "a whole clip-path declaration pasted into the points",
+   "args": {
+    "shape": "custom",
+    "points": "clip-path: polygon(50% 0%, 100% 100%, 0% 100%);"
+   },
+   "expect": {
+    "data": {
+     "value": "polygon(50% 0%, 100% 100%, 0% 100%)",
+     "points": [
+      [
+       50,
+       0
+      ],
+      [
+       100,
+       100
+      ],
+      [
+       0,
+       100
+      ]
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: '\"polygon(50% 0%\" is not a point' for a value copied from DevTools"
+  },
+  {
+   "id": "n-pasted-circle",
+   "kind": "normal",
+   "title": "a pasted circle() value",
+   "args": {
+    "shape": "custom",
+    "points": "circle(40% at 50% 50%)"
+   },
+   "expect": {
+    "data": {
+     "value": "circle(40% at 50% 50%)",
+     "points": null
+    }
+   },
+   "source": "CSS Shapes 1 basic-shape circle()"
+  },
+  {
+   "id": "b-digit-class",
+   "kind": "breaking",
+   "title": "a class name starting with a digit",
+   "args": {
+    "selector": "1abc"
+   },
+   "expect": {
+    "error": "cannot start with a digit"
+   },
+   "source": "by-hand review 2026-12-14: the refusal named only the allowed characters; CSS Syntax 3 ident start"
   }
  ]
 }

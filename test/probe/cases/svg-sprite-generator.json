@@ -8,14 +8,50 @@
    "id": "n-two-icons",
    "kind": "normal",
    "title": "two icons become two symbols",
-   "args": { "inputs": [
-     { "file": { "name": "star.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#f00\" d=\"M1 1h22v22z\"/></svg>" } },
-     { "file": { "name": "ring.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"blue\" fill=\"none\"/></svg>" } }
-   ] },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "star.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#f00\" d=\"M1 1h22v22z\"/></svg>"
+      }
+     },
+     {
+      "file": {
+       "name": "ring.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"blue\" fill=\"none\"/></svg>"
+      }
+     }
+    ]
+   },
    "expect": {
-     "data": { "symbols": [{ "id": "icon-star", "viewBox": "0 0 24 24" }, { "id": "icon-ring", "viewBox": "0 0 10 10" }] },
-     "contains": ["<use href=\"#icon-star\"></use>", "<use href=\"#icon-ring\"></use>", "<use href=\"sprite.svg#icon-star\"></use>"],
-     "files": { "count": 1, "type": "image/svg+xml", "contains": ["<symbol id=\"icon-star\" viewBox=\"0 0 24 24\">", "<path fill=\"#f00\" d=\"M1 1h22v22z\"/>", "<symbol id=\"icon-ring\" viewBox=\"0 0 10 10\">", "stroke=\"blue\""] }
+    "data": {
+     "symbols": [
+      {
+       "id": "icon-star",
+       "viewBox": "0 0 24 24"
+      },
+      {
+       "id": "icon-ring",
+       "viewBox": "0 0 10 10"
+      }
+     ]
+    },
+    "contains": [
+     "<use href=\"#icon-star\"></use>",
+     "<use href=\"#icon-ring\"></use>",
+     "<use href=\"sprite.svg#icon-star\"></use>"
+    ],
+    "files": {
+     "count": 1,
+     "type": "image/svg+xml",
+     "contains": [
+      "<symbol id=\"icon-star\" viewBox=\"0 0 24 24\">",
+      "<path fill=\"#f00\" d=\"M1 1h22v22z\"/>",
+      "<symbol id=\"icon-ring\" viewBox=\"0 0 10 10\">",
+      "stroke=\"blue\""
+     ]
+    }
    },
    "source": "SVG 2 section 5.6 symbol, 5.5 use"
   },
@@ -23,78 +59,243 @@
    "id": "n-clashing-ids",
    "kind": "normal",
    "title": "the same inner id in two icons is renamed, references follow",
-   "args": { "inputs": [
-     { "file": { "name": "a.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect fill=\"url(#g)\" width=\"24\" height=\"24\"/></svg>" } },
-     { "file": { "name": "b.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><clipPath id=\"g\"><rect width=\"5\" height=\"5\"/></clipPath></defs><use href=\"#g\"/><circle clip-path=\"url(#g)\" r=\"9\"/></svg>" } }
-   ] },
-   "expect": { "files": { "contains": ["id=\"icon-a-g\"", "fill=\"url(#icon-a-g)\"", "id=\"icon-b-g\"", "<use href=\"#icon-b-g\"/>", "clip-path=\"url(#icon-b-g)\""] } },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect fill=\"url(#g)\" width=\"24\" height=\"24\"/></svg>"
+      }
+     },
+     {
+      "file": {
+       "name": "b.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><clipPath id=\"g\"><rect width=\"5\" height=\"5\"/></clipPath></defs><use href=\"#g\"/><circle clip-path=\"url(#g)\" r=\"9\"/></svg>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "id=\"icon-a-g\"",
+      "fill=\"url(#icon-a-g)\"",
+      "id=\"icon-b-g\"",
+      "<use href=\"#icon-b-g\"/>",
+      "clip-path=\"url(#icon-b-g)\""
+     ]
+    }
+   },
    "source": "HTML: ids must be unique in a document; SVG 2 IRI references"
   },
   {
    "id": "n-remove-colours",
    "kind": "normal",
    "title": "remove-colors keeps none and gradients",
-   "args": { "inputs": [
-     { "file": { "name": "ring.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"#00f\" fill=\"none\"/><rect fill=\"#123456\" width=\"2\" height=\"2\"/></svg>" } }
-   ], "removeColors": true },
-   "expect": { "files": { "contains": ["stroke=\"currentColor\"", "fill=\"none\"", "<rect fill=\"currentColor\""] } },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "ring.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" stroke=\"#00f\" fill=\"none\"/><rect fill=\"#123456\" width=\"2\" height=\"2\"/></svg>"
+      }
+     }
+    ],
+    "removeColors": true
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "stroke=\"currentColor\"",
+      "fill=\"none\"",
+      "<rect fill=\"currentColor\""
+     ]
+    }
+   },
    "source": "fill=none must stay none or the ring becomes a disc"
   },
   {
    "id": "e-viewbox-from-size",
    "kind": "edge",
    "title": "width and height but no viewBox; file names that clash once cleaned",
-   "args": { "inputs": [
-     { "file": { "name": "My Icon (1).svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\"/></svg>" } },
-     { "file": { "name": "my-icon-1.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }
-   ], "prefix": "" },
-   "expect": { "data": { "symbols": [{ "id": "my-icon-1", "viewBox": "0 0 16 16" }, { "id": "my-icon-1-2", "viewBox": "0 0 1 1" }] } },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "My Icon (1).svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\"/></svg>"
+      }
+     },
+     {
+      "file": {
+       "name": "my-icon-1.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>"
+      }
+     }
+    ],
+    "prefix": ""
+   },
+   "expect": {
+    "data": {
+     "symbols": [
+      {
+       "id": "my-icon-1",
+       "viewBox": "0 0 16 16"
+      },
+      {
+       "id": "my-icon-1-2",
+       "viewBox": "0 0 1 1"
+      }
+     ]
+    }
+   },
    "source": "a viewBox of 0 0 width height keeps the drawing the same; ids must be unique"
   },
   {
    "id": "e-style-fill",
    "kind": "edge",
    "title": "remove-colors also reaches colours in style attributes",
-   "args": { "inputs": [
-     { "file": { "name": "s.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle r=\"9\" fill=\"#000\" style=\"fill: #ff0000\"/></svg>" } }
-   ], "removeColors": true },
-   "expect": { "files": { "contains": ["fill: currentColor"] } },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "s.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle r=\"9\" fill=\"#000\" style=\"fill: #ff0000\"/></svg>"
+      }
+     }
+    ],
+    "removeColors": true
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "fill: currentColor"
+     ]
+    }
+   },
    "source": "CSS Cascade: a style attribute beats the fill presentation attribute, so #ff0000 left in style keeps the icon red"
   },
   {
    "id": "e-single-icon",
    "kind": "edge",
    "title": "one icon",
-   "args": { "inputs": [{ "file": { "name": "one.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }] },
-   "expect": { "contains": ["1 symbol: icon-one"] }
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "one.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "1 symbol: icon-one"
+    ]
+   }
   },
   {
    "id": "b-not-svg",
    "kind": "breaking",
    "title": "a file that is not SVG",
-   "args": { "inputs": [{ "file": { "name": "x.svg", "text": "not svg" } }] },
-   "expect": { "error": "not an SVG document" }
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.svg",
+       "text": "not svg"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "error": "not an SVG document"
+   }
   },
   {
    "id": "b-bad-prefix",
    "kind": "breaking",
    "title": "a prefix with markup",
-   "args": { "inputs": [{ "file": { "name": "x.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }], "prefix": "\"><script>" },
-   "expect": { "error": "prefix" }
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>"
+      }
+     }
+    ],
+    "prefix": "\"><script>"
+   },
+   "expect": {
+    "error": "prefix"
+   }
   },
   {
    "id": "b-markup-file-name",
    "kind": "breaking",
    "title": "a file name with markup becomes a clean id",
-   "args": { "inputs": [{ "file": { "name": "x\"><script>.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>" } }] },
-   "expect": { "data": { "symbols": [{ "id": "icon-x-script", "viewBox": "0 0 1 1" }] } }
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x\"><script>.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><rect/></svg>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "data": {
+     "symbols": [
+      {
+       "id": "icon-x-script",
+       "viewBox": "0 0 1 1"
+      }
+     ]
+    }
+   }
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "malformed SVG",
-   "args": { "inputs": [{ "file": { "name": "bad.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g><rect></svg>" } }] },
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "bad.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g><rect></svg>"
+      }
+     }
+    ]
+   },
    "outcome": "either"
+  },
+  {
+   "id": "n-hidden-by-size",
+   "kind": "normal",
+   "title": "the sprite is hidden by size, not display: none, so gradients still render",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "grad.svg",
+       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect fill=\"url(#g)\" width=\"24\" height=\"24\"/></svg>"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" style=\"position: absolute\" aria-hidden=\"true\">",
+      "fill=\"url(#icon-grad-g)\""
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: style=\"display: none\" stops gradients, clip paths and masks rendering through <use> in Chrome and Firefox; the usual off-screen pattern is width/height 0 with position: absolute"
   }
  ]
 }

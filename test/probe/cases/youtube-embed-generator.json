@@ -175,6 +175,59 @@
     "responsive": false
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-seconds-75",
+   "kind": "breaking",
+   "title": "1:75 has seconds past 59",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "start": "1:75"
+   },
+   "expect": {
+    "error": "0-59"
+   },
+   "source": "by-hand review 2026-12-14: was taken as 135 seconds; mm:ss seconds run 0-59"
+  },
+  {
+   "id": "b-minutes-75",
+   "kind": "breaking",
+   "title": "1:75:00 has minutes past 59",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "start": "1:75:00"
+   },
+   "expect": {
+    "error": "0-59"
+   },
+   "source": "h:mm:ss minutes run 0-59"
+  },
+  {
+   "id": "e-first-part-large",
+   "kind": "edge",
+   "title": "the first part may pass 59: 90:30 is 5430 s",
+   "args": {
+    "input": "dQw4w9WgXcQ",
+    "start": "90:30"
+   },
+   "expect": {
+    "contains": [
+     "start=5430"
+    ]
+   },
+   "source": "90*60+30 = 5430"
+  },
+  {
+   "id": "b-playlist-link",
+   "kind": "breaking",
+   "title": "a playlist link",
+   "args": {
+    "input": "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG"
+   },
+   "expect": {
+    "error": "Playlist links are not supported"
+   },
+   "source": "by-hand review 2026-12-14: was 'No video ID found', with no word about playlists"
   }
  ]
 }

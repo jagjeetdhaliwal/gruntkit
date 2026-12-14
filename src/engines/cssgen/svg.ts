@@ -106,13 +106,26 @@ export const svgSprite: Engine = {
       if (title) scriptsRemoved += title.removed;
       return { id, viewBox, markup: `  <symbol id="${id}" viewBox="${requote(viewBox)}"${fill}>${title ? `<title>${title.markup}</title>` : ''}\n    ${inner.replace(/\n\s*/g, '\n    ')}\n  </symbol>` };
     });
-    const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display: none">\n${symbols.map((s) => s.markup).join('\n')}\n</svg>\n`;
+    // Hidden by size, not display: none: gradients, clip paths and masks inside a display: none SVG do not render.
+    // Icons that use xlink:href need the prefix declared, or the file is not well-formed XML.
+    const xlink = symbols.some((s) => s.markup.includes('xlink:')) ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : '';
+    const sprite = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} width="0" height="0" style="position: absolute" aria-hidden="true">\n${symbols.map((s) => s.markup).join('\n')}\n</svg>\n`;
+    // Picture of the result: every symbol drawn through <use>, its id under it.
+    const perRow = Math.min(symbols.length, 6);
+    const [cellW, cellH] = [96, 76];
+    const cells = symbols.map((s, i) => {
+      const [x, y] = [(i % perRow) * cellW, Math.floor(i / perRow) * cellH];
+      const label = s.id.length > 14 ? `${s.id.slice(0, 13)}…` : s.id;
+      return `<use href="#${s.id}" x="${x + 32}" y="${y + 10}" width="32" height="32"/><text x="${x + 48}" y="${y + 62}" text-anchor="middle">${escapeXml(label)}</text>`;
+    });
+    const [pw, ph] = [perRow * cellW, Math.ceil(symbols.length / perRow) * cellH];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} width="${pw}" height="${ph}" viewBox="0 0 ${pw} ${ph}" color="#1f2933" font-family="system-ui, sans-serif" font-size="11" fill="#1f2933"><title>Sprite: ${symbols.length} icon${symbols.length === 1 ? '' : 's'}</title><rect width="100%" height="100%" fill="#ffffff"/><defs>\n${symbols.map((s) => s.markup).join('\n')}\n</defs>${cells.join('')}</svg>`;
     const usage = symbols.map((s) => `<svg class="icon" aria-hidden="true"><use href="#${s.id}"></use></svg>`).join('\n');
     const external = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#${symbols[0]!.id}"></use></svg>`;
     const css = '.icon { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.125em; }';
     return {
       text: `${symbols.length} symbol${symbols.length === 1 ? '' : 's'}: ${symbols.map((s) => s.id).join(', ')}\n\n${scriptsRemoved ? `Removed ${scriptsRemoved} script element${scriptsRemoved === 1 ? '' : 's'} or attribute${scriptsRemoved === 1 ? '' : 's'} (event handlers, javascript: links) that would run in the page.\n\n` : ''}Paste sprite.svg at the start of <body>, then use:\n${usage}\n\nOr keep it as a file on the same site:\n${external}\n\n${css}`,
-      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css, scriptsRemoved },
+      data: { symbols: symbols.map(({ id, viewBox }) => ({ id, viewBox })), usage, css, scriptsRemoved, svg },
       files: [{ name: 'sprite.svg', type: 'image/svg+xml', bytes: new TextEncoder().encode(sprite) }],
     };
   },

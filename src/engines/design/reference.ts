@@ -213,6 +213,31 @@ function hasWord(text: string, term: string): boolean {
   return false;
 }
 
+// WAI-ARIA 1.2 states and properties: the global ones go on any role; for the others, the roles listed
+// as "Used in Roles" (subclass roles inherit them too).
+const GLOBAL_ARIA = new Set(['atomic', 'busy', 'controls', 'current', 'describedby', 'details', 'dropeffect', 'flowto', 'grabbed', 'hidden', 'keyshortcuts', 'label', 'labelledby', 'live', 'owns', 'relevant', 'roledescription']);
+const RANGE_ROLES = ['meter', 'progressbar', 'scrollbar', 'separator', 'slider', 'spinbutton'];
+const ARIA_USED_IN: Record<string, string[]> = {
+  autocomplete: ['combobox', 'searchbox', 'textbox'],
+  checked: ['checkbox', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'switch'],
+  expanded: ['application', 'button', 'checkbox', 'combobox', 'gridcell', 'link', 'listbox', 'menuitem', 'row', 'rowheader', 'tab', 'treeitem'],
+  haspopup: ['application', 'button', 'combobox', 'gridcell', 'link', 'menuitem', 'slider', 'tab', 'textbox', 'treeitem'],
+  level: ['heading', 'listitem', 'row', 'treeitem'],
+  modal: ['alertdialog', 'dialog'],
+  multiline: ['textbox'],
+  multiselectable: ['grid', 'listbox', 'tablist', 'tree'],
+  placeholder: ['searchbox', 'textbox'],
+  pressed: ['button'],
+  readonly: ['checkbox', 'combobox', 'grid', 'gridcell', 'listbox', 'radiogroup', 'slider', 'spinbutton', 'textbox'],
+  required: ['checkbox', 'combobox', 'gridcell', 'listbox', 'radiogroup', 'spinbutton', 'textbox', 'tree'],
+  selected: ['gridcell', 'option', 'row', 'tab'],
+  sort: ['columnheader', 'rowheader'],
+  valuemax: RANGE_ROLES, valuemin: RANGE_ROLES, valuenow: RANGE_ROLES, valuetext: RANGE_ROLES,
+};
+
+/** Input types whose role HTML-AAM gives through another type listed here: email, tel and url are text boxes. */
+const INPUT_ALIASES: Record<string, string> = { email: 'text', tel: 'text', url: 'text', submit: 'button', reset: 'button', image: 'button' };
+
 export const ariaRoles: Engine = {
   id: 'aria-roles',
   params: {
@@ -222,13 +247,36 @@ export const ariaRoles: Engine = {
   run({ input, kind }) {
     const query = String(input).trim().toLowerCase().replace(/^<|\/?>$/g, '').replace(/^role\s*=\s*["']?|["']$/g, '');
     let list = ROLES.filter((x) => kind === 'all' || x.kind === kind);
+    const inKind = (roles: Role[]) => roles.filter((x) => list.includes(x));
+    // A state or property, such as aria-expanded: the roles that take it.
+    const attribute = /^aria-([a-z]+)$/.exec(query)?.[1];
+    if (attribute) {
+      if (GLOBAL_ARIA.has(attribute)) {
+        return { text: `aria-${attribute} is a global state or property: it can go on any role and on any HTML element.`, data: { count: 0, roles: [] } };
+      }
+      const users = ROLES.filter((x) => ARIA_USED_IN[attribute]?.includes(x.role) || x.needs?.split(/[\s,]+/).includes(`aria-${attribute}`));
+      if (!users.length) throw new ToolError(`aria-${attribute} is not a WAI-ARIA 1.2 state or property this reference lists; try a role such as checkbox or a word such as "menu"`);
+      const shown = inKind(users);
+      if (!shown.length) throw new ToolError(`No ${kind} role takes aria-${attribute}; set Kind to all to see the ${users.length} that do`);
+      const required = shown.filter((x) => x.needs?.split(/[\s,]+/).includes(`aria-${attribute}`)).map((x) => x.role);
+      const head = `aria-${attribute} is a state or property, not a role. Roles that take it: ${shown.map((x) => x.role).join(', ')}.${required.length ? ` Required on: ${required.join(', ')}.` : ''}`;
+      return { text: `${head}\n\n${shown.map(describe).join('\n\n')}`, data: { count: shown.length, roles: shown } };
+    }
     if (query) {
       const exact = list.filter((x) => x.role === query);
-      const element = list.filter((x) => x.html && hasTag(x.html, query));
+      // <input type="checkbox">, input type=checkbox or input[type=checkbox]: matched on the type.
+      const inputType = /^input\s*\[?\s*type\s*=\s*["']?([a-z-]+)/.exec(query)?.[1];
+      const typed = inputType ? INPUT_ALIASES[inputType] ?? inputType : undefined;
+      const element = typed ? list.filter((x) => x.html?.includes(`<input type="${typed}"`)) : list.filter((x) => x.html && hasTag(x.html, query));
       const term = query.replace(/[^a-z0-9 ]/g, '');
       const word = list.filter((x) => !exact.includes(x) && !element.includes(x) && (hasWord(x.role, term) || hasWord(x.about.toLowerCase(), term)));
       list = [...exact, ...element.filter((x) => !exact.includes(x)), ...word];
-      if (!list.length) throw new ToolError(`No ARIA role matches "${String(input).length > 80 ? `${String(input).slice(0, 80)}…` : input}"`);
+      if (!list.length) {
+        // The role exists, but the Kind filter hides it.
+        const other = ROLES.find((x) => x.role === query);
+        if (other && kind !== 'all') throw new ToolError(`${other.role} is ${/^[aeiou]/.test(other.kind) ? 'an' : 'a'} ${other.kind} role, not a ${kind}; set Kind to all`);
+        throw new ToolError(`No ARIA role matches "${String(input).length > 80 ? `${String(input).slice(0, 80)}…` : input}"`);
+      }
     }
     const text = query
       ? list.map(describe).join('\n\n')

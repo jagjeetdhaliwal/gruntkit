@@ -8,90 +8,159 @@
    "id": "n-mixin-extend-each",
    "kind": "normal",
    "title": "mixin, placeholder @extend and @each",
-   "args": { "input": "@mixin m($x) { padding: $x; }\n.a { @include m(4px); }\n%p { color: red; }\n.b { @extend %p; }\n@each $n in 1, 2 { .m-#{$n} { margin: #{$n * 4}px; } }" },
-   "expect": { "text": ".a {\n  padding: 4px;\n}\n\n.b {\n  color: red;\n}\n\n.m-1 {\n  margin: 4px;\n}\n\n.m-2 {\n  margin: 8px;\n}" },
+   "args": {
+    "input": "@mixin m($x) { padding: $x; }\n.a { @include m(4px); }\n%p { color: red; }\n.b { @extend %p; }\n@each $n in 1, 2 { .m-#{$n} { margin: #{$n * 4}px; } }"
+   },
+   "expect": {
+    "text": ".a {\n  padding: 4px;\n}\n\n.b {\n  color: red;\n}\n\n.m-1 {\n  margin: 4px;\n}\n\n.m-2 {\n  margin: 8px;\n}"
+   },
    "source": "LibSass (python libsass) gives the same CSS"
   },
   {
    "id": "n-indented",
    "kind": "normal",
    "title": "indented Sass syntax",
-   "args": { "input": "$c: blue\n.a\n  color: $c\n  .b\n    margin: 0", "syntax": "sass" },
-   "expect": { "contains": [".a {\n  color: blue;\n}", ".a .b {\n  margin: 0;\n}"] },
+   "args": {
+    "input": "$c: blue\n.a\n  color: $c\n  .b\n    margin: 0",
+    "syntax": "sass"
+   },
+   "expect": {
+    "contains": [
+     ".a {\n  color: blue;\n}",
+     ".a .b {\n  margin: 0;\n}"
+    ]
+   },
    "source": "LibSass indented=True"
   },
   {
    "id": "n-math-compressed",
    "kind": "normal",
    "title": "sass:math and compressed output",
-   "args": { "input": "@use 'sass:math';\n.a { width: math.div(10px, 4); margin: 1px + 2px; }", "style": "compressed" },
-   "expect": { "text": ".a{width:2.5px;margin:3px}" },
+   "args": {
+    "input": "@use 'sass:math';\n.a { width: math.div(10px, 4); margin: 1px + 2px; }",
+    "style": "compressed"
+   },
+   "expect": {
+    "text": ".a{width:2.5px;margin:3px}"
+   },
    "source": "LibSass gives .a{width:2.5px;margin:3px} for the equivalent (10px/4)"
   },
   {
    "id": "n-project-files",
    "kind": "normal",
    "title": "entry found among files, partial loaded with @use",
-   "args": { "input": "", "files": [{ "file": { "name": "_vars.scss", "text": "$c: green;" } }, { "file": { "name": "main.scss", "text": "@use 'vars';\n.a { color: vars.$c; }" } }] },
-   "expect": { "text": ".a {\n  color: green;\n}", "data": { "entry": "main.scss", "loaded": ["_vars.scss"] } },
+   "args": {
+    "input": "",
+    "files": [
+     {
+      "file": {
+       "name": "_vars.scss",
+       "text": "$c: green;"
+      }
+     },
+     {
+      "file": {
+       "name": "main.scss",
+       "text": "@use 'vars';\n.a { color: vars.$c; }"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": ".a {\n  color: green;\n}",
+    "data": {
+     "entry": "main.scss",
+     "loaded": [
+      "_vars.scss"
+     ]
+    }
+   },
    "source": "Sass module system: _vars.scss is the partial for 'vars'"
   },
   {
    "id": "e-non-ascii",
    "kind": "edge",
    "title": "non-ASCII content adds a charset (expanded) or BOM (compressed)",
-   "args": { "input": ".a { content: \"é\"; }" },
-   "expect": { "text": "@charset \"UTF-8\";\n.a {\n  content: \"é\";\n}" },
+   "args": {
+    "input": ".a { content: \"é\"; }"
+   },
+   "expect": {
+    "text": "@charset \"UTF-8\";\n.a {\n  content: \"é\";\n}"
+   },
    "source": "Dart Sass documented behaviour; CSS Syntax 3 @charset"
   },
   {
    "id": "e-warning-comment",
    "kind": "edge",
    "title": "a warning holding */ cannot end the comment early",
-   "args": { "input": "@warn 'x */ body { display: none } /*'; .a{b:c}" },
-   "expect": { "matches": "^\\.a \\{\\n  b: c;\\n\\}(?![\\s\\S]*\\*/ body)" },
+   "args": {
+    "input": "@warn 'x */ body { display: none } /*'; .a{b:c}"
+   },
+   "expect": {
+    "matches": "^\\.a \\{\\n  b: c;\\n\\}(?![\\s\\S]*\\*/ body)"
+   },
    "source": "CSS Syntax 3: */ ends a comment"
   },
   {
    "id": "e-error-directive",
    "kind": "edge",
    "title": "@error is reported",
-   "args": { "input": "@error 'stop here';" },
-   "expect": { "error": "stop here" }
+   "args": {
+    "input": "@error 'stop here';"
+   },
+   "expect": {
+    "error": "stop here"
+   }
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "an unclosed block",
-   "args": { "input": ".a { color: red" },
-   "expect": { "error": "Sass error on line 1" }
+   "args": {
+    "input": ".a { color: red"
+   },
+   "expect": {
+    "error": "Sass error on line 1"
+   }
   },
   {
    "id": "b-url-import",
    "kind": "breaking",
    "title": "a file:// import",
-   "args": { "input": "@import 'file:///etc/passwd';" },
-   "expect": { "error": "never fetches" }
+   "args": {
+    "input": "@import 'file:///etc/passwd';"
+   },
+   "expect": {
+    "error": "never fetches"
+   }
   },
   {
    "id": "b-climb-out",
    "kind": "breaking",
    "title": "an import climbing out of the project",
-   "args": { "input": "@use '../../../etc/passwd';" },
-   "expect": { "error": "climbs out" }
+   "args": {
+    "input": "@use '../../../etc/passwd';"
+   },
+   "expect": {
+    "error": "climbs out"
+   }
   },
   {
    "id": "b-infinite-recursion",
    "kind": "breaking",
    "title": "a function that calls itself forever",
-   "args": { "input": "@function f($n) { @return f($n + 1); }\n.a { b: f(1); }" },
+   "args": {
+    "input": "@function f($n) { @return f($n + 1); }\n.a { b: f(1); }"
+   },
    "outcome": "refused"
   },
   {
    "id": "b-infinite-loop",
    "kind": "breaking",
    "title": "@while true",
-   "args": { "input": "@while true { .a { b: c; } }" },
+   "args": {
+    "input": "@while true { .a { b: c; } }"
+   },
    "outcome": "refused",
    "timeoutMs": 30000
   },
@@ -99,8 +168,24 @@
    "id": "b-empty",
    "kind": "breaking",
    "title": "nothing to compile",
-   "args": { "input": "" },
-   "expect": { "error": "Paste a stylesheet" }
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "Paste a stylesheet"
+   }
+  },
+  {
+   "id": "b-indented-as-scss",
+   "kind": "breaking",
+   "title": "indented Sass pasted with Syntax left at scss",
+   "args": {
+    "input": "$c: red\n.a\n  color: $c"
+   },
+   "expect": {
+    "error": "If this is indented Sass (no braces), set Syntax to sass."
+   },
+   "source": "by-hand review 2026-12-14: the parse error gave no hint that the Syntax option exists"
   }
  ]
 }

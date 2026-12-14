@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
-import { fontInspect } from '../files/font.ts';
+import { fontInspect, openFont } from '../files/font.ts';
+import { unwrapWoff2 } from '../files/woff2.ts';
 import { cssString, cssValue } from './preview.ts';
 import { setOwn } from '../data/json-tools.ts';
 
@@ -13,7 +14,31 @@ const FORMATS: Record<string, [string, string]> = {
 const ORDER = ['woff2', 'woff', 'opentype', 'truetype', 'collection'];
 const STYLE_WORDS: [RegExp, number][] = [[/thin|hairline/i, 100], [/extra.?light|ultra.?light/i, 200], [/light/i, 300], [/medium/i, 500], [/semi.?bold|demi.?bold/i, 600], [/extra.?bold|ultra.?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700]];
 
-interface FaceInfo { family: string; weight: string; style: string; format: string; file: FileData }
+interface FaceInfo { family: string; weight: string; style: string; format: string; file: FileData; fallback: string }
+
+const SANS = 'system-ui, sans-serif';
+const MONO = 'ui-monospace, monospace';
+
+/**
+ * The generic family to fall back on while the font loads or for glyphs it lacks: monospace for fixed-pitch
+ * fonts (post.isFixedPitch, or PANOSE proportion 9), serif when OS/2 sFamilyClass or the PANOSE serif style
+ * says serif, sans-serif otherwise.
+ */
+function fallbackFor(bytes: Uint8Array, monospaced: boolean): string {
+  if (monospaced) return MONO;
+  try {
+    const os2 = openFont(bytes, 0).table('OS/2');
+    if (!os2 || os2.byteLength < 42) return SANS;
+    const familyClass = os2.getUint8(30); // high byte of sFamilyClass; 0 is "no classification"
+    const [kind, serifStyle, , proportion] = [os2.getUint8(32), os2.getUint8(33), os2.getUint8(34), os2.getUint8(35)];
+    if (kind === 2 && proportion === 9) return MONO; // PANOSE Latin text, monospaced
+    if (familyClass) return [1, 2, 3, 4, 5, 7].includes(familyClass) ? 'serif' : SANS; // the serif classes
+    if (kind === 2 && serifStyle >= 2 && serifStyle <= 10) return 'serif'; // cove to triangle serifs
+  } catch {
+    // Unreadable tables were already reported by the inspector; the plain fallback is fine here.
+  }
+  return SANS;
+}
 
 async function readFace(file: FileData, platform: unknown): Promise<FaceInfo> {
   const head = String.fromCharCode(...file.bytes.slice(0, 4));
@@ -24,16 +49,17 @@ async function readFace(file: FileData, platform: unknown): Promise<FaceInfo> {
   if (kind[0] === 'collection') {
     // A collection holds several faces; the file name gives the style.
     const family = base.replace(/[-_ ]?(thin|hairline|extra.?light|ultra.?light|light|regular|book|medium|semi.?bold|demi.?bold|extra.?bold|ultra.?bold|bold|black|heavy|italic|oblique)+$/gi, '').replace(/[-_]+/g, ' ').trim() || base;
-    return { family, weight: String(guessWeight()), style: /italic|oblique/i.test(base) ? 'italic' : 'normal', format: kind[0], file };
+    return { family, weight: String(guessWeight()), style: /italic|oblique/i.test(base) ? 'italic' : 'normal', format: kind[0], file, fallback: SANS };
   }
-  const info = await fontInspect.run({ input: file, index: 0 }, platform as never);
+  const plain = (await unwrapWoff2(file)).file;
+  const info = await fontInspect.run({ input: plain, index: 0 }, platform as never);
   const data = info.data as Record<string, unknown>;
   const names = (data.names ?? {}) as Record<string, string>;
   const family = names.typographicFamily ?? names.family ?? base;
   const axes = (data.axes ?? []) as { tag: string; min: number; max: number }[];
   const wght = axes.find((a) => a.tag === 'wght');
   const weight = wght ? `${wght.min} ${wght.max}` : String((data.weightClass as number | undefined) ?? guessWeight());
-  return { family, weight, style: data.italic ? 'italic' : 'normal', format: kind[0], file };
+  return { family, weight, style: data.italic ? 'italic' : 'normal', format: kind[0], file, fallback: fallbackFor(plain.bytes, data.monospaced === true) };
 }
 
 const toBase64 = (bytes: Uint8Array) => {
@@ -81,8 +107,10 @@ export const fontFace: Engine = {
       const best = [...group].sort((a, b) => ORDER.indexOf(a.format) - ORDER.indexOf(b.format))[0]!;
       return `<link rel="preload" href="${prefix}${encodeURI(best.file.name)}" as="font" type="font/${best.format === 'opentype' ? 'otf' : best.format === 'truetype' ? 'ttf' : best.format}" crossorigin>`;
     });
-    const families = [...new Set([...groups.values()].map((g) => g[0]!.family))];
-    const usage = families.map((name) => `font-family: ${cssString(name)}, system-ui, sans-serif;`).join('\n');
+    // One line per family, with the generic fallback its first face calls for.
+    const families = new Map<string, string>();
+    for (const group of groups.values()) if (!families.has(group[0]!.family)) families.set(group[0]!.family, group[0]!.fallback);
+    const usage = [...families].map(([name, fallback]) => `font-family: ${cssString(name)}, ${fallback};`).join('\n');
     const text = [css, ...(links.length ? ['', 'In <head>, for the fonts used above the fold:', ...links] : []), '', 'Then use:', usage].join('\n');
     return { text, data: { css, preload: links, faces: [...groups.values()].map((g) => ({ family: g[0]!.family, weight: g[0]!.weight, style: g[0]!.style, files: g.map((f) => f.file.name) })) } };
   },
@@ -142,6 +170,39 @@ function resolveAll(tokens: Token[]): Map<string, unknown> {
   return done;
 }
 
+/** CSS functions for the DTCG colour spaces that have their own; the rest go in color(). */
+const COLOR_FUNCTIONS: Record<string, (c: string[]) => string> = {
+  hsl: ([h, s, l]) => `hsl(${h} ${pct(s!)} ${pct(l!)}`,
+  hwb: ([h, w, b]) => `hwb(${h} ${pct(w!)} ${pct(b!)}`,
+  lab: (c) => `lab(${c.join(' ')}`,
+  lch: (c) => `lch(${c.join(' ')}`,
+  oklab: (c) => `oklab(${c.join(' ')}`,
+  oklch: (c) => `oklch(${c.join(' ')}`,
+};
+const COLOR_SPACES = new Set(['srgb', 'srgb-linear', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020', 'xyz', 'xyz-d50', 'xyz-d65']);
+const pct = (v: string) => (v === 'none' ? v : `${v}%`);
+
+/**
+ * A DTCG colour object ({ colorSpace, components, alpha }) as CSS: opaque sRGB as hex, see-through sRGB
+ * as rgb(), hsl/hwb/lab/lch/oklab/oklch in their own functions, other spaces in color().
+ */
+function cssColor(o: { colorSpace?: unknown; components?: unknown; alpha?: unknown }): string | undefined {
+  const space = String(o.colorSpace).toLowerCase();
+  const parts = o.components;
+  if (!Array.isArray(parts) || parts.length !== 3 || !parts.every((c) => (typeof c === 'number' && Number.isFinite(c)) || c === 'none')) return undefined;
+  const alpha = typeof o.alpha === 'number' && o.alpha >= 0 && o.alpha < 1 ? o.alpha : undefined;
+  const tail = alpha === undefined ? ')' : ` / ${alpha})`;
+  if (space === 'srgb') {
+    const channels = parts.map((c) => (c === 'none' ? 0 : Math.round(Math.min(1, Math.max(0, c as number)) * 255)));
+    if (alpha === undefined) return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+    return `rgb(${channels.join(' ')}${tail}`;
+  }
+  const c = parts.map(String);
+  if (Object.hasOwn(COLOR_FUNCTIONS, space)) return COLOR_FUNCTIONS[space]!(c) + tail;
+  if (COLOR_SPACES.has(space)) return `color(${space} ${c.join(' ')}${tail}`;
+  return undefined;
+}
+
 const dim = (v: unknown): string => (v && typeof v === 'object' && 'value' in v && 'unit' in v ? `${(v as { value: number }).value}${(v as { unit: string }).unit}` : String(v));
 
 /** A token value as a CSS value, following the DTCG composite types. */
@@ -158,6 +219,11 @@ function format(value: unknown, type?: string): string {
   if (value && typeof value === 'object') {
     const o = value as Record<string, unknown>;
     if ('value' in o && 'unit' in o) return dim(o);
+    if ('colorSpace' in o && 'components' in o) {
+      const color = cssColor(o);
+      if (!color) throw new ToolError(`${JSON.stringify(value)} is not a colour this tool can write: give colorSpace (srgb, display-p3, oklch...) and three numbers in components`);
+      return color;
+    }
     // Tokens Studio boxShadow: { x, y, blur, spread, color, type: 'dropShadow' | 'innerShadow' }, numbers in pixels.
     if (type === 'boxShadow' || ('x' in o && 'y' in o && ('blur' in o || 'color' in o))) {
       const px = (v: unknown): string => (typeof v === 'number' ? (v === 0 ? '0' : `${v}px`) : /^-?\d*\.?\d+$/.test(String(v)) ? (Number(v) === 0 ? '0' : `${v}px`) : dim(v));
@@ -219,9 +285,16 @@ export const designTokens: Engine = {
     } else {
       // Nested object, keyed as in the input.
       const tree: Record<string, unknown> = {};
+      const left: string[] = [];
       for (const t of tokens) {
         let node = tree;
-        const path = outputFormat === 'tailwind' ? t.path.map((p, i) => (i === 0 ? tailwindKey(p, t.type) : p)) : t.path.map((p) => camel([p]));
+        let path: string[];
+        if (outputFormat === 'tailwind') {
+          // The theme key replaces the top group; a token at the top level keeps its own name under the key.
+          const key = tailwindKey(t.path[0]!, t.type);
+          if (!key) { left.push(keyOf(t)); continue; }
+          path = [key, ...(t.path.length > 1 ? t.path.slice(1) : t.path)];
+        } else path = t.path.map((p) => camel([p]));
         for (const part of path.slice(0, -1)) {
           if (!Object.hasOwn(node, part)) setOwn(node, part, {});
           node = node[part] as Record<string, unknown>;
@@ -230,7 +303,7 @@ export const designTokens: Engine = {
       }
       text = outputFormat === 'js'
         ? `export const tokens = ${JSON.stringify(tree, null, 2)};\n`
-        : `// tailwind.config.js\nexport default {\n  theme: {\n    extend: ${JSON.stringify(tree, null, 2).replace(/\n/g, '\n    ')},\n  },\n};\n`;
+        : `// tailwind.config.js\n${left.length ? `// Left out, as Tailwind has no theme key for them: ${left.join(', ')}\n` : ''}export default {\n  theme: {\n    extend: ${JSON.stringify(tree, null, 2).replace(/\n/g, '\n    ')},\n  },\n};\n`;
     }
     return { text, data: { count: tokens.length, tokens: tokens.map((t) => ({ name: name(t.path), path: keyOf(t), type: t.type ?? null, value: format(resolved.get(keyOf(t)), t.type) })) } };
   },
@@ -254,12 +327,36 @@ function referencesFirst(tokens: Token[]): Token[] {
   return out;
 }
 
-/** Tailwind theme keys for common top-level token groups. */
-function tailwindKey(group: string, type?: string): string {
-  const g = group.toLowerCase();
-  const map: Record<string, string> = { color: 'colors', colors: 'colors', colour: 'colors', colours: 'colors', spacing: 'spacing', space: 'spacing', size: 'spacing', sizes: 'spacing', radius: 'borderRadius', radii: 'borderRadius', borderradius: 'borderRadius', shadow: 'boxShadow', shadows: 'boxShadow', font: 'fontFamily', fonts: 'fontFamily', fontfamily: 'fontFamily', fontsize: 'fontSize', fontsizes: 'fontSize', fontweight: 'fontWeight', fontweights: 'fontWeight', duration: 'transitionDuration', easing: 'transitionTimingFunction', breakpoint: 'screens', breakpoints: 'screens', zindex: 'zIndex' };
-  const flat = g.replace(/[-_]/g, '');
-  if (Object.hasOwn(map, flat)) return map[flat]!;
-  const byType: Record<string, string> = { color: 'colors', dimension: 'spacing', shadow: 'boxShadow', fontFamily: 'fontFamily', fontWeight: 'fontWeight', duration: 'transitionDuration', cubicBezier: 'transitionTimingFunction' };
-  return (type && Object.hasOwn(byType, type) && byType[type]) || group;
+/** Tailwind theme keys for common top-level group names. */
+const TAILWIND_GROUPS: Record<string, string> = {
+  color: 'colors', colors: 'colors', colour: 'colors', colours: 'colors', spacing: 'spacing', space: 'spacing', size: 'spacing', sizes: 'spacing', sizing: 'spacing',
+  radius: 'borderRadius', radii: 'borderRadius', borderradius: 'borderRadius', borderwidth: 'borderWidth', shadow: 'boxShadow', shadows: 'boxShadow',
+  font: 'fontFamily', fonts: 'fontFamily', fontfamily: 'fontFamily', fontfamilies: 'fontFamily', fontsize: 'fontSize', fontsizes: 'fontSize', fontweight: 'fontWeight', fontweights: 'fontWeight',
+  lineheight: 'lineHeight', lineheights: 'lineHeight', letterspacing: 'letterSpacing', opacity: 'opacity', duration: 'transitionDuration', easing: 'transitionTimingFunction',
+  breakpoint: 'screens', breakpoints: 'screens', screens: 'screens', zindex: 'zIndex',
+};
+
+/** Theme keys a token type always goes to (DTCG $type, or Tokens Studio type). */
+const TAILWIND_TYPES: Record<string, string> = {
+  color: 'colors', fontFamily: 'fontFamily', fontFamilies: 'fontFamily', fontWeight: 'fontWeight', fontWeights: 'fontWeight', shadow: 'boxShadow', boxShadow: 'boxShadow',
+  duration: 'transitionDuration', cubicBezier: 'transitionTimingFunction', spacing: 'spacing', sizing: 'spacing', borderRadius: 'borderRadius', borderWidth: 'borderWidth',
+  fontSizes: 'fontSize', lineHeights: 'lineHeight', letterSpacing: 'letterSpacing', opacity: 'opacity',
+};
+
+/** Keys that take a length, where a dimension token's group name decides; spacing otherwise. */
+const LENGTH_KEYS = new Set(['spacing', 'borderRadius', 'borderWidth', 'fontSize', 'lineHeight', 'letterSpacing', 'screens']);
+/** Keys that take a plain number. */
+const NUMBER_KEYS = new Set(['zIndex', 'opacity', 'lineHeight', 'fontWeight']);
+
+/**
+ * Where a token goes in theme.extend: by its type where that settles it, then by its group name.
+ * Undefined when Tailwind has no theme key for it (typography, border, gradient tokens).
+ */
+function tailwindKey(group: string, type?: string): string | undefined {
+  const flat = group.toLowerCase().replace(/[-_]/g, '');
+  const byGroup = Object.hasOwn(TAILWIND_GROUPS, flat) ? TAILWIND_GROUPS[flat] : undefined;
+  if (type && Object.hasOwn(TAILWIND_TYPES, type)) return TAILWIND_TYPES[type];
+  if (type === 'dimension') return byGroup && LENGTH_KEYS.has(byGroup) ? byGroup : 'spacing';
+  if (type === 'number') return byGroup && NUMBER_KEYS.has(byGroup) ? byGroup : undefined;
+  return type && type !== 'string' ? undefined : byGroup;
 }

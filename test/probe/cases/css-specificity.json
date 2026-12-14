@@ -8,103 +8,329 @@
    "id": "n-mixed",
    "kind": "normal",
    "title": "a spread of selectors, sorted",
-   "args": { "input": "#nav .item a:hover\nul li\n*\n:where(#x) .y\na[href^=\"http\"]" },
-   "expect": { "data": { "selectors": [
-     { "selector": "#nav .item a:hover", "specificity": [1, 2, 1], "value": "1,2,1" },
-     { "selector": "a[href^=\"http\"]", "specificity": [0, 1, 1], "value": "0,1,1" },
-     { "selector": ":where(#x) .y", "specificity": [0, 1, 0], "value": "0,1,0" },
-     { "selector": "ul li", "specificity": [0, 0, 2], "value": "0,0,2" },
-     { "selector": "*", "specificity": [0, 0, 0], "value": "0,0,0" }
-   ] } },
+   "args": {
+    "input": "#nav .item a:hover\nul li\n*\n:where(#x) .y\na[href^=\"http\"]"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "selector": "#nav .item a:hover",
+       "specificity": [
+        1,
+        2,
+        1
+       ],
+       "value": "1,2,1"
+      },
+      {
+       "selector": "a[href^=\"http\"]",
+       "specificity": [
+        0,
+        1,
+        1
+       ],
+       "value": "0,1,1"
+      },
+      {
+       "selector": ":where(#x) .y",
+       "specificity": [
+        0,
+        1,
+        0
+       ],
+       "value": "0,1,0"
+      },
+      {
+       "selector": "ul li",
+       "specificity": [
+        0,
+        0,
+        2
+       ],
+       "value": "0,0,2"
+      },
+      {
+       "selector": "*",
+       "specificity": [
+        0,
+        0,
+        0
+       ],
+       "value": "0,0,0"
+      }
+     ]
+    }
+   },
    "source": "Selectors 4 section 17; cssselect gives the same for the first two"
   },
   {
    "id": "n-functional",
    "kind": "normal",
    "title": ":is, :not, :has and :nth-child(of S)",
-   "args": { "input": ":is(#a, .b) p\na:not(.b, #c)\n:has(> img)\n:nth-child(2 of .x)", "sort": false },
-   "expect": { "contains": ["1,0,1  :is(#a, .b) p", "1,0,1  a:not(.b, #c)", "0,0,1  :has(> img)", "0,2,0  :nth-child(2 of .x)"] },
+   "args": {
+    "input": ":is(#a, .b) p\na:not(.b, #c)\n:has(> img)\n:nth-child(2 of .x)",
+    "sort": false
+   },
+   "expect": {
+    "contains": [
+     "1,0,1  :is(#a, .b) p",
+     "1,0,1  a:not(.b, #c)",
+     "0,0,1  :has(> img)",
+     "0,2,0  :nth-child(2 of .x)"
+    ]
+   },
    "source": "Selectors 4 section 17"
   },
   {
    "id": "n-rule-and-list",
    "kind": "normal",
    "title": "whole rules and a selector list are split",
-   "args": { "input": "a, b.c { color: red }\n.x{}" },
-   "expect": { "data": { "selectors": [
-     { "selector": "b.c", "specificity": [0, 1, 1], "value": "0,1,1" },
-     { "selector": ".x", "specificity": [0, 1, 0], "value": "0,1,0" },
-     { "selector": "a", "specificity": [0, 0, 1], "value": "0,0,1" }
-   ] } },
+   "args": {
+    "input": "a, b.c { color: red }\n.x{}"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "selector": "b.c",
+       "specificity": [
+        0,
+        1,
+        1
+       ],
+       "value": "0,1,1"
+      },
+      {
+       "selector": ".x",
+       "specificity": [
+        0,
+        1,
+        0
+       ],
+       "value": "0,1,0"
+      },
+      {
+       "selector": "a",
+       "specificity": [
+        0,
+        0,
+        1
+       ],
+       "value": "0,0,1"
+      }
+     ]
+    }
+   },
    "source": "Selectors 4 section 17"
   },
   {
    "id": "n-pseudo-elements",
    "kind": "normal",
    "title": "pseudo-elements, legacy single-colon and shadow DOM",
-   "args": { "input": "li::before\n:before\n::slotted(.a)\n:host(.b)\n::part(foo)", "sort": false },
-   "expect": { "contains": ["0,0,2  li::before", "0,0,1  :before", "0,1,1  ::slotted(.a)", "0,2,0  :host(.b)", "0,0,1  ::part(foo)"] },
+   "args": {
+    "input": "li::before\n:before\n::slotted(.a)\n:host(.b)\n::part(foo)",
+    "sort": false
+   },
+   "expect": {
+    "contains": [
+     "0,0,2  li::before",
+     "0,0,1  :before",
+     "0,1,1  ::slotted(.a)",
+     "0,2,0  :host(.b)",
+     "0,0,1  ::part(foo)"
+    ]
+   },
    "source": "Selectors 4 section 17; CSS Scoping 1 sections 3.2.1 and 3.2.2"
   },
   {
    "id": "e-comma-in-attribute",
    "kind": "edge",
    "title": "a comma inside an attribute value does not split the list",
-   "args": { "input": "[data-x=\"a,b\"] .y" },
-   "expect": { "data": { "selectors": [{ "specificity": [0, 2, 0] }] } },
+   "args": {
+    "input": "[data-x=\"a,b\"] .y"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "specificity": [
+        0,
+        2,
+        0
+       ]
+      }
+     ]
+    }
+   },
    "source": "Selectors 4"
   },
   {
    "id": "e-comment",
    "kind": "edge",
    "title": "a comment holding a comma",
-   "args": { "input": "a /* comment, here */ b" },
-   "expect": { "data": { "selectors": [{ "specificity": [0, 0, 2] }] } },
+   "args": {
+    "input": "a /* comment, here */ b"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "specificity": [
+        0,
+        0,
+        2
+       ]
+      }
+     ]
+    }
+   },
    "source": "CSS Syntax 3: comments are dropped"
   },
   {
    "id": "e-escape-space",
    "kind": "edge",
    "title": "an escape ending in a space",
-   "args": { "input": ".\\31 23 #\\#id" },
-   "expect": { "data": { "selectors": [{ "specificity": [1, 1, 0] }] } },
+   "args": {
+    "input": ".\\31 23 #\\#id"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "specificity": [
+        1,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   },
    "source": "CSS Syntax 3 section 4.3.7: one whitespace after a hex escape is part of it; Python cssselect gives (1, 1, 0)"
   },
   {
    "id": "e-vendor-pseudo",
    "kind": "edge",
    "title": "vendor-prefixed pseudo-class",
-   "args": { "input": ":-webkit-autofill" },
-   "expect": { "data": { "selectors": [{ "specificity": [0, 1, 0] }] } },
+   "args": {
+    "input": ":-webkit-autofill"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "specificity": [
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   },
    "source": "Selectors 4"
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "no selector",
-   "args": { "input": "" },
-   "expect": { "error": "at least one selector" }
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "at least one selector"
+   }
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "an unclosed :is(",
-   "args": { "input": ":is(" },
-   "expect": { "error": "Unbalanced" }
+   "args": {
+    "input": ":is("
+   },
+   "expect": {
+    "error": "Unbalanced"
+   }
   },
   {
    "id": "b-deep-nesting",
    "kind": "breaking",
    "title": "3,000 nested :is()",
-   "args": { "input": { "repeat": ":is(", "times": 3000 } },
+   "args": {
+    "input": {
+     "repeat": ":is(",
+     "times": 3000
+    }
+   },
    "outcome": "refused"
   },
   {
    "id": "b-at-rule",
    "kind": "breaking",
    "title": "an at-rule",
-   "args": { "input": "@media screen { a { } }" },
+   "args": {
+    "input": "@media screen { a { } }"
+   },
    "outcome": "either"
+  },
+  {
+   "id": "n-media-wrapper",
+   "kind": "normal",
+   "title": "selectors inside @media are read",
+   "args": {
+    "input": "@media (max-width: 600px) { .a > b:hover { color: red } }"
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "selector": ".a > b:hover",
+       "specificity": [
+        0,
+        2,
+        1
+       ],
+       "value": "0,2,1"
+      }
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: was 'Unexpected \"@\"'; Selectors 4: .a and :hover are (0,1,0) each, b is (0,0,1)"
+  },
+  {
+   "id": "n-stylesheet-at-rules",
+   "kind": "normal",
+   "title": "@supports and @layer blocks are read; @import, @layer statements, @font-face and @keyframes skipped",
+   "args": {
+    "input": "@import url(\"a.css\");\n@layer base, ui;\n@font-face { font-family: x; src: url(y) }\n@keyframes k { from { opacity: 0 } to { opacity: 1 } }\n@supports (display: grid) { @layer ui { #nav a { x: \"}\" } } }\np { }",
+    "sort": false
+   },
+   "expect": {
+    "data": {
+     "selectors": [
+      {
+       "selector": "#nav a",
+       "specificity": [
+        1,
+        0,
+        1
+       ],
+       "value": "1,0,1"
+      },
+      {
+       "selector": "p",
+       "specificity": [
+        0,
+        0,
+        1
+       ],
+       "value": "0,0,1"
+      }
+     ]
+    }
+   },
+   "source": "CSS Cascade 5 (@layer, @import), CSS Conditional 3 (@supports): only style rule preludes hold selectors"
   }
  ]
 }

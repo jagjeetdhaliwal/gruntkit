@@ -8,96 +8,164 @@
    "id": "n-basics",
    "kind": "normal",
    "title": "variables, a parametric mixin, nesting, darken and division",
-   "args": { "input": "@c: #336699;\n.m(@x) { padding: @x; }\n.a { color: @c; .m(4px); .b { color: darken(@c, 10%); } &:hover { width: (10px / 4); } }" },
-   "expect": { "text": ".a {\n  color: #336699;\n  padding: 4px;\n}\n.a .b {\n  color: #264c73;\n}\n.a:hover {\n  width: 2.5px;\n}" },
+   "args": {
+    "input": "@c: #336699;\n.m(@x) { padding: @x; }\n.a { color: @c; .m(4px); .b { color: darken(@c, 10%); } &:hover { width: (10px / 4); } }"
+   },
+   "expect": {
+    "text": ".a {\n  color: #336699;\n  padding: 4px;\n}\n.a .b {\n  color: #264c73;\n}\n.a:hover {\n  width: 2.5px;\n}"
+   },
    "source": "Less reference; darken worked by hand in HSL: 38.25, 76.5, 114.75 -> #264c73 (Less's own rounding of 76.49999)"
   },
   {
    "id": "n-guards-compressed",
    "kind": "normal",
    "title": "guarded mixins with default(), compressed",
-   "args": { "input": ".g(@a) when (@a > 10) { big: yes; }\n.g(@a) when (default()) { big: no; }\n.x { .g(20); } .y { .g(5); }", "style": "compressed" },
-   "expect": { "text": ".x{big:yes}.y{big:no}" },
+   "args": {
+    "input": ".g(@a) when (@a > 10) { big: yes; }\n.g(@a) when (default()) { big: no; }\n.x { .g(20); } .y { .g(5); }",
+    "style": "compressed"
+   },
+   "expect": {
+    "text": ".x{big:yes}.y{big:no}"
+   },
    "source": "lesscss.org mixin guards, default()"
   },
   {
    "id": "n-functions",
    "kind": "normal",
    "title": "detached ruleset and math functions",
-   "args": { "input": "@r: { color: red; }; .a { @r(); } @w: 2px; .b { width: percentage(0.5); height: unit(5, px); margin: -@w; }" },
-   "expect": { "text": ".a {\n  color: red;\n}\n.b {\n  width: 50%;\n  height: 5px;\n  margin: -2px;\n}" },
+   "args": {
+    "input": "@r: { color: red; }; .a { @r(); } @w: 2px; .b { width: percentage(0.5); height: unit(5, px); margin: -@w; }"
+   },
+   "expect": {
+    "text": ".a {\n  color: red;\n}\n.b {\n  width: 50%;\n  height: 5px;\n  margin: -2px;\n}"
+   },
    "source": "lesscss.org functions: percentage(0.5) = 50%, unit(5, px) = 5px"
   },
   {
    "id": "n-import-files",
    "kind": "normal",
    "title": "an import among the given files, .less added",
-   "args": { "input": "", "files": [{ "file": { "name": "vars.less", "text": "@c: green;" } }, { "file": { "name": "main.less", "text": "@import 'vars';\n.a { color: @c; }" } }] },
-   "expect": { "text": ".a {\n  color: green;\n}" },
+   "args": {
+    "input": "",
+    "files": [
+     {
+      "file": {
+       "name": "vars.less",
+       "text": "@c: green;"
+      }
+     },
+     {
+      "file": {
+       "name": "main.less",
+       "text": "@import 'vars';\n.a { color: @c; }"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": ".a {\n  color: green;\n}"
+   },
    "source": "Less import: extension .less is added"
   },
   {
    "id": "e-lazy-variable",
    "kind": "edge",
    "title": "a variable used before it is defined (lazy evaluation)",
-   "args": { "input": ".a { width: calc(100% - @w); } @w: 10px;" },
-   "expect": { "text": ".a {\n  width: calc(100% - 10px);\n}" },
+   "args": {
+    "input": ".a { width: calc(100% - @w); } @w: 10px;"
+   },
+   "expect": {
+    "text": ".a {\n  width: calc(100% - 10px);\n}"
+   },
    "source": "lesscss.org: variables are lazy; Less 4 evaluates variables inside calc()"
   },
   {
    "id": "e-css-url-import-kept",
    "kind": "edge",
    "title": "a CSS url() import is kept as written",
-   "args": { "input": "@import url('https://example.com/x.css');\n.a{b:c}" },
-   "expect": { "contains": ["@import url('https://example.com/x.css');"] }
+   "args": {
+    "input": "@import url('https://example.com/x.css');\n.a{b:c}"
+   },
+   "expect": {
+    "contains": [
+     "@import url('https://example.com/x.css');"
+    ]
+   }
   },
   {
    "id": "b-plugin",
    "kind": "breaking",
    "title": "@plugin",
-   "args": { "input": "@plugin 'x';" },
-   "expect": { "error": "@plugin is not supported" }
+   "args": {
+    "input": "@plugin 'x';"
+   },
+   "expect": {
+    "error": "@plugin is not supported"
+   }
   },
   {
    "id": "b-inline-js",
    "kind": "breaking",
    "title": "inline JavaScript",
-   "args": { "input": ".a { b: `1+1`; }" },
-   "expect": { "error": "JavaScript" }
+   "args": {
+    "input": ".a { b: `1+1`; }"
+   },
+   "expect": {
+    "error": "inline JavaScript (`...` in backticks) is not supported, as it would run code"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): Less's own message pointed at an option the page does not have"
   },
   {
    "id": "b-file-url",
    "kind": "breaking",
    "title": "an inline import of a local file URL",
-   "args": { "input": "@import (inline) 'file:///etc/passwd';" },
-   "expect": { "error": "never fetches" }
+   "args": {
+    "input": "@import (inline) 'file:///etc/passwd';"
+   },
+   "expect": {
+    "error": "never fetches"
+   }
   },
   {
    "id": "b-climb-out",
    "kind": "breaking",
    "title": "an import outside the project",
-   "args": { "input": "@import '../../etc/passwd';" },
-   "expect": { "error": "climbs out" }
+   "args": {
+    "input": "@import '../../etc/passwd';"
+   },
+   "expect": {
+    "error": "climbs out"
+   }
   },
   {
    "id": "b-unclosed",
    "kind": "breaking",
    "title": "an unclosed block",
-   "args": { "input": ".a { color: red" },
-   "expect": { "error": "Less error on line 1" }
+   "args": {
+    "input": ".a { color: red"
+   },
+   "expect": {
+    "error": "Less error on line 1"
+   }
   },
   {
    "id": "b-recursive-variable",
    "kind": "breaking",
    "title": "a variable defined as itself",
-   "args": { "input": "@a: @a;\n.x { y: @a; }" },
-   "expect": { "error": "Recursive variable" }
+   "args": {
+    "input": "@a: @a;\n.x { y: @a; }"
+   },
+   "expect": {
+    "error": "Recursive variable"
+   }
   },
   {
    "id": "b-recursive-mixin",
    "kind": "breaking",
    "title": "a mixin that calls itself",
-   "args": { "input": ".m() { .m(); } .a { .m(); }" },
+   "args": {
+    "input": ".m() { .m(); } .a { .m(); }"
+   },
    "outcome": "refused"
   }
  ]

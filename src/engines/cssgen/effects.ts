@@ -1,6 +1,6 @@
 import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
-import { num, parseColor, randomSource, round, toHex, type Rgba } from '../design/util.ts';
-import { cssPreview, escapeXml, rule } from './preview.ts';
+import { num, parseColor, randomSource, readCssColor, round, toHex, type Rgba } from '../design/util.ts';
+import { cssPreview, escapeXml, identRule, isIdent, rule } from './preview.ts';
 import { namedColor } from '../design/named.ts';
 
 // Generators for single CSS effects: shapes, motion, loaders, text fills,
@@ -8,10 +8,17 @@ import { namedColor } from '../design/named.ts';
 
 const className = (value: string, fallback: string): string => {
   const name = String(value).trim().replace(/^\./, '') || fallback;
-  if (!/^[A-Za-z_-][\w-]*$/.test(name)) throw new ToolError(`"${value}" is not a class name; use letters, digits, - and _`);
+  if (!isIdent(name)) throw new ToolError(`"${value}" is not a class name: ${identRule(name)}`);
   return name;
 };
 const colour = (text: string, label: string): string => toHex(parseColor(text, label));
+
+/** A colour for CSS: names, transparent and currentColor stay words, anything else becomes hex. */
+function cssColour(text: string, label: string): { css: string; rgba?: Rgba } {
+  if (/^\s*currentcolor\s*$/i.test(text)) return { css: 'currentColor' };
+  const { color, css } = readCssColor(text, label);
+  return { css: /^[a-z]+$/i.test(css) ? css.toLowerCase() : toHex(color), rgba: color };
+}
 const REDUCED = (selector: string) => `@media (prefers-reduced-motion: reduce) {\n  ${selector} { animation: none; }\n}`;
 
 // ------------------------------------------------------------------ clip-path
@@ -38,11 +45,13 @@ const SHAPES: Record<string, string> = {
   inset: 'inset(10% 10% 10% 10% round 12px)',
 };
 
+const polygon = (list: [number, number][]): string => `polygon(${list.map(([x, y]) => `${num(x, 2)}% ${num(y, 2)}%`).join(', ')})`;
+
 export const clipPath: Engine = {
   id: 'clip-path',
   params: {
     shape: { type: 'enum', values: [...Object.keys(SHAPES), 'custom', 'regular-polygon'], description: 'A ready shape, a regular polygon with any number of sides, or custom points.', default: 'hexagon' },
-    points: { type: 'text', description: 'For custom: polygon points as "x y" percentages, one per line or separated by commas (50% 0%, 100% 100%, 0% 100%).', default: '' },
+    points: { type: 'text', description: 'For custom: polygon points as "x y" percentages, one per line or separated by commas (50% 0%, 100% 100%, 0% 100%). A pasted polygon(), circle(), ellipse() or inset() value works too.', default: '' },
     sides: { type: 'number', description: 'For regular-polygon: number of sides (3-24).', default: 6 },
     rotate: { type: 'number', description: 'For regular-polygon: turn the shape by this many degrees.', default: 0 },
     selector: { type: 'string', description: 'Class name to put the rule on.', default: 'clipped' },
@@ -51,26 +60,36 @@ export const clipPath: Engine = {
     const name = className(selector, 'clipped');
     let value: string;
     let list: [number, number][] = [];
-    if (shape === 'custom' || shape === 'regular-polygon') {
-      if (shape === 'regular-polygon') {
-        if (!Number.isInteger(sides) || sides < 3 || sides > 24) throw new ToolError('sides must be a whole number from 3 to 24');
-        if (!Number.isFinite(rotate)) throw new ToolError('rotate must be a number of degrees');
-        // Whole turns change nothing; taking them off first keeps a huge angle from losing all precision.
-        const turn = rotate % 360;
-        list = Array.from({ length: sides }, (_, i) => {
-          const angle = ((-90 + turn + (360 / sides) * i) * Math.PI) / 180;
-          return [50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle)];
-        });
+    if (shape === 'regular-polygon') {
+      if (!Number.isInteger(sides) || sides < 3 || sides > 24) throw new ToolError('sides must be a whole number from 3 to 24');
+      if (!Number.isFinite(rotate)) throw new ToolError('rotate must be a number of degrees');
+      // Whole turns change nothing; taking them off first keeps a huge angle from losing all precision.
+      const turn = rotate % 360;
+      list = Array.from({ length: sides }, (_, i) => {
+        const angle = ((-90 + turn + (360 / sides) * i) * Math.PI) / 180;
+        return [50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle)];
+      });
+      value = polygon(list);
+    } else if (shape === 'custom') {
+      // A value copied from a stylesheet or DevTools: clip-path: and a trailing ; come off, and so does polygon( ).
+      const pasted = String(points).trim().replace(/^(-webkit-)?clip-path\s*:\s*/i, '').replace(/\s*;\s*$/, '');
+      const fn = /^([a-z-]+)\(([\s\S]*)\)$/i.exec(pasted);
+      const kind = fn?.[1]!.toLowerCase();
+      if (kind === 'circle' || kind === 'ellipse' || kind === 'inset') {
+        if (!/^[\w\s%.,+-]*$/.test(fn![2]!)) throw new ToolError(`"${pasted}" is not a ${kind}() value such as ${kind === 'inset' ? 'inset(10% round 12px)' : `${kind}(50% at 50% 50%)`}`);
+        value = `${kind}(${fn![2]!.trim().replace(/\s+/g, ' ')})`;
       } else {
-        const tokens = String(points).split(/[,\n]/).map((p) => p.trim()).filter(Boolean);
+        if (kind && kind !== 'polygon') throw new ToolError(`${fn![1]}() is not a shape this tool reads; paste polygon(), circle(), ellipse() or inset(), or the points alone`);
+        const inner = fn ? fn[2]!.replace(/^\s*(nonzero|evenodd)\s*,/i, '') : pasted;
+        const tokens = inner.split(/[,\n]/).map((p) => p.trim()).filter(Boolean);
         if (tokens.length < 3) throw new ToolError('custom needs at least 3 points, such as "50% 0%, 100% 100%, 0% 100%"');
         list = tokens.map((token) => {
           const m = /^(-?\d*\.?\d+)%?\s+(-?\d*\.?\d+)%?$/.exec(token);
           if (!m) throw new ToolError(`"${token}" is not a point; write it as two percentages such as 25% 75%`);
           return [Number(m[1]), Number(m[2])];
         });
+        value = polygon(list);
       }
-      value = `polygon(${list.map(([x, y]) => `${num(x, 2)}% ${num(y, 2)}%`).join(', ')})`;
     } else {
       const raw = SHAPES[shape]!;
       value = /^\w+\(/.test(raw) ? raw : `polygon(${raw})`;
@@ -91,6 +110,9 @@ const NAMED_EASING: Record<string, [number, number, number, number]> = {
   'ease-in-cubic': [0.32, 0, 0.67, 0], 'ease-out-cubic': [0.33, 1, 0.68, 1], 'ease-in-out-cubic': [0.65, 0, 0.35, 1],
   'ease-in-expo': [0.7, 0, 0.84, 0], 'ease-out-expo': [0.16, 1, 0.3, 1], 'ease-in-out-expo': [0.87, 0, 0.13, 1],
   'ease-in-back': [0.36, 0, 0.66, -0.56], 'ease-out-back': [0.34, 1.56, 0.64, 1], 'ease-in-out-back': [0.68, -0.6, 0.32, 1.6],
+  'ease-in-quart': [0.5, 0, 0.75, 0], 'ease-out-quart': [0.25, 1, 0.5, 1], 'ease-in-out-quart': [0.76, 0, 0.24, 1],
+  'ease-in-quint': [0.64, 0, 0.78, 0], 'ease-out-quint': [0.22, 1, 0.36, 1], 'ease-in-out-quint': [0.83, 0, 0.17, 1],
+  'ease-in-circ': [0.55, 0, 1, 0.45], 'ease-out-circ': [0, 0.55, 0.45, 1], 'ease-in-out-circ': [0.85, 0, 0.15, 1],
 };
 
 /** How far past 0 and 1 a curve's y values may go; CSS allows any number, but beyond this nothing usable is left. */
@@ -122,12 +144,15 @@ export function bezierAt(x: number, [x1, y1, x2, y2]: number[]): number {
 export const cubicBezier: Engine = {
   id: 'cubic-bezier',
   params: {
-    curve: { type: 'string', description: 'Four numbers x1, y1, x2, y2 (0.25, 0.1, 0.25, 1), a cubic-bezier(...) value, or a name: ease, ease-in, ease-out-back, ease-in-out-cubic and others.', default: 'ease' },
+    curve: { type: 'string', description: 'Four numbers x1, y1, x2, y2 (0.25, 0.1, 0.25, 1), a cubic-bezier(...) value or a line containing one, or a name: ease, ease-in, ease-out-back, easeInOutCubic (easings.net) and others.', default: 'ease' },
     steps: { type: 'number', description: 'How many points of the curve to list, from 0 to 1 (2-41).', default: 11 },
     duration: { type: 'number', description: 'Duration in milliseconds for the sample transition.', default: 300 },
   },
   run({ curve, steps, duration }) {
-    const text = String(curve).trim().toLowerCase();
+    // easings.net names come in camelCase (easeInOutQuad); a whole declaration gives up its cubic-bezier(…).
+    const raw = String(curve).trim();
+    const text = (/cubic-bezier\([^)]*\)/i.exec(raw)?.[0] ?? raw.replace(/([a-z])([A-Z])/g, '$1-$2').replace(/;$/, '')).toLowerCase();
+    if (/^ease-(in|out|in-out)-(elastic|bounce)$/.test(text)) throw new ToolError(`${raw} has no cubic-bezier() form: it bounces back and forth, which needs @keyframes or linear() steps`);
     let points = Object.hasOwn(NAMED_EASING, text) ? NAMED_EASING[text] : undefined;
     if (!points) {
       const numbers = text.replace(/^cubic-bezier\(|\)$/g, '').split(/[\s,]+/).filter(Boolean).map((t) => parseDecimal(t) ?? NaN);
@@ -159,7 +184,9 @@ export const cubicBezier: Engine = {
       + `<line x1="${px(0)}" y1="${py(0)}" x2="${px(x1)}" y2="${py(y1)}" stroke="#ec4899" stroke-width="2"/><line x1="${px(1)}" y1="${py(1)}" x2="${px(x2)}" y2="${py(y2)}" stroke="#0ea5e9" stroke-width="2"/>`
       + `<path d="M${px(0)} ${py(0)} C${px(x1)} ${py(y1)} ${px(x2)} ${py(y2)} ${px(1)} ${py(1)}" fill="none" stroke="#1e293b" stroke-width="3"/>`
       + `<circle cx="${px(x1)}" cy="${py(y1)}" r="5" fill="#ec4899"/><circle cx="${px(x2)}" cy="${py(y2)}" r="5" fill="#0ea5e9"/></svg>`;
-    const table = samples.map((s) => `${s.time.toFixed(2).padStart(5)}  ${s.progress.toFixed(4)}`).join('\n');
+    // Two decimals when every step lands on one (11 steps: 0.10), else three (41 steps: 0.025).
+    const places = 100 % (steps - 1) === 0 ? 2 : 3;
+    const table = samples.map((s) => `${s.time.toFixed(places).padStart(5)}  ${s.progress.toFixed(4)}`).join('\n');
     const lines = [value, ...(keyword && keyword !== value ? [`same as the keyword: ${keyword}`] : []), ...(overshoot ? ['overshoots: goes past the start or end value'] : []), '', css, '', 'time  progress', table];
     return { text: lines.join('\n'), data: { value, keyword: keyword ?? null, points, overshoot, css, samples, svg } };
   },
@@ -466,14 +493,17 @@ export const cssFilter: Engine = {
   run(args) {
     if (args.mode === 'tint') {
       const goal = parseColor(args.target, 'target');
+      if (goal.a === 0) throw new ToolError('target is fully transparent, so there is no colour to tint to; to hide the icon, use opacity: 0 or visibility: hidden');
       const { filters, loss } = solveTint(goal, String(args.seed));
-      const value = `brightness(0) saturate(100%) invert(${Math.round(filters.invert)}%) sepia(${Math.round(filters.sepia)}%) saturate(${Math.round(filters.saturate)}%) hue-rotate(${Math.round(filters.hueRotate)}deg) brightness(${Math.round(filters.brightness)}%) contrast(${Math.round(filters.contrast)}%)`;
+      // The colour search is for the opaque colour; a see-through target gets an opacity() step on the end.
+      const alpha = goal.a < 1 ? Math.round(goal.a * 100) : 100;
+      const value = `brightness(0) saturate(100%) invert(${Math.round(filters.invert)}%) sepia(${Math.round(filters.sepia)}%) saturate(${Math.round(filters.saturate)}%) hue-rotate(${Math.round(filters.hueRotate)}deg) brightness(${Math.round(filters.brightness)}%) contrast(${Math.round(filters.contrast)}%)${alpha < 100 ? ` opacity(${alpha}%)` : ''}`;
       const rounded = { invert: Math.round(filters.invert), sepia: Math.round(filters.sepia), saturate: Math.round(filters.saturate), hueRotate: Math.round(filters.hueRotate), brightness: Math.round(filters.brightness), contrast: Math.round(filters.contrast) };
       const result = applyFilters([0, 0, 0], rounded);
-      const got = toHex({ r: result[0], g: result[1], b: result[2], a: 1 });
+      const got = toHex({ r: result[0], g: result[1], b: result[2], a: alpha / 100 });
       const quality = loss < 1 ? 'near exact' : loss < 5 ? 'very close' : loss < 15 ? 'close' : 'rough; try another seed';
       const css = `filter: ${value};`;
-      const svg = cssPreview(`.gk-stage{display:flex;gap:24px;align-items:center;justify-content:center;background:#ffffff}.sw{width:80px;height:80px;border-radius:12px}.a{background:${toHex(goal)}}.b{background:#000;filter:${value}}`, '<div class="sw a"></div><div class="sw b"></div>', { title: 'Target and filtered colour', width: 240, height: 120 });
+      const svg = cssPreview(`.gk-stage{display:flex;gap:24px;align-items:center;justify-content:center;background:#ffffff}.sw{width:80px;height:80px;border-radius:12px}.a{background:${toHex(goal)}}.b{background:#000;filter:${value}}figure{margin:0;text-align:center;font-size:12px;color:#475569}`, '<figure><div class="sw a"></div>target</figure><figure><div class="sw b"></div>result</figure>', { title: 'Target and filtered colour', width: 240, height: 130 });
       return { text: `${css}\n\ngives ${got} for target ${toHex(goal)} (${quality}, loss ${num(loss, 2)})\nThe leading brightness(0) saturate(100%) makes any icon black first.`, data: { css, value, result: got, loss: Number(num(loss, 3)), svg } };
     }
     const ranges: [string, number, number, number, string][] = [
@@ -499,9 +529,9 @@ export const cssScrollbar: Engine = {
   id: 'css-scrollbar',
   params: {
     width: { type: 'number', description: 'Scrollbar thickness in pixels for Chrome, Edge and Safari (4-24). Firefox offers only thin or auto.', default: 10 },
-    thumb: { type: 'string', description: 'Colour of the thumb (the part you drag).', default: '#94a3b8' },
+    thumb: { type: 'string', description: 'Colour of the thumb (the part you drag): hex, rgb(), hsl(), a colour name or currentColor.', default: '#94a3b8' },
     thumbHover: { type: 'string', description: 'Thumb colour on hover. Empty darkens the thumb slightly.', default: '' },
-    track: { type: 'string', description: 'Colour of the track.', default: '#f1f5f9' },
+    track: { type: 'string', description: 'Colour of the track; transparent lets the background show through.', default: '#f1f5f9' },
     radius: { type: 'number', description: 'Corner radius of the thumb in pixels.', default: 8 },
     scope: { type: 'string', description: 'Selector to style: html for the whole page, or a class such as .panel.', default: 'html' },
   },
@@ -510,12 +540,15 @@ export const cssScrollbar: Engine = {
     if (!(radius >= 0 && radius <= 24)) throw new ToolError('radius must be from 0 to 24 pixels');
     const selector = String(scope).trim() || 'html';
     if (!/^(html|body|:root|[.#]?[A-Za-z_-][\w-]*)$/.test(selector)) throw new ToolError('scope must be html, body or a single class or id such as .panel');
-    const [t, tr] = [colour(thumb, 'thumb'), colour(track, 'track')];
-    const base = parseColor(t);
-    // Darker, with the thumb's own opacity.
-    const hover = thumbHover.trim() ? colour(thumbHover, 'thumbHover') : toHex({ r: base.r * 0.8, g: base.g * 0.8, b: base.b * 0.8, a: base.a });
+    const [thumbColour, trackColour] = [cssColour(thumb, 'thumb'), cssColour(track, 'track')];
+    const [t, tr] = [thumbColour.css, trackColour.css];
+    const base = thumbColour.rgba;
+    // Darker, with the thumb's own opacity; currentColor cannot be darkened, so it stays.
+    const hover = thumbHover.trim() ? cssColour(thumbHover, 'thumbHover').css : base ? toHex({ r: base.r * 0.8, g: base.g * 0.8, b: base.b * 0.8, a: base.a }) : t;
     // The track-coloured border insets the thumb; on a thin bar it would cover the thumb, so it shrinks.
     const inset = Math.max(0, Math.min(2, Math.floor((Math.round(width) - 4) / 2)));
+    // A see-through track cannot paint the inset border, so the border is clear and the thumb's background stops inside it.
+    const clear = inset > 0 && trackColour.rgba?.a !== 1;
     const inner = selector === 'html' || selector === ':root' ? '' : `${selector}`;
     const w = (part: string) => `${inner}::-webkit-scrollbar${part}`;
     const css = [
@@ -526,8 +559,9 @@ export const cssScrollbar: Engine = {
       `@supports not (scrollbar-color: auto) {`,
       `  ${w('')} { width: ${Math.round(width)}px; height: ${Math.round(width)}px; }`,
       `  ${w('-track')} { background: ${tr}; }`,
-      `  ${w('-thumb')} { background: ${t}; border-radius: ${Math.round(radius)}px;${inset ? ` border: ${inset}px solid ${tr};` : ''} }`,
-      `  ${w('-thumb:hover')} { background: ${hover}; }`,
+      `  ${w('-thumb')} { background: ${t}; border-radius: ${Math.round(radius)}px;${!inset ? '' : clear ? ` border: ${inset}px solid transparent; background-clip: padding-box;` : ` border: ${inset}px solid ${tr};`} }`,
+      // background-color, so the hover keeps the background-clip above.
+      `  ${w('-thumb:hover')} { background${clear ? '-color' : ''}: ${hover}; }`,
       '}',
     ].join('\n');
     return { text: css, data: { css } };
@@ -575,7 +609,7 @@ export const cssTriangle: Engine = {
     width: { type: 'number', description: 'Width in pixels.', default: 40 },
     height: { type: 'number', description: 'Height in pixels.', default: 30 },
     color: { type: 'string', description: 'Fill colour.', default: '#4f46e5' },
-    method: { type: 'enum', values: ['border', 'clip-path'], description: 'border uses the classic transparent-border trick and works everywhere; clip-path is simpler and can take a gradient or image.', default: 'border' },
+    method: { type: 'enum', values: ['border', 'clip-path'], description: 'border uses the classic transparent-border trick and works everywhere; clip-path is simpler, and you can swap its background for a gradient or image afterwards.', default: 'border' },
     name: { type: 'string', description: 'Class name.', default: 'triangle' },
   },
   run({ direction, width, height, color, method, name }) {
@@ -701,14 +735,47 @@ export function specificity(selector: string): Spec {
   return total;
 }
 
+/** At-rules whose blocks hold more rules, so their selectors are read. */
+const GROUPING_RULE = /^@(media|supports|layer|container|scope|starting-style|document|-moz-document)\b/i;
+
+/**
+ * The selectors in a list or a stylesheet: each rule's prelude, read inside @media, @supports, @layer and
+ * @container too. Declaration blocks and other at-rules (@font-face, @keyframes, @import) are skipped.
+ */
+function selectorsOf(text: string): string[] {
+  const out: string[] = [];
+  const take = (part: string) => { for (const line of part.split(/\r?\n/)) if (line.trim()) out.push(...splitTop(line).filter(Boolean)); };
+  let prelude = '';
+  let quote = '';
+  let skip = 0; // depth inside a block that holds no selectors
+  for (const ch of text.replace(/\/\*[\s\S]*?\*\//g, '')) {
+    if (quote || ch === '"' || ch === "'") {
+      if (!skip) prelude += ch;
+      quote = quote ? (ch === quote ? '' : quote) : ch;
+      continue;
+    }
+    if (skip) { if (ch === '{') skip++; else if (ch === '}') skip--; continue; }
+    if (ch === '{') {
+      const head = prelude.trim();
+      prelude = '';
+      if (!head.startsWith('@')) take(head);
+      if (!GROUPING_RULE.test(head)) skip = 1;
+    } else if (ch === '}') prelude = '';
+    else if (ch === ';' && prelude.trim().startsWith('@')) prelude = '';
+    else prelude += ch;
+  }
+  take(prelude);
+  return out;
+}
+
 export const cssSpecificity: Engine = {
   id: 'css-specificity',
   params: {
-    input: { type: 'text', description: 'CSS selectors, one per line. A selector list (a, b) is split into its parts. Whole rules are fine; only the selectors before { are read.', required: true },
+    input: { type: 'text', description: 'CSS selectors, one per line. A selector list (a, b) is split into its parts. Whole rules or a stylesheet are fine: only the selectors before { are read, including those inside @media, @supports, @layer and @container.', required: true },
     sort: { type: 'boolean', description: 'Sort from highest to lowest specificity.', default: true },
   },
   run({ input, sort }) {
-    const selectors = String(input).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '\n').split(/\r?\n/).flatMap((line) => (line.trim() ? splitTop(line) : [])).filter(Boolean);
+    const selectors = selectorsOf(String(input));
     if (selectors.length === 0) throw new ToolError('Enter at least one selector');
     const rows = selectors.map((selector, order) => ({ selector, specificity: specificity(selector), order }));
     if (sort) rows.sort((a, b) => compare(b.specificity, a.specificity) || a.order - b.order);

@@ -180,6 +180,18 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-not-html",
+   "kind": "breaking",
+   "title": "JSON or plain text is not reported as a clean pass",
+   "args": {
+    "input": "{\"a\":1}"
+   },
+   "expect": {
+    "error": "No HTML elements found"
+   },
+   "source": "by-hand review 2026-12-14: gave '0 errors, 0 warnings, 0 notices' for something that was never HTML"
   }
  ]
 }

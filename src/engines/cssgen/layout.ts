@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { cssPreview, length, rule } from './preview.ts';
+import { cssPreview, identRule, isIdent, length, rule } from './preview.ts';
 
 // CSS grid and flexbox containers, written out with the HTML to try them.
 
@@ -27,7 +27,57 @@ function track(value: string, label: string): string {
     else if (ch === ')' && --depth < 0) break;
   }
   if (depth !== 0) throw new ToolError(`${label}: "${text}" has ${depth > 0 ? 'a ( that is never closed' : 'a ) without its ('}`);
+  trackList(text, label, false);
   return text;
+}
+
+/** Split at top-level separators, keeping (…) and […] whole. */
+function splitTop(text: string, separator: RegExp): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of text) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (depth === 0 && separator.test(ch)) { if (current.trim()) parts.push(current.trim()); current = ''; continue; }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+const LENGTH_OR_PERCENT = /^(0|\d*\.?\d+(px|rem|em|%|vh|vw|vmin|vmax|vi|vb|ch|ex|ic|cap|lh|rlh|pt|pc|cm|mm|q|in|svh|svw|dvh|dvw|lvh|lvw|cqw|cqh|cqi|cqb|cqmin|cqmax))$/i;
+const MATH = /^(calc|min|max|clamp|var|env)\(.*\)$/is;
+
+/** <track-breadth>: a length, %, fr, auto, min-content, max-content or a math function. */
+const isBreadth = (t: string): boolean => LENGTH_OR_PERCENT.test(t) || /^\d*\.?\d+fr$/i.test(t) || /^(auto|min-content|max-content)$/i.test(t) || MATH.test(t);
+
+/** Check a track list against the grid-template-columns grammar (CSS Grid 1, 7.2), loosely. */
+function trackList(text: string, label: string, inRepeat: boolean): void {
+  const refuse = (token: string): never => {
+    throw new ToolError(`${label}: "${token}" is not a track size; use lengths (200px), %, fr (1fr), auto, min-content, max-content, minmax(160px, 1fr), fit-content(300px) or repeat(3, 1fr)`);
+  };
+  for (const token of splitTop(text, /\s/)) {
+    if (token.startsWith('[')) {
+      // Line names: [main-start] or [a b].
+      const names = token.endsWith(']') ? token.slice(1, -1).trim().split(/\s+/).filter(Boolean) : [];
+      if (!token.endsWith(']') || names.some((n) => !isIdent(n) || /^span$/i.test(n))) throw new ToolError(`${label}: "${token}" is not a list of line names such as [main-start]`);
+      continue;
+    }
+    const call = /^([a-z-]+)\((.*)\)$/is.exec(token);
+    if (!call) { if (!isBreadth(token)) refuse(token); continue; }
+    const fn = call[1]!.toLowerCase();
+    const args = splitTop(call[2]!, /,/);
+    if (fn === 'minmax') {
+      if (args.length !== 2 || !args.every(isBreadth)) refuse(token);
+    } else if (fn === 'fit-content') {
+      if (args.length !== 1 || !(LENGTH_OR_PERCENT.test(args[0]!) || MATH.test(args[0]!))) refuse(token);
+    } else if (fn === 'repeat') {
+      if (inRepeat) throw new ToolError(`${label}: repeat() cannot be nested inside repeat()`);
+      if (args.length !== 2 || !/^([1-9]\d*|auto-fill|auto-fit)$/i.test(args[0]!)) throw new ToolError(`${label}: "${token}" must be repeat(count, tracks), with a count such as 3, auto-fill or auto-fit`);
+      trackList(args[1]!, label, true);
+    } else if (!MATH.test(token)) refuse(token);
+  }
 }
 
 /** Number of tracks a template gives, when it can be counted without layout. */
@@ -64,7 +114,7 @@ export const cssGrid: Engine = {
   },
   run({ columns, rows, gap, areas, items, justifyItems, alignItems, selector }) {
     const name = String(selector).trim().replace(/^\./, '');
-    if (!/^[A-Za-z_-][\w-]*$/.test(name)) throw new ToolError('selector must be a class name such as grid or page-layout');
+    if (!isIdent(name)) throw new ToolError(`selector must be a class name such as grid or page-layout: ${identRule(name)}`);
     const gaps = gapList(gap);
     const areaRows = String(areas).split(/\r\n|\r|\n/).map((line) => line.trim().replace(/^["']|["']$/g, '').trim()).filter(Boolean);
     const declarations: [string, string | undefined][] = [['display', 'grid']];
@@ -75,7 +125,7 @@ export const cssGrid: Engine = {
       const grid = areaRows.map((line) => line.split(/\s+/));
       const width = grid[0]!.length;
       if (grid.some((r) => r.length !== width)) throw new ToolError('Every row of areas needs the same number of cells');
-      for (const cell of grid.flat()) if (!/^(\.+|[A-Za-z_-][\w-]*)$/.test(cell)) throw new ToolError(`"${cell}" is not an area name; use letters, digits, - and _, or . for an empty cell`);
+      for (const cell of grid.flat()) if (!/^\.+$/.test(cell) && !isIdent(cell)) throw new ToolError(`"${cell}" is not an area name: ${identRule(cell)}, or . for an empty cell`);
       names = [...new Set(grid.flat().filter((c) => !c.startsWith('.')))];
       for (const area of names) {
         // Each named area must be one filled rectangle.
@@ -132,7 +182,7 @@ export const cssFlex: Engine = {
   },
   run({ direction, wrap, justifyContent, alignItems, alignContent, gap, items, grow, selector }) {
     const name = String(selector).trim().replace(/^\./, '');
-    if (!/^[A-Za-z_-][\w-]*$/.test(name)) throw new ToolError('selector must be a class name such as flex or toolbar');
+    if (!isIdent(name)) throw new ToolError(`selector must be a class name such as flex or toolbar: ${identRule(name)}`);
     if (!Number.isInteger(items) || items < 1 || items > 24) throw new ToolError('items must be a whole number from 1 to 24');
     const gaps = gapList(gap);
     const declarations: [string, string | undefined][] = [

@@ -173,6 +173,82 @@
     "kind": "bogus"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-input-type",
+   "kind": "normal",
+   "title": "an input element found by its type",
+   "args": {
+    "input": "<input type=\"checkbox\">"
+   },
+   "expect": {
+    "contains": [
+     "checkbox (widget)"
+    ],
+    "data": {
+     "count": 1
+    }
+   },
+   "source": "by-hand review 2026-12-14: was 'No ARIA role matches'. HTML-AAM: input type=checkbox maps to checkbox"
+  },
+  {
+   "id": "e-input-type-bare",
+   "kind": "edge",
+   "title": "input type=email, unquoted",
+   "args": {
+    "input": "input type=email"
+   },
+   "expect": {
+    "contains": [
+     "textbox (widget)"
+    ]
+   },
+   "source": "HTML-AAM: input type=email with no list attribute maps to textbox"
+  },
+  {
+   "id": "n-aria-attribute",
+   "kind": "normal",
+   "title": "a state name lists the roles that take it",
+   "args": {
+    "input": "aria-expanded"
+   },
+   "expect": {
+    "contains": [
+     "aria-expanded is a state or property, not a role.",
+     "Required on: combobox."
+    ],
+    "data": {
+     "count": 12
+    }
+   },
+   "source": "WAI-ARIA 1.2 aria-expanded, Used in Roles: application, button, checkbox, combobox, gridcell, link, listbox, menuitem, row, rowheader, tab, treeitem; combobox requires it"
+  },
+  {
+   "id": "e-global-attribute",
+   "kind": "edge",
+   "title": "a global property",
+   "args": {
+    "input": "aria-label"
+   },
+   "expect": {
+    "contains": [
+     "global"
+    ]
+   },
+   "source": "WAI-ARIA 1.2 section 6.4 Global States and Properties"
+  },
+  {
+   "id": "b-kind-hides-role",
+   "kind": "breaking",
+   "title": "a role the Kind filter leaves out",
+   "args": {
+    "input": "tablist",
+    "kind": "landmark"
+   },
+   "expect": {
+    "error": "tablist is a composite widget role, not a landmark; set Kind to all"
+   },
+   "source": "by-hand review 2026-12-14: said 'No ARIA role matches', as if tablist did not exist"
   }
  ]
 }

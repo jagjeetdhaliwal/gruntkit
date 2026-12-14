@@ -57,8 +57,8 @@
    "kind": "edge",
    "title": "Unicode address and subject",
    "args": {
-    "to": "j\u00f6rg@m\u00fcnchen.de",
-    "subject": "Gr\u00fc\u00dfe \ud83d\ude42"
+    "to": "jörg@münchen.de",
+    "subject": "Grüße 🙂"
    },
    "expect": {
     "data": {
@@ -141,6 +141,45 @@
     "body": "a\ud800"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-named-address",
+   "kind": "edge",
+   "title": "an address pasted as 'Name <addr>' or with mailto: keeps only the address",
+   "args": {
+    "to": "Jöhn Doe <john@example.com>",
+    "cc": "mailto:c@example.com"
+   },
+   "expect": {
+    "data": {
+     "url": "mailto:john@example.com?cc=c@example.com"
+    }
+   },
+   "source": "by-hand review 2026-12-14: mail programs copy 'Name <addr>'; RFC 6068 takes only the addr-spec"
+  },
+  {
+   "id": "b-subject-in-to",
+   "kind": "breaking",
+   "title": "part of a mailto URL pasted into To",
+   "args": {
+    "to": "a@b.com?subject=x"
+   },
+   "expect": {
+    "error": "subject"
+   },
+   "source": "by-hand review 2026-12-14: was written as mailto:a@b.com%3Fsubject%3Dx, an address that cannot exist"
+  },
+  {
+   "id": "b-slash-in-domain",
+   "kind": "breaking",
+   "title": "a / in the domain",
+   "args": {
+    "to": "a@b/c.com"
+   },
+   "source": "RFC 5321 domain: letters, digits, hyphens and dots",
+   "expect": {
+    "error": "not an email address"
+   }
   }
  ]
 }
