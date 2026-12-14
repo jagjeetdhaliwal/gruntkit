@@ -38,19 +38,20 @@ export const audioEqualizer: Engine = {
   outputsFiles: true,
   params: {
     input: inputParam,
-    preset: { type: 'enum', values: Object.keys(EQ_PRESETS), default: 'bass-boost', description: 'A starting curve: bass-boost (+8 dB lows), bass-cut, treble-boost, vocal (clearer speech), loudness, or custom. bass, mid and treble are added to it.' },
-    bass: { type: 'number', default: 0, description: 'Low shelf at 100 Hz, in dB (-24 to 24), added to the preset.' },
-    mid: { type: 'number', default: 0, description: 'Bell at 1 kHz, one octave wide, in dB (-24 to 24), added to the preset.' },
-    treble: { type: 'number', default: 0, description: 'High shelf at 8 kHz, in dB (-24 to 24), added to the preset.' },
+    preset: { type: 'enum', values: Object.keys(EQ_PRESETS), default: 'bass-boost', description: 'A starting curve: bass-boost (+8 dB lows), bass-cut, treble-boost, vocal (clearer speech), loudness, or custom (flat). A bass, mid or treble you set (not 0) is used in place of the preset\'s value for it.' },
+    bass: { type: 'number', default: 0, description: 'Low shelf at 100 Hz, in dB (-24 to 24). 0 keeps the preset\'s bass; any other value replaces it.' },
+    mid: { type: 'number', default: 0, description: 'Bell at 1 kHz, one octave wide, in dB (-24 to 24). 0 keeps the preset\'s mid; any other value replaces it.' },
+    treble: { type: 'number', default: 0, description: 'High shelf at 8 kHz, in dB (-24 to 24). 0 keeps the preset\'s treble; any other value replaces it.' },
     bands: { type: 'string', default: '', description: 'Extra bell bands, one octave wide, as "frequency:gain" pairs: "60:+4, 3000:-2.5" (up to 10).' },
     ...audioOutParams,
   },
   async run(args, platform) {
     const src = await load(platform, args.input);
     const preset = EQ_PRESETS[args.preset]!;
-    const bass = checkNumber(preset.bass + Number(args.bass), -24, 24, 'bass');
-    const mid = checkNumber(preset.mid + Number(args.mid), -24, 24, 'mid');
-    const treble = checkNumber(preset.treble + Number(args.treble), -24, 24, 'treble');
+    // A value you set replaces the preset's for that control; 0 leaves the preset's.
+    const own = { bass: checkNumber(args.bass, -24, 24, 'bass'), mid: checkNumber(args.mid, -24, 24, 'mid'), treble: checkNumber(args.treble, -24, 24, 'treble') };
+    const bass = own.bass || preset.bass, mid = own.mid || preset.mid, treble = own.treble || preset.treble;
+    const replaced = (['bass', 'mid', 'treble'] as const).filter((k) => own[k] && preset[k] && own[k] !== preset[k]);
     const bands = parseBands(String(args.bands));
     const filters: string[] = [];
     if (bass) filters.push(`bass=g=${num(bass)}:f=100:t=s:w=0.7`);
@@ -62,7 +63,8 @@ export const audioEqualizer: Engine = {
     const file = fileOf(src, 'eq', made);
     const parts = [bass && `bass ${signed(bass)} dB`, mid && `mid ${signed(mid)} dB`, treble && `treble ${signed(treble)} dB`, ...bands.filter((b) => b.db).map((b) => `${num(b.hz)} Hz ${signed(b.db)} dB`)].filter(Boolean);
     const boost = Math.max(bass, mid, treble, ...bands.map((b) => b.db));
-    return result(file, made.label, [`Equalised (${preset.label}): ${parts.join(', ')}.`, ...(boost > 0 ? [`Boosting can make loud audio clip; lower the volume by about ${num(boost)} dB first if it distorts.`] : [])],
+    const note = replaced.length ? [`Your ${replaced.join(' and ')} replaced the preset's (${replaced.map((k) => `${k} ${signed(preset[k])} dB`).join(', ')}).`] : [];
+    return result(file, made.label, [`Equalised (${preset.label}): ${parts.join(', ')}.`, ...note, ...(boost > 0 ? [`Boosting can make loud audio clip; lower the volume by about ${num(boost)} dB first if it distorts.`] : [])],
       { format: args.format, bass, mid, treble, bands });
   },
 };
@@ -106,7 +108,9 @@ export const audioReverb: Engine = {
       label = `${room.label} reverb`;
     }
     // The input is padded with silence first, so the echoes ring out past the end instead of being cut off.
-    const filters = [`apad=pad_dur=${num(tail)}`, `aecho=1:${num(mix)}:${delays.map((d) => num(Math.round(d))).join('|')}:${decays.map((d) => num(Math.round(d * 1e4) / 1e4)).join('|')}`, `atrim=end=${num(round3(src.duration + tail))}`];
+    // The dry sound passes at full level; mix scales only the reflections.
+    const wet = decays.map((d) => num(Math.max(1e-4, Math.round(d * mix * 1e4) / 1e4)));
+    const filters = [`apad=pad_dur=${num(tail)}`, `aecho=1:1:${delays.map((d) => num(Math.round(d))).join('|')}:${wet.join('|')}`, `atrim=end=${num(round3(src.duration + tail))}`];
     const made = await filtered(platform, src, filters, outOf(args));
     const file = fileOf(src, args.effect, made);
     return result(file, made.label, [`Added ${label} at ${Math.round(mix * 100)}% strength; ${num(tail)} s of silence was added so the effect can fade out.`],
@@ -146,13 +150,14 @@ export const voiceChanger: Engine = {
       chipmunk: () => pitch(7),
       helium: () => pitch(4),
       deep: () => pitch(-5),
-      monster: () => [...pitch(-9), 'apad=pad_dur=0.3', 'aecho=1:0.6:60|120:0.4|0.25', `atrim=end=${num(round3(src.duration + 0.3))}`],
+      // The echoes keep the overall level (out gain 1, light repeats); both echo voices are cut back to the input's length.
+      monster: () => [...pitch(-9), 'aecho=1:1:60|120:0.3|0.2', `atrim=end=${num(round3(src.duration))}`],
       // Robot: keep every bin's strength, throw away its phase.
       robot: () => ['afftfilt=real=\'hypot(re,im)\':imag=\'0\':win_size=512:overlap=0.75'],
       telephone: () => ['highpass=f=300:poles=2', 'highpass=f=300:poles=2', 'lowpass=f=3400:poles=2', 'lowpass=f=3400:poles=2'],
       radio: () => ['highpass=f=500:poles=2', 'lowpass=f=2600:poles=2', 'volume=6dB', 'asoftclip=type=tanh', 'volume=-3dB'],
       alien: () => [...pitch(3), 'vibrato=f=9:d=0.35'],
-      cave: () => ['apad=pad_dur=2', 'lowpass=f=5000', 'aecho=1:0.7:180|370|560:0.45|0.3|0.2', `atrim=end=${num(round3(src.duration + 2))}`],
+      cave: () => ['lowpass=f=5000', 'aecho=1:0.7:180|370|560:0.45|0.3|0.2', `atrim=end=${num(round3(src.duration))}`],
     }[args.voice as 'chipmunk']();
     const made = await filtered(platform, src, filters, outOf(args));
     const file = fileOf(src, args.voice, made);
@@ -176,9 +181,10 @@ export const audio8d: Engine = {
     const src = await load(platform, args.input);
     const period = checkNumber(args.seconds, 1, 60, 'seconds');
     const depth = checkNumber(args.depth, 0.1, 1, 'depth');
-    // Mono to both sides first, then a slow sine pan: left and right levels move in opposite directions.
+    // Everything is folded to one centred signal on both sides first (a stereo part panned to one ear
+    // would otherwise only throb there), then a slow sine pan: left and right levels move in opposite directions.
     const filters = [
-      ...(src.channels === 1 ? ['pan=stereo|c0=c0|c1=c0'] : src.channels > 2 ? ['pan=stereo|c0=0.5*c0+0.5*c2|c1=0.5*c1+0.5*c2'] : []),
+      src.channels === 1 ? 'pan=stereo|c0=c0|c1=c0' : src.channels === 2 ? 'pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1' : 'pan=stereo|c0=0.25*c0+0.25*c1+0.5*c2|c1=0.25*c0+0.25*c1+0.5*c2',
       `apulsator=mode=sine:hz=${num(Math.round((1 / period) * 1e5) / 1e5)}:amount=${num(depth)}:offset_l=0:offset_r=0.5`,
       ...(args.space ? ['aecho=1:0.3:37|61:0.25|0.18'] : []),
       // The echo would otherwise add a few milliseconds at the end.
@@ -219,11 +225,12 @@ export const audioMix: Engine = {
     const duration = args.length === 'main' ? lengthA : args.length === 'longest' ? Math.max(lengthA, back.duration) : Math.min(lengthA, back.duration);
     // A fade longer than half the mix is shortened to half.
     const fade = round3(Math.min(checkNumber(args.fadeOut, 0, 60, 'fadeOut'), duration / 2));
-    const fit = `aresample=${main.rate},aformat=sample_fmts=fltp:channel_layouts=${layout}`;
+    // A mono track is copied to both sides at full level; aformat's own upmix would lower it by 3 dB.
+    const fit = (track: { channels: number }) => `${track.channels === 1 && channels === 2 ? 'pan=stereo|c0=c0|c1=c0,' : ''}aresample=${main.rate},aformat=sample_fmts=fltp:channel_layouts=${layout}`;
     const delayed = delay > 0 ? `,adelay=delays=${Math.round(delay * 1000)}:all=1` : '';
     const graph = [
-      `[0:a:0]${fit},volume=${num(gainA)}dB${delayed}[a]`,
-      `[1:a:0]${fit},volume=${num(gainB)}dB[b]`,
+      `[0:a:0]${fit(main)},volume=${num(gainA)}dB${delayed}[a]`,
+      `[1:a:0]${fit(back)},volume=${num(gainB)}dB[b]`,
       // normalize=0 keeps each track at the gain asked for; without it amix halves both.
       `[a][b]amix=inputs=2:duration=longest:normalize=0,atrim=end=${num(duration)}${fade > 0 ? `,afade=t=out:st=${num(Math.max(0, duration - fade))}:d=${num(fade)}` : ''}[out]`,
     ].join(';');
@@ -343,17 +350,29 @@ export const audioMetadata: Engine = {
     const name = jobName(file);
     const inputs = [{ name, bytes: file.bytes }, { name: 'meta.txt', bytes: new TextEncoder().encode(meta) }];
     const metaInput = ['-protocol_whitelist', 'file', '-format_whitelist', 'ffmetadata', '-f', 'ffmetadata', '-i', 'meta.txt'];
-    const hadCover = info.streams.some((s) => s.type === 'video');
+    // info.video is a real picture track (cover art is left out of it); only the attached pictures are a cover.
+    // A real video is not copied into the audio file: the sound and tags are kept and the result says so.
+    const videoDropped = info.video !== null;
+    const oldCover = info.streams.find((s) => s.cover);
     const coverArgs: string[] = [];
     let coverName = '';
     if (args.cover) {
-      const pic = await probe(platform, args.cover);
-      const codec = pic.video?.codec;
-      if (codec !== 'mjpeg' && codec !== 'png') throw new ToolError(`${args.cover.name} is not a JPEG or PNG picture`);
-      coverName = `cover.${codec === 'png' ? 'png' : 'jpg'}`;
+      // Judge the picture by its first bytes, not its name: the probe takes a codec from the extension alone.
+      const head = args.cover.bytes;
+      const jpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+      const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => head[i] === b);
+      if (!jpeg && !png) throw new ToolError(`${args.cover.name} is not a JPEG or PNG picture (it may be damaged or another kind of file)`);
+      let pic;
+      try {
+        pic = await probe(platform, args.cover);
+      } catch {
+        throw new ToolError(`${args.cover.name} is not a readable picture: it may be damaged or cut short; use a JPEG or PNG`);
+      }
+      if (!(pic.video && pic.video.width > 0 && pic.video.height > 0)) throw new ToolError(`${args.cover.name} is not a readable picture: its size could not be read; use a JPEG or PNG`);
+      coverName = `cover.${png ? 'png' : 'jpg'}`;
       inputs.push({ name: coverName, bytes: args.cover.bytes });
       coverArgs.push('-map', '2:v:0', '-c:v', 'copy', '-disposition:v:0', 'attached_pic', '-metadata:s:v:0', 'comment=Cover (front)');
-    } else if (hadCover && !args.clear) coverArgs.push('-map', '0:v:0', '-c:v', 'copy', '-disposition:v:0', 'attached_pic');
+    } else if (oldCover && !args.clear) coverArgs.push('-map', `0:${oldCover.index}`, '-c:v', 'copy', '-disposition:v:0', 'attached_pic');
     const out = `out.${ext}`;
     const files = await ffmpeg(platform, inputs, [[
       ...input(name), ...metaInput, ...(coverName ? input(coverName) : []),
@@ -370,11 +389,12 @@ export const audioMetadata: Engine = {
     return {
       text: [
         `${result.name}: ${size(result.bytes.length)}, sound copied unchanged.`,
+        ...(videoDropped ? [`${file.name} is a video: only its sound was kept, in ${ext.toUpperCase()}; the picture track was left out.`] : []),
         ...Object.entries(written).map(([k, v]) => `${k}: ${v}`),
         `Cover: ${coverNow ? (args.cover ? `embedded ${args.cover.name}` : 'kept') : 'none'}.`,
         ...(missing.length ? [`Not stored by the ${ext.toUpperCase()} format: ${missing.join(', ')}.`] : []),
       ].join('\n'),
-      data: { name: result.name, tags: written, cover: coverNow },
+      data: { name: result.name, tags: written, cover: coverNow, ...(videoDropped ? { videoDropped: true } : {}) },
       files: [result],
     };
   },

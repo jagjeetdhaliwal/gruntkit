@@ -470,6 +470,10 @@ export function keysOf(profile: number[]): KeyGuess[] {
   return guesses.sort((a, b) => b.correlation - a.correlation);
 }
 
+/** Best and next-best correlations closer than this are a tie; a best fit under WEAK_KEY is no clear key. */
+const CLOSE_KEYS = 0.05;
+const WEAK_KEY = 0.6;
+
 export const keyDetect: Engine = {
   id: 'key-detect',
   params: { input: audioParam },
@@ -479,15 +483,24 @@ export const keyDetect: Engine = {
     if (profile.every((v) => v === 0)) throw new ToolError(`${args.input.name} is silent or has no pitched sound to read a key from`);
     const [best, next] = keysOf(profile) as [KeyGuess, KeyGuess];
     const total = profile.reduce((a, b) => a + b, 0);
-    const share = Object.fromEntries(profile.map((v, i) => [pcName(i, false), round(v / total, 3)]));
+    // Notes are spelled as the key spells them: flats in F, Bb, Eb, Ab, Db major and D, G, C, F, Bb, Eb minor.
+    const flats = (best.mode === 'major' ? ['F', 'Bb', 'Eb', 'Ab', 'Db'] : ['D', 'G', 'C', 'F', 'Bb', 'Eb']).includes(best.tonic);
+    const share = Object.fromEntries(profile.map((v, i) => [pcName(i, flats), round(v / total, 3)]));
+    // A near tie, or a weak fit (little pitched sound, such as drums), is a guess and is said to be one.
+    const close = best.correlation - next.correlation < CLOSE_KEYS;
+    const weak = best.correlation < WEAK_KEY;
+    const caution = close
+      ? `No clear key: ${best.key} and ${next.key} fit about equally well, so take ${best.key} as a guess.`
+      : weak ? `No clear key: even ${best.key} fits weakly (under ${WEAK_KEY}), as when there is little pitched sound (drums, speech) or the key changes; take it as a guess.` : '';
     const relative = best.mode === 'major' ? `${MINOR_NAMES[(MAJOR_NAMES.indexOf(best.tonic) + 9) % 12]} minor` : `${MAJOR_NAMES[(MINOR_NAMES.indexOf(best.tonic) + 3) % 12]} major`;
     return {
       text: [
         `${best.key} (Camelot ${best.camelot}), correlation ${best.correlation} with the Krumhansl-Kessler profile.`,
         `Next best: ${next.key} (${next.correlation}). ${best.key}'s relative ${best.mode === 'major' ? 'minor' : 'major'} is ${relative}.`,
         `Strongest notes: ${Object.entries(share).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${n} ${Math.round(v * 100)}%`).join(', ')}.`,
+        ...(caution ? [caution] : []),
       ].join('\n'),
-      data: { key: best.key, tonic: best.tonic, mode: best.mode, camelot: best.camelot, correlation: best.correlation, runnerUp: next.key, relative, chroma: share },
+      data: { key: best.key, tonic: best.tonic, mode: best.mode, camelot: best.camelot, correlation: best.correlation, runnerUp: next.key, relative, clear: !caution, chroma: share },
     };
   },
 };

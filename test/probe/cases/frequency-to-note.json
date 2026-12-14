@@ -182,6 +182,53 @@
    "source": "100 Hz is G2 +35 cents; the nearest violin string is G3"
   },
   {
+   "id": "e-guitar-far",
+   "kind": "edge",
+   "title": "1000 Hz on a guitar is no open string",
+   "args": {
+    "hz": 1000,
+    "tuning": "guitar-standard"
+   },
+   "expect": {
+    "data": {
+     "string": {
+      "number": 1,
+      "note": "E4",
+      "cents": 1921.31,
+      "inRange": false
+     }
+    },
+    "contains": [
+     "Not within a semitone of any open string"
+    ],
+    "matches": "^(?![\\s\\S]*tune (down|up))"
+   },
+   "source": "1200 log2(1000 / 329.628) = 1921.31 cents above E4. Added after the by-hand review (2026-12-14): the tool said 'tune down' by 19 semitones."
+  },
+  {
+   "id": "n-violin-g-in-tune",
+   "kind": "normal",
+   "title": "196 Hz on a violin is in tune",
+   "args": {
+    "hz": 196,
+    "tuning": "violin"
+   },
+   "expect": {
+    "data": {
+     "string": {
+      "note": "G3",
+      "cents": 0.02,
+      "inRange": true
+     }
+    },
+    "contains": [
+     "in tune (0.02 cents sharp)"
+    ],
+    "matches": "^(?![\\s\\S]*tune (down|up))"
+   },
+   "source": "G3 = 440 x 2^(-14/12) = 195.998 Hz; 1200 log2(196 / 195.998) = 0.02 cents, under the 1-cent in-tune band. Added after the by-hand review (2026-12-14): it said 'tune down'."
+  },
+  {
    "id": "b-high",
    "kind": "breaking",
    "title": "20001 Hz",

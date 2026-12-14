@@ -50,9 +50,12 @@
        -0.7
       ]
      }
-    }
+    },
+    "contains": [
+     "1 note on 1 channel, format 0, 1 track."
+    ]
    },
-   "source": "a4-organ.mid (built with struct): format 0, 96 ticks a beat, tempo 500000 us (120 BPM), program 16 (organ), A4 (69) for 192 ticks = 1 s; 1 s of music + 1 s tail, peak-normalised to -1 dBFS"
+   "source": "a4-organ.mid (built with struct): format 0, 96 ticks a beat, tempo 500000 us (120 BPM), program 16 (organ), A4 (69) for 192 ticks = 1 s; 1 s of music + 1 s tail, peak-normalised to -1 dBFS Changed after the by-hand review (2026-12-14): the count read '1 notes'."
   },
   {
    "id": "n-scale",
@@ -107,6 +110,69 @@
      }
     }
    }
+  },
+  {
+   "id": "n-utf8-name",
+   "kind": "normal",
+   "title": "a track name in UTF-8",
+   "args": {
+    "input": {
+     "file": {
+      "name": "named.mid",
+      "base64": "TVRoZAAAAAYAAAABAeBNVHJrAAAAHgD/Aw1DaGFuc29uIMOpdMOpAJA8ZINggDwAAP8vAA==",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "\"Chanson été\": 1 note on 1 channel"
+    ]
+   },
+   "source": "named.mid (built with struct): track name meta event 0x03 holding 'Chanson été' in UTF-8, then middle C for one beat. Added after the by-hand review (2026-12-14): the name was decoded as Latin-1 and shown as 'Chanson Ã©tÃ©'."
+  },
+  {
+   "id": "e-latin1-name",
+   "kind": "edge",
+   "title": "a track name in Latin-1 (an older file)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "latin1.mid",
+      "base64": "TVRoZAAAAAYAAAABAeBNVHJrAAAAHAD/AwtDaGFuc29uIOl06QCQPGSDYIA8AAD/LwA=",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "\"Chanson été\": 1 note"
+    ]
+   },
+   "source": "as named.mid, with the name in Latin-1 (E9 for é), which is not valid UTF-8. Added after the by-hand review (2026-12-14): names fall back to Latin-1 when they are not UTF-8."
+  },
+  {
+   "id": "e-cut-with-notes",
+   "kind": "edge",
+   "title": "a file cut short after some notes plays them and says so",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut120.mid",
+      "base64": "TVRoZAAAAAYAAQADAeBNVHJrAAAAEwD/UQMHoSCPAP9RAw9CQAD/LwBNVHJrAAAAQQDAAACwCgAAkDxkg2CAPAAAkEBkg2CAQAAAkENkg2CAQwAAkEhkg2CASAAAkEVkg2CARQAAkEVkg2CARQAA/y8ATVRyawAA",
+      "type": "audio/midi"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "tracks": 3
+    },
+    "contains": [
+     "cut short (track 3 ends early)"
+    ]
+   },
+   "source": "the first 120 bytes of a 180-byte, 3-track file; track 3's declared length runs past the end. Added after the by-hand review (2026-12-14)."
   },
   {
    "id": "n-tempo-map",
@@ -258,8 +324,12 @@
     "data": {
      "drums": 1,
      "notes": 1
-    }
-   }
+    },
+    "contains": [
+     "(1 drum hit)"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the count read '1 drum hits'."
   },
   {
    "id": "e-stray-off",
@@ -411,7 +481,10 @@
      }
     }
    },
-   "outcome": "either"
+   "expect": {
+    "error": "cut short (track 1 ends early)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the file was reported as having 'no notes', as if the song were empty."
   },
   {
    "id": "b-too-long",

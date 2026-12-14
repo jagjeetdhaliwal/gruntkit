@@ -144,7 +144,7 @@ export const mediaTools: Tool[] = [
 
   // Audio effects
   defineTool(audioEqualizer, { id: 'audio-equalizer', name: 'Audio Equalizer and Bass Boost', category: 'media',
-    description: `Boost or cut the bass, mids and treble of a recording, from a preset (bass boost, vocal, loudness...) or your own bands in hertz and decibels. ${FFMPEG}`,
+    description: `Boost or cut the bass, mids and treble of a recording, from a preset (bass boost, vocal, loudness...) or your own bands in hertz and decibels; a bass, mid or treble you set replaces the preset's. ${FFMPEG}`,
     keywords: ['equalizer', 'equaliser', 'eq', 'bass boost', 'bass booster', 'treble', 'tone control', 'frequency bands'] }),
   defineTool(audioReverb, { id: 'audio-reverb-echo', name: 'Reverb and Echo', category: 'media',
     description: `Add an echo with a delay and decay you choose, or room, hall or cathedral reverberation; silence is added at the end so the effect can ring out. ${FFMPEG}`,

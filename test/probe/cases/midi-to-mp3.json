@@ -132,6 +132,28 @@
    }
   },
   {
+   "id": "n-utf8-name",
+   "kind": "normal",
+   "title": "a track name in UTF-8",
+   "args": {
+    "input": {
+     "file": {
+      "name": "named.mid",
+      "base64": "TVRoZAAAAAYAAAABAeBNVHJrAAAAHgD/Aw1DaGFuc29uIMOpdMOpAJA8ZINggDwAAP8vAA==",
+      "type": "audio/midi"
+     }
+    },
+    "format": "wav"
+   },
+   "expect": {
+    "contains": [
+     "\"Chanson été\": 1 note on 1 channel, format 0, 1 track; up to 1 voice at once."
+    ]
+   },
+   "timeoutMs": 120000,
+   "source": "named.mid: the name 'Chanson été' in UTF-8 and one note. Added after the by-hand review (2026-12-14): the name showed as 'Chanson Ã©tÃ©', and the counts read '1 notes' and '1 voices'."
+  },
+  {
    "id": "n-tempo-map",
    "kind": "normal",
    "title": "a tempo change",

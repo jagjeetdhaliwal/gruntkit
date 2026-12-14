@@ -75,9 +75,11 @@ export const stillEncoder = (fps: number, audioKbps: number, audio: boolean) => 
 
 const mp4 = (base: string, bytes: Uint8Array): FileData => ({ name: `${base}.mp4`, type: 'video/mp4', bytes });
 
-function sizeArgs(width: number, height: number): [number, number] {
+/** Width and height asked for; 0 for both means the picture's own size, where the tool has one to keep (canKeep). */
+function sizeArgs(width: number, height: number, canKeep = true): [number, number] {
   const w = checkNumber(width, 0, 3840, 'width');
   const h = checkNumber(height, 0, 3840, 'height');
+  if (!canKeep && (w < 16 || h < 16)) throw new ToolError('Give a width and height of at least 16 pixels');
   if ((w === 0) !== (h === 0)) throw new ToolError('Give both width and height, or set both to 0');
   if (w !== 0 && (w < 16 || h < 16)) throw new ToolError('width and height must be at least 16 pixels');
   return [w, h];
@@ -122,7 +124,8 @@ export const audioToVideo: Engine = {
       ...input(audioName), ...(pic ? loopInput(pic.name, fps) : []),
       '-filter_complex', graph, '-map', '[v]', '-map', '0:a:0', '-t', num(duration), ...stillEncoder(fps, audioKbps, true), ...CLEAN, 'out.mp4',
     ]]);
-    const file = mp4(stem(sound.name), only(files, 'out.mp4'));
+    // A video given as the sound gets a distinct name, so the download does not clash with it.
+    const file = mp4(/\.mp4$/i.test(sound.name) ? `${stem(sound.name)}-video` : stem(sound.name), only(files, 'out.mp4'));
     const shown = pic ? `${image!.name} (${dims(pic.width, pic.height)}, fit ${args.fit})` : `a plain ${String(args.background).trim()} picture`;
     return {
       text: `${file.name}: MP4 (H.264, AAC ${audioKbps} kbit/s), ${dims(w, h)}, ${clock(duration)}, ${size(file.bytes.length)}.\nShows ${shown} for the whole of ${sound.name}, at ${fps} frames a second since the picture does not move.`,
@@ -203,8 +206,7 @@ export const slideshow: Engine = {
     if (fade >= seconds) throw new ToolError(`transition (${num(fade)} s) must be shorter than seconds (${num(seconds)} s)`);
     const fps = Math.round(checkNumber(args.fps, 10, 60, 'fps'));
     const colour = hexColor(args.background, 'background');
-    const [rw, rh] = sizeArgs(args.width, args.height);
-    if (rw === 0) throw new ToolError('Give a width and height for the video');
+    const [rw, rh] = sizeArgs(args.width, args.height, false);
     const w = even(rw), h = even(rh);
     const pictures: Picture[] = [];
     for (let i = 0; i < images.length; i++) pictures.push(await picture(platform, images[i]!, i));
@@ -244,7 +246,7 @@ export const slideshow: Engine = {
     const file = mp4(`${stem(images[0]!.name)}-slideshow`, only(files, 'out.mp4'));
     const lines = [
       `${file.name}: MP4 (H.264${sound ? ', AAC' : ', no audio'}), ${dims(w, h)} at ${fps} fps, ${num(length)} s, ${size(file.bytes.length)}.`,
-      `${images.length} picture${images.length === 1 ? '' : 's'} of ${num(seconds)} s each${fade ? ` with ${num(fade)} s crossfades` : images.length > 1 ? ' with hard cuts' : ''}, fit ${args.fit}.`,
+      `${images.length} picture${images.length === 1 ? '' : 's'} of ${num(seconds)} s${images.length === 1 ? '' : ' each'}${fade ? ` with ${num(fade)} s crossfades` : images.length > 1 ? ' with hard cuts' : ''}, fit ${args.fit}.`,
       ...(sound && audioInfo ? [(audioInfo.duration ?? 0) > length ? `${sound.name} is cut at ${clock(length)} with a fade-out.` : `${sound.name} plays from the start${(audioInfo.duration ?? 0) < length ? ' and is followed by silence' : ''}.`] : []),
     ];
     const result: ToolResult = { text: lines.join('\n'), data: { name: file.name, width: w, height: h, fps, duration: length, slides: images.length, transition: fade, audio: Boolean(sound) }, files: [file] };

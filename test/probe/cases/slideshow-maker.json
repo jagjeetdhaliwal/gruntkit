@@ -535,8 +535,12 @@
      "media": {
       "frames": 5
      }
-    }
-   }
+    },
+    "contains": [
+     "1 picture of 0.5 s, fit"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): one picture read '1 picture of 0.5 s each'."
   },
   {
    "id": "e-gif",
@@ -1013,6 +1017,27 @@
    "expect": {
     "error": "Give a width"
    }
+  },
+  {
+   "id": "b-one-zero",
+   "kind": "breaking",
+   "title": "width given, height 0",
+   "args": {
+    "images": [
+     {
+      "file": {
+       "name": "red16x9.png",
+       "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAFUlEQVR4nGP8w0AaYCFR/agG2mgAANAxAR5rAOjPAAAAAElFTkSuQmCC"
+      }
+     }
+    ],
+    "width": 100,
+    "height": 0
+   },
+   "expect": {
+    "error": "Give a width and height of at least 16 pixels"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the message said 'or set both to 0', which a slideshow then refused too."
   }
  ]
 }

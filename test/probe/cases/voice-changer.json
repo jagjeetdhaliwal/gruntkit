@@ -88,7 +88,11 @@
      "count": 1,
      "type": "audio/wav",
      "media": {
-      "container": "wav"
+      "container": "wav",
+      "duration": [
+       0.95,
+       1.01
+      ]
      },
      "audio": {
       "dominantHz": [
@@ -100,7 +104,7 @@
      }
     }
    },
-   "source": "440 x 2^(-9/12) = 261.63"
+   "source": "440 x 2^(-9/12) = 261.63 Changed after the by-hand review (2026-12-14): monster added 0.3 s of echo tail; the length is now kept."
   },
   {
    "id": "n-telephone-low",
@@ -227,7 +231,7 @@
   {
    "id": "e-cave",
    "kind": "edge",
-   "title": "cave",
+   "title": "cave keeps the length",
    "args": {
     "input": {
      "file": {
@@ -237,7 +241,20 @@
     },
     "voice": "cave"
    },
-   "outcome": "ok"
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/wav",
+     "media": {
+      "container": "wav",
+      "duration": [
+       0.49,
+       0.51
+      ]
+     }
+    }
+   },
+   "source": "k1.wav is 0.5 s. Added after the by-hand review (2026-12-14): cave added 2 s of echo tail although the tool promises the length is kept."
   },
   {
    "id": "e-chipmunk-8k",

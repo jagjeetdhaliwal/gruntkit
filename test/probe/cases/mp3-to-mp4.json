@@ -344,8 +344,12 @@
       "width": 16,
       "height": 16
      }
+    },
+    "data": {
+     "name": "quad-video.mp4"
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a video given as the sound produced quad.mp4, the same name as the source; it is now quad-video.mp4."
   },
   {
    "id": "e-gif-picture",

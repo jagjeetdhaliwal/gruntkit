@@ -7,7 +7,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { SOUNDFONT_CREDIT } from '../heavy/vendor.ts';
 import { describe, fileOf, inputParam, load, outOf, result } from './audio.ts';
 import { checkNumber, num, stem } from './core.ts';
-import { readMidi } from './midi.ts';
+import { cutNote, describeSong, plural, readMidi } from './midi.ts';
 import { audioOutParams, db, decode, encode, peak, rms, type Pcm } from './pcm.ts';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -101,7 +101,8 @@ export const midiToAudio: Engine = {
     return {
       text: [
         `${out.name}: ${made.label}, stereo, ${rate} Hz, ${num(seconds)} s of music plus ${TAIL} s to ring out, ${(made.bytes.length / 1024 / 1024).toFixed(2)} MB.`,
-        `${song.name ? `"${song.name}": ` : ''}${song.notes.length} notes on ${channels.size} channel${channels.size === 1 ? '' : 's'}${drums ? ` (${drums} drum hits)` : ''}, format ${song.format}, ${song.tracks} track${song.tracks === 1 ? '' : 's'}; up to ${played.voices} voices at once.`,
+        `${describeSong(song)}; up to ${plural(played.voices, 'voice')} at once.`,
+        ...cutNote(song),
         `Played by SpessaSynth with the ${SOUNDFONT_CREDIT}.`,
       ].join('\n'),
       data: { name: out.name, notes: song.notes.length, channels: channels.size, drums, duration: seconds, sampleRate: rate, format: args.format },

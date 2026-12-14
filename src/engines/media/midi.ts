@@ -7,7 +7,34 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { maxOf } from '../extremes.ts';
 
 export interface MidiNote { start: number; end: number; key: number; velocity: number; channel: number; program: number; volume: number; pan: number }
-export interface MidiSong { format: number; tracks: number; division: number; notes: MidiNote[]; duration: number; tempos: number; name: string }
+export interface MidiSong {
+  format: number; tracks: number; division: number; notes: MidiNote[]; duration: number; tempos: number; name: string;
+  /** The first track (counted from 1) that the file ends inside or before, when it is cut short. */
+  cut?: number;
+}
+
+/** Text in a meta event: UTF-8 when it is valid UTF-8 (as current programs write it), else Latin-1 (older files). */
+function metaText(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('latin1').decode(bytes);
+  }
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** '"Name": 3 notes on 1 channel (1 drum hit), format 0, 1 track', for the tools' reports. */
+export function describeSong(song: MidiSong): string {
+  const channels = new Set(song.notes.map((n) => n.channel)).size;
+  const drums = song.notes.filter((n) => n.channel === 9).length;
+  return `${song.name ? `"${song.name}": ` : ''}${count(song.notes.length, 'note')} on ${count(channels, 'channel')}${drums ? ` (${count(drums, 'drum hit')})` : ''}, format ${song.format}, ${count(song.tracks, 'track')}`;
+}
+
+/** A warning line when the file is cut short, else nothing. */
+export const cutNote = (song: MidiSong): string[] => (song.cut ? [`This MIDI file is cut short (track ${song.cut} ends early), as from an unfinished download: only the notes before the cut are played.`] : []);
+
+export const plural = count;
 
 /** Read a Standard MIDI File into notes with start and end times in seconds. */
 export function readMidi(bytes: Uint8Array): MidiSong {
@@ -23,8 +50,12 @@ export function readMidi(bytes: Uint8Array): MidiSong {
   const events: Event[] = [];
   let pos = 8 + headLength;
   let seq = 0;
-  for (let t = 0; t < trackCount && pos + 8 <= bytes.length; t++) {
+  let cut: number | undefined;
+  for (let t = 0; t < trackCount; t++) {
+    // A track whose header or declared length runs past the end of the file: the file was cut short.
+    if (pos + 8 > bytes.length) { cut ??= t + 1; break; }
     if (text(pos, 4) !== 'MTrk') throw new ToolError(`Track ${t + 1} is damaged: expected "MTrk"`);
+    if (pos + 8 + view.getUint32(pos + 4) > bytes.length) cut ??= t + 1;
     const end = Math.min(bytes.length, pos + 8 + view.getUint32(pos + 4));
     let at = pos + 8;
     let tick = 0;
@@ -39,7 +70,7 @@ export function readMidi(bytes: Uint8Array): MidiSong {
         const type = bytes[at++]!;
         const length = varLen();
         if (type === 0x51 && length === 3) events.push({ tick, seq: seq++, type: 'tempo', channel: 0, a: (bytes[at]! << 16) | (bytes[at + 1]! << 8) | bytes[at + 2]!, b: 0 });
-        if (type === 0x03 && t === 0) events.push({ tick, seq: seq++, type: 'name', channel: 0, a: 0, b: 0, text: new TextDecoder('latin1').decode(bytes.subarray(at, at + length)) });
+        if (type === 0x03 && t === 0) events.push({ tick, seq: seq++, type: 'name', channel: 0, a: 0, b: 0, text: metaText(bytes.subarray(at, Math.min(at + length, end))) });
         at += length;
         if (type === 0x2f) break;
         status = 0;
@@ -95,8 +126,8 @@ export function readMidi(bytes: Uint8Array): MidiSong {
   }
   flush();
   for (const list of open.values()) for (const note of list) note.end = Math.max(note.end, seconds);
-  if (notes.length === 0) throw new ToolError('This MIDI file has no notes to play');
-  return { format, tracks: trackCount, division, notes, duration: maxOf(notes.map((n) => n.end), seconds), tempos, name };
+  if (notes.length === 0) throw new ToolError(cut ? `This MIDI file is cut short (track ${cut} ends early) and has no notes before the cut: it may be damaged or an unfinished download` : 'This MIDI file has no notes to play');
+  return { format, tracks: trackCount, division, notes, duration: maxOf(notes.map((n) => n.end), seconds), tempos, name, ...(cut ? { cut } : {}) };
 }
 
 // The synthesiser
@@ -254,7 +285,8 @@ export const midiToWav: Engine = {
     return {
       text: [
         `${out.name}: WAV 16-bit stereo, ${rate} Hz, ${seconds} s of music plus 1 s to ring out, ${(bytes.length / 1024 / 1024).toFixed(2)} MB.`,
-        `${song.name ? `"${song.name}": ` : ''}${song.notes.length} notes on ${channels.size} channel${channels.size === 1 ? '' : 's'}${drums ? ` (${drums} drum hits)` : ''}, format ${song.format}, ${song.tracks} track${song.tracks === 1 ? '' : 's'}${song.tempos > 1 ? `, ${song.tempos} tempo changes` : ''}.`,
+        `${describeSong(song)}${song.tempos > 1 ? `, ${song.tempos} tempo changes` : ''}.`,
+        ...cutNote(song),
         'Played by a simple built-in synthesiser (one sound per instrument family), so it will not sound like a full sound-font player.',
       ].join('\n'),
       data: { name: out.name, notes: song.notes.length, channels: channels.size, drums, duration: seconds, sampleRate: rate, format: song.format, tracks: song.tracks },

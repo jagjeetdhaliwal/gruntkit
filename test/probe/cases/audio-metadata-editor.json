@@ -256,6 +256,46 @@
    "outcome": "refused"
   },
   {
+   "id": "b-cover-broken-png",
+   "kind": "breaking",
+   "title": "a text file named .png as cover",
+   "args": {
+    "input": {
+     "fixture": "media-mp3"
+    },
+    "cover": {
+     "file": {
+      "name": "broken.png",
+      "base64": "bm90IGFuIGltYWdlCg=="
+     }
+    }
+   },
+   "expect": {
+    "error": "broken.png is not a JPEG or PNG picture"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the probe takes the codec from the extension, so this reached FFmpeg and failed with 'Invalid PNG signature'."
+  },
+  {
+   "id": "b-cover-cut-png",
+   "kind": "breaking",
+   "title": "a PNG signature with nothing after it",
+   "args": {
+    "input": {
+     "fixture": "media-mp3"
+    },
+    "cover": {
+     "file": {
+      "name": "cut.png",
+      "base64": "iVBORw0KGgp4eHh4eHh4eA=="
+     }
+    }
+   },
+   "expect": {
+    "error": "cut.png is not a readable picture"
+   },
+   "source": "Added after the by-hand review (2026-12-14): a damaged picture is refused by name."
+  },
+  {
    "id": "b-text",
    "kind": "breaking",
    "title": "a text file named .mp3",
@@ -272,15 +312,35 @@
   },
   {
    "id": "b-video",
-   "kind": "breaking",
-   "title": "an MP4 video",
+   "kind": "edge",
+   "title": "an MP4 video: the sound is kept and tagged, the picture left out",
    "args": {
     "input": {
      "fixture": "media-clip"
     },
     "title": "x"
    },
-   "outcome": "either"
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "audio/mp4",
+     "media": {
+      "video": false,
+      "audio": true
+     }
+    },
+    "data": {
+     "tags": {
+      "title": "x"
+     },
+     "cover": false,
+     "videoDropped": true
+    },
+    "contains": [
+     "only its sound was kept"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the whole video track was taken for cover art and copied into the M4A, which failed with a raw FFmpeg error."
   }
  ]
 }

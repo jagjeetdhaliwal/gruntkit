@@ -124,7 +124,12 @@ export function detectPitch(samples: Float32Array, rate: number, minHz = 30, max
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const signed = (cents: number) => `${cents > 0 ? '+' : cents < 0 ? '-' : ''}${Math.abs(cents).toFixed(2)}`;
-const tuneWord = (cents: number) => (Math.abs(cents) < 0.005 ? 'in tune' : `${Math.abs(cents).toFixed(2)} cents ${cents > 0 ? 'sharp' : 'flat'}`);
+const offWord = (cents: number) => `${Math.abs(cents).toFixed(2)} cents ${cents > 0 ? 'sharp' : 'flat'}`;
+/** Within a cent counts as in tune: finer than any ear or tuner can tell. The exact cents are still shown. */
+const IN_TUNE = 1;
+const tuneWord = (cents: number) => (Math.abs(cents) < 0.005 ? 'in tune' : Math.abs(cents) < IN_TUNE ? `in tune (${offWord(cents)})` : offWord(cents));
+/** Further than a semitone from every open string: a fretted note or a harmonic, not a string to retune. */
+const OUT_OF_REACH = 100;
 
 export const frequencyToNote: Engine = {
   id: 'frequency-to-note',
@@ -152,8 +157,13 @@ export const frequencyToNote: Engine = {
       const string = nearestString(hz, tuning, a4);
       const stringCents = round2(string.cents);
       const number = tuning.strings.length - string.index;
-      lines.push(`Nearest string in ${tuning.label}: string ${number} (${string.note}, ${round2(string.targetHz)} Hz), ${tuneWord(stringCents)}${Math.abs(stringCents) >= 0.005 ? `: tune ${stringCents > 0 ? 'down' : 'up'}` : ''}.`);
-      data.string = { number, note: string.note, targetHz: round2(string.targetHz), cents: stringCents };
+      const named = `string ${number} (${string.note}, ${round2(string.targetHz)} Hz)`;
+      const far = Math.abs(stringCents) > OUT_OF_REACH;
+      const below = tuning.strings.every((note) => hz < midiToHz(noteMidi(note), a4));
+      lines.push(far
+        ? `${below ? `Below every open string in ${tuning.label}` : `Not within a semitone of any open string in ${tuning.label}`}, so not a string to retune${below ? '' : ' (perhaps a fretted note or a harmonic)'}: the nearest is ${named}, ${Math.abs(stringCents).toFixed(2)} cents ${stringCents > 0 ? 'higher' : 'lower'}.`
+        : `Nearest string in ${tuning.label}: ${named}, ${tuneWord(stringCents)}${Math.abs(stringCents) >= IN_TUNE ? `: tune ${stringCents > 0 ? 'down' : 'up'}` : ''}.`);
+      data.string = { number, note: string.note, targetHz: round2(string.targetHz), cents: stringCents, inRange: !far };
     }
     return { text: lines.join('\n'), data };
   },
