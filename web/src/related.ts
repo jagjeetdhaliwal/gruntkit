@@ -65,6 +65,18 @@ function topicWords(id: string, find: Find): Set<string> {
  * when that has few on the same subject, from the rest of its section. Shared by the prerender and the page,
  * so the list is the same before and after the page's script runs.
  */
+/**
+ * Neighbours no word match finds (macros and calories, an air conditioner and the power it draws). Each pair
+ * works both ways and comes right after the page's own tool.
+ */
+const NEIGHBOURS: [string, string][] = [
+  ['paper-sizes', 'dpi-calculator'], ['paper-sizes', 'aspect-ratio'],
+  ['power-converter', 'electricity-cost-calculator'], ['btu-calculator', 'electricity-cost-calculator'], ['btu-calculator', 'power-converter'],
+  ['macro-calculator', 'calorie-calculator'], ['fuel-economy-converter', 'fuel-cost-calculator'],
+  ['tv-size-distance', 'screen-size-reference'], ['tv-size-distance', 'aspect-ratio'],
+];
+const neighbours = (id: string): string[] => NEIGHBOURS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
+
 export function relatedTools(pageId: string, targetId: string, find: Find): { items: { id: string }[]; section: { slug: string; title: string; heading: string } } | undefined {
   // A preset page (Markdown to Word) is placed and ranked as itself, and its underlying tool (Document
   // Converter, which does every pair) comes first when that tool has a page of its own.
@@ -107,7 +119,8 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
     .filter((entry) => entry.score >= 3 && sharesName(rankBy, entry.item.id))
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, 2);
-  const items = [...hub, ...[...near, ...kin, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
+  const picked = neighbours(rankBy).filter((id) => id !== pageId && id !== hubId && placeOf(id)).map((id) => ({ id }));
+  const items = [...hub, ...picked, ...[...near, ...kin, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item).filter((item) => !picked.some((p) => p.id === item.id))].slice(0, 5);
   return { items, section: place.section };
 }
 
