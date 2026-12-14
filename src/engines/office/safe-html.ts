@@ -40,13 +40,22 @@ function safeStyle(value: string): string | undefined {
   return value;
 }
 
-/** Make HTML safe to show: the kept elements and attributes only. */
-export function safeHtml(html: string): { html: string; removed: number } {
+/**
+ * Make HTML safe to show: the kept elements and attributes only. With `remoteImages: false`, pictures loaded from
+ * the web (which can tell a sender that an email was opened) are replaced by their alt text and counted apart.
+ */
+export function safeHtml(html: string, options: { remoteImages?: boolean } = {}): { html: string; removed: number; remoteImages: number } {
   let removed = 0;
+  let remoteImages = 0;
   const out: string[] = [];
   const walk = (node: Node) => {
     if (typeof node === 'string') { out.push(escapeText(decodeEntities(node))); return; }
     if (DROP.has(node.name)) { removed++; return; }
+    if (options.remoteImages === false && node.name === 'img' && /^\s*(?:https?:)?\/\//i.test(node.attrs.src ?? '')) {
+      remoteImages++;
+      if (node.attrs.alt) out.push(escapeText(`[${node.attrs.alt}]`));
+      return;
+    }
     const keep = Object.hasOwn(KEEP, node.name) ? KEEP[node.name]! : undefined;
     if (!keep) { node.children.forEach(walk); return; }
     let attrs = '';
@@ -62,5 +71,5 @@ export function safeHtml(html: string): { html: string; removed: number } {
     out.push(`</${node.name}>`);
   };
   (parseHtml(html) as El).children.forEach(walk);
-  return { html: out.join('').trim(), removed };
+  return { html: out.join('').trim(), removed, remoteImages };
 }

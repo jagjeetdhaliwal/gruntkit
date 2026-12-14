@@ -11,6 +11,8 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 addFixture('files-hello-changed', async () => ({ name: 'notes-v2.txt', type: 'text/plain', bytes: bytes('hello\nWorld\n') }));
 
 /** A PDF saved under a .jpg name. */
+// The same notes saved again under another name, as a copy in a Downloads folder often is.
+addFixture('files-notes-copy', async () => ({ name: 'notes (copy).txt', type: 'text/plain', bytes: bytes('hello\nworld\n') }));
 addFixture('files-misnamed', async (platform) => ({ ...(await fixtures['pdf-b']!(platform)), name: 'scan.jpg', type: 'image/jpeg' }));
 
 /**
@@ -94,7 +96,7 @@ export const filesExamples: Examples = {
     { title: 'level out of range', args: { inputs: [TXT], level: 10 }, expect: { error: 'level must be a whole number from 0 to 9' } },
   ],
   'zip-extract': [
-    { args: { input: { fixture: 'zip' } }, expect: { contains: ['Extracted 2 files (9 bytes) from archive.zip', 'dir/b.txt -> b.txt  4 bytes'], data: { files: [{ path: 'a.txt', name: 'a.txt', size: 5 }, { path: 'dir/b.txt', name: 'b.txt', size: 4 }] }, files: { count: 2 } }, source: 'unzip -lv' },
+    { args: { input: { fixture: 'zip' } }, expect: { contains: ['Extracted 2 files, 9 bytes, from archive.zip', 'dir/b.txt -> b.txt  4 bytes'], data: { files: [{ path: 'a.txt', name: 'a.txt', size: 5 }, { path: 'dir/b.txt', name: 'b.txt', size: 4 }] }, files: { count: 2 } }, source: 'unzip -lv' },
     { title: 'only matching paths', args: { input: { fixture: 'zip' }, filter: 'dir/*' }, expect: { files: { count: 1, contains: ['beta'] } } },
     { title: 'nothing matches', args: { input: { fixture: 'zip' }, filter: '*.pdf' }, expect: { error: 'No entry matches "*.pdf"' } },
     { title: 'not a ZIP', args: { input: TXT }, expect: { error: 'not a ZIP archive' } },
@@ -140,7 +142,7 @@ export const filesExamples: Examples = {
     { title: 'two files would get the same name', args: { inputs: [TXT, TXT], mode: 'pattern', pattern: 'same' }, expect: { error: 'would both become "same.txt"' } },
   ],
   'duplicate-files': [
-    { args: { inputs: [TXT, CSV, TXT] }, expect: { contains: ['1 group of identical files among 3; 1 redundant copy, 12 bytes reclaimable'], data: { duplicateGroups: 1, redundantFiles: 1, reclaimableBytes: 12, groups: [{ sha256: NOTES_SHA256, size: 12, names: ['notes.txt', 'notes.txt'] }] } }, source: 'shasum -a 256' },
+    { args: { inputs: [TXT, CSV, { fixture: 'files-notes-copy' }] }, expect: { contains: ['1 group of identical files among 3; 1 redundant copy, 12 bytes reclaimable'], data: { duplicateGroups: 1, redundantFiles: 1, reclaimableBytes: 12, groups: [{ sha256: NOTES_SHA256, size: 12, names: ['notes.txt', 'notes (copy).txt'] }] } }, source: 'shasum -a 256' },
     { title: 'no duplicates', args: { inputs: [TXT, CSV] }, expect: { text: 'No duplicates: all 2 files have different content.' } },
   ],
   'file-compare': [

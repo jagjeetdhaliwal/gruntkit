@@ -76,6 +76,18 @@ const address = (name: string, mail: string) => (mail && mail.includes('@') ? (n
 
 /** Read an Outlook .msg file. */
 export function parseMsg(file: FileData): Message {
+  try {
+    return readMsg(file);
+  } catch (error) {
+    // The compound-file reader's words (sectors, chains) mean nothing to someone opening an email.
+    const why = error instanceof ToolError ? /is not a compound file that can be read: (.*)$/.exec(error.message)?.[1] : undefined;
+    if (!why) throw error;
+    const short = /beyond the end|shorter than/.test(why);
+    throw new ToolError(`${file.name} is ${short ? 'incomplete: it ends too early' : 'damaged'}, so the message cannot be read. Save it from Outlook again (detail: ${why})`);
+  }
+}
+
+function readMsg(file: FileData): Message {
   const root = readCfb(file.bytes, file.name);
   const has = (storage: CfbEntry, prefix: string) => storage.children.filter((child) => child.kind === 'storage' && child.name.startsWith(prefix));
   if (!root.children.some((child) => child.name.startsWith('__substg1.0_'))) throw new ToolError(`${file.name} is a compound file but not an Outlook message: it has no message properties`);

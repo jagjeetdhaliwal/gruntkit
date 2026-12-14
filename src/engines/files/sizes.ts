@@ -16,7 +16,7 @@ export const fileSizes: Engine = {
     view: { type: 'enum', values: ['files', 'types'], description: 'files: one row per file, largest first. types: one row per extension.', default: 'files' },
   },
   run({ inputs, view }) {
-    const files = (inputs as FileData[]).map((file) => ({ name: file.name, size: file.bytes.length, extension: extensionOf(file.name) }));
+    const files = (inputs as FileData[]).map((file) => ({ name: file.name, size: file.bytes.length, extension: /\.tar\.(?:gz|bz2|xz|zst)$/i.test(file.name) && !/^\.tar\./i.test(file.name) ? `tar.${extensionOf(file.name)}` : extensionOf(file.name) }));
     const total = files.reduce((sum, file) => sum + file.size, 0);
     const sorted = [...files].sort((a, b) => b.size - a.size || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const sizes = sorted.map((file) => file.size).reverse();

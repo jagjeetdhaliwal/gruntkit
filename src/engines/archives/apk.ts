@@ -1,7 +1,7 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { parsePlist } from '../config/formats.ts';
 import { readZipDirectory, readZipEntry, type ZipEntry } from '../files/zip.ts';
-import { describeSize } from '../files/util.ts';
+import { describeSize, plural } from '../files/util.ts';
 import { parseBinaryPlist } from './bplist.ts';
 
 // Looks inside Android APKs (and AABs), iOS IPAs and Java JARs, which are all ZIP
@@ -140,7 +140,7 @@ function inspectApk(file: FileData, entries: ZipEntry[], byPath: Map<string, Zip
     `Android app: ${a.package ?? '?'}`,
     `version: ${a.versionName ?? '?'} (code ${a.versionCode ?? '?'})`,
     `min SDK: ${sdk(usesSdk.minSdkVersion) ?? 'not set'}; target SDK: ${sdk(usesSdk.targetSdkVersion) ?? 'not set'}`,
-    `components: ${activities.length} activities, ${components('service').length} services, ${components('receiver').length} receivers, ${components('provider').length} providers`,
+    `components: ${activities.length} ${activities.length === 1 ? 'activity' : 'activities'}, ${plural(components('service').length, 'service')}, ${plural(components('receiver').length, 'receiver')}, ${plural(components('provider').length, 'provider')}`,
   ];
   if (launcher) lines.push(`launcher activity: ${launcher.attrs.name}`);
   lines.push(`code: ${dex} dex file${dex === 1 ? '' : 's'}${abis.length ? `; native libraries for ${abis.join(', ')}` : '; no native libraries'}`);
@@ -237,6 +237,6 @@ export const appInspect: Engine = {
     else throw new ToolError('This ZIP is not an APK, IPA or JAR: it has no AndroidManifest.xml, Payload/*.app or Java classes');
     const files = entries.filter((e) => !e.directory);
     const total = files.reduce((s, e) => s + e.size, 0);
-    return { text: [`${file.name}: ${files.length} files, ${describeSize(file.bytes.length)} (${describeSize(total)} unpacked)`, ...report.lines].join('\n'), data: { ...report.data, files: files.length, size: file.bytes.length } };
+    return { text: [`${file.name}: ${plural(files.length, 'file')}, ${describeSize(file.bytes.length)}, ${describeSize(total)} unpacked`, ...report.lines].join('\n'), data: { ...report.data, files: files.length, size: file.bytes.length } };
   },
 };

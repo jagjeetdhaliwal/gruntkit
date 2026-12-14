@@ -182,7 +182,7 @@ export const zipPassword: Engine = {
     encryption: { type: 'enum', values: ['aes-256', 'zipcrypto'], description: 'create: aes-256 is strong but Windows Explorer cannot open it (7-Zip, WinZip, Keka and The Unarchiver can). zipcrypto opens everywhere but can be cracked; use it only for convenience.', default: 'aes-256' },
     name: { type: 'string', description: 'create: the archive\'s file name.', default: 'protected.zip' },
     level: { type: 'number', description: 'create: deflate level 0 (store) to 9.', default: 6 },
-    seed: { type: 'string', description: 'Only for tests: makes the random salts repeatable. Leave empty.', default: '' },
+    seed: { type: 'string', description: 'Only for tests: makes the random salts repeatable. Leave empty.', default: '', agentOnly: true },
   },
   async run({ mode, inputs, password, encryption, name, level, seed }) {
     const files = inputs as FileData[];

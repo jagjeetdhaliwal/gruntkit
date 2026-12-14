@@ -260,7 +260,10 @@
      "truncate": 0.5
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "is incomplete: it ends too early, so the message cannot be read. Save it from Outlook again"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now says the file is incomplete in plain words instead of naming compound-file sectors."
   },
   {
    "id": "b-msg-corrupt",
@@ -291,6 +294,53 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-save-body-tracker",
+   "kind": "edge",
+   "title": "Save body strips the script, the event handler, the form and the remote tracking pictures",
+   "args": {
+    "input": {
+     "file": {
+      "name": "track.eml",
+      "text": "From: Shop <news@shop.example>\r\nTo: me@example.com\r\nSubject: Deals\r\nDate: Mon, 14 Dec 2026 09:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"B1\"\r\n\r\n--B1\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><head><style>p{color:red}</style></head><body><p onclick=\"steal()\">Hello <b>you</b></p><script>alert(1)</script><img src=\"https://tracker.example/x.gif\" alt=\"\" width=\"1\"><img src=\"https://shop.example/logo.png\" alt=\"Shop logo\"><a href=\"https://shop.example/\">shop</a><form action=\"https://x\"><input name=a></form></body></html>\r\n--B1\r\nContent-Type: text/plain; name=\"a.txt\"\r\nContent-Disposition: attachment; filename=\"a.txt\"\r\n\r\nattached\r\n--B1--\r\n"
+     }
+    },
+    "attachments": false,
+    "saveBody": true
+   },
+   "expect": {
+    "contains": [
+     "Note: body.html: 3 unsafe parts removed (scripts, forms, event handlers, unsafe links); 2 remote pictures removed, so opening it contacts no server"
+    ],
+    "files": {
+     "count": 1,
+     "type": "text/html",
+     "contains": [
+      "<p>Hello <b>you</b></p>[Shop logo]<a href=\"https://shop.example/\">shop</a>"
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): body.html was the sender's HTML unchanged, with <script> and <img src=https://tracker.example/x.gif>; the message is written by hand."
+  },
+  {
+   "id": "b-eml-cut-off",
+   "kind": "breaking",
+   "title": "an .eml cut off inside its second attachment",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cut.eml",
+      "text": "From: Shop <news@shop.example>\r\nTo: me@example.com\r\nSubject: Deals\r\nDate: Mon, 14 Dec 2026 09:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"B1\"\r\n\r\n--B1\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><head><style>p{color:red}</style></head><body><p onclick=\"steal()\">Hello <b>you</b></p><script>alert(1)</script><img src=\"https://tracker.example/x.gif\" alt=\"\" width=\"1\"><img src=\"https://shop.example/logo.png\" alt=\"Shop logo\"><a href=\"https://shop.example/\">shop</a><form action=\"https://x\"><input name=a></form></body></html>\r\n--B1\r\n--B1\r\nContent-Type: application/pdf; name=\"b.pdf\"\r\nContent-Disposition: attachment; filename=\"b.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Note: This message looks cut off: it ends before its last part does, so attachments or part of the text may be missing"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): the closing --B1-- boundary (RFC 2046 5.1.1) never comes; the message was shown as complete."
   }
  ]
 }

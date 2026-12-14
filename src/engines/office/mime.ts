@@ -183,6 +183,8 @@ interface Part {
   /** Decoded content (after base64 or quoted-printable). */
   body: Uint8Array;
   parts: Part[];
+  /** A multipart whose closing boundary never came: the message was cut off. */
+  unclosed?: boolean;
 }
 
 const MAX_DEPTH = 40;
@@ -199,14 +201,16 @@ function parsePart(raw: string, depth: number, defaultType = 'text/plain'): Part
     const lines = body.split(/\r?\n/);
     const chunks: string[][] = [];
     let current: string[] | undefined;
+    let closed = false;
     for (const line of lines) {
       const trimmed = line.replace(/[ \t]+$/, '');
-      if (trimmed === `--${boundary}--`) { if (current) chunks.push(current); current = undefined; break; }
+      if (trimmed === `--${boundary}--`) { if (current) chunks.push(current); current = undefined; closed = true; break; }
       if (trimmed === `--${boundary}`) { if (current) chunks.push(current); current = []; continue; }
       current?.push(line);
     }
     if (current) chunks.push(current);
     part.parts = chunks.map((chunk) => parsePart(chunk.join('\r\n'), depth + 1, type === 'multipart/digest' ? 'message/rfc822' : 'text/plain'));
+    if (!closed) part.unclosed = true;
     return part;
   }
   const encoding = (header(headers, 'content-transfer-encoding') ?? '').trim().toLowerCase();
@@ -261,6 +265,8 @@ export function parseEml(file: FileData): Message {
     attach(part);
   };
   walk(root);
+  const cut = (part: Part): boolean => part.unclosed === true || part.parts.some(cut);
+  if (cut(root)) message.notes.push('This message looks cut off: it ends before its last part does, so attachments or part of the text may be missing');
   if (htmls.length) message.html = htmls.join('\n<hr>\n');
   if (texts.length) message.text = texts.join('\n\n');
   // Pictures the HTML shows by cid: are part of the body, not attachments.

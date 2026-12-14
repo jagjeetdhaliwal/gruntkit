@@ -243,7 +243,21 @@
     "mode": "pattern",
     "pattern": "old-{name}"
    },
-   "outcome": "ok"
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "from": "Makefile",
+       "to": "old-Makefile"
+      },
+      {
+       "from": ".env",
+       "to": ".old-env"
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a leading dot is kept so a hidden file stays hidden; .env has no extension."
   },
   {
    "id": "e-unicode-title",
@@ -288,7 +302,16 @@
     "case": "lower",
     "extension": "upper"
    },
-   "outcome": "ok"
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": "a.TAR.GZ"
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): .tar.gz is kept together as one extension."
   },
   {
    "id": "e-negative-step",
@@ -422,6 +445,134 @@
     "replace": ""
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-compound-ext",
+   "kind": "edge",
+   "title": "kebab case keeps .tar.gz, .tar.bz2, .tar.xz and .tar.zst whole",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "My Backup.tar.gz",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "Old Logs.TAR.BZ2",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "src code.tar.xz",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": "x y.tar.zst",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "kebab"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": "my-backup.tar.gz"
+      },
+      {
+       "to": "old-logs.TAR.BZ2"
+      },
+      {
+       "to": "src-code.tar.xz"
+      },
+      {
+       "to": "x-y.tar.zst"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): archive.tar.gz became archive-tar.gz, which no longer opens as a tarball by name."
+  },
+  {
+   "id": "e-dotfiles",
+   "kind": "edge",
+   "title": "dot-files keep their leading dot in every mode",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": ".bashrc",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": ".config.json",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "case",
+    "case": "snake"
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": ".bashrc"
+      },
+      {
+       "to": ".config.json"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): .bashrc became bashrc, a different, visible file."
+  },
+  {
+   "id": "e-pattern-compound",
+   "kind": "edge",
+   "title": "pattern mode on a tarball and a dot-file",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "archive.tar.gz",
+       "text": "x"
+      }
+     },
+     {
+      "file": {
+       "name": ".Bashrc",
+       "text": "x"
+      }
+     }
+    ],
+    "mode": "pattern",
+    "pattern": "holiday-{n:3}",
+    "start": 30,
+    "step": 10
+   },
+   "expect": {
+    "data": {
+     "files": [
+      {
+       "to": "holiday-030.tar.gz"
+      },
+      {
+       "to": ".holiday-040"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): gave holiday-030.gz and holiday-040."
   }
  ]
 }

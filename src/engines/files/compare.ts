@@ -38,7 +38,9 @@ export const fileCompare: Engine = {
     ];
     if (!identical) {
       lines.push(`first difference at offset ${firstDifference} (${hexOffset(firstDifference!)})`);
-      lines.push(`differing bytes in the first ${common} bytes: ${differing}`);
+      // With one file empty there is nothing in common to compare; the length line says it all.
+      if (common > 0) lines.push(`differing bytes in the first ${common} bytes: ${differing}`);
+      else lines.push(`${a.bytes.length === 0 ? 'A' : 'B'} is empty`);
       if (sizeDifference !== 0) lines.push(`B is ${Math.abs(sizeDifference)} bytes ${sizeDifference > 0 ? 'longer' : 'shorter'} than A`);
       if (differences.length > 0) {
         lines.push('', 'offset      A   B', ...differences.map((item) => `${hexOffset(item.offset)}  ${item.a}  ${item.b}`));

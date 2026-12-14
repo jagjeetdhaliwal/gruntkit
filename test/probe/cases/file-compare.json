@@ -333,6 +333,33 @@
     "maxDifferences": 1001
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-one-empty-plain",
+   "kind": "edge",
+   "title": "B is empty: no contradictory 'first 0 bytes' line",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     },
+     {
+      "file": {
+       "name": "b.txt",
+       "text": ""
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "first difference at offset 0 (0x00000000)\nB is empty\nB is 6 bytes shorter than A"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): 'differing bytes in the first 0 bytes: 0' read as a contradiction; cmp says 'EOF on b.txt which is empty'."
   }
  ]
 }

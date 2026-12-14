@@ -267,6 +267,79 @@
    "expect": {
     "error": "level"
    }
+  },
+  {
+   "id": "e-utf8-name-from-gzip",
+   "kind": "edge",
+   "title": "a .gz made by macOS gzip for résumé.txt (name stored as UTF-8 bytes)",
+   "args": {
+    "input": {
+     "file": {
+      "name": "résumé.txt.gz",
+      "base64": "H4sICCurH2sAA3LDqXN1bcOpLnR4dADLSM3JyVcoOryyuDT38EouAFaMBOYPAAAA"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "-> résumé.txt:"
+    ],
+    "data": {
+     "name": "résumé.txt",
+     "size": 15
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): made with Apple gzip 475 (gzip -k), whose header holds 72 c3 a9 73 75 6d c3 a9 2e 74 78 74; was read as Latin-1, giving rÃ©sumÃ©.txt."
+  },
+  {
+   "id": "e-latin1-name",
+   "kind": "edge",
+   "title": "a stored name that is not UTF-8 is read as Latin-1",
+   "args": {
+    "input": {
+     "file": {
+      "name": "x.gz",
+      "base64": "H4sICAAAAAACA2NhZukudHh0AMtIzcnJ5wIAIDA6NgYAAAA="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "name": "café.txt",
+     "size": 6
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): header built by hand per RFC 1952 with FNAME 63 61 66 e9 2e 74 78 74; Python gzip.decompress checks the member."
+  },
+  {
+   "id": "e-cjk-name-roundtrip",
+   "kind": "edge",
+   "title": "compress 日本.txt then decompress: the name comes back",
+   "args": {
+    "input": {
+     "file": {
+      "name": "日本.txt",
+      "text": "x\n"
+     }
+    },
+    "mode": "compress"
+   },
+   "expect": {
+    "contains": [
+     "日本.txt -> 日本.txt.gz: 2 bytes"
+    ]
+   },
+   "then": {
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "data": {
+      "name": "日本.txt"
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the name was cut to one byte per character (e5 2c); Apple gzip stores e6 97 a5 e6 9c ac 2e 74 78 74 and gunzip -N on the new output restores 日本.txt."
   }
  ]
 }

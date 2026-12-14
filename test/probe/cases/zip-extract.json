@@ -240,8 +240,9 @@
     }
    },
    "expect": {
-    "error": "password-protected"
-   }
+    "error": "is password-protected: open the ZIP with the Password-Protected ZIP tool (zip-password)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now points to the tool that opens it."
   },
   {
    "id": "b-bomb",
@@ -322,6 +323,70 @@
    "expect": {
     "error": "no files"
    }
+  },
+  {
+   "id": "e-mac-finder-files",
+   "kind": "edge",
+   "title": "a ZIP made by macOS Finder (ditto --sequesterRsrc): __MACOSX/._ files left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mac.zip",
+      "base64": "UEsDBAoAAAAAAFJMjl0AAAAAAAAAAAAAAAACABAAZC9VWAwAHKofaxyqH2v1AQAAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAAHABAAZC9iLnR4dFVYDAAcqh9rHKofa/UBAABLSuICAFBLBwhnJgwDBQAAAAMAAABQSwMECgAAAAAAUkyOXQAAAAAAAAAAAAAAAAkAEABfX01BQ09TWC9VWAwAHKofaxyqH2v1ARQAUEsDBAoAAAAAAFJMjl0AAAAAAAAAAAAAAAALABAAX19NQUNPU1gvZC9VWAwAHKofaxyqH2v1ARQAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAASABAAX19NQUNPU1gvZC8uX2IudHh0VVgMAByqH2scqh9r9QEAAGNgFWNnYGJg8E1MVvAPVohQgAKQGAMnEBsBcSEQg/iLGYgCjiEhQVAmSMcMIOZGU8KIEBdNzs/VSywoyEnVKyjKL0vNS8xLTmVgZGIQ8n4bU/TbvgMAUEsHCBoc3EpWAAAAowAAAFBLAwQUAAgACABSTI5dAAAAAAAAAAAAAAAABwAQAGQvYS50eHRVWAwAHKofaxyqH2v1AQAAy0jNycnnAgBQSwcIIDA6NggAAAAGAAAAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAASABAAX19NQUNPU1gvZC8uX2EudHh0VVgMAByqH2scqh9r9QEAAGNgFWNnYGJg8E1MVvAPVohQgAKQGAMnEBsB8QQgBvEPMRAFHENCgqBMkI4tQMyHpoQJKs7NwCCanJ+rl1hQkJOqV1CUX5aal5iXnApSsx+ImYFaQfKpFYm5IBUVIAlGJgYh77cxRb/tO8oScwBQSwcIqGTR7m0AAADCAAAAUEsBAhUDCgAAAAAAUkyOXQAAAAAAAAAAAAAAAAIADAAAAAAAAAAAQO1BAAAAAGQvVVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXWcmDAMFAAAAAwAAAAcADAAAAAAAAAAAQKSBMAAAAGQvYi50eHRVWAgAHKofaxyqH2tQSwECFQMKAAAAAABSTI5dAAAAAAAAAAAAAAAACQAMAAAAAAAAAABA/UF6AAAAX19NQUNPU1gvVVgIAByqH2scqh9rUEsBAhUDCgAAAAAAUkyOXQAAAAAAAAAAAAAAAAsADAAAAAAAAAAAQP1BsQAAAF9fTUFDT1NYL2QvVVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXRoc3EpWAAAAowAAABIADAAAAAAAAAAAQKSB6gAAAF9fTUFDT1NYL2QvLl9iLnR4dFVYCAAcqh9rHKofa1BLAQIVAxQACAAIAFJMjl0gMDo2CAAAAAYAAAAHAAwAAAAAAAAAAECkgZABAABkL2EudHh0VVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXahk0e5tAAAAwgAAABIADAAAAAAAAAAAQKSB3QEAAF9fTUFDT1NYL2QvLl9hLnR4dFVYCAAcqh9rHKofa1BLBQYAAAAABwAHAN4BAACaAgAAAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "Extracted 2 files, 9 bytes, from mac.zip",
+     "Left out 2 Mac Finder files",
+     "d/a.txt -> a.txt  6 bytes",
+     "d/b.txt -> b.txt  3 bytes"
+    ],
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): made with ditto -c -k --sequesterRsrc --keepParent; unzip -l lists d/a.txt (6), d/b.txt (3) and __MACOSX/d/._a.txt, ._b.txt."
+  },
+  {
+   "id": "e-mac-finder-asked",
+   "kind": "edge",
+   "title": "the Mac files are given when the filter names them",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mac.zip",
+      "base64": "UEsDBAoAAAAAAFJMjl0AAAAAAAAAAAAAAAACABAAZC9VWAwAHKofaxyqH2v1AQAAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAAHABAAZC9iLnR4dFVYDAAcqh9rHKofa/UBAABLSuICAFBLBwhnJgwDBQAAAAMAAABQSwMECgAAAAAAUkyOXQAAAAAAAAAAAAAAAAkAEABfX01BQ09TWC9VWAwAHKofaxyqH2v1ARQAUEsDBAoAAAAAAFJMjl0AAAAAAAAAAAAAAAALABAAX19NQUNPU1gvZC9VWAwAHKofaxyqH2v1ARQAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAASABAAX19NQUNPU1gvZC8uX2IudHh0VVgMAByqH2scqh9r9QEAAGNgFWNnYGJg8E1MVvAPVohQgAKQGAMnEBsBcSEQg/iLGYgCjiEhQVAmSMcMIOZGU8KIEBdNzs/VSywoyEnVKyjKL0vNS8xLTmVgZGIQ8n4bU/TbvgMAUEsHCBoc3EpWAAAAowAAAFBLAwQUAAgACABSTI5dAAAAAAAAAAAAAAAABwAQAGQvYS50eHRVWAwAHKofaxyqH2v1AQAAy0jNycnnAgBQSwcIIDA6NggAAAAGAAAAUEsDBBQACAAIAFJMjl0AAAAAAAAAAAAAAAASABAAX19NQUNPU1gvZC8uX2EudHh0VVgMAByqH2scqh9r9QEAAGNgFWNnYGJg8E1MVvAPVohQgAKQGAMnEBsB8QQgBvEPMRAFHENCgqBMkI4tQMyHpoQJKs7NwCCanJ+rl1hQkJOqV1CUX5aal5iXnApSsx+ImYFaQfKpFYm5IBUVIAlGJgYh77cxRb/tO8oScwBQSwcIqGTR7m0AAADCAAAAUEsBAhUDCgAAAAAAUkyOXQAAAAAAAAAAAAAAAAIADAAAAAAAAAAAQO1BAAAAAGQvVVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXWcmDAMFAAAAAwAAAAcADAAAAAAAAAAAQKSBMAAAAGQvYi50eHRVWAgAHKofaxyqH2tQSwECFQMKAAAAAABSTI5dAAAAAAAAAAAAAAAACQAMAAAAAAAAAABA/UF6AAAAX19NQUNPU1gvVVgIAByqH2scqh9rUEsBAhUDCgAAAAAAUkyOXQAAAAAAAAAAAAAAAAsADAAAAAAAAAAAQP1BsQAAAF9fTUFDT1NYL2QvVVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXRoc3EpWAAAAowAAABIADAAAAAAAAAAAQKSB6gAAAF9fTUFDT1NYL2QvLl9iLnR4dFVYCAAcqh9rHKofa1BLAQIVAxQACAAIAFJMjl0gMDo2CAAAAAYAAAAHAAwAAAAAAAAAAECkgZABAABkL2EudHh0VVgIAByqH2scqh9rUEsBAhUDFAAIAAgAUkyOXahk0e5tAAAAwgAAABIADAAAAAAAAAAAQKSB3QEAAF9fTUFDT1NYL2QvLl9hLnR4dFVYCAAcqh9rHKofa1BLBQYAAAAABwAHAN4BAACaAgAAAAA="
+     }
+    },
+    "filter": "__MACOSX/*"
+   },
+   "expect": {
+    "contains": [
+     "Extracted 2 files, 357 bytes, from mac.zip",
+     "__MACOSX/d/._a.txt -> ._a.txt  194 bytes"
+    ],
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): unzip -l gives 163 + 194 bytes for the two AppleDouble files."
+  },
+  {
+   "id": "b-cut-off",
+   "kind": "breaking",
+   "title": "a ZIP cut off after 300 bytes",
+   "args": {
+    "input": {
+     "fromFixture": "zip",
+     "truncate": 0.5
+    }
+   },
+   "expect": {
+    "error": "looks cut off or damaged"
+   },
+   "source": "Added after the by-hand review (2026-12-14): a half-downloaded ZIP was called not a ZIP."
   }
  ]
 }

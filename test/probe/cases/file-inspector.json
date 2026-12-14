@@ -302,6 +302,60 @@
     ]
    },
    "outcome": "ok"
+  },
+  {
+   "id": "e-latin1-text",
+   "kind": "edge",
+   "title": "a text file saved in Windows-1252 (café, naïve, CRLF)",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "latin.txt",
+       "hex": "636166e92080206e61ef76650d0a6c696e65320d0a"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "type: Plain text",
+     "content: text",
+     "encoding: Windows-1252 / Latin-1 (guessed)",
+     "lines: 2",
+     "line endings: CRLF"
+    ],
+    "data": {
+     "files": [
+      {
+       "mime": "text/plain",
+       "content": "text"
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): was reported as unknown binary; file(1) says 'Non-ISO extended-ASCII text, with CRLF line terminators'."
+  },
+  {
+   "id": "e-md-any-extension",
+   "kind": "edge",
+   "title": "a Markdown file: text may carry any extension",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "notes.md",
+       "text": "# hi\n"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "extension matches content: n/a (text files can have any extension)"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): a bare 'n/a' read as a failed check."
   }
  ]
 }

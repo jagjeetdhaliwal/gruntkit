@@ -47,7 +47,7 @@ export const archiveExtract: Engine = {
     return {
       text: [head, ...files.map((i, n) => `${i.path}${names[n] === i.path ? '' : ` -> ${names[n]}`}  ${i.size} bytes`)].join('\n'),
       data: { format: kind, files: files.map((i, n) => ({ path: i.path, name: names[n], size: i.size })) },
-      files: files.map((i, n) => ({ name: names[n]!, type: 'application/octet-stream', bytes: i.bytes! })),
+      files: files.map((i, n) => ({ name: names[n]!, type: 'application/octet-stream', bytes: i.bytes ?? new Uint8Array(0) })),
     };
   },
 };
@@ -65,8 +65,10 @@ export const archiveToZip: Engine = {
     const items = await readArchive(file, { extract: true });
     const files = items.filter((i) => i.type === 'file');
     if (files.length === 0) throw new ToolError(`${file.name} holds no files to repack`);
-    // Folders and paths are kept; a fixed date (the earliest ZIP can hold) makes the same input give the same ZIP.
-    const mtime = new Date(1980, 0, 1, 0, 0, 0);
+    // Folders, paths and dates are kept. ZIP dates are local time from 1980 on (fflate takes them up to 2099);
+    // an entry with no date gets the earliest, so the same input gives the same ZIP.
+    const dateOf = (item: ArchiveItem) => new Date(Math.min(Math.max((item.mtime ?? 0) * 1000, new Date(1980, 0, 1).getTime()), new Date(2099, 11, 31, 23, 59, 58).getTime()));
+    const options = (item: ArchiveItem) => ({ level: level as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, mtime: dateOf(item) });
     const tree: Zippable = {};
     const taken = new Set<string>();
     const paths = files.map((i) => {
@@ -74,17 +76,25 @@ export const archiveToZip: Engine = {
       const [stem, ext] = splitName(path);
       for (let n = 2; taken.has(path); n++) path = `${stem}-${n}${ext}`;
       taken.add(path);
-      tree[path] = [i.bytes!, { level: level as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, mtime }];
+      tree[path] = [i.bytes ?? new Uint8Array(0), options(i)];
       return path;
     });
+    // A folder with nothing in it would be lost, so it gets an entry of its own.
+    const folders = items.filter((i) => i.type === 'directory').map((i) => ({ item: i, path: safePath(i.path) }));
+    const parents = new Set<string>();
+    for (const path of [...paths, ...folders.map((f) => f.path)]) {
+      for (let cut = path.lastIndexOf('/'); cut > 0; cut = path.lastIndexOf('/', cut - 1)) parents.add(path.slice(0, cut));
+    }
+    const emptyFolders = folders.filter((f) => !parents.has(f.path));
+    for (const { item, path } of emptyFolders) tree[path] = [{}, options(item)];
     const bytes = zipSync(tree);
     const [stem, ext] = splitName(file.name);
     const comic = /^\.cb[r7]$/i.test(ext);
     const name = `${stem}.${comic ? 'cbz' : 'zip'}`;
     const total = files.reduce((s, i) => s + i.size, 0);
     return {
-      text: [`${file.name} (${archiveKind(file.bytes)}) -> ${name}: ${count(files.length, 'file', 'files')}, ${describeSize(total)} -> ${describeSize(bytes.length)}`, ...paths.map((p, n) => `${p}  ${files[n]!.size} bytes`)].join('\n'),
-      data: { format: archiveKind(file.bytes), name, files: files.length, size: bytes.length, uncompressedSize: total, paths },
+      text: [`${file.name} (${archiveKind(file.bytes)}) -> ${name}: ${count(files.length, 'file', 'files')}${emptyFolders.length ? `, ${count(emptyFolders.length, 'empty folder', 'empty folders')}` : ''}, ${describeSize(total)} -> ${describeSize(bytes.length)}`, ...paths.map((p, n) => `${p}  ${files[n]!.size} bytes`), ...emptyFolders.map((f) => `${f.path}/  (empty folder)`)].join('\n'),
+      data: { format: archiveKind(file.bytes), name, files: files.length, size: bytes.length, uncompressedSize: total, paths, emptyFolders: emptyFolders.map((f) => `${f.path}/`) },
       files: [{ name, type: comic ? 'application/vnd.comicbook+zip' : 'application/zip', bytes }],
     };
   },

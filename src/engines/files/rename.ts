@@ -33,6 +33,20 @@ function fromPattern(pattern: string, stem: string, counter: number): string {
   });
 }
 
+const COMPOUND = /\.tar\.(?:gz|bz2|xz|zst)$/i;
+
+/**
+ * Splits a name into the dots it starts with, the part to rename, and the extension: ".bashrc" is a hidden file
+ * with no extension, and "a.tar.gz" keeps ".tar.gz" together, so neither loses what makes it open.
+ */
+function nameParts(name: string): [dots: string, stem: string, extension: string] {
+  const dots = /^\.*/.exec(name)![0];
+  const rest = name.slice(dots.length);
+  const compound = COMPOUND.exec(rest);
+  if (compound && compound.index > 0) return [dots, rest.slice(0, compound.index), compound[0]];
+  return [dots, ...splitName(rest)];
+}
+
 export const batchRename: Engine = {
   id: 'batch-rename',
   outputsFiles: true,
@@ -61,7 +75,7 @@ export const batchRename: Engine = {
       if (args.find === '') throw new ToolError('find must not be empty in replace mode');
       const matcher = userRegExp(args.regex ? args.find : String(args.find).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), args.ignoreCase ? 'giu' : 'gu', 'find');
       // A pattern that backtracks without end on some name is refused before it runs.
-      if (args.regex) await checkRegexTime(platform, [{ source: matcher.source, flags: matcher.flags, inputs: files.map((file) => splitName(file.name)[0]), what: 'find' }]);
+      if (args.regex) await checkRegexTime(platform, [{ source: matcher.source, flags: matcher.flags, inputs: files.map((file) => nameParts(file.name)[1]), what: 'find' }]);
       // A literal replacement must not have "$" interpreted; a function replacement is taken as is.
       rename = (stem) => (args.regex ? stem.replace(matcher, args.replace) : stem.replace(matcher, () => args.replace));
     } else {
@@ -70,9 +84,9 @@ export const batchRename: Engine = {
 
     const taken = new Map<string, string>();
     const renamed = files.map((file, index) => {
-      const [stem, extension] = splitName(file.name);
+      const [dots, stem, extension] = nameParts(file.name);
       const newStem = rename(stem, index);
-      const newName = newStem + (args.extension === 'lower' ? extension.toLowerCase() : args.extension === 'upper' ? extension.toUpperCase() : extension);
+      const newName = dots + newStem + (args.extension === 'lower' ? extension.toLowerCase() : args.extension === 'upper' ? extension.toUpperCase() : extension);
       if (newStem.trim() === '' || newName === '.' || newName === '..') throw new ToolError(`"${file.name}" would get an empty name; adjust the settings`);
       if (/[/\\\0]/.test(newName)) throw new ToolError(`"${file.name}" would become "${newName}", which contains a slash; file names cannot contain "/" or "\\"`);
       // Compared without case, because common file systems treat such names as the same file.

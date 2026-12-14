@@ -63,14 +63,18 @@ export async function readXar(file: FileData, options: { extract: boolean; want?
       const name = decode(text(child(entry, 'name'))).replace(/\\/g, '/');
       const path = prefix + name;
       const kind = text(child(entry, 'type')).trim();
+      const modified = Date.parse(text(child(entry, 'mtime')).trim());
+      const mtime = Number.isFinite(modified) ? { mtime: modified / 1000 } : {};
       if (kind === 'directory') {
-        items.push({ path: `${path}/`, type: 'directory', size: 0 });
+        items.push({ path: `${path}/`, type: 'directory', size: 0, ...mtime });
         await walk(entry, `${path}/`);
         continue;
       }
       const data = child(entry, 'data');
       const size = kind === 'file' ? (data ? number(child(data, 'size')) : 0) : 0;
-      const item: ArchiveItem = { path, type: kind === 'file' ? 'file' : kind === 'symlink' ? 'symlink' : 'other', size: Number.isFinite(size) ? size : 0 };
+      const item: ArchiveItem = { path, type: kind === 'file' ? 'file' : kind === 'symlink' ? 'symlink' : 'other', size: Number.isFinite(size) ? size : 0, ...mtime };
+      // An empty file has no <data> element.
+      if (item.type === 'file' && !data && options.extract && (options.want?.(path) ?? true)) item.bytes = new Uint8Array(0);
       if (item.type === 'file' && data && options.extract && (options.want?.(path) ?? true)) {
         const offset = number(child(data, 'offset'));
         const length = number(child(data, 'length'));

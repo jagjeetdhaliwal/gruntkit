@@ -229,7 +229,7 @@
   {
    "id": "e-hardlink-fifo",
    "kind": "edge",
-   "title": "a hard link and a FIFO are listed but only the real file extracted",
+   "title": "a hard link is extracted as a copy of its target; the FIFO is left out",
    "args": {
     "input": {
      "file": {
@@ -240,13 +240,16 @@
    },
    "expect": {
     "files": {
-     "count": 1,
+     "count": 2,
      "contains": [
       "hello"
      ]
-    }
+    },
+    "contains": [
+     "hl.txt  6 bytes (hard link to orig.txt)"
+    ]
    },
-   "outcome": "ok"
+   "source": "Changed after the by-hand review (2026-12-14): hard links are now extracted as copies of their target, as tar -x does (Python tarfile extracts orig.txt and hl.txt, both \"hello\\n\")."
   },
   {
    "id": "b-empty",
@@ -323,6 +326,106 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-links-bsdtar",
+   "kind": "edge",
+   "title": "bsdtar archive with a hard link and a symlink",
+   "args": {
+    "input": {
+     "file": {
+      "name": "links.tgz",
+      "base64": "H4sIAHqrH2sAA+2YT2/aMBiHWY857hO42j3Yr/+NA5pYVQk0DmyVqk3axQWLpIWAQkrzEfZl+wl6qUlVIsIgooqzqfFzsSIS+U3I83tjj1Ta12qi4/YyXty2rIAxlpyjbBQvo+F1xBgIRoRTLCVwLgFhwghnLZTaKWeX+1WiYlPKrZpOwyPnPQRaz478vntTqOIqrUExmifhXHeJ7EigUoDwuehwoAzA4xINB197Py76g+tLP1VJEvvjxdxXy+VM++aNWetIRWPd7X0f9C7v1snP/lCO2NRjHXRlLhr+OnbRh7PWx2+Pv+OnL3+8f/0cmsrG+rblOcr83xzs+g8gjP/ccl0ZDfc/+/9H2yYQqHhS+RzmeQjGTsl/joV0+V8Hf89/AMCSuPx//2T+W7E+p8x/DFDwnxJi/McWa9rScP8/nbdvwqi9Cjw9DhYoCJ2JjaLQ/+P7yF8FFc/xhv5PhXD9vw5c/282mf9WrM8p7f976z8OYNZ/pI6Pk4b7X8j/WRjdVT7H6ft/nBDi8r8ODuz/AUjJXf6/fzL/rVifc/r+HwPJWwgs96WMhvtfyH/lJ2lS9Rxl/Z8Svtf/CXf5XwcH8t+sAOhn4tED+a9TNd+EedqdTD0K+1mfn7B2TeR/JvPfivU55d//Rf8pMOz2/+ogWiTaeeNwOBzN4xlGerNjACYAAA=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "extracted 3 files, 41 bytes",
+     "skipped 1 symbolic link, which cannot be downloaded: proj/link -> run.sh",
+     "proj/run.sh -> run.sh  18 bytes (hard link to proj/hard)"
+    ],
+    "files": {
+     "count": 3
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): made with macOS tar (bsdtar) -czf after ln proj/run.sh proj/hard and ln -s run.sh proj/link; tar -tvzf shows 'hrw-r--r-- ... proj/run.sh link to proj/hard'; tar -x gives both 18-byte files. The link was dropped silently."
+  },
+  {
+   "id": "e-links-list",
+   "kind": "edge",
+   "title": "the listing marks a hard link with h, as tar -tv does",
+   "args": {
+    "input": {
+     "file": {
+      "name": "links.tgz",
+      "base64": "H4sIAHqrH2sAA+2YT2/aMBiHWY857hO42j3Yr/+NA5pYVQk0DmyVqk3axQWLpIWAQkrzEfZl+wl6qUlVIsIgooqzqfFzsSIS+U3I83tjj1Ta12qi4/YyXty2rIAxlpyjbBQvo+F1xBgIRoRTLCVwLgFhwghnLZTaKWeX+1WiYlPKrZpOwyPnPQRaz478vntTqOIqrUExmifhXHeJ7EigUoDwuehwoAzA4xINB197Py76g+tLP1VJEvvjxdxXy+VM++aNWetIRWPd7X0f9C7v1snP/lCO2NRjHXRlLhr+OnbRh7PWx2+Pv+OnL3+8f/0cmsrG+rblOcr83xzs+g8gjP/ccl0ZDfc/+/9H2yYQqHhS+RzmeQjGTsl/joV0+V8Hf89/AMCSuPx//2T+W7E+p8x/DFDwnxJi/McWa9rScP8/nbdvwqi9Cjw9DhYoCJ2JjaLQ/+P7yF8FFc/xhv5PhXD9vw5c/282mf9WrM8p7f976z8OYNZ/pI6Pk4b7X8j/WRjdVT7H6ft/nBDi8r8ODuz/AUjJXf6/fzL/rVifc/r+HwPJWwgs96WMhvtfyH/lJ2lS9Rxl/Z8Svtf/CXf5XwcH8t+sAOhn4tED+a9TNd+EedqdTD0K+1mfn7B2TeR/JvPfivU55d//Rf8pMOz2/+ogWiTaeeNwOBzN4xlGerNjACYAAA=="
+     }
+    },
+    "mode": "list"
+   },
+   "expect": {
+    "contains": [
+     "2 files, 1 folder, 2 links",
+     "hrw-r--r--     0  2026-12-14 08:40  proj/run.sh link to proj/hard",
+     "lrwxr-xr-x     0  2026-12-14 08:40  proj/link -> run.sh"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): bsdtar -tv prints 'hrw-r--r-- ... proj/run.sh link to proj/hard' (09:40 local = 08:40 UTC)."
+  },
+  {
+   "id": "e-mac-appledouble",
+   "kind": "edge",
+   "title": "._ AppleDouble entries of a Mac-made archive are left out",
+   "args": {
+    "input": {
+     "file": {
+      "name": "macmade.tar.gz",
+      "base64": "H4sICL6rH2sC/21hY21hZGUudGFyAO2Vz0rEMBCHx4qIK3gQ9NwnyOZP0x7Fs4ige/AglLTkttuWWpc+gkcfxrvg+/gEXkykp8qiIC1l9/fBkDSZJIfyzbA5SxkNC3fEUfQ9OvojV1yS0IonieJc+vU4kjGFnEbg6bExtXuSdpSD80MKiK5NHt7chfdhh1+jIxfSxYsL//3+tysvF4vbbupPvLo46aUE3fox0VlerpipqqVlVV2ubWGK3PqcNxf77qjft61Z+YzWb+wFdHr18VB/XjyvzZLAP2Dz4d/wjidab/Tfz3v+C+X81/B/hP/PUsOatplU/U+UTFD/Uf9R/4f3f2j7f/efc933XwgJ/8egKBs7gwY77D9Lswn2f8XhP/o/+v/w/mcT6P/qZ/8X8H8MsgzdHwAAAAAAAAAAAACAbeULZeYnjgAoAAA="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "extracted 2 files, 8 bytes",
+     "left out 3 Mac Finder files"
+    ],
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): built with Python tarfile (ustar) holding ./._., ./._a.txt, ./._b.txt (AppleDouble data taken from a ditto-made ZIP) beside a.txt (5) and b.txt (3); bsdtar -tv hides the ._ entries too."
+  },
+  {
+   "id": "b-plain-gzip",
+   "kind": "breaking",
+   "title": "a gzipped text file, not a tarball",
+   "args": {
+    "input": {
+     "file": {
+      "name": "notes.txt.gz",
+      "base64": "H4sICAmrH2sAA2xhdGluLnR4dABLTkx7qdCgkJf4viyVlysnMy/ViJcLANpbT3oVAAAA"
+     }
+    }
+   },
+   "expect": {
+    "error": "This is a gzip-compressed file, not a TAR: unpack it with Gzip Compress and Decompress"
+   },
+   "source": "Added after the by-hand review (2026-12-14): gzip -c of a 21-byte text file; the refusal named a 512-byte header."
+  },
+  {
+   "id": "b-zip-given",
+   "kind": "breaking",
+   "title": "a ZIP given to the TAR page",
+   "args": {
+    "input": {
+     "fixture": "zip"
+    }
+   },
+   "expect": {
+    "error": "This is a ZIP archive, not a TAR: open it with ZIP Extract"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the refusal spoke of a header checksum."
   }
  ]
 }

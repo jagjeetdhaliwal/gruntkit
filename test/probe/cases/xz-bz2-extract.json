@@ -226,7 +226,10 @@
      }
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "f.lzma is an old-style .lzma file (LZMA-alone), which this page cannot open"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now names the format instead of listing magic bytes, and lzma is no longer a search keyword."
   },
   {
    "id": "b-bomb",

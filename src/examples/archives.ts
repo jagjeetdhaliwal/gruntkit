@@ -12,6 +12,8 @@ const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCo
 const file = (name: string, type: string, base64: string) => async () => ({ name, type, bytes: fromBase64(base64) });
 
 addFixture('tar-gz', file('src.tar.gz', 'application/gzip', 'H4sIAPs0HGsAA+2UwQrDIAyGPe8pfIIuamOfx7aDHTYc6mCPv8igBw+WMWwZzXcwBAX/+JvEMJ1FYwBgQJQ5EmX8JAoNDGC0NihBKauNkNhaWOYZkwskJXifaufW9svi/oRI/s9+ii0/wff+a0T2fxOy/65Lr2ptP0LvYfu+5r8t/bcAQkJDTQsH99/dHld32lsFsxfL/B+7+9zojtX+V7rof0MJ9/8WjJfkZF54BjAMwxyKN7UMt/oAEAAA'));
+// A web server log: long and repetitive, as the files people gzip usually are.
+addFixture('access-log', async () => ({ name: 'access.log', type: 'text/plain', bytes: strToU8(Array.from({ length: 60 }, (_, i) => `2026-12-14 09:${String(i).padStart(2, '0')}:00 GET /${['index.html', 'about.html', 'style.css'][i % 3]} 200\n`).join('')) }));
 addFixture('zip-zipcrypto', file('secret.zip', 'application/zip', 'UEsDBAoACQAAAI+Ui13aiUmbGAAAAAwAAAAFAAAAcy50eHQ0o6+/89HgSEG3XPZkqJlWPlotp/WpVFJQSwcI2olJmxgAAAAMAAAAUEsBAh4DCgAJAAAAj5SLXdqJSZsYAAAADAAAAAUAAAAAAAAAAQAAAKSBAAAAAHMudHh0UEsFBgAAAAABAAEAMwAAAEsAAAAAAA=='));
 addFixture('zip-aes', file('secret-aes.zip', 'application/zip', 'UEsDBBQACQBjAI6Ui10AAAAAAAAAAAAAAAAFACsAcy50eHR1eAsAAQT1AQAABAAAAAABmQcAAgBBRQMIAFVUDQAHnTQca500HGudNBxr3qxnjM95xMaz+yRFrP60Fwj8XWZRHqS+r3hcoc/iiEKNHY//pgEiIZq9UEsHCAAAAAAqAAAADAAAAFBLAQIUAxQACQBjAI6Ui10AAAAAKgAAAAwAAAAFACMAAAAAAAAAAACkgQAAAABzLnR4dHV4CwABBPUBAAAEAAAAAAGZBwACAEFFAwgAVVQFAAGdNBxrUEsFBgAAAAABAAEAVgAAAIgAAAAAAA=='));
 
@@ -177,7 +179,7 @@ export const archivesExamples: Examples = {
     { title: 'list an ISO 9660 disc image', args: { input: { fixture: 'iso' }, mode: 'list' }, expect: { text: 'demo.iso: ISO 9660 disc image archive, 2 files, 2 other entries, 26 bytes\n   0  ./\n   0  docs/\n  15  readme.txt\n  11  docs/notes.txt' }, source: 'bsdtar -tvf demo.iso' },
     { title: 'one folder of an ISO', args: { input: { fixture: 'iso' }, filter: 'docs/*' }, expect: { text: 'demo.iso: ISO 9660 disc image archive, 1 file, 1 other entry, 11 bytes\ndocs/notes.txt -> notes.txt  11 bytes', files: { count: 1, contains: ['Disc notes'] } } },
     { title: 'a UDF-only disc image', args: { input: { fixture: 'iso-udf' } }, expect: { error: 'UDF-only disc image' } },
-    { title: 'a damaged RAR', args: { input: { fixture: 'rar-damaged' } }, expect: { error: 'Header CRC error' } },
+    { title: 'a damaged RAR', args: { input: { fixture: 'rar-damaged' } }, expect: { error: 'looks damaged or incomplete. Download it again (Header CRC error)' } },
     { title: 'not an archive', args: { input: { fixture: 'txt' } }, expect: { error: 'is not an archive this tool reads' } },
   ],
   'rar-to-zip': [
@@ -189,18 +191,18 @@ export const archivesExamples: Examples = {
     {
       title: 'list a .tar.gz made by bsdtar',
       args: { input: { fixture: 'tar-gz' }, mode: 'list' },
-      expect: { text: 'src.tar.gz: gzip-compressed TAR, 2 files, 2 other entries, 16 bytes\ndrwxr-xr-x     0  2026-12-11 17:36  src/\ndrwxr-xr-x     0  2026-12-11 17:36  src/docs/\n-rw-r--r--     6  2026-12-11 17:36  src/a.txt\n-rw-r--r--    10  2026-12-11 17:36  src/docs/b.md' },
+      expect: { text: 'src.tar.gz: gzip-compressed TAR, 2 files, 2 folders, 16 bytes; times in UTC\ndrwxr-xr-x     0  2026-12-11 17:36  src/\ndrwxr-xr-x     0  2026-12-11 17:36  src/docs/\n-rw-r--r--     6  2026-12-11 17:36  src/a.txt\n-rw-r--r--    10  2026-12-11 17:36  src/docs/b.md' },
     },
     { title: 'extract', args: { input: { fixture: 'tar-gz' } }, expect: { contains: ['src/a.txt -> a.txt  6 bytes', 'src/docs/b.md -> b.md  10 bytes'], files: { count: 2 } } },
     { title: 'only Markdown', args: { input: { fixture: 'tar-gz' }, filter: '*.md' }, expect: { files: { count: 1, contains: ['beta beta'] } } },
-    { title: 'list a .tar.xz', args: { input: { fixture: 'tar-xz' }, mode: 'list' }, expect: { text: 'logs.tar.xz: xz-compressed TAR, 2 files, 1 other entry, 37 bytes\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.xz' },
+    { title: 'list a .tar.xz', args: { input: { fixture: 'tar-xz' }, mode: 'list' }, expect: { text: 'logs.tar.xz: xz-compressed TAR, 2 files, 1 folder, 37 bytes; times in UTC\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.xz' },
     { title: 'not a TAR', args: { input: { fixture: 'txt' } }, expect: { error: 'not a TAR archive' } },
   ],
   'xz-bz2-extract': [
     { args: { input: { fixture: 'xz' } }, expect: { text: 'fox.txt.xz -> fox.txt: xz, 112 bytes -> 45 bytes', files: { count: 1, contains: ['The quick brown fox jumps over the lazy dog.'] } }, source: 'xz -dc fox.txt.xz' },
     { title: 'a .bz2 file', args: { input: { fixture: 'bz2' } }, expect: { text: 'fox.txt.bz2 -> fox.txt: bzip2, 82 bytes -> 45 bytes', files: { count: 1, contains: ['The quick brown fox jumps over the lazy dog.'] } }, source: 'bzip2 -dc fox.txt.bz2' },
-    { title: 'list a .tar.bz2', args: { input: { fixture: 'tar-bz2' }, mode: 'list' }, expect: { text: 'logs.tar.bz2: bzip2-compressed TAR, 2 files, 1 other entry, 37 bytes\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.bz2' },
-    { title: 'extract a .tar.xz', args: { input: { fixture: 'tar-xz' } }, expect: { text: 'logs.tar.xz: xz-compressed TAR, 2 files, 1 other entry, 37 bytes\nlogs/sizes.csv -> sizes.csv  14 bytes\nlogs/build.log -> build.log  23 bytes', files: { count: 2 } } },
+    { title: 'list a .tar.bz2', args: { input: { fixture: 'tar-bz2' }, mode: 'list' }, expect: { text: 'logs.tar.bz2: bzip2-compressed TAR, 2 files, 1 folder, 37 bytes; times in UTC\ndrwxr-xr-x     0  2026-12-01 08:00  logs/\n-rw-r--r--    14  2026-12-01 08:00  logs/sizes.csv\n-rw-r--r--    23  2026-12-01 08:00  logs/build.log' }, source: 'bsdtar -tvf logs.tar.bz2' },
+    { title: 'extract a .tar.xz', args: { input: { fixture: 'tar-xz' } }, expect: { text: 'logs.tar.xz: xz-compressed TAR, extracted 2 files, 37 bytes\nlogs/sizes.csv -> sizes.csv  14 bytes\nlogs/build.log -> build.log  23 bytes', files: { count: 2 } } },
     { title: 'keep the .tar whole', args: { input: { fixture: 'tar-xz' }, unpackTar: false }, expect: { text: 'logs.tar.xz -> logs.tar: xz, 232 bytes -> 3584 bytes (3.50 KiB)', files: { count: 1, type: 'application/x-tar' } } },
     { title: 'a damaged .bz2', args: { input: { fixture: 'bz2-damaged' } }, expect: { error: 'is damaged' } },
     { title: 'an xz file with a SHA-256 check', args: { input: { fixture: 'xz-sha256' } }, expect: { error: 'SHA-256 check' } },
@@ -214,11 +216,12 @@ export const archivesExamples: Examples = {
     { title: 'a plain .tar', args: { inputs: [{ fixture: 'txt' }], compression: 'none' }, expect: { contains: ['archive.tar: 1 file, 12 bytes -> 2048 bytes'], files: { count: 1, contains: ['hello\nworld'] } } },
   ],
   'gzip-tool': [
-    { args: { input: { fixture: 'csv' } }, expect: { matches: '^table\\.csv -> table\\.csv\\.gz: 24 bytes -> \\d+ bytes', files: { count: 1, type: 'application/gzip' } } },
+    { args: { input: { fixture: 'access-log' } }, expect: { matches: '^access\\.log -> access\\.log\\.gz: 2380 bytes \\(2\\.32 KiB\\) -> \\d{3} bytes \\(\\d{1,2}(\\.\\d)?% of the original\\)$', files: { count: 1, type: 'application/gzip' } } },
+    { title: 'a tiny file grows', args: { input: { fixture: 'csv' } }, expect: { matches: '^table\\.csv -> table\\.csv\\.gz: 24 bytes -> \\d+ bytes \\(\\d+(\\.\\d)?% of the original; very small files grow', files: { count: 1, type: 'application/gzip' } } },
     { title: 'decompress, taking the name from inside', args: { input: { fixture: 'tar-gz' } }, expect: { text: 'src.tar.gz -> src.tar: 189 bytes -> 4096 bytes (4.00 KiB)', files: { count: 1 } } },
   ],
   'zip-password': [
-    { title: 'AES-256, seeded for a repeatable example', args: { inputs: [{ fixture: 'txt' }, { fixture: 'csv' }], password: 'correct horse battery', seed: 'demo' }, expect: { contains: ['protected.zip: 2 files, AES-256'], files: { count: 1, type: 'application/zip' } } },
+    { title: 'AES-256', args: { inputs: [{ fixture: 'txt' }, { fixture: 'csv' }], password: 'correct horse battery' }, expect: { contains: ['protected.zip: 2 files, AES-256'], files: { count: 1, type: 'application/zip' } } },
     { title: 'open an AES ZIP made by bsdtar', args: { mode: 'extract', inputs: [{ fixture: 'zip-aes' }], password: 'hunter2' }, expect: { text: 'Extracted 1 file from secret-aes.zip; each checked\ns.txt  12 bytes, AES-256 (AE-2)', files: { count: 1, contains: ['secret text'] } } },
     { title: 'open a ZipCrypto ZIP made by zip -e', args: { mode: 'extract', inputs: [{ fixture: 'zip-zipcrypto' }], password: 'hunter2' }, expect: { contains: ['s.txt  12 bytes, ZipCrypto'], files: { count: 1, contains: ['secret text'] } } },
     { title: 'a wrong password', args: { mode: 'extract', inputs: [{ fixture: 'zip-aes' }], password: 'hunter3' }, expect: { error: 'Wrong password for "s.txt"' } },

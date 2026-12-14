@@ -219,6 +219,44 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-dates-empty-folder",
+   "kind": "edge",
+   "title": "dates and an empty folder survive the repack",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.7z",
+      "base64": "N3q8ryccAAOnpi3mtwAAAAAAAAAiAAAAAAAAAFCuW74ANBlJ7o3dEDx9tji///TsQAAAAIEzB64PzxYxDAfIQ4CDgVv/rHbPeD8OYpALkqe6nsq18DX2OxEHUf57WZtgpU28JqVPbRvCEz0fHrm9s/1m9s/+23HN+x0k2ZwZ8DvtF+r08YIZG/xewDHHGbSo/CzSdZolQlJEfA/S5pFn+9Mh5AuneEnXARpvKJ58SGayrJi72v0w25+FKx4ek1UMJC573jK5R1ansHm60SKj/xce//SLUAAXBhIBCYClAAcLAQABIwMBAQVdAACAAAyBIgoBmKSyewAA"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "t.zip: 3 files, 1 empty folder, 8 bytes",
+     "emptydir/  (empty folder)"
+    ],
+    "files": {
+     "count": 1,
+     "zip": {
+      "a.txt": [
+       "hello"
+      ],
+      "emptydir/": []
+     }
+    }
+   },
+   "then": {
+    "tool": "zip-browser",
+    "args": {},
+    "into": "input",
+    "from": "file",
+    "expect": {
+     "matches": "2026-12-1[345] \\d\\d:\\d\\d:00  [0-9a-f]{8}  a\\.txt\\n[\\s\\S]*emptydir/"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 7z made with bsdtar --format 7zip after touch -t 202612140930 a.txt emptydir; bsdtar -tvf shows Dec 14 09:30 (local) and emptydir/. Every entry used to be dated 1980-01-01 and emptydir was dropped. The ZIP time is local, so only the date is checked."
   }
  ]
 }

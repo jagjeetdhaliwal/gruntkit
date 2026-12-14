@@ -40,7 +40,17 @@ function dosDateTime(date: number, time: number): string {
 }
 
 const NOT_ZIP = 'This file is not a ZIP archive (no end-of-central-directory record found)';
-const CORRUPT = 'The ZIP archive is truncated or corrupt';
+const CUT_OFF = 'This ZIP looks cut off or damaged: the end of the ZIP is missing. Download it again';
+const CORRUPT = 'This ZIP looks cut off or damaged: part of it could not be read. Download it again';
+
+/** Why no end record was found: an empty file, a ZIP whose download stopped early, or not a ZIP at all. */
+function missingEnd(bytes: Uint8Array): string {
+  if (bytes.length === 0) return 'The file is empty';
+  return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4 ? CUT_OFF : NOT_ZIP;
+}
+
+/** Files a Mac adds to archives it makes: "__MACOSX/" copies and "._name" AppleDouble files holding Finder data. */
+export const isMacMetadata = (path: string): boolean => /(^|\/)__MACOSX\//.test(path) || /(^|\/)\._[^/]*$/.test(path);
 
 function u64(view: DataView, offset: number): number {
   const value = view.getBigUint64(offset, true);
@@ -54,7 +64,7 @@ export function readZipDirectory(bytes: Uint8Array): ZipEntry[] {
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
     if (view.getUint32(i, true) === 0x06054b50 && i + 22 + view.getUint16(i + 20, true) <= bytes.length) { eocd = i; break; }
   }
-  if (eocd < 0) throw new ToolError(NOT_ZIP);
+  if (eocd < 0) throw new ToolError(missingEnd(bytes));
   try {
     let count = view.getUint16(eocd + 10, true);
     let directorySize = view.getUint32(eocd + 12, true);
@@ -127,7 +137,7 @@ const methodName = (method: number): string => METHODS[method] ?? `method ${meth
 
 /** Decompress one entry and check it against the size and CRC-32 the archive records. */
 export function readZipEntry(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
-  if (entry.encrypted) throw new ToolError(`"${entry.path}" is password-protected; encrypted ZIP entries are not supported`);
+  if (entry.encrypted) throw new ToolError(`"${entry.path}" is password-protected: open the ZIP with the Password-Protected ZIP tool (zip-password), which asks for the password`);
   if (entry.method !== 0 && entry.method !== 8) throw new ToolError(`"${entry.path}" uses ${methodName(entry.method)} compression; only stored and deflate entries can be extracted`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const header = entry.localOffset;
@@ -165,12 +175,11 @@ export const zipRead: Engine = {
     const all = readZipDirectory(archive.bytes);
     const pattern = filter === '' ? null : globMatcher(filter);
     const matched = pattern ? all.filter((entry) => pattern(entry.path)) : all;
-    const files = matched.filter((entry) => !entry.directory);
+    let files = matched.filter((entry) => !entry.directory);
     if (pattern && matched.length === 0) throw new ToolError(`No entry matches "${filter}". The archive holds ${all.length} ${all.length === 1 ? 'entry' : 'entries'}; list it with zip-browser to see their paths`);
-    const totalSize = files.reduce((sum, entry) => sum + entry.size, 0);
-    const totalCompressed = files.reduce((sum, entry) => sum + entry.compressedSize, 0);
-
     if (mode === 'list') {
+      const totalSize = files.reduce((sum, entry) => sum + entry.size, 0);
+      const totalCompressed = files.reduce((sum, entry) => sum + entry.compressedSize, 0);
       const rows = matched.map((entry) => ({
         path: entry.path,
         directory: entry.directory,
@@ -191,7 +200,13 @@ export const zipRead: Engine = {
       return { text: lines.join('\n'), data: { archive: archive.name, files: files.length, folders: matched.length - files.length, size: totalSize, compressedSize: totalCompressed, entries: rows } };
     }
 
+    // Mac Finder data is left out unless asked for by name, so a ZIP made on a Mac does not give twice the files.
+    const macFiles = pattern && isMacMetadata(String(filter)) ? 0 : files.filter((entry) => isMacMetadata(entry.path)).length;
+    // An archive of nothing but such files keeps them.
+    const skipped = macFiles < files.length ? macFiles : 0;
+    if (skipped) files = files.filter((entry) => !isMacMetadata(entry.path));
     if (files.length === 0) throw new ToolError(pattern ? `"${filter}" matches only folders; there is no file to extract` : 'The archive holds no files');
+    const totalSize = files.reduce((sum, entry) => sum + entry.size, 0);
     if (totalSize > MAX_EXTRACT_BYTES) throw new ToolError(`These entries unpack to ${formatBytes(totalSize)}, above the ${formatBytes(MAX_EXTRACT_BYTES)} limit; use filter to extract fewer at a time`);
     // Output names are flat. When two entries share a file name, their folders become part of the name.
     const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
@@ -206,10 +221,11 @@ export const zipRead: Engine = {
       return { path: entry.path, name, size: entry.size, file: { name, type: 'application/octet-stream', bytes: readZipEntry(archive.bytes, entry) } satisfies FileData };
     });
     const text = [
-      `Extracted ${extracted.length} ${extracted.length === 1 ? 'file' : 'files'} (${describeSize(totalSize)}) from ${archive.name}; sizes and CRC-32 checked`,
+      `Extracted ${extracted.length} ${extracted.length === 1 ? 'file' : 'files'}, ${describeSize(totalSize)}, from ${archive.name}; sizes and CRC-32 checked`,
+      ...(skipped ? [`Left out ${skipped} Mac Finder file${skipped === 1 ? '' : 's'} (__MACOSX/ and ._ names); filter for them by name to get them`] : []),
       ...extracted.map((item) => `${item.path}${item.name === item.path ? '' : ` -> ${item.name}`}  ${item.size} bytes`),
     ].join('\n');
-    return { text, data: { archive: archive.name, size: totalSize, files: extracted.map(({ path, name, size }) => ({ path, name, size })) }, files: extracted.map((item) => item.file) };
+    return { text, data: { archive: archive.name, size: totalSize, skippedMacFiles: skipped, files: extracted.map(({ path, name, size }) => ({ path, name, size })) }, files: extracted.map((item) => item.file) };
   },
 };
 
@@ -227,7 +243,7 @@ export const zipCreate: Engine = {
     wholeNumber(level, 'level', 0, 9);
     const archiveName = String(name).trim();
     if (archiveName === '' || /[/\\\0]/.test(archiveName)) throw new ToolError('name must be a file name without slashes, for example "photos.zip"');
-    const prefix = String(folder).trim().replaceAll('\\', '/').replace(/^\/+|\/+$/g, '');
+    const prefix = String(folder).trim().replaceAll('\\', '/').replace(/\/{2,}/g, '/').replace(/^\/|\/$/g, '');
     if (prefix.split('/').some((part) => part === '..' || part === '.')) throw new ToolError('folder must not contain "." or ".." segments');
     // A fixed timestamp (the earliest ZIP can hold) keeps the output identical for identical inputs.
     const mtime = new Date(1980, 0, 1, 0, 0, 0);

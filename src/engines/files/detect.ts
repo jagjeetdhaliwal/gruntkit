@@ -203,13 +203,17 @@ function binaryType(bytes: Uint8Array): Detected | null {
 }
 
 export interface TextInfo {
-  encoding: 'ASCII' | 'UTF-8' | 'UTF-8 with BOM' | 'UTF-16LE' | 'UTF-16BE';
+  encoding: 'ASCII' | 'UTF-8' | 'UTF-8 with BOM' | 'UTF-16LE' | 'UTF-16BE' | 'Windows-1252 / Latin-1 (guessed)';
   text: string;
 }
 
 const SNIFF_LIMIT = 8 * 1024 * 1024;
 
-/** Decide whether the bytes are text: a Unicode BOM, or valid UTF-8 without control characters other than tab, newline, form feed, carriage return and escape. */
+/**
+ * Decide whether the bytes are text: a Unicode BOM, or no control characters other than tab, newline, form feed,
+ * carriage return and escape. Text that is not valid UTF-8 is taken to be in a legacy single-byte code page
+ * (older Windows Notepad, Excel CSV exports), read as Windows-1252.
+ */
 export function readText(bytes: Uint8Array): TextInfo | null {
   if (bytes.length === 0) return null;
   const sample = bytes.length > SNIFF_LIMIT ? bytes.subarray(0, SNIFF_LIMIT) : bytes;
@@ -235,7 +239,7 @@ export function readText(bytes: Uint8Array): TextInfo | null {
     const text = decoder.decode(sample, { stream: sample !== bytes });
     return { encoding: bom ? 'UTF-8 with BOM' : 'UTF-8', text };
   } catch {
-    return null;
+    return { encoding: 'Windows-1252 / Latin-1 (guessed)', text: new TextDecoder('windows-1252').decode(sample) };
   }
 }
 
@@ -318,7 +322,7 @@ export const fileInspect: Engine = {
       const extension = extensionOf(file.name);
       const empty = bytes.length === 0;
       // A text file is free to carry another extension (.md, .csv, .geojson), so text types never report a mismatch.
-      const agrees = detected && extension !== '' && detected !== PLAIN_TEXT && detected.extensions.length > 0 ? detected.extensions.includes(extension) : null;
+      const agrees = detected && extension !== '' && detected.extensions.length > 0 ? detected.extensions.includes(extension) : null;
       const extensionMatches = agrees === false && text ? null : agrees;
       const report: Record<string, unknown> = {
         name: file.name,
@@ -335,7 +339,7 @@ export const fileInspect: Engine = {
         `type: ${report.type}`,
         `mime: ${detected?.mime ?? 'unknown'}`,
         `usual extensions: ${detected?.extensions.length ? detected.extensions.map((item) => `.${item}`).join(', ') : 'n/a'}`,
-        `extension matches content: ${extensionMatches === null ? 'n/a' : extensionMatches ? 'yes' : `no (named .${extension})`}`,
+        `extension matches content: ${extensionMatches === null ? (text ? 'n/a (text files can have any extension)' : 'n/a') : extensionMatches ? 'yes' : `no (named .${extension})`}`,
       ];
       if (focus === 'full') {
         report.content = empty ? 'empty' : text ? 'text' : 'binary';

@@ -172,8 +172,12 @@ test('file-inspector: text details, entropy, checksum and image size', async () 
   assert.equal(mixed.lineEndings, 'mixed (CRLF, LF)');
   assert.equal((await data('file-inspector', { inputs: [file('c.txt', [0xef, 0xbb, 0xbf, 0x68, 0x69])] })).files[0].encoding, 'UTF-8 with BOM');
   assert.equal((await data('file-inspector', { inputs: [file('d.txt', [0xff, 0xfe, 0x68, 0x00, 0x69, 0x00])] })).files[0].encoding, 'UTF-16LE');
-  // 0xE9 alone is Latin-1, not valid UTF-8: reported as binary rather than guessed.
-  assert.equal((await data('file-inspector', { inputs: [file('e.txt', [0x63, 0x61, 0x66, 0xe9])] })).files[0].content, 'binary');
+  // 0xE9 alone is Latin-1, not valid UTF-8: text in a legacy code page (older Notepad, Excel CSV), read as Windows-1252.
+  const latin = (await data('file-inspector', { inputs: [file('e.txt', [0x63, 0x61, 0x66, 0xe9])] })).files[0];
+  assert.equal(latin.content, 'text');
+  assert.equal(latin.encoding, 'Windows-1252 / Latin-1 (guessed)');
+  // A control byte other than tab, CR, LF, form feed or escape still means binary.
+  assert.equal((await data('file-inspector', { inputs: [file('f.bin', [0x63, 0x01, 0xe9])] })).files[0].content, 'binary');
 
   const entropyOf = async (content: number[] | string) => (await data('file-inspector', { inputs: [file('x', content)] })).files[0].entropy;
   assert.equal(await entropyOf(Array.from({ length: 256 }, (_, i) => i)), 8);

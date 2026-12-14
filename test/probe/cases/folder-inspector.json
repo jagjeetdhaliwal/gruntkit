@@ -12240,6 +12240,60 @@
     ]
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-tar-gz-type",
+   "kind": "edge",
+   "title": "tarballs are their own type, apart from other .gz files",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "src.tar.gz",
+       "text": "aaaa"
+      }
+     },
+     {
+      "file": {
+       "name": "log.gz",
+       "text": "bb"
+      }
+     },
+     {
+      "file": {
+       "name": "old.TAR.XZ",
+       "text": "c"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     ".tar.gz",
+     ".gz",
+     ".tar.xz"
+    ],
+    "data": {
+     "types": [
+      {
+       "extension": "tar.gz",
+       "files": 1,
+       "size": 4
+      },
+      {
+       "extension": "gz",
+       "files": 1,
+       "size": 2
+      },
+      {
+       "extension": "tar.xz",
+       "files": 1,
+       "size": 1
+      }
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): .tar.gz files were counted under .gz."
   }
  ]
 }

@@ -207,6 +207,38 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-cut-off",
+   "kind": "breaking",
+   "title": "an APK whose download stopped half way",
+   "args": {
+    "input": {
+     "fromFixture": "apk",
+     "truncate": 0.5
+    }
+   },
+   "expect": {
+    "error": "looks cut off or damaged: the end of the ZIP is missing"
+   },
+   "source": "Added after the by-hand review (2026-12-14): a half-downloaded APK was called not a ZIP; an APK starts with the ZIP signature PK 03 04 and its end record is in the lost half."
+  },
+  {
+   "id": "n-header-wording",
+   "kind": "normal",
+   "title": "header and component counts read plainly",
+   "args": {
+    "input": {
+     "fixture": "apk"
+    }
+   },
+   "expect": {
+    "contains": [
+     "notes.apk: 4 files, 1129 bytes (1.10 KiB), 1832 bytes (1.79 KiB) unpacked",
+     "components: 1 activity, 0 services"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): unzip -l gives 4 files, 1832 bytes; the fixture is 1129 bytes; one <activity> in the manifest."
   }
  ]
 }

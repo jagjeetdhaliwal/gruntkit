@@ -35,7 +35,13 @@ export const xzBz2Extract: Engine = {
     const file = input as FileData;
     const kind = compressionOf(file.bytes);
     if (kind !== 'xz' && kind !== 'bzip2') {
-      throw new ToolError(kind === 'gzip' ? `${file.name} is gzip-compressed; open it with gzip-tool or tar-extract` : `${file.name} is not xz or bzip2 data (an .xz file starts with FD 37 7A 58 5A 00, a .bz2 file with "BZh")`);
+      const b = file.bytes;
+      // Formats people mistake for these, named so the person knows what they have.
+      const other = b[0] === 0x5d && b[1] === 0 && b[2] === 0 ? 'an old-style .lzma file (LZMA-alone), which this page cannot open'
+        : b[0] === 0x28 && b[1] === 0xb5 && b[2] === 0x2f && b[3] === 0xfd ? 'a Zstandard (.zst) file, which this page cannot open'
+        : b[0] === 0x37 && b[1] === 0x7a && b[2] === 0xbc && b[3] === 0xaf ? 'a 7-Zip archive: open it with Open 7Z and RAR Files (7z-extract)'
+        : undefined;
+      throw new ToolError(kind === 'gzip' ? `${file.name} is gzip-compressed; open it with gzip-tool or tar-extract` : other ? `${file.name} is ${other}` : `${file.name} is not xz or bzip2 data (an .xz file starts with FD 37 7A 58 5A 00, a .bz2 file with "BZh")`);
     }
     const bytes = await decompress(file.bytes, file.name, kind);
     if (unpackTar !== false && looksLikeTar(bytes)) return tarResult(file, bytes, kind, mode, filter);

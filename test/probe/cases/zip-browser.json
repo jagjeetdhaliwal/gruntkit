@@ -262,8 +262,9 @@
     }
    },
    "expect": {
-    "error": "not a ZIP archive"
-   }
+    "error": "looks cut off or damaged: the end of the ZIP is missing"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a ZIP whose download stopped early now says so instead of \"not a ZIP archive\"."
   },
   {
    "id": "b-not-zip",
@@ -300,6 +301,23 @@
     }
    },
    "source": "Fifield-style overlapping bomb, built by hand"
+  },
+  {
+   "id": "b-empty-file",
+   "kind": "breaking",
+   "title": "a 0-byte file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "empty.zip",
+      "text": ""
+     }
+    }
+   },
+   "expect": {
+    "error": "The file is empty"
+   },
+   "source": "Added after the by-hand review (2026-12-14): an empty file was called not a ZIP."
   }
  ]
 }

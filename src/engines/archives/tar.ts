@@ -4,6 +4,7 @@ import { describeSize, formatBytes, splitName } from '../files/util.ts';
 import { globMatcher } from '../patterns.ts';
 import { compressionOf, decompress, gunzipAll } from './decompress.ts';
 import { maxOf } from '../extremes.ts';
+import { isMacMetadata } from '../files/zip.ts';
 
 // TAR (POSIX ustar, with pax and GNU long-name extensions) and gzip.
 
@@ -104,7 +105,7 @@ const isoTime = (seconds: number) => {
   const d = new Date(seconds * 1000);
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 };
-const modeString = (mode: number, type: string) => (type === 'directory' ? 'd' : type === 'symlink' ? 'l' : '-')
+const modeString = (mode: number, type: string) => (type === 'directory' ? 'd' : type === 'symlink' ? 'l' : type === 'hardlink' ? 'h' : '-')
   + [6, 3, 0].map((shift) => `${mode >> shift & 4 ? 'r' : '-'}${mode >> shift & 2 ? 'w' : '-'}${mode >> shift & 1 ? 'x' : '-'}`).join('');
 
 
@@ -129,28 +130,72 @@ const MAX_EXTRACT = 1024 ** 3;
  * The listing or the extracted files of a TAR archive already decompressed. `compression` names the
  * compression it came in ("gzip", "xz", "bzip2"), or is empty for a plain TAR.
  */
+/** Reads the TAR, naming the format when the bytes are another one people mistake for it. */
+function readTarOf(tar: Uint8Array, compression: string): TarEntry[] {
+  try {
+    return readTar(tar);
+  } catch (error) {
+    if (!(error instanceof ToolError) || !/^This is not a TAR archive/.test(error.message)) throw error;
+    if (tar[0] === 0x50 && tar[1] === 0x4b && !compression) throw new ToolError('This is a ZIP archive, not a TAR: open it with ZIP Extract (zip-extract)');
+    if (compression === 'gzip') throw new ToolError('This is a gzip-compressed file, not a TAR: unpack it with Gzip Compress and Decompress (gzip-tool)');
+    if (compression) throw new ToolError(`This is a ${compression}-compressed file, not a TAR: unpack it with Open XZ and BZ2 Files (xz-bz2-extract)`);
+    throw error;
+  }
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "2 files, 1 folder, 1 link" */
+function tally(entries: TarEntry[]): string {
+  const of = (type: TarEntry['type']) => entries.filter((e) => e.type === type).length;
+  const links = of('symlink') + of('hardlink');
+  return [count(of('file'), 'file', 'files'), count(of('directory'), 'folder', 'folders'), links && count(links, 'link', 'links'), of('other') && count(of('other'), 'other entry', 'other entries')].filter(Boolean).join(', ');
+}
+
+/** Where a link points, the way tar -tv shows it. */
+const linkText = (e: TarEntry) => (e.type === 'hardlink' ? ` link to ${e.link}` : e.link ? ` -> ${e.link}` : '');
+
 export function tarResult(file: FileData, tar: Uint8Array, compression: string, mode: unknown, filter: unknown) {
-  const all = readTar(tar);
+  const all = readTarOf(tar, compression);
   if (all.length === 0) throw new ToolError('The TAR archive is empty');
   const pattern = filter ? globMatcher(String(filter)) : null;
   const chosen = pattern ? all.filter((e) => pattern(e.path)) : all;
   if (pattern && chosen.length === 0) throw new ToolError(`No entry matches "${filter}"`);
-  const files = chosen.filter((e) => e.type === 'file');
-  const total = files.reduce((s, e) => s + e.size, 0);
-  const head = `${file.name}: ${compression ? `${compression}-compressed TAR, ` : 'TAR, '}${files.length} file${files.length === 1 ? '' : 's'}, ${chosen.length - files.length} other entr${chosen.length - files.length === 1 ? 'y' : 'ies'}, ${describeSize(total)}`;
   const compressed = compression ? { compressed: true, compression } : { compressed: false };
+  const sizeOf = (entries: TarEntry[]) => entries.reduce((s, e) => s + (e.type === 'file' ? e.size : 0), 0);
   if (mode === 'list') {
+    const head = `${file.name}: ${compression ? `${compression}-compressed TAR, ` : 'TAR, '}${tally(chosen)}, ${describeSize(sizeOf(chosen))}; times in UTC`;
     const width = maxOf(chosen.map((e) => String(e.size).length), 4);
-    const lines = chosen.map((e) => `${modeString(e.mode, e.type)}  ${String(e.type === 'file' ? e.size : 0).padStart(width)}  ${isoTime(e.mtime)}  ${e.path}${e.link ? ` -> ${e.link}` : ''}`);
+    const lines = chosen.map((e) => `${modeString(e.mode, e.type)}  ${String(e.type === 'file' ? e.size : 0).padStart(width)}  ${isoTime(e.mtime)}  ${e.path}${linkText(e)}`);
     return { text: [head, ...lines].join('\n'), data: { ...compressed, entries: chosen.map(({ offset, ...rest }) => ({ ...rest, modified: isoTime(rest.mtime) })) } };
   }
+  // A hard link is extracted as a copy of the file it links to, as tar -x gives it the same content.
+  const byPath = new Map(all.filter((e) => e.type === 'file').map((e) => [e.path.replace(/^\.\//, ''), e]));
+  const targetOf = (e: TarEntry) => (e.type === 'hardlink' ? byPath.get(e.link.replace(/^\.\//, '')) : e.type === 'file' ? e : undefined);
+  let files = chosen.filter((e) => targetOf(e));
+  // Mac Finder data ("._name" AppleDouble files) is left out unless asked for by name.
+  const mac = pattern && isMacMetadata(String(filter)) ? 0 : files.filter((e) => isMacMetadata(e.path)).length;
+  const skippedMac = mac < files.length ? mac : 0;
+  if (skippedMac) files = files.filter((e) => !isMacMetadata(e.path));
+  const symlinks = chosen.filter((e) => e.type === 'symlink');
+  const brokenLinks = chosen.filter((e) => e.type === 'hardlink' && !targetOf(e));
   if (files.length === 0) throw new ToolError('There are no files to extract (only folders or links)');
+  const total = files.reduce((s, e) => s + targetOf(e)!.size, 0);
   if (total > MAX_EXTRACT) throw new ToolError(`These files unpack to ${formatBytes(total)}, above the ${formatBytes(MAX_EXTRACT)} limit; use filter to extract fewer`);
   const names = flatNames(files.map((e) => e.path));
-  const out = files.map((e, i) => ({ name: names[i]!, type: 'application/octet-stream', bytes: tar.slice(e.offset, e.offset + e.size) }));
+  const out = files.map((e, i) => {
+    const source = targetOf(e)!;
+    return { name: names[i]!, type: 'application/octet-stream', bytes: tar.slice(source.offset, source.offset + source.size) };
+  });
+  const head = `${file.name}: ${compression ? `${compression}-compressed TAR, ` : 'TAR, '}extracted ${count(files.length, 'file', 'files')}, ${describeSize(total)}`;
+  const notes = [
+    skippedMac && `left out ${count(skippedMac, 'Mac Finder file', 'Mac Finder files')} (._ names); filter for them by name to get them`,
+    symlinks.length && `skipped ${count(symlinks.length, 'symbolic link', 'symbolic links')}, which cannot be downloaded: ${symlinks.slice(0, 5).map((e) => `${e.path} -> ${e.link}`).join(', ')}${symlinks.length > 5 ? ', ...' : ''}`,
+    brokenLinks.length && `skipped ${count(brokenLinks.length, 'hard link', 'hard links')} to a file not in the archive: ${brokenLinks.slice(0, 5).map((e) => `${e.path} -> ${e.link}`).join(', ')}`,
+  ].filter(Boolean) as string[];
   return {
-    text: [head, ...files.map((e, i) => `${e.path}${names[i] === e.path ? '' : ` -> ${names[i]}`}  ${e.size} bytes`)].join('\n'),
-    data: { ...compressed, files: files.map((e, i) => ({ path: e.path, name: names[i], size: e.size })) },
+    text: [head, ...notes, ...files.map((e, i) => `${e.path}${names[i] === e.path ? '' : ` -> ${names[i]}`}  ${targetOf(e)!.size} bytes${e.type === 'hardlink' ? ` (hard link to ${e.link})` : ''}`)].join('\n'),
+    data: { ...compressed, files: files.map((e, i) => ({ path: e.path, name: names[i], size: targetOf(e)!.size, ...(e.type === 'hardlink' ? { linkTo: e.link } : {}) })), skipped: { macFiles: skippedMac, symlinks: symlinks.map((e) => ({ path: e.path, link: e.link })), hardlinks: brokenLinks.map((e) => ({ path: e.path, link: e.link })) } },
     files: out,
   };
 }
@@ -299,8 +344,13 @@ function gzipName(bytes: Uint8Array): string | undefined {
   if (flags & 4) at += 2 + (bytes[10]! | (bytes[11]! << 8));
   const end = bytes.indexOf(0, at);
   if (end < 0) return undefined;
-  // FNAME is Latin-1 by the specification.
-  return Array.from(bytes.subarray(at, end), (b) => String.fromCharCode(b)).join('');
+  // FNAME is Latin-1 by the specification, but gzip on macOS and Linux stores the name's own bytes, which are UTF-8.
+  const raw = bytes.subarray(at, end);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(raw);
+  } catch {
+    return Array.from(raw, (b) => String.fromCharCode(b)).join('');
+  }
 }
 
 export const gzipTool: Engine = {
@@ -326,11 +376,13 @@ export const gzipTool: Engine = {
       };
     }
     if (!Number.isInteger(level) || level < 1 || level > 9) throw new ToolError('level must be a whole number from 1 to 9');
-    const bytes = gzipSync(file.bytes, { level: level as 1, mtime: 0, filename: file.name });
+    // The name is stored as UTF-8 bytes, as gzip on macOS and Linux does; fflate writes one byte per character.
+    const filename = String.fromCharCode(...enc.encode(file.name));
+    const bytes = gzipSync(file.bytes, { level: level as 1, mtime: 0, filename });
     const name = `${file.name}.gz`;
     const ratio = file.bytes.length ? Math.round((bytes.length / file.bytes.length) * 1000) / 10 : 0;
     return {
-      text: `${file.name} -> ${name}: ${describeSize(file.bytes.length)} -> ${describeSize(bytes.length)} (${ratio}% of the original)`,
+      text: `${file.name} -> ${name}: ${describeSize(file.bytes.length)} -> ${describeSize(bytes.length)} (${ratio}% of the original${ratio > 100 ? '; very small files grow, as gzip adds a header and checksum' : ''})`,
       data: { mode: 'compress', name, size: bytes.length, originalSize: file.bytes.length },
       files: [{ name, type: 'application/gzip', bytes }],
     };

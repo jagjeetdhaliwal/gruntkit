@@ -184,7 +184,8 @@ test('a .msg whose compressed RTF body is damaged falls back to the plain text w
   const both = writeCfb({ '__substg1.0_10130102': bytes('<p>from PR_HTML</p>'), '__substg1.0_10090102': compressRtf(bytes('{\\rtf1 from RTF}')), '__properties_version1.0': new Uint8Array(32) });
   const viewed = await call('msg-viewer', { input: { name: 'y.msg', type: '', bytes: both }, saveBody: true });
   assert.equal((viewed.data as { htmlSource: string }).htmlSource, 'html');
-  assert.equal(new TextDecoder().decode(viewed.files![0]!.bytes), '<p>from PR_HTML</p>');
+  // The saved body is a page of its own, holding the sanitised HTML.
+  assert.equal(new TextDecoder().decode(viewed.files![0]!.bytes), '<!DOCTYPE html>\n<meta charset="utf-8">\n<title>Message</title>\n<p>from PR_HTML</p>\n');
 });
 
 test('rtf-to-text reads a MELA (uncompressed) body and an .rtf file with \\fromhtml1 when told to convert', async () => {

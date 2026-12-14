@@ -5,6 +5,7 @@ import { isCfb } from '../files/cfb.ts';
 import { htmlToText } from '../text/html.ts';
 import { htmlToPdf } from './html.ts';
 import { pageParams } from './layout.ts';
+import { safeHtml } from './safe-html.ts';
 import { binaryString, parseEml, type Message } from './mime.ts';
 import { parseMsg } from './msg.ts';
 
@@ -117,7 +118,7 @@ export const emailView: Engine = {
     input: fileParam,
     attachments: { type: 'boolean', default: true, description: 'Return the attachments as files.' },
     inline: { type: 'boolean', default: false, description: 'Also return pictures that are shown inside the HTML body (cid: images).' },
-    saveBody: { type: 'boolean', default: false, description: 'Also return the body as a file: the HTML one when there is one (body.html), else the text (body.txt).' },
+    saveBody: { type: 'boolean', default: false, description: 'Also return the body as a file: the HTML one when there is one (body.html, with scripts, forms, event handlers and remote pictures removed), else the text (body.txt).' },
   },
   run(args) {
     const file = args.input as FileData;
@@ -127,18 +128,24 @@ export const emailView: Engine = {
     const source = bodySource(message, message.text !== undefined ? 'text' : message.html !== undefined ? 'html' : 'none');
     const formatted = message.html !== undefined ? bodySource(message, 'html') : undefined;
     const shown = args.inline ? message.attachments : listed(message);
+    // The saved HTML is the sender's: scripts, handlers and remote pictures (trackers) are taken out before it is handed over.
+    const saved = args.saveBody && message.html !== undefined ? safeHtml(bodyHtml(message), { remoteImages: false }) : undefined;
+    const cleaned = saved && (saved.removed || saved.remoteImages)
+      ? `body.html: ${[saved.removed && plural(saved.removed, 'unsafe part') + ' removed (scripts, forms, event handlers, unsafe links)', saved.remoteImages && plural(saved.remoteImages, 'remote picture') + ' removed, so opening it contacts no server'].filter(Boolean).join('; ')}`
+      : undefined;
+    const notes = [...message.notes, ...(cleaned ? [cleaned] : [])];
     const lines = [
       ...headerLines(message).map(([key, value]) => `${key}: ${value}`),
       `Attachments: ${listed(message).length ? listed(message).map((item) => `${item.name} (${item.type}, ${sizeLabel(item.bytes.length)})`).join(', ') : 'none'}`,
       `Body: ${source.source === 'html' || source.source === 'rtf-html' || source.source === 'rtf' ? `the text of the ${source.label}` : source.label}${formatted && formatted.source !== source.source ? `; formatted body: ${formatted.label}` : ''}`,
-      ...message.notes.map((note) => `Note: ${note}`),
+      ...notes.map((note) => `Note: ${note}`),
       '',
       text.replace(/\r\n?/g, '\n').trim(),
     ];
     const files: FileData[] = args.attachments ? shown.map(({ name, type, bytes }) => ({ name, type, bytes })) : [];
     if (args.saveBody) {
-      files.push(message.html !== undefined
-        ? { name: 'body.html', type: 'text/html', bytes: new TextEncoder().encode(message.html) }
+      files.push(saved
+        ? { name: 'body.html', type: 'text/html', bytes: new TextEncoder().encode(`<!DOCTYPE html>\n<meta charset="utf-8">\n<title>${escapeHtml(message.subject || 'Message')}</title>\n${saved.html}\n`) }
         : { name: 'body.txt', type: 'text/plain', bytes: new TextEncoder().encode(text) });
     }
     // Two attachments may share a name; later ones get a number so no file is lost when saved.
@@ -148,14 +155,16 @@ export const emailView: Engine = {
       seen.set(item.name.toLowerCase(), count + 1);
       if (count) item.name = item.name.replace(/(\.[^.]*)?$/, (ext) => `-${count + 1}${ext}`);
     }
+    const cutOff = message.notes.find((note) => note.startsWith('This message looks cut off'));
     return {
       text: lines.join('\n'),
+      ...(cutOff ? { note: `${cutOff}.` } : {}),
       data: {
         subject: message.subject, from: message.from, to: message.to, cc: message.cc, bcc: message.bcc, date: message.date,
         hasHtml: message.html !== undefined, hasText: message.text !== undefined,
         bodySource: source.source, ...(formatted ? { htmlSource: formatted.source } : {}),
         attachments: message.attachments.map((item) => ({ name: item.name, type: item.type, bytes: item.bytes.length, inline: item.inline === true })),
-        notes: message.notes,
+        notes,
       },
       files,
     };

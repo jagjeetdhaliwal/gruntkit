@@ -17,6 +17,8 @@ export interface ArchiveItem {
   path: string;
   type: 'file' | 'directory' | 'symlink' | 'other';
   size: number;
+  /** Last modified, in seconds since 1970 (UTC), when the archive records it. */
+  mtime?: number;
   /** The contents, for files, when extracted. */
   bytes?: Uint8Array;
 }
@@ -75,9 +77,16 @@ const MAX_EXTRACT = 1024 ** 3;
 
 function explain(message: string, name: string): string {
   if (/encrypt|passphrase|password/i.test(message)) return `${name} is encrypted. Password-protected RAR and 7-Zip archives cannot be opened here (libarchive does not decrypt them)`;
-  if (/truncated|premature|unexpected end/i.test(message)) return `${name} is truncated: ${message}`;
+  if (/truncated|premature|unexpected end/i.test(message)) return `${name} looks cut off: it ends before the archive does. Download it again (${message})`;
+  if (/crc|checksum|corrupt|damaged|invalid|bad /i.test(message)) return `${name} looks damaged or incomplete. Download it again (${message})`;
   return `${name} could not be read: ${message || 'the archive is damaged'}`;
 }
+
+// libarchive.js exports no archive_entry_mtime. In libarchive 3.7's struct archive_entry (wasm32), the
+// modification time is the int64 at byte 48 and the size the int64 at byte 104; the size, which can be
+// compared with archive_entry_size, shows whether the layout is the expected one.
+const MTIME_AT = 48;
+const SIZE_AT = 104;
 
 /**
  * The entries of an archive in stored order. With `extract`, files whose path passes `want` (all by
@@ -98,6 +107,7 @@ export async function readArchive(file: FileData, options: { extract: boolean; w
   const archive = run.openArchive(input, file.bytes.length, null, 'en_US.UTF-8');
   const items: ArchiveItem[] = [];
   let total = 0;
+  let layoutKnown = true;
   try {
     if (!archive) throw new ToolError(explain('', file.name));
     for (;;) {
@@ -107,7 +117,10 @@ export async function readArchive(file: FileData, options: { extract: boolean; w
       const raw = run.getEntryName(entry).replaceAll('\\', '/');
       const path = type === 'directory' && !raw.endsWith('/') ? `${raw}/` : raw;
       const size = type === 'file' ? run.getEntrySize(entry) : 0;
-      const item: ArchiveItem = { path, type, size };
+      const view = new DataView(lib.HEAPU8.buffer);
+      if (view.getBigInt64(entry + SIZE_AT, true) !== BigInt(run.getEntrySize(entry))) layoutKnown = false;
+      const mtime = Number(view.getBigInt64(entry + MTIME_AT, true));
+      const item: ArchiveItem = { path, type, size, ...(mtime > 0 ? { mtime } : {}) };
       if (type === 'file' && options.extract && (options.want?.(path) ?? true)) {
         if (run.entryIsEncrypted(entry) > 0) throw new ToolError(explain('encrypted', file.name));
         total += size;
@@ -128,5 +141,6 @@ export async function readArchive(file: FileData, options: { extract: boolean; w
     run.free(input);
   }
   if (items.length === 0) throw new ToolError(`${file.name} (${kind}) holds no entries, or it is damaged`);
+  if (!layoutKnown) for (const item of items) delete item.mtime;
   return items;
 }

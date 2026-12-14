@@ -300,6 +300,43 @@
    "expect": {
     "error": "not an archive"
    }
+  },
+  {
+   "id": "e-xar-empty-file",
+   "kind": "edge",
+   "title": "a XAR holding an empty file",
+   "args": {
+    "input": {
+     "file": {
+      "name": "t.xar",
+      "base64": "eGFyIQAcAAEAAAAAAAAChAAAAAAAAAiUAAAAAXja7FbLjpswFN3PVyD2xA+MsSOHWVSaL0g33RlzndCGh4Ckmfn6GgOTTieZPqRRu6iE5Ovr43PxsY9ldX+uDsEJur5s6k1IVjgMoDZNUda7Tfhx+xCJ8D67U2fdZXeBGhrjmkCZDvTgZkRDWUFGMeURoRFhWyzWjK1potBLiJ+0B/OlP1ZBPzweYBP2e03CcSRQjbU9DBlWaI58ti+fRnKFfDBSoIXD92x5gKAsNiGdaQo9aB8F6gD1bthnhCk0h1N+5k/Ei1JzLX4p5VKLDsv/6rY9lMYvCp2j3VPZhmiBnodOmwGK6PoibZLSIpbcapAUc05FSpjNqQGMbUpBMktpIqxCr5nmEroz+/J0swJLWSqElTqRGiDngguNZUFoTgugmsk85sBNodArokk79CyeAu1VxeEPWsrrWsbympaEvJeYMuGF5UwwYRgkSZzbQsdUpzZOsFOZYWttkgvy52KmNgGjOcYC8jyOBRE4TSyR2mrOKBepsTmRCb0lZqBq7Q69aarVuE5YtV1zglrXBhTyQ5PkMAv+UNYFdB9Gx8B2tosnqZseTFMX/WiN77sTwFuLyBRHmLhvi/HafwotpnNFrpIrc8u5n5zJLrOrK7B4LOFg1QWm34DpC2zXNcc2+7oHOCg0daZ8WYwLHBvfP/bQZZ/1blcq5OMp64YT7Lb1uOCqpoAMc+ZM7sPpEoBTaaBuMsLTNKVx7I72kvKAsh6xLOWSExm7TZwSfmx4bCEb7xUn4RjePW+mXg3n4bJ7Co2ol9fQcpv9pn8o/u+fv+ofPPkHb0m8pu7g0vf1zwL7iX8W2D/uH/KL/oGqHR5veMiBx4eFQv6Z8Q0AAP//AwBu9IzemiKjfO40jd9tRd+47MHu+rnuD2142mNkYhDyfhtT9Nu+AwAP4APeeNpjZGIQ8n4bU/TbvgMAD+AD3njay0jNycnnAgAISwIf"
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "a.txt  6 bytes",
+     "empty.txt  0 bytes"
+    ],
+    "files": {
+     "count": 2
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): made with macOS xar -cf t.xar empty.txt a.txt; xar -tf lists both. An empty file has no <data> in the TOC and extracting crashed (reading 'length' of undefined)."
+  },
+  {
+   "id": "b-damaged-rar-plain",
+   "kind": "breaking",
+   "title": "a damaged RAR says to download it again",
+   "args": {
+    "input": {
+     "fixture": "rar-damaged"
+    }
+   },
+   "expect": {
+    "error": "looks damaged or incomplete. Download it again (Header CRC error)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): libarchive's bare 'Header CRC error' did not say the file is damaged."
   }
  ]
 }

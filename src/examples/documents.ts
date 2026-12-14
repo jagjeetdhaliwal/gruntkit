@@ -243,7 +243,7 @@ export const documentsExamples: Examples = {
       args: { input: { fixture: 'msg-rtf' }, saveBody: true },
       expect: {
         text: 'From: Grace Hopper <grace@example.com>\nTo: Ada Lovelace <ada@example.com>\nDate: 2024-03-04T09:15:00Z\nSubject: Budget review\nAttachments: none\n'
-          + 'Body: the text of the HTML, recovered from the compressed RTF body\n\nHello Ada, the café budget is €120.\n\nSee the sheet.',
+          + 'Body: the text of the HTML, recovered from the compressed RTF body\nNote: body.html: 1 unsafe part removed (scripts, forms, event handlers, unsafe links)\n\nHello Ada, the café budget is €120.\n\nSee the sheet.',
         data: { hasHtml: true, hasText: false, bodySource: 'rtf-html', htmlSource: 'rtf-html' },
         files: { count: 1, type: 'text/html', contains: ['<p>Hello <b>Ada</b>, the café budget is €120.</p><p>See <a href="https://example.com/budget">the sheet</a>.</p>'] },
       },
@@ -269,7 +269,7 @@ export const documentsExamples: Examples = {
     {
       title: 'an .eml, with the body saved as a file',
       args: { input: { fixture: 'eml' }, attachments: false, saveBody: true },
-      expect: { contains: ['Subject: Quarterly report – draft', 'Attachments: q1–figures.csv (text/csv, 23 bytes)', 'The figures are attached. Café at 10?'], files: { count: 1, type: 'text/html', contains: ['cid:logo@example.org'] } },
+      expect: { contains: ['Subject: Quarterly report – draft', 'Attachments: q1–figures.csv (text/csv, 23 bytes)', 'The figures are attached. Café at 10?'], files: { count: 1, type: 'text/html', contains: ['<img src="data:image/png;base64,iVBORw0KGgo', 'alt="logo"'] } },
     },
   ],
   'rtf-to-html': [

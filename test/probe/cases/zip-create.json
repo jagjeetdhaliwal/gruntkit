@@ -311,6 +311,36 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-folder-double-slash",
+   "kind": "edge",
+   "title": "folder with a doubled slash",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.txt",
+       "text": "hello\n"
+      }
+     }
+    ],
+    "folder": "x//y/"
+   },
+   "expect": {
+    "contains": [
+     "x/y/a.txt  6 bytes"
+    ],
+    "files": {
+     "count": 1,
+     "zip": {
+      "x/y/a.txt": [
+       "hello"
+      ]
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 'x//y/' gave entries named 'x//y/a.txt'; zip -r of x/y stores 'x/y/a.txt'."
   }
  ]
 }
