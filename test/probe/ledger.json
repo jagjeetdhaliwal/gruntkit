@@ -384,16 +384,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -462,16 +462,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -540,8 +540,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "77fb6f2",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -776,7 +776,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -932,7 +932,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -1014,7 +1014,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "574ea73",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -1482,16 +1482,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -1798,7 +1798,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -1876,7 +1876,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -2503,16 +2503,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 5,
+     "edge": 6,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -4258,7 +4258,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -4336,7 +4336,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -4413,8 +4413,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "574ea73",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -4727,8 +4727,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -4962,8 +4962,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 6,
@@ -5042,16 +5042,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 15,
     "byKind": {
      "normal": 4,
-     "edge": 6,
+     "edge": 8,
      "breaking": 3
     },
     "counts": {
-     "pass": 13
+     "pass": 15
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -5277,16 +5277,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 4,
-     "edge": 5,
+     "edge": 8,
      "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 15
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -5357,8 +5357,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -5436,8 +5436,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -5514,8 +5514,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -5828,7 +5828,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -6062,7 +6062,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -6768,16 +6768,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 5,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -7241,7 +7241,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "574ea73",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -7319,7 +7319,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "77fb6f2",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -7793,8 +7793,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -8343,8 +8343,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -8421,8 +8421,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -8814,7 +8814,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "3b413aa",
+    "commit": "abf8f70",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -9676,8 +9676,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -10226,16 +10226,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -10386,7 +10386,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -10621,16 +10621,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 18,
     "byKind": {
      "normal": 6,
-     "edge": 5,
-     "breaking": 4
+     "edge": 6,
+     "breaking": 6
     },
     "counts": {
-     "pass": 15
+     "pass": 18
     },
     "testedBy": "data/summarise tester (agent)"
    }
@@ -10699,16 +10699,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 16,
     "byKind": {
      "normal": 4,
-     "edge": 4,
-     "breaking": 6
+     "edge": 5,
+     "breaking": 7
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "data tester (agent)"
    }
@@ -11639,8 +11639,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -11951,8 +11951,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -12029,8 +12029,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -12264,7 +12264,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -12341,16 +12341,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 21,
     "byKind": {
-     "normal": 4,
-     "edge": 7,
+     "normal": 8,
+     "edge": 9,
      "breaking": 4
     },
     "counts": {
-     "pass": 15
+     "pass": 21
     },
     "testedBy": "design tester (agent)"
    }
@@ -12420,7 +12420,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -12497,16 +12497,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 13,
     "byKind": {
-     "normal": 4,
-     "edge": 4,
+     "normal": 5,
+     "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "design tester (agent)"
    }
@@ -12575,16 +12575,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -12653,8 +12653,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -12735,7 +12735,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -13128,8 +13128,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -13362,16 +13362,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 17,
     "byKind": {
      "normal": 5,
-     "edge": 4,
-     "breaking": 6
+     "edge": 5,
+     "breaking": 7
     },
     "counts": {
-     "pass": 15
+     "pass": 17
     },
     "testedBy": "data tester (agent)"
    }
@@ -13598,8 +13598,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -13911,16 +13911,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 18,
     "byKind": {
-     "normal": 4,
+     "normal": 6,
      "edge": 8,
-     "breaking": 3
+     "breaking": 4
     },
     "counts": {
-     "pass": 15
+     "pass": 18
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -13990,16 +13990,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 13,
     "byKind": {
      "normal": 4,
      "edge": 4,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -15165,8 +15165,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -15243,16 +15243,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 17,
     "byKind": {
-     "normal": 3,
-     "edge": 4,
-     "breaking": 4
+     "normal": 4,
+     "edge": 8,
+     "breaking": 5
     },
     "counts": {
-     "pass": 11
+     "pass": 17
     },
     "testedBy": "design tester (agent)"
    }
@@ -15321,16 +15321,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 11,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 2
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "design tester (agent)"
    }
@@ -15399,8 +15399,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -15477,8 +15477,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -15555,8 +15555,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -15711,8 +15711,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -15789,8 +15789,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -15867,8 +15867,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -15945,8 +15945,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -16023,13 +16023,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 4,
-     "breaking": 3
+     "breaking": 2
     },
     "counts": {
      "pass": 10
@@ -16101,8 +16101,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -16180,8 +16180,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -16258,8 +16258,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -16336,8 +16336,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 5,
@@ -16571,16 +16571,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 3,
-     "breaking": 4
+     "breaking": 9
     },
     "counts": {
-     "pass": 10
+     "pass": 15
     },
     "testedBy": "data tester (agent)"
    }
@@ -16806,16 +16806,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 15,
     "byKind": {
      "normal": 4,
      "edge": 6,
-     "breaking": 3
+     "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 15
     },
     "testedBy": "data tester (agent)"
    }
@@ -16962,16 +16962,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 17,
     "byKind": {
      "normal": 5,
      "edge": 6,
-     "breaking": 4
+     "breaking": 6
     },
     "counts": {
-     "pass": 15
+     "pass": 17
     },
     "testedBy": "data/summarise tester (agent)"
    }
@@ -17040,16 +17040,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -17196,16 +17196,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 11,
     "byKind": {
      "normal": 3,
      "edge": 4,
-     "breaking": 3
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "data tester (agent)"
    }
@@ -17353,16 +17353,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 16,
     "byKind": {
      "normal": 5,
-     "edge": 6,
-     "breaking": 3
+     "edge": 7,
+     "breaking": 4
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -17431,8 +17431,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "574ea73",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -17452,7 +17452,7 @@
    "openFindings": 1,
    "cases": {
     "at": "2026-12-14",
-    "commit": "00e7b85",
+    "commit": "58d4fa4",
     "total": 17,
     "byKind": {
      "normal": 4,
@@ -17588,16 +17588,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 11,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "data tester (agent)"
    }
@@ -17745,8 +17745,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -17903,16 +17903,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 15,
     "byKind": {
      "normal": 5,
      "edge": 3,
-     "breaking": 4
+     "breaking": 7
     },
     "counts": {
-     "pass": 12
+     "pass": 15
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -17981,16 +17981,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 4,
-     "breaking": 4
+     "edge": 6,
+     "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -18059,16 +18059,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 12,
     "byKind": {
      "normal": 3,
      "edge": 4,
-     "breaking": 3
+     "breaking": 5
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -18139,7 +18139,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "00e7b85",
+    "commit": "b2d5227",
     "total": 15,
     "byKind": {
      "normal": 4,
@@ -18924,16 +18924,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 14,
     "byKind": {
      "normal": 5,
-     "edge": 4,
-     "breaking": 3
+     "edge": 5,
+     "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 14
     },
     "testedBy": "data tester (agent)"
    }
@@ -19315,7 +19315,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 4,
@@ -19787,7 +19787,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -19947,7 +19947,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -20102,8 +20102,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -20570,8 +20570,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "aa73d51",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -20885,8 +20885,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -22314,8 +22314,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -22792,7 +22792,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -22951,8 +22951,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -23345,16 +23345,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 12,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -23424,7 +23424,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "86fcb5d",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 3,
@@ -23501,8 +23501,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -23817,7 +23817,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -24444,8 +24444,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -24681,8 +24681,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -25227,16 +25227,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 12,
     "byKind": {
      "normal": 4,
      "edge": 3,
-     "breaking": 3
+     "breaking": 5
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -25305,8 +25305,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "b2d5227",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -25383,8 +25383,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "58d4fa4",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -25464,8 +25464,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "b2d5227",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -25545,8 +25545,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "b2d5227",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -25626,16 +25626,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 13,
     "byKind": {
      "normal": 4,
      "edge": 3,
-     "breaking": 4
+     "breaking": 6
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -26019,7 +26019,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -26335,8 +26335,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -27126,7 +27126,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 6,
@@ -28143,8 +28143,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -28461,16 +28461,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 16,
     "byKind": {
      "normal": 5,
      "edge": 3,
-     "breaking": 5
+     "breaking": 8
     },
     "counts": {
-     "pass": 13
+     "pass": 16
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -28539,8 +28539,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -28695,16 +28695,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 14,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 6,
      "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 14
     },
     "testedBy": "design tester (agent)"
    }
@@ -29090,16 +29090,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 14,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "design tester (agent)"
    }
@@ -29168,8 +29168,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -29872,7 +29872,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -30186,16 +30186,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 15,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 5,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 15
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -30264,16 +30264,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 16,
     "byKind": {
-     "normal": 5,
-     "edge": 5,
+     "normal": 6,
+     "edge": 6,
      "breaking": 4
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -30343,7 +30343,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -30502,7 +30502,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -30580,7 +30580,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -30658,7 +30658,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -30815,7 +30815,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -31283,8 +31283,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -31517,13 +31517,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 3,
-     "breaking": 3
+     "breaking": 2
     },
     "counts": {
      "pass": 9
@@ -31832,8 +31832,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -31911,8 +31911,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -32068,16 +32068,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 15,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 4,
      "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -32146,16 +32146,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 17,
     "byKind": {
-     "normal": 5,
+     "normal": 8,
      "edge": 4,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 17
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -32224,16 +32224,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 16,
     "byKind": {
-     "normal": 4,
+     "normal": 7,
      "edge": 4,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 16
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -32303,16 +32303,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 15,
     "byKind": {
      "normal": 4,
-     "edge": 4,
-     "breaking": 4
+     "edge": 5,
+     "breaking": 6
     },
     "counts": {
-     "pass": 12
+     "pass": 15
     },
     "testedBy": "design tester (agent)"
    }
@@ -32383,8 +32383,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "77fb6f2",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 17,
     "byKind": {
      "normal": 6,
@@ -32774,7 +32774,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -32853,7 +32853,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -32931,16 +32931,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 5,
-     "breaking": 3
+     "edge": 6,
+     "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "design tester (agent)"
    }
@@ -34351,7 +34351,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -34429,16 +34429,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 14,
     "byKind": {
      "normal": 4,
-     "edge": 3,
-     "breaking": 3
+     "edge": 6,
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 14
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -34587,8 +34587,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -35447,16 +35447,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -35527,8 +35527,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "2496f63",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -35840,16 +35840,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 5,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -35918,8 +35918,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "77fb6f2",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -35996,8 +35996,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -36543,8 +36543,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -36699,16 +36699,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
-     "normal": 4,
+     "normal": 7,
      "edge": 4,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 15
     },
     "testedBy": "design tester (agent)"
    }
@@ -36777,16 +36777,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 15,
     "byKind": {
      "normal": 5,
      "edge": 5,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -36856,16 +36856,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -36935,16 +36935,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 15,
     "byKind": {
      "normal": 5,
-     "edge": 5,
+     "edge": 6,
      "breaking": 4
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -37171,7 +37171,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -37249,7 +37249,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -37327,7 +37327,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -37485,7 +37485,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -37563,7 +37563,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -37641,7 +37641,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -37719,7 +37719,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -37797,7 +37797,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -37954,7 +37954,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -38110,7 +38110,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 4,
@@ -38270,7 +38270,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -38348,8 +38348,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -38664,7 +38664,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -38742,7 +38742,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 6,
@@ -38898,8 +38898,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -39055,7 +39055,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -39133,7 +39133,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -39211,7 +39211,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -39288,8 +39288,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -39602,7 +39602,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -39680,7 +39680,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -39915,7 +39915,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -39992,8 +39992,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -40072,7 +40072,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -40228,7 +40228,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -40779,7 +40779,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -40856,8 +40856,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -40934,8 +40934,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -41012,8 +41012,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -41246,8 +41246,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -42658,8 +42658,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -42736,8 +42736,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -42971,16 +42971,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 17,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 6,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 15
+     "pass": 17
     },
     "testedBy": "code tester (agent)"
    }
@@ -43127,8 +43127,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -43205,16 +43205,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 18,
     "byKind": {
      "normal": 5,
-     "edge": 5,
-     "breaking": 5
+     "edge": 6,
+     "breaking": 7
     },
     "counts": {
-     "pass": 15
+     "pass": 18
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -43283,16 +43283,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -43439,16 +43439,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 16,
     "byKind": {
      "normal": 3,
      "edge": 8,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 15
+     "pass": 16
     },
     "testedBy": "code tester (agent)"
    }
@@ -43517,8 +43517,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -43595,16 +43595,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 12,
     "byKind": {
      "normal": 4,
      "edge": 3,
-     "breaking": 3
+     "breaking": 5
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -43673,16 +43673,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 18,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 8,
-     "breaking": 4
+     "breaking": 6
     },
     "counts": {
-     "pass": 15
+     "pass": 18
     },
     "testedBy": "code tester (agent)"
    }
@@ -43752,16 +43752,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 12,
     "byKind": {
      "normal": 3,
      "edge": 5,
-     "breaking": 2
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -43908,16 +43908,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -43986,16 +43986,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 14,
     "byKind": {
-     "normal": 3,
-     "edge": 4,
-     "breaking": 4
+     "normal": 4,
+     "edge": 5,
+     "breaking": 5
     },
     "counts": {
-     "pass": 11
+     "pass": 14
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -44064,16 +44064,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -44142,16 +44142,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 9,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 13,
     "byKind": {
      "normal": 3,
      "edge": 4,
-     "breaking": 2
+     "breaking": 6
     },
     "counts": {
-     "pass": 9
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -44220,16 +44220,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 16,
     "byKind": {
      "normal": 3,
-     "edge": 7,
-     "breaking": 4
+     "edge": 8,
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "code tester (agent)"
    }
@@ -44376,16 +44376,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -44454,16 +44454,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -44532,16 +44532,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 15,
     "byKind": {
      "normal": 3,
      "edge": 7,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -44610,16 +44610,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 12,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 3,
-     "breaking": 5
+     "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "code tester 4 (agent)"
    }
@@ -44688,16 +44688,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 16,
     "byKind": {
      "normal": 3,
-     "edge": 7,
-     "breaking": 4
+     "edge": 8,
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "code tester (agent)"
    }
@@ -44844,16 +44844,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 18,
     "byKind": {
      "normal": 3,
-     "edge": 7,
-     "breaking": 4
+     "edge": 9,
+     "breaking": 6
     },
     "counts": {
-     "pass": 14
+     "pass": 18
     },
     "testedBy": "code tester (agent)"
    }
@@ -44922,16 +44922,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 16,
     "byKind": {
-     "normal": 4,
-     "edge": 5,
+     "normal": 5,
+     "edge": 6,
      "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -45000,16 +45000,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 15,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 5,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 12
+     "pass": 15
     },
     "testedBy": "code tester (agent)"
    }
@@ -45079,16 +45079,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 16,
     "byKind": {
      "normal": 3,
-     "edge": 7,
-     "breaking": 4
+     "edge": 8,
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "code tester (agent)"
    }
@@ -45157,16 +45157,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 14,
     "byKind": {
      "normal": 3,
-     "edge": 4,
-     "breaking": 4
+     "edge": 5,
+     "breaking": 6
     },
     "counts": {
-     "pass": 11
+     "pass": 14
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -45235,16 +45235,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 17,
     "byKind": {
-     "normal": 3,
-     "edge": 4,
-     "breaking": 6
+     "normal": 4,
+     "edge": 6,
+     "breaking": 7
     },
     "counts": {
-     "pass": 13
+     "pass": 17
     },
     "testedBy": "code tester (agent)"
    }
@@ -45471,16 +45471,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 13,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 4,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -45785,7 +45785,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -45863,8 +45863,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -45941,8 +45941,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -46338,16 +46338,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 13,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -46574,8 +46574,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -47199,8 +47199,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -47278,7 +47278,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -47357,7 +47357,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "3b413aa",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -47830,8 +47830,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -47908,8 +47908,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -47986,8 +47986,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -48535,8 +48535,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -48849,8 +48849,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -49085,16 +49085,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 12,
     "byKind": {
      "normal": 4,
-     "edge": 3,
+     "edge": 4,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -50574,16 +50574,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 11,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 3,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "design tester (agent)"
    }
@@ -50652,8 +50652,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -51121,16 +51121,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 3,
-     "breaking": 5
+     "edge": 4,
+     "breaking": 6
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "code tester 4 (agent)"
    }
@@ -51512,16 +51512,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 14,
     "byKind": {
-     "normal": 3,
+     "normal": 6,
      "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 14
     },
     "testedBy": "design tester (agent)"
    }
@@ -51668,8 +51668,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -51828,7 +51828,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -52302,8 +52302,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -52380,16 +52380,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 15,
     "byKind": {
-     "normal": 5,
+     "normal": 6,
      "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -52615,16 +52615,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 9,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 3,
-     "breaking": 3
+     "edge": 4,
+     "breaking": 5
     },
     "counts": {
-     "pass": 9
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -53006,16 +53006,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 9,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 12,
     "byKind": {
-     "normal": 3,
-     "edge": 3,
+     "normal": 4,
+     "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 9
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -53477,8 +53477,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "574ea73",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -53868,16 +53868,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 13,
     "byKind": {
      "normal": 3,
-     "edge": 4,
-     "breaking": 3
+     "edge": 6,
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 13
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -54349,8 +54349,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -54584,8 +54584,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -54740,8 +54740,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -55367,16 +55367,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 16,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 18,
     "byKind": {
      "normal": 6,
-     "edge": 6,
+     "edge": 8,
      "breaking": 4
     },
     "counts": {
-     "pass": 16
+     "pass": 18
     },
     "testedBy": "data tester (agent)"
    }
@@ -55681,8 +55681,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -56548,16 +56548,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 11,
     "byKind": {
      "normal": 4,
      "edge": 3,
-     "breaking": 3
+     "breaking": 4
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "design tester (agent)"
    }
@@ -57176,8 +57176,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -57652,8 +57652,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -58360,8 +58360,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -58758,8 +58758,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -59070,8 +59070,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -59461,8 +59461,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -59856,8 +59856,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -60171,8 +60171,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 3,
@@ -61825,8 +61825,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -61903,8 +61903,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -62062,8 +62062,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 4,
@@ -62305,8 +62305,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -62707,8 +62707,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -62787,7 +62787,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -63257,7 +63257,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "00e7b85",
+    "commit": "574ea73",
     "total": 15,
     "byKind": {
      "normal": 5,
@@ -63959,8 +63959,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -64037,16 +64037,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 16,
     "byKind": {
      "normal": 5,
-     "edge": 5,
+     "edge": 6,
      "breaking": 5
     },
     "counts": {
-     "pass": 15
+     "pass": 16
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -64271,8 +64271,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -64585,7 +64585,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -64897,8 +64897,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -65365,8 +65365,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -65443,16 +65443,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 17,
     "byKind": {
-     "normal": 5,
+     "normal": 8,
      "edge": 4,
-     "breaking": 4
+     "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 17
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -65833,8 +65833,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -66617,8 +66617,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -66931,8 +66931,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -67641,8 +67641,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 16,
     "byKind": {
      "normal": 4,
@@ -67722,8 +67722,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -68114,8 +68114,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -68586,8 +68586,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -69768,7 +69768,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "84e855e",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -71023,7 +71023,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -71499,7 +71499,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 16,
     "byKind": {
      "normal": 6,
@@ -72129,8 +72129,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 6,
@@ -73464,8 +73464,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -73544,7 +73544,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -74014,8 +74014,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -74095,8 +74095,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -74489,16 +74489,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 12,
     "byKind": {
      "normal": 4,
-     "edge": 3,
+     "edge": 4,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "data tester (agent)"
    }
@@ -74880,16 +74880,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 18,
     "byKind": {
-     "normal": 4,
+     "normal": 11,
      "edge": 4,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 18
     },
     "testedBy": "design tester (agent)"
    }
@@ -74959,7 +74959,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -75037,7 +75037,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -75114,8 +75114,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 7,
@@ -75270,8 +75270,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -76371,8 +76371,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -76684,16 +76684,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 15,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 18,
     "byKind": {
-     "normal": 5,
-     "edge": 5,
-     "breaking": 5
+     "normal": 6,
+     "edge": 6,
+     "breaking": 6
     },
     "counts": {
-     "pass": 15
+     "pass": 18
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -76762,8 +76762,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -76998,7 +76998,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -77466,7 +77466,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "9ae1ef8",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 3,
@@ -77624,8 +77624,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 6,
@@ -78257,8 +78257,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 7,
@@ -78413,8 +78413,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -78885,7 +78885,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "77fb6f2",
+    "commit": "104fdfc",
     "total": 19,
     "byKind": {
      "normal": 7,
@@ -79044,16 +79044,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 14,
     "byKind": {
      "normal": 4,
      "edge": 3,
-     "breaking": 3
+     "breaking": 7
     },
     "counts": {
-     "pass": 10
+     "pass": 14
     },
     "testedBy": "data tester (agent)"
    }
@@ -79279,16 +79279,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 13,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "code tester 4 (agent)"
    }
@@ -79357,16 +79357,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "574ea73",
+    "total": 16,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 8,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 16
     },
     "testedBy": "data tester (agent)"
    }
@@ -79514,7 +79514,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "00e7b85",
+    "commit": "b2d5227",
     "total": 20,
     "byKind": {
      "normal": 5,
@@ -79594,8 +79594,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "574ea73",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -79673,7 +79673,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -79828,8 +79828,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -79906,8 +79906,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -80457,7 +80457,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "00e7b85",
+    "commit": "574ea73",
     "total": 15,
     "byKind": {
      "normal": 3,
@@ -80849,8 +80849,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -81635,8 +81635,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 24,
     "byKind": {
      "normal": 9,
@@ -82260,16 +82260,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 13,
     "byKind": {
-     "normal": 3,
+     "normal": 5,
      "edge": 5,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 13
     },
     "testedBy": "design tester (agent)"
    }
@@ -82338,8 +82338,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -82494,8 +82494,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -82572,8 +82572,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -82806,8 +82806,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -82884,16 +82884,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 5,
      "breaking": 4
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "design tester (agent)"
    }
@@ -82962,16 +82962,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 16,
     "byKind": {
-     "normal": 4,
-     "edge": 4,
-     "breaking": 6
+     "normal": 6,
+     "edge": 5,
+     "breaking": 5
     },
     "counts": {
-     "pass": 14
+     "pass": 16
     },
     "testedBy": "design tester (agent)"
    }
@@ -83118,8 +83118,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -83435,8 +83435,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -83513,8 +83513,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -83591,16 +83591,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "dd4bccc",
+    "total": 15,
     "byKind": {
      "normal": 5,
      "edge": 4,
-     "breaking": 5
+     "breaking": 6
     },
     "counts": {
-     "pass": 14
+     "pass": 15
     },
     "testedBy": "data tester (agent)"
    }
@@ -83749,8 +83749,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -84616,7 +84616,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 5,
@@ -84850,8 +84850,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -85009,8 +85009,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -85089,8 +85089,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -85246,8 +85246,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 14,
     "byKind": {
      "normal": 3,
@@ -85404,7 +85404,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -85638,8 +85638,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -85795,7 +85795,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "77fb6f2",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -86577,8 +86577,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 4,
@@ -86968,8 +86968,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -87597,16 +87597,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 12,
+    "at": "2026-12-14",
+    "commit": "104fdfc",
+    "total": 13,
     "byKind": {
-     "normal": 4,
+     "normal": 5,
      "edge": 4,
      "breaking": 4
     },
     "counts": {
-     "pass": 12
+     "pass": 13
     },
     "testedBy": "design tester (agent)"
    }
@@ -87989,16 +87989,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 4,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 10
+     "pass": 12
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -88069,16 +88069,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 12,
     "byKind": {
      "normal": 3,
-     "edge": 5,
+     "edge": 6,
      "breaking": 3
     },
     "counts": {
-     "pass": 11
+     "pass": 12
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -88858,16 +88858,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "abf8f70",
+    "total": 13,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 4,
-     "breaking": 3
+     "breaking": 5
     },
     "counts": {
-     "pass": 10
+     "pass": 13
     },
     "testedBy": "code tester (agent): hashes, markup, encode"
    }
@@ -88938,8 +88938,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -89800,8 +89800,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "58d4fa4",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -89878,16 +89878,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 11,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 14,
     "byKind": {
      "normal": 3,
-     "edge": 4,
-     "breaking": 4
+     "edge": 6,
+     "breaking": 5
     },
     "counts": {
-     "pass": 11
+     "pass": 14
     },
     "testedBy": "data/contacts tester (agent)"
    }
@@ -90035,7 +90035,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -90112,8 +90112,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -90268,8 +90268,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -90505,8 +90505,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -90587,8 +90587,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 3,
@@ -90666,8 +90666,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -90748,8 +90748,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -91069,8 +91069,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 4,
@@ -91148,8 +91148,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -91304,8 +91304,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 15,
     "byKind": {
      "normal": 4,
@@ -91386,7 +91386,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 12,
     "byKind": {
      "normal": 3,
@@ -91545,7 +91545,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "fff9a86",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -91706,8 +91706,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -92020,8 +92020,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 3,
@@ -92887,8 +92887,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -92966,7 +92966,7 @@
    },
    "cases": {
     "at": "2026-12-14",
-    "commit": "5ac87ae",
+    "commit": "104fdfc",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -93594,8 +93594,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 11,
     "byKind": {
      "normal": 4,
@@ -93672,16 +93672,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 14,
+    "at": "2026-12-14",
+    "commit": "aa73d51",
+    "total": 17,
     "byKind": {
      "normal": 5,
      "edge": 5,
-     "breaking": 4
+     "breaking": 7
     },
     "counts": {
-     "pass": 14
+     "pass": 17
     },
     "testedBy": "data/maps tester (agent)"
    }
@@ -93750,8 +93750,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 9,
     "byKind": {
      "normal": 3,
@@ -93829,8 +93829,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "b589a37",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 13,
     "byKind": {
      "normal": 5,
@@ -94142,8 +94142,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "ef88495",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 5,
@@ -94534,8 +94534,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -94612,8 +94612,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -94931,8 +94931,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "2496f63",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -95010,8 +95010,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "aa73d51",
     "total": 12,
     "byKind": {
      "normal": 4,
@@ -95088,16 +95088,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "b2d5227",
+    "total": 13,
     "byKind": {
      "normal": 3,
      "edge": 3,
-     "breaking": 4
+     "breaking": 7
     },
     "counts": {
-     "pass": 10
+     "pass": 13
     },
     "testedBy": "data tester (agent)"
    }
@@ -95167,16 +95167,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 13,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 14,
     "byKind": {
      "normal": 4,
-     "edge": 4,
+     "edge": 5,
      "breaking": 5
     },
     "counts": {
-     "pass": 13
+     "pass": 14
     },
     "testedBy": "data/xml-lines tester (agent)"
    }
@@ -95246,16 +95246,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 17,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 18,
     "byKind": {
      "normal": 4,
-     "edge": 10,
+     "edge": 11,
      "breaking": 3
     },
     "counts": {
-     "pass": 17
+     "pass": 18
     },
     "testedBy": "code tester (agent)"
    }
@@ -95719,16 +95719,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 10,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 11,
     "byKind": {
-     "normal": 3,
+     "normal": 6,
      "edge": 3,
-     "breaking": 4
+     "breaking": 2
     },
     "counts": {
-     "pass": 10
+     "pass": 11
     },
     "testedBy": "code tester (agent)"
    }
@@ -95798,16 +95798,16 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
-    "total": 17,
+    "at": "2026-12-14",
+    "commit": "2496f63",
+    "total": 22,
     "byKind": {
-     "normal": 4,
+     "normal": 9,
      "edge": 7,
      "breaking": 6
     },
     "counts": {
-     "pass": 17
+     "pass": 22
     },
     "testedBy": "code tester (agent)"
    }
@@ -95876,8 +95876,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "abf8f70",
     "total": 10,
     "byKind": {
      "normal": 3,
@@ -95893,8 +95893,8 @@
   "yaml-to-toml": {
    "section": "code",
    "group": "config-files",
-   "status": "tested",
-   "openFindings": 0,
+   "status": "issues",
+   "openFindings": 1,
    "fuzz": {
     "at": "2026-12-13",
     "commit": "6315e40",
@@ -95954,13 +95954,13 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "2496f63",
     "total": 10,
     "byKind": {
-     "normal": 3,
+     "normal": 4,
      "edge": 3,
-     "breaking": 4
+     "breaking": 3
     },
     "counts": {
      "pass": 10
@@ -96032,8 +96032,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
@@ -96188,8 +96188,8 @@
     }
    },
    "cases": {
-    "at": "2026-12-13",
-    "commit": "5e4cb04",
+    "at": "2026-12-14",
+    "commit": "104fdfc",
     "total": 14,
     "byKind": {
      "normal": 4,
