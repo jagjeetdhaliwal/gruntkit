@@ -1,5 +1,5 @@
 // Which tools a page lists as Related, and in what order.
-import { placeOf } from '../../src/taxonomy.ts';
+import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 /** A page's name, search words and, for a preset of a general tool, that tool's id. */
 export type Find = (id: string) => { name: string; keywords: readonly string[]; hub?: string } | undefined;
 
@@ -41,6 +41,11 @@ function closeness(a: string, b: string, find: Find): number {
 }
 
 const COMMON = new Set(['to', 'of', 'in', 'on', 'by', 'or', 'is', 'it', 'as', 'at', 'an', 'be', 'my', 'no', 'the', 'and', 'for', 'from', 'with', 'into', 'your', 'tool', 'tools', 'online', 'free', 'generator', 'converter', 'calculator', 'checker', 'maker', 'viewer', 'editor']);
+/** Whether two ids share a word that names their subject (jwt, base64), not a generic one. */
+const sharesName = (a: string, b: string): boolean => {
+  const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
+  return b.split('-').some((word) => mine.includes(word));
+};
 const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
@@ -88,7 +93,17 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
       .sort((a, b) => b.score - a.score || a.index - b.index);
     near.push(...wider.slice(0, 3 - near.length));
   }
-  const items = [...hub, ...[...near, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
+  // Close relatives filed under another section (JWT decode in security, sign and verify in developer) are
+  // borrowed too, but only when they share a real name word and much else.
+  const taken = new Set([pageId, targetId, ...(hubId ? [hubId] : []), ...near.map((entry) => entry.item.id)]);
+  const kin = SECTIONS.filter((section) => section !== place.section)
+    .flatMap((section) => section.groups.flatMap((group) => group.items))
+    .filter((item) => !taken.has(item.id) && (taken.add(item.id), true))
+    .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
+    .filter((entry) => entry.score >= 4 && sharesName(pageId, entry.item.id))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 2);
+  const items = [...hub, ...[...near, ...kin, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
   return { items, section: place.section };
 }
 
