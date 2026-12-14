@@ -501,7 +501,19 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     // Pages with a Run button already make a new value on each run; only a new key needs the agent box quiet.
     if (random !== undefined || !live) return;
     random = false;
-    try { random = (await runTool(tool, args, browserPlatform)).text !== text; } catch { random = false; }
+    // Two runs with the clock held still: a tool reading the time ("now") gives the same text both times, while a
+    // random one still differs.
+    const still = async (): Promise<string> => {
+      const Real = Date;
+      const at = Real.now();
+      class Fixed extends Real {
+        constructor(...given: unknown[]) { if (given.length) super(...(given as [number])); else super(at); }
+        static override now() { return at; }
+      }
+      globalThis.Date = Fixed as DateConstructor;
+      try { return (await runTool(tool, args, browserPlatform)).text; } finally { globalThis.Date = Real; }
+    };
+    try { random = text !== undefined && (await still()) !== (await still()); } catch { random = false; }
     again.hidden = !random;
     if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); }
   };
