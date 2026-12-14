@@ -127,7 +127,7 @@ export const businessExamples: Examples = {
   ],
   'cash-counter': [
     { title: 'a till £1.60 over', args: { counts: '20 x 12\n10 x 7\n5 x 4\n1 x 9\n0.2 x 13', currency: 'GBP', expected: 340 }, expect: { data: { total: 341.6, pieces: 45, difference: 1.6, status: 'over' }, contains: ['The till is over by 1.60.'] }, source: HAND },
-    { title: 'a coin that is not British', args: { counts: '0.25 x 3', currency: 'GBP' }, expect: { error: '0.25 is not a GBP note or coin' } },
+    { title: 'a coin that is not British', args: { counts: '0.25 x 3', currency: 'GBP' }, expect: { error: '0.25 is not among the GBP notes and coins' } },
   ],
   'late-fee-calculator': [
     { title: 'UK statutory interest at a 4% base rate', args: { amount: 5000, dueDate: '2026-03-01', paidDate: '2026-05-30', rule: 'uk-statutory', referenceRatePercent: 4 }, expect: { data: { daysLate: 90, annualRatePercent: 12, interest: 147.95, compensation: 70, totalClaim: 5217.95 } }, source: 'by hand: 5,000 × 12% × 90 / 365 = 147.945' },
@@ -135,7 +135,7 @@ export const businessExamples: Examples = {
   ],
   'incoterms-reference': [
     { args: { rule: 'FOB' }, expect: { contains: ['FOB: Free on Board (Incoterms 2020)', 'risk passes to the buyer: when the goods are on board the ship at the port of shipment'], data: { code: 'FOB', exportClearance: 'seller', importClearance: 'buyer' } } },
-    { title: 'all eleven rules', args: {}, expect: { contains: ['DDP | Delivered Duty Paid', 'CIF | Cost, Insurance and Freight'] } },
+    { title: 'all eleven rules', args: {}, expect: { contains: ['DDP: Delivered Duty Paid (any transport)', 'export clearance: seller; import clearance and duties: seller', 'CIF: Cost, Insurance and Freight (sea and inland waterway)'] } },
   ],
 
   // Payments and IDs

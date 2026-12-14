@@ -8,70 +8,169 @@
    "id": "n-month",
    "kind": "normal",
    "title": "one month: 36 of 1,200 lost",
-   "args": { "customersAtStart": 1200, "customersLost": 36 },
-   "expect": { "data": { "customersLost": 36, "churnPercent": 3, "retentionPercent": 97, "annualChurnPercent": 30.62, "averageLifetimeMonths": 33.33 } },
+   "args": {
+    "customersAtStart": 1200,
+    "customersLost": 36
+   },
+   "expect": {
+    "data": {
+     "customersLost": 36,
+     "churnPercent": 3,
+     "retentionPercent": 97,
+     "annualChurnPercent": 30.62,
+     "averageLifetimeMonths": 33.33
+    }
+   },
    "source": "Python: 1 - 0.97^12 = 0.306164; 1 / 0.03"
   },
   {
    "id": "n-quarter-revenue",
    "kind": "normal",
    "title": "a quarter with revenue retention",
-   "args": { "customersAtStart": 800, "customersLost": 90, "periodMonths": 3, "startingMrr": 80000, "expansionMrr": 6500, "contractionMrr": 1200, "churnedMrr": 3300 },
-   "expect": { "data": { "churnPercent": 11.25, "retentionPercent": 88.75, "monthlyChurnPercent": 3.9, "annualChurnPercent": 37.96, "averageLifetimeMonths": 25.64, "grossRevenueRetentionPercent": 94.38, "netRevenueRetentionPercent": 102.5, "endingMrrFromExisting": 82000 } },
+   "args": {
+    "customersAtStart": 800,
+    "customersLost": 90,
+    "periodMonths": 3,
+    "startingMrr": 80000,
+    "expansionMrr": 6500,
+    "contractionMrr": 1200,
+    "churnedMrr": 3300
+   },
+   "expect": {
+    "data": {
+     "churnPercent": 11.25,
+     "retentionPercent": 88.75,
+     "monthlyChurnPercent": 3.9,
+     "annualChurnPercent": 37.96,
+     "averageLifetimeMonths": 25.64,
+     "grossRevenueRetentionPercent": 94.38,
+     "netRevenueRetentionPercent": 102.5,
+     "endingMrrFromExisting": 82000
+    }
+   },
    "source": "Python: 1 - 0.8875^(1/3) = 0.038996; GRR 75,500 / 80,000 = 94.375% (half up 94.38); NRR 82,000 / 80,000"
   },
   {
    "id": "n-from-end",
    "kind": "normal",
    "title": "lost worked out from end count and new customers",
-   "args": { "customersAtStart": 400, "customersAtEnd": 430, "newCustomers": 40 },
-   "expect": { "data": { "customersLost": 10, "churnPercent": 2.5, "retentionPercent": 97.5, "annualChurnPercent": 26.2, "averageLifetimeMonths": 40 } },
+   "args": {
+    "customersAtStart": 400,
+    "customersAtEnd": 430,
+    "newCustomers": 40
+   },
+   "expect": {
+    "data": {
+     "customersLost": 10,
+     "churnPercent": 2.5,
+     "retentionPercent": 97.5,
+     "annualChurnPercent": 26.2,
+     "averageLifetimeMonths": 40
+    }
+   },
    "source": "by hand: 400 + 40 - 430 = 10; Python 1 - 0.975^12 = 0.26199"
   },
   {
    "id": "e-third",
    "kind": "edge",
    "title": "1 of 3 over a year: percentages that are not exact",
-   "args": { "customersAtStart": 3, "customersLost": 1, "periodMonths": 12 },
-   "expect": { "data": { "churnPercent": 33.33, "retentionPercent": 66.67, "monthlyChurnPercent": 3.32, "annualChurnPercent": 33.33, "averageLifetimeMonths": 30.1 } },
+   "args": {
+    "customersAtStart": 3,
+    "customersLost": 1,
+    "periodMonths": 12
+   },
+   "expect": {
+    "data": {
+     "churnPercent": 33.33,
+     "retentionPercent": 66.67,
+     "monthlyChurnPercent": 3.32,
+     "annualChurnPercent": 33.33,
+     "averageLifetimeMonths": 30.1
+    }
+   },
    "source": "Python: 1 - (2/3)^(1/12) = 0.033232"
   },
   {
    "id": "e-all-lost",
    "kind": "edge",
    "title": "every customer lost over 3 months",
-   "args": { "customersAtStart": 200, "customersLost": 200, "periodMonths": 3 },
-   "expect": { "data": { "churnPercent": 100, "retentionPercent": 0, "monthlyChurnPercent": 100, "annualChurnPercent": 100, "averageLifetimeMonths": 1 } },
+   "args": {
+    "customersAtStart": 200,
+    "customersLost": 200,
+    "periodMonths": 3
+   },
+   "expect": {
+    "data": {
+     "churnPercent": 100,
+     "retentionPercent": 0,
+     "monthlyChurnPercent": 100,
+     "annualChurnPercent": 100,
+     "averageLifetimeMonths": 1
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-none-lost",
    "kind": "edge",
    "title": "no customer lost over 12 months",
-   "args": { "customersAtStart": 200, "customersLost": 0, "periodMonths": 12 },
-   "expect": { "data": { "churnPercent": 0, "retentionPercent": 100, "monthlyChurnPercent": 0, "annualChurnPercent": 0 } },
+   "args": {
+    "customersAtStart": 200,
+    "customersLost": 0,
+    "periodMonths": 12
+   },
+   "expect": {
+    "data": {
+     "churnPercent": 0,
+     "retentionPercent": 100,
+     "monthlyChurnPercent": 0,
+     "annualChurnPercent": 0
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-nrr-cents",
    "kind": "edge",
    "title": "revenue retention on a small MRR",
-   "args": { "customersAtStart": 100, "customersLost": 1, "startingMrr": 0.03, "expansionMrr": 0.01 },
-   "expect": { "data": { "grossRevenueRetentionPercent": 100, "netRevenueRetentionPercent": 133.33, "endingMrrFromExisting": 0.04 } },
+   "args": {
+    "customersAtStart": 100,
+    "customersLost": 1,
+    "startingMrr": 0.03,
+    "expansionMrr": 0.01
+   },
+   "expect": {
+    "data": {
+     "grossRevenueRetentionPercent": 100,
+     "netRevenueRetentionPercent": 133.33,
+     "endingMrrFromExisting": 0.04
+    }
+   },
    "source": "by hand: 0.04 / 0.03"
   },
   {
    "id": "b-more-lost-than-start",
    "kind": "breaking",
    "title": "end count above start plus new",
-   "args": { "customersAtStart": 100, "customersAtEnd": 120 },
-   "expect": { "error": "Customers lost" }
+   "args": {
+    "customersAtStart": 100,
+    "customersAtEnd": 120
+   },
+   "expect": {
+    "error": "Customers at end (120) is more than customers at start plus new customers (100 + 0); fill in the new customers"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal spoke of \"Customers lost (-20)\", a number never typed; it now names the end count and asks for new customers."
   },
   {
    "id": "b-contradictory",
    "kind": "breaking",
    "title": "customersLost disagrees with customersAtEnd and newCustomers",
-   "args": { "customersAtStart": 100, "customersLost": 5, "customersAtEnd": 90, "newCustomers": 0 },
+   "args": {
+    "customersAtStart": 100,
+    "customersLost": 5,
+    "customersAtEnd": 90,
+    "newCustomers": 0
+   },
    "outcome": "refused",
    "source": "5 lost contradicts 100 + 0 - 90 = 10; the tool should refuse or reconcile, not pick one silently"
   },
@@ -79,22 +178,41 @@
    "id": "b-revenue-over-start",
    "kind": "breaking",
    "title": "contraction plus churned MRR above the starting MRR",
-   "args": { "customersAtStart": 100, "customersLost": 5, "startingMrr": 1000, "contractionMrr": 600, "churnedMrr": 500 },
-   "expect": { "error": "cannot be more than startingMrr" }
+   "args": {
+    "customersAtStart": 100,
+    "customersLost": 5,
+    "startingMrr": 1000,
+    "contractionMrr": 600,
+    "churnedMrr": 500
+   },
+   "expect": {
+    "error": "cannot be more than startingMrr"
+   }
   },
   {
    "id": "b-fraction",
    "kind": "breaking",
    "title": "a fractional customer count",
-   "args": { "customersAtStart": 100.5, "customersLost": 5 },
-   "expect": { "error": "whole number" }
+   "args": {
+    "customersAtStart": 100.5,
+    "customersLost": 5
+   },
+   "expect": {
+    "error": "whole number"
+   }
   },
   {
    "id": "b-period",
    "kind": "breaking",
    "title": "a 0-month period",
-   "args": { "customersAtStart": 100, "customersLost": 5, "periodMonths": 0 },
-   "expect": { "error": "periodMonths" }
+   "args": {
+    "customersAtStart": 100,
+    "customersLost": 5,
+    "periodMonths": 0
+   },
+   "expect": {
+    "error": "periodMonths"
+   }
   }
  ]
 }

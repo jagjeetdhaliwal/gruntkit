@@ -231,6 +231,24 @@
    }
   },
   {
+   "id": "b-debtor-no-name",
+   "kind": "breaking",
+   "title": "a debtor address without a debtor name",
+   "args": {
+    "iban": "CH9300762011623852957",
+    "creditorName": "A",
+    "creditorPostcode": "8000",
+    "creditorTown": "Z",
+    "debtorStreet": "Hauptgasse",
+    "debtorPostcode": "3000",
+    "debtorTown": "Bern"
+   },
+   "expect": {
+    "error": "Give the debtor's name"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the typed debtor address was dropped without a word (seven empty debtor lines); a structured address needs a name, so it is refused."
+  },
+  {
    "id": "b-message-141",
    "kind": "breaking",
    "title": "message of 141 characters",

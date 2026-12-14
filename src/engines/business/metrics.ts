@@ -74,6 +74,8 @@ export const churnRate: Engine = {
     if (lost === undefined) {
       need(customersAtEnd !== undefined, 'Give customersLost, or customersAtEnd (with newCustomers)');
       lost = customersAtStart + newCustomers - customersAtEnd;
+      // Say it in terms of what was typed, not as a negative number of lost customers.
+      need(lost >= 0, `Customers at end (${customersAtEnd}) is more than customers at start plus new customers (${customersAtStart} + ${newCustomers}); fill in the new customers won in the period`);
     } else if (customersAtEnd !== undefined) {
       const implied = customersAtStart + newCustomers - customersAtEnd;
       need(implied === lost, `customersLost (${lost}) disagrees with customersAtStart + newCustomers - customersAtEnd (${implied}); give one or make them agree`);
@@ -121,11 +123,16 @@ export const mrrArr: Engine = {
     let count = 0;
     const body: string[][] = [];
     const plans = rows.map(({ line, at }) => {
-      const parts = fields(line);
-      need(parts.length >= 3 && parts.length <= 4, `Line ${at} ("${line.slice(0, 40)}") must be "name, price, interval, customers"`);
+      let parts = fields(line);
+      // "Pro, 1,000, monthly, 3": a thousands comma splits a number in two; read it as one when that makes the line fit.
+      const fits = (p: string[]) => p.length >= 3 && p.length <= 4 && !/^[\d.]+$/.test(p[2]!);
+      const grouped = line.replace(/(\d),(?=\d{3}\b)/g, '$1');
+      if (!fits(parts) && grouped !== line && fits(fields(grouped))) parts = fields(grouped);
+      const hint = /\d,\d{3}/.test(line) ? '; write prices without thousands separators (1000, not 1,000)' : '';
+      need(parts.length >= 3 && parts.length <= 4, `Line ${at} ("${line.slice(0, 40)}") must be "name, price, interval, customers"${hint}`);
       const price = cents(amountText(parts[1]!, `Line ${at} price`), `Line ${at} price`);
       const per = INTERVALS[parts[2]!.toLowerCase()];
-      need(per, `Line ${at}: the interval must be weekly, monthly, quarterly, half-yearly or annual (got "${parts[2]}")`);
+      need(per, `Line ${at}: the interval must be weekly, monthly, quarterly, half-yearly or annual (got "${parts[2]}")${hint}`);
       const customers = parts[3] === undefined ? 1 : amountText(parts[3], `Line ${at} customers`);
       need(Number.isInteger(customers) && customers >= 0, `Line ${at}: customers must be a whole number`);
       need(Number.isSafeInteger(customers), `Line ${at}: ${parts[3]?.trim()} customers is more than can be counted exactly (at most ${Number.MAX_SAFE_INTEGER})`);
@@ -250,6 +257,12 @@ export const capTable: Engine = {
       const before = total();
       let poolRow = cap.find((h) => h.name === pool);
       let added = 0n;
+      let poolNote = '';
+      if (poolPercent !== undefined && !poolRow) {
+        // A pool under another common name would otherwise be left alone and a second pool created beside it.
+        const lookalike = cap.find((h) => /pool|esop|option/i.test(h.name));
+        need(!lookalike, `Round line ${at}: is "${lookalike?.name}" your option pool? Set the pool name to "${lookalike?.name}" to top it up, or rename that holder`);
+      }
       if (poolPercent !== undefined) {
         // Investor share f = I / (pre + I). New pool X makes (P + X) / post = p, where post = (S + X) / (1 - f):
         // X = (p S - P (1 - f)) / (1 - f - p), in exact rationals and rounded up to whole shares.
@@ -261,7 +274,8 @@ export const capTable: Engine = {
         if (numer > 0n) {
           const denom = keep - p;
           added = (numer + denom - 1n) / denom;
-          if (!poolRow) { poolRow = { name: pool, shares: 0n }; cap.push(poolRow); }
+          if (!poolRow) { poolRow = { name: pool, shares: 0n }; cap.push(poolRow); poolNote = `, a new "${pool}" holder of ${added.toLocaleString('en-US')} shares created first`; }
+          else poolNote = `, ${added.toLocaleString('en-US')} pool shares added first`;
           poolRow.shares += added;
         }
       }
@@ -273,7 +287,9 @@ export const capTable: Engine = {
       if (investor) investor.shares += bought; else cap.push({ name, shares: bought });
       const price = round(div(fromCents(pre), fullyDiluted * ONE), 6);
       history.push({ round: name, pricePerShare: price, newShares: Number(bought), poolSharesAdded: Number(added), postMoney: num(pre + invest), sharesAfter: Number(total()) });
-      show(`After ${name}: ${money(invest)} at ${money(pre)} pre-money, ${price} a share${added ? `, ${added.toLocaleString('en-US')} pool shares added first` : ''}`);
+      // Say when the pool asked for is already reached, so the request is seen to be used.
+      if (poolPercent !== undefined && !added) poolNote = `, pool already ${(poolRow ? pctOf(poolRow.shares, total()) : 0).toFixed(2)}% after the round; no shares added`;
+      show(`After ${name}: ${money(invest)} at ${money(pre)} pre-money, ${price} a share${poolNote}`);
     }
     return { text: text.join('\n').trimEnd(), data: { rounds: history, holders: snapshot(), totalShares: Number(total()) } };
   },
@@ -285,7 +301,7 @@ export const equitySplit: Engine = {
   id: 'business-equity-split',
   params: {
     factors: { type: 'text', required: true, description: 'What counts, one per line with its weight: "factor, weight", such as "Full-time commitment, 40". Weights are relative.' },
-    scores: { type: 'text', required: true, description: 'One founder per line: "name: score, score, ..." with one score (0-10) per factor, in the order of the factors.' },
+    scores: { type: 'text', required: true, description: 'One founder per line: "name: score, score, ..." with one score (0-10) per factor, in the order of the factors. Each factor\'s weight is shared between founders in proportion to their scores (8 and 2 split it 80/20).' },
   },
   run({ factors, scores }) {
     const list = lines(factors).map(({ line, at }) => {
@@ -300,25 +316,44 @@ export const equitySplit: Engine = {
       const match = /^(.+?)\s*[:=]\s*(.+)$/.exec(line);
       need(match, `Score line ${at} ("${line.slice(0, 40)}") must be "name: score, score, ..."`);
       const values = match[2]!.split(/[\s,;]+/).filter(Boolean).map((v) => amountText(v, `Score line ${at}`));
-      need(values.length === list.length, `Score line ${at} has ${values.length} scores; give one for each of the ${list.length} factors`);
+      need(values.length === list.length, `Score line ${at} has ${values.length} score${values.length === 1 ? '' : 's'}; give one for each of the ${list.length} factors`);
       need(values.every((v) => v >= 0 && v <= 10), `Score line ${at}: scores must be from 0 to 10`);
       return { name: match[1]!.trim(), scores: values.map(fx) };
     });
     need(founders.length >= 2, 'List at least two founders');
+    const seen = new Set<string>();
+    for (const f of founders) {
+      need(!seen.has(f.name), `Founder "${f.name}" is listed twice`);
+      seen.add(f.name);
+    }
     const weights = founders.map(() => 0n);
+    // Each founder's part of each factor's weight, kept for the breakdown.
+    const pieces = founders.map(() => list.map(() => 0n));
     list.forEach((factor, k) => {
       const sum = founders.reduce((acc, f) => acc + f.scores[k]!, 0n);
       if (sum === 0n) return;
-      founders.forEach((f, i) => { weights[i]! += div(mul(factor.weight, f.scores[k]!), sum); });
+      founders.forEach((f, i) => {
+        const piece = div(mul(factor.weight, f.scores[k]!), sum);
+        pieces[i]![k] = piece;
+        weights[i]! += piece;
+      });
     });
     need(list.some((f) => f.weight > 0n), 'Every factor weight is 0; give at least one factor a weight above 0');
     need(weights.some((w) => w > 0n), 'Every factor with a weight has all scores 0; nothing to split');
     // Basis points that add up to exactly 100.00%.
     const parts = share(10000n, weights);
     const result = founders.map((f, i) => ({ name: f.name, percent: Number(parts[i]!) / 100 }));
+    // Points of 100 each founder gets from each factor; they add up to the percent (before rounding).
+    const totalWeight = weights.reduce((a, b) => a + b, 0n);
+    const points = pieces.map((row) => row.map((piece) => round(div(piece * 100n, totalWeight), 2)));
     return {
-      text: table(['founder', 'percent'], result.map((r) => [r.name, r.percent.toFixed(2)])),
-      data: { split: result, factors: list.map((f) => f.name) },
+      text: [
+        table(['founder', ...list.map((f) => f.name), 'percent'], result.map((r, i) => [r.name, ...points[i]!.map((p) => p.toFixed(2)), r.percent.toFixed(2)])),
+        '',
+        'Each factor\'s weight is shared in proportion to the scores; the factor columns are points out of 100.',
+      ].join('\n'),
+      // points[k] is the founder's points from factors[k].
+      data: { split: result.map((r, i) => ({ ...r, points: points[i]! })), factors: list.map((f) => f.name) },
     };
   },
 };
@@ -338,14 +373,21 @@ export const inventoryTurnover: Engine = {
     need(costOfGoodsSold > 0, '"costOfGoodsSold" must be greater than 0');
     need(periodDays > 0, '"periodDays" must be greater than 0');
     let average = averageInventory;
+    let note: string | undefined;
     if (average === undefined) {
       need(beginningInventory !== undefined && endingInventory !== undefined, 'Give beginningInventory and endingInventory, or averageInventory');
       need(beginningInventory >= 0 && endingInventory >= 0, 'beginningInventory and endingInventory must be 0 or more');
       average = (beginningInventory + endingInventory) / 2;
+    } else if (beginningInventory !== undefined && endingInventory !== undefined) {
+      // Both ways of giving the average: they must agree, rather than one being ignored without a word.
+      const implied = clean((beginningInventory + endingInventory) / 2);
+      need(implied === clean(average), `averageInventory (${average}) disagrees with the average of beginningInventory and endingInventory (${implied}); give one or make them agree`);
+    } else if (beginningInventory !== undefined || endingInventory !== undefined) {
+      note = `averageInventory used; ${beginningInventory !== undefined ? 'beginningInventory' : 'endingInventory'} not used (it needs the other end of the period too).`;
     }
     need(average > 0, 'The average inventory must be greater than 0');
     const turns = costOfGoodsSold / average;
-    return out({ averageInventory: clean(average), inventoryTurnover: r2(turns), daysInventoryOutstanding: r2(periodDays / turns) });
+    return out({ averageInventory: clean(average), inventoryTurnover: r2(turns), daysInventoryOutstanding: r2(periodDays / turns), note });
   },
 };
 
@@ -375,9 +417,13 @@ export const reorderPoint: Engine = {
     }
     need(safety >= 0, '"safetyStock" must be 0 or more');
     const leadDemand = clean(dailyDemand * leadTimeDays);
+    // Say which inputs were not used, since the service level always has a value on the form.
+    const note = safetyStock === undefined && demandStdDev === undefined
+      ? `No safety stock: give safetyStock, or demandStdDev to work it out for the ${serviceLevelPercent}% service level.`
+      : safetyStock !== undefined && demandStdDev !== undefined ? 'safetyStock typed, so demandStdDev and serviceLevelPercent are not used.' : undefined;
     const result: Record<string, unknown> = {
       leadTimeDemand: leadDemand, safetyStock: safety, reorderPoint: clean(leadDemand + safety),
-      zScore: z === undefined ? undefined : roundTo(z, 4),
+      zScore: z === undefined ? undefined : roundTo(z, 4), note,
     };
     if (annualDemand !== undefined || orderCost !== undefined || holdingCostPerUnit !== undefined) {
       need(annualDemand !== undefined && orderCost !== undefined && holdingCostPerUnit !== undefined, 'For EOQ give annualDemand, orderCost and holdingCostPerUnit');
@@ -456,10 +502,15 @@ export const nps: Engine = {
     const pp = p / n;
     const dd = d / n;
     const moe = 1.96 * Math.sqrt((pp + dd - (pp - dd) ** 2) / n) * 100;
+    // The simple formula gives 0 when every answer is in one group, which is not certainty; and it is rough below about 30 answers.
+    const oneGroup = p === n || m === n || d === n;
+    const note = oneGroup
+      ? `Every answer is ${p === n ? 'a promoter' : m === n ? 'a passive' : 'a detractor'}, so the simple formula gives no margin of error; that is not certainty${n < 30 ? `, and ${n} answer${n === 1 ? ' is' : 's are'} too few to say much` : ''}.`
+      : n < 30 ? `Only ${n} answers: the margin of error is a rough guide; the formula needs about 30 or more.` : undefined;
     return out({
       nps: r2((pp - dd) * 100), responses: n, promoters: p, passives: m, detractors: d,
       promoterPercent: r2(pp * 100), detractorPercent: r2(dd * 100),
-      marginOfError95: r2(moe),
+      marginOfError95: oneGroup ? undefined : r2(moe), note,
     });
   },
 };
@@ -563,20 +614,26 @@ export const cpa: Engine = {
   id: 'business-cpa',
   params: {
     cost: numParam('Total spent on the campaign.'),
-    conversions: numParam('Sales, sign-ups or other actions you paid for.'),
+    conversions: numParam('Sales, sign-ups or other actions you paid for (0 is allowed with leads, for the cost per lead alone).'),
     leads: optNum('Leads (enquiries) the campaign brought, for cost per lead and the lead-to-sale rate.'),
     clicks: optNum('Clicks, for the click-to-conversion rate.'),
   },
   run({ cost, conversions, leads, clicks }) {
     need(cost >= 0, '"cost" must be 0 or more');
-    need(conversions > 0, '"conversions" must be greater than 0');
     need((leads ?? 0) >= 0 && (clicks ?? 0) >= 0, '"leads" and "clicks" must be 0 or more');
+    // A campaign with leads but no sales yet still has a cost per lead.
+    need(conversions > 0 || (conversions === 0 && leads), leads ? '"conversions" must be 0 or more' : '"conversions" must be greater than 0 (or give leads for the cost per lead)');
     const spend = fx(cost);
+    const notes: string[] = [];
+    if (conversions === 0) notes.push('CPA needs at least one conversion; only the cost per lead can be worked out so far.');
+    if (leads && conversions > leads) notes.push(`More conversions (${conversions}) than leads (${leads}): check the two fields are not swapped.`);
+    if (clicks && conversions > clicks) notes.push(`More conversions (${conversions}) than clicks (${clicks}): check the two fields are not swapped.`);
     return out({
-      cpa: round(div(spend, fx(conversions)), 2),
+      cpa: conversions > 0 ? round(div(spend, fx(conversions)), 2) : undefined,
       cpl: leads ? round(div(spend, fx(leads)), 2) : undefined,
       leadToConversionPercent: leads ? r2((conversions / leads) * 100) : undefined,
       conversionRatePercent: clicks ? r2((conversions / clicks) * 100) : undefined,
+      note: notes.length ? notes.join(' ') : undefined,
     });
   },
 };

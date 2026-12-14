@@ -186,7 +186,15 @@
    "args": {
     "vatNumber": ""
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "Type a VAT number with its country prefix"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the empty box said \" is not an EU VAT prefix\" with a blank; it now asks for a number with its prefix."
   }
  ]
 }

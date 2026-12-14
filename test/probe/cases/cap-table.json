@@ -8,11 +8,44 @@
    "id": "n-pool-shuffle",
    "kind": "normal",
    "title": "seed with a 15% post-money pool created before the money",
-   "args": { "holders": "A, 8000000\nB, 2000000", "rounds": "Seed, 2000000, 8000000, 15" },
+   "args": {
+    "holders": "A, 8000000\nB, 2000000",
+    "rounds": "Seed, 2000000, 8000000, 15"
+   },
    "expect": {
     "data": {
-     "rounds": [{ "round": "Seed", "pricePerShare": 0.65, "newShares": 3076923, "poolSharesAdded": 2307693, "postMoney": 10000000, "sharesAfter": 15384616 }],
-     "holders": [{ "name": "A", "shares": 8000000, "percent": 52 }, { "name": "B", "shares": 2000000, "percent": 13 }, { "name": "Option pool", "shares": 2307693, "percent": 15 }, { "name": "Seed", "shares": 3076923, "percent": 20 }],
+     "rounds": [
+      {
+       "round": "Seed",
+       "pricePerShare": 0.65,
+       "newShares": 3076923,
+       "poolSharesAdded": 2307693,
+       "postMoney": 10000000,
+       "sharesAfter": 15384616
+      }
+     ],
+     "holders": [
+      {
+       "name": "A",
+       "shares": 8000000,
+       "percent": 52
+      },
+      {
+       "name": "B",
+       "shares": 2000000,
+       "percent": 13
+      },
+      {
+       "name": "Option pool",
+       "shares": 2307693,
+       "percent": 15
+      },
+      {
+       "name": "Seed",
+       "shares": 3076923,
+       "percent": 20
+      }
+     ],
      "totalShares": 15384616
     }
    },
@@ -22,11 +55,44 @@
    "id": "n-existing-pool",
    "kind": "normal",
    "title": "an existing pool and no top-up",
-   "args": { "holders": "A, 5000000\nB, 3000000\nOption pool, 1000000", "rounds": "Seed, 2000000, 8000000" },
+   "args": {
+    "holders": "A, 5000000\nB, 3000000\nOption pool, 1000000",
+    "rounds": "Seed, 2000000, 8000000"
+   },
    "expect": {
     "data": {
-     "rounds": [{ "round": "Seed", "pricePerShare": 0.888889, "newShares": 2250000, "poolSharesAdded": 0, "postMoney": 10000000, "sharesAfter": 11250000 }],
-     "holders": [{ "name": "A", "shares": 5000000, "percent": 44.4444 }, { "name": "B", "shares": 3000000, "percent": 26.6667 }, { "name": "Option pool", "shares": 1000000, "percent": 8.8889 }, { "name": "Seed", "shares": 2250000, "percent": 20 }]
+     "rounds": [
+      {
+       "round": "Seed",
+       "pricePerShare": 0.888889,
+       "newShares": 2250000,
+       "poolSharesAdded": 0,
+       "postMoney": 10000000,
+       "sharesAfter": 11250000
+      }
+     ],
+     "holders": [
+      {
+       "name": "A",
+       "shares": 5000000,
+       "percent": 44.4444
+      },
+      {
+       "name": "B",
+       "shares": 3000000,
+       "percent": 26.6667
+      },
+      {
+       "name": "Option pool",
+       "shares": 1000000,
+       "percent": 8.8889
+      },
+      {
+       "name": "Seed",
+       "shares": 2250000,
+       "percent": 20
+      }
+     ]
     }
    },
    "source": "Python: 2M x 9M / 8M = 2.25M; 8M / 9M = 0.888889"
@@ -35,11 +101,52 @@
    "id": "n-two-rounds",
    "kind": "normal",
    "title": "seed with a 10% pool written with %, then a Series A",
-   "args": { "holders": "Founder, 1000000", "rounds": "Seed, 500000, 2000000, 10%\nA, 3000000, 9000000" },
+   "args": {
+    "holders": "Founder, 1000000",
+    "rounds": "Seed, 500000, 2000000, 10%\nA, 3000000, 9000000"
+   },
    "expect": {
     "data": {
-     "rounds": [{ "round": "Seed", "pricePerShare": 1.749999, "newShares": 285714, "poolSharesAdded": 142858, "postMoney": 2500000, "sharesAfter": 1428572 }, { "round": "A", "pricePerShare": 6.299997, "newShares": 476190, "poolSharesAdded": 0, "postMoney": 12000000, "sharesAfter": 1904762 }],
-     "holders": [{ "name": "Founder", "shares": 1000000, "percent": 52.5 }, { "name": "Option pool", "shares": 142858, "percent": 7.5 }, { "name": "Seed", "shares": 285714, "percent": 15 }, { "name": "A", "shares": 476190, "percent": 25 }],
+     "rounds": [
+      {
+       "round": "Seed",
+       "pricePerShare": 1.749999,
+       "newShares": 285714,
+       "poolSharesAdded": 142858,
+       "postMoney": 2500000,
+       "sharesAfter": 1428572
+      },
+      {
+       "round": "A",
+       "pricePerShare": 6.299997,
+       "newShares": 476190,
+       "poolSharesAdded": 0,
+       "postMoney": 12000000,
+       "sharesAfter": 1904762
+      }
+     ],
+     "holders": [
+      {
+       "name": "Founder",
+       "shares": 1000000,
+       "percent": 52.5
+      },
+      {
+       "name": "Option pool",
+       "shares": 142858,
+       "percent": 7.5
+      },
+      {
+       "name": "Seed",
+       "shares": 285714,
+       "percent": 15
+      },
+      {
+       "name": "A",
+       "shares": 476190,
+       "percent": 25
+      }
+     ],
      "totalShares": 1904762
     }
    },
@@ -49,76 +156,233 @@
    "id": "e-no-rounds",
    "kind": "edge",
    "title": "no rounds: the table as it stands",
-   "args": { "holders": "A, 1\nB, 2" },
-   "expect": { "data": { "rounds": [], "holders": [{ "name": "A", "shares": 1, "percent": 33.3333 }, { "name": "B", "shares": 2, "percent": 66.6667 }], "totalShares": 3 } },
+   "args": {
+    "holders": "A, 1\nB, 2"
+   },
+   "expect": {
+    "data": {
+     "rounds": [],
+     "holders": [
+      {
+       "name": "A",
+       "shares": 1,
+       "percent": 33.3333
+      },
+      {
+       "name": "B",
+       "shares": 2,
+       "percent": 66.6667
+      }
+     ],
+     "totalShares": 3
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-tiny-round",
    "kind": "edge",
    "title": "investor shares rounded down",
-   "args": { "holders": "A, 1000", "rounds": "Seed, 1, 3" },
-   "expect": { "data": { "rounds": [{ "round": "Seed", "pricePerShare": 0.003, "newShares": 333, "poolSharesAdded": 0, "postMoney": 4, "sharesAfter": 1333 }] } },
+   "args": {
+    "holders": "A, 1000",
+    "rounds": "Seed, 1, 3"
+   },
+   "expect": {
+    "data": {
+     "rounds": [
+      {
+       "round": "Seed",
+       "pricePerShare": 0.003,
+       "newShares": 333,
+       "poolSharesAdded": 0,
+       "postMoney": 4,
+       "sharesAfter": 1333
+      }
+     ]
+    }
+   },
    "source": "by hand: floor(1 x 1000 / 3) = 333"
   },
   {
    "id": "e-pool-above-target",
    "kind": "edge",
    "title": "an existing pool already above the target: nothing added",
-   "args": { "holders": "A, 7000000\nOption pool, 1500000", "rounds": "Seed, 1500000, 6000000, 10" },
-   "expect": { "data": { "rounds": [{ "round": "Seed", "newShares": 2125000, "poolSharesAdded": 0 }] } },
+   "args": {
+    "holders": "A, 7000000\nOption pool, 1500000",
+    "rounds": "Seed, 1500000, 6000000, 10"
+   },
+   "expect": {
+    "data": {
+     "rounds": [
+      {
+       "round": "Seed",
+       "newShares": 2125000,
+       "poolSharesAdded": 0
+      }
+     ]
+    }
+   },
    "source": "by hand: pool would be 14.1% after the round, above 10%"
   },
   {
    "id": "e-pool-rounding",
    "kind": "edge",
    "title": "rounded-up pool shares leave the pool at 10.0001%",
-   "args": { "holders": "Founder, 1000000", "rounds": "Seed, 500000, 2000000, 10" },
-   "expect": { "contains": ["Option pool    142,858   10.0001"] },
+   "args": {
+    "holders": "Founder, 1000000",
+    "rounds": "Seed, 500000, 2000000, 10"
+   },
+   "expect": {
+    "contains": [
+     "Option pool    142,858   10.0001"
+    ]
+   },
    "source": "Python: 142,858 / 1,428,572 = 10.00006%"
   },
   {
    "id": "e-custom-pool-name",
    "kind": "edge",
    "title": "a pool under another name",
-   "args": { "holders": "A, 900\nESOP, 100", "rounds": "Seed, 100, 900, 20", "poolName": "ESOP" },
-   "expect": { "data": { "holders": [{ "name": "A", "shares": 900 }, { "name": "ESOP", "shares": 258 }, { "name": "Seed", "shares": 128 }], "totalShares": 1286 } },
+   "args": {
+    "holders": "A, 900\nESOP, 100",
+    "rounds": "Seed, 100, 900, 20",
+    "poolName": "ESOP"
+   },
+   "expect": {
+    "data": {
+     "holders": [
+      {
+       "name": "A",
+       "shares": 900
+      },
+      {
+       "name": "ESOP",
+       "shares": 258
+      },
+      {
+       "name": "Seed",
+       "shares": 128
+      }
+     ],
+     "totalShares": 1286
+    }
+   },
    "source": "by hand: keep 0.9, X = (0.2 x 1000 - 0.9 x 100) / 0.7 = 157.14 -> 158; floor(100 x 1158 / 900) = 128"
   },
   {
    "id": "b-duplicate",
    "kind": "breaking",
    "title": "a holder listed twice",
-   "args": { "holders": "A, 100\nA, 200" },
-   "expect": { "error": "listed twice" }
+   "args": {
+    "holders": "A, 100\nA, 200"
+   },
+   "expect": {
+    "error": "listed twice"
+   }
   },
   {
    "id": "b-pool-too-big",
    "kind": "breaking",
    "title": "a pool of 50% when the investor takes 50%",
-   "args": { "holders": "A, 100", "rounds": "X, 100, 100, 50" },
-   "expect": { "error": "pool % must be below" }
+   "args": {
+    "holders": "A, 100",
+    "rounds": "X, 100, 100, 50"
+   },
+   "expect": {
+    "error": "pool % must be below"
+   }
   },
   {
    "id": "b-fraction-shares",
    "kind": "breaking",
    "title": "fractional shares",
-   "args": { "holders": "A, 100.5" },
-   "expect": { "error": "whole number" }
+   "args": {
+    "holders": "A, 100.5"
+   },
+   "expect": {
+    "error": "whole number"
+   }
   },
   {
    "id": "b-zero-investment",
    "kind": "breaking",
    "title": "an investment of 0",
-   "args": { "holders": "A, 100", "rounds": "X, 0, 100" },
-   "expect": { "error": "above 0" }
+   "args": {
+    "holders": "A, 100",
+    "rounds": "X, 0, 100"
+   },
+   "expect": {
+    "error": "above 0"
+   }
   },
   {
    "id": "b-no-shares",
    "kind": "breaking",
    "title": "holders with no shares",
-   "args": { "holders": "A, 0\nB, 0" },
-   "expect": { "error": "at least one share" }
+   "args": {
+    "holders": "A, 0\nB, 0"
+   },
+   "expect": {
+    "error": "at least one share"
+   }
+  },
+  {
+   "id": "b-esop-lookalike",
+   "kind": "breaking",
+   "title": "an existing pool named ESOP while the pool name is the default",
+   "args": {
+    "holders": "Founder, 9000000\nESOP, 1000000",
+    "rounds": "Seed, 2000000, 8000000, 10"
+   },
+   "expect": {
+    "error": "is \"ESOP\" your option pool? Set the pool name to \"ESOP\""
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a second \"Option pool\" of 1,428,572 shares was created beside ESOP (17% in options, the founder over-diluted) without a word."
+  },
+  {
+   "id": "e-esop-pool-name",
+   "kind": "edge",
+   "title": "ESOP as the pool name: topped up, then already above the Series A target",
+   "args": {
+    "holders": "Founder, 9000000\nESOP, 1000000",
+    "rounds": "Seed, 2000000, 8000000, 10\nA, 5000000, 20000000, 5",
+    "poolName": "ESOP"
+   },
+   "expect": {
+    "data": {
+     "rounds": [
+      {
+       "round": "Seed",
+       "poolSharesAdded": 285715,
+       "newShares": 2571428
+      },
+      {
+       "round": "A",
+       "poolSharesAdded": 0
+      }
+     ]
+    },
+    "contains": [
+     "285,715 pool shares added first",
+     "pool already 8.00% after the round; no shares added"
+    ]
+   },
+   "source": "by hand: X = (0.1 x 10,000,000 - 0.8 x 1,000,000) / (0.8 - 0.1) = 285,714.3, up to 285,715; seed 2,000,000 x 10,285,715 / 8,000,000 = 2,571,428.75, down to 2,571,428; Series A keeps 0.8, so the 10.00% pool becomes 8.00%, above 5%. Changed after the by-hand review (2026-12-14): the heading now says when the pool asked for is already reached."
+  },
+  {
+   "id": "n-new-pool-heading",
+   "kind": "normal",
+   "title": "a pool created by the round is named in the heading",
+   "args": {
+    "holders": "Founder, 9000000",
+    "rounds": "Seed, 2000000, 8000000, 10"
+   },
+   "expect": {
+    "contains": [
+     "a new \"Option pool\" holder of 1,285,715 shares created first"
+    ]
+   },
+   "source": "by hand: X = 0.1 x 9,000,000 / 0.7 = 1,285,714.3, up to 1,285,715; Changed after the by-hand review (2026-12-14): the heading now says a new pool holder was created."
   }
  ]
 }

@@ -46,7 +46,9 @@ test('pricing calculators keep every cent, and commission plus remainder is the 
   assert.equal((await data('vat-calculator', { amount: 9999999999.99, ratePercent: 20 })).gross, 11999999999.99);
   assert.match(await text('late-fee-calculator', { amount: 9999999999999.99, dueDate: '2016-01-01', paidDate: '2025-12-29', annualRatePercent: 100 }), /totalClaim: 109999999999999\.89\n/);
   assert.equal((await data('late-fee-calculator', { amount: 10000, dueDate: '2026-01-01', paidDate: '2026-01-01', rule: 'eu-directive', referenceRatePercent: 2.15 })).totalClaim, 10000);
-  await assert.rejects(call('cash-counter', { counts: '0.005 x 100' }), /whole number of cents/);
+  // Since the by-hand review (2026-12-14) a 3-decimal value is counted in thousandths, not refused; finer ones still are.
+  assert.equal((await data('cash-counter', { counts: '0.005 x 100' })).total, 0.5);
+  await assert.rejects(call('cash-counter', { counts: '0.0005 x 100' }), /smallest denomination counted is 0\.001/);
 });
 
 // ------------------------------------------------------------ payroll and stock

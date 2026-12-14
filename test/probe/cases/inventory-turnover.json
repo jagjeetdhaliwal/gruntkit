@@ -8,75 +8,190 @@
    "id": "n-year",
    "kind": "normal",
    "title": "a year from opening and closing stock",
-   "args": { "costOfGoodsSold": 750000, "beginningInventory": 120000, "endingInventory": 180000 },
-   "expect": { "data": { "averageInventory": 150000, "inventoryTurnover": 5, "daysInventoryOutstanding": 73 } },
+   "args": {
+    "costOfGoodsSold": 750000,
+    "beginningInventory": 120000,
+    "endingInventory": 180000
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 150000,
+     "inventoryTurnover": 5,
+     "daysInventoryOutstanding": 73
+    }
+   },
    "source": "by hand: 750,000 / 150,000 = 5; 365 / 5"
   },
   {
    "id": "n-quarter",
    "kind": "normal",
    "title": "a 90-day quarter",
-   "args": { "costOfGoodsSold": 84000, "beginningInventory": 9500, "endingInventory": 12500, "periodDays": 90 },
-   "expect": { "data": { "averageInventory": 11000, "inventoryTurnover": 7.64, "daysInventoryOutstanding": 11.79 } },
+   "args": {
+    "costOfGoodsSold": 84000,
+    "beginningInventory": 9500,
+    "endingInventory": 12500,
+    "periodDays": 90
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 11000,
+     "inventoryTurnover": 7.64,
+     "daysInventoryOutstanding": 11.79
+    }
+   },
    "source": "Python decimal: 84,000 / 11,000 = 7.6364; 90 / 7.6364 = 11.786"
   },
   {
    "id": "n-average",
    "kind": "normal",
    "title": "an average given directly",
-   "args": { "costOfGoodsSold": 1000, "averageInventory": 3000, "periodDays": 30 },
-   "expect": { "data": { "averageInventory": 3000, "inventoryTurnover": 0.33, "daysInventoryOutstanding": 90 } },
+   "args": {
+    "costOfGoodsSold": 1000,
+    "averageInventory": 3000,
+    "periodDays": 30
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 3000,
+     "inventoryTurnover": 0.33,
+     "daysInventoryOutstanding": 90
+    }
+   },
    "source": "by hand: days use the unrounded 1/3 turn"
   },
   {
    "id": "e-zero-end",
    "kind": "edge",
    "title": "stock sold out by the end",
-   "args": { "costOfGoodsSold": 500, "beginningInventory": 100, "endingInventory": 0 },
-   "expect": { "data": { "averageInventory": 50, "inventoryTurnover": 10, "daysInventoryOutstanding": 36.5 } },
+   "args": {
+    "costOfGoodsSold": 500,
+    "beginningInventory": 100,
+    "endingInventory": 0
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 50,
+     "inventoryTurnover": 10,
+     "daysInventoryOutstanding": 36.5
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-fraction",
    "kind": "edge",
    "title": "cents in the values",
-   "args": { "costOfGoodsSold": 0.3, "beginningInventory": 0.1, "endingInventory": 0.2 },
-   "expect": { "data": { "averageInventory": 0.15, "inventoryTurnover": 2, "daysInventoryOutstanding": 182.5 } },
+   "args": {
+    "costOfGoodsSold": 0.3,
+    "beginningInventory": 0.1,
+    "endingInventory": 0.2
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 0.15,
+     "inventoryTurnover": 2,
+     "daysInventoryOutstanding": 182.5
+    }
+   },
    "source": "by hand (binary 0.1 + 0.2 must not show)"
   },
   {
    "id": "e-both-forms",
+   "kind": "breaking",
+   "title": "an average that disagrees with begin / end",
+   "args": {
+    "costOfGoodsSold": 100,
+    "averageInventory": 30,
+    "beginningInventory": 1,
+    "endingInventory": 1
+   },
+   "expect": {
+    "error": "averageInventory (30) disagrees with the average of beginningInventory and endingInventory (1)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the begin and end values were ignored without a word; disagreeing inputs are now refused, as the churn calculator does."
+  },
+  {
+   "id": "e-both-agree",
    "kind": "edge",
-   "title": "an average and begin / end given together",
-   "args": { "costOfGoodsSold": 100, "averageInventory": 30, "beginningInventory": 1, "endingInventory": 1 },
-   "outcome": "either"
+   "title": "an average that agrees with begin / end",
+   "args": {
+    "costOfGoodsSold": 750000,
+    "averageInventory": 150000,
+    "beginningInventory": 120000,
+    "endingInventory": 180000
+   },
+   "expect": {
+    "data": {
+     "averageInventory": 150000,
+     "inventoryTurnover": 5,
+     "daysInventoryOutstanding": 73
+    }
+   },
+   "source": "by hand: (120,000 + 180,000) / 2 = 150,000; 750,000 / 150,000 = 5; 365 / 5 = 73. Changed after the by-hand review (2026-12-14): new case."
+  },
+  {
+   "id": "e-average-and-start",
+   "kind": "edge",
+   "title": "an average with only a start value says the start is not used",
+   "args": {
+    "costOfGoodsSold": 100,
+    "averageInventory": 50,
+    "beginningInventory": 10
+   },
+   "expect": {
+    "data": {
+     "inventoryTurnover": 2,
+     "note": "averageInventory used; beginningInventory not used (it needs the other end of the period too)."
+    }
+   },
+   "source": "by hand: 100 / 50 = 2. Changed after the by-hand review (2026-12-14): the start value was ignored without a word."
   },
   {
    "id": "b-zero-average",
    "kind": "breaking",
    "title": "no stock at all",
-   "args": { "costOfGoodsSold": 100, "beginningInventory": 0, "endingInventory": 0 },
-   "expect": { "error": "average inventory must be greater than 0" }
+   "args": {
+    "costOfGoodsSold": 100,
+    "beginningInventory": 0,
+    "endingInventory": 0
+   },
+   "expect": {
+    "error": "average inventory must be greater than 0"
+   }
   },
   {
    "id": "b-missing",
    "kind": "breaking",
    "title": "only an opening value",
-   "args": { "costOfGoodsSold": 100, "beginningInventory": 50 },
-   "expect": { "error": "Give beginningInventory and endingInventory" }
+   "args": {
+    "costOfGoodsSold": 100,
+    "beginningInventory": 50
+   },
+   "expect": {
+    "error": "Give beginningInventory and endingInventory"
+   }
   },
   {
    "id": "b-zero-cogs",
    "kind": "breaking",
    "title": "no cost of goods sold",
-   "args": { "costOfGoodsSold": 0, "averageInventory": 50 },
-   "expect": { "error": "costOfGoodsSold" }
+   "args": {
+    "costOfGoodsSold": 0,
+    "averageInventory": 50
+   },
+   "expect": {
+    "error": "costOfGoodsSold"
+   }
   },
   {
    "id": "b-negative-begin",
    "kind": "breaking",
    "title": "a negative opening stock value",
-   "args": { "costOfGoodsSold": 100, "beginningInventory": -50, "endingInventory": 150 },
+   "args": {
+    "costOfGoodsSold": 100,
+    "beginningInventory": -50,
+    "endingInventory": 150
+   },
    "outcome": "refused",
    "source": "stock at cost cannot be negative"
   }

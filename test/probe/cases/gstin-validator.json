@@ -128,6 +128,42 @@
    "outcome": "either"
   },
   {
+   "id": "e-uin",
+   "kind": "edge",
+   "title": "a UN-body unique ID is named, not called invalid",
+   "args": {
+    "code": "0703USA00025UNO"
+   },
+   "expect": {
+    "data": {
+     "kind": "GSTIN (not a regular taxpayer)",
+     "state": "07 Delhi"
+    },
+    "contains": [
+     "UN body, embassy",
+     "PAN-based GSTINs only"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): was \"valid: false\" with the PAN format message; such IDs are issued by the GST system, so the checker now says it does not cover them."
+  },
+  {
+   "id": "e-tds",
+   "kind": "edge",
+   "title": "a TAN-based TDS deductor GSTIN (D as the 14th character)",
+   "args": {
+    "code": "07DELA12345B1D5"
+   },
+   "expect": {
+    "data": {
+     "kind": "GSTIN (not a regular taxpayer)"
+    },
+    "contains": [
+     "TDS deductor"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): TDS deductors get a TAN-based GSTIN with D in position 14; the checker now names it as outside what it checks."
+  },
+  {
    "id": "b-14",
    "kind": "breaking",
    "title": "14 characters",

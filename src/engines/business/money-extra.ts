@@ -4,6 +4,7 @@ import { need, num as numParam, optNum, out } from '../calc/util.ts';
 import {
   ONE, cents, div, fromCents, fx, levelPayment, money, mul, num, pct, perPeriod, rateFromPayments, repay, round, table, toCents, type Cents,
 } from '../money/fixed.ts';
+import { formatMinor, minorUnits, parseDec, toMinor, type Dec } from '../pdf/documents.ts';
 import { ESTIMATE, bandTax, bandsOf, lines, type Band } from './shared.ts';
 
 // ----- UK stamp duty (SDLT, LBTT, LTT) -----
@@ -125,48 +126,67 @@ const DENOMINATIONS: Record<string, number[]> = {
   USD: [100, 50, 20, 10, 5, 2, 1, 0.5, 0.25, 0.1, 0.05, 0.01],
   EUR: [500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01],
   GBP: [50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01],
-  INR: [500, 200, 100, 50, 20, 10, 5, 2, 1],
+  // The 2,000 rupee note was withdrawn from circulation in 2023 but is still legal tender.
+  INR: [2000, 500, 200, 100, 50, 20, 10, 5, 2, 1],
   CAD: [100, 50, 20, 10, 5, 2, 1, 0.25, 0.1, 0.05],
   AUD: [100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05],
+  JPY: [10000, 5000, 2000, 1000, 500, 100, 50, 10, 5, 1],
+  BHD: [20, 10, 5, 1, 0.5, 0.1, 0.05, 0.025, 0.01, 0.005],
+  KWD: [20, 10, 5, 1, 0.5, 0.25, 0.1, 0.05, 0.02, 0.01, 0.005],
 };
+
+/** A count line: "20 x 12", "20, 12", "20: 12"; with an x, "10,000 x 2" may group thousands. */
+const COUNT_LINE = /^[$£€₹¥]?\s*(\d+(?:\.\d+)?)\s*(?:x|×|\*|,|:|\s)\s*(\d+)$/i;
+const GROUPED_LINE = /^[$£€₹¥]?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*(\d{1,3}(?:,\d{3})+|\d+)$/i;
 
 export const cashCounter: Engine = {
   id: 'money-cash-count',
   params: {
-    counts: { type: 'text', required: true, description: 'One denomination per line with how many: "20 x 12" or "20, 12" (twelve 20s), "0.25 x 40".' },
-    currency: { type: 'enum', values: ['any', ...Object.keys(DENOMINATIONS)], default: 'any', description: 'Check the denominations against a currency\'s notes and coins, or any to accept every value.' },
+    counts: { type: 'text', required: true, description: 'One denomination per line with how many: "20 x 12" or "20, 12" (twelve 20s), "0.25 x 40". Write thousands as 10000, or as "10,000 x 2" with an x.' },
+    currency: { type: 'enum', values: ['any', ...Object.keys(DENOMINATIONS)], default: 'any', description: 'Check the denominations against a currency\'s notes and coins (and print them with its decimals: none for JPY, 3 for BHD and KWD), or any to accept every value down to 0.001.' },
     expected: optNum('What the till should hold (float plus takings), to show over or short.'),
   },
   run({ counts, currency, expected }) {
     const allowed = DENOMINATIONS[currency as string];
-    const seen = new Map<string, bigint>();
+    const parsed: { at: number; text: string; value: Dec; count: bigint }[] = [];
     for (const { line, at } of lines(counts)) {
-      const match = /^[$£€₹]?\s*(\d+(?:\.\d+)?)\s*(?:x|×|\*|,|:|\s)\s*(\d+)$/i.exec(line.replace(/\s+/g, ' '));
-      need(match, `Line ${at} ("${line.slice(0, 40)}") must be "denomination x count", such as "20 x 12"`);
-      const value = Number(match[1]);
-      need(value > 0, `Line ${at}: the denomination must be above 0`);
-      need(!allowed || allowed.includes(value), `Line ${at}: ${match[1]} is not a ${currency} note or coin (${allowed?.join(', ')})`);
-      const valueCents = cents(value, 'denomination');
-      need(fromCents(valueCents) === fx(value), `Line ${at}: ${match[1]} is not a whole number of cents; the smallest denomination counted is 0.01`);
-      const key = valueCents.toString();
-      seen.set(key, (seen.get(key) ?? 0n) + BigInt(match[2]!));
+      const plain = line.replace(/\s+/g, ' ');
+      const match = GROUPED_LINE.exec(plain) ?? COUNT_LINE.exec(plain);
+      const grouped = /\d,\d{3}/.test(line) ? '; write thousands as 10000, or with an x as "10,000 x 2"' : '';
+      need(match, `Line ${at} ("${line.slice(0, 40)}") must be "denomination x count", such as "20 x 12"${grouped}`);
+      const text = match[1]!.replace(/,/g, '');
+      const value = parseDec(text, `Line ${at}: the denomination`);
+      need(value.units > 0n, `Line ${at}: the denomination must be above 0`);
+      need(!allowed || allowed.includes(Number(text)), `Line ${at}: ${text} is not among the ${currency} notes and coins (${allowed?.join(', ')})`);
+      parsed.push({ at, text, value, count: BigInt(match[2]!.replace(/,/g, '')) });
     }
-    need(seen.size > 0, 'List at least one denomination and count, such as "20 x 12"');
-    const rows = [...seen].map(([key, count]) => ({ value: BigInt(key), count })).sort((x, y) => (y.value > x.value ? 1 : -1));
+    need(parsed.length > 0, 'List at least one denomination and count, such as "20 x 12"');
+    // Count in the currency's smallest unit; with any, in cents or in thousandths when a value needs them (0.025 fils).
+    const places = allowed ? minorUnits(currency as string) : Math.min(3, Math.max(2, ...parsed.map((p) => p.value.scale)));
+    for (const p of parsed) need(p.value.scale <= places, `Line ${p.at}: ${p.text} has more than 3 decimals; the smallest denomination counted is 0.001`);
+    const seen = new Map<bigint, bigint>();
+    for (const p of parsed) {
+      const minor = toMinor(p.value, places);
+      seen.set(minor, (seen.get(minor) ?? 0n) + p.count);
+    }
+    const show = (minor: bigint) => formatMinor(minor, places);
+    const amount = (minor: bigint) => Number(formatMinor(minor, places, false)) + 0;
+    const rows = [...seen].map(([value, count]) => ({ value, count })).sort((x, y) => (y.value > x.value ? 1 : -1));
     const total = rows.reduce((sum, r) => sum + r.value * r.count, 0n);
     const pieces = rows.reduce((sum, r) => sum + r.count, 0n);
-    const body = rows.map((r) => [money(r.value), r.count.toString(), money(r.value * r.count)]);
-    const result: Record<string, unknown> = { total: num(total), pieces: Number(pieces) };
+    const body = rows.map((r) => [show(r.value), r.count.toString(), show(r.value * r.count)]);
+    const result: Record<string, unknown> = { total: amount(total), pieces: Number(pieces) };
     let line = '';
     if (expected !== undefined) {
-      const diff = total - cents(expected, 'expected');
-      result.difference = num(diff);
+      need(Number.isFinite(expected) && expected >= 0 && expected < 1e13, '"expected" must be 0 or more and below 1e13');
+      const diff = total - toMinor(parseDec(expected, '"expected"', { maxScale: 30 }), places);
+      result.difference = amount(diff);
       result.status = diff === 0n ? 'balanced' : diff > 0n ? 'over' : 'short';
-      line = diff === 0n ? 'The till balances.' : `The till is ${diff > 0n ? 'over' : 'short'} by ${money(diff > 0n ? diff : -diff)}.`;
+      line = diff === 0n ? 'The till balances.' : `The till is ${diff > 0n ? 'over' : 'short'} by ${show(diff > 0n ? diff : -diff)}.`;
     }
     return {
-      text: [`total: ${money(total)}`, `pieces: ${pieces}`, line, '', table(['denomination', 'count', 'amount'], body)].filter((l, i) => l !== '' || i === 3).join('\n'),
-      data: { ...result, breakdown: rows.map((r) => ({ denomination: num(r.value), count: Number(r.count), amount: num(r.value * r.count) })) },
+      text: [`total: ${show(total)}`, `pieces: ${pieces}`, line, '', table(['denomination', 'count', 'amount'], body)].filter((l, i) => l !== '' || i === 3).join('\n'),
+      data: { ...result, breakdown: rows.map((r) => ({ denomination: amount(r.value), count: Number(r.count), amount: amount(r.value * r.count) })) },
     };
   },
 };

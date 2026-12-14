@@ -8,77 +8,211 @@
    "id": "n-exw",
    "kind": "normal",
    "title": "EXW: the buyer clears export",
-   "args": { "rule": "EXW" },
-   "expect": { "data": { "code": "EXW", "name": "Ex Works", "mode": "any", "exportClearance": "buyer", "importClearance": "buyer" }, "contains": ["EXW: Ex Works (Incoterms 2020)"] },
+   "args": {
+    "rule": "EXW"
+   },
+   "expect": {
+    "data": {
+     "code": "EXW",
+     "name": "Ex Works",
+     "mode": "any",
+     "exportClearance": "buyer",
+     "importClearance": "buyer"
+    },
+    "contains": [
+     "EXW: Ex Works (Incoterms 2020)"
+    ]
+   },
    "source": "ICC Incoterms 2020, EXW A7/B7"
   },
   {
    "id": "n-ddp",
    "kind": "normal",
    "title": "DDP: the seller clears import and pays duties",
-   "args": { "rule": "DDP" },
-   "expect": { "data": { "code": "DDP", "exportClearance": "seller", "unloading": "buyer" }, "contains": ["import clearance and duties: seller"] },
+   "args": {
+    "rule": "DDP"
+   },
+   "expect": {
+    "data": {
+     "code": "DDP",
+     "exportClearance": "seller",
+     "unloading": "buyer"
+    },
+    "contains": [
+     "import clearance and duties: seller"
+    ]
+   },
    "source": "ICC Incoterms 2020, DDP A7"
   },
   {
    "id": "n-cip",
    "kind": "normal",
    "title": "CIP: all-risks cover (clauses A)",
-   "args": { "rule": "CIP" },
-   "expect": { "data": { "code": "CIP", "mode": "any" }, "contains": ["Institute Cargo Clauses A", "110%", "risk passes to the buyer: when handed to the first carrier"] },
+   "args": {
+    "rule": "CIP"
+   },
+   "expect": {
+    "data": {
+     "code": "CIP",
+     "mode": "any"
+    },
+    "contains": [
+     "Institute Cargo Clauses A",
+     "110%",
+     "risk passes to the buyer: when handed to the first carrier"
+    ]
+   },
    "source": "ICC Incoterms 2020, CIP A5 (raised from clauses C in 2010)"
   },
   {
    "id": "n-cif",
    "kind": "normal",
    "title": "CIF: minimum cover (clauses C), sea only",
-   "args": { "rule": "CIF" },
-   "expect": { "data": { "code": "CIF", "mode": "sea and inland waterway" }, "contains": ["Institute Cargo Clauses C", "on board the ship at the port of shipment"] },
+   "args": {
+    "rule": "CIF"
+   },
+   "expect": {
+    "data": {
+     "code": "CIF",
+     "mode": "sea and inland waterway"
+    },
+    "contains": [
+     "Institute Cargo Clauses C",
+     "on board the ship at the port of shipment"
+    ]
+   },
    "source": "ICC Incoterms 2020, CIF A5 and A3"
   },
   {
    "id": "n-dpu",
    "kind": "normal",
    "title": "DPU: the seller unloads",
-   "args": { "rule": "DPU" },
-   "expect": { "data": { "code": "DPU", "name": "Delivered at Place Unloaded", "unloading": "seller" } },
+   "args": {
+    "rule": "DPU"
+   },
+   "expect": {
+    "data": {
+     "code": "DPU",
+     "name": "Delivered at Place Unloaded",
+     "unloading": "seller"
+    }
+   },
    "source": "ICC Incoterms 2020, DPU A2"
   },
   {
    "id": "e-all",
    "kind": "edge",
-   "title": "the default lists all eleven, insurance only under CIP and CIF",
+   "title": "the default lists all eleven as blocks: who pays main carriage, clears export and import, insures",
    "args": {},
-   "expect": { "contains": ["EXW | Ex Works", "FCA | Free Carrier", "CPT | Carriage Paid To", "CIP | Carriage and Insurance Paid To | any | when handed to the first carrier | seller", "DAP | Delivered at Place", "DPU | Delivered at Place Unloaded", "DDP | Delivered Duty Paid | any | at the named destination, ready for unloading | none required", "FAS | Free Alongside Ship | sea and inland waterway", "FOB | Free on Board", "CFR | Cost and Freight | sea and inland waterway | when the goods are on board the ship at the port of shipment | none required", "CIF | Cost, Insurance and Freight"] },
-   "source": "ICC Incoterms 2020"
+   "expect": {
+    "contains": [
+     "EXW: Ex Works (any transport)\n  risk passes: when the goods are made available at the seller's premises, not loaded\n  main carriage paid by: buyer\n  export clearance: buyer; import clearance and duties: buyer\n  insurance: none required",
+     "FCA: Free Carrier (any transport)",
+     "main carriage paid by: buyer\n  export clearance: seller; import clearance and duties: buyer\n  insurance: none required\n\nCPT: Carriage Paid To (any transport)",
+     "CIP: Carriage and Insurance Paid To (any transport)\n  risk passes: when handed to the first carrier\n  main carriage paid by: seller\n  export clearance: seller; import clearance and duties: buyer\n  insurance: seller (all risks, ICC A)",
+     "DDP: Delivered Duty Paid (any transport)",
+     "export clearance: seller; import clearance and duties: seller",
+     "FOB: Free on Board (sea and inland waterway)\n  risk passes: when the goods are on board the ship at the port of shipment\n  main carriage paid by: buyer",
+     "CFR: Cost and Freight (sea and inland waterway)",
+     "CIF: Cost, Insurance and Freight (sea and inland waterway)\n  risk passes: when the goods are on board the ship at the port of shipment\n  main carriage paid by: seller\n  export clearance: seller; import clearance and duties: buyer\n  insurance: seller (minimum, ICC C)"
+    ],
+    "data": {
+     "rules": [
+      {
+       "code": "EXW",
+       "mainCarriagePaidBy": "buyer"
+      },
+      {
+       "code": "FCA",
+       "mainCarriagePaidBy": "buyer"
+      },
+      {
+       "code": "CPT",
+       "mainCarriagePaidBy": "seller"
+      },
+      {
+       "code": "CIP",
+       "mainCarriagePaidBy": "seller"
+      },
+      {
+       "code": "DAP",
+       "mainCarriagePaidBy": "seller"
+      },
+      {
+       "code": "DPU",
+       "mainCarriagePaidBy": "seller"
+      },
+      {
+       "code": "DDP",
+       "mainCarriagePaidBy": "seller",
+       "importClearance": "seller, including import duties and taxes"
+      },
+      {
+       "code": "FAS",
+       "mainCarriagePaidBy": "buyer"
+      },
+      {
+       "code": "FOB",
+       "mainCarriagePaidBy": "buyer"
+      },
+      {
+       "code": "CFR",
+       "mainCarriagePaidBy": "seller"
+      },
+      {
+       "code": "CIF",
+       "mainCarriagePaidBy": "seller"
+      }
+     ]
+    }
+   },
+   "source": "ICC Incoterms 2020; Changed after the by-hand review (2026-12-14): the pipe-separated summary did not wrap readably on a phone and left out who pays the main carriage and who clears export and import; now one block per rule. Payers from Incoterms 2020: E and F rules buyer, C and D rules seller; export clearance seller except EXW; import clearance buyer except DDP."
   },
   {
    "id": "e-fca",
    "kind": "edge",
    "title": "FCA: the seller loads only at its own premises",
-   "args": { "rule": "FCA" },
-   "expect": { "data": { "mode": "any", "exportClearance": "seller" }, "contains": ["loaded, if that is the seller's premises"] },
+   "args": {
+    "rule": "FCA"
+   },
+   "expect": {
+    "data": {
+     "mode": "any",
+     "exportClearance": "seller"
+    },
+    "contains": [
+     "loaded, if that is the seller's premises"
+    ]
+   },
    "source": "ICC Incoterms 2020, FCA A2"
   },
   {
    "id": "e-lowercase",
    "kind": "edge",
    "title": "a lower-case code",
-   "args": { "rule": "fob" },
+   "args": {
+    "rule": "fob"
+   },
    "outcome": "either"
   },
   {
    "id": "b-dat",
    "kind": "breaking",
    "title": "DAT, an Incoterms 2010 rule that 2020 replaced",
-   "args": { "rule": "DAT" },
-   "expect": { "error": "must be one of" }
+   "args": {
+    "rule": "DAT"
+   },
+   "expect": {
+    "error": "must be one of"
+   }
   },
   {
    "id": "b-number",
    "kind": "breaking",
    "title": "a number for the rule",
-   "args": { "rule": 7 },
+   "args": {
+    "rule": 7
+   },
    "outcome": "refused"
   }
  ]

@@ -8,92 +8,186 @@
    "id": "n-scores",
    "kind": "normal",
    "title": "twelve answers with commas and new lines",
-   "args": { "scores": "10, 9, 8, 7\n6, 0, 10, 10\n3; 9; 9; 8" },
-   "expect": { "data": { "nps": 25, "responses": 12, "promoters": 6, "passives": 3, "detractors": 3, "promoterPercent": 50, "detractorPercent": 25, "marginOfError95": 46.91 } },
-   "source": "Python decimal: 6 / 12 - 3 / 12; 1.96 x sqrt((0.75 - 0.0625) / 12)"
+   "args": {
+    "scores": "10, 9, 8, 7\n6, 0, 10, 10\n3; 9; 9; 8"
+   },
+   "expect": {
+    "data": {
+     "nps": 25,
+     "responses": 12,
+     "promoters": 6,
+     "passives": 3,
+     "detractors": 3,
+     "promoterPercent": 50,
+     "detractorPercent": 25,
+     "marginOfError95": 46.91,
+     "note": "Only 12 answers: the margin of error is a rough guide; the formula needs about 30 or more."
+    }
+   },
+   "source": "Python decimal: 6 / 12 - 3 / 12; 1.96 x sqrt((0.75 - 0.0625) / 12); Changed after the by-hand review (2026-12-14): below about 30 answers a note now says the margin is rough."
   },
   {
    "id": "n-counts",
    "kind": "normal",
    "title": "counts 48 / 23 / 29",
-   "args": { "promoters": 48, "passives": 23, "detractors": 29 },
-   "expect": { "data": { "nps": 19, "responses": 100, "promoterPercent": 48, "detractorPercent": 29, "marginOfError95": 16.79 } },
+   "args": {
+    "promoters": 48,
+    "passives": 23,
+    "detractors": 29
+   },
+   "expect": {
+    "data": {
+     "nps": 19,
+     "responses": 100,
+     "promoterPercent": 48,
+     "detractorPercent": 29,
+     "marginOfError95": 16.79
+    }
+   },
    "source": "Python decimal: 1.96 x sqrt((0.77 - 0.0361) / 100) = 0.16791"
   },
   {
    "id": "n-example",
    "kind": "normal",
    "title": "counts 120 / 50 / 30",
-   "args": { "promoters": 120, "passives": 50, "detractors": 30 },
-   "expect": { "data": { "nps": 45, "responses": 200, "marginOfError95": 10.25 } },
+   "args": {
+    "promoters": 120,
+    "passives": 50,
+    "detractors": 30
+   },
+   "expect": {
+    "data": {
+     "nps": 45,
+     "responses": 200,
+     "marginOfError95": 10.25
+    }
+   },
    "source": "Python decimal"
   },
   {
    "id": "e-all-promoters",
    "kind": "edge",
    "title": "one promoter only",
-   "args": { "scores": "10" },
-   "expect": { "data": { "nps": 100, "responses": 1, "marginOfError95": 0 } },
-   "source": "by hand"
+   "args": {
+    "scores": "10"
+   },
+   "expect": {
+    "data": {
+     "nps": 100,
+     "responses": 1,
+     "note": "Every answer is a promoter, so the simple formula gives no margin of error; that is not certainty, and 1 answer is too few to say much."
+    },
+    "matches": "^(?![\\s\\S]*marginOfError95)"
+   },
+   "source": "by hand; Changed after the by-hand review (2026-12-14): \"margin of error 95: 0\" claimed certainty from one answer; the margin is now left out with a note."
   },
   {
    "id": "e-all-detractors",
    "kind": "edge",
    "title": "all detractors from counts",
-   "args": { "detractors": 7 },
-   "expect": { "data": { "nps": -100, "responses": 7, "promoters": 0, "passives": 0 } },
+   "args": {
+    "detractors": 7
+   },
+   "expect": {
+    "data": {
+     "nps": -100,
+     "responses": 7,
+     "promoters": 0,
+     "passives": 0
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-thirds",
    "kind": "edge",
    "title": "one of each",
-   "args": { "scores": "9 7 6" },
-   "expect": { "data": { "nps": 0, "promoterPercent": 33.33, "detractorPercent": 33.33, "marginOfError95": 92.4 } },
+   "args": {
+    "scores": "9 7 6"
+   },
+   "expect": {
+    "data": {
+     "nps": 0,
+     "promoterPercent": 33.33,
+     "detractorPercent": 33.33,
+     "marginOfError95": 92.4
+    }
+   },
    "source": "Python decimal: 1.96 x sqrt((2/3) / 3) = 0.92398"
   },
   {
    "id": "e-boundaries",
    "kind": "edge",
    "title": "6 is a detractor, 7 and 8 passive, 9 a promoter",
-   "args": { "scores": "6 7 8 9" },
-   "expect": { "data": { "promoters": 1, "passives": 2, "detractors": 1, "nps": 0 } },
+   "args": {
+    "scores": "6 7 8 9"
+   },
+   "expect": {
+    "data": {
+     "promoters": 1,
+     "passives": 2,
+     "detractors": 1,
+     "nps": 0
+    }
+   },
    "source": "NPS definition"
   },
   {
    "id": "b-eleven",
    "kind": "breaking",
    "title": "a score of 11",
-   "args": { "scores": "9 11" },
-   "expect": { "error": "not a score from 0 to 10" }
+   "args": {
+    "scores": "9 11"
+   },
+   "expect": {
+    "error": "not a score from 0 to 10"
+   }
   },
   {
    "id": "b-decimal",
    "kind": "breaking",
    "title": "a score of 9.5",
-   "args": { "scores": "9.5 10" },
-   "expect": { "error": "not a score from 0 to 10" }
+   "args": {
+    "scores": "9.5 10"
+   },
+   "expect": {
+    "error": "not a score from 0 to 10"
+   }
   },
   {
    "id": "b-both",
    "kind": "breaking",
    "title": "scores and counts together",
-   "args": { "scores": "9 10", "promoters": 3 },
-   "expect": { "error": "not both" }
+   "args": {
+    "scores": "9 10",
+    "promoters": 3
+   },
+   "expect": {
+    "error": "not both"
+   }
   },
   {
    "id": "b-nothing",
    "kind": "breaking",
    "title": "no answers",
-   "args": { "scores": "  " },
-   "expect": { "error": "Give some scores" }
+   "args": {
+    "scores": "  "
+   },
+   "expect": {
+    "error": "Give some scores"
+   }
   },
   {
    "id": "b-fraction-count",
    "kind": "breaking",
    "title": "a fractional count",
-   "args": { "promoters": 2.5, "detractors": 1 },
-   "expect": { "error": "whole number" }
+   "args": {
+    "promoters": 2.5,
+    "detractors": 1
+   },
+   "expect": {
+    "error": "whole number"
+   }
   }
  ]
 }

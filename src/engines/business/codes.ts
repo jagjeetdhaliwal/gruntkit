@@ -60,7 +60,8 @@ export const bicValidator: Engine = {
   id: 'business-bic',
   params: { bic: { type: 'string', required: true, description: 'The BIC (SWIFT code), 8 or 11 characters, such as DEUTDEFF or DEUTDEFF500.' } },
   run({ bic }) {
-    const code = String(bic).replace(/\s+/g, '').toUpperCase();
+    // Spaces, hyphens and dots are only grouping, as in DEUT-DE-FF.
+    const code = String(bic).replace(/[\s.\-]+/g, '').toUpperCase();
     const match = BIC.exec(code);
     if (!match) {
       return out({ valid: false, bic: code, problem: code.length === 8 || code.length === 11 ? 'The first six characters must be letters (bank code, then country) and the rest letters or digits' : `A BIC has 8 or 11 characters; this has ${code.length}` });
@@ -69,7 +70,7 @@ export const bicValidator: Engine = {
     const known = COUNTRIES.has(country!);
     return out({
       valid: known, bic: code, bankCode: bank, country: country, countryName: known ? countryName(country!) : undefined,
-      location, branch: branch ?? 'XXX (head office)',
+      location, branch: branch === undefined || branch === 'XXX' ? 'XXX (head office)' : branch,
       problem: known ? undefined : `${country} is not an ISO 3166 country code`,
       note: location![1] === '0' ? 'A 0 as the second location character marks a test BIC, not used for live payments.' : location![1] === '1' ? 'A 1 as the second location character marks a passive participant, reached through another bank.' : undefined,
       checked: 'format and country code only; whether the bank exists needs the SWIFT directory',
@@ -87,6 +88,8 @@ export const routingNumber: Engine = {
   run({ routingNumber }) {
     const digits = String(routingNumber).replace(/[\s-]/g, '');
     if (!/^\d{9}$/.test(digits)) return out({ valid: false, routingNumber: digits, problem: 'A routing number is exactly nine digits' });
+    // All zeros passes the 3-7-1 sum but is a placeholder in forms and test data, not a routing number.
+    if (/^0{8}/.test(digits)) return out({ valid: false, routingNumber: digits, problem: `${digits} is not a routing number: the first eight digits are all 0, a placeholder rather than a bank` });
     const d = [...digits].map(Number);
     const sum = 3 * (d[0]! + d[3]! + d[6]!) + 7 * (d[1]! + d[4]! + d[7]!) + (d[2]! + d[5]! + d[8]!);
     const prefix = Number(digits.slice(0, 2));
@@ -208,6 +211,7 @@ export const vatNumber: Engine = {
   params: { vatNumber: { type: 'string', required: true, description: 'The VAT number with its country prefix, such as DE136695976, NL805734958B01 or IE6388047V.' } },
   run({ vatNumber }) {
     const code = String(vatNumber).replace(/[\s.\-]/g, '').toUpperCase();
+    if (!code) return out({ valid: false, vatNumber: code, problem: 'Type a VAT number with its country prefix, such as DE136695976' });
     const prefix = code.slice(0, 2) === 'GR' ? 'EL' : code.slice(0, 2);
     const rule = VAT[prefix];
     if (!rule) return out({ valid: false, vatNumber: code, problem: `${code.slice(0, 2)} is not an EU VAT prefix covered here (EU countries use their ISO code, except EL for Greece; XI is Northern Ireland and GB is shown too)` });
@@ -265,6 +269,18 @@ export const gstinValidator: Engine = {
     }
     need(text.length === 15, `A GSTIN has 15 characters and a PAN 10; this has ${text.length}`);
     const shape = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(text);
+    // IDs the GST system issues to others than regular taxpayers have other layouts; say so rather than call them invalid.
+    const other = shape ? undefined
+      : /^\d{2}[A-Z0-9]{11}D[0-9A-Z]$/.test(text) ? 'a TDS deductor (D as the 14th character)'
+        : /^\d{2}[A-Z0-9]{11}C[0-9A-Z]$/.test(text) ? 'a TCS collector (C as the 14th character)'
+          : /^\d{4}[A-Z]{3}\d{5}[A-Z]{3}$/.test(text) ? 'a UN body, embassy or overseas supplier (a unique ID, not PAN-based)' : undefined;
+    if (other) {
+      return out({
+        kind: 'GSTIN (not a regular taxpayer)', gstin: text, state: STATES[text.slice(0, 2)] ? `${text.slice(0, 2)} ${STATES[text.slice(0, 2)]}` : undefined,
+        note: `This looks like the ID of ${other}. This checker covers regular, PAN-based GSTINs only, so it is not checked.`,
+        checked: 'nothing: check it on the GST portal.',
+      });
+    }
     const state = STATES[text.slice(0, 2)];
     const expected = shape ? gstinCheck(text.slice(0, 14)) : undefined;
     const problems: string[] = [];
@@ -310,7 +326,7 @@ export const skuGenerator: Engine = {
     const rawBase = String(base).trim();
     need(rawBase, 'Give the base code or product name');
     const head = /^[A-Za-z0-9_-]{1,12}$/.test(rawBase) && rawBase === rawBase.toUpperCase() ? rawBase : abbreviate(rawBase, Math.max(codeLength, 3));
-    need(head, 'The base needs at least one letter or digit');
+    need(head, 'The base needs at least one Latin letter (A-Z) or digit; give a code such as JPN');
     const attributes = lines(options).map(({ line, at }) => {
       const match = /^(.+?)\s*:\s*(.+)$/.exec(line);
       need(match, `Option line ${at} ("${line.slice(0, 40)}") must be "Name: value, value"`);
@@ -377,9 +393,18 @@ export const incoterms: Engine = {
   run({ rule }) {
     const note = 'A plain summary of the Incoterms 2020 rules from the International Chamber of Commerce; Incoterms is an ICC trademark. Name the rule, place and edition in the contract, such as "FCA Rotterdam Incoterms 2020", and read the ICC text before relying on it.';
     if (rule === 'all') {
+      // A short block per rule, so it reads on a narrow screen: who pays the main carriage and who clears customs on each side.
+      const first = (text: string) => text.split(/[ ,]/)[0]!;
+      const blocks = RULES.map((r) => [
+        `${r.code}: ${r.name} (${r.mode === 'any' ? 'any transport' : r.mode})`,
+        `  risk passes: ${r.risk}`,
+        `  main carriage paid by: ${first(r.carriage)}`,
+        `  export clearance: ${r.exportClearance}; import clearance and duties: ${first(r.importClearance)}`,
+        `  insurance: ${r.insurance.startsWith('seller') ? `seller (${r.code === 'CIP' ? 'all risks, ICC A' : 'minimum, ICC C'})` : 'none required'}`,
+      ].join('\n'));
       return {
-        text: [['code', 'name', 'mode', 'risk passes', 'insurance'].join(' | '), ...RULES.map((r) => [r.code, r.name, r.mode, r.risk, r.insurance.startsWith('seller') ? 'seller' : 'none required']).map((cells) => cells.join(' | ')), '', note].join('\n'),
-        data: { rules: RULES },
+        text: [...blocks, note].join('\n\n'),
+        data: { rules: RULES.map((r) => ({ ...r, mainCarriagePaidBy: first(r.carriage) })) },
       };
     }
     const r = RULES.find((x) => x.code === rule)!;
@@ -482,7 +507,12 @@ export function mod10Recursive(digits: string): number {
 function address(prefix: string, a: Record<string, any>, required: boolean): string[] {
   for (const key of ['Name', 'Street', 'BuildingNumber', 'Postcode', 'Town', 'Country']) swissText(String(a[`${prefix}${key}`] ?? '').trim(), `${prefix}${key}`);
   const name = String(a[`${prefix}Name`] ?? '').trim();
-  if (!name && !required) return ['', '', '', '', '', '', ''];
+  if (!name && !required) {
+    // An address without a name cannot go in the code; refuse rather than drop it without a word.
+    const typed = ['Street', 'BuildingNumber', 'Postcode', 'Town'].some((key) => String(a[`${prefix}${key}`] ?? '').trim());
+    need(!typed, `Give the ${prefix}'s name ("${prefix}Name"), or clear the ${prefix} address`);
+    return ['', '', '', '', '', '', ''];
+  }
   need(name && name.length <= 70, `"${prefix}Name" must be 1 to 70 characters`);
   const street = String(a[`${prefix}Street`] ?? '').trim();
   const number = String(a[`${prefix}BuildingNumber`] ?? '').trim();

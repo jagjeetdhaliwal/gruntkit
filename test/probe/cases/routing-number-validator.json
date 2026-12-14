@@ -2,7 +2,7 @@
  "tool": "routing-number-validator",
  "testedBy": "business tester (agent)",
  "updated": "2026-12-13",
- "notes": "Checksum and check digit compared with python-stdnum 2.2 us.rtn over 3,000 random nine-digit numbers (no mismatch). e-all-zero: 000000000 passes the checksum and gets the government prefix; many validators reject it, left as either.",
+ "notes": "Checksum and check digit compared with python-stdnum 2.2 us.rtn over 3,000 random nine-digit numbers (no mismatch). e-all-zero: 000000000 passes the checksum but is refused as a placeholder (by-hand review, 2026-12-14).",
  "cases": [
   {
    "id": "n-fed-boston",
@@ -115,12 +115,37 @@
   },
   {
    "id": "e-all-zero",
-   "kind": "edge",
-   "title": "all zeros (passes 3-7-1 and has the government prefix)",
+   "kind": "breaking",
+   "title": "all zeros (passes 3-7-1 but is a placeholder, not a routing number)",
    "args": {
     "routingNumber": "000000000"
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "not a routing number"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): all zeros was accepted as a government number; it is a placeholder, so it is now refused."
+  },
+  {
+   "id": "b-eight-zeros",
+   "kind": "breaking",
+   "title": "eight zeros then a digit (checksum fails anyway; refused as a placeholder first)",
+   "args": {
+    "routingNumber": "000000005"
+   },
+   "expect": {
+    "data": {
+     "valid": false
+    },
+    "contains": [
+     "first eight digits are all 0"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): no routing number has eight leading zeros; refused before the checksum."
   },
   {
    "id": "b-bad-checksum",

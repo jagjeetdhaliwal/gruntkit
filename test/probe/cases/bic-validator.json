@@ -71,10 +71,27 @@
     "data": {
      "valid": true,
      "bankCode": "BHBL",
-     "location": "HH"
+     "location": "HH",
+     "branch": "XXX (head office)"
     }
    },
-   "source": "python-stdnum 2.2"
+   "source": "python-stdnum 2.2; Changed after the by-hand review (2026-12-14): an explicit XXX branch now shows \"(head office)\" as the 8-character form does."
+  },
+  {
+   "id": "n-hyphens",
+   "kind": "normal",
+   "title": "grouped with hyphens and a dot",
+   "args": {
+    "bic": "DEUT-DE-FF.500"
+   },
+   "expect": {
+    "data": {
+     "valid": true,
+     "bic": "DEUTDEFF500",
+     "branch": "500"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): hyphens and dots are grouping, stripped like spaces (the routing checker strips hyphens too)."
   },
   {
    "id": "e-test-bic",
