@@ -226,12 +226,19 @@ async function compileScss({ input, files, entry, syntax, style }: Args): Promis
     const message = failure.sassMessage === "Can't find stylesheet to import." ? `Can't find "${span?.text ?? ''}" among the files given${job.set.size ? '' : `. No files were given: ${FILES_HINT}`}.` : failure.sassMessage;
     // Indented lines and no braces at all: most likely .sass text read as SCSS.
     const looksIndented = ext === '.scss' && (!file || file === job.entry) && !/[{}]/.test(job.text) && /^[ \t]+\S/m.test(job.text);
-    throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}${looksIndented ? ' If this is indented Sass (no braces), set Syntax to sass.' : ''}`);
+    // Braces and semicolons read as indented Sass: most likely SCSS with the wrong syntax chosen.
+    const looksScss = ext === '.sass' && (!file || file === job.entry) && /[{}]/.test(job.text) && /;/.test(job.text);
+    const hint = looksIndented ? ' If this is indented Sass (no braces), set Syntax to sass.'
+      : looksScss ? ` This looks like SCSS (braces and semicolons): ${job.pasted ? 'set Syntax to scss' : `name the file ${baseName(job.entry).replace(/\.sass$/i, '.scss')}`}.` : '';
+    throw new ToolError(`Sass error${where(file, job.pasted, job.entry, span ? span.start.line + 1 : undefined, span ? span.start.column + 1 : undefined)}: ${message}${hint}`);
   }
   const css = result.css;
   const loaded = result.loadedUrls.map((url) => fromUrl(url)).filter((path): path is string => path !== undefined && path !== job.entry);
+  // Compressed CSS is meant to be copied as it is: its warnings go in the note, not in a comment.
+  const compressed = style === 'compressed';
   return {
-    text: withNotes(css, 'Sass warnings', notes),
+    text: compressed ? css : withNotes(css, 'Sass warnings', notes),
+    ...(compressed && notes.length ? { note: `Sass warnings: ${notes.map((note) => note.replace(/\.$/, '')).join('; ')}.` } : {}),
     data: { css, warnings: notes, entry: job.pasted ? null : job.entry, loaded, syntax: job.pasted ? syntax : ext.slice(1), style, compiler: SASS_LIBRARY },
   };
 }

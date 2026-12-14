@@ -241,8 +241,11 @@ export function preparePackage(file: FileData, from: string, fixedFrom = false):
   return { bytes: changed ? zipSync(files) : file.bytes, notes };
 }
 
-/** Pictures pandoc took out of a Word, ODT or EPUB input, named as the output refers to them (media/...). */
-function mediaFiles(zip: Uint8Array | undefined): FileData[] {
+/**
+ * Pictures pandoc took out of a Word, ODT or EPUB input. Their folders (media/, Images/) are dropped, as the
+ * CLI and the browser save each file by its bare name; a name two pictures share keeps its folder, joined with "-".
+ */
+export function mediaFiles(zip: Uint8Array | undefined): (FileData & { path: string })[] {
   if (!zip?.length) return [];
   let entries: Record<string, Uint8Array>;
   try {
@@ -250,8 +253,21 @@ function mediaFiles(zip: Uint8Array | undefined): FileData[] {
   } catch {
     return [];
   }
-  return Object.entries(entries).filter(([name, bytes]) => !name.endsWith('/') && bytes.length > 0).sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, bytes]) => ({ name, type: 'application/octet-stream', bytes }));
+  const kept = Object.entries(entries).filter(([name, bytes]) => !name.endsWith('/') && bytes.length > 0).sort(([a], [b]) => (a < b ? -1 : 1));
+  const base = (path: string) => path.replace(/^.*\//, '');
+  const shared = (path: string) => kept.filter(([other]) => base(other) === base(path)).length > 1;
+  return kept.map(([path, bytes]) => ({ name: shared(path) ? path.replace(/\//g, '-') : base(path), path, type: 'application/octet-stream', bytes }));
+}
+
+/** The output's links to extracted pictures (./Images/cover.png) pointed at the names the pictures are saved under (./cover.png). */
+export function relinkMedia(text: string, media: { name: string; path: string }[]): string {
+  let out = text;
+  for (const { name, path } of media) {
+    if (name === path) continue;
+    out = out.split(`./${path}`).join(`./${name}`);
+    if (encodeURI(path) !== path) out = out.split(`./${encodeURI(path)}`).join(`./${encodeURI(name)}`);
+  }
+  return out;
 }
 
 const PARAMS: Record<string, Param> = {
@@ -344,7 +360,9 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
     return { text: lines.join('\n'), data: { ...common, bytes: output.bytes.length }, files: [{ name, type: target.type!, bytes: output.bytes }] };
   }
 
-  let out = run.text;
+  const extracted = mediaFiles(run.files.find((entry) => entry.name === MEDIA_ZIP)?.bytes);
+  const media: FileData[] = extracted.map(({ name, type, bytes }) => ({ name, type, bytes }));
+  let out = relinkMedia(run.text, extracted);
   if (PLAIN_MARKDOWN.has(to)) {
     out = plainMarkdown(out);
     if (from === 'mediawiki') out = mergeFootnotes(out);
@@ -352,7 +370,6 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
     const title = from === 'org' && !job.standalone && !job.title ? orgTitle(edited) : undefined;
     if (title) out = `# ${title}\n\n${out}`;
   }
-  const media = mediaFiles(run.files.find((entry) => entry.name === MEDIA_ZIP)?.bytes);
   const files: FileData[] = [...(args.save ? [{ name, type: target.type ?? 'text/plain', bytes: new TextEncoder().encode(out) }] : []), ...media];
   // What was changed to keep content pandoc would drop is said above the result (and is in data.warnings).
   return { text: out, data: { ...common, characters: out.length, images: media.length }, files, ...(fixes.length ? { note: `${fixes.join('; ')}.` } : {}) };

@@ -45,6 +45,12 @@ test('scss-to-css: nesting, @each over a map, placeholders and @extend', async (
   // The sass-to-css alias reads the indented syntax.
   assert.equal(await text('sass-to-css', { input: '.a\n  .b\n    color: red' }), '.a .b {\n  color: red;\n}');
   assert.equal(await text('scss-minifier', { input: '.a { .b { color: red; } }' }), '.a .b{color:red}');
+  // Minified CSS stays clean: Sass's warnings go in the note, not in a comment after the CSS.
+  const warned = await run('scss-minifier', { input: 'a { color: darken(#336699, 10%); }' });
+  assert.equal(warned.text, 'a{color:rgb(15%,30%,45%)}');
+  assert.match(warned.note ?? '', /^Sass warnings: deprecated: line 1: .*darken\(\) is deprecated/);
+  // SCSS pasted on the indented-Sass page is named as SCSS.
+  await assert.rejects(run('sass-to-css', { input: 'nav { color: red; }' }), /This looks like SCSS \(braces and semicolons\): set Syntax to scss\./);
 });
 
 test('scss-to-css never reads files of its own: a load not among the files given is refused, built-in modules work', async () => {

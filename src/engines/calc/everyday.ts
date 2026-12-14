@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { impossibleDate } from '../iso-date.ts';
 import { bigOut, clean, gcdBig, money, need, nonNegative, num, optNum, out, parseNumber, plainDecimal, positive, rounded, scaleDecimals, sharesText, splitCents } from './util.ts';
 import { utcMs } from '../convert/time-core.ts';
+import { moneyOut } from '../money/fixed.ts';
 import { resolveZone, todayIn } from '../dates/common.ts';
 
 // Dates are calendar dates in UTC, held as [year, month (1-12), day].
@@ -262,17 +263,19 @@ export const fuelCost: Engine = {
     // Shares to the cent that add up to the total, as the tip calculator splits a bill.
     const shares = splitCents(total, people, 'fuelPrice');
     const perPerson = people > 1 && shares.length === 1 ? shares[0]!.amount : undefined;
+    // Amounts of money as cents, so the text shows two decimals (35.10) as the pay tools do.
+    const cents = (amount: number) => BigInt(Math.round(money(amount) * 100));
     const record = {
-      cost: money(cost), fuelUsed: clean(fuel),
+      cost: cents(cost), fuelUsed: clean(fuel),
       fuelUnit: gallon ? `${gallon.toUpperCase()} gallons` : efficiencyUnit === 'mpg' ? 'gallons' : 'litres',
       fuelUsedLitres: gallon ? clean(litres!) : undefined,
       costPerDistanceUnit: distance > 0 ? clean(cost / distance) : undefined,
-      totalCost: otherCosts > 0 ? total : undefined,
-      perPerson, shares: people > 1 ? shares : undefined,
+      totalCost: otherCosts > 0 ? cents(total) : undefined,
+      perPerson: perPerson === undefined ? undefined : cents(perPerson), shares: people > 1 ? shares : undefined,
     };
     // The text gives an uneven split in words; the data keeps the shares array.
-    const { text } = out({ ...record, shares: undefined });
-    return { text: people > 1 && perPerson === undefined ? `${text}\nsplit: ${sharesText(shares)}` : text, data: out(record).data };
+    const { text } = moneyOut({ ...record, shares: undefined });
+    return { text: people > 1 && perPerson === undefined ? `${text}\nsplit: ${sharesText(shares)}` : text, data: moneyOut(record).data };
   },
 };
 

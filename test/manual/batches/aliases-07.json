@@ -1,0 +1,679 @@
+[
+ {
+  "page": "time-and-a-half-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view $20 x 48 h with multiplier 1.5 -> overtime rate 30, OT pay 240, total 1,040 (checked by hand); example 22.5/h x 62 h with double time after 60 -> 675 + 90 + 900 = 1,665, avg 26.8548 (checked). Link to overtime-calculator right; Related starts with Overtime Calculator, Pay Raise. Duplicate of overtime-calculator (no preset; default multiplier already 1.5), not an issue."
+ },
+ {
+  "page": "salary-increase-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "60,000 + 4% with 3% inflation -> 62,400, real raise 0.9709% ((1.04/1.03)-1, checked); CLI 55,000 + 4.5% -> 57,475, hourly 27.63 (checked by hand). Field is named currentPay ('Current pay') rather than salary, fine. Related: Pay Raise Calculator first."
+ },
+ {
+  "page": "outlier-finder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2 4 4 5 5 5 7 9 -> fences 1.75/7.75, outlier 9; own 2 4 4 5 5 5 6 6 7 8 30 -12 -> q1 4, q3 6.25, fences 0.625/9.625, outliers 30, -12 (numpy percentile, same values). Link to statistics-calculator right; Related: Statistics, Percentile.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "On a page named Outlier Finder the answer (outliers: 9) is line 13 of 18, after count, sum, mean, median, mode, min, max, range, quartiles and fences, and before the variances; nothing makes it stand out. Both worked examples below the tool show 'outliers: none', so the page never shows a list with an outlier found below the tool.",
+    "suggestion": "For this alias put outliers, lowerFence and upperFence first (or add an alias example whose data has an outlier, e.g. 2, 4, 4, 5, 5, 5, 7, 30).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "gpx-to-geojson",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: To = geojson preset, file box empty, agent box 'gruntkit describe gpx-to-geojson' (file page, known). Sample ride.gpx: CLI and page give a FeatureCollection with the Big Ben waypoint and the Morning ride LineString with times kept; the main tool's KML sample also converts. Link to kml-to-geojson right; Related: KML to GeoJSON, GPX to KML, CSV/Shapefile/WKT to GeoJSON."
+ },
+ {
+  "page": "kmz-to-kml",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: To = kml preset; sample places.kmz -> places.kml (Hyde Park polygon, Tower Bridge point, Walk line, ExtendedData kept), checked by unzipping the KMZ and comparing; link to kml-to-geojson right; Related fine."
+ },
+ {
+  "page": "jsonl-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "app opens the JSON Workbench; own 3-record .jsonl via 'Open a JSON file' -> 'JSON Lines: 3 records, shown as one array', tree [0..2] with right key counts; typed '{\"a\":1}' + broken second line '{\"a\":2'. Related: JSON Workbench first, JSON Tree Viewer, Format.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first view",
+    "what": "The JSON Lines Viewer opens on the workbench's sample, a single JSON object ({ name: gruntkit, version ... }), not JSON Lines, so the page's first view does not show what it is for (records one per line, read as an array).",
+    "suggestion": "Pass a JSONL sample as the alias preset (as the diagram aliases pass a template), e.g. three short records."
+   },
+   {
+    "severity": "ux",
+    "where": "error, broken record",
+    "what": "With one good line and an unfinished second line ({\"a\":1} / {\"a\":2) the message is 'Not valid JSON at line 2, column 7: Unexpected non-whitespace character after JSON': it reports the whole-document JSON.parse error, as if the text were meant to be one JSON value, instead of saying record 2 is incomplete. A person with a JSONL file is told something misleading.",
+    "suggestion": "When more than one line parses as JSON on its own, report the first line that fails as a JSON Lines record: 'Line 2 is not a complete JSON value (missing }?)'."
+   }
+  ]
+ },
+ {
+  "page": "crontab-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "'*/15 9-17 * * 1-5' -> minute 0,15,30,45, next 09:00/09:15/09:30 on Mon 1 Jan 2024 (checked by hand); own '30 2 * * 1-5' from 2026-12-14 -> 02:30 Mon-Fri 14-18 Dec (calendar-checked); '61 * * * *' -> 'Cron minute field \"61\": 61 is outside 0-59'. Link to cron-helper right.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Cron Explain and then SemVer Bump, SemVer Sort, SemVer Compare and SemVer Parse: none has anything to do with cron schedules. cron-helper sits in the taxonomy group 'Git & versions' with the semver tools (src/taxonomy.ts line 132), so its kin are version tools.",
+    "suggestion": "Give cron-helper kin by job (timestamp/unix time, time-zone converter, ISO 8601 durations, systemd timer if any) or move it out of the semver group."
+   },
+   {
+    "severity": "ux",
+    "where": "title vs. tool",
+    "what": "The page is called Crontab Generator but there is no way to generate a schedule: you must already type a cron expression; there are no pickers for 'every N minutes', hours or weekdays. People searching 'crontab generator' expect to build one.",
+    "suggestion": "Either rename the alias 'Crontab Checker' / 'Crontab Explainer', or add a few common schedules (every 5 min, hourly, daily at, weekdays at) as one-click starting points.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "jsonc-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example (comments, hex 0x1F90, trailing commas) -> strict JSON with port 8080; own tsconfig-style JSONC with // and /* */ comments, trailing commas and a '//' inside a URL string -> comments gone, URL kept (correct, checked with Python json.loads on the result). Unquoted keys accepted (JSON5). Link to json5-to-json right; Related sensible. Duplicate of json5-to-json, not an issue."
+ },
+ {
+  "page": "ndjson-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example -> [ {id 1}, {id 2} ]; own 3-line NDJSON with a blank line -> 3-element array (Python json.loads of each line agrees); second line '{bad' -> 'Line 2: Invalid JSON: expected a property name in double quotes ...'. Link to jsonl-to-json right; duplicate, not an issue."
+ },
+ {
+  "page": "terraform-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example variable + aws_s3_bucket resource -> Terraform JSON with ${var.enabled ? 1 : 0} expression kept; own variable/resource with interpolation -> correct nesting (resource.type.name); unclosed block -> 'HCL line 1: a block is never closed with }'. Link to hcl-to-json right."
+ },
+ {
+  "page": "swagger-viewer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example OpenAPI 3.0.3 -> 2 operations listed and the undeclared {id} path parameter flagged; 'hello: world' -> 'This is not an OpenAPI document: it needs openapi: 3.x.y (or swagger: \"2.0\") at the top'. Link to openapi-viewer right. Duplicate of openapi-viewer, not an issue."
+ },
+ {
+  "page": "js-unminify",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example -> laid out over lines; own minified function with for loop and template literal -> correctly indented, template literal untouched; 'function (' -> '\"(\" is never closed'. Link to js-beautifier right; Related: JS Formatter, Minifier, TS formatter."
+ },
+ {
+  "page": "rot47",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Cipher = rot47 preset, agent box 'atbash-cipher --cipher rot47': 'Hello World' -> 'w6==@ (@C=5'; own 'Hello, World! 123' -> 'w6==@[ (@C=5P `ab' (matches the ROT47 definition, checked in Python); running it again gives the original. Key/Direction fields shown though unused (known)."
+ },
+ {
+  "page": "beaufort-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Variant = beaufort preset; ATTACKATDAWN / LEMON -> LLTOLBETLNPR (checked by hand, c = k - p mod 26), and decoding gives the plaintext back; key '123' -> 'The key must contain at least one letter A-Z'. Related: Vigenère first."
+ },
+ {
+  "page": "autokey-cipher",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Variant = autokey preset; ATTACKATDAWN / QUEENLY -> QNXEPVYTWTWP (Wikipedia's autokey example); ATTACKATDAWN / LEMON -> LXFOPKTMDCGN (checked by hand with key stream LEMONATTACKA). Related: Vigenère first."
+ },
+ {
+  "page": "dos2unix",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: To = lf preset. Typing can't carry CR LF (known), so ran Open file on a CRLF file via CLI equivalent: 'a\\r\\nb\\r\\nc' -> 'a\\nb\\nc' (od -c), note 'Line endings found: 2 CR LF. All are now LF'. Link to line-ending-converter right."
+ },
+ {
+  "page": "unix2dos",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: To = crlf preset; agent box 'a b c d' with --to crlf; CLI 'a\\nb' -> 'a\\r\\nb' (od -c), note '1 LF. All are now CR LF (Windows)'. Link right; Related fine."
+ },
+ {
+  "page": "gunzip",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: Mode = decompress preset, file page; own orig.txt.gz (made with gzip -k) -> orig.txt 'hello gz' with stored name; a plain .txt -> 'crlf.txt is not gzip data (it does not start with 1f 8b)'. Related: Gzip tool first, tar/xz/zip extractors."
+ },
+ {
+  "page": "mobi-to-epub",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample dark-night.mobi -> dark-night.epub: title The Dark Night, author Ada Writer, 2 chapters, 2 pictures, cover; file page so agent box shows describe (known). Link to ebook-converter right; Related: EPUB tools."
+ },
+ {
+  "page": "fb2-to-epub",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample tale.fb2 (page and CLI) -> tale.epub, author Ivan Petrov, 3 chapters, 1 picture, cover, as the blurb promises; a .obj file given -> refused by the converter. Link to ebook-converter right. (look.ts's example was the MOBI one: alias examples without a preset are being fixed.)"
+ },
+ {
+  "page": "obj-to-stl",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view To = stl preset; own 2x2x2 quad-face box.obj -> box.stl, 12 triangles, watertight; checked with Python: binary STL header count 12 and size 84 + 50*12 = 684 bytes. Agent box 'stl-to-obj --input box.obj --to stl'. Related: converter, 3D viewer, print cost."
+ },
+ {
+  "page": "step-to-stl",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view To = stl preset; sample box.step -> box.stl 20 x 10 x 5 mm, 12 triangles, 1,000 mm3 (= 20*10*5); box.obj -> 'box.obj is not a STEP file (it should start with \"ISO-10303-21;\") or an IGES file'. Related: STEP to GLB, STEP/IGES viewer."
+ },
+ {
+  "page": "iges-to-stl",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "no IGES sample exists in src/examples, so made a hand-written IGES with one bilinear B-spline patch (entity 128, 10 x 10 mm): page and CLI -> part.stl, 2 triangles, 10 x 10 x 0 mm, 'not closed: 4 open edges' (right for a single surface). To = stl preset visible. The page's own example uses box.step (no IGES fixture to make one from)."
+ },
+ {
+  "page": "iges-viewer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens the STEP and IGES Viewer; own part.igs -> 'part.igs (IGES): 2 triangles', 10 x 10 x 0 mm, surface area 100 mm2 (right for a 10 x 10 patch), not closed; drawn in the view; no console errors. Related: STEP viewer first, STEP to GLB."
+ },
+ {
+  "page": "obj-to-glb",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "own box.obj -> box.glb, 1 mesh, 12 triangles, 2 x 2 x 2; checked the GLB in Python: magic glTF v2, JSON chunk with 1 mesh, 36 indices, position max [2,2,2]. Link to fbx-to-glb right; Related: glTF/GLB, STEP, 3D viewer, STL converter."
+ },
+ {
+  "page": "dwg-viewer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "sample plate.dwg (SVG preset on) -> plate.dxf + plate.svg: 7 shapes, LINE 4, CIRCLE 2, TEXT 1, 100 x 50 mm; the SVG (viewBox -2 -52 104 54) shows the plate outline, two circles and PLATE text. Related: DWG to DXF, DXF Viewer.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, between the downloads",
+    "what": "Right under the result text the page says 'Browsers cannot show DXF pictures, so there is no preview; the download is fine.' and then shows the drawing as an SVG preview a few lines below. On a page called DWG Viewer the first thing read is that there is no preview. Cause: the DXF output's type is image/vnd.dxf, so resultPicture() in web/src/tool-page.ts tries to show it as an <img> and replaces the failed image with that note.",
+    "suggestion": "Don't treat image/vnd.dxf (or any type the browser can't draw) as a picture: skip the preview and the note for it, at least when the same run also gives an SVG."
+   }
+  ]
+ },
+ {
+  "page": "stl-viewer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens the 3D Model Viewer; own binary box.stl (2 x 2 x 2) -> 12 triangles, size 2 x 2 x 2 units, volume 8, surface 24, closed (all right for a cube); no console errors. Related: 3D Model Viewer first, converter, print cost."
+ },
+ {
+  "page": "manga-reader",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Right to left (manga) is ticked on opening (preset); issue-2.cbr -> 3 pages in natural order p1, p9, p10; Left arrow goes forward (page 1 -> 3 after two presses), as right-to-left reading should. Related: Comic Reader first."
+ },
+ {
+  "page": "pgp-decrypt",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view Action = decrypt preset, agent box decrypts the sample with password 'open sesame'; own message made with gpg --symmetric (passphrase hunter2) -> 'secret note 42'; wrong password -> 'The message could not be decrypted: it was not encrypted to this key or this password'; 'hello' -> 'Paste the PGP message to decrypt (-----BEGIN PGP MESSAGE-----)'."
+ },
+ {
+  "page": "pgp-sign",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view Action = sign preset; own ed25519 key made with gpg, signed 'I agree to the terms.' on the page -> clear-signed message; gpg --verify on the CLI equivalent: 'Good signature from Test <t@example.com>'. Empty key -> 'Paste your private key (-----BEGIN PGP PRIVATE KEY BLOCK-----)'. Related: PGP verify, encrypt, key generator."
+ },
+ {
+  "page": "mermaid-editor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens the Diagram Editor with the flowchart starter drawn ('Drawn as a flowchart.'), Save SVG/PNG enabled; typing updates the drawing; Related: Diagram Editor, Whiteboard."
+ },
+ {
+  "page": "flowchart-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "opens on the flowchart template (Order placed -> In stock? -> ...), 'Drawn as a flowchart.'; Related: Diagram Editor, Whiteboard."
+ },
+ {
+  "page": "sequence-diagram-maker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "opens on the sequence template (Reader, App, Library server, 7 messages and a note), drawn as a sequence diagram; added a broken line 'A -->> -->' -> 'Not drawn yet: Parse error on line 13 ... Check the brackets and arrows on that line or the line before it.', last good drawing kept."
+ },
+ {
+  "page": "gantt-chart-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "opens on the Gantt template (Garden shed build, 3 sections, 'after' links, a milestone), 'Drawn as a Gantt chart.'; tasks chain correctly (a1 3 days from 2 Mar, a2 after a1 ...).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "preview, desktop and phone",
+    "what": "The Gantt chart is drawn so small that it can't be read: on desktop (1280 px) the task names inside the bars and the dates on the axis are about 5 px high; on the phone the axis dates (2026-03-03, 2026-03-05 ...) run into each other. Other diagram types (ER, sequence) are drawn at a readable size in the same box.",
+    "suggestion": "Render Gantt charts at their natural width with the box scrolling sideways (as wide SVG results do elsewhere), and use a shorter axisFormat in the template (e.g. axisFormat %d %b)."
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Diagram Editor and Whiteboard, then Meme Generator, Add Caption and Add Text to Image, which have nothing to do with project charts (the diagram editor sits in Images, so image-text tools fill the list). Same on org-chart-maker (Meme Generator) and er-diagram-maker (Meme Generator, Add Caption, Add Text to Image).",
+    "suggestion": "Rank diagram aliases' kin on diagram/chart words (Mermaid, flowchart, chart makers, project/timeline tools) or cap Related at the close kin."
+   }
+  ]
+ },
+ {
+  "page": "org-chart-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "opens on the org-chart template (Priya Shah, head teacher -> deputy, office -> Maths, Science, English), drawn top-down; status says 'Drawn as a flowchart.' (Mermaid draws org charts as flowcharts, acceptable).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related ends with Meme Generator after Diagram Editor and Whiteboard: unrelated to org charts (see gantt-chart-maker).",
+    "suggestion": "As for gantt-chart-maker."
+   }
+  ]
+ },
+ {
+  "page": "er-diagram-maker",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "opens on the ER template: MEMBER, BOOK, LOAN with PK/FK columns and 'borrows' / 'lent in' one-to-many links, drawn clearly.",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "status line under the diagram",
+    "what": "Status reads 'Drawn as a ER diagram.' ('a ER'). web/src/apps/diagram.ts line 204 builds `Drawn as a ${kind}` and KINDS maps er to 'ER diagram'.",
+    "suggestion": "Choose the article from the word ('an' before a vowel sound: ER), or say 'Drawn: ER diagram.'"
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Meme Generator, Add Caption and Add Text to Image after Diagram Editor and Whiteboard (see gantt-chart-maker).",
+    "suggestion": "As for gantt-chart-maker."
+   }
+  ]
+ },
+ {
+  "page": "cbr-reader",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app opens the Comic Reader; issue-2.cbr (RAR 4) -> 3 pages in natural order p1, p9, p10 (not p1, p10, p9); Right arrow -> 'Page 2 of 3'; manga mode off here. Related: Comic Reader first, Comic to PDF."
+ },
+ {
+  "page": "cbr-to-pdf",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "issue-2.cbr (RAR 4, pages p10, p9, p1 stored in that order) -> issue-2.pdf with pages in natural order p1, p9, p10; CLI the same. Link to cbz-to-pdf right; Related: comic tools. (Its own example is a CBZ: alias examples without a preset are being fixed.)"
+ },
+ {
+  "page": "rar-extract",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "bundle.rar (RAR 5) -> hello.txt, todo.txt, readme.md (contents checked with cat); folders are flattened in the downloads (main-tool behaviour). Link to 7z-extract right; Related: 7z/tar/xz/zip extractors, RAR to ZIP."
+ },
+ {
+  "page": "iso-extract",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "demo.iso -> 'ISO 9660 disc image archive, 2 files', readme.txt and notes.txt extracted with the right text. Link to 7z-extract right; Related fine."
+ },
+ {
+  "page": "7z-to-zip",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "notes.7z -> notes.zip with readme.txt and notes/list.txt (folder kept), checked with unzip -l. Link to rar-to-zip right; Related: RAR to ZIP, 7z extract, ZIP tools."
+ },
+ {
+  "page": "cbr-to-cbz",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "issue-2.cbr -> issue-2.cbz (application/vnd.comicbook+zip) with the same 4 entries, unzip -l checked; pages untouched. Link to rar-to-zip right."
+ },
+ {
+  "page": "sass-to-css",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view Syntax = sass preset, agent box compiles an indented @each map -> .pad-sm / .pad-md; own indented nav/ul/a:hover -> correct nested CSS (checked by reading).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "error, SCSS pasted",
+    "what": "Pasting ordinary SCSS (nav { color: red; }) on this page, the most likely mistake, gives only 'Sass error on line 1, column 5: Expected newline.' Nothing says the text is SCSS and the Syntax box should be scss, or points to the SCSS Compiler page.",
+    "suggestion": "When the indented-syntax compile fails and the text contains '{' or ';', add: 'This looks like SCSS (braces and semicolons): set Syntax to scss or use the SCSS Compiler.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "scss-compiler",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example with @use sass:math, mixin and nesting -> .card gap 12px, :hover and .title rules (checked by reading); own darken() use -> compiled with the deprecation warnings listed after the CSS as promised. Link to scss-to-css right; duplicate without preset, not an issue."
+ },
+ {
+  "page": "scss-minifier",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view Style = compressed preset, agent box gives one-line .card{...} CSS; own darken($c,10%) -> nav ul{margin:0;color:hsl(0,0%,10%)} (= #1a1a1a, right).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "When Sass warns (e.g. darken() deprecated), the compressed output on this 'ready for production' page ends with a 4-line /* Sass warnings: ... */ comment block, inside the CSS a person copies. The minified CSS is no longer minimal and carries build chatter.",
+    "suggestion": "For compressed output put the warnings in the result note (shown on the page and on stderr) rather than in the CSS text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "less-compiler",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example mixin + darken(#0a66c2, 10%) -> #084c91 (checked: HSL lightness 38.2% -> 28.2% gives #084c91); own darken(#f00,10%) -> #cc0000 and (10px * 2) -> 20px; undefined @nope -> 'Less error on line 1, column 13: variable @nope is undefined'. Link to less-to-css right."
+ },
+ {
+  "page": "tsx-to-js",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example interface + function -> types stripped; own TSX component with import type, interface, enum and 'as' cast -> import type and interface gone, enum compiled, JSX turned into _jsxs('div', {className, children}) with the react/jsx-runtime import (checked by reading); '<div' unclosed -> 'Line 1, column 17: Unexpected token ...'. Link to ts-to-js right; Related: TS to JS first."
+ },
+ {
+  "page": "typescript-to-javascript",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example -> greet() without types; own TS with enum, interface and type-only import -> runnable JS (enum IIFE). Link to ts-to-js right; duplicate with no preset, not an issue."
+ },
+ {
+  "page": "tsx-to-jsx",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view Jsx = preserve preset, agent box keeps <span className=\"badge\">; own TSX component with interface, enum, import type and 'as' cast -> types gone, enum compiled, JSX left as written (<div className=\"hi\">); '<div' unclosed -> 'Line 1, column 17: Unexpected token. If the code uses old-style <Type>value casts, set jsx to none.'"
+ },
+ {
+  "page": "jsx-to-js",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "own 'const a = <Foo bar=\"1\">x</Foo>;' -> _jsx(Foo, { bar: \"1\", children: \"x\"}) with the jsx-runtime import; Jsx select offers classic for React.createElement as the blurb says. Link to ts-to-js right. (Its first example is TypeScript without JSX: alias examples without a preset are being fixed.)"
+ },
+ {
+  "page": "jsx-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example div with class, inline style, label for, void input and a comment -> className, style={{ marginTop: '4px', color: 'red' }}, htmlFor, <input ... />, {/* note */}; own <label for class style><br> -> same treatment with <br />; '<div' -> 'Line 1: the tag <div> is never closed with >'. Link to html-to-jsx right; Related: HTML to JSX, SVG to React Component."
+ },
+ {
+  "page": "usd-to-inr",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 USD = 9,224.50 INR, rate both ways and date shown; api.frankfurter.dev/v1/latest for the same date gives 92.19 (0.06% apart, a different snapshot/source mix, not reported). amount 'abc' -> '\"amount\" must be a number'. Agent box shows a made example with a fixed 2024 rate table. Related: Currency Converter first, chart, history."
+ },
+ {
+  "page": "jpy-to-usd",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 10,000 JPY = 61.92 USD (1 USD = 161.494 JPY; Frankfurter v1 gives 161.87). Related fine."
+ },
+ {
+  "page": "eur-to-usd",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 EUR = 107.93 USD (Frankfurter v1 ECB: 1.0754, 0.4% apart). Related fine."
+ },
+ {
+  "page": "gbp-to-usd",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 GBP = 129.38 USD. Related fine."
+ },
+ {
+  "page": "usd-to-cad",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 USD = 143.69 CAD (Frankfurter v1: 1.442). Agent box shows describe (no made example: the sample rate table has no CAD). Related fine."
+ },
+ {
+  "page": "usd-to-mxn",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 USD = 1,990.55 MXN (Frankfurter v1: 19.9321). Related fine."
+ },
+ {
+  "page": "usd-to-php",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 50 USD = 3,203.65 PHP (Frankfurter v1: 64.113 vs 64.073). Related fine."
+ },
+ {
+  "page": "aud-to-usd",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Page: From/To show the preset codes and the title, h1 and intro fit; the run itself can't be done here (local preview has no /api/rates, known: 'Could not get exchange rates: gruntkit.com/api/rates answered 404'). CLI (live rates dated 2026-12-14): 100 AUD = 65.17 USD (Frankfurter v1: 1 USD = 1.542 AUD vs 1.53442). Related fine."
+ },
+ {
+  "page": "cpi-inflation-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: 100.00 in 2000 -> 182.16 in 2024 (USA), +82.16% (BLS CPI-U annual averages 172.2 -> 313.689 give 1.8216, same); example India 2020-2023 with a year table; country 'Narnia' -> '\"Narnia\" is not a country in the World Bank data. Use its name or ISO code, such as Japan or JPN.' Link to inflation-by-country right; Related: inflation tools, present value, currency."
+ },
+ {
+  "page": "trip-cost-split",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view People = 2 preset; agent box 450 km at 6.5 L/100 km, 1.80/L -> 29.25 L, 52.65, split 26.33 + 26.32 (checked by hand); own 300 km, 6.5 L/100, 1.80, tolls 20, 3 people -> fuel 19.5 L, 35.10 + 20 = 55.10, split 18.37, 18.37, 18.36 (adds up to the cent). efficiency 0 -> '\"efficiency\" must be greater than 0'. Related: Fuel Cost Calculator first.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Money is shown without its second decimal: 'cost: 35.1' and 'totalCost: 55.1' on the page (and CLI), next to 'split: 2 people pay 18.37'. Other money tools now show two decimals (overtime: 1,040.00). The fuel-cost engine (src/engines/calc/everyday.ts fuelCost) rounds with money() but the values go out as plain numbers.",
+    "suggestion": "Format cost and totalCost (and perPerson) as money with two decimals, as the pay tools do.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "random-address",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view: preset fields name/street/city/zip, count 5, JSON: 5 made-up records (e.g. 3665 Orchard Court, Millbrook Crossing, 60568); count 3 -> 3 records; Generate again gives new ones. Town names are invented as promised (ZIP codes are random 5-digit numbers, fine for tests).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Mock Data Generator and Random IP Address Generator, then SVG to Data URI, Export PDF Form Data and CSV Data Anonymizer: matched on the word 'data' in the main tool's name, none helps someone after test addresses. Same list on random-phone-number.",
+    "suggestion": "Weigh 'data' lightly for mock-data-generator, or give it kin by job (random name, UUID, password, IP, user-agent generators)."
+   }
+  ]
+ },
+ {
+  "page": "random-phone-number",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "first view: preset phone field, count 10, CSV with header 'phone': (720) 555-0129 ... all in 555-0100 to 555-0199 as promised (10/10 checked); agent box 'mock-data-generator --fields phone:phone --format csv' (random, known).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related: SVG to Data URI and Export PDF Form Data after Mock Data Generator and Random IP (see random-address).",
+    "suggestion": "As for random-address."
+   }
+  ]
+ },
+ {
+  "page": "minecraft-circle",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view: 15-block circle, 40 blocks; own diameter 7 -> the usual ..###.. / .#...#. / #.....# shape, 16 blocks (counted by hand); diameter 0 -> '\"diameter\" must be a whole number of blocks' (0 is whole: slightly off, main-tool wording). Link to block-circle-generator right."
+ },
+ {
+  "page": "pandoc-online",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "Markdown with heading, emphasis, link, list, table, fenced Python and $x^2$, To = html -> correct HTML with table, highlighted code and MathML; from auto. Link to document-converter right; Related: document converters. Duplicate of document-converter, not an issue."
+ },
+ {
+  "page": "markdown-to-word",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example and own Markdown -> document.docx; unzipped word/document.xml has the heading, list, table; title, intro and Related (Markdown to Word first, HTML/LaTeX to Word) fit. Duplicate of markdown-to-docx."
+ },
+ {
+  "page": "html-to-word",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example menu HTML with a table -> document.docx (opens as a zip with word/document.xml holding the table). Link to html-to-docx right."
+ },
+ {
+  "page": "latex-to-word",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example and own \\section + $e^{i\\pi}+1=0$ -> document.docx; document.xml holds a real <m:oMath> with m:sSup for e^{iπ}, as promised (editable Word equation). Link to latex-to-docx right."
+ },
+ {
+  "page": "word-to-latex",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample packing.docx (page and CLI) -> \\section{Packing list}, \\textbf/\\emph, nested itemize and enumerate. File page, agent box describe (known). Link to docx-to-latex right."
+ },
+ {
+  "page": "odt-to-word",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample letter.odt -> letter.docx (zip with word/document.xml). Link to odt-to-docx right."
+ },
+ {
+  "page": "word-to-odt",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sample packing.docx -> packing.odt (application/vnd.oasis.opendocument.text). Link to docx-to-odt right."
+ },
+ {
+  "page": "markdown-to-rst",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own Markdown (heading, emphasis, link, list, table, fenced Python, $x^2$) on the page -> Title/=====, `link <...>`__, simple table, .. code:: python, :math:`x^2` (right for pandoc rst). First example is right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Another example (below the tool)",
+    "what": "The second worked example feeds HTML (<h2>Plan</h2><p>Ship <em>Friday</em>...) to --from markdown, and the shown result is a pile of '.. raw:: html' blocks (<h2>, </h2>, <p> ...) instead of a heading and a list. It teaches nothing about Markdown to reStructuredText and looks broken. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "markdown-to-odt",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own Markdown on the page -> document.odt (8.6 kB, OpenDocument mimetype). First example right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Another example",
+    "what": "The second example feeds the HTML sample to --from markdown --to odt (the HTML is passed through as raw HTML, which ODT drops); shown result is only a file line, but the command shown is HTML text on a Markdown-to-ODT page. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "latex-to-markdown",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own LaTeX (\\section, \\emph, $E=mc^2$, itemize) -> '# Intro', *em*, $`E=mc^2`$, '- a / - b' (right GitHub Markdown).",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box and Another example",
+    "what": "Both examples shown on the page are wrong for the job: the agent box runs '--input \"# Title / Some **bold** text.\" --from latex' and shows '\\# Title / Some \\*\\*bold\\*\\* text.' (Markdown read as LaTeX, escaped back); Another example feeds the HTML sample as LaTeX and shows '\\<h2\\>Plan\\</h2\\>\\<p\\>...' escaped tags. A visitor sees a LaTeX to Markdown page whose only examples contain no LaTeX and give garbled output. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "html-to-latex",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own HTML (h1, link, &amp;, b, ul) -> \\section{T}, \\href{https://x.org}{link} \\&, \\textbf{bold}, itemize (right). Another example (HTML sample) is right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box",
+    "what": "The agent box runs '--input \"# Title / Some **bold** text.\" --to latex --from html' (Markdown read as HTML) and shows '\\# Title Some **bold** text.', literal Markdown inside LaTeX, as the page's first example. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "asciidoc-to-markdown",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own AsciiDoc (= title, == section, *bold*, list, [source,js] block, link macro) -> '# Section One', **bold**, list, ```js block, [Example](https://example.com) (pandoc drops the document title without standalone, as pandoc does).",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box and Another example",
+    "what": "The agent box feeds Markdown ('# Title / Some **bold** text.') as --from asciidoc and shows just 'Some **bold** text.' (the '# Title' line vanished); Another example feeds the HTML sample and shows escaped tags '\\<h2\\>Plan\\</h2\\>...'. Neither example contains AsciiDoc. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "markdown-to-asciidoc",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own Markdown -> == Title, _emphasis_, https://example.com[link], * list, |=== table, [source,python] ----, latexmath:[x^2] (right). First example right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Another example",
+    "what": "The HTML sample is fed as --from markdown and the result is 'Plan / Ship Friday. / Tests / Docs': heading, emphasis and list all lost, on a page promising headings and lists. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "markdown-to-typst",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "own Markdown -> '= Title', #emph[...], #link(...)[link], list, #figure(table(...)), ```python block, $x^2$ (right typst). First example right.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Another example",
+    "what": "The HTML sample is fed as --from markdown and the shown Typst is 'Plan / Ship Friday. / Tests / Docs' with no heading or list markup. Cause: scripts/prerender.ts (lines 151-177) makes examples for a preset page by laying the preset over the main tool's first examples ({ ...example.args, ...preset }) and keeps any that run without error; document-converter's examples are a Markdown text ('# Title / Some **bold** text.') and an HTML text ('<h2>Plan</h2>...'), and pandoc never fails, so text in the wrong format is kept.",
+    "suggestion": "Skip made examples whose input is not in the preset's 'from' format (or write one real example per pandoc alias in src/examples/doc-convert.ts).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "word-to-epub",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "from = docx preset; sample packing.docx -> packing.epub, unzip shows mimetype first, content.opf, nav.xhtml, toc.ncx and ch001.xhtml for the top-level heading; a .md given -> 't.md is not a Word file (.docx): it is not a zip package'. File page, agent box describe (known). Related: document converters."
+ },
+ {
+  "page": "epub-to-markdown",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "from = epub preset; sample lighthouse.epub -> Markdown with '## 1. The Storm' and the chapter text, plus the cover picture as a separate download; a .docx -> clear refusal.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result and downloads",
+    "what": "The Markdown links the cover as '![](./Images/cover.png)', but the picture comes out as a download named 'Images/cover.png' (browsers save it as cover.png or Images_cover.png) and the CLI saves it as cover.png next to the .md. Opened beside the pictures, as the page promises ('with its pictures saved beside it'), every image link is broken. Cause: pandoc's extract-media keeps the EPUB's folder (Images/...) in the link, while mediaFiles() in src/engines/pandoc/convert.ts returns the folder path as the file name and the savers flatten it.",
+    "suggestion": "Either rewrite the image paths in the Markdown to the flattened names (./cover.png), or return the Markdown and its pictures together in one ZIP that keeps the Images/ folder.",
+    "fixed": true
+   }
+  ]
+ }
+]

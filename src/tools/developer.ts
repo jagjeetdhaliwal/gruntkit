@@ -61,7 +61,7 @@ export const developerTools: Tool[] = [
 
   // Time
   defineTool(cron, { id: 'cron-helper', name: 'Cron Explain', category: 'developer',
-    description: 'Validate a five-field cron expression, explain it in words, expand every field, and list its next run times in UTC (Vixie rule: when day-of-month and day-of-week are both restricted, either one matches).', keywords: ['crontab', 'schedule', 'next run'] }),
+    description: 'Validate a five-field cron expression (or build one from a schedule in words such as "every 15 minutes" or "weekdays at 9am"), explain it in words, expand every field, and list its next run times in UTC (Vixie rule: when day-of-month and day-of-week are both restricted, either one matches).', keywords: ['crontab', 'schedule', 'next run'] }),
 
   // HTTP and the web
   defineTool(reference, { id: 'http-status', name: 'HTTP Status Lookup', category: 'developer', preset: { set: 'http-status' },

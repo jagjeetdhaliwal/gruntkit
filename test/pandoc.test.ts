@@ -13,6 +13,7 @@ import { gunzipSync } from 'node:zlib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { formatOfName, formatOfText, FORMATS, INPUT_FORMATS, OUTPUT_FORMATS } from '../src/engines/pandoc/formats.ts';
 import { PANDOC_VERSION, PANDOC_WASM_ZIP } from '../src/engines/pandoc/version.ts';
+import { mediaFiles, relinkMedia } from '../src/engines/pandoc/convert.ts';
 import { jobOptions, programArgs } from '../src/engines/pandoc/wasm.ts';
 import { examples } from '../src/examples/index.ts';
 import { findPandoc, pandocCacheDir, resetPandoc } from '../src/node/pandoc.ts';
@@ -191,9 +192,11 @@ test('a Word file with a picture round-trips, and the picture comes back beside 
     const parts = unzipSync(docx.files![0]!.bytes);
     assert.ok(Object.keys(parts).some((name) => name.startsWith('word/media/')), Object.keys(parts).join(', '));
     const back = await runTool(tool('document-converter'), { file: { ...docx.files![0]!, name: 'map.docx' }, to: 'gfm' }, platform);
-    assert.match(back.text, /^# Map\n\n<figure>\n<img src="\.\/media\/[^"]+\.png" alt="A dot" \/>/);
+    // The picture is saved by its bare name (the CLI and browsers drop folders), and the link says that name.
+    assert.match(back.text, /^# Map\n\n<figure>\n<img src="\.\/[^"/]+\.png" alt="A dot" \/>/);
     assert.equal(back.files?.length, 1);
-    assert.match(back.files![0]!.name, /^media\/.+\.png$/);
+    assert.match(back.files![0]!.name, /^[^/]+\.png$/);
+    assert.ok(back.text.includes(`./${back.files![0]!.name}"`));
     assert.deepEqual([...back.files![0]!.bytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
     // Pandoc's own errors come back as ToolErrors, and the next conversion still works.
     await assert.rejects(runTool(tool('document-converter'), { input: '\\begin{x}', from: 'latex', to: 'html' }, platform), (error: unknown) => error instanceof ToolError && !(error instanceof UnsupportedError));
@@ -240,6 +243,15 @@ test('a real pandoc program passes every converter example', { skip: NO_PROGRAM 
     const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     const docx = await runTool(tool('markdown-to-docx'), { input: `# Map\n\n![A dot](data:image/png;base64,${dot})\n` }, platform);
     const back = await runTool(tool('document-converter'), { file: { ...docx.files![0]!, name: 'map.docx' }, to: 'gfm' }, platform);
-    assert.match(back.files![0]!.name, /^media\/.+\.png$/);
+    assert.match(back.files![0]!.name, /^[^/]+\.png$/);
   });
+});
+
+test('extracted pictures are saved by their bare names, and the links point at those names', () => {
+  // As pandoc extracts an EPUB's pictures: each keeps its folder inside the book.
+  const zip = zipSync({ 'Images/cover.png': strToU8('a'), 'Images/map.png': strToU8('b'), 'Art/map.png': strToU8('c'), 'Images/my cover.jpg': strToU8('d') });
+  const media = mediaFiles(zip);
+  assert.deepEqual(media.map((file) => [file.path, file.name]), [['Art/map.png', 'Art-map.png'], ['Images/cover.png', 'cover.png'], ['Images/map.png', 'Images-map.png'], ['Images/my cover.jpg', 'my cover.jpg']]);
+  const markdown = '![](./Images/cover.png)\n\n![](./Art/map.png) ![](./Images/map.png)\n\n<img src="./Images/my%20cover.jpg" />\n\nSee Images/cover.png.\n';
+  assert.equal(relinkMedia(markdown, media), '![](./cover.png)\n\n![](./Art-map.png) ![](./Images-map.png)\n\n<img src="./my%20cover.jpg" />\n\nSee Images/cover.png.\n');
 });

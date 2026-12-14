@@ -186,6 +186,32 @@
     "error": "If this is indented Sass (no braces), set Syntax to sass."
    },
    "source": "by-hand review 2026-12-14: the parse error gave no hint that the Syntax option exists"
+  },
+  {
+   "id": "b-scss-as-sass",
+   "kind": "breaking",
+   "title": "SCSS pasted with Syntax set to sass (the sass-to-css page)",
+   "args": {
+    "input": "nav { color: red; }",
+    "syntax": "sass"
+   },
+   "expect": {
+    "error": "This looks like SCSS (braces and semicolons): set Syntax to scss."
+   },
+   "source": "Added after the by-hand review (2026-12-14): the error said only 'Expected newline.'"
+  },
+  {
+   "id": "n-compressed-warnings-in-note",
+   "kind": "normal",
+   "title": "compressed output keeps Sass warnings out of the CSS",
+   "args": {
+    "input": "a { color: darken(#336699, 10%); }",
+    "style": "compressed"
+   },
+   "expect": {
+    "text": "a{color:rgb(15%,30%,45%)}"
+   },
+   "source": "#336699 is hsl(210, 50%, 40%); 10% darker is 30% lightness = rgb(15%, 30%, 45%) (Python colorsys). Added after the by-hand review (2026-12-14): the minified CSS ended with a /* Sass warnings */ comment"
   }
  ]
 }

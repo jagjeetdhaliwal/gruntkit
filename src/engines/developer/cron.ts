@@ -72,10 +72,75 @@ function compact(values: number[], label: (n: number) => string = String): strin
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+const PHRASES = 'every 5 minutes, hourly, every 2 hours, daily at 09:30, weekdays at 9am, weekends at 10:00, every monday at 18:00, monthly on day 1 at 00:00';
+
+/** A time of day ("9", "9am", "9:30", "21:05", "12:30pm", "noon", "midnight") as [hour, minute]. */
+function timeOfDay(text: string): [number, number] | undefined {
+  if (text === 'noon') return [12, 0];
+  if (text === 'midnight') return [0, 0];
+  const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/.exec(text);
+  if (!m) return undefined;
+  let hour = Number(m[1]);
+  const minute = m[2] === undefined ? 0 : Number(m[2]);
+  if (minute > 59) return undefined;
+  if (m[3]) {
+    if (hour < 1 || hour > 12) return undefined;
+    hour = (hour % 12) + (m[3] === 'pm' ? 12 : 0);
+  } else if (m[2] === undefined && m[1]!.length > 2) return undefined;
+  return hour <= 23 ? [hour, minute] : undefined;
+}
+
+/**
+ * A schedule written in a few fixed English forms, as a cron expression: undefined when the text is not
+ * words (so it is read as cron), an error naming the forms when it is words this does not know.
+ */
+export function cronFromWords(input: string): string | undefined {
+  const text = input.trim().toLowerCase().replace(/\s+/g, ' ');
+  // A cron expression starts with its minute field (a digit or *), never a letter.
+  if (!/^[a-z]/.test(text)) return undefined;
+  const fail = (why = ''): never => {
+    throw new ToolError(`Could not read "${input.trim().slice(0, 60)}" as a schedule${why}. Write a cron expression (0 9 * * 1-5) or one of: ${PHRASES}`);
+  };
+  const at = (rest: string | undefined): [number, number] => {
+    if (rest === undefined) return [0, 0];
+    return timeOfDay(rest) ?? fail(`: "${rest}" is not a time of day such as 09:30, 9am or 21:00`);
+  };
+  let m: RegExpExecArray | null;
+  if (text === 'every minute') return '* * * * *';
+  if ((m = /^every (\d+) minutes?$/.exec(text))) {
+    const n = Number(m[1]);
+    // */N starts again at each hour, so only a divisor of 60 gives even gaps.
+    if (n < 1 || 60 % n !== 0) fail(`: cron's */N restarts every hour, so it can run every ${[1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30].join(', ')} minutes, not every ${n}`);
+    return n === 1 ? '* * * * *' : `*/${n} * * * *`;
+  }
+  if (text === 'hourly' || text === 'every hour') return '0 * * * *';
+  if ((m = /^every (\d+) hours?$/.exec(text))) {
+    const n = Number(m[1]);
+    if (n < 1 || 24 % n !== 0) fail(`: cron's */N restarts every day, so it can run every 1, 2, 3, 4, 6, 8 or 12 hours, not every ${n}`);
+    return n === 1 ? '0 * * * *' : `0 */${n} * * *`;
+  }
+  if ((m = /^(?:daily|every day)(?: at (.+))?$/.exec(text))) { const [h, min] = at(m[1]); return `${min} ${h} * * *`; }
+  if ((m = /^(?:on )?(?:every )?weekdays?(?: at (.+))?$/.exec(text))) { const [h, min] = at(m[1]); return `${min} ${h} * * 1-5`; }
+  if ((m = /^(?:on )?(?:every )?weekends?(?: at (.+))?$/.exec(text))) { const [h, min] = at(m[1]); return `${min} ${h} * * 0,6`; }
+  if ((m = /^(?:monthly|every month)(?: on (?:day |the )?(\d{1,2})(?:st|nd|rd|th)?)?(?: at (.+))?$/.exec(text))) {
+    const dom = m[1] === undefined ? 1 : Number(m[1]);
+    if (dom < 1 || dom > 31) fail(': the day of the month must be 1 to 31');
+    const [h, min] = at(m[2]);
+    return `${min} ${h} ${dom} * *`;
+  }
+  if ((m = /^(?:on )?(?:every )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*?s?(?: at (.+))?$/.exec(text))) {
+    const day = DAY_NAMES.findIndex((name) => name.toLowerCase().startsWith(m![1]!));
+    if (!new RegExp(`^(?:on )?(?:every )?(?:${m[1]}|${DAY_NAMES[day]!.toLowerCase()})s?(?: at |$)`).test(text)) fail();
+    const [h, min] = at(m[2]);
+    return `${min} ${h} * * ${day}`;
+  }
+  return fail();
+}
+
 export const cron: Engine = {
   id: 'cron',
   params: {
-    input: { type: 'text', description: 'A five-field cron expression (minute hour day-of-month month day-of-week) or a macro such as @daily.', required: true },
+    input: { type: 'text', description: `A five-field cron expression (minute hour day-of-month month day-of-week), a macro such as @daily, or a schedule in words of one of these forms: ${PHRASES}.`, required: true },
     count: { type: 'number', description: 'How many upcoming run times to list (0-100).', default: 5 },
     from: { type: 'string', description: 'List runs strictly after this instant: an ISO 8601 date, or date-time with Z or an offset. Default: now.', default: '' },
   },
@@ -84,7 +149,8 @@ export const cron: Engine = {
     const raw = (input as string).trim();
     if (raw === '') throw new ToolError('Enter a cron expression, such as 0 9 * * 1-5 (09:00 on weekdays)');
     if (raw.toLowerCase() === '@reboot') throw new ToolError('@reboot runs once at startup and has no schedule to describe');
-    const expression = Object.hasOwn(MACROS, raw.toLowerCase()) ? MACROS[raw.toLowerCase()]! : raw;
+    const worded = Object.hasOwn(MACROS, raw.toLowerCase()) ? undefined : cronFromWords(raw);
+    const expression = Object.hasOwn(MACROS, raw.toLowerCase()) ? MACROS[raw.toLowerCase()]! : worded ?? raw;
     const parts = expression.split(/\s+/);
     if (parts.length !== 5) throw new ToolError(`A cron expression has 5 fields (minute hour day-of-month month day-of-week); got ${parts.length}. Six- and seven-field Quartz expressions are not supported`);
     const [minutes, hours, doms, months, dows] = FIELDS.map((field, i) => parseField(parts[i]!, field)) as [number[], number[], number[], number[], number[]];
@@ -142,7 +208,8 @@ export const cron: Engine = {
       `month: ${compact(months, (n) => MONTH_NAMES[n - 1]!)}`, `day-of-week: ${compact(dows, (n) => DAY_NAMES[n]!)}`,
     ];
     const runs = never ? ['This schedule never runs: no such calendar date exists.'] : nextRuns.length > 0 ? ['Next runs if the scheduler uses UTC:', ...nextRuns] : [];
-    const text = [description, '', ...fieldLines, ...(runs.length ? ['', ...runs] : [])].join('\n');
+    // A schedule given in words leads with the cron expression made from it.
+    const text = [...(worded ? [`cron: ${expression}`] : []), description, '', ...fieldLines, ...(runs.length ? ['', ...runs] : [])].join('\n');
     return { text, data };
   },
 };

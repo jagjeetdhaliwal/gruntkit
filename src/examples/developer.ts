@@ -92,6 +92,8 @@ export const developerExamples: Examples = {
     { title: 'weekday business hours', args: { input: '*/15 9-17 * * 1-5', count: 3, from: '2024-01-01T00:00:00Z' }, expect: { data: { fields: { minute: [0, 15, 30, 45], hour: [9, 10, 11, 12, 13, 14, 15, 16, 17], dayOfWeek: [1, 2, 3, 4, 5] }, nextRunsUtc: ['2024-01-01T09:00:00Z', '2024-01-01T09:15:00Z', '2024-01-01T09:30:00Z'] } }, source: '2024-01-01 is a Monday (Python datetime)' },
     { title: 'day-of-month and day-of-week both set: either matches', args: { input: '0 0 13 * 5', count: 4, from: '2024-09-01T00:00:00Z' }, expect: { data: { nextRunsUtc: ['2024-09-06T00:00:00Z', '2024-09-13T00:00:00Z', '2024-09-20T00:00:00Z', '2024-09-27T00:00:00Z'] } }, source: 'POSIX crontab; dates enumerated with Python datetime' },
     { title: '@daily across a leap day', args: { input: '@daily', count: 2, from: '2024-02-28T12:00:00Z' }, expect: { data: { expression: '0 0 * * *', nextRunsUtc: ['2024-02-29T00:00:00Z', '2024-03-01T00:00:00Z'] } } },
+    { title: 'a schedule in words: weekdays at 9am', args: { input: 'weekdays at 9am', count: 2, from: '2024-01-05T12:00:00Z' }, expect: { data: { expression: '0 9 * * 1-5', nextRunsUtc: ['2024-01-08T09:00:00Z', '2024-01-09T09:00:00Z'] }, contains: ['cron: 0 9 * * 1-5\nRuns at 09:00, on Monday-Friday.'] }, source: '2024-01-05 is a Friday, so the next weekday is Monday 8 January (Python datetime)' },
+    { title: 'every 45 minutes cannot be written in cron', args: { input: 'every 45 minutes' }, expect: { error: 'can run every 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 minutes, not every 45' } },
     { title: 'out-of-range field is an error', args: { input: '60 * * * *' }, expect: { error: 'outside 0-59' } },
   ],
 

@@ -254,6 +254,30 @@
     }
    },
    "source": "Changed after the by-hand review (2026-12-14): guards the new check against refusing plain comma lists; 1+...+6 = 21"
+  },
+  {
+   "id": "n-outliers-first",
+   "kind": "normal",
+   "title": "outlier-finder's order: outliers and fences first",
+   "args": {
+    "input": "2, 4, 4, 5, 5, 5, 7, 30",
+    "lead": "outliers"
+   },
+   "expect": {
+    "contains": [
+     "outliers: 30\nlowerFence: 1.75\nupperFence: 7.75\ncount: 8\n"
+    ],
+    "data": {
+     "outliers": [
+      30
+     ],
+     "lowerFence": 1.75,
+     "upperFence": 7.75,
+     "q1": 4,
+     "q3": 5.5
+    }
+   },
+   "source": "Python statistics.quantiles(method='inclusive') gives 4, 5, 5.5; fences 4 - 1.5 x 1.5 and 5.5 + 1.5 x 1.5. Added after the by-hand review (2026-12-14): the outliers were line 13 of 18 on the Outlier Finder page"
   }
  ]
 }

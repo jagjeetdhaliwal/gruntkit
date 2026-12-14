@@ -524,6 +524,12 @@ export const dataExamples: Examples = {
     },
     { title: 'a list with two modes', args: { input: '3, 7, 7, 2, 9, 3, 5' }, expect: { data: { mean: 5.14285714286, median: 5, mode: [3, 7], range: 7 }, contains: ['mode: 3, 7'] }, source: 'Python statistics.multimode' },
     {
+      title: 'outliers first: one reading far above the rest',
+      args: { input: '2, 4, 4, 5, 5, 5, 7, 30', lead: 'outliers' },
+      expect: { text: 'outliers: 30\nlowerFence: 1.75\nupperFence: 7.75\ncount: 8\nsum: 62\nmean: 7.75\nmedian: 5\nmode: 5\nmin: 2\nmax: 30\nrange: 28\nq1: 4\nq3: 5.5\niqr: 1.5\npopulationVariance: 72.4375\npopulationStdDev: 8.51102226527\nsampleVariance: 82.7857142857\nsampleStdDev: 9.09866552225' },
+      source: 'Python statistics.quantiles(method="inclusive") gives 4, 5, 5.5; fences 4 - 2.25 and 5.5 + 2.25; pvariance 72.4375, variance 82.7857142857',
+    },
+    {
       title: 'numbers near the top of the double range: squares would overflow, the results do not',
       args: { input: '1e154 1e154 -1e154' },
       expect: { data: { mean: 3.33333333333e+153, populationStdDev: 9.42809041582e+153, sampleVariance: 1.33333333333e+308 } },

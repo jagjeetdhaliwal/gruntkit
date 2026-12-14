@@ -43,8 +43,9 @@ export const statistics: Engine = {
   id: 'statistics',
   params: {
     input: { type: 'text', description: 'Numbers separated by spaces, commas, semicolons or new lines.', required: true },
+    lead: { type: 'enum', values: ['summary', 'outliers'], default: 'summary', description: 'What the text starts with: summary gives count, mean, median and the rest in the usual order; outliers puts the outliers and the fences first.' },
   },
-  run({ input }) {
+  run({ input, lead }) {
     const values = parseNumbers(input);
     const sorted = [...values].sort((a, b) => a - b);
     const n = values.length;
@@ -90,7 +91,10 @@ export const statistics: Engine = {
     if (overflowed.length) {
       throw new ToolError(`The ${overflowed.join(', ')} of these numbers ${overflowed.length === 1 ? 'is' : 'are'} beyond the largest number a double can hold (about 1.8e308); scale the numbers down (divide them by a power of ten) and scale the results back`);
     }
-    const text = Object.entries(data).map(([key, value]) => formatLine(key, value === null ? 'undefined (needs 2 or more values)' : value)).join('\n');
+    // The outlier finder's page leads with its answer; the data keeps one order.
+    const first = lead === 'outliers' ? ['outliers', 'lowerFence', 'upperFence'] : [];
+    const lines = [...first.map((key) => [key, data[key as keyof typeof data]] as const), ...Object.entries(data).filter(([key]) => !first.includes(key))];
+    const text = lines.map(([key, value]) => formatLine(key, value === null ? 'undefined (needs 2 or more values)' : value)).join('\n');
     return { text, data };
   },
 };

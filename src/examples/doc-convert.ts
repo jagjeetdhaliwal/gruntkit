@@ -36,6 +36,8 @@ const DOCX = { fixture: 'docx-lists' };
 const ODT = { fixture: 'odt-minutes' };
 const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const NOTES = '# Trip notes\n\nPack **light** and *early*.\n\n- Passport\n- Charger\n\n| Day | Place |\n|-----|-------|\n| 1 | Lyon |\n';
+// One Markdown text for the Markdown to rst, AsciiDoc and Typst examples: a heading, emphasis, code, a list and a link.
+const SETUP = '# Install\n\nRun the *setup* script:\n\n```sh\n./setup.sh --fast\n```\n\n- one\n- two\n\nSee [the docs](https://example.com/docs).\n';
 
 export const docConvertExamples: Examples = {
   'document-converter': [
@@ -44,10 +46,26 @@ export const docConvertExamples: Examples = {
     { title: 'a Word file to GitHub Markdown', args: { file: DOCX, to: 'gfm' },
       expect: { text: '# Packing list\n\nPack **light** and *early*.\n\n- Clothes\n\n  - Socks\n\n- Toothbrush\n\n1.  Lock the door\n\n2.  Water the plants\n\n| Bag      | Weight |\n|----------|--------|\n| Rucksack | 7 kg   |\n', data: { from: 'docx', name: 'packing.md', images: 0 } } },
     { title: 'an EPUB to plain text', args: { file: { fixture: 'epub' }, to: 'plain' }, expect: { contains: ['1. The Storm\n\nThe wind rose at dusk.'], data: { from: 'epub', to: 'plain', name: 'lighthouse.txt', images: 1 }, files: { count: 1 } } },
-    { title: 'Markdown to OpenDocument', args: { input: NOTES, to: 'odt' },
+    { title: 'an EPUB to GitHub Markdown, its cover linked by the name it is saved under', args: { file: { fixture: 'epub' }, from: 'epub', to: 'gfm' },
+      expect: { contains: ['![](./cover.png)\n', '## 1. The Storm\n\nThe wind rose at dusk.'], data: { from: 'epub', to: 'gfm', name: 'lighthouse.md', images: 1 }, files: { count: 1 } } },
+    { title: 'Markdown to OpenDocument', args: { input: NOTES, from: 'markdown', to: 'odt' },
       expect: { matches: '^Markdown \\(Pandoc\\) to OpenDocument text: document\\.odt, \\d+ bytes', files: { count: 1, type: 'application/vnd.oasis.opendocument.text', zip: { mimetype: ['application/vnd.oasis.opendocument.text'], 'content.xml': ['Trip notes', 'Passport', 'Lyon'] } } } },
     { title: 'a whole HTML page with a title and contents', args: { input: '# Intro\n\nHello.\n\n# Usage\n\nRun it.\n', to: 'html', standalone: true, toc: true, title: 'Guide' },
       expect: { contains: ['<title>Guide</title>', '<nav id="TOC" role="doc-toc">', '<a href="#usage" id="toc-usage">Usage</a>', '<h1 id="intro">Intro</h1>'] } },
+    // One example for each format pair an alias page presets (latex-to-markdown and the rest), with "from" and
+    // "to" set as the preset sets them, so each of those pages shows its own job.
+    { title: 'LaTeX to GitHub Markdown', args: { input: '\\section{Results}\nWe measured \\emph{three} samples; see \\href{https://example.com/data}{the data}.\n\\begin{itemize}\n\\item The mean is $\\bar{x} = 4.2$\n\\item The spread is \\textbf{small}\n\\end{itemize}\n', from: 'latex', to: 'gfm' },
+      expect: { text: '# Results\n\nWe measured *three* samples; see [the data](https://example.com/data).\n\n- The mean is $`\\bar{x} = 4.2`$\n\n- The spread is **small**\n', data: { name: 'document.md', warnings: [] } } },
+    { title: 'HTML to LaTeX', args: { input: '<h2>Plan</h2>\n<p>Ship on <em>Friday</em>, after <a href="https://example.com/notes">the review</a>.</p>\n<ul>\n<li>Tests</li>\n<li>Docs</li>\n</ul>\n', from: 'html', to: 'latex' },
+      expect: { text: '\\subsection{Plan}\\label{plan}\n\nShip on \\emph{Friday}, after \\href{https://example.com/notes}{the review}.\n\n\\begin{itemize}\n\\tightlist\n\\item\n  Tests\n\\item\n  Docs\n\\end{itemize}\n', data: { name: 'document.tex' } } },
+    { title: 'AsciiDoc to GitHub Markdown (*bold* in AsciiDoc is **bold** in Markdown)', args: { input: '== Install\n\nRun the *setup* script:\n\n[source,sh]\n----\n./setup.sh --fast\n----\n\n* one\n* two\n\nSee https://example.com/docs[the docs].\n', from: 'asciidoc', to: 'gfm' },
+      expect: { text: '# Install\n\nRun the **setup** script:\n\n``` sh\n./setup.sh --fast\n```\n\n- one\n\n- two\n\nSee [the docs](https://example.com/docs).\n' } },
+    { title: 'Markdown to reStructuredText, with code and a link', args: { input: SETUP, from: 'markdown', to: 'rst' },
+      expect: { text: 'Install\n=======\n\nRun the *setup* script:\n\n.. code:: sh\n\n   ./setup.sh --fast\n\n- one\n- two\n\nSee `the docs <https://example.com/docs>`__.\n' } },
+    { title: 'Markdown to AsciiDoc', args: { input: SETUP, from: 'markdown', to: 'asciidoc' },
+      expect: { text: '== Install\n\nRun the _setup_ script:\n\n[source,sh]\n----\n./setup.sh --fast\n----\n\n* one\n* two\n\nSee https://example.com/docs[the docs].\n', data: { name: 'document.adoc' } } },
+    { title: 'Markdown to Typst', args: { input: SETUP, from: 'markdown', to: 'typst' },
+      expect: { text: '= Install\n<install>\nRun the #emph[setup] script:\n\n```sh\n./setup.sh --fast\n```\n\n- one\n- two\n\nSee #link("https://example.com/docs")[the docs].\n', data: { name: 'document.typ' } } },
     { title: 'Word must be given as a file', args: { input: 'Hello', from: 'docx', to: 'html' }, expect: { error: 'must be given as a file' } },
     { title: 'LaTeX that is not finished', args: { input: '\\begin{itemize}\n\\item one\n', from: 'latex', to: 'html' }, expect: { error: 'expecting \\end{itemize}' } },
   ],

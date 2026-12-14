@@ -227,6 +227,115 @@
     "error": "from must be an ISO 8601 date"
    },
    "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-words-weekdays",
+   "kind": "normal",
+   "title": "a schedule in words: weekdays at 9am",
+   "args": {
+    "input": "weekdays at 9am",
+    "count": 2,
+    "from": "2024-01-05T12:00:00Z"
+   },
+   "expect": {
+    "contains": [
+     "cron: 0 9 * * 1-5\n"
+    ],
+    "data": {
+     "expression": "0 9 * * 1-5",
+     "nextRunsUtc": [
+      "2024-01-08T09:00:00Z",
+      "2024-01-09T09:00:00Z"
+     ]
+    }
+   },
+   "source": "2024-01-05 is a Friday (Python datetime). Added after the by-hand review (2026-12-14): the Crontab Generator page could not generate"
+  },
+  {
+   "id": "n-words-every-15",
+   "kind": "normal",
+   "title": "every 15 minutes",
+   "args": {
+    "input": "every 15 minutes",
+    "count": 2,
+    "from": "2024-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "expression": "*/15 * * * *",
+     "nextRunsUtc": [
+      "2024-01-01T00:15:00Z",
+      "2024-01-01T00:30:00Z"
+     ]
+    }
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-words-daily-pm",
+   "kind": "normal",
+   "title": "daily at 5:30pm",
+   "args": {
+    "input": "daily at 5:30pm",
+    "count": 0
+   },
+   "expect": {
+    "data": {
+     "expression": "30 17 * * *"
+    }
+   },
+   "source": "5:30 pm is 17:30. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-words-monthly",
+   "kind": "normal",
+   "title": "every month on the 1st at 6am",
+   "args": {
+    "input": "every month on the 1st at 6am",
+    "count": 0
+   },
+   "expect": {
+    "data": {
+     "expression": "0 6 1 * *"
+    }
+   },
+   "source": "by hand. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-words-uneven-step",
+   "kind": "edge",
+   "title": "every 45 minutes cannot be written as */45",
+   "args": {
+    "input": "every 45 minutes"
+   },
+   "expect": {
+    "error": "not every 45"
+   },
+   "source": "*/45 runs at :00 and :45, gaps of 45 and 15 minutes. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-words-unknown",
+   "kind": "breaking",
+   "title": "words that are not a known schedule",
+   "args": {
+    "input": "tomorrow"
+   },
+   "expect": {
+    "error": "Could not read \"tomorrow\" as a schedule"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-words-bad-time",
+   "kind": "breaking",
+   "title": "a time of day past 23:59",
+   "args": {
+    "input": "daily at 25:00"
+   },
+   "expect": {
+    "error": "\"25:00\" is not a time of day"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

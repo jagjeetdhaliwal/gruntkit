@@ -284,7 +284,9 @@ test('__proto__ and constructor keys are kept as data and pollute nothing', asyn
     ['toml-to-json', { input: '[__proto__]\npolluted = 1\n[constructor]\nx = 2' }, /"__proto__": \{\n\s+"polluted": 1/],
     ['xml-to-json', { input: '<r><__proto__><polluted>1</polluted></__proto__><constructor>2</constructor></r>' }, /"__proto__"[\s\S]*"constructor"/],
     ['env-to-json', { input: '__proto__=1\nconstructor=2' }, /"__proto__": "1",\n\s+"constructor": "2"/],
-    ['cron-helper', { input: 'constructor' }, /5 fields/],
+    // A word is read as a schedule in words (cron-helper takes "weekdays at 9am"), not looked up as a macro.
+    ['cron-helper', { input: 'constructor' }, /Could not read "constructor" as a schedule/],
+    ['cron-helper', { input: '__proto__' }, /5 fields/],
   ];
   for (const [id, args, expected] of cases) {
     let out: string;
