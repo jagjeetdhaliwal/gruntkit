@@ -5,6 +5,7 @@ import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import { compile } from './expression.ts';
 import { isPrime } from './math.ts';
 import { clean, gcdBig, need, out } from './util.ts';
+import { readNumber } from '../convert/numbers.ts';
 import { ONE, ZERO, q, qAbs, qAdd, qApprox, qDiv, qEq, qMul, qNeg, qNumber, qParse, qSub, qText, type Q } from './exact.ts';
 import {
   Inexact, RATIONAL, bigRoot, exactRoot, parseWith, qDecimal, qFixed, qMagnitude, qRecurring, qRound, qShow, qSigText, readQ,
@@ -386,11 +387,26 @@ export interface Measured {
   ambiguous: boolean;
   /** The digits as written, with their role. */
   digits: string;
+  /** How a comma was read (thousands or decimal), when the number had one. */
+  note?: string;
 }
 
-/** Read a number as a measurement: "0.00450", "1200", "1200.", "6.020e23", "6.02 × 10^23". */
+/**
+ * Read a number as a measurement: "0.00450", "1200", "1200.", "6.020e23", "6.02 × 10^23". A comma is read as
+ * readNumber reads it: between thousands groups (12,500) or as a decimal comma (0,004050), keeping every typed
+ * digit, since trailing zeros count.
+ */
 export function measure(text: string): Measured {
-  const input = String(text).trim().replace(/[,_](?=\d{3})/g, '').replace(/−/g, '-');
+  let input = String(text).trim().replace(/(?<=\d)_(?=\d)/g, '').replace(/−/g, '-');
+  let note: string | undefined;
+  const parts = /^(.*?)(\s*(?:[eE]|[x×*]\s*10\s*\^)\s*[+-]?\d+)?$/.exec(input)!;
+  const head = parts[1]!;
+  if (head.includes(',')) {
+    const reading = readNumber(head, 'The value');
+    const point = reading.fraction !== '' || head.endsWith('.') ? '.' : '';
+    input = `${reading.negative ? '-' : ''}${reading.whole}${point}${reading.fraction}${parts[2] ?? ''}`;
+    note = reading.note;
+  }
   const match = /^([+-]?)(\d*)(\.?)(\d*)(?:\s*(?:[eE]|[x×*]\s*10\s*\^)\s*([+-]?\d+))?$/.exec(input);
   need(match && (match[2] || match[4]), `"${input.slice(0, 40)}" is not a number such as 0.00450, 1200, 6.02e23 or 6.02 × 10^23`);
   const [, sign, intPart = '', point, fracPart = '', exp] = match!;
@@ -401,7 +417,7 @@ export function measure(text: string): Measured {
   const firstNonZero = all.search(/[1-9]/);
   if (firstNonZero < 0) {
     // Zero: only the zeros after the decimal point count, and at least one.
-    return { value: ZERO, last: -(fracPart.length) + exponent, figures: Math.max(1, fracPart.length), ambiguous: false, digits: all };
+    return { value: ZERO, last: -(fracPart.length) + exponent, figures: Math.max(1, fracPart.length), ambiguous: false, digits: all, note };
   }
   let lastIndex: number; // index in `all` of the last significant digit
   let ambiguous = false;
@@ -414,7 +430,7 @@ export function measure(text: string): Measured {
   const figures = lastIndex - firstNonZero + 1;
   // Position of digit i: 10^(intPart.length - 1 - i + exponent)
   const last = intPart.length - 1 - lastIndex + exponent;
-  return { value, last, figures, ambiguous, digits: all };
+  return { value, last, figures, ambiguous, digits: all, note };
 }
 
 const figuresOf = (value: Q, last: number): number => (value.n === 0n ? 0 : qMagnitude(value) - last + 1);
@@ -554,12 +570,20 @@ export const significantFigures: Engine = {
     if (m.ambiguous) lines.push(`range: ${m.figures} to ${m.figures + (m.digits.length - m.digits.replace(/0+$/, '').length)} significant figures, depending on whether the trailing zeros were measured`);
     return {
       text: `${lines.join('\n')}${rules.length ? `\n\nrules:\n${rules.map((r) => `- ${r}`).join('\n')}` : ''}`,
-      data: { figures: m.figures, decimals, scientific: sci, ambiguous: m.ambiguous, ...(rounded ? { rounded: rounded.split(' ')[0], roundedScientific: scientific(qRound(m.value, -(qMagnitude(m.value) - round + 1)), round) } : {}), rules },
+      ...(m.note ? { note: m.note } : {}),
+      data: { figures: m.figures, decimals, scientific: sci, ambiguous: m.ambiguous, ...(rounded ? { rounded: rounded.split(' ')[0], roundedScientific: scientific(qRound(m.value, -(qMagnitude(m.value) - round + 1)), round) } : {}), rules, ...(m.note ? { note: m.note } : {}) },
     };
   },
 };
 
 // ----- scientific notation -----
+
+/** The SI prefix for each power of a thousand; none for 10^0. */
+const SI_PREFIXES: Record<number, string> = {
+  [-30]: 'q (quecto)', [-27]: 'r (ronto)', [-24]: 'y (yocto)', [-21]: 'z (zepto)', [-18]: 'a (atto)', [-15]: 'f (femto)',
+  [-12]: 'p (pico)', [-9]: 'n (nano)', [-6]: 'µ (micro)', [-3]: 'm (milli)', 3: 'k (kilo)', 6: 'M (mega)', 9: 'G (giga)',
+  12: 'T (tera)', 15: 'P (peta)', 18: 'E (exa)', 21: 'Z (zetta)', 24: 'Y (yotta)', 27: 'R (ronna)', 30: 'Q (quetta)',
+};
 
 export const scientificNotation: Engine = {
   id: 'calc-scientific-notation',
@@ -581,18 +605,18 @@ export const scientificNotation: Engine = {
     const engineering = `${qFixed(engMantissa, engPlaces)} × 10^${engExponent}`;
     const lastPlace = qMagnitude(rounded) - keep + 1;
     const decimal = lastPlace < 0 ? qFixed(rounded, -lastPlace) : qFixed(rounded, 0);
-    const prefix: Record<number, string> = { [-12]: 'p (pico)', [-9]: 'n (nano)', [-6]: 'µ (micro)', [-3]: 'm (milli)', 0: '', 3: 'k (kilo)', 6: 'M (mega)', 9: 'G (giga)', 12: 'T (tera)' };
+    const siPrefix = Math.abs(engExponent) > 30 ? 'none (SI prefixes run from quecto, 10^-30, to quetta, 10^30)' : SI_PREFIXES[engExponent];
     const result = {
       scientific: `${mantissa} × 10^${exponent}`,
       superscript: `${mantissa} × 10${superscript(exponent)}`,
       eNotation: `${mantissa}e${exponent}`,
       engineering,
-      ...(prefix[engExponent] ? { siPrefix: prefix[engExponent] } : {}),
+      ...(siPrefix ? { siPrefix } : {}),
       decimal,
       exponent,
       figures: keep,
     };
-    return out(result);
+    return m.note ? { ...out({ ...result, note: m.note }), note: m.note } : out(result);
   },
 };
 
@@ -613,16 +637,22 @@ export const percentError: Engine = {
     const percent = qMul(relative, q(100n));
     const absPercent = qAbs(percent);
     const show = (x: Q) => (qDecimal(x, 12).exact ? qDecimal(x, 12).text : String(qApprox(x)));
+    // Lead with 4 significant figures (whole digits are kept), as a lab report would quote it; the long figure follows.
+    const figuresFor = (x: Q) => Math.max(4, qMagnitude(x) + 1);
+    const short = (x: Q) => (x.n === 0n ? '0' : qMagnitude(x) >= 12 ? show(x)
+      : qSigText(x, figuresFor(x)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''));
+    const rounded = short(absPercent) !== show(absPercent);
+    const bracket = (text: string) => (text.startsWith('-') ? `(${text})` : text);
     const steps = [
-      `Difference: measured - accepted = ${qShow(measured)} - ${qShow(accepted)} = ${show(difference)}`,
+      `Difference: measured - accepted = ${qShow(measured)} - ${bracket(qShow(accepted))} = ${show(difference)}`,
       `Divide by the accepted value's size: ${show(difference)} ÷ ${qShow(qAbs(accepted))} = ${show(relative)}`,
       `Multiply by 100 and drop the sign: |${show(percent)}|% = ${show(absPercent)}%`,
     ];
     const direction = difference.n > 0n ? 'above' : difference.n < 0n ? 'below' : 'equal to';
     return {
-      text: withSteps(`percent error: ${show(absPercent)}%\nsigned: ${show(percent)}% (the measurement is ${direction} the accepted value)\nabsolute error: ${show(qAbs(difference))}`, steps),
+      text: withSteps(`percent error: ${short(absPercent)}%${rounded ? ` (to ${figuresFor(absPercent)} significant figures; unrounded ${show(absPercent)}%)` : ''}\nsigned: ${short(percent)}% (the measurement is ${direction} the accepted value)\nabsolute error: ${show(qAbs(difference))}`, steps),
       data: {
-        percentError: qApprox(absPercent), signedPercent: qApprox(percent),
+        percentError: qApprox(absPercent), percentErrorRounded: short(absPercent), signedPercent: qApprox(percent),
         absoluteError: qApprox(qAbs(difference)), relativeError: qApprox(qAbs(relative)), steps,
       },
     };
@@ -668,7 +698,18 @@ export const summation: Engine = {
       // Exact fractions for up to MAX_EXACT_TERMS terms; a longer sum is exact when every term is a
       // whole number (those add quickly however many there are: Σ n^3 to 1,000,000).
       try {
-        const f = parseWith(source, RATIONAL, { variables: [name], implicit: true });
+        const parsed = parseWith(source, RATIONAL, { variables: [name], implicit: true });
+        // A term that cannot be worked out (1/(n - 3) at n = 3) is named, so the range can be changed.
+        const f = (scope: Record<string, Q>) => {
+          try {
+            return parsed(scope);
+          } catch (error) {
+            if (error instanceof Inexact || !(error instanceof ToolError)) throw error;
+            const k = qText(scope[name]!);
+            const what = error.message === 'Division by zero' ? 'divides by zero' : `fails: ${error.message}`;
+            throw new ToolError(`The term for ${name} = ${k} ${what}; start after it, stop before it or change the term`);
+          }
+        };
         let sum = ZERO;
         let whole = 0n;
         let k = from;
@@ -699,7 +740,13 @@ export const summation: Engine = {
       // Kahan summation keeps the rounding error of a long sum small.
       let sum = 0, carry = 0;
       for (let k = from; k <= to; k++) {
-        const term = f({ [name]: k });
+        let term: number;
+        try {
+          term = f({ [name]: k });
+        } catch (error) {
+          if (!(error instanceof ToolError) || !/division by zero/i.test(error.message)) throw error;
+          throw new ToolError(`The term for ${name} = ${k} divides by zero; start after it, stop before it or change the term`);
+        }
         need(Number.isFinite(term), `The term is not a finite number at ${name} = ${k}`);
         if (termsShown.length < 6 || k === to) termsShown.push(String(clean(term)));
         const y = term - carry;
@@ -730,16 +777,27 @@ export const summation: Engine = {
 export const bigNumber: Engine = {
   id: 'calc-big-number',
   params: {
-    input: { type: 'text', required: true, description: 'An expression with whole numbers, decimals and fractions of any length: + - * / ^ ! and brackets, with abs, mod, gcd, lcm, ncr, npr, floor, ceil, min, max and exact roots such as sqrt(144).' },
+    input: { type: 'text', required: true, description: 'An expression with whole numbers, decimals and fractions of any length: + - * / ^ ! and brackets, with abs, mod, gcd, lcm, ncr, npr, floor, ceil, min, max and exact roots such as sqrt(144). "17 mod 5", "17 % 5" and mod(17, 5) are the remainder (with the sign of the divisor, as in Python); % is never percent here. Commas between thousands (1,000,000) are read outside brackets.' },
     decimals: { type: 'number', default: 50, description: 'Decimal places to show when the result is not a whole number, 0 to 10000.' },
   },
   run({ input, decimals }) {
     need(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10_000, '"decimals" must be a whole number from 0 to 10000');
     let value: Q;
+    // Outside brackets a comma can only separate thousands, so 1,000,000 is read as 1000000 (and said so);
+    // inside them it separates arguments, as in gcd(12, 18).
+    let depth = 0;
+    let note: string | undefined;
+    const source = String(input).replace(/[()]|(?<![\d.])[1-9]\d{0,2}(?:,\d{3})+(?!\d)/g, (part) => {
+      if (part === '(' || part === ')') { depth += part === '(' ? 1 : -1; return part; }
+      if (depth > 0) throw new ToolError(`"${part}" inside brackets is ambiguous: write ${part.replaceAll(',', '')} for one number, or put a space after each comma that separates arguments (${part.replaceAll(',', ', ')})`);
+      note ??= `Read ${part} as ${part.replaceAll(',', '')}, the commas separating thousands.`;
+      return part.replaceAll(',', '');
+    });
     try {
-      value = parseWith(String(input), RATIONAL, { implicit: false })();
+      value = parseWith(source, RATIONAL, { implicit: false, modOperator: true })();
     } catch (error) {
       if (error instanceof Inexact) throw new ToolError(`${error.message}; this calculator works only with exact values, so use scientific-calculator for that`);
+      if (error instanceof ToolError && /\d,\d/.test(source)) throw new ToolError(`${error.message}; use a point for decimals (1.5), and commas only between groups of three digits (1,000,000)`);
       throw error;
     }
     const whole = value.d === 1n;
@@ -749,7 +807,8 @@ export const bigNumber: Engine = {
       const grouped = text.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       return {
         text: `${text}\ndigits: ${digits}${digits > 4 ? `\ngrouped: ${grouped}` : ''}`,
-        data: { result: text, digits, whole: true, ...(digits > 15 ? { scientific: scientific(value, 15) } : {}) },
+        ...(note ? { note } : {}),
+        data: { result: text, digits, whole: true, ...(digits > 15 ? { scientific: scientific(value, 15) } : {}), ...(note ? { note } : {}) },
       };
     }
     const { text: decimal, exact } = qDecimal(value, decimals);
@@ -761,7 +820,8 @@ export const bigNumber: Engine = {
     if (whole_ !== 0n) lines.push(`mixed number: ${mixed}`);
     return {
       text: lines.join('\n'),
-      data: { result: qText(value), decimal, decimalExact: exact, ...(recurring.endsWith('...') ? {} : { recurring }), numerator: value.n.toString(), denominator: value.d.toString(), whole: false },
+      ...(note ? { note } : {}),
+      data: { result: qText(value), decimal, decimalExact: exact, ...(recurring.endsWith('...') ? {} : { recurring }), numerator: value.n.toString(), denominator: value.d.toString(), whole: false, ...(note ? { note } : {}) },
     };
   },
 };

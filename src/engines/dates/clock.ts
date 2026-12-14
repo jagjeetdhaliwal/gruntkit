@@ -2,7 +2,7 @@
 // decimal hours and back; and a meeting planner that finds when working hours
 // overlap across time zones.
 import { ToolError, type Engine } from '../../registry.ts';
-import { canonicalZone, formatDate, instantFromWall, pad, wallInZone, weekdayName } from '../convert/time-core.ts';
+import { canonicalZone, formatDate, instantFromWall, pad, parseTimeOfDay, wallInZone, weekdayName } from '../convert/time-core.ts';
 import { readDay, resolveZone } from './common.ts';
 
 // ----- 12 and 24 hours -----
@@ -128,9 +128,14 @@ function readZones(text: string): string[] {
   return zones;
 }
 
+/** Minutes after midnight: "09:00", "0930", "17", "24:00", or 12-hour "9am" and "5:30 pm" as the time zone converter reads them. */
 const readHour = (text: string, label: string) => {
   const match = /^(\d{1,2}):?(\d{2})?$/.exec(String(text).trim());
-  if (!match || Number(match[1]) > 24 || Number(match[2] ?? 0) > 59 || (Number(match[1]) === 24 && Number(match[2] ?? 0) > 0)) throw new ToolError(`${label} must be a time such as 09:00 or 17:30`);
+  if (!match) {
+    const twelve = /[ap]\.?\s*m\.?$/i.test(String(text).trim()) ? parseTimeOfDay(String(text)) : undefined;
+    if (twelve) return twelve.hour * 60 + twelve.minute;
+  }
+  if (!match || Number(match[1]) > 24 || Number(match[2] ?? 0) > 59 || (Number(match[1]) === 24 && Number(match[2] ?? 0) > 0)) throw new ToolError(`${label} must be a time such as 09:00, 17:30, 9am or 5:30 pm`);
   return Number(match[1]) * 60 + Number(match[2] ?? 0);
 };
 
@@ -139,8 +144,8 @@ export const meetingPlanner: Engine = {
   params: {
     zones: { type: 'text', description: 'IANA time zones, one per line or comma-separated, such as Europe/London, America/New_York, Asia/Kolkata. The first is the reference.', required: true },
     date: { type: 'string', description: 'The day, YYYY-MM-DD, or "today", in the first zone; daylight saving that day is taken into account.', default: 'today' },
-    start: { type: 'string', description: 'Start of working hours in every zone, HH:MM.', default: '09:00' },
-    end: { type: 'string', description: 'End of working hours in every zone, HH:MM.', default: '17:00' },
+    start: { type: 'string', description: 'Start of working hours in every zone, HH:MM or 9am.', default: '09:00' },
+    end: { type: 'string', description: 'End of working hours in every zone, HH:MM or 5pm.', default: '17:00' },
     weekends: { type: 'boolean', description: 'Count Saturday and Sunday as working days.', default: false },
   },
   run({ zones: zoneText, date: dateText, start, end, weekends }) {
@@ -149,6 +154,7 @@ export const meetingPlanner: Engine = {
     const date = readDay(dateText, 'date', resolveZone(first));
     const from = readHour(start, 'start');
     const to = readHour(end, 'end');
+    const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
     if (to <= from) throw new ToolError('end must be later than start (working hours that cross midnight are not supported)');
     const STEP = 15;
     const dayStart = instantFromWall({ ...date, hour: 0, minute: 0, second: 0, ms: 0 }, first).ms;
@@ -180,7 +186,7 @@ export const meetingPlanner: Engine = {
     }
     const all = best === zones.length;
     const data = {
-      date: formatDate(date), zones, workingHours: `${start}-${end}`,
+      date: formatDate(date), zones, workingHours: `${hhmm(from)}-${hhmm(to)}`,
       everyoneOverlaps: all, mostAtWork: best,
       windows: windows.map((window) => ({
         utcStart: new Date(window.from).toISOString(), utcEnd: new Date(window.to).toISOString(), minutes: (window.to - window.from) / 60_000,
@@ -194,8 +200,8 @@ export const meetingPlanner: Engine = {
       }),
     };
     const day = `${weekdayName(date)} ${data.date}`;
-    const head = all ? `Working hours (${start} to ${end}) overlap in all ${zones.length} zones on ${day}:`
-      : best < 2 ? `Working hours (${start} to ${end}) do not overlap in any two of these zones on ${day}.`
+    const head = all ? `Working hours (${hhmm(from)} to ${hhmm(to)}) overlap in all ${zones.length} zones on ${day}:`
+      : best < 2 ? `Working hours (${hhmm(from)} to ${hhmm(to)}) do not overlap in any two of these zones on ${day}.`
         : `No time suits all ${zones.length} zones on ${day}; at most ${best} are at work together:`;
     const lines = [head];
     if (!weekends && ['Saturday', 'Sunday'].includes(weekdayName(date))) lines.push('Saturday and Sunday count as days off; turn on weekends to include them.');

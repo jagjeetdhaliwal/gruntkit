@@ -215,6 +215,54 @@
    "expect": {
     "error": "no triangle"
    }
+  },
+  {
+   "id": "e-ssa-two-said",
+   "kind": "edge",
+   "title": "SSA 7, 9, 40°: both triangles named, steps find C and c only",
+   "args": {
+    "a": 7,
+    "b": 9,
+    "A": 40
+   },
+   "expect": {
+    "data": {
+     "case": "SSA",
+     "count": 2,
+     "B": 55.7348813055,
+     "C": 84.2651186945,
+     "c": 10.8355611362
+    },
+    "contains": [
+     "two triangles fit these measurements: B = 55.7348813055° or 124.265118695°",
+     "Triangle 2: C = 180° - A - B = 15.7348813055°",
+     "c = 2.95323883994"
+    ],
+    "matches": "^(?![\\s\\S]*b = 10\\.890066788 × sin)"
+   },
+   "source": "By hand, law of sines: sin B = 9 sin 40° / 7 = 0.826441, B = 55.7349° or 124.2651°, c = 7 / sin 40° × sin C = 10.8356 or 2.9532. Before, the steps re-derived b = 9 and the diagram did not say it was triangle 1. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-sas-no-given-angle-step",
+   "kind": "edge",
+   "title": "SAS does not recompute the given angle",
+   "args": {
+    "a": 7,
+    "b": 9,
+    "C": 60
+   },
+   "expect": {
+    "data": {
+     "c": 8.18535277187,
+     "A": 47.7836511603,
+     "B": 72.2163488397
+    },
+    "contains": [
+     "B = 180° - C - A = 72.2163488397°"
+    ],
+    "matches": "^(?![\\s\\S]*C = 180° - A - B = 60°)"
+   },
+   "source": "By hand: c = √(49 + 81 - 63) = √67 = 8.18535; A = acos((81 + 67 - 49) / (2·9·√67)) = 47.7837°. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

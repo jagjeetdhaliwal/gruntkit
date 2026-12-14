@@ -199,6 +199,28 @@
     "date": "2024-06-12"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-am-pm-hours",
+   "kind": "edge",
+   "title": "working hours written 9am and 5:30 pm",
+   "args": {
+    "zones": "Europe/London, America/New_York",
+    "date": "2026-03-20",
+    "start": "9am",
+    "end": "5:30 pm"
+   },
+   "expect": {
+    "data": {
+     "everyoneOverlaps": true,
+     "workingHours": "09:00-17:30"
+    },
+    "contains": [
+     "270 minutes",
+     "13:00 Fri to 17:30"
+    ]
+   },
+   "source": "By hand: on 2026-03-20 London is UTC+0 and New York (already on DST) UTC-4; 09:00-17:30 in both overlap 13:00-17:30 UTC = 270 minutes. Before, 9am was refused. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -47,7 +47,7 @@ export const mathsExamples: Examples = {
     { title: 'rounded to 2 significant figures', args: { value: '6.022 × 10^23', figures: 2 }, expect: { data: { scientific: '6.0 × 10^23', decimal: '600000000000000000000000' } }, source: HAND },
   ],
   'percent-error': [
-    { args: { measured: '9.6', accepted: '9.81' }, expect: { contains: ['percent error: 2.14067278287%', 'the measurement is below the accepted value'], data: { percentError: 2.14067278287, signedPercent: -2.14067278287, absoluteError: 0.21 } }, source: 'Python: abs(9.6 - 9.81) / 9.81 * 100' },
+    { args: { measured: '9.6', accepted: '9.81' }, expect: { contains: ['percent error: 2.141% (to 4 significant figures; unrounded 2.14067278287%)', 'the measurement is below the accepted value'], data: { percentError: 2.14067278287, signedPercent: -2.14067278287, absoluteError: 0.21 } }, source: 'Python: abs(9.6 - 9.81) / 9.81 * 100' },
     { title: 'the accepted value cannot be 0', args: { measured: '1', accepted: '0' }, expect: { error: 'must not be 0' } },
   ],
   'prime-factorization': [

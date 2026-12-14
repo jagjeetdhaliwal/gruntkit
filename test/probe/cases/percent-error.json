@@ -139,6 +139,55 @@
    "expect": {
     "matches": "^(?![\\s\\S]*(Infinity|NaN))"
    }
+  },
+  {
+   "id": "n-rounded-first",
+   "kind": "normal",
+   "title": "a rounded figure leads, the long one follows",
+   "args": {
+    "measured": "9.6",
+    "accepted": "9.81"
+   },
+   "expect": {
+    "data": {
+     "percentErrorRounded": "2.141"
+    },
+    "contains": [
+     "percent error: 2.141% (to 4 significant figures; unrounded 2.14067278287%)"
+    ]
+   },
+   "source": "Python: round(0.21/9.81*100, 3) = 2.141. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-decimal-comma",
+   "kind": "breaking",
+   "title": "0,500 is not read as 500",
+   "args": {
+    "measured": "0,500",
+    "accepted": "1"
+   },
+   "expect": {
+    "error": "write decimals with a point"
+   },
+   "source": "Before, the comma was dropped and 0,500 read as 500. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-negative-bracketed",
+   "kind": "edge",
+   "title": "a negative accepted value is bracketed in the steps",
+   "args": {
+    "measured": "-3",
+    "accepted": "-2.5"
+   },
+   "expect": {
+    "data": {
+     "percentError": 20
+    },
+    "contains": [
+     "-3 - (-2.5) = -0.5"
+    ]
+   },
+   "source": "hand: 0.5/2.5 = 20%. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

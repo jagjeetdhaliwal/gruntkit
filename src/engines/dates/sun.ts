@@ -146,6 +146,15 @@ export const sunTimes: Engine = {
     } else if (sun.sunrise === 'above') dayLength = 'the sun does not set (midnight sun)';
     else dayLength = 'the sun does not rise (polar night)';
 
+    // When the sun never climbs to 6°, the golden hours of morning and evening are one stretch around noon
+    // (and the blue hours likewise when it never climbs to 4° below).
+    const allDay = (start: Crossing, end: Crossing, top: Crossing) => {
+      if (top !== 'below') return null;
+      if (start === 'above') return 'all day and night';
+      return span(start, end);
+    };
+    const goldenAllDay = allDay(sun.goldenMorningStart, sun.goldenEveningEnd, sun.goldenMorningEnd);
+    const blueAllDay = allDay(sun.blueMorningStart, sun.blueEveningEnd, sun.goldenMorningStart);
     const data = {
       place: place.name, latitude: place.latitude, longitude: place.longitude,
       date: formatDate(date), weekday: weekdayName(date), timeZone: zone, utcOffset: offsetLabel(sun.noon, zone),
@@ -155,8 +164,8 @@ export const sunTimes: Engine = {
       civilTwilight: { dawn: show(sun.civilDawn), dusk: show(sun.civilDusk) },
       nauticalTwilight: { dawn: show(sun.nauticalDawn), dusk: show(sun.nauticalDusk) },
       astronomicalTwilight: { dawn: show(sun.astronomicalDawn), dusk: show(sun.astronomicalDusk) },
-      goldenHour: { morning: span(sun.goldenMorningStart, sun.goldenMorningEnd), evening: span(sun.goldenEveningStart, sun.goldenEveningEnd) },
-      blueHour: { morning: span(sun.blueMorningStart, sun.goldenMorningStart), evening: span(sun.goldenEveningEnd, sun.blueEveningEnd) },
+      goldenHour: { morning: span(sun.goldenMorningStart, sun.goldenMorningEnd), evening: span(sun.goldenEveningStart, sun.goldenEveningEnd), ...(goldenAllDay ? { allDay: goldenAllDay } : {}) },
+      blueHour: { morning: span(sun.blueMorningStart, sun.goldenMorningStart), evening: span(sun.goldenEveningEnd, sun.blueEveningEnd), ...(blueAllDay ? { allDay: blueAllDay } : {}) },
     };
     const none = (value: string | null, why: string) => value ?? why;
     const below = sun.sunrise === 'below';
@@ -170,12 +179,18 @@ export const sunTimes: Engine = {
       `nautical dawn and dusk: ${none(data.nauticalTwilight.dawn, 'none')}, ${none(data.nauticalTwilight.dusk, 'none')}`,
       `astronomical dawn and dusk: ${none(data.astronomicalTwilight.dawn, 'none')}, ${none(data.astronomicalTwilight.dusk, 'none')}`,
     ];
+    const peak = `the sun peaks at ${data.noonAltitude}°`;
     const photoLines = [
-      `golden hour: morning ${none(data.goldenHour.morning, 'none')}, evening ${none(data.goldenHour.evening, 'none')}`,
-      `blue hour: morning ${none(data.blueHour.morning, 'none')}, evening ${none(data.blueHour.evening, 'none')}`,
+      goldenAllDay
+        ? `golden hour: all day, one stretch ${goldenAllDay.replace(/^(\d)/, 'from $1')} (${peak}, below 6°)`
+        : blueAllDay ? `golden hour: none (${peak}, never as high as 4° below the horizon)`
+        : `golden hour: morning ${none(data.goldenHour.morning, 'none')}, evening ${none(data.goldenHour.evening, 'none')}`,
+      blueAllDay
+        ? `blue hour: all day, one stretch ${blueAllDay.replace(/^(\d)/, 'from $1')} (${peak}, never as high as 4° below the horizon)`
+        : `blue hour: morning ${none(data.blueHour.morning, 'none')}, evening ${none(data.blueHour.evening, 'none')}`,
     ];
     const head = `${place.name}, ${data.weekday} ${data.date} (${zone}, ${data.utcOffset})`;
     const body = focus === 'photo' ? [...photoLines, ...sunLines] : [...sunLines, ...photoLines];
-    return { text: [head, ...body, 'golden hour: sun from 4° below to 6° above the horizon; blue hour: 6° to 4° below'].join('\n'), data };
+    return { text: [head, ...body, 'definitions: golden hour = sun from 4° below to 6° above the horizon; blue hour = sun from 6° to 4° below'].join('\n'), data };
   },
 };

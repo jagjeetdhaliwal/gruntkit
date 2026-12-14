@@ -206,6 +206,99 @@
    "expect": {
     "error": "limited"
    }
+  },
+  {
+   "id": "e-infix-mod",
+   "kind": "edge",
+   "title": "7 mod 3 is the remainder",
+   "args": {
+    "input": "7 mod 3"
+   },
+   "expect": {
+    "data": {
+     "result": "1"
+    }
+   },
+   "source": "Python 7 % 3 = 1. Before, refused with 'write multiplication with *'. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-negative-mod",
+   "kind": "edge",
+   "title": "-7 mod 3 takes the divisor's sign",
+   "args": {
+    "input": "-7 mod 3"
+   },
+   "expect": {
+    "data": {
+     "result": "2"
+    }
+   },
+   "source": "Python -7 % 3 = 2. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-percent-mod",
+   "kind": "edge",
+   "title": "17 % 5 is the remainder, not percent",
+   "args": {
+    "input": "17 % 5"
+   },
+   "expect": {
+    "data": {
+     "result": "2"
+    }
+   },
+   "source": "Python 17 % 5 = 2. Before, refused as an unexpected character. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-trailing-percent",
+   "kind": "breaking",
+   "title": "50% is not read as a percentage",
+   "args": {
+    "input": "50%"
+   },
+   "expect": {
+    "error": "not percent"
+   },
+   "source": "% is the remainder operator in this tool. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-thousands-commas",
+   "kind": "edge",
+   "title": "1,000,000 * 3 reads the thousands commas",
+   "args": {
+    "input": "1,000,000 * 3"
+   },
+   "expect": {
+    "data": {
+     "result": "3000000",
+     "note": "Read 1,000,000 as 1000000, the commas separating thousands."
+    }
+   },
+   "source": "Python 1000000 * 3. Before, refused at the first comma. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-comma-in-brackets",
+   "kind": "breaking",
+   "title": "gcd(1,000, 3) is ambiguous, not gcd(1, 0, 3)",
+   "args": {
+    "input": "gcd(1,000, 3)"
+   },
+   "expect": {
+    "error": "ambiguous"
+   },
+   "source": "Inside brackets a comma separates arguments. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-decimal-comma",
+   "kind": "breaking",
+   "title": "1,5 + 1 says to use a point",
+   "args": {
+    "input": "1,5 + 1"
+   },
+   "expect": {
+    "error": "use a point for decimals"
+   },
+   "source": "Added after the by-hand review (2026-12-14)"
   }
  ]
 }

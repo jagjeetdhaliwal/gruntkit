@@ -33,7 +33,7 @@ const MAX_LENGTH = 5000;
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
-  const pattern = /\s+|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),!×÷−·])|(.)/gy;
+  const pattern = /\s+|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),!×÷−·%])|(.)/gy;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(source)) !== null) {
     const at = match.index;
@@ -52,6 +52,8 @@ function tokenize(source: string): Token[] {
 export interface ParseOptions {
   variables?: readonly string[];
   implicit?: boolean;
+  /** Read "a mod b" and "a % b" as the remainder, mod(a, b), at the level of * and / (as Python does). */
+  modOperator?: boolean;
 }
 
 /** Parse once; the result evaluates the expression for given variable values. */
@@ -85,6 +87,19 @@ export function parseWith<T>(source: string, kind: NumberKind<T>, options: Parse
     for (;;) {
       if (isOp('*')) { index++; const a = left, b = unary(); left = (s) => kind.mul(a(s), b(s)); }
       else if (isOp('/')) { index++; const a = left, b = unary(); left = (s) => kind.div(a(s), b(s)); }
+      else if (options.modOperator && (isOp('%') || (peek()?.kind === 'id' && peek()!.text === 'mod'))) {
+        const sign = tokens[index++]!;
+        const next = peek();
+        if (next === undefined || (next.kind === 'op' && !['(', '-', '+'].includes(next.text))) {
+          throw new ToolError(`"${sign.text}" ${where(sign)} needs a number after it: ${sign.text === '%' ? '% is the remainder here (17 % 5 = 2), not percent; for a percentage divide by 100' : 'write a mod b, such as 17 mod 5'}`);
+        }
+        const a = left, b = unary();
+        left = (s) => {
+          const result = kind.call('mod', [a(s), b(s)]);
+          if (result === undefined) throw new ToolError('mod is not available here');
+          return result;
+        };
+      }
       else if (options.implicit && startsFactor()) { const a = left, b = power(); left = (s) => kind.mul(a(s), b(s)); }
       else break;
     }
@@ -430,7 +445,12 @@ export function qRecurring(a: Q, limit = 60): string {
 
 /** Read a fraction such as "3/4", "-1 1/2", "0.75", "12.5%", "0.(3)" or "6.02e23". */
 export function readQ(text: string, name: string): Q {
-  const input = String(text).trim().replace(/[_,](?=\d{3}(\D|$))/g, '').replace(/−/g, '-');
+  // Commas go only between thousands groups after a non-zero first group (1,234.5): "0,500" is a decimal comma,
+  // not 500, so it is refused with a hint rather than read as a number 1000 times bigger.
+  const input = String(text).trim().replace(/(?<=\d)_(?=\d)/g, '')
+    .replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d,])/g, (group) => group.replaceAll(',', '')).replace(/−/g, '-');
+  const comma = /\d*,\d+/.exec(input);
+  need(!comma, `"${name}" has a comma that does not separate thousands ("${comma?.[0]}"); write decimals with a point, such as ${comma?.[0].replace(',', '.')}`);
   need(input.length > 0, `"${name}" is empty`);
   need(input.length <= 2000, `"${name}" is too long`);
   let match = /^([+-]?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(input);

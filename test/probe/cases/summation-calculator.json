@@ -197,8 +197,9 @@
     "to": 3
    },
    "expect": {
-    "error": "Division by zero"
-   }
+    "error": "The term for n = 0 divides by zero"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error now names the term that divides by zero."
   },
   {
    "id": "b-reversed",
@@ -238,6 +239,20 @@
    "expect": {
     "error": "whole numbers"
    }
+  },
+  {
+   "id": "b-term-divides-by-zero",
+   "kind": "breaking",
+   "title": "1/(n-3) from 1 to 5 names the term n = 3",
+   "args": {
+    "expression": "1/(n-3)",
+    "from": 1,
+    "to": 5
+   },
+   "expect": {
+    "error": "The term for n = 3 divides by zero"
+   },
+   "source": "n - 3 = 0 at n = 3. Before, only \"Division by zero\". Added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -169,6 +169,19 @@
    "expect": {
     "error": "not 32"
    }
+  },
+  {
+   "id": "b-format-example",
+   "kind": "breaking",
+   "title": "a badly written date gets a Bikram Sambat example",
+   "args": {
+    "direction": "from",
+    "date": "Baisakh 1 2082"
+   },
+   "expect": {
+    "error": "such as 2082-01-01 or 2082-Baisakh-1"
+   },
+   "source": "2082-Baisakh-1 is 2025-04-14. Before, the error gave Hijri examples. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

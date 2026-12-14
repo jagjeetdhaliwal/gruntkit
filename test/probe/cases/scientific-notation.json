@@ -166,6 +166,68 @@
     "figures": 101
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "0,000123 is 1.23 × 10^-4, not 123",
+   "args": {
+    "value": "0,000123"
+   },
+   "expect": {
+    "data": {
+     "scientific": "1.23 × 10^-4",
+     "decimal": "0.000123",
+     "exponent": -4
+    },
+    "contains": [
+     "with a decimal comma"
+    ]
+   },
+   "source": "hand: 0.000123 = 1.23e-4. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-zetta",
+   "kind": "edge",
+   "title": "Avogadro's number has the prefix zetta",
+   "args": {
+    "value": "6.022e23"
+   },
+   "expect": {
+    "data": {
+     "engineering": "602.2 × 10^21",
+     "siPrefix": "Z (zetta)"
+    }
+   },
+   "source": "SI brochure, 9th edition (2019, with the 2022 prefixes): zetta = 10^21. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-femto",
+   "kind": "edge",
+   "title": "1e-15 is femto",
+   "args": {
+    "value": "1e-15"
+   },
+   "expect": {
+    "data": {
+     "siPrefix": "f (femto)"
+    }
+   },
+   "source": "SI brochure: femto = 10^-15. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-no-prefix",
+   "kind": "edge",
+   "title": "beyond quetta there is no prefix",
+   "args": {
+    "value": "5e40"
+   },
+   "expect": {
+    "contains": [
+     "siPrefix: none"
+    ]
+   },
+   "source": "SI prefixes end at quetta, 10^30 (2022). Added after the by-hand review (2026-12-14)"
   }
  ]
 }

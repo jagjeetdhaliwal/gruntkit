@@ -186,9 +186,13 @@ export const slope: Engine = {
 
 // ----- distance and midpoint -----
 
+/** A hint when a point looks written with a decimal comma (1,5 with no space after the comma). */
+const decimalCommaHint = (...texts: string[]) => (texts.some((text) => /\d,\d/.test(String(text)))
+  ? '; use a point (.) for decimals, as commas separate the coordinates' : '');
+
 function readPoint(text: string, name: string): Q[] {
   const parts = String(text).replace(/^\s*\(|\)\s*$/g, '').split(/\s*[,;]\s*|\s+/).filter(Boolean);
-  need(parts.length >= 2 && parts.length <= 3, `"${name}" must be a point such as "1, 2" or "1, 2, 3"`);
+  need(parts.length >= 2 && parts.length <= 3, `"${name}" must be a point such as "1, 2" or "1, 2, 3"${decimalCommaHint(text)}`);
   return parts.map((part, i) => readQ(part, `${name} ${'xyz'[i]}`));
 }
 
@@ -201,7 +205,7 @@ export const distanceMidpoint: Engine = {
   run({ a: aText, b: bText }) {
     const a = readPoint(aText, 'a');
     const b = readPoint(bText, 'b');
-    need(a.length === b.length, 'Both points need the same number of coordinates');
+    need(a.length === b.length, `Both points need the same number of coordinates${decimalCommaHint(aText, bText)}`);
     const names = ['x', 'y', 'z'].slice(0, a.length);
     const deltas = a.map((value, i) => qSub(b[i]!, value));
     const squares = deltas.map((d) => qMul(d, d));
@@ -303,7 +307,7 @@ function triangleFacts(s: Solved) {
   };
 }
 
-function triangleSvg(s: Solved): string {
+function triangleSvg(s: Solved, caption = ''): string {
   // A at the origin, B along the x axis, C above.
   const pts = [[0, 0], [s.c, 0], [s.b * Math.cos(s.A * RAD), s.b * Math.sin(s.A * RAD)]] as [number, number][];
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -319,15 +323,25 @@ function triangleSvg(s: Solved): string {
     const dx = p[0] - cx, dy = p[1] - cy, len = Math.hypot(dx, dy) || 1;
     return [Math.round((p[0] + (dx / len) * d) * 10) / 10, Math.round((p[1] + (dy / len) * d + 4) * 10) / 10];
   };
-  const mid = (p: readonly [number, number], r: readonly [number, number]): [number, number] => [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2];
+  // A side's label sits outside its edge, square to it, and anchored so the text runs away from the line.
+  const sideLabel = (p: readonly [number, number], r: readonly [number, number], text: string) => {
+    const mx = (p[0] + r[0]) / 2, my = (p[1] + r[1]) / 2;
+    const len = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1;
+    let nx = -(r[1] - p[1]) / len, ny = (r[0] - p[0]) / len;
+    if (nx * (mx - cx) + ny * (my - cy) < 0) { nx = -nx; ny = -ny; }
+    const anchor = nx > 0.4 ? 'start' : nx < -0.4 ? 'end' : 'middle';
+    const x = Math.round((mx + nx * 8) * 10) / 10, y = Math.round((my + ny * 8 + (ny > 0.4 ? 10 : ny < -0.4 ? -2 : 4)) * 10) / 10;
+    return label(x, y, text, anchor);
+  };
   const show = (x: number) => String(Number(x.toPrecision(4)));
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="sans-serif" font-size="12">`,
     '<title>Triangle diagram</title>',
     `<rect width="${W}" height="${H}" fill="#fff"/>`,
+    caption ? label(8, 16, caption, 'start') : '',
     `<polygon points="${A.join(',')} ${B.join(',')} ${C.join(',')}" fill="#e8f0fe" stroke="#1a56db" stroke-width="2"/>`,
     label(...away(A, 14), 'A'), label(...away(B, 14), 'B'), label(...away(C, 14), 'C'),
-    label(...away(mid(B, C), 12), `a = ${show(s.a)}`), label(...away(mid(A, C), 12), `b = ${show(s.b)}`), label(...away(mid(A, B), 12), `c = ${show(s.c)}`),
+    sideLabel(B, C, `a = ${show(s.a)}`), sideLabel(A, C, `b = ${show(s.b)}`), sideLabel(A, B, `c = ${show(s.c)}`),
     '</svg>',
   ].join('');
 }
@@ -363,7 +377,7 @@ export const triangle: Engine = {
       [0, 1, 2].filter((j) => j !== i).forEach((j) => steps.push(`${sideKeys[j]} = ${clean(ratio)} × sin ${clean(A3[j]!)}° = ${clean(out[j]!)}`));
       return out;
     };
-    const sssAngles = (S: number[]) => {
+    const sssAngles = (S: number[], explain = true) => {
       const [a, b, c] = S as [number, number, number];
       // The half-angle form, tan(A/2) = √((s-b)(s-c) / (s(s-a))), with each difference taken so
       // that nearly equal sides cancel exactly: acos of the law of cosines loses every digit of a
@@ -377,11 +391,12 @@ export const triangle: Engine = {
       const half = (x: number, y: number, z: number) => (2 * Math.atan(Math.sqrt((y * z) / (whole * x)))) / RAD;
       const A = half(xa, xb, xc);
       const B = half(xb, xa, xc);
-      steps.push(`Law of cosines: A = acos((b² + c² - a²) / 2bc) = ${clean(A)}°`, `B = acos((a² + c² - b²) / 2ac) = ${clean(B)}°`, `C = 180° - A - B = ${clean(180 - A - B)}°`);
+      if (explain) steps.push(`Law of cosines: A = acos((b² + c² - a²) / 2bc) = ${clean(A)}°`, `B = acos((a² + c² - b²) / 2ac) = ${clean(B)}°`, `C = 180° - A - B = ${clean(180 - A - B)}°`);
       return [A, B, 180 - A - B];
     };
     const angleCount = angles.filter((x) => x !== undefined).length;
     let method: string;
+    let ambiguous = '';
     if (angleCount >= 2) {
       method = angleCount === 2 && sides.findIndex((x) => x !== undefined) === angles.findIndex((x) => x === undefined) ? 'ASA' : 'AAS';
       const sum = angles.reduce<number>((acc, x) => acc + (x ?? 0), 0);
@@ -411,7 +426,11 @@ export const triangle: Engine = {
         const opposite = Math.sqrt(x * x + y * y - 2 * x * y * Math.cos(angle * RAD));
         steps.push(`Law of cosines: ${sideKeys[k]}² = ${sideKeys[i]}² + ${sideKeys[j]}² - 2·${sideKeys[i]}·${sideKeys[j]}·cos ${angleKeys[k]}, so ${sideKeys[k]} = ${clean(opposite)}`);
         const S = sides.map((s) => s ?? opposite) as number[];
-        const A3 = sssAngles(S);
+        const A3 = sssAngles(S, false);
+        const [first, last] = [i, j].map((x) => angleKeys[x]!);
+        const [p, r] = [j, k].map((x) => sideKeys[x]!);
+        steps.push(`Law of cosines: ${first} = acos((${p}² + ${sideKeys[k]}² - ${sideKeys[i]}²) / 2${p}${r}) = ${clean(A3[i]!)}°`,
+          `${last} = 180° - ${angleKeys[k]} - ${first} = ${clean(A3[j]!)}°`);
         solutions.push({ a: S[0]!, b: S[1]!, c: S[2]!, A: A3[0]!, B: A3[1]!, C: A3[2]! });
       } else {
         method = 'SSA';
@@ -426,15 +445,23 @@ export const triangle: Engine = {
         const first = Math.asin(Math.min(1, ratio)) / RAD;
         const candidates = [first, 180 - first].filter((x, i) => (i === 0 || Math.abs(x - first) > 1e-9) && angle + x < 180 - 1e-9);
         need(candidates.length > 0, 'These measurements make no triangle');
-        if (candidates.length === 2) steps.push(`The ambiguous case: ${angleKeys[j]} = ${clean(candidates[0]!)}° or ${clean(candidates[1]!)}°, so two triangles fit`);
-        for (const J of candidates) {
+        if (candidates.length === 2) {
+          steps.push(`The ambiguous case: ${angleKeys[j]} = ${clean(candidates[0]!)}° or 180° - that = ${clean(candidates[1]!)}°, so two triangles fit`);
+          ambiguous = `two triangles fit these measurements: ${angleKeys[j]} = ${clean(candidates[0]!)}° or ${clean(candidates[1]!)}°`;
+        } else steps.push(`${angleKeys[j]} = asin ${clean(ratio)} = ${clean(first)}°${ratio === 1 ? ', a right angle' : ` (180° - that would leave no room for ${angleKeys[k]})`}`);
+        const m = 3 - j - k;
+        const ratioK = sides[k]! / sine(angle);
+        candidates.forEach((J, n) => {
           const A3 = [0, 0, 0];
           A3[k] = angle; A3[j] = J;
-          const m = 3 - j - k;
           A3[m] = 180 - angle - J;
-          const S = fromAngles(sides.map((x) => x ?? 0), A3, k);
+          const S = sides.map((x) => x ?? 0);
+          S[m] = ratioK * sine(A3[m]!);
+          const which = candidates.length === 2 ? `Triangle ${n + 1}: ` : '';
+          steps.push(`${which}${angleKeys[m]} = 180° - ${angleKeys[k]} - ${angleKeys[j]} = ${clean(A3[m]!)}°`,
+            `${which}${sideKeys[m]} = ${sideKeys[k]} / sin ${angleKeys[k]} × sin ${angleKeys[m]} = ${clean(ratioK)} × sin ${clean(A3[m]!)}° = ${clean(S[m]!)}`);
           solutions.push({ a: S[0]!, b: S[1]!, c: S[2]!, A: A3[0]!, B: A3[1]!, C: A3[2]! });
-        }
+        });
       }
     }
     const facts = solutions.map(triangleFacts);
@@ -446,9 +473,14 @@ export const triangle: Engine = {
       `inradius: ${f.inradius}, circumradius: ${f.circumradius}`,
     ].join('\n');
     const body = facts.length === 1 ? describe(facts[0]!) : facts.map((f, i) => `triangle ${i + 1}:\n${describe(f)}`).join('\n\n');
+    const other = facts[1];
+    // The diagram draws triangle 1; its caption gives what differs in triangle 2.
+    const differs = other ? (['A', 'B', 'C', 'a', 'b', 'c'] as const).filter((key) => other[key] !== facts[0]![key])
+      .map((key) => `${key} = ${Number(other[key]!.toPrecision(4))}${key === key.toUpperCase() ? '°' : ''}`) : [];
+    const caption = other ? `Triangle 1 of 2 (triangle 2 has ${differs.join(', ')})` : '';
     return {
-      text: withSteps(`case: ${method}\n${body}`, steps),
-      data: { case: method, solutions: facts, ...facts[0], count: facts.length, svg: triangleSvg(solutions[0]!), steps },
+      text: withSteps(`case: ${method}${ambiguous ? `\n${ambiguous}` : ''}\n${body}`, steps),
+      data: { case: method, solutions: facts, ...facts[0], count: facts.length, svg: triangleSvg(solutions[0]!, caption), steps },
     };
   },
 };
@@ -465,9 +497,16 @@ function length(args: Record<string, unknown>, key: string): Q | undefined {
   return qFromNumber(value);
 }
 
+/** "an annulus", "a regular polygon", "a triangle (from three sides)": a shape id in words with its article. */
+function aShape(shape: string): string {
+  const words = shape === 'triangle-sides' ? 'triangle (from three sides)' : shape.replace(/-/g, ' ');
+  return `${/^[aeiou]/.test(words) ? 'an' : 'a'} ${words}`;
+}
+const AShape = (shape: string) => aShape(shape).replace(/^a/, 'A');
+
 function needAll(args: Record<string, unknown>, shape: string, ...keys: string[]): Q[] {
   const missing = keys.filter((key) => args[key] === undefined || args[key] === null);
-  need(missing.length === 0, `A ${shape} needs ${keys.map((k) => `"${k}"`).join(', ')} (missing ${missing.join(', ')})`);
+  need(missing.length === 0, `${AShape(shape)} needs ${keys.map((k) => `"${k}"`).join(', ')} (missing ${missing.join(', ')})`);
   return keys.map((key) => length(args, key)!);
 }
 
@@ -477,8 +516,8 @@ function radiusOf(args: Record<string, unknown>, shape: string, steps: string[])
   const d = length(args, 'diameter');
   const c = length(args, 'circumference');
   const given = [r, d, c].filter(Boolean).length;
-  need(given <= 1, `Give only one of "radius", "diameter" or "circumference" for a ${shape}, not ${given === 3 ? 'all three' : 'two'}`);
-  need(given === 1, `A ${shape} needs one of "radius", "diameter" or "circumference"`);
+  need(given <= 1, `Give only one of "radius", "diameter" or "circumference" for ${aShape(shape)}, not ${given === 3 ? 'all three' : 'two'}`);
+  need(given === 1, `${AShape(shape)} needs one of "radius", "diameter" or "circumference"`);
   if (r) return t(r);
   if (d) { steps.push(`r = d / 2 = ${qText(d)} / 2 = ${qText(qDiv(d, q(2n)))}`); return t(qDiv(d, q(2n))); }
   const radius = t(qDiv(c!, q(2n)), 1n, -1);
@@ -693,8 +732,8 @@ export const solid: Engine = {
     const radius = (): Exact => {
       const r = length(args, 'radius');
       const d = length(args, 'diameter');
-      need(!(r && d), `Give "radius" or "diameter" for a ${shape}, not both`);
-      need(r || d, `A ${shape} needs "radius" or "diameter"`);
+      need(!(r && d), `Give "radius" or "diameter" for ${aShape(shape)}, not both`);
+      need(r || d, `${AShape(shape)} needs "radius" or "diameter"`);
       if (d) steps.push(`r = d / 2 = ${qText(qDiv(d, q(2n)))}`);
       return t(r ?? qDiv(d!, q(2n)));
     };

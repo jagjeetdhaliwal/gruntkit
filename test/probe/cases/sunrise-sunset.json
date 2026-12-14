@@ -193,6 +193,86 @@
     "timeZone": "Europe/Atlantis"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-golden-all-day",
+   "kind": "edge",
+   "title": "Reykjavik at the winter solstice: one golden stretch, the sun never reaching 6°",
+   "args": {
+    "place": "Reykjavik",
+    "date": "2026-12-21"
+   },
+   "expect": {
+    "data": {
+     "sunrise": "11:22",
+     "sunset": "15:29",
+     "goldenHour": {
+      "morning": null,
+      "evening": null,
+      "allDay": "10:30 to 16:22"
+     },
+     "blueHour": {
+      "morning": "10:03 to 10:30",
+      "evening": "16:22 to 16:49"
+     }
+    },
+    "contains": [
+     "golden hour: all day, one stretch from 10:30 to 16:22 (the sun peaks at 2.4°, below 6°)"
+    ]
+   },
+   "source": "Independent Python scan of the NOAA altitude (no refraction) at 64.1466, -21.9426: -4° at 10:30:10 and 16:21:40, peak 2.42°; sunrise and sunset match timeanddate. Before, golden hour was 'none'. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-golden-polar-night",
+   "kind": "edge",
+   "title": "Tromsø in polar night: the golden band around noon",
+   "args": {
+    "place": "69.65, 18.96",
+    "date": "2026-12-21",
+    "timeZone": "Europe/Oslo"
+   },
+   "expect": {
+    "data": {
+     "sunrise": null,
+     "goldenHour": {
+      "morning": null,
+      "evening": null,
+      "allDay": "10:30 to 12:55"
+     },
+     "blueHour": {
+      "morning": "09:31 to 10:30",
+      "evening": "12:55 to 13:53"
+     }
+    }
+   },
+   "source": "Independent Python scan of the NOAA altitude: -6° at 09:31:20 / 13:53:20, -4° at 10:29:40 / 12:55:00, peak -3.09°. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-blue-all-day",
+   "kind": "edge",
+   "title": "peak between 6° and 4° below: one blue stretch, no golden hour",
+   "args": {
+    "place": "71.5, 25",
+    "date": "2026-12-21",
+    "timeZone": "Europe/Oslo"
+   },
+   "expect": {
+    "data": {
+     "goldenHour": {
+      "morning": null,
+      "evening": null
+     },
+     "blueHour": {
+      "morning": null,
+      "evening": null,
+      "allDay": "09:56 to 12:40"
+     }
+    },
+    "contains": [
+     "golden hour: none (the sun peaks at -4.9°"
+    ]
+   },
+   "source": "Independent Python scan of the NOAA altitude: -6° at 09:56:00 / 12:40:10, peak -4.94°. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

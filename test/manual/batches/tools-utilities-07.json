@@ -1,0 +1,359 @@
+[
+ {
+  "page": "meeting-planner",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "London, New York, Kolkata on 2026-03-20 (US already on DST, UK not: 09:00 London = 05:00 NY, checked by hand); 'London, New York' (refused clearly); one zone (refused); Saturday (clear 'turn on weekends' note); EST, CET (read as America/New_York, Europe/Berlin); start 9am",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Start and End",
+    "what": "Start '9am' (or '5pm') is refused with 'start must be a time such as 09:00 or 17:30', while the sibling Time Zone Converter accepts 9am and 9:30 pm. readHour in src/engines/dates/clock.ts only matches /^(\\d{1,2}):?(\\d{2})?$/.",
+    "suggestion": "Accept am/pm forms (reuse the time-of-day reader used by timezone-converter).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "agent box",
+    "what": "With three zones the agent box stops at '23:00' in the middle of the last table row and says '… and 36 more characters, not shown here'. Cutting a result to hide only 36 characters (one row) looks like a broken table; probably site-wide truncation logic.",
+    "suggestion": "Do not truncate when the remainder is small (say under a few hundred characters), and cut at a line end.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sunrise-sunset",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "London 2026-06-21 (04:43 / 21:22, noon 13:02, 16 h 38 min: matches timeanddate); Reykjavik 2026-12-21 (11:22 / 15:29 matches); Tromso midsummer (midnight sun shown well); 69.65,18.96 polar night; Smallville (refused with the city list); latitude 95 (refused); time zone 'Paris' (refused, suggests Europe/Paris)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, golden hour",
+    "what": "When the sun peaks between 4° below and 6° above the horizon, the whole day is golden hour, but the tool says 'golden hour: morning none, evening none'. Reykjavik 2026-12-21 (sun 2.4° high at noon, sunrise 11:22) and Tromso/69.65,18.96 on 2026-12-21 (sun -3.1° high; the blue hour even stops at 10:30 and restarts at 12:55, i.e. the sun is in the golden band in between). In src/engines/dates/sun.ts span(goldenMorningStart, goldenMorningEnd) returns null when the +6° crossing is 'below' (never reached).",
+    "suggestion": "When the sun never reaches +6° but crosses -4°, report one golden hour from the morning -4° crossing to the evening one (e.g. 'golden hour: all day, 10:30 to 12:55').",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, last line",
+    "what": "The definitions line starts 'golden hour: sun from 4° below…', the same label as the golden hour times line, so it reads like a second, different golden hour result.",
+    "suggestion": "Prefix it, e.g. 'definitions: golden hour = sun 4° below to 6° above…' or put it in a note.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists only Moon Phase. Day-length or time zone tools (timezone-converter, world-clock style tools, day-of-year) would be natural neighbours.",
+    "suggestion": "Add more close kin to the Related ranking for this page.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "moon-phase",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2026-12-14 (waxing crescent, age 5.4 d; full moon 2026-12-24 01:28 UTC and new moon 2027-01-07 20:24 UTC match published tables); full moons 2026 example (2026-01-03 10:03 UTC matches); 2100-12-20 list all; 2150 (refused, range given); 14/12/2026 (refused with format); 2026-02-30 (refused); phone dark and desktop light fine"
+ },
+ {
+  "page": "zodiac-sign",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1990-07-15 (Cancer); 2000-03-20 (cusp: sun 0.19° Aries, matches a Meeus sun-longitude check in Python); 1995-06-21 (89.66°, Gemini, cusp note; matches); 1990-08-23 (150.1°, matches); 02-29; 13-01 (refused); 'March 5' (refused with format)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Place Signature Image on PDF' and 'Digitally Sign a PDF' (matched on the word 'sign' in 'zodiac sign'). Seen on the phone screenshot; ranking in web/src/related.ts.",
+    "suggestion": "Weigh 'sign' as a generic word or need a second shared term; list moon-phase or birthday/age tools instead.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "chinese-zodiac",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1990-01-20 (Earth Snake of 1989; CNY 1989-02-06 and 1990-01-27 match published dates); 2026 (Fire Horse, 17 Feb 2026 to 5 Feb 2027, cycle year 43 counting 1984 as 1); 2024-02-09 vs 2024-02-10 (Rabbit / Dragon); 2101 and 'abc' refused clearly; desktop light, phone dark fine"
+ },
+ {
+  "page": "hijri-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2026-02-18 (1 Ramadan 1447, Umm al-Qura, matches Saudi calendar); 1447-Ramadan-1 and 1447-10-01 examples (1 Shawwal = 2026-03-20); 1447-09-30; 1447-13-01 and 1447-02-30 refused with month list / day count; year 999 refused; layout fine"
+ },
+ {
+  "page": "hebrew-date-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2026-09-12 (1 Tishri 5787, Rosh Hashanah, matches); 2026-04-02 (15 Nisan 5786, Pesach, matches); 5786-Adar-14 (2026-03-03, Purim, matches); 5787-Adar-1 in a leap year (refused, lists Adar I / Adar II); 5786-13-01 refused; 'Nisan 15 5786' refused",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "form, Date hint and format error",
+    "what": "The Date hint ('… with the month as its number in the year or its name (1448-09-01 or 1448-Ramadan-1)') and the refusal for a badly written date ('date must be year-month-day in the Hebrew calendar, such as 1448-09-01 or 1448-Ramadan-1') give Hijri examples on this Hebrew page. The text is fixed in the shared calendarConvert engine (src/engines/dates, date param description and CAL_DATE error), not per calendar.",
+    "suggestion": "Use an example from this calendar, e.g. 5786-Nisan-15 or 5786-07-15; make the description and error text depend on the calendar preset.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "persian-date-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2026-03-21 (1 Farvardin 1405, Nowruz, matches); 1403-12-30 (leap Esfand, 2025-03-20, matches); 1404-12-30 refused (Esfand 1404 has 29 days)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "form, Date hint and format error",
+    "what": "The Date hint ('… with the month as its number in the year or its name (1448-09-01 or 1448-Ramadan-1)') and the refusal for a badly written date ('date must be year-month-day in the Persian (Solar Hijri) calendar, such as 1448-09-01 or 1448-Ramadan-1') give Hijri examples on this Persian (Solar Hijri) page. The text is fixed in the shared calendarConvert engine (src/engines/dates, date param description and CAL_DATE error), not per calendar.",
+    "suggestion": "Use an example from this calendar, e.g. 1405-Farvardin-1 or 1405-01-01; make the description and error text depend on the calendar preset.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "nepali-date-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2026-04-14 (1 Baisakh 2083, matches Nepali new year); 2082-Baisakh-1 (2025-04-14, matches); 2081-Chaitra-30 (2025-04-12); 2082/01/01 accepted; 2091 refused with the table range; opened with no values",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "form, Date hint and format error",
+    "what": "The Date hint ('… with the month as its number in the year or its name (1448-09-01 or 1448-Ramadan-1)') and the refusal for a badly written date ('date must be year-month-day in the Bikram Sambat calendar, such as 1448-09-01 or 1448-Ramadan-1') give Hijri examples on this Bikram Sambat page. The text is fixed in the shared calendarConvert engine (src/engines/dates, date param description and CAL_DATE error), not per calendar.",
+    "suggestion": "Use an example from this calendar, e.g. 2082-Baisakh-1 or 2082-01-01; make the description and error text depend on the calendar preset.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "first view, Direction",
+    "what": "The page is titled 'Nepali Date Converter (BS to AD)' but opens with Direction = to, converting today's AD date to BS (first result 'Monday, 14 December 2026 = 28 Mangsir 2083 BS'). A visitor who came for BS to AD has to discover that 'from' means BS to AD.",
+    "suggestion": "Preset direction: 'from' on this page (and give the date field a BS example), or retitle it 'BS ⇄ AD'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "summation-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "1/k^2, 1 to 10 (1968329/1270080, known value); n^2 to 100 (338350, n(n+1)(2n+1)/6); sin(n) 1 to 3 (1.89188841969, by hand); from 5 to 1 (refused); 'n^' (refused); 1/(n-3) to 5; to 2.5 (refused); desktop and phone fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, error",
+    "what": "Σ 1/(n-3) for n = 1 to 5 is refused with just 'Division by zero'; it does not say which term (n = 3) caused it, so a person has to work it out.",
+    "suggestion": "Say 'The term for n = 3 divides by zero; start after it or change the range.'",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "square-root-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "72 (6√2 ≈ 8.48528…, Python decimal); 8/27 cube root (2/3); -8 cube root (-2); -4 (2i); 0.5 to 30 digits (matches Python Decimal sqrt); abc and index 1 refused clearly; phone dark fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Square Image Without Cropping' and 'Chi-Square Test Calculator', matched on the word 'square'. Neither relates to roots.",
+    "suggestion": "Treat 'square' as a generic word in web/src/related.ts ranking; prefer exponent, prime-factorization, pythagorean tools.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "rounding-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2.675 to 2 places (2.68 half-up, exact; by hand); 2.5 half-even (2); -2.5 floor (-3); 1234.5678 to -2 (1200); 7.33 and 7.325 to nearest 0.05; 3.3 nearest 1/8 (3.250); '1,5' (refused, says the number form), nearest 0 and empty refused; phone dark fine"
+ },
+ {
+  "page": "significant-figures",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "0.004050 (4, by the rules); 1200 (2, with 2-4 range note); 2.50 * 3.1 + 4.0 (11.8 with steps); 12.11 + 18.0 + 1.013 (31.1); 123.456 round 4 (123.5); abc (refused); 0,004050 in the browser",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "'0,004050' (decimal comma, as written across Europe) gives '0,004050 has 3 significant figures, scientific notation: 4.05 × 10^3': read as 4050, a wrong answer with no warning. Seen in the browser and CLI. measure() in src/engines/calc/numeric.ts (line ~393) strips any comma followed by three digits (.replace(/[,_](?=\\d{3})/g, '')), so a decimal comma such as 0,004050 or 0,000123 becomes 0004050 / 0000123. The site promises decimal commas are read carefully; other maths tools (rounding, percent-error, square root) refuse '0,5' instead.",
+    "suggestion": "Only drop commas that form valid thousands groups (^\\d{1,3}(,\\d{3})+), and read a lone comma after 0 or with other than 3 digits as a decimal comma, or refuse it as ambiguous.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "scientific-notation",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "0.000123 (1.23 × 10^-4, µ); 6.022 × 10^23 to 2 figures; 4700; 1e-30; 6.02x10^23; 6.02*10**23 (refused); 0,000123 in the browser",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result",
+    "what": "'0,000123' gives 'scientific: 1.23 × 10^2 … decimal: 123' (seen on the page and in the agent box). A decimal comma turns a tiny number into 123 without a warning. measure() in src/engines/calc/numeric.ts (line ~393) strips any comma followed by three digits (.replace(/[,_](?=\\d{3})/g, '')), so a decimal comma such as 0,004050 or 0,000123 becomes 0004050 / 0000123. The site promises decimal commas are read carefully; other maths tools (rounding, percent-error, square root) refuse '0,5' instead.",
+    "suggestion": "Same fix as significant-figures (shared measure()).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, siPrefix",
+    "what": "The SI prefix line is only given from pico to tera (prefix table at src/engines/calc/numeric.ts:584). 6.022e23 (engineering 602 × 10^21) has no siPrefix line though zetta (Z) exists, and 1e-15 / 1e15 get no femto / peta; the line silently disappears.",
+    "suggestion": "Extend the table to quecto…quetta (10^-30 to 10^30), or at least femto…exa.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "percent-error",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "9.6 vs 9.81 (2.1407%, by hand 0.21/9.81); 105 vs 100 (5%); accepted 0 (refused, says why); 1,234 vs 1,200 (thousands read); -3 vs -2.5 (20%); 9,6 (refused); phone dark fine",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Error Level Analysis (ELA)', an image forensics tool, matched on the word 'error'.",
+    "suggestion": "Weigh 'error' lightly in web/src/related.ts; prefer significant-figures, percentage tools, standard deviation.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The answer is given as 2.14067278287% (12 significant figures) with no rounded figure; for a lab report a person needs 2.14% and has to round by hand. Steps also print '-3 - -2.5' for a negative accepted value.",
+    "suggestion": "Lead with a rounded value (e.g. to the measurement's significant figures or 3-4 figures) and keep the full one as 'exact'; bracket negative operands: -3 - (-2.5).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "prime-factorization",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "360 (2^3 × 3^2 × 5, 24 divisors, σ = 1170, by hand); 1234567890 (2 × 3^2 × 5 × 3607 × 3803, known); 600851475143 (71 × 839 × 1471 × 6857, known); 2^127-1 (prime); 1,000,000 (thousands read); 1 and 12.5 refused clearly; phone dark fine"
+ },
+ {
+  "page": "big-number-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "2^100, 30!, ncr(52,5) (all match Python); 1/7 to 30 places (recurring 0.(142857)); 0.1+0.2 (3/10); 100! on the page (158 digits, grouped); 1/0, 2^^3, sqrt(2) (refused, points to scientific-calculator), 10^1000000 (refused, digit limit); mod(-7, 3) = 2 (Python -7 % 3 = 2); '-7 mod 3', '17 % 5', '1,000,000 * 3'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, error",
+    "what": "The description lists 'mod', but '7 mod 3' is refused with 'Unexpected \"mod\" at position 3; write multiplication with *' and '17 % 5' with 'Unexpected character \"%\"'. Only the function form mod(7, 3) works, and the hint about * misleads.",
+    "suggestion": "Accept infix 'mod' and '%' (as in the scientific calculator), or say 'write mod as mod(7, 3)'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, error",
+    "what": "A big number pasted with thousands separators ('1,000,000 * 3') is refused with 'Unexpected \",\" at position 2'. Big numbers are usually copied grouped; the error does not say to remove the commas.",
+    "suggestion": "Read comma groups of exactly three digits outside function brackets as thousands separators, or say 'remove the thousands commas'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "binary-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1011 + 110 (10001 = 17, carries placed right, checked by hand); 1011 - 110; 110 - 1011 (-101); FF ÷ 10 hex (F remainder F); NOT 1010 in 4 bits (101); 0xff AND 0b1; 1 << 3; 102 in base 2 (refused, names allowed digits); divide by 0 (refused); desktop light fine"
+ },
+ {
+  "page": "slope-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "(1,2)-(4,8) (m = 2, y = 2x); example 1 in the browser; vertical x = 2 (undefined slope); horizontal y = 5; point (1/2,-1) with slope -3/4 (y = -(3/4)x - 5/8, x-int -5/6, 6x + 8y = -5, angle 143.13°: all by hand); same point twice, both a point and a slope, nothing for the second point: each refused clearly"
+ },
+ {
+  "page": "distance-midpoint",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "(1,2)-(5,8) (2√13 ≈ 7.2111, midpoint (3,5)); 3D (0,0,0)-(1,2,2) (3); '1 2' and '3 4' (space separated, accepted); 2D vs 3D (refused); 'a, b' (refused); '1.5, 2,5' in the browser",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, error",
+    "what": "A point written with a decimal comma, '1.5, 2,5' against '3, 4', is refused with 'Both points need the same number of coordinates' (it was read as three coordinates 1.5, 2, 5). The message does not hint at the real cause, so a person who writes decimal commas is left guessing.",
+    "suggestion": "When the counts differ and a point has a comma directly followed by a digit with no space, say 'Use a point (.) for decimals; commas separate the coordinates'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pythagorean-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "a 3, b 4 (c = 5, triple); a 5, c 13 in the browser (b = 12, angles 22.62° / 67.38°); a 1, b 1 (c = √2); c shorter than a (refused, says why); all three or only one side (refused); phone dark fine"
+ },
+ {
+  "page": "triangle-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "3-4-5 SSS (right, inradius 1, circumradius 2.5); a 7, b 9, C 60 SAS (c = √67 = 8.18535, by hand); a 7, b 9, A 40 SSA in the browser (two triangles, B = 55.73° or 124.27°, c = 10.8356 / 2.9532, law of sines by hand); 1-2-5 (refused, triangle inequality); diagram viewed",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "agent box and More examples (CLI flags)",
+    "what": "Angles are given on the command line as ---a, ---b, ---c (three dashes), e.g. 'npx -y gruntkit triangle-calculator --a 7 --b 9 ---a 40'. The params are named a and A, and the kebab-case flag for 'A' becomes '-a'. The three-dash flags look like typos and are easy to confuse with the side flags.",
+    "suggestion": "Give the angle params distinct names on the CLI (--angle-a / --angle-b / --angle-c), keeping A/B/C as aliases.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'CSS Triangle Generator', a CSS tool matched on the word 'triangle'.",
+    "suggestion": "Prefer law-of-sines neighbours (unit circle, area, slope); down-weight cross-category name matches in web/src/related.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result, steps and diagram",
+    "what": "In the SSA case the diagram shows only the first of the two triangles without saying so, and the steps re-derive given values ('b = 10.89 × sin 55.73° = 9'; in SAS '4. C = 180° - A - B = 60°' for the C that was given) while skipping the step that finds C (84.27°). The side labels ('a = 7', 'b = 9') are drawn across the triangle's edges.",
+    "suggestion": "Caption the diagram 'triangle 1' (or draw both), drop steps that recompute inputs and add 'C = 180° - A - B', and offset labels outward from the edges.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "area-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "circle from diameter 10 cm (25π ≈ 78.54 cm², Python); hexagon side 2 cm in the browser (6√3 ≈ 10.392, Python); ellipse 3×2 (6π, perimeter 15.865 matches Ramanujan); semicircle r 2; square 4 ft; Heron 1-2-5 (refused); annulus without inner radius; length -2 (refused)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, error",
+    "what": "'A annulus needs \"innerRadius\" (missing innerRadius)' — wrong article; also 'A regular polygon needs \"sides\"'. The article is fixed as 'A' in the shared message.",
+    "suggestion": "Use 'An annulus (ring) needs an inner radius'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, form",
+    "what": "Known site-wide issue made notably worse here: all 16 fields (side, length, width, base, height, radius, diameter, circumference, a, b, c, angle, sides, inner radius, units) are shown whatever the shape, so on a phone the result for a hexagon sits about 2,000 px below the Shape select.",
+    "suggestion": "Show only the fields the chosen shape uses (the shape description already lists them)."
+   }
+  ]
+ },
+ {
+  "page": "volume-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "cylinder d 8, h 10 cm in the browser (160π ≈ 502.65 cm³); sphere d 10 (500π/3 ≈ 523.6, Python); frustum R 3 r 1 h 4 (52π/3, SA 10π + 8√5π, by hand); pyramid 6×4×5 (40, SA 24 + 6√29 + 4√34 ≈ 79.635, Python); capsule; triangular prism 3-4-5 × 10 (60, SA 132); cone without height and cube side 0 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Audio Volume' and 'Video Volume Booster' (loudness tools) matched on the word 'volume'.",
+    "suggestion": "Down-weight the word 'volume' across categories; Area Calculator or Pythagorean fit better.",
+    "fixed": true
+   }
+  ]
+ }
+]

@@ -15,14 +15,15 @@ import { MONTHS, readDay, resolveZone } from './common.ts';
 
 export type CalendarId = 'islamic-umalqura' | 'islamic-civil' | 'hebrew' | 'persian' | 'nepali';
 
-interface CalendarInfo { name: string; era: string; intl?: string }
+/** `example`: a date in the calendar written both ways, for hints and errors. */
+interface CalendarInfo { name: string; era: string; intl?: string; example: string }
 
 const INFO: Record<CalendarId, CalendarInfo> = {
-  'islamic-umalqura': { name: 'Hijri (Umm al-Qura)', era: 'AH', intl: 'islamic-umalqura' },
-  'islamic-civil': { name: 'Hijri (tabular, civil)', era: 'AH', intl: 'islamic-civil' },
-  hebrew: { name: 'Hebrew', era: 'AM', intl: 'hebrew' },
-  persian: { name: 'Persian (Solar Hijri)', era: 'AP', intl: 'persian' },
-  nepali: { name: 'Bikram Sambat', era: 'BS' },
+  'islamic-umalqura': { name: 'Hijri (Umm al-Qura)', era: 'AH', intl: 'islamic-umalqura', example: '1448-09-01 or 1448-Ramadan-1' },
+  'islamic-civil': { name: 'Hijri (tabular, civil)', era: 'AH', intl: 'islamic-civil', example: '1448-09-01 or 1448-Ramadan-1' },
+  hebrew: { name: 'Hebrew', era: 'AM', intl: 'hebrew', example: '5786-07-15 or 5786-Nisan-15' },
+  persian: { name: 'Persian (Solar Hijri)', era: 'AP', intl: 'persian', example: '1405-01-01 or 1405-Farvardin-1' },
+  nepali: { name: 'Bikram Sambat', era: 'BS', example: '2082-01-01 or 2082-Baisakh-1' },
 };
 
 // ----- Bikram Sambat -----
@@ -187,7 +188,7 @@ export const calendarConvert: Engine = {
     if (direction === 'to') gregorian = readDay(text, 'date', resolveZone(timeZone));
     else {
       const match = CAL_DATE.exec(String(text));
-      if (!match) throw new ToolError(`date must be year-month-day in the ${info.name} calendar, such as 1448-09-01 or 1448-Ramadan-1 (got "${text}")`);
+      if (!match) throw new ToolError(`date must be year-month-day in the ${info.name} calendar, such as ${info.example} (got "${text}")`);
       const month = /^\d+$/.test(match[2]!) ? Number(match[2]) : match[2]!.trim();
       gregorian = toGregorian(id, Number(match[1]), month, Number(match[3]));
     }

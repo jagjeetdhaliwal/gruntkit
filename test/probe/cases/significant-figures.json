@@ -184,6 +184,55 @@
     "round": 101
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "0,004050 is a decimal comma, not 4050",
+   "args": {
+    "input": "0,004050"
+   },
+   "expect": {
+    "data": {
+     "figures": 4,
+     "decimals": 6,
+     "scientific": "4.050 × 10^-3",
+     "note": "Read \"0,004050\" as 0.004050, with a decimal comma."
+    }
+   },
+   "source": "sig-fig rules on 0.004050 (4 figures, 4.050e-3); the comma after a leading 0 cannot separate thousands. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-thousands-comma",
+   "kind": "edge",
+   "title": "12,500 is twelve thousand five hundred",
+   "args": {
+    "input": "12,500"
+   },
+   "expect": {
+    "data": {
+     "figures": 3,
+     "ambiguous": true,
+     "scientific": "1.25 × 10^4",
+     "note": "Read \"12,500\" as 12500, the comma separating thousands; for a decimal comma, write 12.500 instead."
+    }
+   },
+   "source": "sig-fig rules on 12500. Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-short-decimal-comma",
+   "kind": "edge",
+   "title": "1,5 is a decimal comma",
+   "args": {
+    "input": "1,5"
+   },
+   "expect": {
+    "data": {
+     "figures": 2,
+     "scientific": "1.5 × 10^0"
+    }
+   },
+   "source": "hand. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

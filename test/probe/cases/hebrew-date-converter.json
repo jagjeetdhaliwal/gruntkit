@@ -210,6 +210,19 @@
     "date": "5785-01-31"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-format-example",
+   "kind": "breaking",
+   "title": "a badly written date gets a Hebrew example",
+   "args": {
+    "direction": "from",
+    "date": "Nisan 15 5786"
+   },
+   "expect": {
+    "error": "such as 5786-07-15 or 5786-Nisan-15"
+   },
+   "source": "5786-Nisan-15 is 2026-04-02 (Pesach). Before, the error gave Hijri examples. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

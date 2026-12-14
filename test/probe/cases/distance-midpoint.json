@@ -163,6 +163,19 @@
     "b": "0, 0, 0, 0"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-decimal-comma-hint",
+   "kind": "breaking",
+   "title": "a decimal comma in a point gets a hint",
+   "args": {
+    "a": "1.5, 2,5",
+    "b": "3, 4"
+   },
+   "expect": {
+    "error": "use a point (.) for decimals"
+   },
+   "source": "1.5, 2,5 reads as three coordinates. Before, the error did not hint at the decimal comma. Added after the by-hand review (2026-12-14)"
   }
  ]
 }

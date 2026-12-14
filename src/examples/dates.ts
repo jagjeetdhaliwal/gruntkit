@@ -100,7 +100,7 @@ export const datesExamples: Examples = {
       title: 'London at the June solstice',
       args: { place: 'London', date: '2026-06-21' },
       expect: {
-        text: 'London, Sunday 2026-06-21 (Europe/London, UTC+01:00)\nsunrise: 04:43\nsunset: 21:22\nsolar noon: 13:02 (sun 61.9° high)\nday length: 16 h 38 min\ncivil dawn and dusk: 03:55, 22:09\nnautical dawn and dusk: 02:41, 23:24\nastronomical dawn and dusk: none, none\ngolden hour: morning 04:15 to 05:37, evening 20:27 to 21:50\nblue hour: morning 03:55 to 04:15, evening 21:50 to 22:09\ngolden hour: sun from 4° below to 6° above the horizon; blue hour: 6° to 4° below',
+        text: 'London, Sunday 2026-06-21 (Europe/London, UTC+01:00)\nsunrise: 04:43\nsunset: 21:22\nsolar noon: 13:02 (sun 61.9° high)\nday length: 16 h 38 min\ncivil dawn and dusk: 03:55, 22:09\nnautical dawn and dusk: 02:41, 23:24\nastronomical dawn and dusk: none, none\ngolden hour: morning 04:15 to 05:37, evening 20:27 to 21:50\nblue hour: morning 03:55 to 04:15, evening 21:50 to 22:09\ndefinitions: golden hour = sun from 4° below to 6° above the horizon; blue hour = sun from 6° to 4° below',
       },
       source: 'USNO for 51.5074 N, 0.1278 W, UTC+1: rise 04:43, set 21:22, transit 13:02, civil twilight 03:55 and 22:09',
     },

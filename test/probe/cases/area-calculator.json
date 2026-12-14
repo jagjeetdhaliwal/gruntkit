@@ -254,6 +254,19 @@
    "expect": {
     "error": "smaller than"
    }
+  },
+  {
+   "id": "b-annulus-article",
+   "kind": "breaking",
+   "title": "an annulus without an inner radius",
+   "args": {
+    "shape": "annulus",
+    "radius": 2
+   },
+   "expect": {
+    "error": "An annulus needs \"innerRadius\""
+   },
+   "source": "Before: \"A annulus needs\". Added after the by-hand review (2026-12-14)"
   }
  ]
 }
