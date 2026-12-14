@@ -54,6 +54,18 @@
    }
   },
   {
+   "id": "e-cyrillic-greek-latin",
+   "kind": "edge",
+   "title": "Cyrillic, Greek and letters without accents are spelled in Latin letters",
+   "args": {
+    "input": "Исправить ошибку входа Διόρθωση Straße"
+   },
+   "expect": {
+    "text": "ispravit-oshibku-vkhoda-diorthosi-strasse"
+   },
+   "source": "BGN/PCGN romanization of Russian (х kh, ь dropped), ELOT 743 for Greek (θ th, ω o), German ß = ss; worked by hand. Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "e-forbidden-chars",
    "kind": "edge",
    "title": "characters git forbids",
@@ -95,7 +107,10 @@
    "args": {
     "input": "日本語のタイトル"
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "no Latin letters (a-z) or digits"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal said \"no letters\", which is untrue for a Japanese title; it now says no Latin letters and offers a next step."
   },
   {
    "id": "b-bad-issue",

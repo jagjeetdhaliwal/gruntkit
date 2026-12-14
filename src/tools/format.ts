@@ -8,7 +8,7 @@ import { sqlFormat, sqlMinify } from '../engines/format/sql.ts';
 export const formatTools: Tool[] = [
   defineTool(sqlFormat, {
     id: 'sql-formatter', name: 'SQL Format', category: 'developer',
-    description: 'Lay out SQL with major clauses on their own lines, indented column lists, conditions, joins, subqueries and CASE blocks, and a blank line between statements, using a lexer for the chosen dialect; guarantee: only whitespace between tokens (and, if asked, the case of reserved words) changes, never a string, quoted name or comment, and the output is re-lexed to prove it.',
+    description: 'Lay out SQL so each clause, join and condition sits on its own indented line, with subqueries and CASE blocks indented and a blank line between statements. Only spacing and, if you ask, the case of keywords change: strings, quoted names and comments are never touched, and the result is checked against the original before it is shown.',
     keywords: ['beautify', 'pretty print', 'query', 'postgres', 'mysql', 'sqlite', 't-sql', 'oracle'],
   }),
   defineTool(sqlMinify, {

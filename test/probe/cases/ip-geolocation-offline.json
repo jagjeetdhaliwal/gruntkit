@@ -122,6 +122,65 @@
    "outcome": "ok"
   },
   {
+   "id": "e-ipv4-port",
+   "kind": "edge",
+   "title": "an IPv4 address with a port, as in access logs",
+   "args": {
+    "input": "8.8.8.8:53"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "8.8.8.8",
+       "country": "US"
+      }
+     ],
+     "portsRemoved": [
+      "8.8.8.8:53"
+     ]
+    }
+   },
+   "source": "8.8.8.8 is Google Public DNS (US, as n-google-dns); :53 is the port. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-ipv6-port",
+   "kind": "edge",
+   "title": "a bracketed IPv6 address with a port",
+   "args": {
+    "input": "[2001:4860:4860::8888]:443\n[::1]"
+   },
+   "expect": {
+    "data": {
+     "results": [
+      {
+       "ip": "2001:4860:4860::8888",
+       "country": "CA"
+      },
+      {
+       "ip": "::1",
+       "country": "ZZ"
+      }
+     ],
+     "portsRemoved": [
+      "[2001:4860:4860::8888]:443"
+     ]
+    }
+   },
+   "source": "RFC 3986 section 3.2.2 bracket form; 2001:4860:4860::8888 is CA in the DB-IP Lite 2026-12 country table (see the worked example); ::1 is loopback (RFC 4291). Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "b-bad-port-names-line",
+   "kind": "breaking",
+   "title": "a bad entry is named whole in the error",
+   "args": {
+    "input": "8.8.8.8:53x"
+   },
+   "expect": {
+    "error": "\"8.8.8.8:53x\" is not an IPv4 or IPv6 address"
+   }
+  },
+  {
    "id": "b-garbage",
    "kind": "breaking",
    "title": "not an address",

@@ -9,13 +9,15 @@
     "severity": "bug",
     "where": "Alphabet with an emoji that has a skin-tone modifier",
     "what": "Alphabet 'é👍🏽' (two characters as a person sees them) is split into three code points, so IDs contain bare skin-tone swatches and lone 👍: '👍🏽👍é🏽🏽👍…'. Each output 'character' is not one of the characters typed.",
-    "suggestion": "Split the alphabet into grapheme clusters (Intl.Segmenter) in src/engines/developer/crypto.ts nanoid(), or refuse combining marks and modifiers with a message, instead of Array.from(alphabet)."
+    "suggestion": "Split the alphabet into grapheme clusters (Intl.Segmenter) in src/engines/developer/crypto.ts nanoid(), or refuse combining marks and modifiers with a message, instead of Array.from(alphabet).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Related section",
     "what": "Related shows Mock Data Generator, CSV to SQL INSERT, JSON to SQL INSERT, SQL IN Clause and Hash Generator: nothing about IDs. web/src/tool-page.ts related() takes the first five items of the taxonomy group ('generate' in src/taxonomy.ts), so every tool late in a long group gets the same unrelated first five (also jwt-generator and docker-run-to-compose; url-cleaner, utm-builder etc. in 'web' all show http-client, curl-converter, curl-generator...).",
-    "suggestion": "Pick neighbours of the tool within the group (or tools sharing keywords), e.g. UUID / random string / password generators for Nano ID."
+    "suggestion": "Pick neighbours of the tool within the group (or tools sharing keywords), e.g. UUID / random string / password generators for Nano ID.",
+    "fixed": true
    }
   ]
  },
@@ -29,7 +31,8 @@
     "severity": "copy",
     "where": "Empty payload box, or a JWT pasted as the payload",
     "what": "An empty payload gives 'input is not valid JSON: Unexpected end of JSON input', and pasting an existing token gives 'Unexpected token 'e', \"eyJhbGciOi\"... is not valid JSON'. Neither tells the person what to put there; a token pasted by someone who wants to decode or re-sign it is a likely mistake.",
-    "suggestion": "For empty input say 'Enter the claims as a JSON object, such as {\"sub\":\"123\"}'; when the text looks like a.b.c Base64URL, say it is already a JWT and point to the JWT decoder."
+    "suggestion": "For empty input say 'Enter the claims as a JSON object, such as {\"sub\":\"123\"}'; when the text looks like a.b.c Base64URL, say it is already a JWT and point to the JWT decoder.",
+    "fixed": true
    }
   ]
  },
@@ -43,25 +46,29 @@
     "severity": "copy",
     "where": "Empty Input box",
     "what": "An empty expression gives 'A cron expression has 5 fields (...); got 1. Six- and seven-field Quartz expressions are not supported' - 'got 1' for an empty box, and the Quartz sentence is irrelevant.",
-    "suggestion": "In src/engines/developer/cron.ts check raw === '' first: 'Enter a cron expression, such as 0 9 * * 1-5'. ''.split(/\\s+/) gives one field."
+    "suggestion": "In src/engines/developer/cron.ts check raw === '' first: 'Enter a cron expression, such as 0 9 * * 1-5'. ''.split(/\\s+/) gives one field.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Day-of-week 'MON#2' (Quartz nth weekday)",
     "what": "'0 0 * * MON#2' says '\"MON#2\" is not a number or a three-letter name' while 'L' gets the helpful 'Quartz characters ? L W # are not part of standard five-field cron'. The Quartz check in parseField skips any part that starts with three letters (meant for names like wed/jul), so MON#2, FRIL etc. get the vaguer message.",
-    "suggestion": "Test for '#', '?' or a trailing L/W after stripping a leading name, e.g. /#|\\?/.test(part) || /^\\d*[LW]$/i.test(part)."
+    "suggestion": "Test for '#', '?' or a trailing L/W after stripping a leading name, e.g. /#|\\?/.test(part) || /^\\d*[LW]$/i.test(part).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "From = 14/12/2026",
     "what": "A European day/month date gives 'from: \"14/12/2026\" has no month 14', which implies the format was understood as month/day and only the month was wrong; 12/14/2026 instead gets the proper 'from must be an ISO 8601 date (2025-01-31)...' message.",
-    "suggestion": "Run the ISO-shape check before assertRealDate (cron.ts line 112-115) so any non-ISO date gets the ISO hint."
+    "suggestion": "Run the ISO-shape check before assertRealDate (cron.ts line 112-115) so any non-ISO date gets the ISO hint.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result vs description",
     "what": "The description promises to 'expand every field', but the visible result only has the sentence and the run times; the per-field lists (minute: 0,15,30,45 ...) are only in Copy as JSON.",
-    "suggestion": "Add the five expanded fields as lines in the text result, or drop 'expand every field' from the description."
+    "suggestion": "Add the five expanded fields as lines in the text result, or drop 'expand every field' from the description.",
+    "fixed": true
    }
   ]
  },
@@ -75,13 +82,15 @@
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Input: words in another order, or a status line",
     "what": "Search is one substring, so 'permanent redirect' finds 308 but 'redirect permanent' finds nothing, and a status line copied from curl -i ('HTTP/1.1 503 Service Unavailable') is refused instead of finding 503.",
-    "suggestion": "Pick out a three-digit code in the input when present, and for words use the all-words matching git-commands already has (reference.ts search(), words only built for set === 'git')."
+    "suggestion": "Pick out a three-digit code in the input when present, and for words use the all-words matching git-commands already has (reference.ts search(), words only built for set === 'git').",
+    "fixed": true
    }
   ]
  },
@@ -95,19 +104,22 @@
     "severity": "bug",
     "where": "Extensions not in the table",
     "what": "An extension the table lacks falls through to the substring tier and returns wrong types as if they were answers: 'ts' gives tsv text/tab-separated-values, docx and xlsx (because 'ts' occurs in 'spreadsheetml.sheet' etc.); 'jsonl' gives jsonld application/ld+json (JSON Lines is not JSON-LD).",
-    "suggestion": "In reference.ts search(), for set 'mime' with an extension query match the extension column exactly only, and report 'no entry for .ts' otherwise."
+    "suggestion": "In reference.ts search(), for set 'mime' with an extension query match the extension column exactly only, and report 'no entry for .ts' otherwise.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Common types are missing: .ogg (only .oga/.ogv), .mkv (video/x-matroska), .opus, .ts/.m2ts (video/mp2t), .jsonl/.ndjson, .heif, .xz, .exe, .dmg, .iso. 'mkv' and 'opus' are refused outright.",
-    "suggestion": "Add these rows to the MIME table."
+    "suggestion": "Add these rows to the MIME table.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ]
  },
@@ -121,19 +133,22 @@
     "severity": "ux",
     "where": "Input: a whole header line",
     "what": "Pasting a header line as copied from devtools or curl -v ('Cache-Control: no-cache') finds nothing; only the bare name works.",
-    "suggestion": "For set 'http-headers' drop everything from the first ':' before searching."
+    "suggestion": "For set 'http-headers' drop everything from the first ':' before searching.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Modern security headers are missing, so 'cross-origin' and 'Sec-Fetch-Site' find nothing: Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy, Cross-Origin-Resource-Policy, Sec-Fetch-Site/Mode/Dest, Content-Security-Policy-Report-Only, Alt-Svc, Keep-Alive.",
-    "suggestion": "Add them to HTTP_HEADERS in src/engines/developer/reference.ts."
+    "suggestion": "Add them to HTTP_HEADERS in src/engines/developer/reference.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ]
  },
@@ -147,19 +162,22 @@
     "severity": "ux",
     "where": "Search by task",
     "what": "Every word must appear in a row, so one extra or different word loses rows that exist: 'discard local changes' finds nothing although 'Discard unstaged changes to a file' and 'Discard all uncommitted changes...' exist; 'undo git add' finds nothing although 'Unstage a file' is the answer.",
-    "suggestion": "Rank rows by how many query words they share (and add synonyms such as 'undo add' to the Unstage row) instead of requiring all words."
+    "suggestion": "Rank rows by how many query words they share (and add synonyms such as 'undo add' to the Unstage row) instead of requiring all words.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Everyday tasks are missing: squash commits (git rebase -i), change a remote's URL (git remote set-url), delete a tag locally and remotely, rename a remote branch, revert a merge (git revert -m 1), undo a pushed commit, submodules.",
-    "suggestion": "Add rows to GIT in reference.ts."
+    "suggestion": "Add rows to GIT in reference.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ]
  },
@@ -173,19 +191,22 @@
     "severity": "ux",
     "where": "Input '65'",
     "what": "Typing 65 returns two rows, A (decimal 65) and e (hex 65), with nothing saying which column matched; someone looking up a decimal code sees an unexplained 'e'. The worked example 'A number matches both the dec and hex columns' explains it only in the example section.",
-    "suggestion": "Prefer the decimal reading for plain digits (hex already has 0x / \\x / U+ forms), or label each row with the column that matched."
+    "suggestion": "Prefer the decimal reading for plain digits (hex already has 0x / \\x / U+ forms), or label each row with the column that matched.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Common names and escapes",
     "what": "'newline' and '\\n' (typed as backslash-n) find nothing, though \\x41 works; LF is only found as 'LF' or 'line feed'. Same for '\\t' and '\\r'.",
-    "suggestion": "Accept the C escapes \\n \\t \\r \\0 \\e and add 'newline' to the LF description."
+    "suggestion": "Accept the C escapes \\n \\t \\r \\0 \\e and add 'newline' to the LF description.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result panel, desktop and phone (all six reference-table tools: http-status, mime-lookup, http-headers-reference, git-commands, ascii-table, regex-library)",
     "what": "The result is tab-separated text in a wrapping <pre>, so columns never line up and long cells wrap into the next column: with '4xx' the reason phrases and meanings run together over three lines each; the full ASCII table (empty input) wraps every row onto two lines in the narrow result panel. The rows are in data.rows (src/engines/developer/reference.ts) but are only shown as text.",
-    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result."
+    "suggestion": "Render data.rows as an HTML table (columns from the engine) for the reference engine, keeping the TSV for Copy result.",
+    "fixed": true
    }
   ]
  },
@@ -199,19 +220,22 @@
     "severity": "ux",
     "where": "Search",
     "what": "Search is one case-insensitive substring, so rows that exist are missed: 'color' (US spelling) and 'ip address' (row is 'IPv4 address') return 'Nothing in the regex table matches'. 'whitespace' also returns the URL row because its note mentions whitespace.",
-    "suggestion": "Add keywords/synonyms per row (color, ip, ip address, zip, postcode) and match words, as git-commands does."
+    "suggestion": "Add keywords/synonyms per row (color, ip, ip address, zip, postcode) and match words, as git-commands does.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result",
     "what": "The pattern is one cell of a wrapped tab-separated line (e.g. '^[^\\s@]+@[^\\s@]+\\.' then '[^\\s@]+$' on the next line), and Copy result copies the whole row with name, example and note; there is no way to copy just the regex, which is what the person came for.",
-    "suggestion": "Show each pattern in its own code block with its own copy button."
+    "suggestion": "Show each pattern in its own code block with its own copy button.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "No IPv6, hostname/domain, credit-card number or postcode patterns; 'ipv6' returns nothing although IPv4 is there.",
-    "suggestion": "Add the common ones, with notes on what they do not check."
+    "suggestion": "Add the common ones, with notes on what they do not check.",
+    "fixed": true
    }
   ]
  },
@@ -225,19 +249,22 @@
     "severity": "bug",
     "where": "Smart TV and game console UAs",
     "what": "A Samsung TV UA ('SMART-TV; Linux; Tizen 6.0 ... TV Safari') gives browser Safari 6.0, os Linux, device desktop; an Xbox UA gives device desktop; PlayStation 5 gives device unknown. Device type is the field these strings most clearly claim.",
-    "suggestion": "In src/engines/developer/user-agent.ts add a 'tv' / 'console' device for SMART-TV, SmartTV, Tizen, Web0S, HbbTV, AFT (Fire TV), CrKey, Xbox, PlayStation, Nintendo before the desktop fallback, and recognise Tizen/webOS as the OS."
+    "suggestion": "In src/engines/developer/user-agent.ts add a 'tv' / 'console' device for SMART-TV, SmartTV, Tizen, Web0S, HbbTV, AFT (Fire TV), CrKey, Xbox, PlayStation, Nintendo before the desktop fallback, and recognise Tizen/webOS as the OS.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Android in-app browsers",
     "what": "'Mozilla/5.0 (Linux; Android 13; Pixel 7 ...; wv) ... Version/4.0 Chrome/116 ... Instagram 300.0.0.0' is reported as browser Chrome 116. The '; wv)' token and 'Version/4.0' say it is an Android WebView inside the Instagram app, not Chrome; analytics users paste such strings precisely to tell them apart.",
-    "suggestion": "Report 'Android WebView' (and the app name when Instagram/FBAN/FBAV/Line/etc. is present) when '; wv)' is in the string."
+    "suggestion": "Report 'Android WebView' (and the app name when Instagram/FBAN/FBAV/Line/etc. is present) when '; wv)' is in the string.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Another example heading",
     "what": "The second worked example is titled 'IPhone Safari.' - the page capitalises the first letter of the example title (src/examples/developer.ts has 'iPhone Safari').",
-    "suggestion": "Do not upper-case example titles whose first word starts lower-case followed by a capital (iPhone, iPad, macOS, npm), or keep titles as written."
+    "suggestion": "Do not upper-case example titles whose first word starts lower-case followed by a capital (iPhone, iPad, macOS, npm), or keep titles as written.",
+    "fixed": true
    },
    {
     "severity": "ux",
@@ -257,19 +284,22 @@
     "severity": "bug",
     "where": "Input without a scheme but with a port: localhost:3000/api/v1/users?id=7",
     "what": "Instead of the 'include the scheme' error, it is parsed as protocol 'localhost:', empty host, pathname '3000/api/v1/users', pathSegments [\"3000\",\"api\",...]. A developer pasting a dev-server address gets a wrong breakdown with no warning (same for example.com:8080/x).",
-    "suggestion": "In url-tools.ts parseUrl() refuse (or prefix with http://) when the text matches ^[\\w.-]+:\\d+ i.e. the 'scheme' is followed by digits and no '//', with the existing 'include the scheme' message."
+    "suggestion": "In url-tools.ts parseUrl() refuse (or prefix with http://) when the text matches ^[\\w.-]+:\\d+ i.e. the 'scheme' is followed by digits and no '//', with the existing 'include the scheme' message.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Result for internationalised URLs",
     "what": "Host, username and path are shown only in encoded form: hostname 'xn--mnchen-3ya.de', username 'M%C3%BCller', pathSegments [\"stra%C3%9Fe\",\"%C3%A4%20b;x=1\"], while query values are decoded. A person cannot read the parts they typed.",
-    "suggestion": "Add decoded lines next to the encoded ones (hostname (Unicode): münchen.de; path segments decoded with decodeURIComponent)."
+    "suggestion": "Add decoded lines next to the encoded ones (hostname (Unicode): münchen.de; path segments decoded with decodeURIComponent).",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Malformed percent escape in the query",
     "what": "x=%E0%A4%A is shown as 'x = �%A' with no note that the escape is broken (URLSearchParams replaces invalid UTF-8 silently). Same on query-string-parser.",
-    "suggestion": "Detect U+FFFD in a decoded value whose raw form has no literal U+FFFD and add a note naming the bad escape."
+    "suggestion": "Detect U+FFFD in a decoded value whose raw form has no literal U+FFFD and add a note naming the bad escape.",
+    "fixed": true
    }
   ]
  },
@@ -283,19 +313,22 @@
     "severity": "bug",
     "where": "Value containing an encoded newline",
     "what": "msg=line1%0Aline2&b=2 is printed as 'msg = line1' then a bare 'line2' line, which reads as a separate (malformed) parameter. The text output has no way to show control characters.",
-    "suggestion": "Escape \\n, \\r and \\t in the text lines (or quote values containing them), keeping the raw value in data."
+    "suggestion": "Escape \\n, \\r and \\t in the text lines (or quote values containing them), keeping the raw value in data.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Text with no query",
     "what": "'no query here' is accepted and shown as a parameter named 'no query here' with an empty value, instead of the existing 'No query parameters found' message; a sentence or a plain path is treated as a key.",
-    "suggestion": "When the input has no '=', '&' or '?', give the 'No query parameters found' error."
+    "suggestion": "When the input has no '=', '&' or '?', give the 'No query parameters found' error.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Malformed percent escape",
     "what": "q=%E0%A4%A shows 'q = �%A' with no warning (see url-parser).",
-    "suggestion": "Flag values whose escapes are not valid UTF-8."
+    "suggestion": "Flag values whose escapes are not valid UTF-8.",
+    "fixed": true
    }
   ]
  },
@@ -315,19 +348,22 @@
     "severity": "ux",
     "where": "Result",
     "what": "The description promises to 'list what was removed', but the page shows only the cleaned URL; the removed names (e.g. utm_source, fbclid, gclid) are only inside Copy as JSON. With nothing removed (an Amazon or YouTube link) the URL comes back unchanged with no word saying nothing was found.",
-    "suggestion": "Add a line under the URL: 'Removed: utm_source, fbclid, gclid' or 'No tracking parameters found'."
+    "suggestion": "Add a line under the URL: 'Removed: utm_source, fbclid, gclid' or 'No tracking parameters found'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Coverage",
     "what": "Very common share-tracking parameters are kept: YouTube and Spotify 'si', Instagram 'igsh' (successor of igshid), X/Twitter 'ref_src'/'s'/'t' on status links, Klaviyo '_kx'. The YouTube share link watch?v=...&si=AbCdEf123&feature=share comes back untouched.",
-    "suggestion": "Add si (at least for youtube.com/youtu.be/spotify.com hosts), igsh, ref_src, _kx to TRACKING in src/engines/developer/url-tools.ts."
+    "suggestion": "Add si (at least for youtube.com/youtu.be/spotify.com hosts), igsh, ref_src, _kx to TRACKING in src/engines/developer/url-tools.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "International URLs",
     "what": "'Leaving every other parameter untouched' is not what happens to the rest of the URL: https://münchen.de/straße?utm_source=x&q=café comes back as https://xn--mnchen-3ya.de/stra%C3%9Fe?q=caf%C3%A9 - punycode host and percent-encoded path and value, which is ugly to paste into a chat.",
-    "suggestion": "Rebuild the result from the input text by removing only the dropped pairs (string surgery on the original), instead of returning url.href."
+    "suggestion": "Rebuild the result from the input text by removing only the dropped pairs (string surgery on the original), instead of returning url.href.",
+    "fixed": true
    }
   ]
  },
@@ -341,7 +377,8 @@
     "severity": "ux",
     "where": "Result",
     "what": "Same as url-cleaner: what was removed is not shown on the page, and the host/path/values are re-encoded (punycode, %C3%A9) rather than left as typed.",
-    "suggestion": "See url-cleaner."
+    "suggestion": "See url-cleaner.",
+    "fixed": true
    }
   ]
  },
@@ -355,13 +392,15 @@
     "severity": "copy",
     "where": "Field hints",
     "what": "Each hint only restates the name ('Value for utm_term.', 'Value for utm_content.', 'Value for utm_id.'). A marketer new to UTM cannot tell what term vs content vs id are for, or what to type.",
-    "suggestion": "Explain with examples: source = who sends the traffic (google, newsletter); medium = the channel (email, cpc, social); campaign = the promotion (winter_sale); term = paid search keyword; content = which link or ad variant (hero_button); id = your campaign ID."
+    "suggestion": "Explain with examples: source = who sends the traffic (google, newsletter); medium = the channel (email, cpc, social); campaign = the promotion (winter_sale); term = paid search keyword; content = which link or ad variant (hero_button); id = your campaign ID.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Existing upper-case UTM key",
     "what": "https://example.com/?UTM_SOURCE=old with source 'new' gives ?UTM_SOURCE=old&utm_source=new - two sources - while utm-cleaner on the same site treats UTM_SOURCE as a UTM parameter and removes it. 'Replacing any existing values' is then not true.",
-    "suggestion": "Compare keys case-insensitively in utmBuild's dropPairs call (url-tools.ts line 148), as urlClean does."
+    "suggestion": "Compare keys case-insensitively in utmBuild's dropPairs call (url-tools.ts line 148), as urlClean does.",
+    "fixed": true
    }
   ]
  },
@@ -375,13 +414,15 @@
     "severity": "bug",
     "where": "Windows bind mounts (-v C:\\Users\\me\\app:/app)",
     "what": "Unquoted, the backslashes are eaten as POSIX escapes, giving the volume \"C:Usersmeapp:/app\"; quoted or not, the drive letter is also taken as a named volume, so a top-level 'volumes: C: external: true' is added, and docker compose up would fail looking for an external volume called C. Windows users paste exactly this form from Docker Desktop docs.",
-    "suggestion": "In src/engines/developer/docker.ts treat ^[A-Za-z]:[\\\\/] as a host path (bind mount, never a named volume), and when the command contains such paths keep backslashes literal (or refuse with 'quote Windows paths')."
+    "suggestion": "In src/engines/developer/docker.ts treat ^[A-Za-z]:[\\\\/] as a host path (bind mount, never a named volume), and when the command contains such paths keep backslashes literal (or refuse with 'quote Windows paths').",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Windows cmd line continuations (^)",
     "what": "'docker run -d ^ / -p 80:80 ^ / nginx' (cmd.exe style) gives a service with image \"^\" and command ['-p','80:80','^','nginx'] - a wrong file with no warning. PowerShell backtick continuations get 'The command uses a backtick substitution, which only a shell can resolve', which misnames the problem.",
-    "suggestion": "Detect a trailing ^ or ` at line ends and either join the lines or say 'this is a Windows cmd/PowerShell line continuation; put the command on one line or use \\ continuations'. The same shellWords() is used by curl-converter."
+    "suggestion": "Detect a trailing ^ or ` at line ends and either join the lines or say 'this is a Windows cmd/PowerShell line continuation; put the command on one line or use \\ continuations'. The same shellWords() is used by curl-converter.",
+    "fixed": true
    }
   ]
  },
@@ -395,31 +436,36 @@
     "severity": "bug",
     "where": "To = curl (normalised curl command)",
     "what": "curl -sSL -k https://example.com/install.sh -o install.sh becomes plain 'curl https://example.com/install.sh' with a comment that -s, -S, -L, -k and -o 'have no equivalent here'. They all have an equivalent in curl itself: the normalised command no longer follows redirects (-L), fails on self-signed TLS (-k) and prints to the terminal instead of a file.",
-    "suggestion": "In http-snippets.ts toCurl(), re-emit the skipped options (keep them in Request) instead of dropping them; only fetch/axios/httpie need the 'dropped' note."
+    "suggestion": "In http-snippets.ts toCurl(), re-emit the skipped options (keep them in Request) instead of dropping them; only fetch/axios/httpie need the 'dropped' note.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Chrome DevTools 'Copy as cURL (cmd)' input",
     "what": "The Windows cmd form (lines ending in ^, quotes written ^\") fails with 'The curl command has 4 URLs (https://api.example.com/v1/items, ^, ^, ^); pass one request at a time', which does not tell the person what is wrong. Windows users get this form from Chrome and Edge by default.",
-    "suggestion": "Recognise ^ line endings and ^-escapes (or say 'this is the Windows cmd form; use Copy as cURL (bash)')."
+    "suggestion": "Recognise ^ line endings and ^-escapes (or say 'this is the Windows cmd form; use Copy as cURL (bash)').",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "A pipe after the command ('... -d '{\"a\":1}' | jq .')",
     "what": "The error says 'The command uses the shell operator \"|\" outside quotes, which only a shell can resolve; replace it with its literal value' - there is no literal value of a pipe.",
-    "suggestion": "For | ; & > < say 'remove everything after the curl command (| jq ., > out.json ...)'."
+    "suggestion": "For | ; & > < say 'remove everything after the curl command (| jq ., > out.json ...)'.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "-F name=value",
     "what": "Any -F is refused with 'multipart forms, uploads and config files need local files', but -F 'name=value' (no @) has no local file; the real reason is that multipart bodies are not supported.",
-    "suggestion": "Say 'multipart form fields (-F) are not supported yet' for -F without @."
+    "suggestion": "Say 'multipart form fields (-F) are not supported yet' for -F without @.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Common options refused",
     "what": "--no-progress-meter and --http3 (no effect on the request) and --oauth2-bearer (an Authorization: Bearer header) and --url-query (query parameters) are rejected as unsupported, so the whole conversion fails.",
-    "suggestion": "Add --no-progress-meter, --http3, --http2-prior-knowledge, --tlsv1.2 to the 'skip' list; map --oauth2-bearer to a header and --url-query like -G --data-urlencode."
+    "suggestion": "Add --no-progress-meter, --http3, --http2-prior-knowledge, --tlsv1.2 to the 'skip' list; map --oauth2-bearer to a header and --url-query like -G --data-urlencode.",
+    "fixed": true
    }
   ]
  },
@@ -433,13 +479,15 @@
     "severity": "ux",
     "where": "Body a=1&b=2 with no Content-Type",
     "what": "A form-encoded body gets 'Content-Type: text/plain', which most servers (PHP, Express urlencoded, Rails) will not parse as a form. It is documented in the hint, but a key=value&key=value body is almost always meant as a form (same on fetch, axios, httpie generators).",
-    "suggestion": "Use application/x-www-form-urlencoded when the body matches ^[^=&\\s]+=[^&\\s]*(&[^=&\\s]+=[^&\\s]*)*$, or mention the choice in a comment line of the output."
+    "suggestion": "Use application/x-www-form-urlencoded when the body matches ^[^=&\\s]+=[^&\\s]*(&[^=&\\s]+=[^&\\s]*)*$, or mention the choice in a comment line of the output.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ]
  },
@@ -453,7 +501,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ]
  },
@@ -467,7 +516,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ]
  },
@@ -481,7 +531,8 @@
     "severity": "ux",
     "where": "Input form",
     "what": "The request URL is entered in a tall multi-line 'Input' box with an 'Open file' link, though it is a single URL; the form reads as if a file or body were expected first.",
-    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input."
+    "suggestion": "Use a one-line URL field (no Open file) for the http-snippet tools' input.",
+    "fixed": true
    }
   ]
  },
@@ -495,13 +546,15 @@
     "severity": "ux",
     "where": "Result",
     "what": "The description promises named groups, but the text result lists groups positionally only ('groups: [\"zoë\",\"example.com\"]'); the names user/domain appear only in Copy as JSON. There is also no highlighting of the matches in the text, so with a log of many lines the person must count characters from '[39-59]'.",
-    "suggestion": "Print named groups as 'user=zoë, domain=example.com' and highlight matches in a copy of the input."
+    "suggestion": "Print named groups as 'user=zoë, domain=example.com' and highlight matches in a copy of the input.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Pattern pasted with slashes and flags (/\\d+/g)",
     "what": "A pattern copied from JavaScript source as /\\d+/g is taken literally (/\\/\\d+\\/g/g) and reports '0 matches' with no hint, though the hint below the field says 'without the surrounding slashes'.",
-    "suggestion": "When the pattern matches ^/(.+)/([dgimsuvy]*)$, use the inner source and flags (with a note), or warn that the slashes are being matched literally."
+    "suggestion": "When the pattern matches ^/(.+)/([dgimsuvy]*)$, use the inner source and flags (with a note), or warn that the slashes are being matched literally.",
+    "fixed": true
    }
   ]
  }

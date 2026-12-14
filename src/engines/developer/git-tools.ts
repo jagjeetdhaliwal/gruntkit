@@ -33,8 +33,20 @@ function gitignore(input: string) {
     if (!key) throw new ToolError(`No .gitignore template named "${name}". Available: ${Object.keys(IGNORE).join(', ')}`);
     if (!keys.includes(key)) keys.push(key);
   }
-  const text = `${keys.map((key) => `# ${IGNORE[key]!.title}\n${IGNORE[key]!.rules}`).join('\n\n')}\n`;
-  return { text, data: { templates: keys, available: Object.keys(IGNORE) } };
+  // A rule an earlier template already gave is left out, so the file lists each pattern once.
+  const seen = new Set<string>();
+  const dropped: string[] = [];
+  const sections = keys.map((key) => {
+    const rules = IGNORE[key]!.rules.split('\n').filter((rule) => {
+      if (!seen.has(rule)) return seen.add(rule);
+      dropped.push(rule);
+      return false;
+    });
+    return `# ${IGNORE[key]!.title}\n${rules.join('\n')}`;
+  });
+  const text = `${sections.join('\n\n')}\n`;
+  const note = dropped.length ? `${dropped.length} rule${dropped.length === 1 ? '' : 's'} given by more than one template ${dropped.length === 1 ? 'is' : 'are'} listed once, under the first: ${[...new Set(dropped)].join(' ')}` : undefined;
+  return { text, data: { templates: keys, duplicatesDropped: dropped.length, available: Object.keys(IGNORE) }, ...(note ? { note } : {}) };
 }
 
 // ---------- Conventional Commits 1.0.0 ----------
@@ -43,18 +55,21 @@ const COMMIT_TYPES = ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test'
 
 function commit(args: Record<string, any>) {
   const description = (args.input as string).trim();
-  if (description === '' || /[\r\n]/.test(description)) throw new ToolError('input is the one-line description of the change; put longer text in body');
+  if (description === '') throw new ToolError('input is empty; give a one-line description of the change, such as "add CSV export"');
+  if (/[\r\n]/.test(description)) throw new ToolError('input is the one-line description but has a line break; keep it to one line and put the longer text in body');
   const scope = (args.scope as string).trim();
   if (/[()\s:!]/.test(scope)) throw new ToolError('scope must be a single word without spaces, parentheses, ":" or "!" (for example "parser")');
   const breakingText = (args.breakingDescription as string).trim();
   // A line break would end the footer and let the rest read as footers or body of its own.
   if (/[\r\n]/.test(breakingText)) throw new ToolError('breakingDescription must be one line; put the longer explanation in body');
-  const breaking = Boolean(args.breaking) || breakingText !== '';
-  const header = `${args.type}${scope ? `(${scope})` : ''}${breaking ? '!' : ''}: ${description}`;
   const footers = lines(args.footers);
   for (const footer of footers) {
     if (!/^(?:BREAKING CHANGE|[A-Za-z][A-Za-z0-9-]*)(?:: | #)\S/.test(footer)) throw new ToolError(`Footer "${footer}" is not "Token: value" or "Token #value" (use hyphens in the token, such as Reviewed-by: Ada)`);
   }
+  // The spec makes a BREAKING CHANGE (or BREAKING-CHANGE) footer a breaking change on its own.
+  const breakingFooter = footers.some((footer) => /^BREAKING[ -]CHANGE(?:: | #)/.test(footer));
+  const breaking = Boolean(args.breaking) || breakingText !== '' || breakingFooter;
+  const header = `${args.type}${scope ? `(${scope})` : ''}${breaking ? '!' : ''}: ${description}`;
   if (breakingText) footers.unshift(`BREAKING CHANGE: ${breakingText}`);
   const body = (args.body as string).trim();
   const message = [header, body, footers.join('\n')].filter(Boolean).join('\n\n');
@@ -63,7 +78,19 @@ function commit(args: Record<string, any>) {
 
 // ---------- branch names ----------
 
-const slug = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Letters that accent folding leaves alone, and Cyrillic and Greek, spelled in Latin letters
+// (Cyrillic as in BGN/PCGN, Greek as in ELOT 743, both simplified to plain a-z).
+const LATIN: Record<string, string> = {
+  ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ł: 'l', ı: 'i',
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  є: 'ye', і: 'i', ї: 'yi', ґ: 'g', ў: 'u', ј: 'j', љ: 'lj', њ: 'nj', ћ: 'c', ђ: 'dj', џ: 'dz',
+  α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p',
+  ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o',
+};
+
+const slug = (text: string) => text.toLowerCase().replace(/[^\x00-\x7f]/g, (char) => LATIN[char] ?? LATIN[char.normalize('NFKD').replace(/\p{M}/gu, '')] ?? char)
+  .normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 function branch(args: Record<string, any>) {
   const max = wholeNumber(args.maxLength, 'maxLength', 10, 244);
@@ -72,7 +99,11 @@ function branch(args: Record<string, any>) {
   if (!/^[A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/.test(issue)) throw new ToolError('issue must be an id such as 123 or PROJ-42 (letters, digits and hyphens)');
   const prefix = `${type ? `${type}/` : ''}${issue ? `${issue}-` : ''}`;
   let title = slug(args.input);
-  if (title === '' && issue === '') throw new ToolError('input has no letters or digits to build a branch name from');
+  if (title === '' && issue === '') {
+    throw new ToolError(/[\p{L}\p{N}]/u.test(args.input)
+      ? 'input has no Latin letters (a-z) or digits to build a branch name from, and branch names here use ASCII only; add an issue id (issue) or give an English title'
+      : 'input has no letters or digits to build a branch name from');
+  }
   const room = max - prefix.length;
   if (room < 1 && title !== '') throw new ToolError(`maxLength ${max} leaves no room for the title after "${prefix}"`);
   if (title.length > room) {
@@ -226,7 +257,7 @@ export const gitignoreEngine: Engine = {
 export const conventionalCommit: Engine = {
   id: 'conventional-commit',
   params: {
-    input: text('One-line description of the change.'),
+    input: { type: 'string', description: 'One-line description of the change.', required: true },
     type: { type: 'enum', values: COMMIT_TYPES, description: 'Commit type.', required: true },
     scope: { type: 'string', description: 'Optional scope, shown in parentheses.', default: '' },
     body: { type: 'text', description: 'Optional longer explanation.', default: '' },
@@ -296,10 +327,11 @@ export const semverSort: Engine = {
   id: 'semver-sort',
   params: { input: text('Versions, one per line.'), descending: { type: 'boolean', description: 'Sort from highest to lowest.', default: false } },
   run({ input, descending }) {
-    const versions = lines(input).map(parseVersion);
+    // Order by the parsed version but print each line as written, so tags keep their "v".
+    const versions = lines(input).map((line) => ({ text: line.trim(), version: parseVersion(line) }));
     if (versions.length === 0) throw new ToolError('input is empty; pass one version per line');
-    versions.sort((a, b) => compareVersions(a, b) * (descending ? -1 : 1));
-    const sorted = versions.map(format);
+    versions.sort((a, b) => compareVersions(a.version, b.version) * (descending ? -1 : 1));
+    const sorted = versions.map((entry) => entry.text);
     return { text: sorted.join('\n'), data: { versions: sorted, lowest: sorted[descending ? sorted.length - 1 : 0], highest: sorted[descending ? 0 : sorted.length - 1] } };
   },
 };

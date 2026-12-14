@@ -1,7 +1,7 @@
 {
  "tool": "jwt-verify",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Tokens made with PyJWT 2.15 + cryptography 51 (keys generated fresh, public halves pasted). Also checked by hand and passing: PS256, RS512, ES384, hex and Base64 HMAC secrets, wrong HMAC secret, JWKS without the signing key, nbf, issuer/audience mismatch, exp as a string, private key refused, JWE refused. Security holds: tampered, wrong-key, alg none and HS256-with-PEM (algorithm confusion) never report valid. __proto__/constructor claims stay own keys; Object.prototype.polluted stays undefined. Open: (1) b-jwks-null: a JWK Set entry that is null crashes (TypeError reading kty) in candidateKeys/jwkList; (2) b-oct-no-k: an oct JWK without k (or k empty) crashes with DOMException 'Zero-length key'; (3) b-huge-exp: exp beyond the Date range (1e300) crashes with RangeError in toISOString instead of answering.",
  "cases": [
   {
@@ -250,6 +250,71 @@
     }
    },
    "source": "security: claims are own keys; Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "e-token-json-quotes",
+   "kind": "edge",
+   "title": "a token copied with its JSON quotes",
+   "args": {
+    "token": "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLnRlc3QiLCJhdWQiOiJhcGkiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.Jn1dyMRAKooHoQz_zxtfWPH6dpmWZoqOSwtjVW8qkkk\"",
+    "secret": "a-string-secret-at-least-256-bits-long",
+    "at": "2026-01-01T00:30:00Z"
+   },
+   "expect": {
+    "contains": [
+     "valid: signature verified (HS256)"
+    ]
+   },
+   "source": "Python hmac SHA-256 over header.payload gives the token's signature. Added after the by-hand review (2026-12-14): the quotes made the header fail to decode."
+  },
+  {
+   "id": "e-token-wrapped",
+   "kind": "edge",
+   "title": "a token broken over lines, as copied from a log",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODk\nwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLnRlc3QiLCJhdWQiOiJhc\r\n  GkiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.Jn1dyMRAKooHoQz_zxtfWPH6dpmWZoqOSwtjVW8qkkk",
+    "secret": "a-string-secret-at-least-256-bits-long",
+    "at": "2026-01-01T00:30:00Z"
+   },
+   "expect": {
+    "contains": [
+     "valid: signature verified (HS256)"
+    ]
+   },
+   "source": "Python hmac SHA-256; Base64URL has no whitespace, so line breaks are dropped. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-alg-lower-case",
+   "kind": "edge",
+   "title": "expected algorithm typed in small letters",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLnRlc3QiLCJhdWQiOiJhcGkiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.Jn1dyMRAKooHoQz_zxtfWPH6dpmWZoqOSwtjVW8qkkk",
+    "secret": "a-string-secret-at-least-256-bits-long",
+    "algorithm": "hs256",
+    "at": "2026-01-01T00:30:00Z"
+   },
+   "expect": {
+    "contains": [
+     "valid: signature verified (HS256)"
+    ]
+   },
+   "source": "JOSE algorithm names are fixed (RFC 7518), so hs256 can only mean HS256. Added after the by-hand review (2026-12-14): it was rejected as a mismatch."
+  },
+  {
+   "id": "e-secret-in-key-box",
+   "kind": "edge",
+   "title": "an HMAC secret given as key still works (older calls)",
+   "args": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLnRlc3QiLCJhdWQiOiJhcGkiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.Jn1dyMRAKooHoQz_zxtfWPH6dpmWZoqOSwtjVW8qkkk",
+    "key": "a-string-secret-at-least-256-bits-long",
+    "at": "2026-01-01T00:30:00Z"
+   },
+   "expect": {
+    "contains": [
+     "valid: signature verified (HS256)"
+    ]
+   },
+   "source": "Python hmac SHA-256. Added after the by-hand review (2026-12-14): HMAC secrets moved to their own masked secret box; key is kept as a fallback."
   }
  ]
 }

@@ -36,7 +36,9 @@ function parseField(text: string, field: (typeof FIELDS)[number]): number[] {
     if (part === '') fail('empty list item');
     const [range, stepText, extra] = part.split('/');
     if (extra !== undefined || stepText === '') fail('a step is written as range/number, such as */15');
-    if (/[?LW#]/i.test(part) && !/^[a-z]{3}/i.test(part)) fail('the Quartz characters ? L W # are not part of standard five-field cron');
+    // Quartz extras: ? and # anywhere, and L or W after a number or a day name (L, 15W, FRIL, MON#2).
+    const afterName = 'names' in field && (field.names as readonly string[]).includes(part.slice(0, 3).toLowerCase()) ? part.slice(3) : part;
+    if (/[?#]/.test(part) || /^\d*[LW]+$/i.test(afterName)) fail('the Quartz characters ? L W # are not part of standard five-field cron');
     let from: number;
     let to: number;
     if (range === '*') [from, to] = [field.min, field.name === 'day-of-week' ? 6 : field.max];
@@ -80,6 +82,7 @@ export const cron: Engine = {
   run({ input, count, from }) {
     wholeNumber(count, 'count', 0, 100);
     const raw = (input as string).trim();
+    if (raw === '') throw new ToolError('Enter a cron expression, such as 0 9 * * 1-5 (09:00 on weekdays)');
     if (raw.toLowerCase() === '@reboot') throw new ToolError('@reboot runs once at startup and has no schedule to describe');
     const expression = Object.hasOwn(MACROS, raw.toLowerCase()) ? MACROS[raw.toLowerCase()]! : raw;
     const parts = expression.split(/\s+/);
@@ -109,9 +112,11 @@ export const cron: Engine = {
     const description = `Runs ${time}, ${day}${month}. Times are in the scheduler's time zone.`;
 
     let start: number;
-    if (from !== '') assertRealDate(from, 'from');
+    // The ISO shape is checked first, so 14/12/2026 gets the format hint rather than "no month 14".
+    const isoShape = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(from);
+    if (from !== '' && isoShape) assertRealDate(from, 'from');
     if (from === '') start = Date.now();
-    else if (/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(from) && !Number.isNaN(Date.parse(from))) start = Date.parse(from);
+    else if (isoShape && !Number.isNaN(Date.parse(from))) start = Date.parse(from);
     else throw new ToolError('from must be an ISO 8601 date (2025-01-31) or a date-time with Z or an offset (2025-01-31T09:00:00Z)');
 
     const nextRuns: string[] = [];
@@ -132,7 +137,12 @@ export const cron: Engine = {
     }
     const never = count > 0 && nextRuns.length === 0;
     const data = { expression, description, fields: { minute: minutes, hour: hours, dayOfMonth: doms, month: months, dayOfWeek: dows }, nextRunsUtc: nextRuns, neverRuns: never };
-    const text = [description, ...(never ? ['This schedule never runs: no such calendar date exists.'] : nextRuns.length > 0 ? ['Next runs if the scheduler uses UTC:', ...nextRuns] : [])].join('\n');
+    const fieldLines = [
+      `minute: ${compact(minutes)}`, `hour: ${compact(hours)}`, `day-of-month: ${compact(doms)}`,
+      `month: ${compact(months, (n) => MONTH_NAMES[n - 1]!)}`, `day-of-week: ${compact(dows, (n) => DAY_NAMES[n]!)}`,
+    ];
+    const runs = never ? ['This schedule never runs: no such calendar date exists.'] : nextRuns.length > 0 ? ['Next runs if the scheduler uses UTC:', ...nextRuns] : [];
+    const text = [description, '', ...fieldLines, ...(runs.length ? ['', ...runs] : [])].join('\n');
     return { text, data };
   },
 };

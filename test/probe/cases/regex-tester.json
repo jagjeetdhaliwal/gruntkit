@@ -13,7 +13,7 @@
     "pattern": "(?<y>\\d{4})-(?<m>\\d{2})-(?<d>\\d{2})"
    },
    "expect": {
-    "text": "2 matches for /(?<y>\\d{4})-(?<m>\\d{2})-(?<d>\\d{2})/g\n1. [4-14] \"2024-02-29\" groups: [\"2024\",\"02\",\"29\"]\n2. [21-31] \"2024-03-01\" groups: [\"2024\",\"03\",\"01\"]",
+    "text": "2 matches for /(?<y>\\d{4})-(?<m>\\d{2})-(?<d>\\d{2})/g\n1. [4-14] \"2024-02-29\" groups: [\"2024\",\"02\",\"29\"] named: y=\"2024\", m=\"02\", d=\"29\"\n2. [21-31] \"2024-03-01\" groups: [\"2024\",\"03\",\"01\"] named: y=\"2024\", m=\"03\", d=\"01\"",
     "data": {
      "count": 2,
      "matches": [
@@ -50,7 +50,7 @@
      ]
     }
    },
-   "source": "python re.finditer(r'(?P<y>\\d{4})-(?P<m>\\d{2})-(?P<d>\\d{2})') spans (4,14) and (21,31)"
+   "source": "python re.finditer(r'(?P<y>\\d{4})-(?P<m>\\d{2})-(?P<d>\\d{2})') spans (4,14) and (21,31). Changed after the by-hand review (2026-12-14): named groups are shown by name in the text"
   },
   {
    "id": "n-no-g",
@@ -182,6 +182,50 @@
     }
    },
    "source": "ECMAScript sticky"
+  },
+  {
+   "id": "e-pasted-literal",
+   "kind": "edge",
+   "title": "a /pattern/flags literal pasted from JavaScript",
+   "args": {
+    "input": "a 12 b 345",
+    "pattern": "/\\d+/g"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "matches": [
+      {
+       "match": "12"
+      },
+      {
+       "match": "345"
+      }
+     ]
+    }
+   },
+   "source": "ECMAScript RegularExpressionLiteral /body/flags; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-plain-slashes",
+   "kind": "edge",
+   "title": "a path in slashes is still matched literally",
+   "args": {
+    "input": "GET /api/ x",
+    "pattern": "/api/"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "matches": [
+      {
+       "match": "/api/",
+       "index": 4
+      }
+     ]
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   },
   {
    "id": "b-catastrophic",

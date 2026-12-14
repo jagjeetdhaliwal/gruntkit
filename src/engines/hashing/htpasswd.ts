@@ -64,7 +64,7 @@ export const htpasswd: Engine = {
   id: 'htpasswd',
   params: {
     username: { type: 'string', description: 'The user name. It may not contain a colon or a line break.', required: true },
-    password: { type: 'string', description: 'The password. It is hashed where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
+    password: { type: 'string', description: 'The password. It is hashed where the tool runs and is not stored or sent anywhere. For bcrypt it may be at most 72 bytes as UTF-8, since bcrypt ignores the rest.', required: true, secret: true },
     algorithm: { type: 'enum', values: ['bcrypt', 'apr1', 'sha1'], description: 'bcrypt (htpasswd -B, recommended), apr1 (Apache MD5, htpasswd -m) or sha1 ({SHA}, unsalted, htpasswd -s; avoid).', default: 'bcrypt' },
     cost: { type: 'number', description: 'bcrypt cost (4-17): each step doubles the work. htpasswd uses 5 by default; 10 or more is better.', default: 10 },
     salt: { type: 'string', description: 'Salt to use instead of a random one, to reproduce a hash: 22 characters for bcrypt, up to 8 for apr1.', default: '' },
@@ -76,14 +76,20 @@ export const htpasswd: Engine = {
       const result = await check(password, line);
       const user = line.includes(':') && !line.startsWith('$') ? line.slice(0, line.indexOf(':')) : '';
       if (user && username && user !== username) throw new ToolError(`The line is for user "${user}", not "${username}"`);
-      return { text: result.match ? 'match: the password is correct' : 'no match: the password is wrong', data: result };
+      // A hash made elsewhere (Apache's htpasswd cuts silently) may come from a longer password, so check it, but say so.
+      const cut = result.algorithm === 'bcrypt' && utf8(password).length > 72;
+      const text = result.match
+        ? cut ? 'match on the first 72 bytes: bcrypt ignores the rest of the password, so any password that starts with the same 72 bytes also matches' : 'match: the password is correct'
+        : 'no match: the password is wrong';
+      return { text, data: { ...result, ...(cut ? { onlyFirst72Bytes: true } : {}) } };
     }
     if (username === '' || /[:\r\n]/.test(username)) throw new ToolError('username must be non-empty and may not contain a colon or a line break');
     if (algorithm === 'bcrypt' && (!Number.isInteger(cost) || cost < 4 || cost > 17)) throw new ToolError('cost must be a whole number from 4 to 17');
     const warnings: string[] = [];
     let hash: string;
     if (algorithm === 'bcrypt') {
-      if (utf8(password).length > 72) warnings.push('bcrypt uses only the first 72 bytes of the password; the rest is ignored');
+      const bytes = utf8(password).length;
+      if (bytes > 72) throw new ToolError(`The password is ${bytes} bytes as UTF-8, but bcrypt uses only the first 72 and ignores the rest, so anything starting with the same 72 bytes would also be accepted; use a shorter password (72 bytes is 72 plain letters, but fewer accented letters, CJK characters or emoji), or apr1`);
       hash = bcrypt(password, cost, salt || randomBcryptSalt());
     } else if (algorithm === 'apr1') {
       hash = apr1(password, salt || randomApr1Salt());

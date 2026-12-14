@@ -143,6 +143,108 @@
    }
   },
   {
+   "id": "e-windows-path",
+   "kind": "edge",
+   "title": "a Windows bind mount, unquoted",
+   "args": {
+    "input": "docker run -d -v C:\\Users\\me\\app:/app -p 80:80 nginx"
+   },
+   "expect": {
+    "data": {
+     "compose": {
+      "services": {
+       "nginx": {
+        "image": "nginx",
+        "ports": [
+         "80:80"
+        ],
+        "volumes": [
+         "C:\\Users\\me\\app:/app"
+        ]
+       }
+      }
+     }
+    },
+    "matches": "^(?![\\s\\S]*\\nvolumes:)"
+   },
+   "source": "docker compose config reads \"C:\\\\Users\\\\me\\\\app:/app\" as type bind, source C:\\Users\\me\\app; no external volume C; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-windows-forward-slash",
+   "kind": "edge",
+   "title": "a drive letter with forward slashes is a bind mount",
+   "args": {
+    "input": "docker run -v \"C:/data:/data\" nginx"
+   },
+   "expect": {
+    "data": {
+     "compose": {
+      "services": {
+       "nginx": {
+        "volumes": [
+         "C:/data:/data"
+        ]
+       }
+      }
+     }
+    },
+    "matches": "^(?![\\s\\S]*\\nvolumes:)"
+   },
+   "source": "docker compose config: type bind, source C:/data; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-cmd-continuations",
+   "kind": "edge",
+   "title": "Windows cmd ^ line continuations",
+   "args": {
+    "input": "docker run -d ^\n  -p 80:80 ^\n  -e \"A=1 2\" ^\n  nginx"
+   },
+   "expect": {
+    "data": {
+     "compose": {
+      "services": {
+       "nginx": {
+        "image": "nginx",
+        "ports": [
+         "80:80"
+        ],
+        "environment": [
+         "A=1 2"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "source": "cmd.exe: ^ at a line end continues the command; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-powershell-continuations",
+   "kind": "edge",
+   "title": "PowerShell backtick continuations",
+   "args": {
+    "input": "docker run -d `\n  -p 80:80 `\n  -e 'B=x y' `\n  nginx"
+   },
+   "expect": {
+    "data": {
+     "compose": {
+      "services": {
+       "nginx": {
+        "image": "nginx",
+        "ports": [
+         "80:80"
+        ],
+        "environment": [
+         "B=x y"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "source": "PowerShell: a backtick at a line end continues the command; added after the by-hand review (2026-12-14)"
+  },
+  {
    "id": "b-not-docker",
    "kind": "breaking",
    "title": "not a docker run command",

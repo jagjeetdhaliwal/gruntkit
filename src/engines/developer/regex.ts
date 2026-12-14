@@ -35,11 +35,17 @@ export const regexTest: Engine = {
   id: 'regex-test',
   params: {
     input: { type: 'text', description: 'The text to test the pattern against.', required: true },
-    pattern,
+    pattern: { ...pattern, description: 'JavaScript regular expression source, such as \\d+. A literal pasted from code, such as /\\d+/g, is read as its pattern and flags.' },
     flags: flagsParam('g', 'Without g only the first match is reported.'),
   },
   async run({ input, pattern, flags }, platform) {
-    const regex = compile(pattern, flags);
+    // A literal copied from JavaScript (/\d+/g) is read as its source and flags. Without flags it is taken
+    // that way only when the inside looks like a regex, so a plain path such as /api/ still matches itself.
+    const literal = /^\/(.+)\/([dgimsuvy]*)$/s.exec(pattern);
+    const isLiteral = literal !== null && (literal[2] !== '' || /[\\[\](){}*+?^$|.]/.test(literal[1]!));
+    const source = isLiteral ? literal![1]! : (pattern as string);
+    const allFlags = isLiteral ? [...new Set([...(flags as string), ...literal![2]!])].join('') : (flags as string);
+    const regex = compile(source, allFlags);
     await guard(platform, regex, input);
     const matches = collect(regex, input).map((match) => ({
       match: match[0],
@@ -48,9 +54,11 @@ export const regexTest: Engine = {
       groups: match.slice(1).map((group) => group ?? null),
       named: match.groups ? { ...match.groups } : {},
     }));
-    const lines = matches.map((m, i) => `${i + 1}. [${m.index}-${m.end}] ${JSON.stringify(m.match)}${m.groups.length ? ` groups: ${JSON.stringify(m.groups)}` : ''}`);
+    const named = (m: (typeof matches)[number]) => Object.entries(m.named).map(([name, value]) => `${name}=${value === undefined ? 'unset' : JSON.stringify(value)}`).join(', ');
+    const lines = matches.map((m, i) => `${i + 1}. [${m.index}-${m.end}] ${JSON.stringify(m.match)}${m.groups.length ? ` groups: ${JSON.stringify(m.groups)}` : ''}${Object.keys(m.named).length ? ` named: ${named(m)}` : ''}`);
     const text = [`${matches.length} ${matches.length === 1 ? 'match' : 'matches'} for /${regex.source}/${regex.flags}`, ...lines].join('\n');
-    return { text, data: { matched: matches.length > 0, count: matches.length, matches } };
+    const note = isLiteral ? `Read as a JavaScript regex literal: pattern ${source}, flags ${allFlags || '(none)'}. To match the slashes themselves, write them as \\/.` : undefined;
+    return { text, data: { matched: matches.length > 0, count: matches.length, matches }, ...(note ? { note } : {}) };
   },
 };
 

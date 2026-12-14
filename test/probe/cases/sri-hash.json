@@ -1,7 +1,7 @@
 {
  "tool": "sri-hash",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Digests from python3.12 hashlib and openssl dgst, Base64 per the W3C SRI spec. Files are hashed as raw bytes.",
  "cases": [
   {
@@ -234,6 +234,80 @@
     "url": "javascript:alert(1)"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-png-no-tag",
+   "kind": "edge",
+   "title": "a PNG gets its integrity value but no <script> tag",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "x.png",
+       "hex": "89504e470d0a1a0a"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "text": "sha384-NWEhafvtpWwh8GQaE1emiuvvCQ76UsX+wZ2sxQ2Ou7QJ5gGftt/+ZDuPAbo1l7FM\n(no tag: this is not a script or stylesheet; browsers check integrity only on <script>, on <link> with rel stylesheet, preload or modulepreload, and in fetch())"
+   },
+   "source": "Python base64(hashlib.sha384(bytes)). Added after the by-hand review (2026-12-14): a PNG was given a <script> tag that would break the page."
+  },
+  {
+   "id": "n-folder-url-two-files",
+   "kind": "normal",
+   "title": "a folder URL with a script and a stylesheet",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "app.js",
+       "text": "console.log(\"hi\");\n"
+      }
+     },
+     {
+      "file": {
+       "name": "style.css",
+       "text": "body { color: red; }\n"
+      }
+     }
+    ],
+    "url": "https://cdn.example.com/lib/"
+   },
+   "expect": {
+    "contains": [
+     "<script src=\"https://cdn.example.com/lib/app.js\" integrity=\"sha384-tdnWtBkj5+038HkeFOzlN0GdBuwDpXaWFs1Dhs560d67HmXunuEg4R3e+iEGk0Ho\" crossorigin=\"anonymous\"></script>",
+     "<link rel=\"stylesheet\" href=\"https://cdn.example.com/lib/style.css\" integrity=\"sha384-AfvuHvJDW/YFp/cnN1kkrn86hCkG+0GL/j5XHj5y7KAoLOcK+iPu2eVrHptLLv9m\" crossorigin=\"anonymous\">"
+    ]
+   },
+   "source": "openssl dgst -sha384 -binary | base64 and Python hashlib. Added after the by-hand review (2026-12-14): a URL with two files was refused outright."
+  },
+  {
+   "id": "b-file-url-two-files",
+   "kind": "breaking",
+   "title": "a single-file URL with two files asks for a folder URL",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "a.js",
+       "text": "1"
+      }
+     },
+     {
+      "file": {
+       "name": "b.js",
+       "text": "2"
+      }
+     }
+    ],
+    "url": "https://cdn.example.com/lib/a.js"
+   },
+   "expect": {
+    "error": "ending in /"
+   },
+   "source": "One URL cannot serve two files. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

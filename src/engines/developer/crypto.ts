@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
+import { graphemes } from '../text/shared.ts';
 import { keccak256, sha3 } from '../hashing/keccak.ts';
 import { ripemd160 } from '../hashing/ripemd160.ts';
 import { randomIndex, toBase64Url, toHex, utf8, wholeNumber } from './util.ts';
@@ -92,7 +93,8 @@ export const nanoid: Engine = {
   run({ length, count, alphabet }) {
     wholeNumber(length, 'length', 1, 256);
     wholeNumber(count, 'count', 1, 1000);
-    const symbols = Array.from((alphabet as string) || NANOID_ALPHABET);
+    // Split into characters as a person sees them, so 👍🏽 or e + combining accent stays one symbol.
+    const symbols = graphemes((alphabet as string) || NANOID_ALPHABET);
     if (symbols.length < 2 || symbols.length > 256) throw new ToolError('alphabet must have between 2 and 256 characters');
     if (new Set(symbols).size !== symbols.length) throw new ToolError('alphabet must not repeat a character, or the IDs would not be uniformly random');
     const ids = Array.from({ length: count }, () => Array.from({ length }, () => symbols[randomIndex(symbols.length)]).join(''));
@@ -136,6 +138,12 @@ export const jwtSign: Engine = {
     header: { type: 'text', description: 'Extra header fields as a JSON object, such as {"kid":"key-1"}. alg is always set from algorithm; typ defaults to JWT.', default: '' },
   },
   async run({ input, secret, algorithm, secretEncoding, header }) {
+    const claims = (input as string).trim();
+    if (claims === '') throw new ToolError('Enter the claims as a JSON object, such as {"sub":"123","exp":1767225600}');
+    // Three dot-separated Base64URL parts: a token pasted where its claims belong.
+    if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(claims)) {
+      throw new ToolError('This is already a JWT, not a JSON payload; use JWT Decode to read its claims, then paste them here to sign them again');
+    }
     const payload = jsonObject(input, 'input');
     for (const claim of ['exp', 'nbf', 'iat']) {
       if (claim in payload && typeof payload[claim] !== 'number') throw new ToolError(`The ${claim} claim must be a number of seconds since the epoch (RFC 7519)`);

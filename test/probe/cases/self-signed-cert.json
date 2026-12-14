@@ -1,7 +1,7 @@
 {
  "tool": "self-signed-cert",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Certificates checked with openssl 4.1.1 (x509 -text, verify -attime -CAfile self, asn1parse): signature verifies, CA:TRUE + keyCertSign/cRLSign for ca, CA:FALSE + serverAuth/clientAuth otherwise, serial as given, UTCTime to 2049 and GeneralizedTime from 2050. Random serials use crypto.getRandomValues; keys crypto.subtle.generateKey. Open: (1) e-pre-1950: a notBefore before 1950 is written as UTCTime with a two-digit year, so 1945 comes back as 2045 (RFC 5280 4.1.2.5 requires GeneralizedTime outside 1950-2049); openssl x509 -dates shows notBefore=May 8 2045 while the tool's data says 1945. (2) b-past-9999: notBefore 9999-01-01 with 3650 days writes the GeneralizedTime \"+01000812290000Z\", an invalid certificate that openssl calls 'Bad time value' and x509-decoder refuses; it should be refused up front.",
  "cases": [
   {
@@ -239,14 +239,15 @@
   {
    "id": "b-bad-date",
    "kind": "breaking",
-   "title": "notBefore that is not a date",
+   "title": "a Not before that is not a date names the field",
    "args": {
     "commonName": "x.test",
     "notBefore": "next tuesday"
    },
    "expect": {
-    "error": "not a date"
-   }
+    "error": "Not before \"next tuesday\" is not a date"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the message named a field 'at' that this page does not have."
   },
   {
    "id": "b-past-9999",
@@ -259,6 +260,38 @@
    },
    "outcome": "refused",
    "source": "GeneralizedTime has a four-digit year; today the tool writes \"+01000812290000Z\", which openssl calls 'Bad time value'"
+  },
+  {
+   "id": "n-idn-common-name",
+   "kind": "normal",
+   "title": "CN café.local with no alt names gets a DNS name in xn-- form",
+   "args": {
+    "commonName": "café.local",
+    "days": 30,
+    "notBefore": "2026-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "subject": "CN=xn--caf-dma.local",
+     "altNames": [
+      "DNS:xn--caf-dma.local"
+     ]
+    }
+   },
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {
+     "at": "2026-01-15T00:00:00Z"
+    },
+    "expect": {
+     "contains": [
+      "DNS:xn--caf-dma.local",
+      "Self-signed: yes"
+     ]
+    }
+   },
+   "source": "Python 'café'.encode('punycode') = caf-dma; openssl x509 -ext subjectAltName on the result shows DNS:xn--caf-dma.local. Added after the by-hand review (2026-12-14): the certificate had no subjectAltName at all."
   }
  ]
 }

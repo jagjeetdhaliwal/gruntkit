@@ -8,85 +8,193 @@
    "id": "n-post-json-quotes",
    "kind": "normal",
    "title": "JSON body and headers with single quotes and shell characters",
-   "args": { "input": "https://api.example.com/items", "headers": "Authorization: Bearer x'y\nX-A: $HOME `id`", "body": "{\"name\":\"O'Brien\",\"n\":1}" },
-   "expect": { "text": "curl https://api.example.com/items \\\n  --header 'Authorization: Bearer x'\\''y' \\\n  --header 'X-A: $HOME `id`' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"name\":\"O'\\''Brien\",\"n\":1}'" },
+   "args": {
+    "input": "https://api.example.com/items",
+    "headers": "Authorization: Bearer x'y\nX-A: $HOME `id`",
+    "body": "{\"name\":\"O'Brien\",\"n\":1}"
+   },
+   "expect": {
+    "text": "curl https://api.example.com/items \\\n  --header 'Authorization: Bearer x'\\''y' \\\n  --header 'X-A: $HOME `id`' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"name\":\"O'\\''Brien\",\"n\":1}'"
+   },
    "source": "Python shlex.split of the expected text gives exactly the header and body strings"
   },
   {
    "id": "n-delete",
    "kind": "normal",
    "title": "method in lower case",
-   "args": { "input": "https://example.com/", "method": "delete" },
-   "expect": { "text": "curl --request DELETE https://example.com/" },
+   "args": {
+    "input": "https://example.com/",
+    "method": "delete"
+   },
+   "expect": {
+    "text": "curl --request DELETE https://example.com/"
+   },
    "source": "curl man page --request; RFC 9110 methods are case-sensitive, conventionally upper case"
   },
   {
    "id": "n-text-body",
    "kind": "normal",
    "title": "plain text body gets text/plain",
-   "args": { "input": "https://example.com/", "body": "hello\nworld" },
-   "expect": { "contains": ["--header 'Content-Type: text/plain'", "--data-raw 'hello\nworld'"], "data": { "request": { "method": "POST" } } },
+   "args": {
+    "input": "https://example.com/",
+    "body": "hello\nworld"
+   },
+   "expect": {
+    "contains": [
+     "--header 'Content-Type: text/plain'",
+     "--data-raw 'hello\nworld'"
+    ],
+    "data": {
+     "request": {
+      "method": "POST"
+     }
+    }
+   },
    "source": "tool description: text/plain when the body is not JSON"
   },
   {
    "id": "n-round-trip",
    "kind": "normal",
    "title": "the generated command reads back as the same request",
-   "args": { "input": "https://api.example.com/items?a=1", "method": "PUT", "headers": "X-Q: it's \"quoted\"", "body": "{\"k\":\"v\"}" },
-   "expect": { "contains": ["--request PUT"] },
-   "then": { "tool": "curl-converter", "into": "input", "args": { "to": "json" }, "expect": { "data": { "request": { "method": "PUT", "url": "https://api.example.com/items?a=1", "headers": [["X-Q", "it's \"quoted\""], ["Content-Type", "application/json"]], "body": "{\"k\":\"v\"}" } } } }
+   "args": {
+    "input": "https://api.example.com/items?a=1",
+    "method": "PUT",
+    "headers": "X-Q: it's \"quoted\"",
+    "body": "{\"k\":\"v\"}"
+   },
+   "expect": {
+    "contains": [
+     "--request PUT"
+    ]
+   },
+   "then": {
+    "tool": "curl-converter",
+    "into": "input",
+    "args": {
+     "to": "json"
+    },
+    "expect": {
+     "data": {
+      "request": {
+       "method": "PUT",
+       "url": "https://api.example.com/items?a=1",
+       "headers": [
+        [
+         "X-Q",
+         "it's \"quoted\""
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ]
+       ],
+       "body": "{\"k\":\"v\"}"
+      }
+     }
+    }
+   }
   },
   {
    "id": "e-at-sign-body",
    "kind": "edge",
    "title": "a body starting with @ is not read as a file",
-   "args": { "input": "https://example.com/", "body": "@/etc/passwd" },
-   "expect": { "contains": ["--data-raw @/etc/passwd"] },
+   "args": {
+    "input": "https://example.com/",
+    "body": "@/etc/passwd"
+   },
+   "expect": {
+    "contains": [
+     "--data-raw @/etc/passwd"
+    ]
+   },
    "source": "curl man page: --data-raw is -d without the special meaning of @"
   },
   {
    "id": "e-repeated-header",
    "kind": "edge",
    "title": "CRLF header lines split cleanly",
-   "args": { "input": "https://example.com/", "headers": "X-A: 1\r\nX-A: 2" },
-   "expect": { "text": "curl https://example.com/ \\\n  --header 'X-A: 1' \\\n  --header 'X-A: 2'" }
+   "args": {
+    "input": "https://example.com/",
+    "headers": "X-A: 1\r\nX-A: 2"
+   },
+   "expect": {
+    "text": "curl https://example.com/ \\\n  --header 'X-A: 1' \\\n  --header 'X-A: 2'"
+   }
   },
   {
    "id": "e-space-in-url",
    "kind": "edge",
    "title": "a space in the URL is percent-encoded",
-   "args": { "input": "https://example.com/?q=a b" },
-   "expect": { "contains": ["q=a%20b"] },
+   "args": {
+    "input": "https://example.com/?q=a b"
+   },
+   "expect": {
+    "contains": [
+     "q=a%20b"
+    ]
+   },
    "source": "WHATWG URL: space in a query becomes %20; curl rejects raw spaces"
   },
   {
    "id": "b-ftp",
    "kind": "breaking",
    "title": "not http",
-   "args": { "input": "ftp://example.com/" },
-   "expect": { "error": "not an absolute http(s) URL" }
+   "args": {
+    "input": "ftp://example.com/"
+   },
+   "expect": {
+    "error": "not an absolute http(s) URL"
+   }
+  },
+  {
+   "id": "e-form-body",
+   "kind": "edge",
+   "title": "a key=value&key=value body is sent as a form",
+   "args": {
+    "input": "https://e.com/f",
+    "body": "a=1&b=2"
+   },
+   "expect": {
+    "text": "curl https://e.com/f \\\n  --header 'Content-Type: application/x-www-form-urlencoded' \\\n  --data-raw 'a=1&b=2'"
+   },
+   "source": "HTML form encoding (application/x-www-form-urlencoded); added after the by-hand review (2026-12-14)"
   },
   {
    "id": "b-bad-header",
    "kind": "breaking",
    "title": "a header line with no colon",
-   "args": { "input": "https://example.com/", "headers": "NoColonHere" },
-   "expect": { "error": "Name: value" }
+   "args": {
+    "input": "https://example.com/",
+    "headers": "NoColonHere"
+   },
+   "expect": {
+    "error": "Name: value"
+   }
   },
   {
    "id": "b-header-name-space",
    "kind": "breaking",
    "title": "a header name with a space",
-   "args": { "input": "https://example.com/", "headers": "Bad Name: x" },
-   "expect": { "error": "not a valid HTTP header name" },
+   "args": {
+    "input": "https://example.com/",
+    "headers": "Bad Name: x"
+   },
+   "expect": {
+    "error": "not a valid HTTP header name"
+   },
    "source": "RFC 9110 section 5.1: field-name is a token"
   },
   {
    "id": "b-bad-method",
    "kind": "breaking",
    "title": "a method with a space",
-   "args": { "input": "https://example.com/", "method": "GE T" },
-   "expect": { "error": "not a valid HTTP method" }
+   "args": {
+    "input": "https://example.com/",
+    "method": "GE T"
+   },
+   "expect": {
+    "error": "not a valid HTTP method"
+   }
   }
  ]
 }

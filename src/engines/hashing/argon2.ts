@@ -213,6 +213,18 @@ function checkCosts(memory: number, passes: number, lanes: number, length: numbe
   if (!Number.isInteger(length) || length < 4 || length > 1024) throw new ToolError('length must be a whole number of bytes from 4 to 1024');
 }
 
+/** The same limits as checkCosts, worded for the settings inside an encoded hash rather than the options. */
+function checkEncoded(parsed: ReturnType<typeof parseEncoded>): void {
+  const { memory, passes, lanes, salt, hash } = parsed;
+  const notArgon2 = 'so the string is cut short or not an Argon2 hash';
+  if (lanes < 1 || lanes > 16) throw new ToolError(`The encoded hash says p=${lanes} lanes; this tool supports 1 to 16`);
+  if (memory < 8 * lanes) throw new ToolError(`The encoded hash says m=${memory} KiB, but Argon2 needs at least 8 KiB per lane (${8 * lanes} for p=${lanes}), ${notArgon2}`);
+  if (memory > MAX_MEMORY_KIB) throw new ToolError(`The encoded hash says m=${memory} KiB; this tool can use at most ${MAX_MEMORY_KIB} KiB (256 MiB), so it cannot check it`);
+  if (passes < 1 || passes > 100) throw new ToolError(`The encoded hash says t=${passes} passes; this tool supports 1 to 100`);
+  if (salt.length < 8) throw new ToolError(`The salt part of the encoded hash is ${salt.length} byte${salt.length === 1 ? '' : 's'}; Argon2 salts are at least 8 bytes, ${notArgon2}`);
+  if (hash.length < 4 || hash.length > 1024) throw new ToolError(`The hash part of the encoded hash is ${hash.length} byte${hash.length === 1 ? '' : 's'}; Argon2 hashes are 4 to 1024 bytes, ${notArgon2}`);
+}
+
 function equal(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -240,7 +252,7 @@ export const argon2Hash: Engine = {
     if (mode === 'verify') {
       if (!String(encoded).trim()) throw new ToolError('encoded is empty; paste the $argon2... hash to check the password against');
       const parsed = parseEncoded(encoded);
-      checkCosts(parsed.memory, parsed.passes, parsed.lanes, parsed.hash.length);
+      checkEncoded(parsed);
       const hash = argon2({ ...parsed, password: utf8(password), length: parsed.hash.length, secret: pepper });
       const match = equal(hash, parsed.hash);
       return { text: match ? 'match: the password is correct' : 'no match: the password is wrong (or the secret differs)', data: { match, variant: parsed.variant, memory: parsed.memory, iterations: parsed.passes, parallelism: parsed.lanes } };

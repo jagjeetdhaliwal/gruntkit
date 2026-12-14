@@ -1,7 +1,7 @@
 {
  "tool": "csr-generator",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Generated CSRs checked with openssl 4.1.1 req -verify -text (EC P-256 from a given SEC 1 key, Ed25519, RSA 2048): signatures verify, subject in the given order, SANs including IPv6, email, URI and wildcard, public key equal to the given key (openssl req -pubkey). Keys come from crypto.subtle.generateKey (CSPRNG). Round trips go through x509-decoder and pem-jwk-converter.",
  "cases": [
   {
@@ -173,15 +173,18 @@
   },
   {
    "id": "b-lower-country",
-   "kind": "breaking",
-   "title": "country in lower case",
+   "kind": "edge",
+   "title": "a lower-case country code is made upper case",
    "args": {
     "commonName": "x.test",
     "country": "gb"
    },
    "expect": {
-    "error": "two-letter"
-   }
+    "data": {
+     "subject": "CN=x.test, C=GB"
+    }
+   },
+   "source": "ISO 3166 alpha-2 codes are case-insensitive to type; X.520 countryName is written in capitals. Changed after the by-hand review (2026-12-14): 'gb' was refused instead of upper-cased."
   },
   {
    "id": "b-bad-san",
@@ -216,6 +219,37 @@
     "privateKey": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBBT5FU2wVSHCO4/7m5W\nh4CWAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ3bbxp6WwrTBtLMuu\nwW6eHASBkKITUquuZhReQ2z6FRYYiynL10ZTR8nW4hnUr+6w2OtYhB6F8fvbzZOk\nEht5222nuGqP4jawHo8e1r+QBPwL8G0hmCVSXapTBuppVbgTgbuumUY3MadcA4l1\nYAzz0sNlV7IOzRTpEhNEzzzBSCSBEzQ0Lnr285w4R1NMdV3JZ3khgcLTJCnLLmxX\nM2M8zCmNHw==\n-----END ENCRYPTED PRIVATE KEY-----\n"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-idn-common-name",
+   "kind": "normal",
+   "title": "a Unicode host as common name is written in xn-- form and added to the alternative names",
+   "args": {
+    "commonName": "shop.Bücher.de",
+    "altNames": "www.bücher.de *.bücher.de"
+   },
+   "expect": {
+    "data": {
+     "subject": "CN=shop.xn--bcher-kva.de",
+     "altNames": [
+      "DNS:shop.xn--bcher-kva.de",
+      "DNS:www.xn--bcher-kva.de",
+      "DNS:*.xn--bcher-kva.de"
+     ]
+    }
+   },
+   "then": {
+    "tool": "x509-decoder",
+    "into": "input",
+    "args": {},
+    "expect": {
+     "contains": [
+      "Signature valid: yes",
+      "DNS:shop.xn--bcher-kva.de"
+     ]
+    }
+   },
+   "source": "Python 'bücher'.encode('punycode') = bcher-kva; openssl req -verify -text on the same request shows CN=shop.xn--bcher-kva.de and the three DNS names. Added after the by-hand review (2026-12-14): the Unicode CN was silently left out of the alternative names."
   }
  ]
 }

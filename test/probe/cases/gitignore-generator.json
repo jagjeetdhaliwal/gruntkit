@@ -59,6 +59,25 @@
    }
   },
   {
+   "id": "e-cross-template-duplicates",
+   "kind": "edge",
+   "title": "a rule shared by two templates is printed once, under the first",
+   "args": {
+    "input": "node, python"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*\\nbuild/[\\s\\S]*\\nbuild/)(?![\\s\\S]*\\ndist/[\\s\\S]*\\ndist/)(?![\\s\\S]*\\n\\.env\\n[\\s\\S]*\\n\\.env\\n)[\\s\\S]*# Python\\n__pycache__/",
+    "data": {
+     "templates": [
+      "node",
+      "python"
+     ],
+     "duplicatesDropped": 3
+    }
+   },
+   "source": "node rules hold dist/, build/ and .env; python repeats build/, dist/ and .env. Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "e-all-os",
    "kind": "edge",
    "title": "three OS templates",

@@ -1,7 +1,7 @@
 {
  "tool": "argon2-hash",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expectations from the reference argon2 CLI (phc-winner-argon2) and openssl 4 kdf ARGON2ID (for the pepper). RFC 9106 section 5 vectors could not be used: they need associated data, which the tool does not take.",
  "cases": [
   {
@@ -204,6 +204,20 @@
     "memory": 10000000
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-verify-short-hash-part",
+   "kind": "breaking",
+   "title": "verify: a PHC string whose hash part is 3 bytes is refused in terms of the string, not the Length option",
+   "args": {
+    "password": "x",
+    "mode": "verify",
+    "encoded": "$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$Zm9v"
+   },
+   "expect": {
+    "error": "hash part of the encoded hash is 3 bytes"
+   },
+   "source": "Zm9v is Base64 for 'foo' (3 bytes); RFC 9106 tag length is 4 to 2^32-1 bytes. Added after the by-hand review (2026-12-14): the message was about the length option, which verify mode does not use."
   }
  ]
 }

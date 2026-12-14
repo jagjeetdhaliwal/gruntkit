@@ -95,9 +95,9 @@ const DURING = '2026-01-01T00:30:00Z';
 
 export const authExamples: Examples = {
   'jwt-verify': [
-    { title: 'HS256 with a shared secret', args: { token: JWT_HS256, key: 'a-string-secret-at-least-256-bits-long', at: DURING }, expect: { text: 'valid: signature verified (HS256), expires 2026-01-01T01:00:00.000Z' }, source: 'token signed with Node crypto.createHmac' },
-    { title: 'the wrong secret', args: { token: JWT_HS256, key: 'wrong', at: DURING }, expect: { contains: ['invalid: the signature does not match'] } },
-    { title: 'expired, and for another audience', args: { token: JWT_HS256, key: 'a-string-secret-at-least-256-bits-long', at: '2026-01-01T02:00:00Z', audience: 'web' }, expect: { contains: ['invalid: expired at 2026-01-01T01:00:00.000Z', 'aud "api" does not include "web"'] } },
+    { title: 'HS256 with a shared secret', args: { token: JWT_HS256, secret: 'a-string-secret-at-least-256-bits-long', at: DURING }, expect: { text: 'valid: signature verified (HS256), expires 2026-01-01T01:00:00.000Z' }, source: 'token signed with Node crypto.createHmac' },
+    { title: 'the wrong secret', args: { token: JWT_HS256, secret: 'wrong', at: DURING }, expect: { contains: ['invalid: the signature does not match'] } },
+    { title: 'expired, and for another audience', args: { token: JWT_HS256, secret: 'a-string-secret-at-least-256-bits-long', at: '2026-01-01T02:00:00Z', audience: 'web' }, expect: { contains: ['invalid: expired at 2026-01-01T01:00:00.000Z', 'aud "api" does not include "web"'] } },
     { title: 'RS256 with a PEM public key', args: { token: JWT_RS256, key: RSA_PUB, at: DURING }, expect: { contains: ['valid: signature verified (RS256)'] }, source: 'token signed with Node crypto.sign' },
     { title: 'PS256', args: { token: JWT_PS256, key: RSA_PUB, at: DURING }, expect: { contains: ['valid: signature verified (PS256)'] }, source: 'token signed with Node crypto.sign' },
     { title: 'ES256, picking the key from a JWKS by kid', args: { token: JWT_ES256, key: JWKS, at: DURING }, expect: { contains: ['valid: signature verified (ES256)'] }, source: 'token signed with Node crypto.sign' },

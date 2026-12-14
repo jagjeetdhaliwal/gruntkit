@@ -47,6 +47,22 @@
    }
   },
   {
+   "id": "e-leading-v-kept",
+   "kind": "edge",
+   "title": "git tags keep their leading v",
+   "args": {
+    "input": "v2.10.0\nv2.9.0\n 2.9.1 "
+   },
+   "expect": {
+    "text": "v2.9.0\n2.9.1\nv2.10.0",
+    "data": {
+     "lowest": "v2.9.0",
+     "highest": "v2.10.0"
+    }
+   },
+   "source": "SemVer 2.0.0 section 11 (numeric minor: 9 < 10); a leading v is a tag prefix, not part of the version. Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "e-crlf-blank",
    "kind": "edge",
    "title": "CRLF and blank lines",

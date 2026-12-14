@@ -8,79 +8,267 @@
    "id": "n-png",
    "kind": "normal",
    "title": "an extension",
-   "args": { "input": "png" },
-   "expect": { "data": { "count": 1, "rows": [{ "extension": "png", "type": "image/png" }] } },
+   "args": {
+    "input": "png"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "extension": "png",
+       "type": "image/png"
+      }
+     ]
+    }
+   },
    "source": "Python mimetypes; RFC 2083"
   },
   {
    "id": "n-filename",
    "kind": "normal",
    "title": "a filename with several dots and capitals",
-   "args": { "input": "report.final.PDF" },
-   "expect": { "data": { "rows": [{ "extension": "pdf", "type": "application/pdf" }] } },
+   "args": {
+    "input": "report.final.PDF"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "extension": "pdf",
+       "type": "application/pdf"
+      }
+     ]
+    }
+   },
    "source": "RFC 8118; the last extension decides"
   },
   {
    "id": "n-reverse",
    "kind": "normal",
    "title": "a media type to its extensions",
-   "args": { "input": "image/jpeg" },
-   "expect": { "data": { "count": 2, "rows": [{ "extension": "jpg", "type": "image/jpeg" }, { "extension": "jpeg", "type": "image/jpeg" }] } },
+   "args": {
+    "input": "image/jpeg"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "rows": [
+      {
+       "extension": "jpg",
+       "type": "image/jpeg"
+      },
+      {
+       "extension": "jpeg",
+       "type": "image/jpeg"
+      }
+     ]
+    }
+   },
    "source": "Python mimetypes.guess_all_extensions('image/jpeg') includes .jpg and .jpeg"
   },
   {
    "id": "n-js",
    "kind": "normal",
    "title": "JavaScript modules",
-   "args": { "input": "mjs" },
-   "expect": { "data": { "rows": [{ "extension": "mjs", "type": "text/javascript" }] } },
+   "args": {
+    "input": "mjs"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "extension": "mjs",
+       "type": "text/javascript"
+      }
+     ]
+    }
+   },
    "source": "RFC 9239 section 6"
   },
   {
    "id": "e-dot-capitals",
    "kind": "edge",
    "title": "a leading dot and capitals",
-   "args": { "input": ".WEBP" },
-   "expect": { "data": { "rows": [{ "extension": "webp", "type": "image/webp" }] } },
+   "args": {
+    "input": ".WEBP"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "extension": "webp",
+       "type": "image/webp"
+      }
+     ]
+    }
+   },
    "source": "RFC 9649 image/webp"
   },
   {
    "id": "e-woff2",
    "kind": "edge",
    "title": "a font type",
-   "args": { "input": "woff2" },
-   "expect": { "data": { "rows": [{ "extension": "woff2", "type": "font/woff2" }] } },
+   "args": {
+    "input": "woff2"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "extension": "woff2",
+       "type": "font/woff2"
+      }
+     ]
+    }
+   },
    "source": "RFC 8081"
   },
   {
    "id": "e-tar-gz",
    "kind": "edge",
    "title": "a double extension",
-   "args": { "input": "archive.tar.gz" },
-   "expect": { "contains": ["application/gzip"] },
+   "args": {
+    "input": "archive.tar.gz"
+   },
+   "expect": {
+    "contains": [
+     "application/gzip"
+    ]
+   },
    "source": "RFC 6713; Python mimetypes gives gzip as the encoding of .tar.gz"
   },
   {
    "id": "e-svg",
    "kind": "edge",
    "title": "SVG",
-   "args": { "input": "svg" },
-   "expect": { "data": { "rows": [{ "extension": "svg", "type": "image/svg+xml" }] } },
+   "args": {
+    "input": "svg"
+   },
+   "expect": {
+    "data": {
+     "rows": [
+      {
+       "extension": "svg",
+       "type": "image/svg+xml"
+      }
+     ]
+    }
+   },
    "source": "IANA image/svg+xml"
   },
   {
    "id": "b-unknown",
    "kind": "breaking",
    "title": "an unknown extension",
-   "args": { "input": "xyzzy" },
-   "expect": { "error": "Nothing in the mime table matches" }
+   "args": {
+    "input": "xyzzy"
+   },
+   "expect": {
+    "error": ".xyzzy is not in the table"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): an extension not in the table is reported by name"
   },
   {
    "id": "b-path-traversal-ish",
    "kind": "breaking",
    "title": "a path with odd characters",
-   "args": { "input": "../../etc/passwd" },
+   "args": {
+    "input": "../../etc/passwd"
+   },
    "outcome": "refused"
+  },
+  {
+   "id": "b-ts-not-tsv",
+   "kind": "breaking",
+   "title": ".ts is not a substring match for tsv, docx or xlsx",
+   "args": {
+    "input": "ts"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "extension": "ts",
+       "type": "video/mp2t"
+      }
+     ]
+    }
+   },
+   "source": "RFC 3555 video/MP2T; .ts is also TypeScript (no registered type); added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-jsonl-not-jsonld",
+   "kind": "breaking",
+   "title": "jsonl is not JSON-LD",
+   "args": {
+    "input": "data.jsonl"
+   },
+   "expect": {
+    "error": ".jsonl is not in the table"
+   },
+   "source": "JSON Lines is not application/ld+json; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-ogg",
+   "kind": "normal",
+   "title": ".ogg",
+   "args": {
+    "input": "song.ogg"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "extension": "ogg",
+       "type": "audio/ogg"
+      }
+     ]
+    }
+   },
+   "source": "RFC 5334 section 10.1 lists .ogg for audio/ogg; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-mkv",
+   "kind": "normal",
+   "title": ".mkv",
+   "args": {
+    "input": "mkv"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "extension": "mkv",
+       "type": "video/x-matroska"
+      }
+     ]
+    }
+   },
+   "source": "file(1) magic for Matroska: video/x-matroska; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-opus",
+   "kind": "normal",
+   "title": ".opus is Ogg Opus",
+   "args": {
+    "input": "opus"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "extension": "opus",
+       "type": "audio/ogg"
+      }
+     ]
+    }
+   },
+   "source": "RFC 7845 section 9: Ogg Opus files use audio/ogg; added after the by-hand review (2026-12-14)"
   }
  ]
 }

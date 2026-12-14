@@ -102,43 +102,95 @@ export function punyDecode(input: string): string {
 }
 
 const DOTS = /[.。．｡]/;
+const ASCII = /^[\x00-\x7f]*$/;
+
+/**
+ * UTS #46 mapping of one label (case folding, NFKC, dropped characters such as soft hyphens), done by the URL
+ * parser, which applies it the same way in Node and in browsers. ".invalid" keeps a numeric label from being
+ * read as an IPv4 address.
+ */
+function mapLabel(label: string): string {
+  let host: string;
+  try {
+    host = new URL(`http://${label}.invalid/`).hostname;
+  } catch {
+    throw new ToolError(`"${label}" has a character a host name cannot have (such as a space, %, /, ? or #)`);
+  }
+  const mapped = host.slice(0, -'.invalid'.length);
+  if (mapped === '') throw new ToolError(`"${label}" has only characters that are dropped from host names, so the label is empty`);
+  if (mapped.includes('.')) throw new ToolError(`"${label}" has a character that stands for a dot (such as ⒈), so it is not one label`);
+  return mapped;
+}
 
 function labelToAscii(label: string): string {
-  const normal = label.normalize('NFC').toLowerCase();
-  if (/^[\x00-\x7f]*$/.test(normal)) return normal;
-  return `xn--${punyEncode(normal)}`;
+  if (/^xn--/i.test(label)) {
+    labelToUnicode(label); // check it is valid Punycode
+    return label.toLowerCase();
+  }
+  if (ASCII.test(label) && !/[%\s/?#@:]/.test(label)) return label.toLowerCase();
+  return mapLabel(label);
 }
 
 function labelToUnicode(label: string): string {
-  if (!/^xn--/i.test(label)) return label.toLowerCase();
+  if (!/^xn--/i.test(label)) {
+    if (ASCII.test(label)) return label.toLowerCase();
+    const ascii = labelToAscii(label);
+    return /^xn--/.test(ascii) ? labelToUnicode(ascii) : ascii;
+  }
   const body = label.slice(4).toLowerCase();
   const unicode = punyDecode(body);
-  if (punyEncode(unicode) !== body || /^[\x00-\x7f]*$/.test(unicode)) throw new ToolError(`"${label}" is not a valid IDNA label: it does not round-trip to the same Punycode`);
+  if (punyEncode(unicode) !== body || ASCII.test(unicode)) throw new ToolError(`"${label}" is not a valid IDNA label: it does not round-trip to the same Punycode`);
   if (/[\p{C}\p{Z}]/u.test(unicode)) throw new ToolError(`"${label}" is not a valid IDNA label: it decodes to control, format or space characters`);
+  // A label a browser would map to something else (ﬁ to fi, capitals to small letters) is never registered.
+  let mapped: string;
+  try { mapped = mapLabel(unicode); } catch { mapped = ''; }
+  if (mapped !== `xn--${body}`) throw new ToolError(`"${label}" is not a valid IDNA label: it decodes to "${unicode}", which browsers turn into ${mapped && !mapped.startsWith('xn--') ? `"${mapped}"` : 'something else'}`);
   return unicode;
 }
 
-function convertDomain(domain: string, toAscii: boolean): { output: string; labels: string[] } {
+function convertDomain(domain: string, toAscii: boolean): { output: string; labels: string[]; encoded: number } {
   const labels = domain.split(DOTS);
+  let encoded = 0;
   const converted = labels.map((label, index) => {
     if (label === '') {
       if (index === labels.length - 1 && labels.length > 1) return '';
       throw new ToolError(`"${domain}" has an empty label (two dots in a row, or a leading dot)`);
     }
+    if (/^xn--/i.test(label)) encoded++;
     const out = toAscii ? labelToAscii(label) : labelToUnicode(label);
     const ascii = toAscii ? out : labelToAscii(out);
     if (ascii.length > 63) throw new ToolError(`The label "${label}" is ${ascii.length} characters as ASCII; DNS allows at most 63`);
     return out;
   });
   const output = converted.join('.');
-  return { output, labels: converted.filter(Boolean) };
+  return { output, labels: converted.filter(Boolean), encoded };
+}
+
+/** A domain name in its ASCII (xn--) form, after UTS #46 mapping; throws a ToolError when it cannot be one. */
+export function domainToAscii(domain: string): string {
+  return convertDomain(domain, true).output;
+}
+
+/**
+ * Splits a line into the host and what stays as typed around it: a URL's scheme, user and port, path,
+ * query and fragment, or an email address's local part.
+ */
+function splitHost(line: string): { before: string; host: string; after: string } {
+  const m = /^([A-Za-z][A-Za-z0-9+.-]*:\/\/)?([^/?#\\]*)([\s\S]*)$/.exec(line)!;
+  const authority = m[2]!;
+  const at = authority.lastIndexOf('@');
+  let host = authority.slice(at + 1);
+  let port = '';
+  const colon = /:\d*$/.exec(host);
+  if (colon && !host.startsWith('[')) { port = colon[0]; host = host.slice(0, colon.index); }
+  return { before: (m[1] ?? '') + authority.slice(0, at + 1), host, after: port + m[3]! };
 }
 
 export const punycode: Engine = {
   id: 'punycode',
   params: {
-    input: { type: 'text', description: 'Domain names (or email addresses), one per line, such as münchen.de or xn--mnchen-3ya.de.', required: true },
-    direction: { type: 'enum', values: ['to-ascii', 'to-unicode'], description: 'to-ascii writes non-ASCII labels as xn-- Punycode; to-unicode turns xn-- labels back into Unicode.', default: 'to-ascii' },
+    input: { type: 'text', description: 'Domain names, email addresses or URLs, one per line, such as münchen.de or https://xn--mnchen-3ya.de/karte. In a URL only the host is converted; the rest stays as typed.', required: true },
+    direction: { type: 'enum', values: ['to-ascii', 'to-unicode'], description: 'to-ascii writes non-ASCII labels as xn-- Punycode, after the same mapping browsers apply (UTS #46: capitals to small letters, ﬁ to fi, full-width letters to plain ones); to-unicode turns xn-- labels back into Unicode.', default: 'to-ascii' },
     raw: { type: 'boolean', description: 'Convert the whole input as one raw Punycode string (RFC 3492), with no xn-- prefix and no splitting at dots.', default: false },
   },
   run({ input, direction, raw }) {
@@ -149,13 +201,18 @@ export const punycode: Engine = {
     }
     const lines = (input as string).split(/\r\n|\r|\n/).map((line) => line.trim()).filter(Boolean);
     if (lines.length === 0) throw new ToolError('input is empty; give a domain name such as münchen.de');
+    let encoded = 0;
     const results = lines.map((line) => {
-      const at = line.lastIndexOf('@');
-      const local = at >= 0 ? line.slice(0, at + 1) : '';
-      const { output } = convertDomain(at >= 0 ? line.slice(at + 1) : line, toAscii);
-      if (toAscii && output.replace(/\.$/, '').length > 253) throw new ToolError(`"${line}" is longer than the 253 characters DNS allows`);
-      return { input: line, output: local + output };
+      const { before, host, after } = splitHost(line);
+      if (host === '') throw new ToolError(`"${line}" has no host name to convert`);
+      // An IPv6 address in brackets has nothing to convert.
+      if (host.startsWith('[')) return { input: line, output: line };
+      const result = convertDomain(host, toAscii);
+      encoded += result.encoded;
+      if (toAscii && result.output.replace(/\.$/, '').length > 253) throw new ToolError(`"${host}" is longer than the 253 characters DNS allows`);
+      return { input: line, output: before + result.output + after };
     });
-    return { text: results.map((r) => r.output).join('\n'), data: { results } };
+    const note = !toAscii && encoded === 0 ? 'No label starts with xn--, so there was no Punycode to convert; the names are only written in small letters.' : undefined;
+    return { text: results.map((r) => r.output).join('\n'), data: { results }, ...(note ? { note } : {}) };
   },
 };

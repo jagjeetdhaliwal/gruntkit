@@ -8,60 +8,132 @@
    "id": "n-all-fields",
    "kind": "normal",
    "title": "every field, old utm_source replaced, ref kept",
-   "args": { "input": "https://e.com/landing?ref=1&utm_source=old", "source": "newsletter", "medium": "email", "campaign": "spring sale", "term": "a&b", "content": "é", "id": "42" },
-   "expect": { "text": "https://e.com/landing?ref=1&utm_source=newsletter&utm_medium=email&utm_campaign=spring%20sale&utm_term=a%26b&utm_content=%C3%A9&utm_id=42" },
+   "args": {
+    "input": "https://e.com/landing?ref=1&utm_source=old",
+    "source": "newsletter",
+    "medium": "email",
+    "campaign": "spring sale",
+    "term": "a&b",
+    "content": "é",
+    "id": "42"
+   },
+   "expect": {
+    "text": "https://e.com/landing?ref=1&utm_source=newsletter&utm_medium=email&utm_campaign=spring%20sale&utm_term=a%26b&utm_content=%C3%A9&utm_id=42"
+   },
    "source": "GA campaign parameters; RFC 3986 UTF-8 percent-encoding (é = %C3%A9)"
   },
   {
    "id": "n-fragment",
    "kind": "normal",
    "title": "the query goes before the fragment",
-   "args": { "input": "https://e.com/#top", "source": "x" },
-   "expect": { "text": "https://e.com/?utm_source=x#top" },
+   "args": {
+    "input": "https://e.com/#top",
+    "source": "x"
+   },
+   "expect": {
+    "text": "https://e.com/?utm_source=x#top"
+   },
    "source": "RFC 3986 section 3"
   },
   {
    "id": "n-round-trip",
    "kind": "normal",
    "title": "url-parser reads the values back",
-   "args": { "input": "https://e.com/", "source": "a b", "campaign": "x+y=z" },
-   "expect": { "contains": ["utm_source=a%20b", "utm_campaign=x%2By%3Dz"] },
-   "then": { "tool": "url-parser", "into": "input", "expect": { "data": { "query": { "utm_source": "a b", "utm_campaign": "x+y=z" } } } }
+   "args": {
+    "input": "https://e.com/",
+    "source": "a b",
+    "campaign": "x+y=z"
+   },
+   "expect": {
+    "contains": [
+     "utm_source=a%20b",
+     "utm_campaign=x%2By%3Dz"
+    ]
+   },
+   "then": {
+    "tool": "url-parser",
+    "into": "input",
+    "expect": {
+     "data": {
+      "query": {
+       "utm_source": "a b",
+       "utm_campaign": "x+y=z"
+      }
+     }
+    }
+   }
   },
   {
    "id": "e-plus-kept",
    "kind": "edge",
    "title": "an existing + in the query is kept",
-   "args": { "input": "https://e.com/?a=b+c", "source": "x" },
-   "expect": { "text": "https://e.com/?a=b+c&utm_source=x" }
+   "args": {
+    "input": "https://e.com/?a=b+c",
+    "source": "x"
+   },
+   "expect": {
+    "text": "https://e.com/?a=b+c&utm_source=x"
+   }
   },
   {
    "id": "e-only-source",
    "kind": "edge",
    "title": "empty optional fields are left out",
-   "args": { "input": "https://e.com/p", "source": "s" },
-   "expect": { "text": "https://e.com/p?utm_source=s" }
+   "args": {
+    "input": "https://e.com/p",
+    "source": "s"
+   },
+   "expect": {
+    "text": "https://e.com/p?utm_source=s"
+   }
   },
   {
    "id": "b-empty-source",
    "kind": "breaking",
    "title": "empty source",
-   "args": { "input": "https://e.com/", "source": "" },
-   "expect": { "error": "source must not be empty" }
+   "args": {
+    "input": "https://e.com/",
+    "source": ""
+   },
+   "expect": {
+    "error": "source must not be empty"
+   }
   },
   {
    "id": "b-ftp",
    "kind": "breaking",
    "title": "not http",
-   "args": { "input": "ftp://e.com/", "source": "x" },
-   "expect": { "error": "http or https" }
+   "args": {
+    "input": "ftp://e.com/",
+    "source": "x"
+   },
+   "expect": {
+    "error": "http or https"
+   }
   },
   {
    "id": "b-lone-surrogate",
    "kind": "breaking",
    "title": "a lone surrogate in the campaign",
-   "args": { "input": "https://e.com/", "source": "x", "campaign": "\ud800" },
+   "args": {
+    "input": "https://e.com/",
+    "source": "x",
+    "campaign": "\ud800"
+   },
    "outcome": "either"
+  },
+  {
+   "id": "b-upper-case-key",
+   "kind": "breaking",
+   "title": "an upper-case UTM key is replaced",
+   "args": {
+    "input": "https://example.com/?UTM_SOURCE=old&a=1",
+    "source": "new"
+   },
+   "expect": {
+    "text": "https://example.com/?a=1&utm_source=new"
+   },
+   "source": "UTM Clean treats UTM_SOURCE as utm_source; added after the by-hand review (2026-12-14)"
   }
  ]
 }

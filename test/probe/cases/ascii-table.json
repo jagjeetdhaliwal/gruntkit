@@ -106,16 +106,22 @@
   {
    "id": "e-decimal-and-hex",
    "kind": "edge",
-   "title": "65 matches decimal 65 (A) and hex 65 (e)",
+   "title": "65 is read as decimal (A); hex is written 0x65",
    "args": {
     "input": "65"
    },
    "expect": {
     "data": {
-     "count": 2
+     "count": 1,
+     "rows": [
+      {
+       "dec": "65",
+       "char": "A"
+      }
+     ]
     }
    },
-   "source": "python chr(65), chr(0x65)"
+   "source": "python chr(65), chr(0x65). Changed after the by-hand review (2026-12-14): plain digits are a decimal code, with a note on the hex reading"
   },
   {
    "id": "e-binary",
@@ -165,6 +171,46 @@
    "expect": {
     "error": "Nothing in the ascii table matches"
    }
+  },
+  {
+   "id": "e-c-escape",
+   "kind": "edge",
+   "title": "\\n typed as backslash-n",
+   "args": {
+    "input": "\\n"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "dec": "10",
+       "char": "LF"
+      }
+     ]
+    }
+   },
+   "source": "C escape \\n is LF (10); added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-newline-word",
+   "kind": "edge",
+   "title": "the word newline",
+   "args": {
+    "input": "newline"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "dec": "10",
+       "char": "LF"
+      }
+     ]
+    }
+   },
+   "source": "LF is the newline character; added after the by-hand review (2026-12-14)"
   },
   {
    "id": "b-proto",

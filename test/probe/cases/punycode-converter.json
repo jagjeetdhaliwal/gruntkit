@@ -1,7 +1,7 @@
 {
  "tool": "punycode-converter",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "python3.12 idna/punycode codecs and RFC 3492 section 7.1 samples.",
  "cases": [
   {
@@ -146,6 +146,90 @@
    },
    "outcome": "refused",
    "source": "RFC 3492 section 6.2 overflow check"
+  },
+  {
+   "id": "n-url-host-only",
+   "kind": "normal",
+   "title": "a full URL: only the host is converted",
+   "args": {
+    "input": "https://www.Bücher.de/pfad?q=ü#frag",
+    "direction": "to-ascii"
+   },
+   "expect": {
+    "text": "https://www.xn--bcher-kva.de/pfad?q=ü#frag"
+   },
+   "source": "Python 'bücher'.encode('punycode') = bcher-kva; scheme, path, query and fragment left as typed. Added after the by-hand review (2026-12-14): the path and query were Punycode-encoded into the last label."
+  },
+  {
+   "id": "n-url-to-unicode",
+   "kind": "normal",
+   "title": "a full URL back to Unicode, with port and user",
+   "args": {
+    "input": "https://user@xn--bcher-kva.de:8080/x?q=%C3%BC",
+    "direction": "to-unicode"
+   },
+   "expect": {
+    "text": "https://user@bücher.de:8080/x?q=%C3%BC"
+   },
+   "source": "RFC 3492 decoding of bcher-kva (Python codec); the rest of the URL is untouched. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-uts46-ligature",
+   "kind": "edge",
+   "title": "the ﬁ ligature is mapped to fi, as browsers do",
+   "args": {
+    "input": "ﬁnance.com",
+    "direction": "to-ascii"
+   },
+   "expect": {
+    "text": "finance.com"
+   },
+   "source": "UTS #46 maps U+FB01 by NFKC case folding (Python unicodedata.normalize('NFKC', 'ﬁnance') = 'finance'). Added after the by-hand review (2026-12-14): it gave xn--nance-td82a.com."
+  },
+  {
+   "id": "b-unmapped-label-back",
+   "kind": "breaking",
+   "title": "an xn-- label that decodes to a character browsers map away",
+   "args": {
+    "input": "xn--nance-td82a.com",
+    "direction": "to-unicode"
+   },
+   "expect": {
+    "error": "finance"
+   },
+   "source": "nance-td82a decodes to ﬁnance (Python), which UTS #46 maps to finance, so no registry issues it. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "b-bad-xn-to-ascii",
+   "kind": "breaking",
+   "title": "an invalid xn-- label is checked in to-ascii too",
+   "args": {
+    "input": "xn--zz.com",
+    "direction": "to-ascii"
+   },
+   "outcome": "refused",
+   "source": "\"zz\" is not complete Punycode (RFC 3492 decoding runs out of digits). Added after the by-hand review (2026-12-14): to-ascii passed it through."
+  },
+  {
+   "id": "e-nothing-to-convert",
+   "kind": "edge",
+   "title": "to-unicode on a name with no xn-- label says so",
+   "args": {
+    "input": "example.com",
+    "direction": "to-unicode"
+   },
+   "expect": {
+    "text": "example.com",
+    "data": {
+     "results": [
+      {
+       "input": "example.com",
+       "output": "example.com"
+      }
+     ]
+    }
+   },
+   "source": "Nothing to decode. Added after the by-hand review (2026-12-14): the note says no xn-- label was found."
   }
  ]
 }

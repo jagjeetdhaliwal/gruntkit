@@ -26,13 +26,13 @@
   {
    "id": "n-collapse",
    "kind": "normal",
-   "title": "collapseWhitespace makes each run one space, never none",
+   "title": "collapseWhitespace makes each run one space and drops it beside block tags",
    "args": {
     "input": "<div>\n  <p>  two  spaces  </p>\n</div>",
     "collapseWhitespace": true
    },
    "expect": {
-    "text": "<div> <p> two spaces </p> </div>"
+    "text": "<div><p>two spaces</p></div>"
    },
    "then": {
     "into": "input",
@@ -40,10 +40,10 @@
      "collapseWhitespace": true
     },
     "expect": {
-     "text": "<div> <p> two spaces </p> </div>"
+     "text": "<div><p>two spaces</p></div>"
     }
    },
-   "source": "html5lib parses input (comments removed) and expected output to the same tree; minifying again must not change it"
+   "source": "CSS 2.1 section 16.6.1 (whitespace at the start and end of a line box is not drawn), worked by hand; minifying again must not change it. Changed after the by-hand review (2026-12-14): whitespace beside block tags (div, p) is now removed rather than kept as one space."
   },
   {
    "id": "n-raw-text",
@@ -66,6 +66,30 @@
     }
    },
    "source": "html5lib parses input (comments removed) and expected output to the same tree; minifying again must not change it"
+  },
+  {
+   "id": "n-default-between-blocks",
+   "kind": "normal",
+   "title": "by default whitespace-only gaps go between block tags and a removed comment leaves no blank line",
+   "args": {
+    "input": "<!-- top -->\n<ul>\n  <li>One</li>\n  <!-- two is gone -->\n  <li>Three <b>x</b>\n  <i>y</i></li>\n</ul>\n"
+   },
+   "expect": {
+    "text": "<ul><li>One</li><li>Three <b>x</b> <i>y</i></li></ul>"
+   },
+   "source": "CSS 2.1 section 16.6.1: whitespace at the start and end of a line box is removed, so gaps between block boxes (ul, li) are never drawn; between inline b and i one space stays. Worked by hand. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-default-text-and-pre-kept",
+   "kind": "edge",
+   "title": "by default text spacing and pre stay as written",
+   "args": {
+    "input": "<p>  a   b  </p>\n<pre>\n x\n\n y</pre>"
+   },
+   "expect": {
+    "text": "<p>  a   b  </p><pre>\n x\n\n y</pre>"
+   },
+   "source": "tool description: collapsing whitespace inside text is opt-in. Added after the by-hand review (2026-12-14)."
   },
   {
    "id": "e-conditional-comment",

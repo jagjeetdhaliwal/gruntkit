@@ -8,101 +8,346 @@
    "id": "n-chrome-windows",
    "kind": "normal",
    "title": "Chrome on Windows",
-   "args": { "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
-   "expect": { "data": { "browser": { "name": "Chrome", "version": "131.0.0.0" }, "engine": { "name": "Blink" }, "os": { "name": "Windows", "version": "10 or 11" }, "device": "desktop", "bot": null } },
+   "args": {
+    "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Chrome",
+      "version": "131.0.0.0"
+     },
+     "engine": {
+      "name": "Blink"
+     },
+     "os": {
+      "name": "Windows",
+      "version": "10 or 11"
+     },
+     "device": "desktop",
+     "bot": null
+    }
+   },
    "source": "Chromium UA reduction; Microsoft: Windows 11 still sends NT 10.0"
   },
   {
    "id": "n-edge",
    "kind": "normal",
    "title": "Edge is not reported as Chrome",
-   "args": { "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.86" },
-   "expect": { "data": { "browser": { "name": "Edge", "version": "131.0.2903.86" } } },
+   "args": {
+    "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.86"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Edge",
+      "version": "131.0.2903.86"
+     }
+    }
+   },
    "source": "Microsoft Edge UA string documentation"
   },
   {
    "id": "n-firefox-mac",
    "kind": "normal",
    "title": "Firefox on macOS",
-   "args": { "input": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0" },
-   "expect": { "data": { "browser": { "name": "Firefox", "version": "133.0" }, "engine": { "name": "Gecko" }, "os": { "name": "macOS", "version": "10.15" }, "device": "desktop" } },
+   "args": {
+    "input": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Firefox",
+      "version": "133.0"
+     },
+     "engine": {
+      "name": "Gecko"
+     },
+     "os": {
+      "name": "macOS",
+      "version": "10.15"
+     },
+     "device": "desktop"
+    }
+   },
    "source": "MDN Firefox UA string reference"
   },
   {
    "id": "n-safari-iphone",
    "kind": "normal",
    "title": "Safari on iPhone",
-   "args": { "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" },
-   "expect": { "data": { "browser": { "name": "Safari", "version": "17.5" }, "engine": { "name": "WebKit" }, "os": { "name": "iOS", "version": "17.5" }, "device": "mobile" } },
+   "args": {
+    "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Safari",
+      "version": "17.5"
+     },
+     "engine": {
+      "name": "WebKit"
+     },
+     "os": {
+      "name": "iOS",
+      "version": "17.5"
+     },
+     "device": "mobile"
+    }
+   },
    "source": "Apple Safari UA format: Version/ is the browser version, iPhone OS 17_5"
   },
   {
    "id": "n-googlebot",
    "kind": "normal",
    "title": "Googlebot",
-   "args": { "input": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
-   "expect": { "data": { "device": "bot", "bot": "Googlebot" } },
+   "args": {
+    "input": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+   },
+   "expect": {
+    "data": {
+     "device": "bot",
+     "bot": "Googlebot"
+    }
+   },
    "source": "Google Search Central crawler list"
   },
   {
    "id": "e-android-tablet",
    "kind": "edge",
    "title": "Android without Mobile is a tablet",
-   "args": { "input": "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
-   "expect": { "data": { "os": { "name": "Android", "version": "13" }, "device": "tablet" } },
+   "args": {
+    "input": "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+   },
+   "expect": {
+    "data": {
+     "os": {
+      "name": "Android",
+      "version": "13"
+     },
+     "device": "tablet"
+    }
+   },
    "source": "Google: 'Mobile' in the UA marks phones; tablets omit it"
   },
   {
    "id": "e-ipad-crios",
    "kind": "edge",
    "title": "Chrome on iPad runs on WebKit",
-   "args": { "input": "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1" },
-   "expect": { "data": { "browser": { "name": "Chrome" }, "engine": { "name": "WebKit" }, "os": { "name": "iPadOS" }, "device": "tablet" } },
+   "args": {
+    "input": "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Chrome"
+     },
+     "engine": {
+      "name": "WebKit"
+     },
+     "os": {
+      "name": "iPadOS"
+     },
+     "device": "tablet"
+    }
+   },
    "source": "Apple App Store rules: iOS browsers use WebKit; CriOS = Chrome for iOS"
   },
   {
    "id": "e-ie11",
    "kind": "edge",
    "title": "IE 11 with no MSIE token",
-   "args": { "input": "Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko" },
-   "expect": { "data": { "browser": { "name": "Internet Explorer", "version": "11.0" }, "engine": { "name": "Trident" }, "os": { "name": "Windows", "version": "7" } } },
+   "args": {
+    "input": "Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Internet Explorer",
+      "version": "11.0"
+     },
+     "engine": {
+      "name": "Trident"
+     },
+     "os": {
+      "name": "Windows",
+      "version": "7"
+     }
+    }
+   },
    "source": "Microsoft IE11 UA string; NT 6.1 = Windows 7"
   },
   {
    "id": "e-samsung",
    "kind": "edge",
    "title": "Samsung Internet",
-   "args": { "input": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36" },
-   "expect": { "data": { "browser": { "name": "Samsung Internet", "version": "26.0" }, "device": "mobile" } },
+   "args": {
+    "input": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Samsung Internet",
+      "version": "26.0"
+     },
+     "device": "mobile"
+    }
+   },
    "source": "Samsung developer UA documentation"
   },
   {
    "id": "e-curl",
    "kind": "edge",
    "title": "a command-line client",
-   "args": { "input": "curl/8.7.1" },
-   "expect": { "data": { "browser": { "name": "curl", "version": "8.7.1" }, "device": "http-client" } }
+   "args": {
+    "input": "curl/8.7.1"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "curl",
+      "version": "8.7.1"
+     },
+     "device": "http-client"
+    }
+   }
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "empty",
-   "args": { "input": "" },
-   "expect": { "error": "input is empty" }
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "input is empty"
+   }
   },
   {
    "id": "b-long-parens",
    "kind": "breaking",
    "title": "100,000 characters of nested brackets",
-   "args": { "input": { "repeat": "Mozilla/5.0 (", "times": 8000 } },
+   "args": {
+    "input": {
+     "repeat": "Mozilla/5.0 (",
+     "times": 8000
+    }
+   },
    "outcome": "either"
   },
   {
    "id": "b-long-tokens",
    "kind": "breaking",
    "title": "a long run of version-like tokens",
-   "args": { "input": { "repeat": "Chrome/1.1.1.1 ", "times": 8000 } },
+   "args": {
+    "input": {
+     "repeat": "Chrome/1.1.1.1 ",
+     "times": 8000
+    }
+   },
    "outcome": "either"
+  },
+  {
+   "id": "e-samsung-tv",
+   "kind": "edge",
+   "title": "Samsung Tizen smart TV",
+   "args": {
+    "input": "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/6.0 TV Safari/538.1"
+   },
+   "expect": {
+    "data": {
+     "device": "tv",
+     "os": {
+      "name": "Tizen",
+      "version": "6.0"
+     }
+    }
+   },
+   "source": "Samsung Tizen TV UA: SMART-TV token; Version/6.0 is the Tizen version, not Safari; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-fire-tv",
+   "kind": "edge",
+   "title": "Amazon Fire TV (AFT model)",
+   "args": {
+    "input": "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7233; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/108.0.5359.160 Mobile Safari/537.36"
+   },
+   "expect": {
+    "data": {
+     "device": "tv"
+    }
+   },
+   "source": "Amazon Fire TV device models are AFT*; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-playstation",
+   "kind": "edge",
+   "title": "PlayStation 5",
+   "args": {
+    "input": "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15"
+   },
+   "expect": {
+    "data": {
+     "device": "console"
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-xbox",
+   "kind": "edge",
+   "title": "Xbox One",
+   "args": {
+    "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19041"
+   },
+   "expect": {
+    "data": {
+     "device": "console"
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-instagram-webview",
+   "kind": "edge",
+   "title": "Instagram in-app browser on Android",
+   "args": {
+    "input": "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230805.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.5845.163 Mobile Safari/537.36 Instagram 300.0.0.29.110 Android (33/13; 420dpi; 1080x2400; Google/google; Pixel 7; panther; panther; en_US; 515021310)"
+   },
+   "expect": {
+    "data": {
+     "browser": {
+      "name": "Android WebView",
+      "version": "116.0.5845.163"
+     },
+     "app": {
+      "name": "Instagram",
+      "version": "300.0.0.29.110"
+     },
+     "device": "mobile"
+    }
+   },
+   "source": "Chrome docs: '; wv)' marks Android WebView; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-facebook-ios",
+   "kind": "edge",
+   "title": "Facebook in-app browser on iPhone",
+   "args": {
+    "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/430.0.0.40.110;FBBV/1;FBDV/iPhone14,5;FBMD/iPhone;FBSN/iOS;FBSV/17.0;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/80]"
+   },
+   "expect": {
+    "data": {
+     "app": {
+      "name": "Facebook",
+      "version": "430.0.0.40.110"
+     },
+     "os": {
+      "name": "iOS"
+     }
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }

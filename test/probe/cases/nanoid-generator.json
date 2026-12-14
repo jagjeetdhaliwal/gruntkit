@@ -117,6 +117,20 @@
     "alphabet": "a"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-grapheme-alphabet",
+   "kind": "edge",
+   "title": "an alphabet with an emoji skin-tone sequence",
+   "args": {
+    "alphabet": "é👍🏽",
+    "length": 8,
+    "count": 3
+   },
+   "expect": {
+    "matches": "^(?:(?:é|👍🏽){8}\\n){2}(?:é|👍🏽){8}$"
+   },
+   "source": "UAX #29: 👍🏽 (U+1F44D U+1F3FD) is one grapheme cluster; added after the by-hand review (2026-12-14)"
   }
  ]
 }

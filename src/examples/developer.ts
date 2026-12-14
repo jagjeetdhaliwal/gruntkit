@@ -107,7 +107,7 @@ export const developerExamples: Examples = {
   'git-commands': [{ args: { input: 'stash' }, expect: { contains: ['git stash', 'git stash pop', 'git stash list'] } }],
   'ascii-table': [
     { args: { input: 'DEL' }, expect: { data: { count: 1, rows: [{ dec: '127', hex: '7F', oct: '177', bin: '1111111', char: 'DEL' }] } }, source: 'ASCII table' },
-    { title: 'a number matches both the dec and hex columns', args: { input: '65' }, expect: { data: { count: 2, rows: [{ dec: '65', char: 'A' }, { hex: '65', char: 'e' }] } }, source: 'ASCII table' },
+    { title: 'a plain number is a decimal code; write 0x65 for hex', args: { input: '65' }, expect: { data: { count: 1, rows: [{ dec: '65', hex: '41', char: 'A' }] } }, source: 'ASCII table' },
   ],
   'regex-library': [{ args: { input: 'email' }, expect: { data: { count: 1, rows: [{ name: 'Email address (loose)', example: 'ada@example.com' }] } } }],
 
@@ -236,7 +236,7 @@ export const developerExamples: Examples = {
     { title: 'spaces around combinators and colons', args: { input: 'a{color:red;}/*x*/ b > c { margin : 0px  1px ; }' }, expect: { text: 'a{color:red}b>c{margin:0px 1px}' } },
   ],
   'html-minifier': [
-    { title: 'comments removed, whitespace kept by default', args: { input: '<!-- hi -->\n<ul>\n  <li>One</li>\n</ul>\n<pre>  keep   this </pre>' }, expect: { text: '\n<ul>\n  <li>One</li>\n</ul>\n<pre>  keep   this </pre>' } },
+    { title: 'comments and gaps between block tags removed, pre kept', args: { input: '<!-- hi -->\n<ul>\n  <li>One</li>\n</ul>\n<pre>  keep   this </pre>' }, expect: { text: '<ul><li>One</li></ul><pre>  keep   this </pre>' } },
     { title: 'collapseWhitespace', args: { input: '<p>Hello   <b>big</b>\n  world</p>', collapseWhitespace: true }, expect: { text: '<p>Hello <b>big</b> world</p>' } },
   ],
 

@@ -45,7 +45,7 @@ function umask(text: string) {
 export const chmod: Engine = {
   id: 'chmod',
   params: {
-    input: { type: 'text', description: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character). For a umask: octal (022) or the umask -S form (u=rwx,g=rx,o=rx).', required: true },
+    input: { type: 'text', description: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character; a trailing @, + or . from ls -l is ignored). For a umask: octal (022) or the umask -S form (u=rwx,g=rx,o=rx).', required: true },
     mode: { type: 'enum', values: ['permissions', 'umask'], description: 'permissions explains a file mode; umask works out the modes new files and directories get.', default: 'permissions' },
   },
   run({ input, mode: kind }) {
@@ -53,7 +53,8 @@ export const chmod: Engine = {
     const text = (input as string).trim();
     let mode: number;
     if (/^[0-7]{3,4}$/.test(text)) mode = parseInt(text, 8);
-    else if (/^[-dlbcps]?[rwxsStT-]{9}$/.test(text)) mode = fromSymbolic(text.slice(-9));
+    // ls -l may end the string with @ (extended attributes, macOS), + (an ACL) or . (an SELinux context).
+    else if (/^[-dlbcps]?[rwxsStT-]{9}[@+.]?$/.test(text)) mode = fromSymbolic(text.replace(/[@+.]$/, '').slice(-9));
     else throw new ToolError('input must be 3 or 4 octal digits (such as 755) or 9 permission characters (such as rwxr-xr-x)');
     const [setuid, setgid, sticky] = [Boolean(mode & 0o4000), Boolean(mode & 0o2000), Boolean(mode & 0o1000)];
     const classes = [(mode >> 6) & 7, (mode >> 3) & 7, mode & 7] as const;

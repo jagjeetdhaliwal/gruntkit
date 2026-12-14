@@ -9,7 +9,8 @@ import { download, megabytes } from './download.ts';
 
 const announce = (text: string) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text } }));
 const urlOf = (name: string) => new URL(`/vendor/dbip/${DBIP_VERSION}/${name}`, location.href).href;
-const missing = (name: string, why: string) => new UnsupportedError(`This tool needs the DB-IP Lite ${DBIP_VERSION} table ${name}, which could not be downloaded from this site (${why})`);
+// One plain sentence and a next step: the reason comes after a colon, not in nested brackets.
+const missing = (name: string, why: string) => new UnsupportedError(`The IP lookup table (DB-IP Lite ${DBIP_VERSION}, ${name}) could not be downloaded: ${why.replace(/^\(|\)$/g, '')}. Check your connection and try again; the command line (npx -y gruntkit) works offline once it has the table.`);
 
 const files = new Map<string, Promise<Uint8Array>>();
 

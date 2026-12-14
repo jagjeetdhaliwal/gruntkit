@@ -40,13 +40,15 @@
     "severity": "ux",
     "where": "Related section",
     "what": "Related lists Mock Data Generator, CSV to SQL INSERT, JSON to SQL INSERT, SQL IN Clause and Hash Generator: nothing to do with git. The git siblings (Conventional Commit Build, Git Branch Name, Git Command Reference) are not offered.",
-    "suggestion": "src/taxonomy.ts:129 puts gitignore-generator in the 'generate' group with the SQL/mock-data tools; move it to the group holding conventional-commit and git-branch-name."
+    "suggestion": "src/taxonomy.ts:129 puts gitignore-generator in the 'generate' group with the SQL/mock-data tools; move it to the group holding conventional-commit and git-branch-name.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, several templates",
     "what": "Combining templates repeats rules: node + python prints build/, dist/ and .env twice (lines 10/11/16 and 25/26/36). Harmless to git but looks sloppy in a file people commit.",
-    "suggestion": "In gitignore() (src/engines/developer/git-tools.ts) skip a rule already emitted by an earlier template."
+    "suggestion": "In gitignore() (src/engines/developer/git-tools.ts) skip a rule already emitted by an earlier template.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -60,13 +62,15 @@
     "severity": "ux",
     "where": "Input field",
     "what": "The one-line description is a tall multi-line textarea with an Open file link. Pressing Enter (natural in a textarea) adds a line break and the run then fails with 'input is the one-line description of the change'.",
-    "suggestion": "Render input as a single-line text field for this tool (params.input type 'string' rather than 'text')."
+    "suggestion": "Render input as a single-line text field for this tool (params.input type 'string' rather than 'text').",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "footers containing BREAKING CHANGE / BREAKING-CHANGE",
     "what": "A footer typed as 'BREAKING-CHANGE: y' (or 'BREAKING CHANGE: y') in Footers is accepted, but the header gets no '!' and the JSON says breaking: false, though the spec treats that footer as a breaking change.",
-    "suggestion": "In commit() set breaking when any footer token is BREAKING CHANGE or BREAKING-CHANGE."
+    "suggestion": "In commit() set breaking when any footer token is BREAKING CHANGE or BREAKING-CHANGE.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -80,7 +84,8 @@
     "severity": "copy",
     "where": "error for non-Latin title",
     "what": "A Japanese title (日本語のタイトル) is refused with 'input has no letters or digits to build a branch name from', which is untrue: it is all letters. The slug keeps only a-z and 0-9.",
-    "suggestion": "Say 'has no Latin letters (a-z) or digits; branch names here use ASCII only, so add an issue id or an English title'."
+    "suggestion": "Say 'has no Latin letters (a-z) or digits; branch names here use ASCII only, so add an issue id or an English title'.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -112,7 +117,8 @@
     "severity": "ux",
     "where": "result",
     "what": "A leading 'v' is silently dropped: sorting git tags 'v2.10.0', 'v2.9.0' returns '2.10.0', '2.9.0', so the output can no longer be pasted back as tag names. Build metadata is kept, so only the v is lost.",
-    "suggestion": "In semverSort keep each line's original text (trimmed) for output and only use the parsed version for ordering."
+    "suggestion": "In semverSort keep each line's original text (trimmed) for output and only use the parsed version for ordering.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -138,7 +144,8 @@
     "severity": "ux",
     "where": "desktop 1280px, result tiles",
     "what": "With a 1 MB stylesheet the 'Bytes after' tile breaks the number across lines as '1,080,00' / '0' while 'Bytes before' (1,080,001) fits beside it: the two tiles share the 370px result column and a 7-digit number in the large tile font does not fit.",
-    "suggestion": "Let the tiles wrap to one per row (or shrink the figure font) when the value is long, and never break inside a number (white-space: nowrap on the figure)."
+    "suggestion": "Let the tiles wrap to one per row (or shrink the figure font) when the value is long, and never break inside a number (white-space: nowrap on the figure).",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -152,7 +159,8 @@
     "severity": "ux",
     "where": "result, default settings",
     "what": "With default options the output is barely smaller than the input: all indentation and newlines between tags stay, even inside <head> and between </head> and <body> where whitespace is never rendered, and a removed comment leaves its indented blank line behind. The worked example's own result starts with an empty line. A person pressing Minify on a page sees almost no change.",
-    "suggestion": "Even without collapseWhitespace, drop whitespace-only text in <head>, before <head>/<body> and around the removed comment (always insignificant by the HTML parsing rules), or make the page say plainly that the default only strips comments and inside-tag spaces and point at the collapse option."
+    "suggestion": "Even without collapseWhitespace, drop whitespace-only text in <head>, before <head>/<body> and around the removed comment (always insignificant by the HTML parsing rules), or make the page say plainly that the default only strips comments and inside-tag spaces and point at the collapse option.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -197,19 +205,22 @@
     "severity": "ux",
     "where": "input, addresses copied from logs with a port",
     "what": "'8.8.8.8:53' is refused with '\"53\" is not an IPv4 address; expected four numbers', and '[2001:4860:4860::8888]:443' with '\"[2001\" is not a group of 1-4 hex digits'. Both name a fragment rather than the line and do not say the port is the problem; ip:port is how addresses appear in access logs and netstat output.",
-    "suggestion": "In parseAddress (src/engines/developer/ip-geo.ts) strip a :port after a dotted IPv4 or after ]: in bracketed IPv6, or at least refuse with 'remove the port (:53)' naming the whole line."
+    "suggestion": "In parseAddress (src/engines/developer/ip-geo.ts) strip a :port after a dotted IPv4 or after ]: in bracketed IPv6, or at least refuse with 'remove the port (:53)' naming the whole line.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "'Use it from an AI agent' box when the run fails",
     "what": "Under 'Same tool, same answer', the box prints the command followed by the page's download error ('This tool needs the DB-IP Lite 2026-12 table … a web page came back instead of the file') as if that were what the command line prints. The CLI does answer; the failure is the page's download.",
-    "suggestion": "Show the worked example's stored answer in the agent box, or hide the output part when the page's own run failed."
+    "suggestion": "Show the worked example's stored answer in the agent box, or hide the output part when the page's own run failed.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error when the table cannot be fetched",
     "what": "The message nests parentheses: '…could not be downloaded from this site (this server does not have it (a web page came back instead of the file))' and gives no next step.",
-    "suggestion": "'Could not download the DB-IP table (country.bin.gz): the server sent a web page instead. Reload the page and try again.'"
+    "suggestion": "'Could not download the DB-IP table (country.bin.gz): the server sent a web page instead. Reload the page and try again.'",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -223,7 +234,8 @@
     "severity": "ux",
     "where": "input pasted from ls -l",
     "what": "The hint invites a pasted ls-style string, but the macOS form with an extended-attribute marker ('-rw-r--r--@'), the ACL form ('-rw-r--r--+') and SELinux's ('-rw-r--r--.') are refused with the generic 'must be 3 or 4 octal digits … or 9 permission characters'. Those are exactly what ls -l prints on a Mac, on files with ACLs and on Fedora/RHEL.",
-    "suggestion": "In the chmod engine accept and ignore one trailing @, + or . after the 9 (or 10) characters."
+    "suggestion": "In the chmod engine accept and ignore one trailing @, + or . after the 9 (or 10) characters.",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"
@@ -237,7 +249,8 @@
     "severity": "a11y",
     "where": "the generated image: title and line numbers",
     "what": "The panel title (e.g. the file name) and the line numbers are drawn in theme.muted, which is faint: title on the header strip is 2.99:1 (dark, #6b7390 on #272b3d) and 2.34:1 (light, #9aa1ab on #f1f3f5); line numbers 3.4:1 and 2.6:1. In the rendered PNG the file name 'greet.py' is hard to read, and these images are made to be shared.",
-    "suggestion": "In src/engines/compose/text.ts (themes at lines 293-294) use a stronger colour for the title, e.g. #9aa3bd on the dark bar and #57606a on the light bar (both above 4.5:1)."
+    "suggestion": "In src/engines/compose/text.ts (themes at lines 293-294) use a stronger colour for the title, e.g. #9aa3bd on the dark bar and #57606a on the light bar (both above 4.5:1).",
+    "fixed": true
    }
   ],
   "checked": "2026-12-14"

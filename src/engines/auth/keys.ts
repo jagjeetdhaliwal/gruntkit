@@ -13,11 +13,17 @@ const fromBase64 = (text: string, what: string): Uint8Array<ArrayBuffer> => {
   return Uint8Array.from(atob(cleaned.padEnd(Math.ceil(cleaned.length / 4) * 4, '=')), (ch) => ch.charCodeAt(0));
 };
 
+// OpenSSH keys use their own format. ssh-keygen converts RSA and ECDSA keys to PEM, but not Ed25519 ones.
+const OPENSSH_PUBLIC = 'This is an OpenSSH public key, which this tool does not read. For an RSA or ECDSA key, convert it with ssh-keygen -e -m PKCS8 -f key.pub, which writes a PEM PUBLIC KEY (ssh-keygen cannot do this for Ed25519). The SSH Key Fingerprint tool reads the line as it is.';
+const OPENSSH_PRIVATE = 'This is an OpenSSH private key, which this tool does not read. For an RSA or ECDSA key, convert a copy to PEM with ssh-keygen -p -m PKCS8 -f copy_of_key (it rewrites that file); ssh-keygen cannot do this for Ed25519 keys.';
+
 /** Every -----BEGIN X----- block, or the whole text as Base64 DER when there are none. */
 export function parsePem(text: string): PemBlock[] {
   const blocks: PemBlock[] = [];
+  if (/^\s*(?:ssh-(?:rsa|dss|ed25519|ed448)|ecdsa-sha2-[\w-]+|sk-[\w@.-]+)\s+AAAA/.test(text)) throw new ToolError(OPENSSH_PUBLIC);
   const pattern = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/g;
   for (const match of text.matchAll(pattern)) {
+    if (match[1] === 'OPENSSH PRIVATE KEY') throw new ToolError(OPENSSH_PRIVATE);
     const body = match[2]!.replace(/^[A-Za-z-]+:.*$/gm, ''); // RFC 1421 headers, as in encrypted PKCS #1 keys
     if (/^Proc-Type:.*ENCRYPTED/m.test(match[2]!)) throw new ToolError(`The ${match[1]} is encrypted with a passphrase; decrypt it first (openssl pkey -in key.pem -out plain.pem)`);
     blocks.push({ label: match[1]!, der: fromBase64(body, `The ${match[1]} block`) });
@@ -45,7 +51,9 @@ export function keyKind(algorithm: Asn1): KeyKind {
   if (id === OID_RSA) return { type: 'RSA', name: 'RSA' };
   if (id === '1.2.840.113549.1.1.10') throw new ToolError('RSASSA-PSS-only keys (id-RSASSA-PSS) are not supported; use an rsaEncryption key');
   if (id === OID_EC) {
-    const curveOid = readOid(child(algorithm, 1, 'EC curve'));
+    const params = child(algorithm, 1, 'EC curve');
+    if (params.tag === 0x30) throw new ToolError('The EC key spells out its curve\'s numbers instead of naming the curve (ssh-keygen and some old tools write keys this way). Save it with the curve named first: openssl ec -in key.pem -param_enc named_curve -out named.pem (with -pubin -pubout for a public key)');
+    const curveOid = readOid(params);
     const curve = CURVES[curveOid];
     if (!curve) throw new ToolError(`The EC curve ${curveOid} is not supported (P-256, P-384 and P-521 are)`);
     return { type: 'EC', curve, name: `EC ${curve}` };
@@ -161,9 +169,22 @@ export function jwkKind(jwk: Record<string, unknown>): KeyKind {
   throw new ToolError(`Unknown or missing JWK kty "${String(jwk.kty)}" (RSA, EC and OKP are supported)`);
 }
 
+/** Members a JWK must have (RFC 7518 section 6), so a missing one is named instead of Web Crypto's "Invalid keyData". */
+const REQUIRED: Record<string, { public: string[]; private: string[] }> = {
+  RSA: { public: ['n', 'e'], private: ['d', 'p', 'q', 'dp', 'dq', 'qi'] },
+  EC: { public: ['crv', 'x', 'y'], private: ['d'] },
+  OKP: { public: ['crv', 'x'], private: ['d'] },
+};
+
 export async function importJwk(jwk: Record<string, unknown>, params?: Algorithm): Promise<{ key: CryptoKey; kind: KeyKind; isPrivate: boolean }> {
   const kind = jwkKind(jwk);
   const isPrivate = typeof jwk.d === 'string';
+  const need = REQUIRED[kind.type]!;
+  const missing = [...need.public, ...(isPrivate ? need.private : [])].filter((m) => typeof jwk[m] !== 'string' || jwk[m] === '');
+  if (missing.length) {
+    const list = missing.map((m) => `"${m}"`).join(missing.length === 2 ? ' and ' : ', ');
+    throw new ToolError(`The ${kind.name}${isPrivate ? ' private' : ''} JWK is incomplete: it has no ${list}. ${isPrivate ? 'A private' : 'A public'} ${kind.type} JWK needs ${[...need.public, ...(isPrivate ? need.private : [])].join(', ')}`);
+  }
   const clean = { ...tidy(jwk as JsonWebKey), ext: true };
   try {
     return { key: await crypto.subtle.importKey('jwk', clean, params ?? importParams(kind), true, usages(kind, isPrivate)), kind, isPrivate };

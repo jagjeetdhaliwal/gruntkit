@@ -31,10 +31,16 @@ const intValue = (option: string, value: string): number => {
   return Number(value);
 };
 
-/** A named volume is a bare name; a bind mount starts with /, ., ~ or a variable. */
+/** A named volume is a bare name; a bind mount starts with /, ., ~, a variable or a Windows drive (C:\ or C:/). */
 const isNamedVolume = (source: string) => /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(source);
+const WINDOWS_DRIVE = /^[A-Za-z]:[\\/]/;
 
 function volume(ctx: Context, spec: string) {
+  // C:\Users\me\app:/app is a bind mount: the drive letter is part of the host path, not a volume name.
+  if (WINDOWS_DRIVE.test(spec)) {
+    list(ctx.service, 'volumes', spec);
+    return;
+  }
   const [source] = spec.split(':');
   if (spec.includes(':') && source && isNamedVolume(source)) ctx.volumes.add(source);
   list(ctx.service, 'volumes', spec);
@@ -338,7 +344,7 @@ function splitCommands(words: string[]): string[][] {
 export const dockerRunToCompose: Engine = {
   id: 'docker-run-to-compose',
   params: {
-    input: { type: 'text', description: 'One or more docker run commands, one per line (a backslash at the end of a line continues it).', required: true },
+    input: { type: 'text', description: 'One or more docker run commands, one per line. A line ending in \\ (bash), ^ (Windows cmd) or a backtick (PowerShell) continues on the next line.', required: true },
   },
   run({ input }) {
     const words = shellWords(String(input).trim().replace(/^\$\s+/, ''), { program: 'docker run', variables: true });

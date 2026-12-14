@@ -9,7 +9,8 @@
     "severity": "copy",
     "where": "description under the h1",
     "what": "The description reads like a spec: '...using a lexer for the chosen dialect; guarantee: only whitespace between tokens ... changes, ... and the output is re-lexed to prove it.' 'Lexer' and 're-lexed' are unexplained jargon and the 'guarantee:' clause is a semicolon-joined fragment; the meta description is cut from it.",
-    "suggestion": "Lead with a plain sentence ('Lay out SQL so each clause, join and condition sits on its own indented line.') and say the guarantee plainly ('Only spacing and, if you ask, keyword case change; strings, names and comments are never touched.')."
+    "suggestion": "Lead with a plain sentence ('Lay out SQL so each clause, join and condition sits on its own indented line.') and say the guarantee plainly ('Only spacing and, if you ask, keyword case change; strings, names and comments are never touched.').",
+    "fixed": true
    }
   ]
  },
@@ -29,7 +30,8 @@
     "severity": "ux",
     "where": "result, HTML with omitted end tags",
     "what": "Valid HTML that leaves out optional end tags is not laid out: '<ul><li>a<li>b</ul>' gives '<ul>\\n  <li>a\\n  <li>b</ul>' (the </ul> stays on the last item's line) and '<select><option>a<option selected>b</select><img ...>' stays on one line, while the same markup with </li> / </option> written out is indented one item per line. Hand-written and older pages commonly omit these.",
-    "suggestion": "Close li, option, p, td/tr, dt/dd implicitly (HTML's optional end-tag rules) before deciding where block edges are, so the parent's end tag gets its own line."
+    "suggestion": "Close li, option, p, td/tr, dt/dd implicitly (HTML's optional end-tag rules) before deciding where block edges are, so the parent's end tag gets its own line.",
+    "fixed": true
    }
   ]
  },
@@ -49,7 +51,8 @@
     "severity": "copy",
     "where": "error for a character outside the Ascii85 range (e.g. decode 'vwxyz{')",
     "what": "Message reads '\"v\" is not a Ascii85 character' ('a Ascii85'); it also does not say what the valid range is, unlike the Base58/Base45 errors which list the alphabet.",
-    "suggestion": "'\"v\" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)'."
+    "suggestion": "'\"v\" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)'.",
+    "fixed": true
    }
   ]
  },
@@ -63,7 +66,8 @@
     "severity": "copy",
     "where": "error for a wrong length (decode 'a')",
     "what": "'Base45 text cannot be 1 characters long (a length of 3n+1 is never valid)': '1 characters' and the 3n+1 formula are not helpful to a person; it does not hint that a character was probably lost in copying.",
-    "suggestion": "'Base45 text is 1 character long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying.'"
+    "suggestion": "'Base45 text is 1 character long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying.'",
+    "fixed": true
    }
   ]
  },
@@ -83,19 +87,22 @@
     "severity": "bug",
     "where": "to-ascii with a full URL, e.g. https://www.Bücher.de/pfad?q=ü",
     "what": "Gives 'https://www.xn--bcher-kva.xn--de/pfad?q=-jeb': the input is split only at dots, so the last 'label' 'de/pfad?q=ü' is Punycode-encoded into garbage. Pasting a URL is a common way to bring a domain. The reverse (to-unicode on https://xn--bcher-kva.de/x) silently returns the input unchanged because 'https://xn--bcher-kva' does not start with xn--.",
-    "suggestion": "In src/engines/developer/punycode.ts, when a line contains '://' (or '/', '?', '#'), convert only the host (new URL(line).hostname for to-ascii gives https://www.xn--bcher-kva.de/pfad?q=%C3%BC) or refuse with 'give a domain name, not a URL'."
+    "suggestion": "In src/engines/developer/punycode.ts, when a line contains '://' (or '/', '?', '#'), convert only the host (new URL(line).hostname for to-ascii gives https://www.xn--bcher-kva.de/pfad?q=%C3%BC) or refuse with 'give a domain name, not a URL'.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "to-ascii, compatibility characters such as ﬁnance.com",
     "what": "'ﬁnance.com' (with the ﬁ ligature, as pasted from PDFs) becomes 'xn--nance-td82a.com'; browsers and Node (new URL('https://ﬁnance.com').hostname) map it to 'finance.com' under UTS #46. The page produces a domain that no browser would ever visit, and to-unicode then accepts xn--nance-td82a back as ﬁnance.",
-    "suggestion": "Use UTS #46 mapping (NFKC case-fold, as URL/domainToASCII does) instead of NFC + toLowerCase at punycode.ts line ~107, or refuse labels that change under NFKC."
+    "suggestion": "Use UTS #46 mapping (NFKC case-fold, as URL/domainToASCII does) instead of NFC + toLowerCase at punycode.ts line ~107, or refuse labels that change under NFKC.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "to-ascii with an already-encoded invalid label, e.g. xn--zz.com",
     "what": "to-ascii passes 'xn--zz.com' through unchanged with no warning, while to-unicode refuses the same text ('ends in the middle of a number'). A person checking a domain gets a clean answer for an invalid name.",
-    "suggestion": "Validate existing xn-- labels in to-ascii the same way to-unicode does."
+    "suggestion": "Validate existing xn-- labels in to-ascii the same way to-unicode does.",
+    "fixed": true
    }
   ]
  },
@@ -109,7 +116,8 @@
     "severity": "bug",
     "where": "Python, unescape",
     "what": "Python's named escapes are left as written: 'caf\\N{LATIN SMALL LETTER E WITH ACUTE}' comes back unchanged instead of 'café', with no warning (other unknown sequences such as \\q are correctly kept, as Python does, but \\N{...} is a real escape).",
-    "suggestion": "Decode \\N{name} in the Python reader (a Unicode name table is large; at least refuse it with 'named escapes are not supported' rather than returning it unchanged)."
+    "suggestion": "Decode \\N{name} in the Python reader (a Unicode name table is large; at least refuse it with 'named escapes are not supported' rather than returning it unchanged).",
+    "fixed": true
    }
   ]
  },
@@ -135,13 +143,15 @@
     "severity": "ux",
     "where": "result, a file that is not a script or stylesheet (x.png)",
     "what": "A PNG is given '<script src=\"x.png\" integrity=... crossorigin=\"anonymous\"></script>' with no note. Anything not ending in .css gets a <script> tag, so a person who picks the wrong file gets a ready-to-paste tag that will break the page.",
-    "suggestion": "Make the tag only for .js/.mjs/.css (and say so for other files: 'SRI applies to scripts and stylesheets; here is the hash only')."
+    "suggestion": "Make the tag only for .js/.mjs/.css (and say so for other files: 'SRI applies to scripts and stylesheets; here is the hash only').",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "URL box with two or more files",
     "what": "Choosing two files and typing a base URL such as https://cdn.example.com/lib/ fails with 'url can only be given for a single file'; the whole run is refused, so a person hashing a script and its stylesheet for the same CDN has to do them one at a time.",
-    "suggestion": "Treat a URL ending in '/' as a folder and append each file name, or ignore the URL for batches with a note."
+    "suggestion": "Treat a URL ending in '/' as a folder and append each file name, or ignore the URL for batches with a note.",
+    "fixed": true
    }
   ]
  },
@@ -155,13 +165,15 @@
     "severity": "a11y",
     "where": "form, the two 'Show' checkboxes",
     "what": "The password and the secret each have a checkbox whose accessible name is just 'Show', so a screen-reader user tabbing through hears 'Show, checkbox' twice and cannot tell which field each reveals.",
-    "suggestion": "Name them 'Show password' and 'Show secret' (aria-label or visible text)."
+    "suggestion": "Name them 'Show password' and 'Show secret' (aria-label or visible text).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "verify mode, encoded hash whose hash part is shorter than 4 bytes",
     "what": "Verifying against '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$Zm9v' fails with 'length must be a whole number of bytes from 4 to 1024', about the Length option the person did not touch in verify mode.",
-    "suggestion": "Say 'the hash part of the encoded string is 3 bytes; Argon2 hashes are 4 to 1024 bytes, so the string is cut short or not Argon2'."
+    "suggestion": "Say 'the hash part of the encoded string is 3 bytes; Argon2 hashes are 4 to 1024 bytes, so the string is cut short or not Argon2'.",
+    "fixed": true
    }
   ]
  },
@@ -175,7 +187,8 @@
     "severity": "bug",
     "where": "result with the Salt box left empty",
     "what": "The salt hint says 'Leave empty for 16 random bytes, which are reported so the result can be reproduced', but the result shows only the derived key; the random salt is only inside 'Copy as JSON'. A person copying the result has a key they can never derive again.",
-    "suggestion": "In src/engines/hashing/kdf.ts result(), when the salt was random add it to the text (e.g. 'key\\nsalt (hex): …'), or show key and salt as two labelled result lines."
+    "suggestion": "In src/engines/hashing/kdf.ts result(), when the salt was random add it to the text (e.g. 'key\\nsalt (hex): …'), or show key and salt as two labelled result lines.",
+    "fixed": true
    }
   ]
  },
@@ -189,7 +202,8 @@
     "severity": "bug",
     "where": "result with the Salt box left empty",
     "what": "Same as scrypt (shared code in src/engines/hashing/kdf.ts result()): with no salt a random 16-byte salt is used and promised to be 'reported', but the visible result is only the key; the salt is only in Copy as JSON, so the key cannot be reproduced or checked.",
-    "suggestion": "Show the random salt next to the key in the text result."
+    "suggestion": "Show the random salt next to the key in the text result.",
+    "fixed": true
    }
   ]
  },
@@ -203,7 +217,8 @@
     "severity": "bug",
     "where": "bcrypt, passwords longer than 72 bytes",
     "what": "bcrypt only uses the first 72 bytes. A line made for 72 'a's + 'SECRET1' then verifies 'match: the password is correct' for 72 'a's + 'different'. The page gives no warning, so a long passphrase (or a short one in a non-Latin script: 72 bytes is 18 emoji or 24 CJK characters) is silently weaker than the person thinks. Recent Apache htpasswd refuses such passwords for -B.",
-    "suggestion": "In bcrypt mode, refuse or warn when the UTF-8 password is over 72 bytes: 'bcrypt ignores everything after the first 72 bytes; use a shorter password'."
+    "suggestion": "In bcrypt mode, refuse or warn when the UTF-8 password is over 72 bytes: 'bcrypt ignores everything after the first 72 bytes; use a shorter password'.",
+    "fixed": true
    }
   ]
  },
@@ -217,19 +232,22 @@
     "severity": "ux",
     "where": "Token box, common paste shapes",
     "what": "A token copied with surrounding JSON quotes (\"eyJ...\") fails with 'The token's header is not Base64URL', and one broken over two lines (as copied from a log or narrow terminal) fails with 'The token's payload is not Base64URL'. Neither message says the quotes or the line break are the problem.",
-    "suggestion": "In src/engines/auth/jwt-verify.ts run(), strip whitespace inside the token and one pair of surrounding quotes before splitting (Base64URL has no whitespace or quotes), as 'Bearer ' is already stripped."
+    "suggestion": "In src/engines/auth/jwt-verify.ts run(), strip whitespace inside the token and one pair of surrounding quotes before splitting (Base64URL has no whitespace or quotes), as 'Bearer ' is already stripped.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Algorithm box",
     "what": "Typing 'es384' for a token whose header says ES384 is rejected with 'The token says alg \"ES384\" but es384 was expected; it is rejected', which reads like a security failure rather than a typing-case slip.",
-    "suggestion": "Compare case-insensitively (JOSE names are fixed upper case), or say 'algorithm names are upper case: ES384'."
+    "suggestion": "Compare case-insensitively (JOSE names are fixed upper case), or say 'algorithm names are upper case: ES384'.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Key box",
     "what": "The key box is masked as a password, so a pasted PEM public key or JWKS shows only rows of dots and the person cannot check they pasted the right key; public keys are not secret. The agent box also shows it as --key '<your password>'.",
-    "suggestion": "Mask only when the key looks like an HMAC secret (no -----BEGIN and not JSON), or leave the box unmasked with the Show toggle defaulting on for multi-line input; label the placeholder '<your key>'."
+    "suggestion": "Mask only when the key looks like an HMAC secret (no -----BEGIN and not JSON), or leave the box unmasked with the Show toggle defaulting on for multi-line input; label the placeholder '<your key>'.",
+    "fixed": true
    }
   ]
  },
@@ -243,13 +261,15 @@
     "severity": "ux",
     "where": "errors for OpenSSH keys",
     "what": "An OpenSSH public key (ssh-ed25519 AAAA...) gives 'No PEM block found; paste a key that starts with -----BEGIN' and an OpenSSH private key gives 'The OPENSSH PRIVATE KEY is not valid DER: ASN.1 element runs past the end of its container'. People often bring SSH keys here; neither message says the format is not supported or how to convert it.",
-    "suggestion": "Recognise 'ssh-' lines and 'BEGIN OPENSSH PRIVATE KEY' and say 'OpenSSH keys are not supported; convert with ssh-keygen -e -m PKCS8 -f key.pub' (and point to the SSH fingerprint tool)."
+    "suggestion": "Recognise 'ssh-' lines and 'BEGIN OPENSSH PRIVATE KEY' and say 'OpenSSH keys are not supported; convert with ssh-keygen -e -m PKCS8 -f key.pub' (and point to the SSH fingerprint tool).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error for an incomplete JWK, e.g. {\"kty\":\"RSA\",\"n\":\"abc\"}",
     "what": "Message is 'The RSA JWK could not be loaded: Invalid keyData', Web Crypto's internal text; it does not say the required member e is missing.",
-    "suggestion": "Check required members per kty (RSA: n, e; EC: crv, x, y; OKP: crv, x) before import and name the missing one."
+    "suggestion": "Check required members per kty (RSA: n, e; EC: crv, x, y; OKP: crv, x) before import and name the missing one.",
+    "fixed": true
    }
   ]
  },
@@ -269,19 +289,22 @@
     "severity": "bug",
     "where": "Common name that is an internationalised host name, e.g. shop.Bücher.de",
     "what": "The CN help says it 'is also added to the alternative names when it looks like a host name', but shop.Bücher.de is silently left out: the CSR has only the CN and the SANs typed, so a CA issuing from it gives a certificate browsers reject for that host. The same name typed in Alt names is refused with a helpful 'write non-ASCII domains in their xn-- form'.",
-    "suggestion": "In src/engines/auth/x509.ts, convert a Unicode host CN to its xn-- form for the SAN (punycode engine exists), or refuse it with the same message as alt names."
+    "suggestion": "In src/engines/auth/x509.ts, convert a Unicode host CN to its xn-- form for the SAN (punycode engine exists), or refuse it with the same message as alt names.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Country box",
     "what": "'de' is refused ('country must be a two-letter ISO 3166 code in capitals, such as GB') instead of being upper-cased.",
-    "suggestion": "Upper-case a two-letter country code before checking it."
+    "suggestion": "Upper-case a two-letter country code before checking it.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "desktop result",
     "what": "The CSR and the new private key come as one text in a result box capped at 460px; with RSA keys the private key (the part that must be saved now, as it is never shown again) is entirely below the internal scroll while the panel shows ~700px of empty space below the box. Nothing says a private key follows the CSR.",
-    "suggestion": "Show the CSR and the private key as two labelled blocks, each with its own copy button, and a line saying 'save the private key now'."
+    "suggestion": "Show the CSR and the private key as two labelled blocks, each with its own copy button, and a line saying 'save the private key now'.",
+    "fixed": true
    }
   ]
  },
@@ -295,13 +318,15 @@
     "severity": "bug",
     "where": "Common name café.local (non-ASCII host), alt names empty",
     "what": "The certificate is made with no subjectAltName extension at all (openssl: 'No extensions in certificate' for -ext subjectAltName), so browsers will reject it for café.local, with no warning. Same cause as the CSR generator: a Unicode host CN is not added to the SANs.",
-    "suggestion": "Punycode the CN into a DNS SAN (or refuse), as for csr-generator."
+    "suggestion": "Punycode the CN into a DNS SAN (or refuse), as for csr-generator.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error for a bad 'Not before' value",
     "what": "Not before 'yesterday' gives 'at \"yesterday\" is not a date; use ISO 8601 ...': the message names 'at', a field that is not on this page.",
-    "suggestion": "Pass the field's own label to the shared time parser ('Not before \"yesterday\" is not a date ...')."
+    "suggestion": "Pass the field's own label to the shared time parser ('Not before \"yesterday\" is not a date ...').",
+    "fixed": true
    }
   ]
  },

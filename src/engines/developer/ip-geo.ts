@@ -29,17 +29,30 @@ export function countryName(code: string): string {
 
 type Parsed = { text: string; v4?: number; v6?: bigint };
 
-function parseAddress(raw: string): Parsed {
-  const text = raw.trim().replace(/^\[(.*)\]$/, '$1').replace(/%.*$/, '');
-  if (text.includes(':')) {
-    const v6 = parseV6(text);
-    // An IPv4-mapped address (::ffff:a.b.c.d) is looked up as the IPv4 address it carries.
-    if (v6 >> 32n === 0xffffn) { const v4 = Number(v6 & 0xffffffffn); return { text: formatV4(v4), v4 }; }
-    return { text: compressV6(v6), v6 };
+function parseAddress(raw: string, ports: string[]): Parsed {
+  let text = raw.trim();
+  // Logs and netstat write an address with its port (8.8.8.8:53, [2001:db8::1]:443); the port is dropped.
+  const withPort = /^(?:\[([^\]]+)\]|([\d.]+)):\d{1,5}$/.exec(text);
+  if (withPort) {
+    ports.push(text);
+    text = withPort[1] ?? withPort[2]!;
   }
-  if (!/^[\d.]+$/.test(text)) throw new ToolError(`"${text}" is not an IPv4 or IPv6 address`);
-  const v4 = parseV4(text);
-  return { text: formatV4(v4), v4 };
+  text = text.replace(/^\[(.*)\]$/, '$1').replace(/%.*$/, '');
+  if (!text.includes(':') && !/^[\d.]+$/.test(text)) throw new ToolError(`"${raw.trim()}" is not an IPv4 or IPv6 address`);
+  try {
+    if (text.includes(':')) {
+      const v6 = parseV6(text);
+      // An IPv4-mapped address (::ffff:a.b.c.d) is looked up as the IPv4 address it carries.
+      if (v6 >> 32n === 0xffffn) { const v4 = Number(v6 & 0xffffffffn); return { text: formatV4(v4), v4 }; }
+      return { text: compressV6(v6), v6 };
+    }
+    const v4 = parseV4(text);
+    return { text: formatV4(v4), v4 };
+  } catch (error) {
+    // The parsers name the part they stopped at; say which line it came from.
+    if (error instanceof ToolError && !error.message.includes(`"${raw.trim()}"`)) throw new ToolError(`"${raw.trim()}" is not an IPv4 or IPv6 address: ${error.message}`);
+    throw error;
+  }
 }
 
 interface Found { ip: string; country: string; countryName: string; region?: string; city?: string; latitude?: number; longitude?: number }
@@ -64,14 +77,15 @@ async function cityLookup(tables: IpTables, address: Parsed, cache: Map<string, 
 export const ipGeolocation: Engine = {
   id: 'ip-geolocation',
   params: {
-    input: { type: 'text', required: true, description: `IPv4 or IPv6 addresses, one per line (up to ${MAX_ADDRESSES}).` },
+    input: { type: 'text', required: true, description: `IPv4 or IPv6 addresses, one per line (up to ${MAX_ADDRESSES}); a port, as in 8.8.8.8:53 or [2001:db8::1]:443, is ignored.` },
     detail: { type: 'enum', values: ['country', 'city'], default: 'country', description: 'country reads a 0.9 MB table once and sends nothing about the addresses. city also reads small checked blocks of the city table (about 10 KB each), so the server learns which of some 1,800 slices of the address space was asked for, but never the address.' },
   },
   async run({ input, detail }, platform) {
     const lines = String(input).split(/[\n,;]+/).map((line) => line.trim()).filter(Boolean);
     if (lines.length === 0) throw new ToolError('Give an IP address, such as 8.8.8.8 or 2001:4860:4860::8888');
     if (lines.length > MAX_ADDRESSES) throw new ToolError(`Give at most ${MAX_ADDRESSES} addresses at a time`);
-    const addresses = lines.map(parseAddress);
+    const ports: string[] = [];
+    const addresses = lines.map((line) => parseAddress(line, ports));
     const tables = need(platform, 'ipTables');
     const found: Found[] = [];
     if (detail === 'city') {
@@ -96,9 +110,11 @@ export const ipGeolocation: Engine = {
       const where = [f.city, f.region].filter(Boolean).join(', ');
       return `${f.ip.padEnd(width)}  ${f.country}  ${f.countryName}${where ? `; ${where}` : ''}${f.latitude !== undefined ? ` (${f.latitude}, ${f.longitude})` : ''}`;
     };
+    const note = ports.length ? `The port was removed from ${ports.length === 1 ? ports[0] : `${ports.length} addresses (${ports.slice(0, 3).join(', ')}${ports.length > 3 ? ', ...' : ''})`}; the location depends on the address alone.` : undefined;
     return {
+      ...(note ? { note } : {}),
       text: [...found.map(describe), '', `${DBIP_ATTRIBUTION} (release ${DBIP_VERSION}).${detail === 'city' ? ' City positions are approximate: often the centre of a town or region.' : ''}`].join('\n'),
-      data: { results: found, source: `DB-IP Lite ${DBIP_VERSION}`, licence: 'CC BY 4.0' },
+      data: { results: found, ...(ports.length ? { portsRemoved: ports } : {}), source: `DB-IP Lite ${DBIP_VERSION}`, licence: 'CC BY 4.0' },
     };
   },
 };

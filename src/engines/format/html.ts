@@ -221,6 +221,8 @@ function analyse(html: string, inline: Set<string>, keep: Set<string>): Analysis
   const depthAfter: number[] = [];
   const indentAt: number[] = [];
   const textInTable: boolean[] = [];
+  // inOption[k]: items[k] comes while an <option> of a select or datalist is the open element.
+  const inOption: boolean[] = [];
   const stack: string[] = [];
   let bodyContent = false;
   const closeTo = (name: string, scope: Set<string>, extra: string[] = []): boolean => {
@@ -245,6 +247,7 @@ function analyse(html: string, inline: Set<string>, keep: Set<string>): Analysis
     const name = item.name;
     parentBefore.push(stack[stack.length - 1] ?? '');
     depthBefore.push(stack.length);
+    inOption.push(stack[stack.length - 1] === 'option' && (stack.includes('select') || stack.includes('datalist')));
     textInTable.push(item.kind === 'text' && ['table', 'thead', 'tbody', 'tfoot', 'tr'].includes(stack[stack.length - 1] ?? ''));
     if (item.kind === 'text' || item.kind === 'rest') bodyContent = true;
     else if (item.kind === 'doctype') { block[k] = !bodyContent; hidden[k] = bodyContent; }
@@ -308,13 +311,17 @@ function analyse(html: string, inline: Set<string>, keep: Set<string>): Analysis
     const R = right < m ? items[right]! : undefined;
     let ok = (left >= 0 && block[left]!) || (right < m && block[right]!);
     if (!ok && WS_CONTAINERS.has(parentBefore[k]!) && L?.kind !== 'text' && R?.kind !== 'text' && L?.kind !== 'rest' && R?.kind !== 'rest' && (L || R)) ok = true;
+    // An option's label drops whitespace at its ends, so text in an option may be followed by a line break
+    // before the next tag that ends it (another <option>, </select>) when its own end tag was left out.
+    if (!ok && L?.kind === 'text' && left === k - 1 && inOption[k] && R && (R.kind === 'start' || (R.kind === 'end' && R.name !== 'option'))) ok = true;
     // Text directly inside a table is moved out of it by the parser, whitespace and all.
     if ((k > 0 && textInTable[k - 1]) || (k < m && textInTable[k])) ok = false;
     if (k > 0 && items[k - 1]!.unclosed) ok = false;
     free.push(ok);
     indent.push(k < m ? indentAt[k] ?? depthBefore[k]! : 0);
-    // Keep an inline run tight against its block (<p>text</p>) when it was written that way.
-    tight.push(k > 0 && k < m && ((items[k - 1]!.kind === 'start' && items[k]!.kind === 'text') || (items[k - 1]!.kind === 'text' && items[k]!.kind === 'end')));
+    // Keep an inline run tight against its block (<p>text</p>) when it was written that way. An end tag
+    // that also closes elements whose end tags were left out (<li>b</ul>) goes on its own line instead.
+    tight.push(k > 0 && k < m && ((items[k - 1]!.kind === 'start' && items[k]!.kind === 'text') || (items[k - 1]!.kind === 'text' && items[k]!.kind === 'end' && parentBefore[k] === items[k]!.name)));
   }
   return { items, gaps, free, indent, tight };
 }

@@ -144,7 +144,7 @@ export const developerTools: Tool[] = [
   defineTool(cssFormat, { id: 'css-minifier', name: 'CSS Minify', category: 'developer', preset: { mode: 'minify', indent: 0 },
     description: 'Minify CSS by removing comments (except /*! ... */), insignificant whitespace and the last semicolon of each block; values are never rewritten, so the result means exactly the same.', keywords: ['compress', 'stylesheet', 'shrink'] }),
   defineTool(htmlMinify, { id: 'html-minifier', name: 'HTML Minify', category: 'developer',
-    description: 'Minify HTML conservatively: remove comments and whitespace inside tags, leaving script, style, pre and textarea content untouched; collapsing whitespace in text is opt-in because CSS can make it significant.', keywords: ['compress', 'shrink', 'markup'] }),
+    description: 'Minify HTML: remove comments, whitespace inside tags and whitespace-only gaps between block tags (one space stays beside inline tags), leaving script, style, pre and textarea content untouched; collapsing whitespace inside text is opt-in because CSS can make it significant.', keywords: ['compress', 'shrink', 'markup'] }),
 
   // Networks and permissions
   defineTool(subnet, { id: 'subnet-calculator', name: 'Subnet Calculate', category: 'developer',
@@ -161,6 +161,6 @@ export const developerTools: Tool[] = [
     description: 'Find the country, or the city, of IPv4 and IPv6 addresses in the DB-IP Lite database, looked up on your device: the addresses are never sent anywhere.',
     keywords: ['ip lookup', 'ip location', 'geoip', 'ip to country', 'ip to city', 'where is this ip', 'db-ip', 'ip geolocation'] }),
   defineTool(chmod, { id: 'chmod-calculator', name: 'chmod Calculate', category: 'developer', preset: { mode: 'permissions' },
-    paramDescriptions: { input: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character).' },
+    paramDescriptions: { input: 'A mode as octal (755, 0644, 4755) or as an ls-style string (rwxr-xr-x, or -rwxr-xr-x with the file-type character; a trailing @, + or . from ls -l is ignored).' },
     description: 'Convert Unix file permissions between octal (755) and symbolic (rwxr-xr-x) form, including setuid, setgid and sticky bits, and explain who may read, write and execute.', keywords: ['permissions', 'unix', 'octal', 'rwx'] }),
 ];

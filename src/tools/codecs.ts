@@ -18,7 +18,7 @@ export const codecsTools: Tool[] = [
     description: 'Encode text as MIME quoted-printable (RFC 2045: =XX escapes, soft line breaks at 76 characters), or decode it, including =?UTF-8?Q?...?= and ?B? header words.',
     keywords: ['qp', '=C3=A9', 'email encoding', 'mime', 'encoded word'] }),
   defineTool(punycode, { id: 'punycode-converter', name: 'Punycode Converter', category: 'developer',
-    description: 'Convert internationalised domain names to their xn-- ASCII form and back (RFC 3492 Punycode, labels lower-cased and NFC-normalised), one domain or email address per line.',
+    description: 'Convert internationalised domain names to their xn-- ASCII form and back (RFC 3492 Punycode, with the same UTS #46 mapping browsers use), one domain, email address or URL per line; in a URL only the host changes.',
     keywords: ['idn', 'xn--', 'internationalized domain', 'unicode domain'] }),
   defineTool(stringEscape, { id: 'string-escape', name: 'String Escape for Code', category: 'developer',
     description: 'Escape text as a string literal for JavaScript, Java, C, C#, Python or Go, quote it for a POSIX shell, or escape it for SQL; or read such a literal back to plain text.',

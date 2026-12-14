@@ -22,11 +22,11 @@ function decodePart(part: string, what: string): Record<string, unknown> {
 function secretBytes(secret: string, encoding: string): Uint8Array<ArrayBuffer> {
   if (encoding === 'utf8') return utf8(secret);
   if (encoding === 'hex') {
-    if (!/^(?:[0-9a-fA-F]{2})+$/.test(secret)) throw new ToolError('key is not hex');
+    if (!/^(?:[0-9a-fA-F]{2})+$/.test(secret)) throw new ToolError('the secret is not hex (keyEncoding is hex)');
     return Uint8Array.from(secret.match(/../g)!, (h) => Number.parseInt(h, 16));
   }
   const bytes = fromBase64Url(secret.replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_'));
-  if (!bytes) throw new ToolError('key is not valid Base64 or Base64URL');
+  if (!bytes) throw new ToolError('the secret is not valid Base64 or Base64URL (keyEncoding is base64)');
   return bytes;
 }
 
@@ -57,9 +57,9 @@ async function candidateKeys(key: string, alg: string, keyEncoding: string): Pro
         return { key: await crypto.subtle.importKey('raw', secret, params, false, ['verify']), kid: jwk.kid as string | undefined };
       }));
     }
-    if (/-----BEGIN/.test(text)) throw new ToolError(`${alg} is an HMAC algorithm, which uses a shared secret, but key is a PEM key. If the token should be signed with that key, a token claiming ${alg} is a forgery attempt (algorithm confusion)`);
+    if (/-----BEGIN/.test(text)) throw new ToolError(`${alg} is an HMAC algorithm, which uses a shared secret, but the key given is a PEM key. If the token should be signed with that key, a token claiming ${alg} is a forgery attempt (algorithm confusion)`);
     const bytes = secretBytes(key, keyEncoding);
-    if (!bytes.length) throw new ToolError('key is empty');
+    if (!bytes.length) throw new ToolError('the secret is empty');
     return [{ key: await crypto.subtle.importKey('raw', bytes, params, false, ['verify']) }];
   }
   if (text.startsWith('{')) {
@@ -95,29 +95,40 @@ function parseTime(text: string): number {
 export const jwtVerify: Engine = {
   id: 'jwt-verify',
   params: {
-    token: { type: 'text', description: 'The JWT (header.payload.signature); a leading "Bearer " is ignored.', required: true },
-    key: { type: 'text', description: 'For HS256/384/512, the shared secret. For the others, the public key: PEM (PUBLIC KEY or CERTIFICATE) or a JWK or JWK Set, picked by kid when there are several. It is used where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
+    token: { type: 'text', description: 'The JWT (header.payload.signature). A leading "Bearer " or "Authorization: Bearer ", surrounding quotes and line breaks are ignored.', required: true },
+    key: { type: 'text', description: 'For RS, PS, ES and EdDSA tokens: the public key, as PEM (PUBLIC KEY or CERTIFICATE) or a JWK or JWK Set, picked by kid when there are several. Public keys are not secret, so this box is not masked.', default: '' },
+    secret: { type: 'text', description: 'For HS256/384/512 tokens: the shared secret (or an "oct" JWK). It is used where the tool runs and is not stored or sent anywhere.', default: '', secret: true },
     keyEncoding: { type: 'enum', values: ['utf8', 'base64', 'hex'], description: 'HMAC secrets only: whether the secret is text, or Base64/Base64URL or hex bytes.', default: 'utf8' },
-    algorithm: { type: 'string', description: 'The algorithm you expect, such as RS256. The token is rejected if its header says otherwise. Empty trusts the header (but never "none").', default: '' },
+    algorithm: { type: 'string', description: 'The algorithm you expect, such as RS256 (capitals or not). The token is rejected if its header says otherwise. Empty trusts the header (but never "none").', default: '' },
     at: { type: 'string', description: 'The time to check exp and nbf against, as ISO 8601 or Unix seconds. Empty means now.', default: '' },
     leeway: { type: 'number', description: 'Seconds of clock skew to allow for exp and nbf (0-3600).', default: 0 },
     issuer: { type: 'string', description: 'If given, the iss claim must equal it.', default: '' },
     audience: { type: 'string', description: 'If given, the aud claim must be or contain it.', default: '' },
   },
-  async run({ token, key, keyEncoding, algorithm, at, leeway, issuer, audience }) {
+  async run({ token, key, secret, keyEncoding, algorithm, at, leeway, issuer, audience }) {
     if (!Number.isInteger(leeway) || leeway < 0 || leeway > 3600) throw new ToolError('leeway must be a whole number of seconds from 0 to 3600');
-    const parts = String(token).trim().replace(/^Bearer\s+/i, '').split('.');
+    // Base64URL has no quotes or whitespace, so a token copied from JSON or wrapped in a log is cleaned up.
+    let cleaned = String(token).trim();
+    if (/^(["'`]).*\1$/s.test(cleaned)) cleaned = cleaned.slice(1, -1).trim();
+    cleaned = cleaned.replace(/^Authorization:\s*/i, '').replace(/^Bearer\s+/i, '').replace(/\s+/g, '');
+    const parts = cleaned.split('.');
     if (parts.length === 5) throw new ToolError('This is an encrypted JWT (JWE, five parts); it cannot be verified without decrypting it');
     if (parts.length !== 3) throw new ToolError('A signed JWT has three dot-separated parts');
     const header = decodePart(parts[0]!, 'header');
     const payload = decodePart(parts[1]!, 'payload');
     const alg = String(header.alg ?? '');
-    if (algorithm && algorithm !== alg) throw new ToolError(`The token says alg "${alg}" but ${algorithm} was expected; it is rejected`);
+    const expected = String(algorithm).trim();
+    // JOSE names are fixed (ES384, EdDSA), so "es384" can only mean ES384.
+    if (expected && expected.toLowerCase() !== alg.toLowerCase()) throw new ToolError(`The token says alg "${alg}" but ${expected} was expected; it is rejected`);
     const signature = fromBase64Url(parts[2]!);
     if (!signature) throw new ToolError("The token's signature is not Base64URL");
     const { verify } = algorithmFor(alg);
     const signed = utf8(`${parts[0]}.${parts[1]}`);
-    let keys = await candidateKeys(key, alg, keyEncoding);
+    // HMAC tokens take the secret and the others the public key; either box is accepted, for callers that use only key.
+    const hmac = /^HS/.test(alg);
+    const material = String((hmac ? secret || key : key || secret) ?? '');
+    if (!material.trim()) throw new ToolError(hmac ? `${alg} needs the shared secret: put it in secret` : `${alg} needs a public key: put it in key, as a PEM PUBLIC KEY or CERTIFICATE, or a JWK or JWKS`);
+    let keys = await candidateKeys(material, alg, keyEncoding);
     if (typeof header.kid === 'string' && keys.some((k) => k.kid === header.kid)) keys = keys.filter((k) => k.kid === header.kid);
     let signatureValid = false;
     for (const candidate of keys) {

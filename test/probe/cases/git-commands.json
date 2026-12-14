@@ -110,6 +110,54 @@
     "input": ".*("
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-words-not-all",
+   "kind": "normal",
+   "title": "a task in other words",
+   "args": {
+    "input": "discard local changes"
+   },
+   "expect": {
+    "contains": [
+     "git restore <path>",
+     "git reset --hard <commit>"
+    ]
+   },
+   "source": "git-restore(1), git-reset(1); added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-undo-add",
+   "kind": "normal",
+   "title": "undo git add",
+   "args": {
+    "input": "undo git add"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "command": "git restore --staged <path>"
+      }
+     ]
+    }
+   },
+   "source": "git-restore(1) --staged; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-remote-url",
+   "kind": "normal",
+   "title": "change a remote's URL",
+   "args": {
+    "input": "change remote url"
+   },
+   "expect": {
+    "contains": [
+     "git remote set-url <name> <url>"
+    ]
+   },
+   "source": "git-remote(1) set-url; added after the by-hand review (2026-12-14)"
   }
  ]
 }

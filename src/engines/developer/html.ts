@@ -1,8 +1,8 @@
 import type { Engine } from '../../registry.ts';
 
-// A conservative HTML minifier. It works on the token stream the HTML standard defines and only makes
-// changes that cannot alter the parsed document: whitespace inside tags, and (optionally) comments and
-// runs of whitespace in ordinary text. Anything unusual is copied through untouched.
+// A careful HTML minifier. It works on the token stream the HTML standard defines: whitespace inside
+// tags, comments, and whitespace between tags that the default CSS white-space rule never draws (and,
+// optionally, runs of whitespace in text). Anything unusual is copied through untouched.
 
 const SPACE = /[\t\n\f\r ]/;
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript']);
@@ -118,60 +118,98 @@ function commentEnd(html: string, at: number): number {
   return bang < 0 || (plain >= 0 && plain < bang) ? plain + 3 : bang + 4;
 }
 
+// Elements that start their own line box. Whitespace-only text between two of these (or the start or end of
+// the document) is never drawn under the default white-space rule, so it can go; next to anything else,
+// including unknown and custom elements (inline by default), one space is kept.
+const BLOCK = new Set([
+  'html', 'head', 'body', 'meta', 'link', 'base', 'title', 'address', 'article', 'aside', 'blockquote', 'caption', 'center',
+  'col', 'colgroup', 'dd', 'details', 'dialog', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form',
+  'frame', 'frameset', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'legend', 'li', 'listing', 'main', 'menu',
+  'nav', 'ol', 'optgroup', 'option', 'p', 'pre', 'search', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+]);
+
+type Side = 'block' | 'inline';
+
 export function minifyHtml(html: string, removeComments: boolean, collapseWhitespace: boolean): string {
   let out = '';
   let i = 0;
   let preDepth = 0;
+  let inHead = false;
   // ASCII-only lowercasing keeps every index aligned with the original.
   const lower = html.replace(/[A-Z]+/g, (run) => run.toLowerCase());
-  // Length of `out` right after the last text chunk: if nothing was written since, a removed comment
-  // was all that separated two pieces of text, and the spaces on either side of it are one run.
-  let textEnd = -1;
-  const text = (chunk: string) => {
-    if (chunk === '') return;
-    let piece = collapseWhitespace && preDepth === 0 ? chunk.replace(/[\t\n\f\r ]+/g, ' ') : chunk;
-    if (collapseWhitespace && preDepth === 0 && textEnd === out.length && out.endsWith(' ') && piece.startsWith(' ')) piece = piece.slice(1);
+  // Text is held until the next thing that is kept, so a removed comment does not split it and the
+  // whitespace on either side of it is judged as one run. `seams` are where removed comments were.
+  let pending = '';
+  let seams: number[] = [];
+  let before: Side = 'block';
+  const flush = (after: Side) => {
+    let piece = pending;
+    if (piece !== '' && preDepth === 0) {
+      // A comment on a line of its own leaves no blank line: drop the line break and indent before it.
+      for (const seam of seams.reverse()) {
+        const run = /[\t\n\f\r ]*$/.exec(piece.slice(0, seam))![0];
+        if (run.includes('\n') && /^[\t\f\r ]*\n/.test(piece.slice(seam))) piece = piece.slice(0, seam - run.length) + piece.slice(seam);
+      }
+      if (collapseWhitespace) piece = piece.replace(/[\t\n\f\r ]+/g, ' ');
+      if (!/[^\t\n\f\r ]/.test(piece)) piece = before === 'block' && after === 'block' ? '' : ' ';
+      else if (collapseWhitespace) {
+        if (before === 'block') piece = piece.replace(/^ /, '');
+        if (after === 'block') piece = piece.replace(/ $/, '');
+      }
+    }
     out += piece;
-    textEnd = out.length;
+    pending = '';
+    seams = [];
+  };
+  const emit = (token: string, side: Side) => {
+    flush(side);
+    out += token;
+    before = side;
   };
   while (i < html.length) {
     const lt = html.indexOf('<', i);
     if (lt < 0) {
-      text(html.slice(i));
+      pending += html.slice(i);
       break;
     }
-    text(html.slice(i, lt));
+    pending += html.slice(i, lt);
     i = lt;
     const next = html[i + 1] ?? '';
     if (html.startsWith('<!--', i)) {
       const end = commentEnd(html, i);
       const comment = html.slice(i, end);
       // Conditional comments are instructions to old Internet Explorer, not notes.
-      if (!removeComments || /^<!--\[if\b|<!\[endif\]/i.test(comment)) out += comment;
+      if (!removeComments || /^<!--\[if\b|<!\[endif\]/i.test(comment)) emit(comment, 'inline');
+      else seams.push(pending.length);
       i = end;
     } else if (html.startsWith('<![CDATA[', i)) {
       const close = html.indexOf(']]>', i);
       const end = close < 0 ? html.length : close + 3;
-      out += html.slice(i, end);
+      emit(html.slice(i, end), 'inline');
       i = end;
     } else if (next === '!' || next === '?' || (next === '/' && !/[a-zA-Z]/.test(html[i + 2] ?? 'a'))) {
       // Doctypes and "bogus comments" end at the first ">".
       const close = html.indexOf('>', i);
       const end = close < 0 ? html.length : close + 1;
-      out += html.slice(i, end);
+      emit(html.slice(i, end), lower.startsWith('<!doctype', i) ? 'block' : 'inline');
       i = end;
     } else if (/[a-zA-Z]/.test(next) || (next === '/' && /[a-zA-Z]/.test(html[i + 2] ?? ''))) {
       const tag = readTag(html, i);
       if (tag === null) {
-        out += html.slice(i);
+        emit(html.slice(i), 'inline');
+        i = html.length;
         break;
       }
-      out += tag.text;
+      if (tag.name === 'body' || (tag.name === 'head' && tag.closing)) inHead = false;
+      // Nothing in head is drawn, so whitespace between its children never shows.
+      emit(tag.text, inHead || BLOCK.has(tag.name) ? 'block' : 'inline');
+      if (tag.name === 'head' && !tag.closing) inHead = true;
       i = tag.end;
       if (tag.name === 'pre' || tag.name === 'listing') preDepth = Math.max(0, preDepth + (tag.closing ? -1 : 1));
       if (tag.closing) continue;
       if (tag.name === 'plaintext') {
         out += html.slice(i);
+        i = html.length;
         break;
       }
       if (RAW_TEXT.has(tag.name)) {
@@ -180,10 +218,11 @@ export function minifyHtml(html: string, removeComments: boolean, collapseWhites
         i = end < 0 ? html.length : end;
       }
     } else {
-      text('<');
+      pending += '<';
       i++;
     }
   }
+  flush('block');
   return out;
 }
 
@@ -194,7 +233,7 @@ export const htmlMinify: Engine = {
     removeComments: { type: 'boolean', description: 'Remove comments, except conditional comments. Turn off if scripts or a framework read comment nodes.', default: true },
     collapseWhitespace: {
       type: 'boolean', default: false,
-      description: 'Also collapse each run of whitespace in text to one space (never to nothing), outside pre, textarea, script and style. Only safe when nothing else preserves whitespace: no CSS white-space of pre, pre-wrap, pre-line or break-spaces on other elements, and no xml:space="preserve".',
+      description: 'Also collapse each run of whitespace inside text to one space, and drop the space at the start or end of text next to a block tag (such as <p> or <li>), outside pre, textarea, script and style. Without it, only whitespace-only gaps between tags change: removed between block tags, one space elsewhere. Either way it assumes no CSS white-space of pre, pre-wrap, pre-line or break-spaces, no display: inline-block on block tags, and no xml:space="preserve".',
     },
   },
   run({ input, removeComments, collapseWhitespace }) {

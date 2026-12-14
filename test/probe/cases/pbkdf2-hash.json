@@ -1,7 +1,7 @@
 {
  "tool": "pbkdf2-hash",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "RFC 6070 (PBKDF2-HMAC-SHA1) vectors and python3.12 hashlib.pbkdf2_hmac. Passwords are taken as UTF-8.",
  "cases": [
   {
@@ -182,6 +182,20 @@
     "iterations": 1
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-random-salt-reported",
+   "kind": "edge",
+   "title": "empty salt gives 16 random bytes, reported under the key",
+   "args": {
+    "password": "p",
+    "salt": "",
+    "iterations": 1000
+   },
+   "expect": {
+    "matches": "^[0-9a-f]{64}\nsalt \\(hex\\): [0-9a-f]{32}$"
+   },
+   "source": "The salt hint promises the random salt is reported so the result can be reproduced. Added after the by-hand review (2026-12-14): the salt was only in the JSON data."
   }
  ]
 }

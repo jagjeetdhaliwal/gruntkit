@@ -1,7 +1,7 @@
 {
  "tool": "scrypt-hash",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "RFC 7914 section 12 vectors and python3.12 hashlib.scrypt. Passwords are UTF-8.",
  "cases": [
   {
@@ -125,16 +125,16 @@
   {
    "id": "e-random-salt-reported",
    "kind": "edge",
-   "title": "empty salt gives 16 random bytes, reported",
+   "title": "empty salt gives 16 random bytes, reported under the key",
    "args": {
     "password": "p",
     "cost": 16,
     "blockSize": 1
    },
    "expect": {
-    "matches": "^[0-9a-f]{64}$"
+    "matches": "^[0-9a-f]{64}\nsalt \\(hex\\): [0-9a-f]{32}$"
    },
-   "source": "description: 16 random bytes, reported"
+   "source": "description: 16 random bytes, reported. Changed after the by-hand review (2026-12-14): the random salt was only in the JSON data, so the key shown could not be derived again; it now follows the key in the text."
   },
   {
    "id": "b-cost-not-power",

@@ -416,7 +416,7 @@ test('css-formatter changes whitespace only', async () => {
 
 test('html-minifier leaves the parsed document alone', async () => {
   const min = (input: string, options: Record<string, unknown> = {}) => text('html-minifier', { input, ...options });
-  assert.equal(await min('<html   lang = "en" >\n<!-- gone --><body  class=\'a  b\'   data-x=y\n hidden ></DIV >'), '<html lang="en">\n<body class=\'a  b\' data-x=y hidden></DIV>');
+  assert.equal(await min('<html   lang = "en" >\n<!-- gone --><body  class=\'a  b\'   data-x=y\n hidden ></DIV >'), '<html lang="en"><body class=\'a  b\' data-x=y hidden></DIV>');
   // An unquoted value would swallow the slash, so the space before it stays.
   assert.equal(await min('<br /><input disabled /><a href=x /><a href=/x/>'), '<br/><input disabled/><a href=x /><a href=/x/>');
   assert.equal(await min('<img  src="a>b.png"  alt=\'c"d\' ><div a="1"b=2  c>'), '<img src="a>b.png" alt=\'c"d\'><div a="1"b=2  c>');
@@ -429,8 +429,13 @@ test('html-minifier leaves the parsed document alone', async () => {
   assert.equal(await min('<!--[if IE]><p>IE</p><![endif]--><!-- x --><svg><![CDATA[ <!-- raw --> ]]></svg>'), '<!--[if IE]><p>IE</p><![endif]--><svg><![CDATA[ <!-- raw --> ]]></svg>');
   assert.equal(await min('<!DOCTYPE html><p>1 < 2 </ x> <? pi ?> a<!-->b<!--->c<!-- open'), '<!DOCTYPE html><p>1 < 2 </ x> <? pi ?> abc');
   assert.equal(await min('a <!-- x -->  b', { removeComments: false }), 'a <!-- x -->  b');
-  // Collapsing never removes a space entirely and skips pre.
-  assert.equal(await min('<p>  Hello \n  <b>world</b>  </p>\n<pre>  keep\n   this  </pre>  end', { collapseWhitespace: true }), '<p> Hello <b>world</b> </p> <pre>  keep\n   this  </pre> end');
+  // Collapsing drops a space only beside a block tag, keeps one beside inline tags, and skips pre.
+  assert.equal(await min('<p>  Hello \n  <b>world</b>  </p>\n<pre>  keep\n   this  </pre>  end', { collapseWhitespace: true }), '<p>Hello <b>world</b> </p><pre>  keep\n   this  </pre>end');
+  // By default only whitespace-only gaps change: gone between block tags and in head, one space beside inline
+  // tags; a removed comment takes its line with it; text and pre keep their spacing.
+  assert.equal(await min('<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <!-- note -->\n  <script src=a.js></script>\n</head>\n<body>\n  <div>\n    <!-- c -->\n    <p>Hi <b>there</b>\n    <i>you</i></p>\n  </div>\n</body>\n</html>\n'),
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><script src=a.js></script></head><body><div><p>Hi <b>there</b> <i>you</i></p></div></body></html>');
+  assert.equal(await min('one\n  <!-- c -->\n  two <span>a</span>\n<!-- c -->\n<span>b</span><pre>\n x\n <!-- c -->\n y</pre>'), 'one\n  two <span>a</span> <span>b</span><pre>\n x\n \n y</pre>');
   // Malformed or unfinished tags are passed through untouched.
   for (const odd of ['<p a=>x</p>', '<p =b>y</p>', '<a/b>z</a>', '<div class="a', '</p  class="x">']) assert.equal(await min(odd), odd);
 });

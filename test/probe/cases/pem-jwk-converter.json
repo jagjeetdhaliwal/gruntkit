@@ -1,7 +1,7 @@
 {
  "tool": "pem-jwk-converter",
  "testedBy": "code tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "JWK members and RFC 7638 thumbprints computed independently with PyJWT 2.15 (to_jwk) + python hashlib; the Ed25519 case is the RFC 8037 A.1/A.3 key and thumbprint. JWK to PEM checked against openssl pkey -pubout. __proto__ and constructor members in a JWK do not pollute Object.prototype. Open: (1) b-jwks-null: a JWK Set entry that is null crashes with TypeError (jwkList/jwkKind). (2) b-empty-set: {\"keys\":[]} answers with empty text instead of saying the set is empty (low). Also (not a case): a PUBLIC KEY block that is not DER of a key is refused with '\"PUBLIC KEY\" is not a key this tool reads: use PUBLIC KEY, ...', which contradicts itself (low).",
  "cases": [
   {
@@ -238,6 +238,54 @@
     ]
    },
    "source": "RFC 8037 A.1 key as SPKI (302a300506032b6570032100 + x); Object.prototype.polluted checked out of band"
+  },
+  {
+   "id": "b-openssh-public",
+   "kind": "breaking",
+   "title": "an OpenSSH public key line is recognised",
+   "args": {
+    "input": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOinTQP4tk+zZZ8e6rSOX49YFKJJsfggpvp+ZynXt47s t\n"
+   },
+   "expect": {
+    "error": "ssh-keygen -e -m PKCS8"
+   },
+   "source": "ssh-keygen -t ed25519 output (a throwaway key). Added after the by-hand review (2026-12-14): it said 'No PEM block found'."
+  },
+  {
+   "id": "b-openssh-private",
+   "kind": "breaking",
+   "title": "an OpenSSH private key is recognised",
+   "args": {
+    "input": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACDop00D+LZPs2WfHuq0jl+PWBSiSbH4IKb6fmcp17eO7AAAAIiUTscBlE7H\nAQAAAAtzc2gtZWQyNTUxOQAAACDop00D+LZPs2WfHuq0jl+PWBSiSbH4IKb6fmcp17eO7A\nAAAEDnG33zMgfJL/P1bi8rGYPiwZiIMOgKh+ylcz66PBrzROinTQP4tk+zZZ8e6rSOX49Y\nFKJJsfggpvp+ZynXt47sAAAAAXQBAgME\n-----END OPENSSH PRIVATE KEY-----\n"
+   },
+   "expect": {
+    "error": "OpenSSH private key"
+   },
+   "source": "ssh-keygen -t ed25519 -N '' (a throwaway key). Added after the by-hand review (2026-12-14): it said the key was not valid DER."
+  },
+  {
+   "id": "b-rsa-jwk-missing-e",
+   "kind": "breaking",
+   "title": "an RSA JWK without e names the missing member",
+   "args": {
+    "input": "{\"kty\":\"RSA\",\"n\":\"abc\"}"
+   },
+   "expect": {
+    "error": "has no \"e\""
+   },
+   "source": "RFC 7518 6.3.1: n and e are required. Added after the by-hand review (2026-12-14): the message was Web Crypto's 'Invalid keyData'."
+  },
+  {
+   "id": "b-ec-explicit-params",
+   "kind": "breaking",
+   "title": "an EC public key with explicit curve parameters (as ssh-keygen -e -m PKCS8 writes it) is refused plainly",
+   "args": {
+    "input": "-----BEGIN PUBLIC KEY-----\nMIIBSzCCAQMGByqGSM49AgEwgfcCAQEwLAYHKoZIzj0BAQIhAP////8AAAABAAAA\nAAAAAAAAAAAA////////////////MFsEIP////8AAAABAAAAAAAAAAAAAAAA////\n///////////8BCBaxjXYqjqT57PrvVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwMVAMSd\nNgiG5wSTamZ44ROdJreBn36QBEEEaxfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5\nRdiYwpZP40Li/hp/m47n60p8D54WK84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA\n//////////+85vqtpxeehPO5ysL8YyVRAgEBA0IABMwE76wWqlXcOYjZ4V7uMRMV\nl95uMbyI5LK0JSY3NYTkOr3G10Ucb5qLw2UeLhrcb9SSdce57VH7kTfYfi0z06Q=\n-----END PUBLIC KEY-----\n"
+   },
+   "expect": {
+    "error": "param_enc named_curve"
+   },
+   "source": "ssh-keygen -e -m PKCS8 of an ECDSA key; openssl asn1parse shows a SEQUENCE of parameters where a curve OID usually is. Added after the by-hand review (2026-12-14): it crashed with an internal ASN.1 message."
   }
  ]
 }

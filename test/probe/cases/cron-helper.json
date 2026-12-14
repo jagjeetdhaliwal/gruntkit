@@ -190,6 +190,43 @@
     "count": 101
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-empty",
+   "kind": "breaking",
+   "title": "empty input",
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "Enter a cron expression"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-quartz-nth",
+   "kind": "breaking",
+   "title": "Quartz nth weekday MON#2",
+   "args": {
+    "input": "0 0 * * MON#2"
+   },
+   "expect": {
+    "error": "Quartz characters"
+   },
+   "source": "Quartz CronTrigger: # is the nth weekday; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-from-day-month",
+   "kind": "breaking",
+   "title": "from as a day/month date",
+   "args": {
+    "input": "* * * * *",
+    "from": "14/12/2026"
+   },
+   "expect": {
+    "error": "from must be an ISO 8601 date"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }

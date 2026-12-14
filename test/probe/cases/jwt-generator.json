@@ -150,6 +150,32 @@
    },
    "outcome": "refused",
    "source": "JSON.parse rounds to 12345678901234567000; json-to-sql refuses the same value"
+  },
+  {
+   "id": "b-empty-payload",
+   "kind": "breaking",
+   "title": "empty payload",
+   "args": {
+    "input": "",
+    "secret": "s"
+   },
+   "expect": {
+    "error": "Enter the claims as a JSON object"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-token-as-payload",
+   "kind": "breaking",
+   "title": "a JWT pasted as the payload",
+   "args": {
+    "input": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+    "secret": "s"
+   },
+   "expect": {
+    "error": "use JWT Decode"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -8,71 +8,228 @@
    "id": "n-repeats-and-blanks",
    "kind": "normal",
    "title": "repeated keys, empty values, + and %20, an emoji key",
-   "args": { "input": "a=1&b=2&a=3&c&d=&e=x%20y+z&%F0%9F%98%80=ok" },
-   "expect": { "data": { "pairs": [{ "key": "a", "value": "1" }, { "key": "b", "value": "2" }, { "key": "a", "value": "3" }, { "key": "c", "value": "" }, { "key": "d", "value": "" }, { "key": "e", "value": "x y z" }, { "key": "😀", "value": "ok" }], "query": { "a": ["1", "3"], "b": "2" } } },
+   "args": {
+    "input": "a=1&b=2&a=3&c&d=&e=x%20y+z&%F0%9F%98%80=ok"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "a",
+       "value": "1"
+      },
+      {
+       "key": "b",
+       "value": "2"
+      },
+      {
+       "key": "a",
+       "value": "3"
+      },
+      {
+       "key": "c",
+       "value": ""
+      },
+      {
+       "key": "d",
+       "value": ""
+      },
+      {
+       "key": "e",
+       "value": "x y z"
+      },
+      {
+       "key": "😀",
+       "value": "ok"
+      }
+     ],
+     "query": {
+      "a": [
+       "1",
+       "3"
+      ],
+      "b": "2"
+     }
+    }
+   },
    "source": "Python parse_qsl(keep_blank_values=True)"
   },
   {
    "id": "n-url-fragment",
    "kind": "normal",
    "title": "the fragment is not part of the query",
-   "args": { "input": "https://e.com/p?x=1#y=2" },
-   "expect": { "data": { "pairs": [{ "key": "x", "value": "1" }] } },
+   "args": {
+    "input": "https://e.com/p?x=1#y=2"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "x",
+       "value": "1"
+      }
+     ]
+    }
+   },
    "source": "RFC 3986 section 3.5"
   },
   {
    "id": "n-first-equals",
    "kind": "normal",
    "title": "only the first = splits",
-   "args": { "input": "?a=b=c" },
-   "expect": { "data": { "pairs": [{ "key": "a", "value": "b=c" }] } },
+   "args": {
+    "input": "?a=b=c"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "a",
+       "value": "b=c"
+      }
+     ]
+    }
+   },
    "source": "WHATWG urlencoded parser"
   },
   {
    "id": "e-invalid-utf8",
    "kind": "edge",
    "title": "a percent-escape that is not UTF-8",
-   "args": { "input": "a=%E9" },
-   "expect": { "data": { "pairs": [{ "key": "a", "value": "�" }] } },
+   "args": {
+    "input": "a=%E9"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "a",
+       "value": "�"
+      }
+     ]
+    }
+   },
    "source": "WHATWG: UTF-8 decode without BOM, replacement character"
   },
   {
    "id": "e-semicolon",
    "kind": "edge",
    "title": "a semicolon is not a separator",
-   "args": { "input": "a;b=1" },
-   "expect": { "data": { "pairs": [{ "key": "a;b", "value": "1" }] } },
+   "args": {
+    "input": "a;b=1"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "a;b",
+       "value": "1"
+      }
+     ]
+    }
+   },
    "source": "WHATWG urlencoded parser splits on & only (Python 3.10+ too)"
   },
   {
    "id": "e-encoded-ampersand",
    "kind": "edge",
    "title": "an encoded & and = inside a value",
-   "args": { "input": "q=a%26b%3Dc" },
-   "expect": { "data": { "pairs": [{ "key": "q", "value": "a&b=c" }] } },
+   "args": {
+    "input": "q=a%26b%3Dc"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "q",
+       "value": "a&b=c"
+      }
+     ]
+    }
+   },
    "source": "Python parse_qsl"
   },
   {
    "id": "e-double-ampersand",
    "kind": "edge",
    "title": "empty sequences between & are skipped",
-   "args": { "input": "a=1&&b=2&" },
-   "expect": { "data": { "pairs": [{ "key": "a", "value": "1" }, { "key": "b", "value": "2" }] } },
+   "args": {
+    "input": "a=1&&b=2&"
+   },
+   "expect": {
+    "data": {
+     "pairs": [
+      {
+       "key": "a",
+       "value": "1"
+      },
+      {
+       "key": "b",
+       "value": "2"
+      }
+     ]
+    }
+   },
    "source": "WHATWG urlencoded parser: empty bytes sequences are skipped"
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "nothing",
-   "args": { "input": "" },
-   "expect": { "error": "No query parameters found" }
+   "args": {
+    "input": ""
+   },
+   "expect": {
+    "error": "No query parameters found"
+   }
   },
   {
    "id": "b-many",
    "kind": "breaking",
    "title": "100,000 parameters",
-   "args": { "input": { "repeat": "k=v&", "times": 100000 } },
+   "args": {
+    "input": {
+     "repeat": "k=v&",
+     "times": 100000
+    }
+   },
    "outcome": "either"
+  },
+  {
+   "id": "b-encoded-newline",
+   "kind": "breaking",
+   "title": "an encoded newline stays on its line",
+   "args": {
+    "input": "msg=line1%0Aline2&b=2"
+   },
+   "expect": {
+    "text": "msg = line1\\nline2\nb = 2",
+    "data": {
+     "pairs": [
+      {
+       "key": "msg",
+       "value": "line1\nline2"
+      },
+      {
+       "key": "b",
+       "value": "2"
+      }
+     ]
+    }
+   },
+   "source": "%0A is LF; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-plain-text",
+   "kind": "breaking",
+   "title": "a sentence is not a query string",
+   "args": {
+    "input": "no query here"
+   },
+   "expect": {
+    "error": "No query parameters found"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }

@@ -125,6 +125,61 @@
    }
   },
   {
+   "id": "e-ls-macos-xattr",
+   "kind": "edge",
+   "title": "ls -l on a Mac: trailing @ for extended attributes",
+   "args": {
+    "input": "-rw-r--r--@"
+   },
+   "expect": {
+    "data": {
+     "octal": "644",
+     "symbolic": "rw-r--r--"
+    }
+   },
+   "source": "macOS ls(1): @ follows the mode when a file has extended attributes. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-ls-acl",
+   "kind": "edge",
+   "title": "trailing + for an ACL",
+   "args": {
+    "input": "drwxr-sr-x+"
+   },
+   "expect": {
+    "data": {
+     "octal": "2755",
+     "setgid": true
+    }
+   },
+   "source": "GNU ls: + marks an ACL; stat.filemode(0o42755) == \"drwxr-sr-x\". Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "e-ls-selinux",
+   "kind": "edge",
+   "title": "trailing . for an SELinux context",
+   "args": {
+    "input": "-rwxr-x---."
+   },
+   "expect": {
+    "data": {
+     "octal": "750"
+    }
+   },
+   "source": "GNU ls: . marks an SELinux context only. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "b-two-markers",
+   "kind": "breaking",
+   "title": "two trailing markers are refused",
+   "args": {
+    "input": "-rw-r--r--@+"
+   },
+   "expect": {
+    "error": "9 permission characters"
+   }
+  },
+  {
    "id": "b-eight",
    "kind": "breaking",
    "title": "the digit 8",

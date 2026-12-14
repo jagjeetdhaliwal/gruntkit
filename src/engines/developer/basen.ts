@@ -150,7 +150,11 @@ function base85Decode(text: string, variant: string): Uint8Array<ArrayBuffer> {
       continue;
     }
     const value = z85 ? Z85.indexOf(ch) : ch.charCodeAt(0) - 33;
-    if (value < 0 || value > 84) throw new ToolError(`"${ch}" is not a ${z85 ? 'Z85' : 'Ascii85'} character`);
+    if (value < 0 || value > 84) {
+      throw new ToolError(z85
+        ? `"${ch}" is not a Z85 character (Z85 uses 0-9, a-z, A-Z and . - : + = ^ ! / * ? & < > ( ) [ ] { } @ % $ #)`
+        : `"${ch}" is not an Ascii85 character (Ascii85 uses ! to u, plus z for four zero bytes)`);
+    }
     group.push(value);
     if (group.length === 5) flush(4);
   }
@@ -201,7 +205,10 @@ function base45Encode(bytes: Uint8Array): string {
 }
 
 function base45Decode(text: string): Uint8Array<ArrayBuffer> {
-  if (text.length % 3 === 1) throw new ToolError(`Base45 text cannot be ${text.length} characters long (a length of 3n+1 is never valid)`);
+  if (text.length % 3 === 1) {
+    const n = text.length;
+    throw new ToolError(`Base45 text is ${n} character${n === 1 ? '' : 's'} long, but valid Base45 never has a length that is one more than a multiple of 3; check a character was not lost when copying`);
+  }
   const values = Array.from(text, (ch) => {
     const value = B45.indexOf(ch);
     if (value < 0) throw new ToolError(`"${ch}" is not a Base45 character (0-9, A-Z, space and $ % * + - . / :)`);

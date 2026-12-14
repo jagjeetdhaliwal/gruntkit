@@ -8,123 +8,372 @@
    "id": "n-post-json",
    "kind": "normal",
    "title": "POST with a JSON body",
-   "args": { "input": "curl -X POST https://api.example.com/x -H 'Content-Type: application/json' -d '{\"a\":1}'", "to": "json" },
-   "expect": { "data": { "request": { "method": "POST", "url": "https://api.example.com/x", "headers": [["Content-Type", "application/json"]], "body": "{\"a\":1}" } } },
+   "args": {
+    "input": "curl -X POST https://api.example.com/x -H 'Content-Type: application/json' -d '{\"a\":1}'",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "POST",
+      "url": "https://api.example.com/x",
+      "headers": [
+       [
+        "Content-Type",
+        "application/json"
+       ]
+      ],
+      "body": "{\"a\":1}"
+     }
+    }
+   },
    "source": "curl man page -X, -H, -d"
   },
   {
    "id": "n-multi-data",
    "kind": "normal",
    "title": "repeated -d joined with &",
-   "args": { "input": "curl -d a=1 -d b=2 https://e.com/", "to": "json" },
-   "expect": { "data": { "request": { "method": "POST", "headers": [["Content-Type", "application/x-www-form-urlencoded"]], "body": "a=1&b=2" } } },
+   "args": {
+    "input": "curl -d a=1 -d b=2 https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "POST",
+      "headers": [
+       [
+        "Content-Type",
+        "application/x-www-form-urlencoded"
+       ]
+      ],
+      "body": "a=1&b=2"
+     }
+    }
+   },
    "source": "curl man page -d: several -d are merged with &"
   },
   {
    "id": "n-basic-auth",
    "kind": "normal",
    "title": "-u becomes a Basic header",
-   "args": { "input": "curl -u user:pass https://e.com/", "to": "json" },
-   "expect": { "data": { "request": { "headers": [["Authorization", "Basic dXNlcjpwYXNz"]] } } },
+   "args": {
+    "input": "curl -u user:pass https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "headers": [
+       [
+        "Authorization",
+        "Basic dXNlcjpwYXNz"
+       ]
+      ]
+     }
+    }
+   },
    "source": "RFC 7617; Python base64.b64encode(b'user:pass')"
   },
   {
    "id": "n-get-urlencode",
    "kind": "normal",
    "title": "-G with --data-urlencode adds to the existing query",
-   "args": { "input": "curl 'https://e.com/?x=1' --data-urlencode 'q=a b&c' -G", "to": "json" },
-   "expect": { "data": { "request": { "method": "GET", "url": "https://e.com/?x=1&q=a%20b%26c", "body": null } } },
+   "args": {
+    "input": "curl 'https://e.com/?x=1' --data-urlencode 'q=a b&c' -G",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "GET",
+      "url": "https://e.com/?x=1&q=a%20b%26c",
+      "body": null
+     }
+    }
+   },
    "source": "curl man page -G and --data-urlencode"
   },
   {
    "id": "n-to-fetch",
    "kind": "normal",
    "title": "an escaped single quote, converted to fetch",
-   "args": { "input": "curl https://e.com/ -d 'it'\\''s'", "to": "fetch" },
-   "expect": { "text": "const response = await fetch(\"https://e.com/\", {\n  method: \"POST\",\n  headers: {\n    \"Content-Type\": \"application/x-www-form-urlencoded\"\n  },\n  body: \"it's\"\n});" },
+   "args": {
+    "input": "curl https://e.com/ -d 'it'\\''s'",
+    "to": "fetch"
+   },
+   "expect": {
+    "text": "const response = await fetch(\"https://e.com/\", {\n  method: \"POST\",\n  headers: {\n    \"Content-Type\": \"application/x-www-form-urlencoded\"\n  },\n  body: \"it's\"\n});"
+   },
    "source": "POSIX shell quoting; curl -d content type"
   },
   {
    "id": "e-header-remove-and-empty",
    "kind": "edge",
    "title": "-H 'X:' removes, -H 'Y;' sends empty",
-   "args": { "input": "curl -H 'X-A:' -H 'X-B;' https://e.com/", "to": "json" },
-   "expect": { "data": { "request": { "headers": [["X-B", ""]] } } },
+   "args": {
+    "input": "curl -H 'X-A:' -H 'X-B;' https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "headers": [
+       [
+        "X-B",
+        ""
+       ]
+      ]
+     }
+    }
+   },
    "source": "curl man page -H"
   },
   {
    "id": "e-ansi-c-quote",
    "kind": "edge",
    "title": "bash $'...' quoting",
-   "args": { "input": "curl $'https://e.com/\\x41'", "to": "json" },
-   "expect": { "data": { "request": { "url": "https://e.com/A" } } },
+   "args": {
+    "input": "curl $'https://e.com/\\x41'",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "url": "https://e.com/A"
+     }
+    }
+   },
    "source": "bash ANSI-C quoting: \\x41 = A"
   },
   {
    "id": "e-json-option",
    "kind": "edge",
    "title": "--json",
-   "args": { "input": "curl --json '{\"a\":1}' https://e.com/", "to": "json" },
-   "expect": { "data": { "request": { "method": "POST", "headers": [["Content-Type", "application/json"], ["Accept", "application/json"]], "body": "{\"a\":1}" } } },
+   "args": {
+    "input": "curl --json '{\"a\":1}' https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "POST",
+      "headers": [
+       [
+        "Content-Type",
+        "application/json"
+       ],
+       [
+        "Accept",
+        "application/json"
+       ]
+      ],
+      "body": "{\"a\":1}"
+     }
+    }
+   },
    "source": "curl 7.82 man page --json"
   },
   {
    "id": "e-no-scheme",
    "kind": "edge",
    "title": "a URL with no scheme",
-   "args": { "input": "curl e.com/path", "to": "json" },
-   "expect": { "data": { "request": { "url": "http://e.com/path" } } },
+   "args": {
+    "input": "curl e.com/path",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "url": "http://e.com/path"
+     }
+    }
+   },
    "source": "curl man page: no scheme guesses http"
   },
   {
    "id": "e-dropped-options-noted",
    "kind": "edge",
    "title": "options without an equivalent are reported",
-   "args": { "input": "curl -s -o out.txt https://e.com/", "to": "json" },
-   "expect": { "data": { "notes": ["curl options with no equivalent here were dropped: -s, -o out.txt"] } }
+   "args": {
+    "input": "curl -s -o out.txt https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "notes": [
+      "curl options with no equivalent here were dropped: -s, -o out.txt"
+     ],
+     "curlOptions": [
+      "-s",
+      "-o out.txt"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the options are also listed in data.curlOptions"
   },
   {
    "id": "e-line-continuation-to-curl",
    "kind": "edge",
    "title": "line continuations and a normalised curl command",
-   "args": { "input": "curl 'https://e.com/' \\\n  -H 'X: 1' \\\n  -d 'x'", "to": "curl" },
-   "expect": { "text": "curl https://e.com/ \\\n  --header 'X: 1' \\\n  --header 'Content-Type: application/x-www-form-urlencoded' \\\n  --data-raw x" },
+   "args": {
+    "input": "curl 'https://e.com/' \\\n  -H 'X: 1' \\\n  -d 'x'",
+    "to": "curl"
+   },
+   "expect": {
+    "text": "curl https://e.com/ \\\n  --header 'X: 1' \\\n  --header 'Content-Type: application/x-www-form-urlencoded' \\\n  --data-raw x"
+   },
    "source": "the content type -d implies is made explicit, so the meaning is kept"
+  },
+  {
+   "id": "e-curl-keeps-options",
+   "kind": "edge",
+   "title": "a normalised curl command keeps -s -S -L -k -o",
+   "args": {
+    "input": "curl -sSL -k https://example.com/install.sh -o install.sh",
+    "to": "curl"
+   },
+   "expect": {
+    "text": "curl -s -S -L -k https://example.com/install.sh \\\n  -o install.sh"
+   },
+   "source": "curl man page: -L follows redirects, -k skips TLS checks, -o writes a file; dropping them changes what curl does; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-chrome-cmd",
+   "kind": "edge",
+   "title": "Chrome's Copy as cURL (cmd)",
+   "args": {
+    "input": "curl ^\"https://api.example.com/v1/items^\" ^\n  -H ^\"accept: application/json^\" ^\n  -H ^\"content-type: application/json^\" ^\n  --data-raw ^\"^{^\\^\"name^\\^\":^\\^\"a b^\\^\"^}^\"",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "POST",
+      "url": "https://api.example.com/v1/items",
+      "headers": [
+       [
+        "accept",
+        "application/json"
+       ],
+       [
+        "content-type",
+        "application/json"
+       ]
+      ],
+      "body": "{\"name\":\"a b\"}"
+     }
+    }
+   },
+   "source": "cmd.exe ^ escapes, then Microsoft C runtime argv rules (\\\" is a literal quote); added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-oauth2-url-query",
+   "kind": "edge",
+   "title": "--oauth2-bearer and --url-query",
+   "args": {
+    "input": "curl --no-progress-meter --oauth2-bearer tok123 --url-query 'q=a b' https://e.com/s",
+    "to": "json"
+   },
+   "expect": {
+    "data": {
+     "request": {
+      "method": "GET",
+      "url": "https://e.com/s?q=a%20b",
+      "headers": [
+       [
+        "Authorization",
+        "Bearer tok123"
+       ]
+      ]
+     }
+    }
+   },
+   "source": "curl man page: --oauth2-bearer sends Authorization: Bearer; --url-query appends an encoded query part (curl 8.7 writes the space as +, an equivalent query encoding); added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-form-field",
+   "kind": "breaking",
+   "title": "-F name=value without a file",
+   "args": {
+    "input": "curl -F name=value https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "error": "Multipart form fields (-F) are not supported yet"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-pipe",
+   "kind": "breaking",
+   "title": "a pipe after the command",
+   "args": {
+    "input": "curl https://e.com/ -d '{\"a\":1}' | jq .",
+    "to": "json"
+   },
+   "expect": {
+    "error": "remove it and everything after it"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   },
   {
    "id": "b-shell-operator",
    "kind": "breaking",
    "title": "a second command after &&",
-   "args": { "input": "curl https://e.com/ && rm -rf /", "to": "json" },
-   "expect": { "error": "shell operator" }
+   "args": {
+    "input": "curl https://e.com/ && rm -rf /",
+    "to": "json"
+   },
+   "expect": {
+    "error": "shell operator"
+   }
   },
   {
    "id": "b-variable",
    "kind": "breaking",
    "title": "a shell variable",
-   "args": { "input": "curl -H \"Authorization: Bearer $TOKEN\" https://e.com/", "to": "json" },
-   "expect": { "error": "shell expansion" }
+   "args": {
+    "input": "curl -H \"Authorization: Bearer $TOKEN\" https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "error": "shell expansion"
+   }
   },
   {
    "id": "b-local-file",
    "kind": "breaking",
    "title": "-d @file",
-   "args": { "input": "curl -d @file https://e.com/", "to": "json" },
-   "expect": { "error": "reads a local file" }
+   "args": {
+    "input": "curl -d @file https://e.com/",
+    "to": "json"
+   },
+   "expect": {
+    "error": "reads a local file"
+   }
   },
   {
    "id": "b-not-curl",
    "kind": "breaking",
    "title": "wget",
-   "args": { "input": "wget https://e.com/" },
-   "expect": { "error": "starting with \"curl\"" }
+   "args": {
+    "input": "wget https://e.com/"
+   },
+   "expect": {
+    "error": "starting with \"curl\""
+   }
   },
   {
    "id": "b-unterminated",
    "kind": "breaking",
    "title": "an unterminated quote",
-   "args": { "input": "curl 'https://e.com/" },
-   "expect": { "error": "Unterminated single quote" }
+   "args": {
+    "input": "curl 'https://e.com/"
+   },
+   "expect": {
+    "error": "Unterminated single quote"
+   }
   }
  ]
 }

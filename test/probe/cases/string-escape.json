@@ -1,7 +1,7 @@
 {
  "tool": "string-escape",
  "testedBy": "code tester (agent): hashes, markup, encode",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Expected literals were checked by feeding the tool output to the real language on this machine (node 24, clang, javac/java, go, python3.12 ast.literal_eval, /bin/sh printf, sqlite3) and comparing with the input; MySQL from its manual. A NUL in a shell word is output raw inside single quotes, which no shell argument can carry (e-shell-nul).",
  "cases": [
   {
@@ -9,12 +9,12 @@
    "kind": "normal",
    "title": "JavaScript literal",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "javascript",
     "quotes": true
    },
    "expect": {
-    "text": "\"Tab\\there \\\"q\\\" 'a' \\\\ new\\nline \u00e9 \ud83d\ude42 \\x01 \\x7f $HOME `x` \u2028 end?\""
+    "text": "\"Tab\\there \\\"q\\\" 'a' \\\\ new\\nline é 🙂 \\x01 \\x7f $HOME `x`   end?\""
    },
    "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (node 24)"
   },
@@ -23,7 +23,7 @@
    "kind": "normal",
    "title": "C literal with non-ASCII as octal UTF-8 bytes",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "c",
     "quotes": true,
     "ascii": true
@@ -38,7 +38,7 @@
    "kind": "normal",
    "title": "Python literal, ASCII only",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "python",
     "quotes": true,
     "ascii": true
@@ -99,7 +99,7 @@
     "direction": "unescape"
    },
    "expect": {
-    "text": "a\tbAA\u00e9\ud83d\ude42"
+    "text": "a\tbAAé🙂"
    },
    "source": "python3.12 ast.literal_eval"
   },
@@ -122,7 +122,7 @@
    "kind": "edge",
    "title": "Java with ASCII escapes, read back",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "java",
     "quotes": true,
     "ascii": true
@@ -135,7 +135,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+     "text": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?"
     }
    }
   },
@@ -144,7 +144,7 @@
    "kind": "edge",
    "title": "Go literal, read back",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "go",
     "quotes": true,
     "ascii": true
@@ -157,7 +157,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+     "text": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?"
     }
    }
   },
@@ -166,7 +166,7 @@
    "kind": "edge",
    "title": "C# literal, read back",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "csharp",
     "quotes": true,
     "ascii": true
@@ -179,7 +179,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+     "text": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?"
     }
    }
   },
@@ -188,7 +188,7 @@
    "kind": "edge",
    "title": "shell word, read back",
    "args": {
-    "input": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?",
+    "input": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?",
     "language": "shell"
    },
    "source": "escaped output compiled/evaluated by the real language on this machine and compared with the input (/bin/sh)",
@@ -199,7 +199,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "Tab\there \"q\" 'a' \\ new\nline \u00e9 \ud83d\ude42 \u0001 \u007f $HOME `x` \u2028 end?"
+     "text": "Tab\there \"q\" 'a' \\ new\nline é 🙂 \u0001  $HOME `x`   end?"
     }
    }
   },
@@ -259,6 +259,20 @@
     "ascii": true
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-python-named-escape",
+   "kind": "breaking",
+   "title": "Python \\N{NAME} escape is refused plainly, not kept as written",
+   "args": {
+    "input": "caf\\N{LATIN SMALL LETTER E WITH ACUTE}",
+    "language": "python",
+    "direction": "unescape"
+   },
+   "expect": {
+    "error": "named escape"
+   },
+   "source": "Python ast.literal_eval('\"caf\\\\N{LATIN SMALL LETTER E WITH ACUTE}\"') gives 'café', so returning the text unchanged was wrong; the tool ships no name list, so it refuses. Added after the by-hand review (2026-12-14)."
   }
  ]
 }

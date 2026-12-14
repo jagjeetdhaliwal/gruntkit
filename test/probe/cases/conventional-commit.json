@@ -78,19 +78,38 @@
   {
    "id": "e-breaking-hyphen-footer",
    "kind": "edge",
-   "title": "BREAKING-CHANGE token is a synonym",
+   "title": "BREAKING-CHANGE token is a synonym and marks the commit as breaking",
    "args": {
     "input": "x",
     "type": "fix",
     "footers": "BREAKING-CHANGE: y"
    },
    "expect": {
-    "contains": [
-     "fix",
-     "BREAKING-CHANGE: y"
-    ]
+    "text": "fix!: x\n\nBREAKING-CHANGE: y",
+    "data": {
+     "breaking": true
+    }
    },
-   "source": "spec item 16"
+   "source": "spec items 13 and 16. Changed after the by-hand review (2026-12-14): a BREAKING-CHANGE footer makes the commit breaking, so the header gets \"!\"."
+  },
+  {
+   "id": "e-breaking-space-footer",
+   "kind": "edge",
+   "title": "a BREAKING CHANGE footer typed in footers marks the commit as breaking",
+   "args": {
+    "input": "drop v1",
+    "type": "feat",
+    "scope": "api",
+    "footers": "Refs: #9\nBREAKING CHANGE: v1 is gone"
+   },
+   "expect": {
+    "text": "feat(api)!: drop v1\n\nRefs: #9\nBREAKING CHANGE: v1 is gone",
+    "data": {
+     "breaking": true,
+     "header": "feat(api)!: drop v1"
+    }
+   },
+   "source": "Conventional Commits 1.0.0 items 12-13: a BREAKING CHANGE footer indicates a breaking change"
   },
   {
    "id": "e-revert",

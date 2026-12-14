@@ -289,9 +289,11 @@ export const textOverlay: Engine = {
   },
 };
 
+// `label` (title and line numbers) keeps at least 4.5:1 contrast on both bar and panel (WCAG AA):
+// dark 5.57:1 on the bar and 6.35:1 on the panel, light 5.74:1 and 6.39:1. `muted` is only for the dots.
 const THEMES = {
-  dark: { panel: '#1e2130', text: '#e4e7f0', muted: '#6b7390', bar: '#272b3d' },
-  light: { panel: '#ffffff', text: '#24292f', muted: '#9aa1ab', bar: '#f1f3f5' },
+  dark: { panel: '#1e2130', text: '#e4e7f0', muted: '#6b7390', label: '#9aa3bd', bar: '#272b3d' },
+  light: { panel: '#ffffff', text: '#24292f', muted: '#9aa1ab', label: '#57606a', bar: '#f1f3f5' },
 } as const;
 
 export const codeImage: Engine = {
@@ -372,7 +374,7 @@ export const codeImage: Engine = {
         context.font = `${fontSize * 0.85}px sans-serif`;
         context.textAlign = 'center';
         context.textBaseline = 'middle';
-        context.fillStyle = theme.muted;
+        context.fillStyle = theme.label;
         context.fillText(args.title, padding + panelW / 2, padding + headerH / 2, panelW - 140);
       }
     }
@@ -382,7 +384,7 @@ export const codeImage: Engine = {
       const y = padding + headerH + inner + lineHeight * (i + 0.5);
       if (args.lineNumbers) {
         context.textAlign = 'right';
-        context.fillStyle = theme.muted;
+        context.fillStyle = theme.label;
         context.fillText(String(i + 1), padding + inner + gutter - fontSize, y);
       }
       context.textAlign = 'left';

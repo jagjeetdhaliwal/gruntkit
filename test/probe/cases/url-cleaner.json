@@ -8,75 +8,196 @@
    "id": "n-mixed",
    "kind": "normal",
    "title": "utm, fbclid and gclid removed, the rest kept with the fragment",
-   "args": { "input": "https://shop.example.com/item?id=42&utm_source=news&utm_medium=email&fbclid=abc&gclid=x&ref=home#reviews" },
-   "expect": { "text": "https://shop.example.com/item?id=42&ref=home#reviews", "data": { "removed": ["utm_source", "utm_medium", "fbclid", "gclid"] } },
+   "args": {
+    "input": "https://shop.example.com/item?id=42&utm_source=news&utm_medium=email&fbclid=abc&gclid=x&ref=home#reviews"
+   },
+   "expect": {
+    "text": "https://shop.example.com/item?id=42&ref=home#reviews",
+    "data": {
+     "removed": [
+      "utm_source",
+      "utm_medium",
+      "fbclid",
+      "gclid"
+     ]
+    }
+   },
    "source": "Google Analytics campaign parameters; Meta fbclid; Google Ads gclid"
   },
   {
    "id": "n-many-trackers",
    "kind": "normal",
    "title": "other well-known trackers",
-   "args": { "input": "https://e.com/?mc_eid=1&mc_cid=2&_ga=3&igshid=4&yclid=5&msclkid=6&twclid=7&ttclid=8&keep=9" },
-   "expect": { "text": "https://e.com/?keep=9" },
+   "args": {
+    "input": "https://e.com/?mc_eid=1&mc_cid=2&_ga=3&igshid=4&yclid=5&msclkid=6&twclid=7&ttclid=8&keep=9"
+   },
+   "expect": {
+    "text": "https://e.com/?keep=9"
+   },
    "source": "Mailchimp, GA linker, Instagram, Yandex, Microsoft Ads, X, TikTok click ids"
   },
   {
    "id": "n-also",
    "kind": "normal",
    "title": "extra names to remove",
-   "args": { "input": "https://e.com/?a=1&sessionid=2&b=3", "also": "sessionid, a" },
-   "expect": { "text": "https://e.com/?b=3", "data": { "removed": ["a", "sessionid"] } }
+   "args": {
+    "input": "https://e.com/?a=1&sessionid=2&b=3",
+    "also": "sessionid, a"
+   },
+   "expect": {
+    "text": "https://e.com/?b=3",
+    "data": {
+     "removed": [
+      "a",
+      "sessionid"
+     ]
+    }
+   }
   },
   {
    "id": "e-bytes-kept",
    "kind": "edge",
    "title": "other parameters keep their exact encoding",
-   "args": { "input": "https://e.com/?a=1&b=a+b&c=%20&d=%2B&utm_source=x" },
-   "expect": { "text": "https://e.com/?a=1&b=a+b&c=%20&d=%2B" },
+   "args": {
+    "input": "https://e.com/?a=1&b=a+b&c=%20&d=%2B&utm_source=x"
+   },
+   "expect": {
+    "text": "https://e.com/?a=1&b=a+b&c=%20&d=%2B"
+   },
    "source": "the description: every other parameter untouched"
   },
   {
    "id": "e-only-trackers",
    "kind": "edge",
    "title": "nothing left leaves no dangling ?",
-   "args": { "input": "https://e.com/?utm_source=x" },
-   "expect": { "text": "https://e.com/" }
+   "args": {
+    "input": "https://e.com/?utm_source=x"
+   },
+   "expect": {
+    "text": "https://e.com/"
+   }
   },
   {
    "id": "e-fragment-untouched",
    "kind": "edge",
    "title": "utm text in the fragment is not a parameter",
-   "args": { "input": "https://e.com/#utm_source=x" },
-   "expect": { "text": "https://e.com/#utm_source=x", "data": { "removed": [] } },
+   "args": {
+    "input": "https://e.com/#utm_source=x"
+   },
+   "expect": {
+    "text": "https://e.com/#utm_source=x",
+    "data": {
+     "removed": []
+    }
+   },
    "source": "RFC 3986: the fragment is not part of the query"
   },
   {
    "id": "e-capitals",
    "kind": "edge",
    "title": "capitalised tracker names",
-   "args": { "input": "https://e.com/?UTM_SOURCE=x&Fbclid=y&a=1" },
-   "expect": { "text": "https://e.com/?a=1" }
+   "args": {
+    "input": "https://e.com/?UTM_SOURCE=x&Fbclid=y&a=1"
+   },
+   "expect": {
+    "text": "https://e.com/?a=1"
+   }
   },
   {
    "id": "b-not-url",
    "kind": "breaking",
    "title": "not a URL",
-   "args": { "input": "not a url" },
-   "expect": { "error": "not an absolute URL" }
+   "args": {
+    "input": "not a url"
+   },
+   "expect": {
+    "error": "not an absolute URL"
+   }
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "empty",
-   "args": { "input": "" },
+   "args": {
+    "input": ""
+   },
    "outcome": "refused"
   },
   {
    "id": "b-long",
    "kind": "breaking",
    "title": "20,000 extra names",
-   "args": { "input": "https://e.com/?a=1&x=2", "also": { "repeat": "a,", "times": 20000 } },
-   "expect": { "text": "https://e.com/?x=2" }
+   "args": {
+    "input": "https://e.com/?a=1&x=2",
+    "also": {
+     "repeat": "a,",
+     "times": 20000
+    }
+   },
+   "expect": {
+    "text": "https://e.com/?x=2"
+   }
+  },
+  {
+   "id": "e-unicode-kept",
+   "kind": "edge",
+   "title": "Unicode host, path and values are kept as typed",
+   "args": {
+    "input": "https://münchen.de/straße?utm_source=x&q=café"
+   },
+   "expect": {
+    "text": "https://münchen.de/straße?q=café",
+    "data": {
+     "removed": [
+      "utm_source"
+     ]
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-youtube-si",
+   "kind": "normal",
+   "title": "YouTube share si",
+   "args": {
+    "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=AbCdEf123&feature=share"
+   },
+   "expect": {
+    "text": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=share",
+    "data": {
+     "removed": [
+      "si"
+     ]
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-igsh",
+   "kind": "normal",
+   "title": "Instagram igsh",
+   "args": {
+    "input": "https://www.instagram.com/p/abc/?igsh=MWQ1ZGUxMzBkMA=="
+   },
+   "expect": {
+    "text": "https://www.instagram.com/p/abc/"
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-si-other-site",
+   "kind": "edge",
+   "title": "si on another site is kept",
+   "args": {
+    "input": "https://example.com/?si=1"
+   },
+   "expect": {
+    "text": "https://example.com/?si=1",
+    "data": {
+     "removed": []
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }

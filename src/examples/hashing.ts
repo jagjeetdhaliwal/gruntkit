@@ -1,4 +1,8 @@
+import { addFixture } from './fixtures.ts';
 import type { Examples } from './types.ts';
+
+addFixture('sri-js', async () => ({ name: 'app.js', type: 'text/javascript', bytes: new TextEncoder().encode('console.log("hi");\n') }));
+addFixture('sri-css', async () => ({ name: 'style.css', type: 'text/css', bytes: new TextEncoder().encode('body { color: red; }\n') }));
 
 // Expected values come from the cited specification's test vectors or were
 // computed independently with Python hashlib/zlib, openssl (dgst, kdf, passwd)
@@ -28,8 +32,15 @@ export const hashingExamples: Examples = {
     { title: 'a Modbus RTU frame, as hex bytes', args: { input: '01 03 00 00 00 0a', bytes: 'hex', algorithm: 'CRC-16/MODBUS' }, expect: { text: 'cdc5' }, source: 'Modbus over serial line guide, CRC appended low byte first (c5 cd)' },
   ],
   'sri-hash': [
-    { args: { inputs: [{ fixture: 'txt' }] }, expect: { contains: ['sha384-lqxueDF2e6gHLOjg2lMBtyXkZgkm3RJ7RU0zUkz2gY0WStpaENSpuzuDxuxW9UYO', 'crossorigin="anonymous"'] }, source: 'openssl dgst -sha384 -binary | base64' },
-    { title: 'SHA-256 with the URL the file is served from', args: { inputs: [{ fixture: 'txt' }], algorithm: 'sha256', url: 'https://cdn.example.test/notes.js' }, expect: { contains: ['sha256-Sh5n8v4dHMezHQyi7EQdpHeCA6A2p32hA0TIXiT/D5I=', 'src="https://cdn.example.test/notes.js"'] }, source: 'openssl dgst -sha256 -binary | base64' },
+    { args: { inputs: [{ fixture: 'sri-js' }] }, expect: { text: 'sha384-tdnWtBkj5+038HkeFOzlN0GdBuwDpXaWFs1Dhs560d67HmXunuEg4R3e+iEGk0Ho\n<script src="app.js" integrity="sha384-tdnWtBkj5+038HkeFOzlN0GdBuwDpXaWFs1Dhs560d67HmXunuEg4R3e+iEGk0Ho" crossorigin="anonymous"></script>' }, source: 'openssl dgst -sha384 -binary | base64' },
+    { title: 'SHA-256 with the URL the file is served from', args: { inputs: [{ fixture: 'sri-js' }], algorithm: 'sha256', url: 'https://cdn.example.test/js/app.js' }, expect: { contains: ['sha256-K/ixJdFacbX6ef5xDK4NuRGnHmWJHicLyh1Otd14Uog=', 'src="https://cdn.example.test/js/app.js"'] }, source: 'openssl dgst -sha256 -binary | base64' },
+    {
+      title: 'a script and a stylesheet from one CDN folder',
+      args: { inputs: [{ fixture: 'sri-js' }, { fixture: 'sri-css' }], url: 'https://cdn.example.test/lib/' },
+      expect: { contains: ['<script src="https://cdn.example.test/lib/app.js" integrity="sha384-tdnWtBkj5+038HkeFOzlN0GdBuwDpXaWFs1Dhs560d67HmXunuEg4R3e+iEGk0Ho"', '<link rel="stylesheet" href="https://cdn.example.test/lib/style.css" integrity="sha384-AfvuHvJDW/YFp/cnN1kkrn86hCkG+0GL/j5XHj5y7KAoLOcK+iPu2eVrHptLLv9m"'] },
+      source: 'openssl dgst -sha384 -binary | base64',
+    },
+    { title: 'a file that is not a script or stylesheet gets the value only', args: { inputs: [{ fixture: 'txt' }] }, expect: { text: 'sha384-lqxueDF2e6gHLOjg2lMBtyXkZgkm3RJ7RU0zUkz2gY0WStpaENSpuzuDxuxW9UYO\n(no tag: this is not a script or stylesheet; browsers check integrity only on <script>, on <link> with rel stylesheet, preload or modulepreload, and in fetch())' }, source: 'openssl dgst -sha384 -binary | base64' },
   ],
   'argon2-hash': [
     {

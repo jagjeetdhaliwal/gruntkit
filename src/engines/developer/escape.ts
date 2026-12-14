@@ -124,6 +124,13 @@ function unescapeC(text: string, language: Language): string {
       if (language === 'python' || language === 'java') out.code(value, `\\${m[0]}`); else out.byte(value, `\\${m[0]}`);
       continue;
     }
+    if (next === 'N' && language === 'python') {
+      // Decoding names needs the whole Unicode name list, which is too large to ship.
+      const name = /^\{([^}\n]*)\}/.exec(text.slice(i + 1));
+      throw new ToolError(name
+        ? `\\N{${name[1]}} at character ${i} is a Python named escape, which this tool cannot decode (it has no list of character names); write the character itself, or its code as \\u followed by four hex digits (\\u00e9 for é)`
+        : `\\N at character ${i} must be followed by a character name in braces, such as \\N{BULLET}`);
+    }
     if (language === 'python') { out.char('\\'); out.char(next); continue; } // Python keeps unknown escapes
     if (language === 'javascript') { out.char(next); continue; } // JavaScript drops the backslash
     throw new ToolError(`${at} at character ${i} is not an escape in ${language === 'csharp' ? 'C#' : language === 'go' ? 'Go' : language === 'c' ? 'C' : 'Java'}`);

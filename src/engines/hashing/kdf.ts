@@ -56,9 +56,16 @@ async function pbkdf2Once(password: Uint8Array<ArrayBuffer>, salt: Uint8Array, l
   return out.slice(0, length);
 }
 
-const result = (key: Uint8Array, output: string, salt: Uint8Array, details: Record<string, unknown>) => {
-  const text = output === 'hex' ? toHex(key) : toBase64(key);
-  return { text, data: { key: text, ...details, salt: toHex(salt), saltBase64: toBase64(salt), length: key.length } };
+const result = (key: Uint8Array, output: string, salt: Uint8Array, randomSalt: boolean, details: Record<string, unknown>) => {
+  const encoded = output === 'hex' ? toHex(key) : toBase64(key);
+  const data = { key: encoded, ...details, salt: toHex(salt), saltBase64: toBase64(salt), randomSalt, length: key.length };
+  if (!randomSalt) return { text: encoded, data };
+  // Without the random salt the key can never be derived again, so it goes with the key.
+  return {
+    text: `${encoded}\nsalt (hex): ${toHex(salt)}`,
+    data,
+    note: 'The salt was made at random. Keep it with the key: to derive the same key again, enter it as the salt with salt encoding hex.',
+  };
 };
 
 export const pbkdf2: Engine = {
@@ -77,7 +84,7 @@ export const pbkdf2: Engine = {
     wholeIn(length, 'length', 1, 256);
     const saltBytes = decodeSalt(salt, saltEncoding);
     const key = await pbkdf2Bytes(utf8(password), saltBytes, iterations, hash, length);
-    return result(key, output, saltBytes, { algorithm: `PBKDF2-HMAC-${hash}`, iterations });
+    return result(key, output, saltBytes, salt === '', { algorithm: `PBKDF2-HMAC-${hash}`, iterations });
   },
 };
 
@@ -162,6 +169,6 @@ export const scrypt: Engine = {
     if (128 * cost * blockSize > MAX_SCRYPT_MEMORY) throw new ToolError(`N=${cost} with r=${blockSize} needs ${(128 * cost * blockSize) / 1048576} MiB; the limit here is 256 MiB`);
     const saltBytes = decodeSalt(salt, saltEncoding);
     const key = await scryptBytes(utf8(password), saltBytes, cost, blockSize, parallelism, length);
-    return result(key, output, saltBytes, { algorithm: 'scrypt', N: cost, r: blockSize, p: parallelism });
+    return result(key, output, saltBytes, salt === '', { algorithm: 'scrypt', N: cost, r: blockSize, p: parallelism });
   },
 };

@@ -12,6 +12,8 @@ const BROWSERS: [string, RegExp][] = [
   ['Vivaldi', /\bVivaldi\/([\d.]+)/],
   ['Yandex Browser', /\bYaBrowser\/([\d.]+)/],
   ['DuckDuckGo', /\bDuckDuckGo\/([\d.]+)/],
+  ['Nintendo Browser', /\bNintendoBrowser\/([\d.]+)/],
+  ['Silk', /\bSilk\/([\d.]+)/],
   ['Firefox', /\b(?:Firefox|FxiOS)\/([\d.]+)/],
   ['Chrome', /\b(?:Chrome|CriOS)\/([\d.]+)/],
   ['Internet Explorer', /\bMSIE ([\d.]+)/],
@@ -35,10 +37,29 @@ const BOTS: [string, RegExp][] = [
   ['AhrefsBot', /AhrefsBot(?:\/([\d.]+))?/], ['SemrushBot', /SemrushBot(?:\/([\d.]+))?/], ['HeadlessChrome', /HeadlessChrome\/([\d.]+)/],
 ];
 
+// Apps that open links in their own web view; their token names the app, not a browser.
+const APPS: [string, RegExp][] = [
+  ['Instagram', /\bInstagram ([\d.]+)/], ['Facebook', /\bFBAV\/([\d.]+)/], ['Facebook', /\bFBAN\/|\bFB_IAB\//], ['TikTok', /\b(?:musical_ly|TikTok|BytedanceWebview)(?:[_/ ]([\d.]+))?/],
+  ['Snapchat', /\bSnapchat\/([\d.]+)/], ['LINE', /\bLine\/([\d.]+)/], ['WeChat', /\bMicroMessenger\/([\d.]+)/], ['LinkedIn', /\bLinkedInApp(?:\/([\d.]+))?/],
+  ['Pinterest', /\bPinterest(?:\/([\d.]+))?/],
+];
+
+// Televisions, streaming sticks and game consoles, checked before the phone/tablet/desktop guesses.
+const TV = /\bSMART-TV\b|\bSmartTV\b|\bTizen\b.*\bTV\b|\bWeb0S\b|\bwebOS\.TV\b|\bNetCast\b|\bHbbTV\b|\bAFT[A-Z0-9]+\b|\bCrKey\/|\bRoku\b|\bBRAVIA\b|\bGoogleTV\b|\bAndroid TV\b|\bAppleTV\b/;
+const CONSOLE = /\bPlayStation\b|\bXbox\b|\bNintendo\b/;
+
 const WINDOWS: Record<string, string> = { '10.0': '10 or 11', '6.3': '8.1', '6.2': '8', '6.1': '7', '6.0': 'Vista', '5.2': 'XP x64 / Server 2003', '5.1': 'XP' };
 
 function detectOs(ua: string): Named | null {
   const dots = (version: string | null) => version?.replaceAll('_', '.') ?? null;
+  const playStation = find(ua, /\bPlayStation (\d+|Vita|Portable)\b/);
+  if (playStation) return { name: `PlayStation ${playStation}`, version: find(ua, /\bPlayStation \w+[/ ]([\d.]+)/) };
+  if (/\bXbox\b/.test(ua)) return { name: find(ua, /\bXbox; (Xbox [\w ]+?)\)/) ?? 'Xbox', version: null };
+  const nintendo = find(ua, /\bNintendo ([\w ]+?)[;)]/);
+  if (nintendo) return { name: `Nintendo ${nintendo}`, version: null };
+  if (/\bTizen\b/.test(ua)) return { name: 'Tizen', version: find(ua, /\bTizen ([\d.]+)/) };
+  if (/\bWeb0S\b|\bwebOS\b/.test(ua)) return { name: 'webOS', version: null };
+  if (/\bRoku\b/.test(ua)) return { name: 'Roku OS', version: find(ua, /\bRoku\/DVP-([\d.]+)/) };
   const windows = find(ua, /\bWindows NT ([\d.]+)/);
   if (windows) return { name: 'Windows', version: WINDOWS[windows] ?? `NT ${windows}` };
   if (/\bWindows Phone\b/.test(ua)) return { name: 'Windows Phone', version: find(ua, /\bWindows Phone(?: OS)? ([\d.]+)/) };
@@ -76,16 +97,24 @@ export const userAgent: Engine = {
     };
     const bot = pick(BOTS) ?? (/\b(?:bot|crawler|spider)\b|bot\/|crawl/i.test(ua) ? { name: 'Unknown bot', version: null } : null);
     const client = pick(CLIENTS);
-    const browser = client ?? pick(BROWSERS);
     const os = client ? null : detectOs(ua);
     const engine = client ? null : detectEngine(ua);
     const device = bot ? 'bot' : client ? 'http-client'
+      : CONSOLE.test(ua) ? 'console'
+      : TV.test(ua) ? 'tv'
       : /\biPad\b|\bTablet\b/.test(ua) || (/\bAndroid\b/.test(ua) && !/\bMobile\b/.test(ua)) ? 'tablet'
       : /\bMobile\b|\biPhone\b|\biPod\b|\bWindows Phone\b/.test(ua) ? 'mobile'
       : os ? 'desktop' : 'unknown';
-    const data = { browser, engine, os, device, bot: bot?.name ?? null, userAgent: ua };
+    const app = client || bot ? null : pick(APPS);
+    let browser = client ?? pick(BROWSERS);
+    // "; wv)" marks an Android WebView: an app's embedded browser, though it also says Chrome and Version/4.0.
+    if (!client && /;\s*wv\)/.test(ua)) browser = { name: 'Android WebView', version: find(ua, /\bChrome\/([\d.]+)/) };
+    else if (app && !browser && /\b(?:iPhone|iPad|iPod)\b/.test(ua)) browser = { name: 'iOS WebView', version: null };
+    // On TVs and consoles "Version/6.0 ... Safari" is the platform's own WebKit browser, not Safari.
+    else if (browser?.name === 'Safari' && (device === 'tv' || device === 'console') && os) browser = { name: `${os.name} browser`, version: null };
+    const data = { browser, engine, os, device, bot: bot?.name ?? null, app, userAgent: ua };
     const show = (item: Named | null) => (item ? `${item.name}${item.version ? ` ${item.version}` : ''}` : 'unknown');
-    const text = [`browser: ${show(browser)}`, `engine: ${show(engine)}`, `os: ${show(os)}`, `device: ${device}`, `bot: ${bot ? show(bot) : 'no'}`].join('\n');
+    const text = [`browser: ${show(browser)}`, `engine: ${show(engine)}`, `os: ${show(os)}`, `device: ${device}`, ...(app ? [`app: ${show(app)} (in-app browser)`] : []), `bot: ${bot ? show(bot) : 'no'}`].join('\n');
     return { text, data };
   },
 };

@@ -5,6 +5,7 @@ import {
   Asn1Error, bitString, bool, child, concat, content, explicit, formatName, integerHex, namesSelfIssued, NULL, octets, octetString, oid,
   parseDer, raw, readCertificate, readName, readOid, sameBytes, seq, setOf, smallInt, time, tlv, uint, type Asn1,
 } from '../pdf/der.ts';
+import { domainToAscii } from '../developer/punycode.ts';
 import { ed25519Sign } from './ed25519.ts';
 import { importJwk, importParsed, keyKind, normaliseBlock, parsePem, wrapPem, type KeyKind } from './keys.ts';
 
@@ -186,11 +187,12 @@ async function verifySignature(algorithm: Asn1, signed: Uint8Array, signature: U
 
 const DAY = 86_400_000;
 
-function parseAt(at: string): Date {
+/** `label` names the field as the page shows it, for the error message. */
+function parseAt(at: string, label = 'at'): Date {
   if (!at) return new Date();
-  if (!/^\d+$/.test(at)) assertRealDate(at, 'at');
+  if (!/^\d+$/.test(at)) assertRealDate(at, label);
   const date =/^\d+$/.test(at) ? new Date(Number(at) * 1000) : new Date(at);
-  if (Number.isNaN(date.getTime())) throw new ToolError(`at "${at}" is not a date; use ISO 8601 such as 2025-06-01T00:00:00Z, or Unix seconds`);
+  if (Number.isNaN(date.getTime())) throw new ToolError(`${label} "${at}" is not a date; use ISO 8601 such as 2025-06-01T00:00:00Z, or Unix seconds`);
   return date;
 }
 
@@ -406,9 +408,10 @@ const NAME_FIELDS: [string, string, number][] = [
 function buildName(fields: Record<string, string>): Uint8Array {
   const rdns: Uint8Array[] = [];
   for (const [key, id, tag] of NAME_FIELDS) {
-    const value = (fields[key] ?? '').trim();
+    let value = (fields[key] ?? '').trim();
     if (!value) continue;
-    if (key === 'country' && !/^[A-Z]{2}$/.test(value)) throw new ToolError('country must be a two-letter ISO 3166 code in capitals, such as GB');
+    if (key === 'country') value = value.toUpperCase();
+    if (key === 'country' && !/^[A-Z]{2}$/.test(value)) throw new ToolError('country must be a two-letter ISO 3166 code, such as GB');
     if (key === 'email' && !/^[\x21-\x7e]+@[\x21-\x7e]+$/.test(value)) throw new ToolError('email must be a plain ASCII address');
     if (value.length > 64 && key !== 'email') throw new ToolError(`${key} may be at most 64 characters`);
     rdns.push(tlv(0x31, seq(oid(id), tlv(tag, new TextEncoder().encode(value)))));
@@ -435,10 +438,29 @@ function ipBytes(text: string): Uint8Array | undefined {
   }
 }
 
+const HOST_LIKE = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i;
+
+/** A host name with non-ASCII labels in the xn-- form certificates use, or undefined when it is not a host name. */
+function asciiHost(name: string): string | undefined {
+  if (!/[^\x00-\x7f]/.test(name) || /[\s@/:]/.test(name)) return undefined;
+  const wildcard = name.startsWith('*.') ? '*.' : '';
+  try {
+    const ascii = wildcard + domainToAscii(name.slice(wildcard.length));
+    return HOST_LIKE.test(ascii) ? ascii : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The common name as written into the certificate: a Unicode host name in its xn-- form, as the CA/Browser Forum requires. */
+function subjectCommonName(commonName: string): string {
+  return asciiHost(commonName.trim()) ?? commonName.trim();
+}
+
 function parseSans(text: string, commonName: string): { names: Uint8Array[]; list: string[] } {
   const entries = text.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-  const hostLike = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i;
-  if (commonName && (hostLike.test(commonName) || ipBytes(commonName)) && !entries.some((e) => e.toLowerCase() === commonName.toLowerCase())) entries.unshift(commonName);
+  const hostLike = HOST_LIKE;
+  if (commonName && (hostLike.test(commonName) || ipBytes(commonName)) && !entries.some((e) => (asciiHost(e) ?? e).toLowerCase() === commonName.toLowerCase())) entries.unshift(commonName);
   const names: Uint8Array[] = [];
   const list: string[] = [];
   for (const entry of entries) {
@@ -446,8 +468,8 @@ function parseSans(text: string, commonName: string): { names: Uint8Array[]; lis
     if (address) { names.push(tlv(0x87, address)); list.push(`IP:${entry}`); continue; }
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(entry)) { names.push(tlv(0x86, new TextEncoder().encode(entry))); list.push(`URI:${entry}`); continue; }
     if (entry.includes('@')) { names.push(tlv(0x81, new TextEncoder().encode(entry))); list.push(`email:${entry}`); continue; }
-    const ascii = entry.toLowerCase();
-    if (!hostLike.test(ascii)) throw new ToolError(`"${entry}" is not a DNS name, IP address, email address or URI; write non-ASCII domains in their xn-- form`);
+    const ascii = (asciiHost(entry) ?? entry).toLowerCase();
+    if (!hostLike.test(ascii)) throw new ToolError(`"${entry}" is not a DNS name, IP address, email address or URI`);
     names.push(tlv(0x82, new TextEncoder().encode(ascii)));
     list.push(`DNS:${ascii}`);
   }
@@ -468,28 +490,45 @@ function keyUsage(bits: number[]): Uint8Array {
 }
 
 const subjectParams = {
-  commonName: { type: 'string', description: 'The common name (CN), usually the main host name, such as www.example.com. It is also added to the alternative names when it looks like a host name or IP address.', required: true },
-  altNames: { type: 'string', description: 'Subject alternative names, separated by commas or spaces: host names (wildcards like *.example.com allowed), IP addresses, email addresses and URIs.', default: '' },
+  commonName: { type: 'string', description: 'The common name (CN), usually the main host name, such as www.example.com. It is also added to the alternative names when it looks like a host name or IP address. A host name with non-ASCII letters (bücher.de) is written in its xn-- form, as certificates require.', required: true },
+  altNames: { type: 'string', description: 'Subject alternative names, separated by commas or spaces: host names (wildcards like *.example.com allowed; non-ASCII ones are written in their xn-- form), IP addresses, email addresses and URIs.', default: '' },
   organization: { type: 'string', description: 'Organisation (O).', default: '' },
   organizationalUnit: { type: 'string', description: 'Organisational unit (OU).', default: '' },
   locality: { type: 'string', description: 'City or locality (L).', default: '' },
   state: { type: 'string', description: 'State or province (ST), written out in full.', default: '' },
-  country: { type: 'string', description: 'Country (C), a two-letter code such as GB or US.', default: '' },
+  country: { type: 'string', description: 'Country (C), a two-letter code such as GB or US (small letters are made capitals).', default: '' },
   email: { type: 'string', description: 'Email address in the subject (emailAddress). Most CAs ignore it.', default: '' },
   keyType: { type: 'enum', values: KEY_TYPES, description: 'Key to generate: ECDSA P-256 (small and fast, accepted everywhere), P-384, RSA 2048/3072/4096, or Ed25519 (not accepted by browsers for HTTPS). Ignored when privateKey is given.', default: 'ecdsa-p256' },
   privateKey: { type: 'text', description: 'An existing private key in PEM (PKCS #8, PKCS #1 or SEC 1) to use instead of generating one. It is used where the tool runs and is not stored or sent anywhere.', default: '', secret: true },
 } as const;
 
 function subjectFields(args: Record<string, string>) {
-  return { commonName: args.commonName!, organization: args.organization!, organizationalUnit: args.organizationalUnit!, locality: args.locality!, state: args.state!, country: args.country!, email: args.email! };
+  return { commonName: subjectCommonName(args.commonName!), organization: args.organization!, organizationalUnit: args.organizationalUnit!, locality: args.locality!, state: args.state!, country: args.country!, email: args.email! };
+}
+
+/**
+ * The text, files and note for a CSR or certificate and, when one was made here, its new private key: each as
+ * its own file, and in the text with a line saying the key must be saved now.
+ */
+function withKey(pem: string, fileName: string, generatedKey: string | undefined, commonName: string) {
+  const pemFile = { name: fileName, type: 'application/x-pem-file', bytes: new TextEncoder().encode(`${pem}\n`) };
+  const cn = subjectCommonName(commonName);
+  const converted = cn !== commonName.trim() ? `The common name is written as ${cn}, the xn-- form certificates use. ` : '';
+  if (!generatedKey) return { text: pem, files: [pemFile], ...(converted ? { note: converted.trim() } : {}) };
+  return {
+    text: `${pem}\n\nNew private key: save it now (as private.key); it is not kept anywhere and cannot be shown again.\n${generatedKey}`,
+    files: [pemFile, { name: 'private.key', type: 'application/x-pem-file', bytes: new TextEncoder().encode(`${generatedKey}\n`) }],
+    note: `${converted}A new private key was made: it follows the ${fileName.endsWith('.csr') ? 'request' : 'certificate'} and is in its own file. Save it now; it cannot be shown again.`,
+  };
 }
 
 export const csrGenerate: Engine = {
   id: 'csr-generate',
+  outputsFiles: true,
   params: { ...subjectParams },
   async run(args) {
     const name = buildName(subjectFields(args));
-    const sans = parseSans(args.altNames, String(args.commonName).trim());
+    const sans = parseSans(args.altNames, subjectCommonName(String(args.commonName)));
     const signer = await signerFrom(args.keyType, args.privateKey);
     const attributes = sans.names.length
       ? setOf([seq(oid('1.2.840.113549.1.9.14'), tlv(0x31, seq(extension('2.5.29.17', false, seq(...sans.names)))))], 0xa0)
@@ -498,13 +537,16 @@ export const csrGenerate: Engine = {
     const signature = await sign(signer, info);
     const der = seq(info, signer.algorithm, bitString(signature));
     const csr = wrapPem('CERTIFICATE REQUEST', der);
-    const text = [csr, signer.generatedPem].filter(Boolean).join('\n');
-    return { text, data: { csr, privateKey: signer.generatedPem ?? null, keyType: signer.kind.name, subject: formatName(readName(parseDer(name))), altNames: sans.list } };
+    return {
+      ...withKey(csr, 'request.csr', signer.generatedPem, args.commonName),
+      data: { csr, privateKey: signer.generatedPem ?? null, keyType: signer.kind.name, subject: formatName(readName(parseDer(name))), altNames: sans.list },
+    };
   },
 };
 
 export const selfSignedCert: Engine = {
   id: 'self-signed-cert',
+  outputsFiles: true,
   params: {
     ...subjectParams,
     days: { type: 'number', description: 'How many days the certificate is valid (1-3650). Apple platforms reject server certificates valid for more than 825 days.', default: 365 },
@@ -515,7 +557,7 @@ export const selfSignedCert: Engine = {
   async run(args) {
     const { days, ca } = args;
     if (!Number.isInteger(days) || days < 1 || days > 3650) throw new ToolError('days must be a whole number from 1 to 3650');
-    const start = parseAt(String(args.notBefore).trim());
+    const start = parseAt(String(args.notBefore).trim(), 'Not before');
     start.setUTCMilliseconds(0);
     const end = new Date(start.getTime() + days * DAY);
     if (start.getUTCFullYear() < 0 || end.getUTCFullYear() > 9999) throw new ToolError(`The validity would run ${start.getUTCFullYear() < 0 ? 'from before the year 0' : 'past the end of the year 9999'}, which a certificate cannot hold (RFC 5280 GeneralizedTime has a four-digit year); choose an earlier notBefore or fewer days`);
@@ -530,7 +572,7 @@ export const selfSignedCert: Engine = {
     }
     const serialBytes = Uint8Array.from(serialHex.padStart(serialHex.length + (serialHex.length % 2), '0').match(/../g)!, (h) => Number.parseInt(h, 16));
     const name = buildName(subjectFields(args));
-    const sans = parseSans(args.altNames, String(args.commonName).trim());
+    const sans = parseSans(args.altNames, subjectCommonName(String(args.commonName)));
     const signer = await signerFrom(args.keyType, args.privateKey);
     const keyId = new Uint8Array(await crypto.subtle.digest('SHA-1', Uint8Array.from(content(child(parseDer(signer.spki), 1, 'public key')).subarray(1))));
     const usage = ca ? [0, 5, 6] : signer.kind.type === 'RSA' ? [0, 2] : [0];
@@ -546,9 +588,8 @@ export const selfSignedCert: Engine = {
     const signature = await sign(signer, tbs);
     const der = concat(seq(tbs, signer.algorithm, bitString(signature)));
     const certificate = wrapPem('CERTIFICATE', der);
-    const text = [certificate, signer.generatedPem].filter(Boolean).join('\n');
     return {
-      text,
+      ...withKey(certificate, 'certificate.crt', signer.generatedPem, args.commonName),
       data: {
         certificate, privateKey: signer.generatedPem ?? null, keyType: signer.kind.name, subject: formatName(readName(parseDer(name))), altNames: sans.list,
         notBefore: start.toISOString(), notAfter: end.toISOString(), serial: colonHex(serialBytes),

@@ -13,14 +13,15 @@
    },
    "expect": {
     "data": {
-     "count": 21
+     "count": 23
     },
     "contains": [
      "UUID",
      "IPv4 address",
      "E.164 phone number"
     ]
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): IPv6 address and Domain name rows were added"
   },
   {
    "id": "n-uuid",
@@ -53,9 +54,11 @@
     "contains": [
      "Email address (loose)",
      "IPv4 address",
+     "IPv6 address",
      "MAC address"
     ]
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): IPv6 address row was added"
   },
   {
    "id": "e-email",
@@ -118,6 +121,67 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-color",
+   "kind": "normal",
+   "title": "US spelling color",
+   "args": {
+    "input": "color"
+   },
+   "expect": {
+    "text": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "name": "Hex colour"
+      }
+     ]
+    }
+   },
+   "source": "one match gives just the pattern; added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "n-ip-address",
+   "kind": "normal",
+   "title": "ip address finds IPv4 and IPv6",
+   "args": {
+    "input": "ip address"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "rows": [
+      {
+       "name": "IPv4 address"
+      },
+      {
+       "name": "IPv6 address"
+      }
+     ]
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "e-whitespace-name",
+   "kind": "edge",
+   "title": "a word in a note does not beat a name",
+   "args": {
+    "input": "whitespace"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "rows": [
+      {
+       "name": "Leading or trailing whitespace"
+      }
+     ]
+    }
+   },
+   "source": "added after the by-hand review (2026-12-14)"
   }
  ]
 }
