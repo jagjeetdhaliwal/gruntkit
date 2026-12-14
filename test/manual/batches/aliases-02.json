@@ -145,7 +145,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Change Photo Background' (change-background), which shares only the word 'change' with this page; date tools such as Photo Date Stamp are there, but a background remover is not a next step for fixing a photo's date.",
-    "suggestion": "Weigh 'change' as a generic word in web/src/related.ts, or prefer EXIF Viewer / Remove Metadata."
+    "suggestion": "Weigh 'change' as a generic word in web/src/related.ts, or prefer EXIF Viewer / Remove Metadata.",
+    "fixed": true
    }
   ]
  },
@@ -199,7 +200,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Green Screen Remover' (green-screen-remover), which shares only the word 'remover'.",
-    "suggestion": "Treat 'remover/remove' as generic in web/src/related.ts so EXIF Viewer or Image Metadata take the slot."
+    "suggestion": "Treat 'remover/remove' as generic in web/src/related.ts so EXIF Viewer or Image Metadata take the slot.",
+    "fixed": true
    }
   ]
  },
@@ -293,7 +295,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Photo Print Layout, Photo Editor, Colourise Old Photos and Social Image Resizer (matched on 'photo') but not Image Resize or Image Compress, the tools someone fitting a photo to a form's KB limit would try next; the sister page reduce-image-size-in-kb does list them.",
-    "suggestion": "Weigh 'photo' lightly in web/src/related.ts."
+    "suggestion": "Weigh 'photo' lightly in web/src/related.ts.",
+    "fixed": true
    }
   ]
  },
@@ -347,7 +350,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related includes 'Video Crop' (video-crop), matched on 'crop'; Instagram Post Image (instagram-post-image) and the WhatsApp DP page, the closest kin, are missing.",
-    "suggestion": "Weigh 'crop' lightly in web/src/related.ts."
+    "suggestion": "Weigh 'crop' lightly in web/src/related.ts.",
+    "fixed": true
    }
   ]
  },
@@ -411,7 +415,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists PDF Page Count, PDF Page Sizes, PDF Image Colour Spaces and PDF Presenter, but not PDF to PNG / PDF to Images (pdf-to-png, pdf-to-images), the batch version of what this page does.",
-    "suggestion": "Rank pdf-to-png into Related for this alias (web/src/related.ts)."
+    "suggestion": "Rank pdf-to-png into Related for this alias (web/src/related.ts).",
+    "fixed": true
    }
   ]
  },
@@ -534,7 +539,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists PowerPoint, Excel, Word and HTML to PDF but not the Outlook MSG Viewer (msg-viewer), the other tool for the same .msg file.",
-    "suggestion": "Borrow msg-viewer into Related for email aliases (web/src/related.ts)."
+    "suggestion": "Borrow msg-viewer into Related for email aliases (web/src/related.ts).",
+    "fixed": true
    }
   ]
  },
@@ -548,7 +554,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related has only two entries (Outlook MSG Viewer, MBOX Viewer) and no Email to PDF (eml-to-pdf), the obvious next step for an .eml file; it lives in the PDF section, so it is not borrowed.",
-    "suggestion": "Borrow eml-to-pdf into Related for msg-viewer and its aliases."
+    "suggestion": "Borrow eml-to-pdf into Related for msg-viewer and its aliases.",
+    "fixed": true
    }
   ]
  },
@@ -569,7 +576,8 @@
     "severity": "ux",
     "where": "lede and Related",
     "what": "The lede sends people who need a certificate signature to 'Digitally Sign a PDF, pdf-digital-sign', but as plain text, not a link, and Related (PDF Editor, Place Signature Image, PDF Studio, Page Numbers, Add Date) does not list pdf-digital-sign either, so there is no way to click through.",
-    "suggestion": "Link the name in the blurb, or rank pdf-digital-sign into Related for this alias."
+    "suggestion": "Link the name in the blurb, or rank pdf-digital-sign into Related for this alias.",
+    "fixed": true
    }
   ]
  },

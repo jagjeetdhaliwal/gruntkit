@@ -20,7 +20,7 @@ import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { ICONS } from './views.ts';
+import { ICONS, ID_IN_TEXT } from './views.ts';
 
 /** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
 export function ffmpegNotice(): HTMLElement {
@@ -281,9 +281,22 @@ function shareButton(): HTMLButtonElement {
   return button;
 }
 
+/** The intro, with page ids it mentions (use pdf-digital-sign) as links. */
+function lede(pageId: string, blurb: string): HTMLElement {
+  const parts: Child[] = [];
+  let at = 0;
+  for (const match of blurb.matchAll(ID_IN_TEXT)) {
+    const id = match[0];
+    if (id === pageId || !lookup(id)) continue;
+    parts.push(blurb.slice(at, match.index), h('a', { href: `/${id}`, textContent: id }));
+    at = match.index! + id.length;
+  }
+  return h('p', { className: 'lede' }, ...parts, blurb.slice(at));
+}
+
 function header(pageId: string, name: string, blurb: string, note: Child): HTMLElement {
   return h('header', { className: 'tool-head' },
-    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), h('p', { className: 'lede', textContent: blurb }), note),
+    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb), note),
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
 }
 

@@ -56,6 +56,22 @@ export function snippet(text: string): string {
 export const esc = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** Tool ids written in running text (use pdf-digital-sign): a page id the site has, other than the page itself. */
+export const ID_IN_TEXT = /\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
+
+/** An intro with the site's page ids in it as links, for the prerendered HTML. */
+export const ledeHtml = (text: string, isPage: (id: string) => boolean, self: string): string => {
+  let out = '';
+  let at = 0;
+  for (const match of text.matchAll(ID_IN_TEXT)) {
+    const id = match[0];
+    if (id === self || !isPage(id)) continue;
+    out += esc(text.slice(at, match.index)) + `<a href="/${id}">${id}</a>`;
+    at = match.index! + id.length;
+  }
+  return out + esc(text.slice(at));
+};
+
 export const ICONS = {
   search: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   star: '<svg aria-hidden="true" class="star" width="14" height="14" viewBox="0 0 24 24" stroke-width="1.5"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
