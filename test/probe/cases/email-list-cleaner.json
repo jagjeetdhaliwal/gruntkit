@@ -1,7 +1,7 @@
 {
  "tool": "email-list-cleaner",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected lists worked by hand from RFC 5321/5322 dot-atom rules and the description. Open (low): a display name holding a comma, as Outlook exports it (\"Doe, John <john@x.com>\", or quoted \"\\\"Smith, Ann\\\" <ann@y.com>\"), is split at the comma and the name part reported as an invalid address (e-display-name-comma). Internationalised domains (user@bücher.de) are refused as invalid host names; RFC 6531 allows them, but many senders do not, so no case asserts it.",
  "cases": [
   {
@@ -168,6 +168,29 @@
     }
    },
    "source": "all duplicates"
+  },
+  {
+   "id": "e-quoted-local",
+   "kind": "edge",
+   "title": "a quoted local part with a space is one valid address",
+   "args": {
+    "input": "\"quoted local\"@example.com\nnot-an-email",
+    "lowercase": false
+   },
+   "expect": {
+    "text": "\"quoted local\"@example.com",
+    "data": {
+     "kept": 1,
+     "entries": 2,
+     "invalid": [
+      {
+       "value": "not-an-email",
+       "reason": "no @"
+      }
+     ]
+    }
+   },
+   "source": "RFC 5322 3.4.1: local-part may be a quoted-string, qtext includes space (by-hand review 2026-12-14)"
   }
  ]
 }

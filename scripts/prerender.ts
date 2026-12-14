@@ -167,7 +167,8 @@ function details(pageId: string, tool: Tool, command: string): { html: string; f
   const shown = shownExamples(tool, command);
   const params = Object.entries(tool.params);
   const html = `<section class="details" id="details" data-path="${esc(pageId)}">`
-    + (shown.length ? `<h2>Examples</h2>` + shown.map((example) => `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
+    // The first example is the one in the agent box above, so the list starts with the next one.
+    + (shown.length > 1 ? `<h2>${shown.length > 2 ? 'More examples' : 'Another example'}</h2>` + shown.slice(1).map((example) => `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli"><code>$ ${esc(example.command)}\n${esc(example.output)}</code></pre></div>`).join('') : '')
     + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => `<code>${esc(value)}</code>`).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   const first = shown[0];

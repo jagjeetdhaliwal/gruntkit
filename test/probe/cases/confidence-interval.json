@@ -1,35 +1,263 @@
 {
  "tool": "confidence-interval",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected values from Python 3.12: statistics.fmean/stdev, t quantiles by bisection on an independent incomplete-beta t CDF (agree with printed t tables: t(0.975, 5) = 2.5706, t(0.95, 15) = 1.7531, t(0.975, 1) = 12.706), z from statistics.NormalDist, Wilson (1927) score interval by its formula. Open (low, cosmetic): 0 successes gives a Wilson lower end of 1.38777878078e-17 instead of 0 (floating-point leftover from centre - half; case e-zero-successes).",
  "cases": [
-  { "id": "n-raw", "kind": "normal", "title": "95% t interval from raw data", "args": { "data": "2.1 2.5 1.9 2.4 2.2 2.0" },
-    "expect": { "data": { "lower": 1.94022036842, "upper": 2.42644629825, "mean": 2.18333333333, "t": 2.57058183564, "degreesOfFreedom": 5, "n": 6, "standardError": 0.0945750730607 } },
-    "source": "Python 3.12; t table t(0.975, 5) = 2.571" },
-  { "id": "n-raw-99", "kind": "normal", "title": "99% from the same data", "args": { "data": "2.1, 2.5, 1.9, 2.4, 2.2, 2.0", "confidence": 99 },
-    "expect": { "data": { "lower": 1.80199311607, "upper": 2.56467355059, "t": 4.03214298356 } }, "source": "t table t(0.995, 5) = 4.032" },
-  { "id": "n-summary-90", "kind": "normal", "title": "90% from mean, sd and n", "args": { "mean": 20, "sd": 4, "n": 16, "confidence": 90 },
-    "expect": { "data": { "lower": 18.2469496443, "upper": 21.7530503557, "t": 1.75305035569, "degreesOfFreedom": 15 } }, "source": "t table t(0.95, 15) = 1.753" },
-  { "id": "n-z-90", "kind": "normal", "title": "z interval at 90%", "args": { "mean": 100, "sd": 15, "n": 36, "confidence": 90, "method": "z" },
-    "expect": { "data": { "lower": 95.8878659326, "upper": 104.112134067, "z": 1.64485362695 } }, "source": "100 ± 1.6449 × 2.5" },
-  { "id": "n-proportion", "kind": "normal", "title": "7 of 50", "args": { "successes": 7, "n": 50 },
-    "expect": { "data": { "proportion": 0.14, "wilson": "0.0695083342702 to 0.261861937106", "wald": "0.0438218692205 to 0.236178130779", "marginOfError": 0.0961781307795 } },
-    "source": "Wilson (1927) score interval, Python 3.12" },
-  { "id": "e-zero-successes", "kind": "edge", "title": "0 of 20: Wilson's lower end is exactly 0", "args": { "successes": 0, "n": 20 },
-    "expect": { "data": { "proportion": 0, "wilson": "0 to 0.161125158053" } },
-    "source": "Wilson centre = half-width = (z^2/2n)/(1 + z^2/n) when p = 0, so the lower end is 0" },
-  { "id": "e-all-successes", "kind": "edge", "title": "20 of 20", "args": { "successes": 20, "n": 20 },
-    "expect": { "data": { "proportion": 1, "wilson": "0.838874841947 to 1", "wald": "1 to 1" } }, "source": "mirror of 0 of 20" },
-  { "id": "e-n2", "kind": "edge", "title": "the smallest sample, n = 2", "args": { "mean": -5, "sd": 0.5, "n": 2 },
-    "expect": { "data": { "lower": -9.49232176605, "upper": -0.507678233953, "t": 12.7062047362, "degreesOfFreedom": 1 } }, "source": "t table t(0.975, 1) = 12.706" },
-  { "id": "e-no-spread", "kind": "edge", "title": "every value the same", "args": { "data": "5 5 5 5" },
-    "expect": { "data": { "lower": 5, "upper": 5, "marginOfError": 0 } }, "source": "sd = 0" },
-  { "id": "b-n1", "kind": "breaking", "title": "n = 1", "args": { "mean": 10, "sd": 2, "n": 1 }, "expect": { "error": "2 or more" } },
-  { "id": "b-nothing", "kind": "breaking", "title": "no inputs at all", "args": {}, "outcome": "refused" },
-  { "id": "b-successes-over-n", "kind": "breaking", "title": "more successes than n", "args": { "successes": 30, "n": 20 }, "outcome": "refused" },
-  { "id": "b-negative-sd", "kind": "breaking", "title": "a negative standard deviation", "args": { "mean": 10, "sd": -2, "n": 10 }, "outcome": "refused" },
-  { "id": "b-confidence-0", "kind": "breaking", "title": "confidence 0", "args": { "mean": 10, "sd": 2, "n": 10, "confidence": 0 }, "outcome": "refused" },
-  { "id": "b-text", "kind": "breaking", "title": "words as data", "args": { "data": "abc def" }, "outcome": "refused" }
+  {
+   "id": "n-raw",
+   "kind": "normal",
+   "title": "95% t interval from raw data",
+   "args": {
+    "data": "2.1 2.5 1.9 2.4 2.2 2.0"
+   },
+   "expect": {
+    "data": {
+     "lower": 1.94022036842,
+     "upper": 2.42644629825,
+     "mean": 2.18333333333,
+     "t": 2.57058183564,
+     "degreesOfFreedom": 5,
+     "n": 6,
+     "standardError": 0.0945750730607
+    }
+   },
+   "source": "Python 3.12; t table t(0.975, 5) = 2.571"
+  },
+  {
+   "id": "n-raw-99",
+   "kind": "normal",
+   "title": "99% from the same data",
+   "args": {
+    "data": "2.1, 2.5, 1.9, 2.4, 2.2, 2.0",
+    "confidence": 99
+   },
+   "expect": {
+    "data": {
+     "lower": 1.80199311607,
+     "upper": 2.56467355059,
+     "t": 4.03214298356
+    }
+   },
+   "source": "t table t(0.995, 5) = 4.032"
+  },
+  {
+   "id": "n-summary-90",
+   "kind": "normal",
+   "title": "90% from mean, sd and n",
+   "args": {
+    "mean": 20,
+    "sd": 4,
+    "n": 16,
+    "confidence": 90
+   },
+   "expect": {
+    "data": {
+     "lower": 18.2469496443,
+     "upper": 21.7530503557,
+     "t": 1.75305035569,
+     "degreesOfFreedom": 15
+    }
+   },
+   "source": "t table t(0.95, 15) = 1.753"
+  },
+  {
+   "id": "n-z-90",
+   "kind": "normal",
+   "title": "z interval at 90%",
+   "args": {
+    "mean": 100,
+    "sd": 15,
+    "n": 36,
+    "confidence": 90,
+    "method": "z"
+   },
+   "expect": {
+    "data": {
+     "lower": 95.8878659326,
+     "upper": 104.112134067,
+     "z": 1.64485362695
+    }
+   },
+   "source": "100 ± 1.6449 × 2.5"
+  },
+  {
+   "id": "n-proportion",
+   "kind": "normal",
+   "title": "7 of 50",
+   "args": {
+    "successes": 7,
+    "n": 50
+   },
+   "expect": {
+    "data": {
+     "proportion": 0.14,
+     "wilson": "0.0695083342702 to 0.261861937106",
+     "wald": "0.0438218692205 to 0.236178130779",
+     "marginOfError": 0.0961781307795
+    }
+   },
+   "source": "Wilson (1927) score interval, Python 3.12"
+  },
+  {
+   "id": "e-zero-successes",
+   "kind": "edge",
+   "title": "0 of 20: Wilson's lower end is exactly 0",
+   "args": {
+    "successes": 0,
+    "n": 20
+   },
+   "expect": {
+    "data": {
+     "proportion": 0,
+     "wilson": "0 to 0.161125158053"
+    }
+   },
+   "source": "Wilson centre = half-width = (z^2/2n)/(1 + z^2/n) when p = 0, so the lower end is 0"
+  },
+  {
+   "id": "e-all-successes",
+   "kind": "edge",
+   "title": "20 of 20",
+   "args": {
+    "successes": 20,
+    "n": 20
+   },
+   "expect": {
+    "data": {
+     "proportion": 1,
+     "wilson": "0.838874841947 to 1",
+     "wald": "1 to 1"
+    }
+   },
+   "source": "mirror of 0 of 20"
+  },
+  {
+   "id": "e-n2",
+   "kind": "edge",
+   "title": "the smallest sample, n = 2",
+   "args": {
+    "mean": -5,
+    "sd": 0.5,
+    "n": 2
+   },
+   "expect": {
+    "data": {
+     "lower": -9.49232176605,
+     "upper": -0.507678233953,
+     "t": 12.7062047362,
+     "degreesOfFreedom": 1
+    }
+   },
+   "source": "t table t(0.975, 1) = 12.706"
+  },
+  {
+   "id": "e-no-spread",
+   "kind": "edge",
+   "title": "every value the same",
+   "args": {
+    "data": "5 5 5 5"
+   },
+   "expect": {
+    "data": {
+     "lower": 5,
+     "upper": 5,
+     "marginOfError": 0
+    }
+   },
+   "source": "sd = 0"
+  },
+  {
+   "id": "b-n1",
+   "kind": "breaking",
+   "title": "n = 1",
+   "args": {
+    "mean": 10,
+    "sd": 2,
+    "n": 1
+   },
+   "expect": {
+    "error": "2 or more"
+   }
+  },
+  {
+   "id": "b-nothing",
+   "kind": "breaking",
+   "title": "no inputs at all",
+   "args": {},
+   "outcome": "refused"
+  },
+  {
+   "id": "b-successes-over-n",
+   "kind": "breaking",
+   "title": "more successes than n",
+   "args": {
+    "successes": 30,
+    "n": 20
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-negative-sd",
+   "kind": "breaking",
+   "title": "a negative standard deviation",
+   "args": {
+    "mean": 10,
+    "sd": -2,
+    "n": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-confidence-0",
+   "kind": "breaking",
+   "title": "confidence 0",
+   "args": {
+    "mean": 10,
+    "sd": 2,
+    "n": 10,
+    "confidence": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "words as data",
+   "args": {
+    "data": "abc def"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-decimal-commas",
+   "kind": "breaking",
+   "title": "decimal commas one per line are refused, not split into whole numbers",
+   "args": {
+    "data": "12,5\n13,1\n11,9"
+   },
+   "expect": {
+    "error": "write it as 12.5"
+   },
+   "source": "splitting at the commas gave n 6 and mean 8.5 instead of n 3 and mean 12.5 (by-hand review 2026-12-14)"
+  },
+  {
+   "id": "e-data-and-summary",
+   "kind": "edge",
+   "title": "data given with mean, sd and n: the data is used and that is said",
+   "args": {
+    "data": "1 2 3",
+    "mean": 4,
+    "sd": 1,
+    "n": 3
+   },
+   "expect": {
+    "contains": [
+     "mean: 2\n",
+     "note: Worked out from the data"
+    ]
+   },
+   "source": "by hand: mean of 1,2,3 is 2 (by-hand review 2026-12-14)"
+  }
  ]
 }

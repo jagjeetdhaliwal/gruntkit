@@ -210,6 +210,7 @@ export function cellText(cell: SqlCell): string {
   return String(cell);
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const jsonValue = (cell: SqlCell): unknown => (cell instanceof Uint8Array ? `0x${hex(cell)}` : typeof cell === 'bigint' ? cell.toString() : cell);
 
 export const sqliteToCsv: Engine = {
@@ -252,9 +253,11 @@ export const sqliteToCsv: Engine = {
     }
     const tables = db.tables.map((t) => t.name);
     if (chosen.length > 1 || skipped.length) {
-      text = `${counts.length} table${counts.length === 1 ? '' : 's'} exported:\n${counts.map((c) => `  ${c.table}: ${c.rows} rows x ${c.columns} columns`).join('\n')}${skippedNote ? `\n${skippedNote}` : ''}`;
+      text = `${counts.length} table${counts.length === 1 ? '' : 's'} exported:\n${counts.map((c) => `  ${c.table}: ${plural(c.rows, 'row')} x ${plural(c.columns, 'column')}`).join('\n')}${skippedNote ? `\n${skippedNote}` : ''}`;
       if (zip) return { text, data: { tables, exported: counts, skipped }, files: [{ name: `${file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'database'}.zip`, type: 'application/zip', bytes: zipSync(Object.fromEntries(files.map((f) => [f.name, f.bytes])), { mtime: new Date(1980, 0, 1) }) }] };
     }
-    return { text, data: { table: counts[0]!.table, rows: counts[0]!.rows, tables, views: db.views, ...(want === '*' ? { skipped } : {}) }, files };
+    // One table out of several: name the others so a different one can be picked.
+    const note = want !== '*' && tables.length > 1 ? `Tables in ${file.name}: ${tables.join(', ')} (${counts[0]!.table} shown). Set "table" to export another, or * for all.` : '';
+    return { text, data: { table: counts[0]!.table, rows: counts[0]!.rows, tables, views: db.views, ...(want === '*' ? { skipped } : {}) }, files, ...(note ? { note } : {}) };
   },
 };

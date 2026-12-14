@@ -1,24 +1,288 @@
 {
  "tool": "p-value-calculator",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Normal cases use closed forms: t with 1 df is Cauchy (two-sided p = 1 - (2/pi) atan t), t with 2 df gives 1 - t/sqrt(2 + t^2), chi-square with 2 df e^(-x/2), F with 2 numerator df (1 + 2F/d)^(-d/2); z from Python statistics.NormalDist. Open (low): with an enormous df (1e9) the t p-value loses about 6 significant digits (0.0455002279 instead of about 0.0455002642), because ln Gamma(a+b) - ln Gamma(a) - ln Gamma(b) cancels; it should approach the normal value (case e-huge-df).",
  "cases": [
-  { "id": "n-t1-cauchy", "kind": "normal", "title": "t = 1 with 1 df", "args": { "statistic": 1, "distribution": "t", "df": 1 }, "expect": { "data": { "p": 0.5, "significantAt5": "no" } }, "source": "1 - (2/pi) atan(1) = 0.5" },
-  { "id": "n-t2", "kind": "normal", "title": "t = 2 with 2 df", "args": { "statistic": 2, "distribution": "t", "df": 2 }, "expect": { "data": { "p": 0.183503419072 } }, "source": "1 - 2/sqrt(6)" },
-  { "id": "n-chi2-df2", "kind": "normal", "title": "chi-square 6 with 2 df, right tail", "args": { "statistic": 6, "distribution": "chi-square", "df": 2, "tail": "right" }, "expect": { "data": { "p": 0.0497870683679, "significantAt5": "yes", "significantAt1": "no" } }, "source": "e^(-3)" },
-  { "id": "n-f-2-10", "kind": "normal", "title": "F = 4.1028 with 2 and 10 df", "args": { "statistic": 4.1028, "distribution": "f", "df": 2, "df2": 10, "tail": "right" }, "expect": { "data": { "p": 0.0500005771638 } }, "source": "(1 + 2 × 4.1028 / 10)^(-5)" },
-  { "id": "n-z-left", "kind": "normal", "title": "z = -1.645, left tail", "args": { "statistic": -1.645, "tail": "left" }, "expect": { "data": { "p": 0.0499849055391 } }, "source": "Python statistics.NormalDist().cdf(-1.645)" },
-  { "id": "n-z-right", "kind": "normal", "title": "z = 2.326, right tail", "args": { "statistic": 2.326, "tail": "right" }, "expect": { "data": { "p": 0.0100092753409, "significantAt1": "no" } }, "source": "Python statistics.NormalDist" },
-  { "id": "e-zero", "kind": "edge", "title": "z = 0 two-tailed", "args": { "statistic": 0 }, "expect": { "data": { "p": 1 } }, "source": "by symmetry" },
-  { "id": "e-z40", "kind": "edge", "title": "z = 40 underflows to 0", "args": { "statistic": 40 }, "expect": { "data": { "p": 0, "significantAt1": "yes" } }, "source": "true value about 7e-350, below double range" },
-  { "id": "e-t-left", "kind": "edge", "title": "t = -3 with 5 df, left tail", "args": { "statistic": -3, "distribution": "t", "df": 5, "tail": "left" }, "expect": { "data": { "p": 0.0150496239487 } }, "source": "Python 3.12 incomplete beta; t table: t(0.985, 5) is about 3" },
-  { "id": "e-chi-left", "kind": "edge", "title": "chi-square 0.5 with 3 df, left tail", "args": { "statistic": 0.5, "distribution": "chi-square", "df": 3, "tail": "left" }, "expect": { "data": { "p": 0.0811085883453 } }, "source": "Python 3.12 incomplete gamma" },
-  { "id": "e-fractional-df", "kind": "edge", "title": "t with 0.5 df", "args": { "statistic": -2, "distribution": "t", "df": 0.5 }, "expect": { "data": { "p": 0.445514890183 } }, "source": "Python 3.12 incomplete beta I_(0.5/4.5)(0.25, 0.5)" },
-  { "id": "e-huge-df", "kind": "edge", "title": "t with 1e9 df is essentially z", "args": { "statistic": 2, "distribution": "t", "df": 1000000000 }, "expect": { "data": { "p": 0.0455002642 } }, "source": "P(|Z| > 2) = 0.0455002639 plus 2 phi(2)(t^3 + t)/(4 df) = 2.7e-10" },
-  { "id": "b-chi-negative", "kind": "breaking", "title": "negative chi-square", "args": { "statistic": -1, "distribution": "chi-square", "df": 2 }, "expect": { "error": "cannot be negative" } },
-  { "id": "b-f-no-df2", "kind": "breaking", "title": "F without df2", "args": { "statistic": 2, "distribution": "f", "df": 3 }, "expect": { "error": "df2" } },
-  { "id": "b-t-no-df", "kind": "breaking", "title": "t without df", "args": { "statistic": 2, "distribution": "t" }, "expect": { "error": "\"df\"" } },
-  { "id": "b-negative-df", "kind": "breaking", "title": "negative df", "args": { "statistic": 2, "distribution": "t", "df": -3 }, "outcome": "refused" }
+  {
+   "id": "n-t1-cauchy",
+   "kind": "normal",
+   "title": "t = 1 with 1 df",
+   "args": {
+    "statistic": 1,
+    "distribution": "t",
+    "df": 1
+   },
+   "expect": {
+    "data": {
+     "p": 0.5,
+     "significantAt5": "no"
+    }
+   },
+   "source": "1 - (2/pi) atan(1) = 0.5"
+  },
+  {
+   "id": "n-t2",
+   "kind": "normal",
+   "title": "t = 2 with 2 df",
+   "args": {
+    "statistic": 2,
+    "distribution": "t",
+    "df": 2
+   },
+   "expect": {
+    "data": {
+     "p": 0.183503419072
+    }
+   },
+   "source": "1 - 2/sqrt(6)"
+  },
+  {
+   "id": "n-chi2-df2",
+   "kind": "normal",
+   "title": "chi-square 6 with 2 df, right tail",
+   "args": {
+    "statistic": 6,
+    "distribution": "chi-square",
+    "df": 2,
+    "tail": "right"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0497870683679,
+     "significantAt5": "yes",
+     "significantAt1": "no"
+    }
+   },
+   "source": "e^(-3)"
+  },
+  {
+   "id": "n-f-2-10",
+   "kind": "normal",
+   "title": "F = 4.1028 with 2 and 10 df",
+   "args": {
+    "statistic": 4.1028,
+    "distribution": "f",
+    "df": 2,
+    "df2": 10,
+    "tail": "right"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0500005771638
+    }
+   },
+   "source": "(1 + 2 × 4.1028 / 10)^(-5)"
+  },
+  {
+   "id": "n-z-left",
+   "kind": "normal",
+   "title": "z = -1.645, left tail",
+   "args": {
+    "statistic": -1.645,
+    "tail": "left"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0499849055391
+    }
+   },
+   "source": "Python statistics.NormalDist().cdf(-1.645)"
+  },
+  {
+   "id": "n-z-right",
+   "kind": "normal",
+   "title": "z = 2.326, right tail",
+   "args": {
+    "statistic": 2.326,
+    "tail": "right"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0100092753409,
+     "significantAt1": "no"
+    }
+   },
+   "source": "Python statistics.NormalDist"
+  },
+  {
+   "id": "e-zero",
+   "kind": "edge",
+   "title": "z = 0 two-tailed",
+   "args": {
+    "statistic": 0
+   },
+   "expect": {
+    "data": {
+     "p": 1
+    }
+   },
+   "source": "by symmetry"
+  },
+  {
+   "id": "e-z40",
+   "kind": "edge",
+   "title": "z = 40 underflows to 0",
+   "args": {
+    "statistic": 40
+   },
+   "expect": {
+    "data": {
+     "p": 0,
+     "significantAt1": "yes"
+    }
+   },
+   "source": "true value about 7e-350, below double range"
+  },
+  {
+   "id": "e-t-left",
+   "kind": "edge",
+   "title": "t = -3 with 5 df, left tail",
+   "args": {
+    "statistic": -3,
+    "distribution": "t",
+    "df": 5,
+    "tail": "left"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0150496239487
+    }
+   },
+   "source": "Python 3.12 incomplete beta; t table: t(0.985, 5) is about 3"
+  },
+  {
+   "id": "e-chi-left",
+   "kind": "edge",
+   "title": "chi-square 0.5 with 3 df, left tail",
+   "args": {
+    "statistic": 0.5,
+    "distribution": "chi-square",
+    "df": 3,
+    "tail": "left"
+   },
+   "expect": {
+    "data": {
+     "p": 0.0811085883453
+    }
+   },
+   "source": "Python 3.12 incomplete gamma"
+  },
+  {
+   "id": "e-fractional-df",
+   "kind": "edge",
+   "title": "t with 0.5 df",
+   "args": {
+    "statistic": -2,
+    "distribution": "t",
+    "df": 0.5
+   },
+   "expect": {
+    "data": {
+     "p": 0.445514890183
+    }
+   },
+   "source": "Python 3.12 incomplete beta I_(0.5/4.5)(0.25, 0.5)"
+  },
+  {
+   "id": "e-huge-df",
+   "kind": "edge",
+   "title": "t with 1e9 df is essentially z",
+   "args": {
+    "statistic": 2,
+    "distribution": "t",
+    "df": 1000000000
+   },
+   "expect": {
+    "data": {
+     "p": 0.0455002642
+    }
+   },
+   "source": "P(|Z| > 2) = 0.0455002639 plus 2 phi(2)(t^3 + t)/(4 df) = 2.7e-10"
+  },
+  {
+   "id": "b-chi-negative",
+   "kind": "breaking",
+   "title": "negative chi-square",
+   "args": {
+    "statistic": -1,
+    "distribution": "chi-square",
+    "df": 2
+   },
+   "expect": {
+    "error": "cannot be negative"
+   }
+  },
+  {
+   "id": "b-f-no-df2",
+   "kind": "breaking",
+   "title": "F without df2",
+   "args": {
+    "statistic": 2,
+    "distribution": "f",
+    "df": 3
+   },
+   "expect": {
+    "error": "df2"
+   }
+  },
+  {
+   "id": "b-t-no-df",
+   "kind": "breaking",
+   "title": "t without df",
+   "args": {
+    "statistic": 2,
+    "distribution": "t"
+   },
+   "expect": {
+    "error": "\"df\""
+   }
+  },
+  {
+   "id": "b-negative-df",
+   "kind": "breaking",
+   "title": "negative df",
+   "args": {
+    "statistic": 2,
+    "distribution": "t",
+    "df": -3
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-chi-square-default-tail",
+   "kind": "edge",
+   "title": "chi-square with the default tail gives the right tail",
+   "args": {
+    "statistic": 12.3,
+    "distribution": "chi-square",
+    "df": 4
+   },
+   "expect": {
+    "data": {
+     "p": 0.0152543946558,
+     "tail": "right"
+    }
+   },
+   "source": "Python: exp(-6.15) * (1 + 6.15) = 0.015254394655769613 (chi-square survival, 4 df) (by-hand review 2026-12-14)"
+  },
+  {
+   "id": "e-f-default-tail",
+   "kind": "edge",
+   "title": "F with the default tail gives the right tail",
+   "args": {
+    "statistic": 4.2,
+    "distribution": "f",
+    "df": 3,
+    "df2": 20
+   },
+   "expect": {
+    "data": {
+     "p": 0.0185574198348,
+     "tail": "right"
+    }
+   },
+   "source": "Python Simpson integration of the F(3, 20) density from 0 to 4.2: 1 - 0.98144 = 0.018557419834823 (by-hand review 2026-12-14)"
+  }
  ]
 }

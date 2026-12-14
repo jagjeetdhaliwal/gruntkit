@@ -1,32 +1,246 @@
 {
  "tool": "t-test-calculator",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected values from Python 3.12 (statistics.fmean/variance, Welch-Satterthwaite df, p from an independent incomplete-beta t routine checked against closed forms for 1 and 2 df). The Welch data sets A1/A2 and B1/B2 are the worked examples in Wikipedia's 'Welch's t-test' article (t = -2.46, df = 25.0, p = 0.021; t = -1.57, df = 9.9, p = 0.149).",
  "cases": [
-  { "id": "n-welch-wiki-1", "kind": "normal", "title": "Wikipedia Welch example 1", "args": { "a": "27.5 21.0 19.0 23.6 17.0 17.9 16.9 20.1 21.9 22.6 23.1 19.6 19.0 21.7 21.4", "b": "27.1 22.0 20.8 23.4 23.4 23.5 25.8 22.0 24.8 20.2 21.9 22.1 22.9 20.5 24.4" },
-    "expect": { "data": { "t": -2.45535639829, "degreesOfFreedom": 24.9885292902, "p": 0.0213780014629, "cohensD": -0.896569390704, "nA": 15, "nB": 15 }, "contains": ["95% interval for the difference: -3.984096", "to -0.3492370"] },
-    "source": "Wikipedia Welch's t-test, example 1; Python 3.12" },
-  { "id": "n-pooled-wiki-1", "kind": "normal", "title": "the same, pooled", "args": { "a": "27.5 21.0 19.0 23.6 17.0 17.9 16.9 20.1 21.9 22.6 23.1 19.6 19.0 21.7 21.4", "b": "27.1 22.0 20.8 23.4 23.4 23.5 25.8 22.0 24.8 20.2 21.9 22.1 22.9 20.5 24.4", "type": "pooled" },
-    "expect": { "data": { "t": -2.45535639829, "degreesOfFreedom": 28, "p": 0.0205445227341 } }, "source": "Wikipedia (Student's t: p = 0.021); Python 3.12" },
-  { "id": "n-welch-wiki-2", "kind": "normal", "title": "Wikipedia Welch example 2 (unequal sizes)", "args": { "a": "17.2 20.9 22.6 18.1 21.7 21.4 23.5 24.2 14.7 21.8", "b": "21.5 22.8 21.0 23.0 21.6 23.6 22.5 20.7 23.4 21.8 20.7 21.7 21.5 22.5 23.6 21.5 22.5 23.5 21.5 21.8" },
-    "expect": { "data": { "t": -1.5654335236, "degreesOfFreedom": 9.90474124865, "p": 0.148841696605 } }, "source": "Wikipedia Welch's t-test, example 2" },
-  { "id": "n-paired", "kind": "normal", "title": "paired before and after", "args": { "a": "72 80 65 90 77 68", "b": "70 75 66 84 73 65", "type": "paired" },
-    "expect": { "data": { "t": 3.1235807588, "degreesOfFreedom": 5, "p": 0.0261462425116, "difference": 3.16666666667 }, "contains": ["95% interval for the difference: 0.5606268", "to 5.772706"] }, "source": "one-sample t on the differences, Python 3.12" },
-  { "id": "n-one-sample", "kind": "normal", "title": "body temperature against 98.6", "args": { "a": "98.2 98.6 97.9 98.4 98.0 98.7 97.8", "mu": 98.6 },
-    "expect": { "data": { "test": "one-sample t-test", "t": -2.80910138366, "degreesOfFreedom": 6, "p": 0.0307925918662, "mean": 98.2285714286 } }, "source": "Python 3.12" },
-  { "id": "e-one-sided-greater", "kind": "edge", "title": "Welch, greater", "args": { "a": "5.1 5.5 5.9 6.2", "b": "4.0 4.4 4.9", "alternative": "greater" },
-    "expect": { "data": { "t": 3.51098854072, "degreesOfFreedom": 4.61287212211, "p": 0.00975396419268 } }, "source": "Python 3.12" },
-  { "id": "e-one-sided-less", "kind": "edge", "title": "Welch, less, the other way", "args": { "a": "5.1 5.5 5.9 6.2", "b": "4.0 4.4 4.9", "alternative": "less" },
-    "expect": { "data": { "p": 0.990246035807 } }, "source": "1 - the greater p" },
-  { "id": "e-one-sample-90-less", "kind": "edge", "title": "one-sample, less, at 90%", "args": { "a": "98.2 98.6 97.9 98.4 98.0 98.7 97.8", "mu": 98.6, "alternative": "less", "confidence": 90 },
-    "expect": { "data": { "p": 0.0153962959331 }, "contains": ["significant: yes at the 10% level (less)"] }, "source": "half the two-sided p" },
-  { "id": "e-large-offset", "kind": "edge", "title": "values near a billion", "args": { "a": "1000000001 1000000002 1000000003", "mu": 1000000000 },
-    "expect": { "data": { "t": 3.46410161514, "p": 0.0741799002274, "sd": 1 } }, "source": "t = 2 / (1 / sqrt 3)" },
-  { "id": "b-paired-lengths", "kind": "breaking", "title": "paired samples of different lengths", "args": { "a": "1 2 3", "b": "1 2", "type": "paired" }, "expect": { "error": "same length" } },
-  { "id": "b-no-spread", "kind": "breaking", "title": "no spread", "args": { "a": "5 5 5", "mu": 4 }, "outcome": "refused" },
-  { "id": "b-one-value", "kind": "breaking", "title": "one value", "args": { "a": "5" }, "outcome": "refused" },
-  { "id": "b-text", "kind": "breaking", "title": "words", "args": { "a": "a b c", "b": "1 2 3" }, "outcome": "refused" },
-  { "id": "b-confidence", "kind": "breaking", "title": "confidence 150", "args": { "a": "1 2 3", "b": "4 5 6", "confidence": 150 }, "outcome": "refused" }
+  {
+   "id": "n-welch-wiki-1",
+   "kind": "normal",
+   "title": "Wikipedia Welch example 1",
+   "args": {
+    "a": "27.5 21.0 19.0 23.6 17.0 17.9 16.9 20.1 21.9 22.6 23.1 19.6 19.0 21.7 21.4",
+    "b": "27.1 22.0 20.8 23.4 23.4 23.5 25.8 22.0 24.8 20.2 21.9 22.1 22.9 20.5 24.4"
+   },
+   "expect": {
+    "data": {
+     "t": -2.45535639829,
+     "degreesOfFreedom": 24.9885292902,
+     "p": 0.0213780014629,
+     "cohensD": -0.896569390704,
+     "nA": 15,
+     "nB": 15
+    },
+    "contains": [
+     "95% interval for the difference: -3.984096",
+     "to -0.3492370"
+    ]
+   },
+   "source": "Wikipedia Welch's t-test, example 1; Python 3.12"
+  },
+  {
+   "id": "n-pooled-wiki-1",
+   "kind": "normal",
+   "title": "the same, pooled",
+   "args": {
+    "a": "27.5 21.0 19.0 23.6 17.0 17.9 16.9 20.1 21.9 22.6 23.1 19.6 19.0 21.7 21.4",
+    "b": "27.1 22.0 20.8 23.4 23.4 23.5 25.8 22.0 24.8 20.2 21.9 22.1 22.9 20.5 24.4",
+    "type": "pooled"
+   },
+   "expect": {
+    "data": {
+     "t": -2.45535639829,
+     "degreesOfFreedom": 28,
+     "p": 0.0205445227341
+    }
+   },
+   "source": "Wikipedia (Student's t: p = 0.021); Python 3.12"
+  },
+  {
+   "id": "n-welch-wiki-2",
+   "kind": "normal",
+   "title": "Wikipedia Welch example 2 (unequal sizes)",
+   "args": {
+    "a": "17.2 20.9 22.6 18.1 21.7 21.4 23.5 24.2 14.7 21.8",
+    "b": "21.5 22.8 21.0 23.0 21.6 23.6 22.5 20.7 23.4 21.8 20.7 21.7 21.5 22.5 23.6 21.5 22.5 23.5 21.5 21.8"
+   },
+   "expect": {
+    "data": {
+     "t": -1.5654335236,
+     "degreesOfFreedom": 9.90474124865,
+     "p": 0.148841696605
+    }
+   },
+   "source": "Wikipedia Welch's t-test, example 2"
+  },
+  {
+   "id": "n-paired",
+   "kind": "normal",
+   "title": "paired before and after",
+   "args": {
+    "a": "72 80 65 90 77 68",
+    "b": "70 75 66 84 73 65",
+    "type": "paired"
+   },
+   "expect": {
+    "data": {
+     "t": 3.1235807588,
+     "degreesOfFreedom": 5,
+     "p": 0.0261462425116,
+     "difference": 3.16666666667
+    },
+    "contains": [
+     "95% interval for the difference: 0.5606268",
+     "to 5.772706"
+    ]
+   },
+   "source": "one-sample t on the differences, Python 3.12"
+  },
+  {
+   "id": "n-one-sample",
+   "kind": "normal",
+   "title": "body temperature against 98.6",
+   "args": {
+    "a": "98.2 98.6 97.9 98.4 98.0 98.7 97.8",
+    "mu": 98.6
+   },
+   "expect": {
+    "data": {
+     "test": "one-sample t-test",
+     "t": -2.80910138366,
+     "degreesOfFreedom": 6,
+     "p": 0.0307925918662,
+     "mean": 98.2285714286
+    }
+   },
+   "source": "Python 3.12"
+  },
+  {
+   "id": "e-one-sided-greater",
+   "kind": "edge",
+   "title": "Welch, greater",
+   "args": {
+    "a": "5.1 5.5 5.9 6.2",
+    "b": "4.0 4.4 4.9",
+    "alternative": "greater"
+   },
+   "expect": {
+    "data": {
+     "t": 3.51098854072,
+     "degreesOfFreedom": 4.61287212211,
+     "p": 0.00975396419268
+    }
+   },
+   "source": "Python 3.12"
+  },
+  {
+   "id": "e-one-sided-less",
+   "kind": "edge",
+   "title": "Welch, less, the other way",
+   "args": {
+    "a": "5.1 5.5 5.9 6.2",
+    "b": "4.0 4.4 4.9",
+    "alternative": "less"
+   },
+   "expect": {
+    "data": {
+     "p": 0.990246035807
+    }
+   },
+   "source": "1 - the greater p"
+  },
+  {
+   "id": "e-one-sample-90-less",
+   "kind": "edge",
+   "title": "one-sample, less, at 90%",
+   "args": {
+    "a": "98.2 98.6 97.9 98.4 98.0 98.7 97.8",
+    "mu": 98.6,
+    "alternative": "less",
+    "confidence": 90
+   },
+   "expect": {
+    "data": {
+     "p": 0.0153962959331
+    },
+    "contains": [
+     "significant: yes at the 10% level (less)"
+    ]
+   },
+   "source": "half the two-sided p"
+  },
+  {
+   "id": "e-large-offset",
+   "kind": "edge",
+   "title": "values near a billion",
+   "args": {
+    "a": "1000000001 1000000002 1000000003",
+    "mu": 1000000000
+   },
+   "expect": {
+    "data": {
+     "t": 3.46410161514,
+     "p": 0.0741799002274,
+     "sd": 1
+    }
+   },
+   "source": "t = 2 / (1 / sqrt 3)"
+  },
+  {
+   "id": "b-paired-lengths",
+   "kind": "breaking",
+   "title": "paired samples of different lengths",
+   "args": {
+    "a": "1 2 3",
+    "b": "1 2",
+    "type": "paired"
+   },
+   "expect": {
+    "error": "same length"
+   }
+  },
+  {
+   "id": "b-no-spread",
+   "kind": "breaking",
+   "title": "no spread",
+   "args": {
+    "a": "5 5 5",
+    "mu": 4
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-one-value",
+   "kind": "breaking",
+   "title": "one value",
+   "args": {
+    "a": "5"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-text",
+   "kind": "breaking",
+   "title": "words",
+   "args": {
+    "a": "a b c",
+    "b": "1 2 3"
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-confidence",
+   "kind": "breaking",
+   "title": "confidence 150",
+   "args": {
+    "a": "1 2 3",
+    "b": "4 5 6",
+    "confidence": 150
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-decimal-commas",
+   "kind": "breaking",
+   "title": "decimal-comma samples one per line are refused",
+   "args": {
+    "a": "5,1\n4,9\n5,3",
+    "b": "6,0\n5,8\n6,2"
+   },
+   "expect": {
+    "error": "has a comma between digits"
+   },
+   "source": "they were read as six whole numbers each, giving t 0 and p 1 (by-hand review 2026-12-14)"
+  }
  ]
 }

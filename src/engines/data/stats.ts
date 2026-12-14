@@ -1,18 +1,11 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { round12 } from './csv.ts';
 import { maxOf } from '../extremes.ts';
+import { refuseCommaNumbers } from '../calc/util.ts';
 
 function parseNumbers(input: string): number[] {
-  // "1.234,5 2.000,1" or "1,200 950": a comma inside a number while spaces or semicolons separate numbers on
-  // the same line, or one "1,5" per line (a column of decimal commas). Reading the comma as a separator would
-  // silently give other numbers, so ask instead. "1,2,3" on one or more lines is a plain list.
-  const lines = input.split(/\r\n|\r|\n/).map((line) => line.trim().split(/[\s;]+/).filter(Boolean)).filter((line) => line.length);
-  const mixed = lines.flatMap((line) => (line.length > 1 ? line.filter((chunk) => /\d,\d/.test(chunk)) : []));
-  const perLine = lines.length > 1 && lines.every((line) => line.length === 1 && /^[+-]?\d+,\d+$/.test(line[0]!)) ? [lines[0]![0]!] : [];
-  const joined = [...mixed, ...perLine][0];
-  if (joined !== undefined) {
-    throw new ToolError(`"${joined}" has a comma between digits, while spaces, semicolons or line breaks separate the numbers, so it is unclear whether the comma separates two numbers or is part of one (a decimal comma or a thousands separator). Write each number with a dot for decimals and no thousands separators (1234.5), or put ", " between numbers`);
-  }
+  // The same decimal-comma check as every other number list (calc/util.ts).
+  refuseCommaNumbers(input);
   const tokens = input.split(/[\s,;]+/).filter(Boolean);
   if (tokens.length === 0) throw new ToolError('Give at least one number, separated by spaces, commas or new lines');
   return tokens.map((token) => {

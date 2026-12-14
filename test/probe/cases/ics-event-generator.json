@@ -1,7 +1,7 @@
 {
  "tool": "ics-event-generator",
  "testedBy": "data/contacts tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "UTC times from Python zoneinfo; every output file was parsed with the Python icalendar package (6.x) and its longest physical line measured in octets. Open (low): a repeating event at a local time that does not exist (in the spring-forward gap) is accepted and written with TZID, while the same event without repeat is refused; parsers read it as a zero-length event (e-gap-repeat). Open (medium): a duration is added on the wall clock, so a 30-minute event starting at 01:30 on the night clocks go back (America/New_York, 2025-11-02) is written as 05:30Z-07:00Z, 90 minutes long (e-ambiguous); RFC 5545 durations of hours and minutes are exact. Cosmetic: a long title gives a file name ending in a space ('... der .ics').",
  "cases": [
   {
@@ -275,6 +275,19 @@
     "stamp": "2025-01-01T00:00:00Z"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-day-first-date",
+   "kind": "breaking",
+   "title": "a day-first date is explained, not called unreal",
+   "args": {
+    "title": "x",
+    "start": "14/03/2025 10:00"
+   },
+   "expect": {
+    "error": "write it as YYYY-MM-DD HH:MM, for example 2025-03-14 10:00"
+   },
+   "source": "14 March 2025 is a real date; the form only reads YYYY-MM-DD (by-hand review 2026-12-14)"
   }
  ]
 }

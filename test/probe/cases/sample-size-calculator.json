@@ -1,19 +1,166 @@
 {
  "tool": "sample-size-calculator",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected values from Python 3.12 statistics.NormalDist: Cochran n0 = z^2 p(1-p)/e^2, then n0 / (1 + (n0 - 1)/N), rounded up.",
  "cases": [
-  { "id": "n-default", "kind": "normal", "title": "±5% at 95%", "args": {}, "expect": { "data": { "sampleSize": 385, "infinitePopulation": 385, "z": 1.95996398454 } }, "source": "384.146 rounded up" },
-  { "id": "n-4-90", "kind": "normal", "title": "±4% at 90%", "args": { "marginOfError": 4, "confidence": 90 }, "expect": { "data": { "sampleSize": 423, "z": 1.64485362695 } }, "source": "1.6449^2 × 0.25 / 0.0016 = 422.74" },
-  { "id": "n-p10", "kind": "normal", "title": "±2% expecting 10%", "args": { "marginOfError": 2, "proportion": 10 }, "expect": { "data": { "sampleSize": 865 } }, "source": "1.96^2 × 0.09 / 0.0004 = 864.33" },
-  { "id": "n-population-500", "kind": "normal", "title": "a population of 500", "args": { "population": 500 }, "expect": { "data": { "sampleSize": 218, "infinitePopulation": 385 } }, "source": "384.146 / (1 + 383.146 / 500) = 217.49" },
-  { "id": "e-population-1", "kind": "edge", "title": "a population of one", "args": { "population": 1 }, "expect": { "data": { "sampleSize": 1 } }, "source": "n0 / n0 = 1" },
-  { "id": "e-999", "kind": "edge", "title": "±1% at 99.9%", "args": { "marginOfError": 1, "confidence": 99.9 }, "expect": { "data": { "sampleSize": 27069, "z": 3.29052673149 } }, "source": "3.2905^2 × 0.25 / 0.0001 = 27068.9" },
-  { "id": "e-80-pop100", "kind": "edge", "title": "80% confidence, population 100", "args": { "confidence": 80, "population": 100 }, "expect": { "data": { "sampleSize": 63 } }, "source": "164.237 / (1 + 163.237 / 100) = 62.39" },
-  { "id": "b-margin-0", "kind": "breaking", "title": "a margin of 0", "args": { "marginOfError": 0 }, "outcome": "refused" },
-  { "id": "b-confidence-100", "kind": "breaking", "title": "100% confidence", "args": { "confidence": 100 }, "outcome": "refused" },
-  { "id": "b-population-0", "kind": "breaking", "title": "a population of 0", "args": { "population": 0 }, "outcome": "refused" },
-  { "id": "b-population-fraction", "kind": "breaking", "title": "a fractional population", "args": { "population": 10.5 }, "outcome": "refused" }
+  {
+   "id": "n-default",
+   "kind": "normal",
+   "title": "±5% at 95%",
+   "args": {},
+   "expect": {
+    "data": {
+     "sampleSize": 385,
+     "infinitePopulation": 385,
+     "z": 1.95996398454
+    }
+   },
+   "source": "384.146 rounded up"
+  },
+  {
+   "id": "n-4-90",
+   "kind": "normal",
+   "title": "±4% at 90%",
+   "args": {
+    "marginOfError": 4,
+    "confidence": 90
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 423,
+     "z": 1.64485362695
+    }
+   },
+   "source": "1.6449^2 × 0.25 / 0.0016 = 422.74"
+  },
+  {
+   "id": "n-p10",
+   "kind": "normal",
+   "title": "±2% expecting 10%",
+   "args": {
+    "marginOfError": 2,
+    "proportion": 10
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 865
+    }
+   },
+   "source": "1.96^2 × 0.09 / 0.0004 = 864.33"
+  },
+  {
+   "id": "n-population-500",
+   "kind": "normal",
+   "title": "a population of 500",
+   "args": {
+    "population": 500
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 218,
+     "infinitePopulation": 385
+    }
+   },
+   "source": "384.146 / (1 + 383.146 / 500) = 217.49"
+  },
+  {
+   "id": "e-population-1",
+   "kind": "edge",
+   "title": "a population of one",
+   "args": {
+    "population": 1
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 1
+    }
+   },
+   "source": "n0 / n0 = 1"
+  },
+  {
+   "id": "e-999",
+   "kind": "edge",
+   "title": "±1% at 99.9%",
+   "args": {
+    "marginOfError": 1,
+    "confidence": 99.9
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 27069,
+     "z": 3.29052673149
+    }
+   },
+   "source": "3.2905^2 × 0.25 / 0.0001 = 27068.9"
+  },
+  {
+   "id": "e-80-pop100",
+   "kind": "edge",
+   "title": "80% confidence, population 100",
+   "args": {
+    "confidence": 80,
+    "population": 100
+   },
+   "expect": {
+    "data": {
+     "sampleSize": 63
+    }
+   },
+   "source": "164.237 / (1 + 163.237 / 100) = 62.39"
+  },
+  {
+   "id": "b-margin-0",
+   "kind": "breaking",
+   "title": "a margin of 0",
+   "args": {
+    "marginOfError": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-confidence-100",
+   "kind": "breaking",
+   "title": "100% confidence",
+   "args": {
+    "confidence": 100
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-population-0",
+   "kind": "breaking",
+   "title": "a population of 0",
+   "args": {
+    "population": 0
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-population-fraction",
+   "kind": "breaking",
+   "title": "a fractional population",
+   "args": {
+    "population": 10.5
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-fraction-typed",
+   "kind": "edge",
+   "title": "0.05 typed for a 5% margin is pointed out",
+   "args": {
+    "marginOfError": 0.05,
+    "proportion": 0.5
+   },
+   "expect": {
+    "contains": [
+     "sampleSize: 76446",
+     "0.05 means 0.05%, not 5%",
+     "0.5 means 0.5%, not 50%"
+    ]
+   },
+   "source": "n = 1.959964² × 0.005 × 0.995 / 0.0005² = 76445.03 (by-hand review 2026-12-14)"
+  }
  ]
 }

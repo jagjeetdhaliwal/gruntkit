@@ -1,123 +1,262 @@
 {
  "tool": "phone-number-formatter",
  "testedBy": "data/contacts tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Reference: the Python 'phonenumbers' package 9.0.45 (a port of Google's libphonenumber, separate from the tool's libphonenumber-js). E.164, national format, region, type and validity agree; the international and RFC 3966 formats differ in punctuation only (Python writes '+1 201-555-0123' and 'tel:+1-201-555-0123'; both are valid), so those are asserted only where the two agree. Open (low): a vanity number '+1 (800) FLOWERS' is called invalid ('right length, but not in any number range allocated for +1'); libphonenumber converts the letters to +18003569377, a valid toll-free number (e-vanity).",
  "cases": [
   {
    "id": "n-details",
    "kind": "normal",
    "title": "a London number in every format",
-   "args": { "input": "+44 20 7946 0958" },
-   "expect": { "text": "+44 20 7946 0958\n  E.164:         +442079460958\n  International: +44 20 7946 0958\n  National:      020 7946 0958\n  RFC 3966:      tel:+442079460958\n  Country:       GB (United Kingdom)\n  Type:          fixed line\n  Valid:         yes", "data": { "count": 1, "valid": 1 } },
+   "args": {
+    "input": "+44 20 7946 0958"
+   },
+   "expect": {
+    "text": "+44 20 7946 0958\n  E.164:         +442079460958\n  International: +44 20 7946 0958\n  National:      020 7946 0958\n  RFC 3966:      tel:+442079460958\n  Country:       GB (United Kingdom)\n  Type:          fixed line\n  Valid:         yes",
+    "data": {
+     "count": 1,
+     "valid": 1
+    }
+   },
    "source": "phonenumbers: +442079460958, '+44 20 7946 0958', '020 7946 0958', GB, FIXED_LINE, valid; RFC 3966 section 5.1 (separators optional)"
   },
   {
    "id": "n-e164-mixed",
    "kind": "normal",
    "title": "E.164 for 00-prefixed, tel: URI, extension and several countries",
-   "args": { "input": "0049 30 901820\ntel:+1-201-555-0123\n+91 98765 43210\n+33 6 12 34 56 78\n+61 2 9374 4000\n+7 495 123-45-67\n+55 11 91234-5678\n+86 138 0013 8000", "output": "e164" },
-   "expect": { "text": "+4930901820\n+12015550123\n+919876543210\n+33612345678\n+61293744000\n+74951234567\n+5511912345678\n+8613800138000" },
+   "args": {
+    "input": "0049 30 901820\ntel:+1-201-555-0123\n+91 98765 43210\n+33 6 12 34 56 78\n+61 2 9374 4000\n+7 495 123-45-67\n+55 11 91234-5678\n+86 138 0013 8000",
+    "output": "e164"
+   },
+   "expect": {
+    "text": "+4930901820\n+12015550123\n+919876543210\n+33612345678\n+61293744000\n+74951234567\n+5511912345678\n+8613800138000"
+   },
    "source": "phonenumbers.format_number(E164)"
   },
   {
    "id": "n-national",
    "kind": "normal",
    "title": "national formats",
-   "args": { "input": "+81 3-1234-5678\n+49 30 901820\n+7 495 123-45-67\n+55 11 91234-5678\n+61 2 9374 4000", "output": "national" },
-   "expect": { "text": "03-1234-5678\n030 901820\n8 (495) 123-45-67\n(11) 91234-5678\n(02) 9374 4000" },
+   "args": {
+    "input": "+81 3-1234-5678\n+49 30 901820\n+7 495 123-45-67\n+55 11 91234-5678\n+61 2 9374 4000",
+    "output": "national"
+   },
+   "expect": {
+    "text": "03-1234-5678\n030 901820\n8 (495) 123-45-67\n(11) 91234-5678\n(02) 9374 4000"
+   },
    "source": "phonenumbers.format_number(NATIONAL)"
   },
   {
    "id": "n-default-country",
    "kind": "normal",
    "title": "UK numbers written nationally, with GB as the default",
-   "args": { "input": "020 7946 0958\n0800 123 4567", "country": "GB" },
-   "expect": { "data": { "valid": 2, "numbers": [ { "e164": "+442079460958", "type": "fixed line" , "input": "020 7946 0958", "valid": true, "possible": true, "international": "+44 20 7946 0958", "national": "020 7946 0958", "rfc3966": "tel:+442079460958", "country": "GB", "countryName": "United Kingdom", "callingCode": "44" }, { "input": "0800 123 4567", "valid": true, "possible": true, "e164": "+448001234567", "international": "+44 800 123 4567", "national": "0800 123 4567", "rfc3966": "tel:+448001234567", "country": "GB", "countryName": "United Kingdom", "callingCode": "44", "type": "toll free" } ] } },
+   "args": {
+    "input": "020 7946 0958\n0800 123 4567",
+    "country": "GB"
+   },
+   "expect": {
+    "data": {
+     "valid": 2,
+     "numbers": [
+      {
+       "e164": "+442079460958",
+       "type": "fixed line",
+       "input": "020 7946 0958",
+       "valid": true,
+       "possible": true,
+       "international": "+44 20 7946 0958",
+       "national": "020 7946 0958",
+       "rfc3966": "tel:+442079460958",
+       "country": "GB",
+       "countryName": "United Kingdom",
+       "callingCode": "44"
+      },
+      {
+       "input": "0800 123 4567",
+       "valid": true,
+       "possible": true,
+       "e164": "+448001234567",
+       "international": "+44 800 123 4567",
+       "national": "0800 123 4567",
+       "rfc3966": "tel:+448001234567",
+       "country": "GB",
+       "countryName": "United Kingdom",
+       "callingCode": "44",
+       "type": "toll free"
+      }
+     ]
+    }
+   },
    "source": "phonenumbers.parse(..., 'GB'): FIXED_LINE and TOLL_FREE"
   },
   {
    "id": "n-extension",
    "kind": "normal",
    "title": "an extension is kept in RFC 3966",
-   "args": { "input": "+1 800 555 0199 ext. 12\n+1 800 555 0199 x12", "output": "rfc3966" },
-   "expect": { "text": "tel:+18005550199;ext=12\ntel:+18005550199;ext=12" },
+   "args": {
+    "input": "+1 800 555 0199 ext. 12\n+1 800 555 0199 x12",
+    "output": "rfc3966"
+   },
+   "expect": {
+    "text": "tel:+18005550199;ext=12\ntel:+18005550199;ext=12"
+   },
    "source": "RFC 3966 section 5.1.5 (ext parameter); phonenumbers extension 12"
   },
   {
    "id": "e-trunk-zero",
    "kind": "edge",
    "title": "'+44 (0) 20' with the bracketed trunk zero",
-   "args": { "input": "+44 (0) 20 7946 0958", "output": "e164" },
-   "expect": { "text": "+442079460958" },
+   "args": {
+    "input": "+44 (0) 20 7946 0958",
+    "output": "e164"
+   },
+   "expect": {
+    "text": "+442079460958"
+   },
    "source": "phonenumbers: +442079460958"
   },
   {
    "id": "e-arabic-digits",
    "kind": "edge",
    "title": "Arabic-Indic digits",
-   "args": { "input": "٠٢٠ ٧٩٤٦ ٠٩٥٨", "country": "GB", "output": "e164" },
-   "expect": { "text": "+442079460958" },
+   "args": {
+    "input": "٠٢٠ ٧٩٤٦ ٠٩٥٨",
+    "country": "GB",
+    "output": "e164"
+   },
+   "expect": {
+    "text": "+442079460958"
+   },
    "source": "phonenumbers normalises Unicode decimal digits: +442079460958"
   },
   {
    "id": "e-blank-line",
    "kind": "edge",
    "title": "a blank line stays blank in single-format output",
-   "args": { "input": "+1 212 555 0199\n\n+1 212 555 0198", "output": "e164" },
-   "expect": { "text": "+12125550199\n\n+12125550198" },
+   "args": {
+    "input": "+1 212 555 0199\n\n+1 212 555 0198",
+    "output": "e164"
+   },
+   "expect": {
+    "text": "+12125550199\n\n+12125550198"
+   },
    "source": "description: one line per input line"
   },
   {
    "id": "e-unallocated",
    "kind": "edge",
    "title": "right length but not allocated (555 area code, drama range)",
-   "args": { "input": "+1 555 555 5555\n07700 900123", "country": "GB", "output": "check" },
-   "expect": { "data": { "valid": 0, "invalid": 2 } },
+   "args": {
+    "input": "+1 555 555 5555\n07700 900123",
+    "country": "GB",
+    "output": "check"
+   },
+   "expect": {
+    "data": {
+     "valid": 0,
+     "invalid": 2
+    }
+   },
    "source": "phonenumbers.is_valid_number: False for both, is_possible_number True"
   },
   {
    "id": "e-vanity",
    "kind": "edge",
    "title": "a vanity number with letters",
-   "args": { "input": "+1 (800) FLOWERS", "output": "e164" },
-   "expect": { "text": "+18003569377" },
+   "args": {
+    "input": "+1 (800) FLOWERS",
+    "output": "e164"
+   },
+   "expect": {
+    "text": "+18003569377"
+   },
    "source": "phonenumbers (libphonenumber letter mapping, ITU E.161 keypad): +18003569377, valid toll free"
   },
   {
    "id": "b-no-country",
    "kind": "breaking",
    "title": "a national number without a default country",
-   "args": { "input": "(212) 555-0199", "output": "check" },
-   "expect": { "contains": ["no country"], "data": { "invalid": 1 } }
+   "args": {
+    "input": "(212) 555-0199",
+    "output": "check"
+   },
+   "expect": {
+    "contains": [
+     "no country"
+    ],
+    "data": {
+     "invalid": 1
+    }
+   }
   },
   {
    "id": "b-bad-country",
    "kind": "breaking",
    "title": "an unknown country code",
-   "args": { "input": "+1 212 555 0199", "country": "XX" },
-   "expect": { "error": "Unknown country \"XX\"" }
+   "args": {
+    "input": "+1 212 555 0199",
+    "country": "XX"
+   },
+   "expect": {
+    "error": "Unknown country \"XX\""
+   }
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "empty input",
-   "args": { "input": "", "output": "e164" },
-   "expect": { "error": "at least one phone number" }
+   "args": {
+    "input": "",
+    "output": "e164"
+   },
+   "expect": {
+    "error": "at least one phone number"
+   }
   },
   {
    "id": "b-unused-code",
    "kind": "breaking",
    "title": "+999 is not a calling code",
-   "args": { "input": "+999 1234", "output": "e164" },
-   "expect": { "contains": ["invalid:"] }
+   "args": {
+    "input": "+999 1234",
+    "output": "e164"
+   },
+   "expect": {
+    "contains": [
+     "invalid:"
+    ]
+   }
   },
   {
    "id": "b-long",
    "kind": "breaking",
    "title": "20,000 lines of digits",
-   "args": { "input": { "repeat": "+1 212 555 0199\n", "times": 20000 }, "output": "e164" },
+   "args": {
+    "input": {
+     "repeat": "+1 212 555 0199\n",
+     "times": 20000
+    },
+    "output": "e164"
+   },
    "outcome": "either"
+  },
+  {
+   "id": "e-invalid-flagged-e164",
+   "kind": "edge",
+   "title": "a US number read as GB is flagged invalid in the E.164 output, not passed off as a real number",
+   "args": {
+    "input": "(212) 555-0199\n020 7946 0958",
+    "country": "GB",
+    "output": "e164"
+   },
+   "expect": {
+    "matches": "^invalid: [^\\n]*\\(\\+442125550199\\)\\n\\+442079460958$",
+    "data": {
+     "valid": 1,
+     "invalid": 1
+    }
+   },
+   "source": "by hand: +44 21 2555 0199 is in no allocated UK range (021x codes were retired); 020 7946 0958 is London (by-hand review 2026-12-14)"
   }
  ]
 }

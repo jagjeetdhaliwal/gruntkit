@@ -16,6 +16,12 @@ export interface IcsEvent {
   uid: string; summary: string; description: string; location: string; status: string; url: string;
   start?: IcsTime; end?: IcsTime; duration?: string; allDay: boolean;
   organizer: string; attendees: string[]; rrule: string; categories: string[]; alarms: number;
+  /** When each reminder goes off, in words ("15 minutes before"). */
+  reminders: string[];
+  /** Occurrences left out of the rule (EXDATE) and added to it (RDATE). */
+  exdates: IcsTime[]; rdates: IcsTime[];
+  /** For an event that changes one occurrence of a repeating event: which one. */
+  recurrenceId?: IcsTime;
 }
 /** One STANDARD or DAYLIGHT part of a VTIMEZONE: from its onset, clocks run at `offsetTo` seconds from UTC. */
 interface Observance { start: number; offsetFrom: number; offsetTo: number; rule?: { month: number; week?: number; weekday?: number; monthDays: number[]; until?: number }; extra: number[] }
@@ -96,7 +102,7 @@ export function parseIcs(source: string): IcsCalendar {
       if (what === 'VTIMEZONE') tzid = '';
       if (what === 'STANDARD' || what === 'DAYLIGHT') observance = {};
       if ((what === 'VEVENT' || what === 'VTODO') && !event) {
-        event = { kind: what === 'VTODO' ? 'todo' : 'event', uid: '', summary: '', description: '', location: '', status: '', url: '', allDay: false, organizer: '', attendees: [], rrule: '', categories: [], alarms: 0 };
+        event = { kind: what === 'VTODO' ? 'todo' : 'event', uid: '', summary: '', description: '', location: '', status: '', url: '', allDay: false, organizer: '', attendees: [], rrule: '', categories: [], alarms: 0, reminders: [], exdates: [], rdates: [] };
       } else if (what === 'VALARM' && event) event.alarms++;
       continue;
     }
@@ -111,6 +117,7 @@ export function parseIcs(source: string): IcsCalendar {
       else if (line.name === 'X-WR-TIMEZONE') calendar.zone = value.trim();
       continue;
     }
+    if (event && inside === 'VALARM' && line.name === 'TRIGGER') { event.reminders.push(describeTrigger(line)); continue; }
     if (!event || (inside !== 'VEVENT' && inside !== 'VTODO')) continue;
     switch (line.name) {
       case 'UID': event.uid = value.trim(); break;
@@ -125,6 +132,8 @@ export function parseIcs(source: string): IcsCalendar {
       case 'ORGANIZER': event.organizer = person(line); break;
       case 'ATTENDEE': event.attendees.push(person(line)); break;
       case 'RRULE': event.rrule = value.trim(); break;
+      case 'EXDATE': case 'RDATE': for (const v of value.split(',')) { const t = readTime({ ...line, value: v }); if (t) (line.name === 'EXDATE' ? event.exdates : event.rdates).push(t); } break;
+      case 'RECURRENCE-ID': event.recurrenceId = readTime(line); break;
       case 'CATEGORIES': event.categories.push(...value.split(/(?<!\\),/).map((c) => unescapeText(c).trim()).filter(Boolean)); break;
     }
   }
@@ -271,7 +280,24 @@ function span(event: IcsEvent, zone: string, timezones: IcsCalendar['timezones']
 
 const zoneLabel = (t: IcsTime | undefined) => (!t?.time ? '' : t.utc ? 'UTC' : t.tzid ?? '');
 
-// ---------------------------------------------------------------- recurrence in words
+// ---------------------------------------------------------------- recurrence and reminders in words
+
+/** A VALARM TRIGGER in words: -PT15M is "15 minutes before", PT0S "at the start". */
+function describeTrigger(line: Line): string {
+  const value = line.value.trim();
+  if (line.params.VALUE === 'DATE-TIME') {
+    const t = readTime(line);
+    return t ? `at ${t.date} ${shortTime(t.time)}${t.utc ? ' UTC' : ''}` : value;
+  }
+  const match = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(value);
+  if (!match) return value;
+  const edge = line.params.RELATED === 'END' ? 'the end' : 'the start';
+  const parts = ([[2, 'week'], [3, 'day'], [4, 'hour'], [5, 'minute'], [6, 'second']] as const)
+    .filter(([i]) => Number(match[i] ?? 0) > 0).map(([i, unit]) => plural(Number(match[i]), unit));
+  if (parts.length === 0) return `at ${edge}`;
+  const amount = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!;
+  return `${amount} ${match[1] === '-' ? 'before' : 'after'}${edge === 'the end' ? ' the end' : ''}`;
+}
 
 const DAY_CODES: Record<string, string> = { MO: 'Monday', TU: 'Tuesday', WE: 'Wednesday', TH: 'Thursday', FR: 'Friday', SA: 'Saturday', SU: 'Sunday' };
 
@@ -303,6 +329,21 @@ export function describeRule(rule: string): string {
     if (m) text += `, until ${m[1]}-${m[2]}-${m[3]}`;
   }
   return text;
+}
+
+/**
+ * A repeating event's rule in words with its exceptions: dates left out (EXDATE, or an occurrence cancelled on its
+ * own), occurrences changed on their own (RECURRENCE-ID) and extra dates (RDATE), each written with `dateText`.
+ */
+function repeatText(e: IcsEvent, all: IcsEvent[], dateText: (date: string) => string): string {
+  if (!e.rrule) return '';
+  const overrides = all.filter((o) => o !== e && o.recurrenceId && o.uid && o.uid === e.uid);
+  const dates = (times: (IcsTime | undefined)[]) => [...new Set(times.filter((t): t is IcsTime => !!t).map((t) => t.date))].sort().map(dateText).join(', ');
+  const cancelled = overrides.filter((o) => o.status === 'CANCELLED');
+  const except = dates([...e.exdates, ...cancelled.map((o) => o.recurrenceId)]);
+  const changed = dates(overrides.filter((o) => o.status !== 'CANCELLED').map((o) => o.recurrenceId));
+  const also = dates(e.rdates);
+  return [describeRule(e.rrule), except ? `except ${except}` : '', changed ? `changed on ${changed}` : '', also ? `also ${also}` : ''].filter(Boolean).join('; ');
 }
 
 // ---------------------------------------------------------------- ICS to CSV
@@ -337,7 +378,7 @@ export const icsToCsv: Engine = {
       rows = [['Summary', 'Start Date', 'Start Time', 'End Date', 'End Time', 'All Day', 'Time Zone', 'Location', 'Description', 'Organizer', 'Attendees', 'Status', 'Repeats', 'Categories', 'URL', 'UID']];
       for (const e of events) {
         const { start, end } = span(e, zone, calendar.timezones);
-        rows.push([e.summary, start?.date ?? '', shortTime(start?.time), end?.date ?? '', shortTime(end?.time), e.allDay ? 'TRUE' : 'FALSE', zoneLabel(start), e.location, e.description, e.organizer, e.attendees.join('; '), e.status, describeRule(e.rrule), e.categories.join(', '), e.url, e.uid]);
+        rows.push([e.summary, start?.date ?? '', shortTime(start?.time), end?.date ?? '', shortTime(end?.time), e.allDay ? 'TRUE' : 'FALSE', zoneLabel(start), e.location, e.description, e.organizer, e.attendees.join('; '), e.status, repeatText(e, events, (d) => d), e.categories.join(', '), e.url, e.uid]);
       }
     } else {
       const google = layout === 'google';
@@ -349,9 +390,14 @@ export const icsToCsv: Engine = {
       }
     }
     const repeating = events.filter((e) => e.rrule).length;
+    // Neither import can hold a repeat, so say plainly that only the first meeting goes in.
+    const note = !repeating ? '' : layout === 'simple'
+      ? `${repeating === 1 ? '1 repeating event is' : `${repeating} repeating events are`} listed once, at the first occurrence; the Repeats column describes the rule and its exceptions.`
+      : `${repeating === 1 ? '1 repeating event was' : `${repeating} repeating events were`} written as the first occurrence only: ${layout === 'google' ? 'Google' : 'Outlook'} CSV import cannot hold repeats, so import the .ics file itself to keep every occurrence.`;
     return {
       text: writeCsv(rows, sep),
-      data: { events: events.length, repeating, calendar: calendar.name, ...(repeating ? { note: 'Repeating events are listed once, at their first occurrence; the Repeats column describes the rule.' } : {}) },
+      data: { events: events.length, repeating, calendar: calendar.name, ...(note ? { note } : {}) },
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -392,12 +438,13 @@ export const icsViewer: Engine = {
       }
       const lines = [`${e.kind === 'todo' ? 'Task: ' : ''}${e.summary || '(no title)'}`,
         when ? `  When: ${when}` : '',
-        e.rrule ? `  Repeats: ${describeRule(e.rrule)}` : '',
+        e.rrule ? `  Repeats: ${repeatText(e, calendar.events, prettyDate)}` : '',
+        e.recurrenceId ? `  ${e.status === 'CANCELLED' ? 'Cancels' : 'Changes'} the ${prettyDate(e.recurrenceId.date)} occurrence of a repeating event` : '',
         e.location ? `  Where: ${e.location.replace(/\n/g, ', ')}` : '',
         e.organizer ? `  Organiser: ${e.organizer}` : '',
         e.attendees.length ? `  Attendees: ${e.attendees.join('; ')}` : '',
         e.status ? `  Status: ${e.status.toLowerCase()}` : '',
-        e.alarms ? `  Reminders: ${e.alarms}` : '',
+        e.alarms ? `  ${e.alarms === 1 ? 'Reminder' : 'Reminders'}: ${e.reminders.length === e.alarms ? e.reminders.join(', ') : e.alarms}` : '',
         e.url ? `  Link: ${e.url}` : '',
         e.description ? `  Notes: ${e.description.replace(/\n/g, '\n         ')}` : ''];
       return lines.filter(Boolean).join('\n');
@@ -533,12 +580,14 @@ function placed(date: string, time: string, zone: string): IcsTime {
 
 type DateOrder = 'ymd' | 'mdy' | 'dmy';
 
+/** A date as YYYY-MM-DD. With order 'ymd' only that form is read (the event form has no date-order setting). */
 function parseDateText(text: string, order: DateOrder, label: string): string {
   const t = text.trim();
   let y: number, m: number, d: number;
   const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(t);
   const other = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/.exec(t);
   if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (order === 'ymd') throw new ToolError(`${label}: "${text}" is not in the form this needs; write it as YYYY-MM-DD HH:MM, for example 2025-03-14 10:00 (or just 2025-03-14 for an all-day event)`);
   else if (other) {
     const year = Number(other[3]) + (other[3]!.length === 2 ? 2000 : 0);
     [y, m, d] = order === 'dmy' ? [year, Number(other[2]), Number(other[1])] : [year, Number(other[1]), Number(other[2])];
@@ -676,7 +725,7 @@ export const icsEvent: Engine = {
     start: { type: 'string', required: true, description: 'When it starts: "YYYY-MM-DD HH:MM", or just "YYYY-MM-DD" for an all-day event.' },
     end: { type: 'string', default: '', description: 'When it ends, written the same way ("HH:MM" alone means the same day); empty uses "duration", or one day for an all-day event.' },
     duration: { type: 'number', default: 60, description: 'Length in minutes when no end is given.' },
-    timezone: { type: 'string', default: '', description: 'IANA zone the times are in, such as Europe/Paris; the file then gives UTC times every calendar places right. Empty writes floating times, kept at the same clock time anywhere.' },
+    timezone: { type: 'string', default: '', description: 'IANA zone the times are in, such as Europe/Paris, so every calendar places them right: a single event is written in UTC, a repeating one in this zone with its daylight-saving rules, so it keeps its local time. Empty writes floating times, kept at the same clock time anywhere.' },
     location: { type: 'string', default: '', description: 'Where it happens: an address or a meeting link.' },
     description: { type: 'text', default: '', description: 'Notes shown with the event.' },
     url: { type: 'string', default: '', description: 'A web link for the event.' },
@@ -693,12 +742,14 @@ export const icsEvent: Engine = {
     const startDate = parseDateText(sd, 'ymd', 'start');
     const allDay = !st;
     let first: IcsTime, last: IcsTime;
+    let when: string;
     if (allDay) {
       let endDate = startDate;
       if (String(end).trim()) endDate = parseDateText(splitDateTime(String(end))[0], 'ymd', 'end');
       if (endDate < startDate) throw new ToolError('"end" is before "start"');
       first = { date: startDate, utc: false };
       last = { date: dayAfter(endDate), utc: false };
+      when = endDate === startDate ? `${prettyDate(startDate)}, all day` : `${prettyDate(startDate)} to ${prettyDate(endDate)}, all day`;
     } else {
       const startTime = parseTimeText(st, 'start');
       // Work in instants: a time skipped by a daylight-saving change is refused (repeating or not), and a
@@ -723,6 +774,8 @@ export const icsEvent: Engine = {
       const wallAt = (ms: number) => fromWall(zoned ? utcMs(wallInZone(ms, zone).wall) : ms, {});
       first = local ? { date: startDate, time: startTime, utc: false, tzid: zone } : zone ? { ...fromWall(startMs, {}), utc: true } : { date: startDate, time: startTime, utc: false };
       last = local ? { ...wallAt(endMs), tzid: zone } : zone ? { ...fromWall(endMs, {}), utc: true } : wallAt(endMs);
+      const endWall = wallAt(endMs);
+      when = `${prettyDate(startDate)} ${shortTime(startTime)}–${endWall.date === startDate ? '' : `${prettyDate(endWall.date)} `}${shortTime(endWall.time)} (${zone || 'local time wherever the calendar is'})`;
     }
     if (!(Number.isInteger(reminder) && reminder >= -1)) throw new ToolError('"reminder" must be a whole number of minutes, or -1 for none');
     if (!(Number.isInteger(count) && count >= 0)) throw new ToolError('"count" must be a whole number, 0 or more');
@@ -735,7 +788,9 @@ export const icsEvent: Engine = {
       zones = vtimezone(first.tzid, Date.parse(`${first.date}T00:00:00Z`), years);
     }
     const ics = writeIcs([event], stampOf(String(stamp)), '', zones);
-    return { text: ics, data: { allDay, timezone: zone || 'floating', ...(rrule ? { repeats: describeRule(rrule) } : {}) }, files: [{ name: fileName(name, 'event'), type: 'text/calendar', bytes: new TextEncoder().encode(ics) }] };
+    // What was made, in a line a person can check before importing the file.
+    const summary = [`${name}: ${when}`, rrule ? describeRule(rrule) : '', reminder >= 0 ? `reminder ${reminder === 0 ? 'at the start' : `${plural(reminder, 'minute')} before`}` : '', String(location).trim() ? `at ${String(location).trim()}` : ''].filter(Boolean).join(', ');
+    return { text: ics, note: summary, data: { summary, allDay, timezone: zone || 'floating', ...(rrule ? { repeats: describeRule(rrule) } : {}) }, files: [{ name: fileName(name, 'event'), type: 'text/calendar', bytes: new TextEncoder().encode(ics) }] };
   },
 };
 

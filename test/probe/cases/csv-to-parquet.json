@@ -1,7 +1,7 @@
 {
  "tool": "csv-to-parquet",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Every output was read back with DuckDB-Wasm 1.x from node_modules (an independent Parquet reader, .probe-scratch/pq.cjs, not used by the tool): n-types reads back as id BIGINT, name VARCHAR, score DOUBLE, ok BOOLEAN, zip VARCHAR, when VARCHAR with rows (1,Ann,9.5,true,02134,2025-01-01), (2,Alan,null,false,10001,null), (3,null,7,null,00501,x), (-9007199254740993,Zoë \"Z\",1e300,true,99999,null). Bytes checked here: the PAR1 magic and the plain-encoded strings.",
  "cases": [
   {
@@ -167,6 +167,21 @@
     "input": "a,b\n1\n2,3,4"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-too-many-digits",
+   "kind": "edge",
+   "title": "a 20-digit number a DOUBLE cannot hold exactly stays text",
+   "args": {
+    "input": "order,qty\n99999999999999999999,1\n12,2"
+   },
+   "expect": {
+    "contains": [
+     "order: STRING (UTF-8)",
+     "qty: INT64"
+    ]
+   },
+   "source": "Python: float(99999999999999999999) is 1e+20, so a DOUBLE would change the digits (by-hand review 2026-12-14)"
   }
  ]
 }

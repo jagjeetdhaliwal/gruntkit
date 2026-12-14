@@ -1,7 +1,7 @@
 {
  "tool": "ics-viewer",
  "testedBy": "data/contacts tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Input calendars written by hand to RFC 5545 and parsed independently with the Python icalendar package; zone conversions with Python zoneinfo. Open (high for ics-to-csv, medium for ics-viewer): an Outlook invitation whose TZID is a Windows zone name defined by its own VTIMEZONE ('W. Europe Standard Time') is never converted - asked for UTC or Europe/London, the tool still prints 14:00 (the source wall-clock time); in the google/outlook layouts, which have no zone column, that is a wrong time given confidently (13:00 BST expected). Not asserted: EXDATE exceptions are not mentioned in the repeat description.",
  "cases": [
   {
@@ -204,6 +204,21 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-exdate-reminder",
+   "kind": "edge",
+   "title": "a monthly rule with a cancelled date (EXDATE) and a 15-minute reminder",
+   "args": {
+    "input": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VEVENT\r\nUID:m1\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=Europe/London:20250610T100000\r\nDTEND;TZID=Europe/London:20250610T110000\r\nRRULE:FREQ=MONTHLY;BYDAY=2TU;UNTIL=20251231T235959Z\r\nEXDATE;TZID=Europe/London:20250812T100000\r\nSUMMARY:Board\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Board\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   },
+   "expect": {
+    "contains": [
+     "Repeats: every month on the second Tuesday, until 2025-12-31; except Tue 12 Aug 2025",
+     "Reminder: 15 minutes before"
+    ]
+   },
+   "source": "RFC 5545 3.8.5.1 EXDATE removes that occurrence; 12 Aug 2025 is the second Tuesday (Python datetime); TRIGGER:-PT15M is 15 minutes before the start (by-hand review 2026-12-14)"
   }
  ]
 }

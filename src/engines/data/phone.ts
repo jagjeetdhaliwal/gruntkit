@@ -173,7 +173,7 @@ export const phoneFormat: Engine = {
   params: {
     input: { type: 'text', description: 'Phone numbers, one per line, in any common style: +44 20 7946 0958, (212) 555-0199, 0049 30 901820, tel:+1-201-555-0123. An extension such as "ext. 12" is kept.', required: true },
     country: { type: 'string', description: 'Two-letter ISO country code (GB, US, DE, IN...) used for numbers written without +; blank means every number must start with + or 00.', default: '' },
-    output: { type: 'enum', values: OUTPUTS, description: 'details: every format, the country, type and validity of each number; check: one line per number saying valid or why not; e164, international, national, rfc3966: only that format, one line per input line (a number that cannot be formatted gives "invalid: reason").', default: 'details' },
+    output: { type: 'enum', values: OUTPUTS, description: 'details: every format, the country, type and validity of each number; check: one line per number saying valid or why not; e164, international, national, rfc3966: only that format, one line per input line (a number that is not valid gives "invalid: reason", followed by how it would be written if it can be).', default: 'details' },
   },
   async run({ input, country, output }) {
     const fallback = await defaultCountry(country);
@@ -191,8 +191,9 @@ export const phoneFormat: Engine = {
       if (mode === 'details') out.push(detailBlock(info));
       else if (mode === 'check') out.push(checkLine(info));
       else {
+        // A number that is not valid is flagged even when it can be written out, so no made-up number passes as good.
         const value = info[FORMAT_KEY[mode as keyof typeof FORMAT_KEY]];
-        out.push(value ?? `invalid: ${info.reason}`);
+        out.push(info.valid && value ? value : `invalid: ${info.reason}${value ? ` (${value})` : ''}`);
       }
     }
     if (numbers.length === 0) throw new ToolError('Enter at least one phone number.');

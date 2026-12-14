@@ -1,10 +1,11 @@
 // Statistics for surveys, experiments and homework: counting, the binomial distribution,
 // sample sizes and margins of error, confidence intervals, t, chi-square and ANOVA tests,
 // correlation and regression, p-values, expected value and A/B tests.
-import type { Engine } from '../../registry.ts';
+import type { Engine, ToolResult } from '../../registry.ts';
 import { clean, integer, need, num, optNum, out, parseNumber, parseNumbers } from '../calc/util.ts';
 import { ONE, ZERO, q, qAdd, qApprox, qDiv, qMul, qNumber, qParse, qSub, qText, type Q } from '../calc/exact.ts';
-import { chiSquareSf, fSf, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
+import { chiSquareSf, fSf, lnGamma, normalCdf, normalQuantile, normalSf, tCdf, tQuantile, tSf } from './distributions.ts';
+import { displayWidth } from '../text/shared.ts';
 
 const sum = (values: readonly number[]): number => {
   // Neumaier compensated sum.
@@ -35,6 +36,10 @@ function percentInput(name: string, value: number): number {
 }
 
 const percent = (x: number) => `${clean(x * 100)}%`;
+
+/** A note for a percentage parameter typed as a fraction (0.05 meant as 5%), or undefined. */
+const fractionSlip = (name: string, value: number): string | undefined =>
+  value < 1 ? `"${name}" is in percent: ${value} means ${value}%, not ${clean(value * 100)}%; for ${clean(value * 100)}%, enter ${clean(value * 100)}.` : undefined;
 
 // ---------------------------------------------------------------- counting
 
@@ -196,6 +201,7 @@ export const sampleSize: Engine = {
       infinitePopulation: Math.ceil(n0 - 1e-9),
       z: clean(z),
       formula: population === undefined ? 'n = z² p (1 - p) / e²' : 'n₀ = z² p (1 - p) / e², then n = n₀ / (1 + (n₀ - 1) / N)',
+      warning: [fractionSlip('marginOfError', marginOfError), fractionSlip('proportion', proportion)].filter(Boolean).join(' ') || undefined,
     });
   },
 };
@@ -219,12 +225,19 @@ export const marginOfError: Engine = {
       need(population >= n && population > 1, '"population" must be at least the sample size');
       e *= Math.sqrt((population - n) / (population - 1));
     }
+    // A share cannot leave 0-100%, so the range is cut there; a small sample makes the normal approximation unreliable.
+    const low = proportion - e * 100, high = proportion + e * 100;
+    const small = Math.min(n * p, n * (1 - p)) < 10;
     return out({
       marginOfError: percent(e),
-      range: `${clean(proportion - e * 100)}% to ${clean(proportion + e * 100)}%`,
+      range: `${clean(Math.max(0, low))}% to ${clean(Math.min(100, high))}%${low < 0 || high > 100 ? ' (cut at the 0% to 100% limits)' : ''}`,
       z: clean(z),
       standardError: clean(Math.sqrt((p * (1 - p)) / n)),
       formula: population === undefined ? 'e = z √(p (1 - p) / n)' : 'e = z √(p (1 - p) / n) × √((N - n) / (N - 1))',
+      warning: [
+        small ? `n × p or n × (1 - p) is below 10, so this normal-approximation margin is unreliable for so small a sample; the Wilson interval (confidence-interval with successes and n) holds up better.` : '',
+        fractionSlip('proportion', proportion) ?? '',
+      ].filter(Boolean).join(' ') || undefined,
     });
   },
 };
@@ -267,9 +280,12 @@ export const confidenceInterval: Engine = {
         note: 'Wilson is the better interval for small samples or proportions near 0 or 1; Wald is p ± z √(p (1 - p) / n).',
       });
     }
+    let note: string | undefined;
     if (data.trim() !== '') {
       const values = parseNumbers(data);
       need(values.length >= 2, 'Give at least two numbers');
+      const typed = ([['mean', m], ['sd', sd], ['n', n]] as const).filter(([, v]) => v !== undefined).map(([name]) => `"${name}"`);
+      if (typed.length) note = `Worked out from the data; the ${typed.join(', ')} typed ${typed.length === 1 ? 'was' : 'were'} not used.`;
       m = mean(values); sd = sampleSd(values); n = values.length;
     }
     need(m !== undefined && sd !== undefined && n !== undefined, 'Give data, or "mean", "sd" and "n" (or "successes" and "n" for a proportion)');
@@ -289,6 +305,7 @@ export const confidenceInterval: Engine = {
       [method === 'z' ? 'z' : 't']: clean(critical),
       degreesOfFreedom: method === 'z' ? undefined : n! - 1,
       n,
+      note,
     });
   },
 };
@@ -385,6 +402,7 @@ function readCounts(input: string): { rows: number[][]; rowLabels: string[]; col
   const width = rows[0]!.length;
   need(rows.every((row) => row.length === width), 'Every row needs the same number of counts');
   need(rows.flat().every((x) => x >= 0), 'Counts cannot be negative');
+  need(rows.flat().every((x) => Number.isInteger(x)), 'Counts must be whole numbers; the test needs how many fell in each cell, not percentages or averages');
   return { rows, rowLabels, colLabels };
 }
 
@@ -396,14 +414,15 @@ export const chiSquare: Engine = {
     yates: { type: 'boolean', default: false, description: 'Apply Yates\' continuity correction (2 × 2 tables only).' },
   },
   run({ table, expected, yates }) {
-    const { rows } = readCounts(table);
+    const { rows, rowLabels, colLabels } = readCounts(table);
     const single = rows.length === 1 || rows[0]!.length === 1;
     const observed = single ? rows.flat() : [];
     if (single) {
       need(observed.length >= 2, 'A goodness-of-fit test needs at least two categories');
       const total = sum(observed);
       need(total > 0, 'The counts add up to 0');
-      const weights = expected.trim() === '' ? observed.map(() => 1) : parseNumbers(expected);
+      // Proportions may be written as percentages ("50% 30% 20%"); they are scaled anyway.
+      const weights = expected.trim() === '' ? observed.map(() => 1) : parseNumbers(expected.replace(/(\d)\s*%/g, '$1'));
       need(weights.length === observed.length, `"expected" has ${weights.length} values but there are ${observed.length} categories`);
       need(weights.every((w) => w > 0), 'Every expected value must be greater than 0');
       const wTotal = sum(weights);
@@ -436,7 +455,7 @@ export const chiSquare: Engine = {
     })));
     const df = (r - 1) * (c - 1);
     const p = chiSquareSf(stat, df);
-    return out({
+    return expectedAsTable(out({
       test: `chi-square test of independence (${r} × ${c})${useYates ? ', Yates-corrected' : ''}`,
       chiSquare: clean(stat),
       degreesOfFreedom: df,
@@ -445,20 +464,33 @@ export const chiSquare: Engine = {
       cramersV: clean(Math.sqrt(stat / (total * (Math.min(r, c) - 1)))),
       expected: exp.map((row) => row.map(clean)),
       warning: exp.flat().some((e) => e < 5) ? 'Some expected counts are below 5, so the p-value is only approximate; consider Fisher\'s exact test.' : undefined,
-    });
+    }), rowLabels, colLabels);
   },
 };
+
+/** The expected counts of a contingency table in the text as a table lined up under the row and column labels. */
+function expectedAsTable(result: ToolResult, rowLabels: string[], colLabels: string[]): ToolResult {
+  const exp = (result.data as { expected: number[][] }).expected;
+  const heads = ['', ...exp[0]!.map((_, j) => colLabels[j] ?? `column ${j + 1}`)];
+  const grid = [heads, ...exp.map((row, i) => [rowLabels[i] ?? `row ${i + 1}`, ...row.map(String)])];
+  const widths = heads.map((_, j) => Math.max(...grid.map((row) => displayWidth(row[j]!))));
+  const lines = grid.map((row) => `  ${row.map((cell, j) => (j === 0 ? cell + ' '.repeat(widths[j]! - displayWidth(cell)) : ' '.repeat(widths[j]! - displayWidth(cell)) + cell)).join('  ')}`.trimEnd());
+  return { ...result, text: result.text.replace(/^expected: .*$/m, () => `expected:\n${lines.join('\n')}`) };
+}
 
 /** Two lists of the same length, or one list of "x, y" pairs on lines. */
 function pairs(x: string, y: string): [number[], number[]] {
   if (y.trim() === '') {
-    const lines = x.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const rows = lines.map((line) => line.split(/[\s,;]+/).filter(Boolean));
+    const lines = x.split(/\r?\n/).map((line, i) => ({ text: line.trim(), at: i + 1 })).filter((line) => line.text);
+    let rows = lines.map((line) => ({ ...line, cells: line.text.split(/[\s,;]+/).filter(Boolean) }));
     // A first line with no number in it is a header, even one with digits in its names ("q1, q2").
     const isNumber = (field: string) => Number.isFinite(Number(field)) && /\d/.test(field);
-    if (rows.length > 0 && !rows[0]!.some(isNumber)) rows.shift();
-    need(rows.length > 0 && rows.every((row) => row.length === 2), 'Give x and y as two lists, or one "x, y" pair per line');
-    return [rows.map((row) => parseNumber(row[0]!, 'x value')), rows.map((row) => parseNumber(row[1]!, 'y value'))];
+    if (rows.length > 0 && !rows[0]!.cells.some(isNumber)) rows = rows.slice(1);
+    need(rows.length > 0, 'Give x and y as two lists, or one "x, y" pair per line');
+    // Name the first line that is not a pair, so a missing cell in a long paste can be found.
+    const bad = rows.find((row) => row.cells.length !== 2);
+    need(!bad, bad ? `Line ${bad.at} ("${bad.text.length > 40 ? `${bad.text.slice(0, 39)}…` : bad.text}") has ${bad.cells.length === 1 ? '1 value' : `${bad.cells.length} values`}; each line needs an x and a y` : '');
+    return [rows.map((row) => parseNumber(row.cells[0]!, 'x value')), rows.map((row) => parseNumber(row.cells[1]!, 'y value'))];
   }
   const xs = parseNumbers(x), ys = parseNumbers(y);
   need(xs.length === ys.length, `x has ${xs.length} values but y has ${ys.length}; they must pair up`);
@@ -574,9 +606,12 @@ export const pValue: Engine = {
     distribution: { type: 'enum', values: ['z', 't', 'chi-square', 'f'], default: 'z', description: 'Which distribution the statistic follows.' },
     df: optNum('Degrees of freedom (t and chi-square), or the numerator degrees of freedom (F).'),
     df2: optNum('Denominator degrees of freedom (F only).'),
-    tail: { type: 'enum', values: ['two-tailed', 'right', 'left'], default: 'two-tailed', description: 'two-tailed, right (P of a value at least this large) or left. Chi-square and F tests are usually right-tailed.' },
+    tail: { type: 'enum', values: ['two-tailed', 'right', 'left'], default: 'two-tailed', description: 'two-tailed, right (P of a value at least this large) or left. Chi-square and F tests are right-tailed, so for them two-tailed gives the right tail.' },
   },
-  run({ statistic: x, distribution, df, df2, tail }) {
+  run({ statistic: x, distribution, df, df2, tail: asked }) {
+    // A chi-square or F test only looks at large values; doubling a tail of these skewed distributions means nothing.
+    const oneSided = distribution === 'chi-square' || distribution === 'f';
+    const tail = oneSided && asked === 'two-tailed' ? 'right' : asked;
     let upper: number, lower: number;
     if (distribution === 'z') {
       upper = normalSf(x); lower = normalCdf(x);
@@ -593,11 +628,16 @@ export const pValue: Engine = {
       }
     }
     const p = tail === 'right' ? upper : tail === 'left' ? lower : Math.min(1, 2 * Math.min(upper, lower));
+    const notes = [
+      tail !== asked ? `${distribution === 'f' ? 'F' : 'Chi-square'} tests are right-tailed, so this is the right-tail p (a two-tailed p does not apply).` : '',
+      p === 0 ? 'p is smaller than about 1e-300, too small for a double to hold; it is not exactly 0.' : '',
+    ].filter(Boolean);
     return out({
       p: clean(p),
       tail,
       significantAt5: p < 0.05 ? 'yes' : 'no',
       significantAt1: p < 0.01 ? 'yes' : 'no',
+      note: notes.length ? notes.join(' ') : undefined,
     });
   },
 };
@@ -605,12 +645,19 @@ export const pValue: Engine = {
 export const anova: Engine = {
   id: 'stats-anova',
   params: {
-    groups: { type: 'text', required: true, description: 'One group per line, its numbers separated by commas or spaces; a line may start with a label and a colon ("Diet A: 4, 5, 6").' },
+    groups: { type: 'text', required: true, description: 'One group per line, its numbers separated by commas or spaces; a line may start with a label and a colon ("Diet A: 4, 5, 6"), or be a row pasted from a spreadsheet with the label in its first cell.' },
   },
   run({ groups }) {
+    const isNumber = (cell: string) => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cell.trim());
     const parsed = (groups as string).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, i) => {
       const colon = line.indexOf(':');
-      return { label: colon >= 0 ? line.slice(0, colon).trim() : `group ${i + 1}`, values: parseNumbers(colon >= 0 ? line.slice(colon + 1) : line) };
+      if (colon >= 0) return { label: line.slice(0, colon).trim(), values: parseNumbers(line.slice(colon + 1)) };
+      // A spreadsheet row: tab-separated cells, the first one a label.
+      const cells = line.split('\t');
+      if (cells.length > 1 && !isNumber(cells[0]!)) return { label: cells[0]!.trim(), values: parseNumbers(cells.slice(1).join('\t')) };
+      const first = line.split(/[\s,;]+/)[0]!;
+      need(isNumber(first), `Line ${i + 1} starts with "${first.slice(0, 30)}", not a number; start a line with a label and a colon, as in "Diet A: 4, 5, 6"`);
+      return { label: `group ${i + 1}`, values: parseNumbers(line) };
     });
     need(parsed.length >= 2, 'Give at least two groups, one per line');
     need(parsed.every((g) => g.values.length >= 1), 'Every group needs at least one value');
@@ -732,6 +779,10 @@ export const abTest: Engine = {
     const se = Math.sqrt((pA * (1 - pA)) / nA + (pB * (1 - pB)) / nB);
     const zc = normalQuantile(1 - (1 - c) / 2);
     const diff = pB - pA;
+    // The z-test needs about 5 expected conversions and non-conversions in each group; below that, use Fisher's exact test.
+    const small = Math.min(nA, nB) * Math.min(pooled, 1 - pooled) < 5;
+    const exact = small ? fisherExact(cA, nA, cB, nB, alternative) : undefined;
+    const smallNote = 'Some expected counts are below 5, so the z-test p-value is only approximate';
     return out({
       rateA: percent(pA),
       rateB: percent(pB),
@@ -742,6 +793,28 @@ export const abTest: Engine = {
       p: clean(p),
       significant: p < 1 - c ? `yes: B ${diff > 0 ? 'beat' : 'did worse than'} A at ${clean(confidence)}% confidence` : `no: not significant at ${clean(confidence)}% confidence`,
       test: `two-proportion z-test, ${alternative}`,
+      fisherExactP: exact === undefined ? undefined : clean(exact),
+      warning: !small ? undefined : exact === undefined ? `${smallNote}; use Fisher's exact test.` : `${smallNote}; Fisher's exact test gives p ${clean(Number(exact.toPrecision(4)))}, ${exact < 1 - c ? 'also' : 'not'} significant at ${clean(confidence)}% confidence.`,
     });
   },
 };
+
+/**
+ * Fisher's exact test on the 2 × 2 table of conversions: the hypergeometric chance of A's count given the totals.
+ * greater asks whether B converts better (A's count is low); two-sided adds every table no more likely than the one seen.
+ */
+function fisherExact(cA: number, nA: number, cB: number, nB: number, alternative: string): number | undefined {
+  const k = cA + cB, total = nA + nB;
+  const lnChoose = (n: number, r: number) => lnGamma(n + 1) - lnGamma(r + 1) - lnGamma(n - r + 1);
+  const lnAll = lnChoose(total, k);
+  const prob = (a: number) => Math.exp(lnChoose(nA, a) + lnChoose(nB, k - a) - lnAll);
+  const lo = Math.max(0, k - nB), hi = Math.min(k, nA);
+  if (hi - lo > 1e6) return undefined; // Too many tables to add up quickly; the warning then names no exact p.
+  const seen = prob(cA);
+  let p = 0;
+  for (let a = lo; a <= hi; a++) {
+    const pa = prob(a);
+    if (alternative === 'greater' ? a <= cA : alternative === 'less' ? a >= cA : pa <= seen * (1 + 1e-7)) p += pa;
+  }
+  return Math.min(1, p);
+}

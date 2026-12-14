@@ -1,7 +1,7 @@
 {
  "tool": "data-anonymizer",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Hashes checked with shasum -a 256 / Python hashlib over salt + value (as the worked example shows). Open (low): removing every column leaves an empty header and blank lines instead of refusing (\"nothing would be left\", as csv-cleaner does) (b-remove-all).",
  "cases": [
   {
@@ -172,6 +172,34 @@
     "method": "remove"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-semicolon-auto",
+   "kind": "edge",
+   "title": "a semicolon CSV (European Excel) is read with the default delimiter and written back with semicolons",
+   "args": {
+    "input": "name;city\nAda;London",
+    "columns": "name",
+    "method": "redact"
+   },
+   "expect": {
+    "text": "name;city\nREDACTED;London"
+   },
+   "source": "by hand: delimiter auto picks ; from the header (by-hand review 2026-12-14)"
+  },
+  {
+   "id": "b-one-column-header",
+   "kind": "breaking",
+   "title": "a semicolon CSV read with a comma names the likely separator",
+   "args": {
+    "input": "a;b\n1;2",
+    "columns": "b",
+    "delimiter": ","
+   },
+   "expect": {
+    "error": "semicolon-separated"
+   },
+   "source": "by-hand review 2026-12-14"
   }
  ]
 }

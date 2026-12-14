@@ -191,7 +191,12 @@ export function readTable(input: string, delimiter: string): Table {
 export function columnIndex(header: readonly string[], name: string): number {
   let matches = header.flatMap((column, i) => (column === name ? [i] : []));
   if (matches.length === 0) matches = header.flatMap((column, i) => (column.trim() === name.trim() ? [i] : []));
-  if (matches.length === 0) throw new ToolError(`No column named "${name}" (columns: ${header.join(', ')})`);
+  if (matches.length === 0) {
+    // A header read as one column usually means the wrong separator: say which one the text seems to use.
+    const guess = header.length === 1 ? likelySeparator(header[0]!, [header], '') : undefined;
+    const hint = guess === undefined ? '' : `; the header was read as one column and looks ${separatorName(guess)}-separated, so set the delimiter to ${guess === '\t' ? '\\t' : guess} (or auto)`;
+    throw new ToolError(`No column named "${name}" (columns: ${header.map((column) => `"${column}"`).join(', ')})${hint}`);
+  }
   if (matches.length > 1) throw new ToolError(`Column name "${name}" appears ${matches.length} times in the header; rename the duplicates first`);
   return matches[0]!;
 }

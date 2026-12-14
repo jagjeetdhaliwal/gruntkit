@@ -1,34 +1,244 @@
 {
  "tool": "ab-test-significance",
  "testedBy": "data tester (agent)",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "notes": "Expected values from Python 3.12 statistics.NormalDist with the pooled two-proportion z-test and the unpooled Wald interval for the difference, as the description promises.",
  "cases": [
-  { "id": "n-b-wins", "kind": "normal", "title": "10% vs 12.5% on 2000 each", "args": { "visitorsA": 2000, "conversionsA": 200, "visitorsB": 2000, "conversionsB": 250 },
-    "expect": { "data": { "rateA": "10%", "rateB": "12.5%", "uplift": "25% relative", "difference": "2.5 percentage points", "z": 2.5019554168, "p": 0.0123509477112, "significant": "yes: B beat A at 95% confidence" }, "contains": ["95% interval: 0.5431008", "to 4.456899"] },
-    "source": "Python statistics.NormalDist: pooled p = 0.1125, z = 0.025 / sqrt(0.1125 * 0.8875 * 0.001)" },
-  { "id": "n-one-sided-99", "kind": "normal", "title": "one-sided (greater) at 99%", "args": { "visitorsA": 2000, "conversionsA": 200, "visitorsB": 2000, "conversionsB": 250, "alternative": "greater", "confidence": 99 },
-    "expect": { "data": { "p": 0.0061754738556, "significant": "yes: B beat A at 99% confidence" }, "contains": ["99% interval: -0.07180142", "to 5.071801"] },
-    "source": "Python statistics.NormalDist: 1 - Phi(2.5019554168)" },
-  { "id": "n-b-worse", "kind": "normal", "title": "B did worse, just significant", "args": { "visitorsA": 1000, "conversionsA": 150, "visitorsB": 1000, "conversionsB": 120 },
-    "expect": { "data": { "z": -1.96304980762, "p": 0.0496403868654, "difference": "-3 percentage points", "uplift": "-20% relative", "significant": "yes: B did worse than A at 95% confidence" } },
-    "source": "Python statistics.NormalDist" },
-  { "id": "e-less-when-b-better", "kind": "edge", "title": "alternative less when B is better gives a large p", "args": { "visitorsA": 1000, "conversionsA": 100, "visitorsB": 1000, "conversionsB": 130, "alternative": "less" },
-    "expect": { "data": { "p": 0.982255774767, "significant": "no: not significant at 95% confidence" } },
-    "source": "Python statistics.NormalDist: Phi(2.10274060562)" },
-  { "id": "e-zero-a", "kind": "edge", "title": "A has no conversions (relative uplift undefined)", "args": { "visitorsA": 1000, "conversionsA": 0, "visitorsB": 1000, "conversionsB": 5 },
-    "expect": { "data": { "rateA": "0%", "rateB": "0.5%", "difference": "0.5 percentage points", "z": 2.2388683142, "p": 0.0251644857003 } },
-    "source": "Python statistics.NormalDist" },
-  { "id": "e-one-visitor", "kind": "edge", "title": "one visitor in each group", "args": { "visitorsA": 1, "conversionsA": 0, "visitorsB": 1, "conversionsB": 1 },
-    "expect": { "data": { "z": 1.41421356237, "p": 0.15729920705 } },
-    "source": "pooled p = 0.5, se = sqrt(0.5); z = sqrt(2)" },
-  { "id": "e-huge", "kind": "edge", "title": "ten million visitors each", "args": { "visitorsA": 10000000, "conversionsA": 1000000, "visitorsB": 10000000, "conversionsB": 1001000 },
-    "expect": { "data": { "z": 0.745190423371, "p": 0.456156611394, "difference": "0.01 percentage points" } },
-    "source": "Python statistics.NormalDist" },
-  { "id": "b-all-converted", "kind": "breaking", "title": "both groups at 100%", "args": { "visitorsA": 10, "conversionsA": 10, "visitorsB": 10, "conversionsB": 10 }, "outcome": "refused" },
-  { "id": "b-more-conv-than-visitors", "kind": "breaking", "title": "more conversions than visitors in B", "args": { "visitorsA": 10, "conversionsA": 1, "visitorsB": 10, "conversionsB": 11 }, "expect": { "error": "Conversions must be" } },
-  { "id": "b-fractional", "kind": "breaking", "title": "fractional visitors", "args": { "visitorsA": 10.5, "conversionsA": 1, "visitorsB": 10, "conversionsB": 1 }, "expect": { "error": "whole number" } },
-  { "id": "b-confidence-100", "kind": "breaking", "title": "confidence of 100%", "args": { "visitorsA": 100, "conversionsA": 10, "visitorsB": 100, "conversionsB": 12, "confidence": 100 }, "expect": { "error": "confidence" } },
-  { "id": "b-zero-visitors", "kind": "breaking", "title": "no visitors in A", "args": { "visitorsA": 0, "conversionsA": 0, "visitorsB": 100, "conversionsB": 12 }, "outcome": "refused" }
+  {
+   "id": "n-b-wins",
+   "kind": "normal",
+   "title": "10% vs 12.5% on 2000 each",
+   "args": {
+    "visitorsA": 2000,
+    "conversionsA": 200,
+    "visitorsB": 2000,
+    "conversionsB": 250
+   },
+   "expect": {
+    "data": {
+     "rateA": "10%",
+     "rateB": "12.5%",
+     "uplift": "25% relative",
+     "difference": "2.5 percentage points",
+     "z": 2.5019554168,
+     "p": 0.0123509477112,
+     "significant": "yes: B beat A at 95% confidence"
+    },
+    "contains": [
+     "95% interval: 0.5431008",
+     "to 4.456899"
+    ]
+   },
+   "source": "Python statistics.NormalDist: pooled p = 0.1125, z = 0.025 / sqrt(0.1125 * 0.8875 * 0.001)"
+  },
+  {
+   "id": "n-one-sided-99",
+   "kind": "normal",
+   "title": "one-sided (greater) at 99%",
+   "args": {
+    "visitorsA": 2000,
+    "conversionsA": 200,
+    "visitorsB": 2000,
+    "conversionsB": 250,
+    "alternative": "greater",
+    "confidence": 99
+   },
+   "expect": {
+    "data": {
+     "p": 0.0061754738556,
+     "significant": "yes: B beat A at 99% confidence"
+    },
+    "contains": [
+     "99% interval: -0.07180142",
+     "to 5.071801"
+    ]
+   },
+   "source": "Python statistics.NormalDist: 1 - Phi(2.5019554168)"
+  },
+  {
+   "id": "n-b-worse",
+   "kind": "normal",
+   "title": "B did worse, just significant",
+   "args": {
+    "visitorsA": 1000,
+    "conversionsA": 150,
+    "visitorsB": 1000,
+    "conversionsB": 120
+   },
+   "expect": {
+    "data": {
+     "z": -1.96304980762,
+     "p": 0.0496403868654,
+     "difference": "-3 percentage points",
+     "uplift": "-20% relative",
+     "significant": "yes: B did worse than A at 95% confidence"
+    }
+   },
+   "source": "Python statistics.NormalDist"
+  },
+  {
+   "id": "e-less-when-b-better",
+   "kind": "edge",
+   "title": "alternative less when B is better gives a large p",
+   "args": {
+    "visitorsA": 1000,
+    "conversionsA": 100,
+    "visitorsB": 1000,
+    "conversionsB": 130,
+    "alternative": "less"
+   },
+   "expect": {
+    "data": {
+     "p": 0.982255774767,
+     "significant": "no: not significant at 95% confidence"
+    }
+   },
+   "source": "Python statistics.NormalDist: Phi(2.10274060562)"
+  },
+  {
+   "id": "e-zero-a",
+   "kind": "edge",
+   "title": "A has no conversions (relative uplift undefined)",
+   "args": {
+    "visitorsA": 1000,
+    "conversionsA": 0,
+    "visitorsB": 1000,
+    "conversionsB": 5
+   },
+   "expect": {
+    "data": {
+     "rateA": "0%",
+     "rateB": "0.5%",
+     "difference": "0.5 percentage points",
+     "z": 2.2388683142,
+     "p": 0.0251644857003
+    }
+   },
+   "source": "Python statistics.NormalDist"
+  },
+  {
+   "id": "e-one-visitor",
+   "kind": "edge",
+   "title": "one visitor in each group",
+   "args": {
+    "visitorsA": 1,
+    "conversionsA": 0,
+    "visitorsB": 1,
+    "conversionsB": 1
+   },
+   "expect": {
+    "data": {
+     "z": 1.41421356237,
+     "p": 0.15729920705
+    }
+   },
+   "source": "pooled p = 0.5, se = sqrt(0.5); z = sqrt(2)"
+  },
+  {
+   "id": "e-huge",
+   "kind": "edge",
+   "title": "ten million visitors each",
+   "args": {
+    "visitorsA": 10000000,
+    "conversionsA": 1000000,
+    "visitorsB": 10000000,
+    "conversionsB": 1001000
+   },
+   "expect": {
+    "data": {
+     "z": 0.745190423371,
+     "p": 0.456156611394,
+     "difference": "0.01 percentage points"
+    }
+   },
+   "source": "Python statistics.NormalDist"
+  },
+  {
+   "id": "b-all-converted",
+   "kind": "breaking",
+   "title": "both groups at 100%",
+   "args": {
+    "visitorsA": 10,
+    "conversionsA": 10,
+    "visitorsB": 10,
+    "conversionsB": 10
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "b-more-conv-than-visitors",
+   "kind": "breaking",
+   "title": "more conversions than visitors in B",
+   "args": {
+    "visitorsA": 10,
+    "conversionsA": 1,
+    "visitorsB": 10,
+    "conversionsB": 11
+   },
+   "expect": {
+    "error": "Conversions must be"
+   }
+  },
+  {
+   "id": "b-fractional",
+   "kind": "breaking",
+   "title": "fractional visitors",
+   "args": {
+    "visitorsA": 10.5,
+    "conversionsA": 1,
+    "visitorsB": 10,
+    "conversionsB": 1
+   },
+   "expect": {
+    "error": "whole number"
+   }
+  },
+  {
+   "id": "b-confidence-100",
+   "kind": "breaking",
+   "title": "confidence of 100%",
+   "args": {
+    "visitorsA": 100,
+    "conversionsA": 10,
+    "visitorsB": 100,
+    "conversionsB": 12,
+    "confidence": 100
+   },
+   "expect": {
+    "error": "confidence"
+   }
+  },
+  {
+   "id": "b-zero-visitors",
+   "kind": "breaking",
+   "title": "no visitors in A",
+   "args": {
+    "visitorsA": 0,
+    "conversionsA": 0,
+    "visitorsB": 100,
+    "conversionsB": 12
+   },
+   "outcome": "refused"
+  },
+  {
+   "id": "e-small-sample-fisher",
+   "kind": "edge",
+   "title": "1 of 20 against 6 of 20 warns and gives Fisher's exact p",
+   "args": {
+    "visitorsA": 20,
+    "conversionsA": 1,
+    "visitorsB": 20,
+    "conversionsB": 6
+   },
+   "expect": {
+    "data": {
+     "fisherExactP": 0.0914760914761
+    },
+    "contains": [
+     "warning: Some expected counts are below 5"
+    ]
+   },
+   "source": "Python math.comb hypergeometric, two-sided: 0.09147609147609148 (by-hand review 2026-12-14)"
+  }
  ]
 }

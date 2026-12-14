@@ -57,16 +57,36 @@ const PHYSICAL: Record<Kind, number> = { boolean: 0, int64: 2, double: 5, string
 const INT = /^[+-]?\d+$/;
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-/** The narrowest type every non-empty value of a column fits. */
-function kindOf(values: string[]): Kind {
+/** A decimal number as sign, digits without outer zeros and exponent, so equal values give equal keys. */
+function decimalKey(text: string): string {
+  const m = /^([+-]?)(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(text.trim());
+  if (!m) return text;
+  let digits = `${m[2]}${m[3]}`;
+  let exp = Number(m[4] ?? 0) - m[3]!.length;
+  digits = digits.replace(/^0+/, '');
+  const trailing = digits.length - digits.replace(/0+$/, '').length;
+  digits = digits.slice(0, digits.length - trailing);
+  exp += trailing;
+  return digits === '' ? '0' : `${m[1] === '-' ? '-' : ''}${digits}e${exp}`;
+}
+
+/** True when a DOUBLE holds the number exactly as written (no digits lost, as 99999999999999999999 would be). */
+const fitsDouble = (text: string) => (INT.test(text) ? BigInt(Number(text)) === BigInt(text) : decimalKey(text) === decimalKey(String(Number(text))));
+
+/** The narrowest type every non-empty value of a column fits, and a value too precise for a number type if that kept it as text. */
+function kindOf(values: string[]): { kind: Kind; tooPrecise?: string } {
   const filled = values.map((v) => v.trim()).filter((v) => v !== '');
-  if (filled.length === 0) return 'string';
+  if (filled.length === 0) return { kind: 'string' };
   // Leading zeros (codes, phone numbers) keep a column as text.
   const zeroLed = filled.some((v) => /^[+-]?0\d/.test(v));
-  if (!zeroLed && filled.every((v) => INT.test(v) && BigInt(v) >= -(2n ** 63n) && BigInt(v) < 2n ** 63n)) return 'int64';
-  if (!zeroLed && filled.every((v) => DECIMAL.test(v) && Number.isFinite(Number(v)))) return 'double';
-  if (filled.every((v) => /^(true|false)$/i.test(v))) return 'boolean';
-  return 'string';
+  if (!zeroLed && filled.every((v) => INT.test(v) && BigInt(v) >= -(2n ** 63n) && BigInt(v) < 2n ** 63n)) return { kind: 'int64' };
+  if (!zeroLed && filled.every((v) => DECIMAL.test(v) && Number.isFinite(Number(v)))) {
+    // Numbers with more digits than a DOUBLE keeps (long IDs, account numbers) stay text rather than being rounded.
+    const tooPrecise = filled.find((v) => !fitsDouble(v));
+    return tooPrecise === undefined ? { kind: 'double' } : { kind: 'string', tooPrecise };
+  }
+  if (filled.every((v) => /^(true|false)$/i.test(v))) return { kind: 'boolean' };
+  return { kind: 'string' };
 }
 
 class Bytes {
@@ -113,8 +133,9 @@ function pageBody(values: (string | null)[], kind: Kind, optional: boolean): Uin
   return Uint8Array.from(out.parts);
 }
 
-export function writeParquet(header: string[], rows: string[][], options: { emptyAsNull: boolean; types: 'auto' | 'string' }): { bytes: Uint8Array; kinds: Kind[] } {
-  const kinds = header.map((_, c) => (options.types === 'string' ? 'string' : kindOf(rows.map((r) => r[c]!))));
+export function writeParquet(header: string[], rows: string[][], options: { emptyAsNull: boolean; types: 'auto' | 'string' }): { bytes: Uint8Array; kinds: Kind[]; tooPrecise: (string | undefined)[] } {
+  const found = header.map((_, c) => (options.types === 'string' ? { kind: 'string' as Kind } : kindOf(rows.map((r) => r[c]!))));
+  const kinds = found.map((f) => f.kind);
   const file = new Bytes();
   file.add([0x50, 0x41, 0x52, 0x31]);
   const chunks: { offset: number; size: number; kind: Kind; name: string; optional: boolean }[] = [];
@@ -154,7 +175,7 @@ export function writeParquet(header: string[], rows: string[][], options: { empt
   file.add(meta);
   file.u32(meta.length);
   file.add([0x50, 0x41, 0x52, 0x31]);
-  return { bytes: Uint8Array.from(file.parts), kinds };
+  return { bytes: Uint8Array.from(file.parts), kinds, tooPrecise: found.map((f) => f.tooPrecise) };
 }
 
 export const csvToParquet: Engine = {
@@ -163,7 +184,7 @@ export const csvToParquet: Engine = {
   params: {
     input: { type: 'text', required: true, description: 'The CSV text; the first row is the header and gives the column names.' },
     delimiter: { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' },
-    types: { type: 'enum', values: ['auto', 'string'], default: 'auto', description: 'auto: a column of whole numbers becomes INT64, of numbers DOUBLE, of true/false BOOLEAN, and anything else UTF-8 text (codes with leading zeros stay text). string: every column is text.' },
+    types: { type: 'enum', values: ['auto', 'string'], default: 'auto', description: 'auto: a column of whole numbers becomes INT64, of numbers DOUBLE, of true/false BOOLEAN, and anything else UTF-8 text (codes with leading zeros, and numbers too long for a DOUBLE to hold exactly, stay text). string: every column is text.' },
     emptyAsNull: { type: 'boolean', default: true, description: 'Write an empty text field as null; off keeps it as an empty string. Empty fields in number and true/false columns are always null.' },
     name: { type: 'string', default: 'data', description: 'Name of the .parquet file, without the extension.' },
   },
@@ -175,13 +196,16 @@ export const csvToParquet: Engine = {
       if (seen.has(h)) throw new ToolError(`The column name "${h}" appears twice; Parquet column names must be unique`);
       seen.add(h);
     }
-    const { bytes, kinds } = writeParquet(header, rows, { emptyAsNull, types: types as 'auto' | 'string' });
+    const { bytes, kinds, tooPrecise } = writeParquet(header, rows, { emptyAsNull, types: types as 'auto' | 'string' });
+    const kept = header.flatMap((h, i) => (tooPrecise[i] === undefined ? [] : [`${h} (${tooPrecise[i]})`]));
+    const note = kept.length ? `Kept as text so no digits are lost: ${kept.join(', ')} ${kept.length === 1 ? 'has' : 'have'} more digits than a DOUBLE holds exactly.` : '';
     const fileName = `${String(name).replace(/^.*[\\/]/, '').replace(/\.parquet$/i, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'data'}.parquet`;
     const label: Record<Kind, string> = { int64: 'INT64', double: 'DOUBLE', boolean: 'BOOLEAN', string: 'STRING (UTF-8)' };
     return {
       text: [`${fileName}: ${rows.length} row${rows.length === 1 ? '' : 's'}, ${header.length} column${header.length === 1 ? '' : 's'}, uncompressed`, ...header.map((h, i) => `  ${h}: ${label[kinds[i]!]}`)].join('\n'),
       data: { file: fileName, rows: rows.length, columns: header.map((h, i) => ({ name: h, type: label[kinds[i]!] })) },
       files: [{ name: fileName, type: 'application/vnd.apache.parquet', bytes }],
+      ...(note ? { note } : {}),
     };
   },
 };

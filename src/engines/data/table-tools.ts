@@ -438,10 +438,21 @@ export const htmlTableToCsv: Engine = {
 // ---------------------------------------------------------------- SQL INSERT to CSV
 
 type SqlValue = { text: string; isNull: boolean };
+type SqlInsert = { table: string; columns: string[] | undefined; rows: SqlValue[][] };
 
-/** Read the INSERT statements of a SQL script: table name, column list (if given) and rows of values. */
-export function readInserts(sql: string): { table: string; columns: string[] | undefined; rows: SqlValue[][] }[] {
-  const out: { table: string; columns: string[] | undefined; rows: SqlValue[][] }[] = [];
+// mysqldump marks: backtick names, ENGINE=, LOCK TABLES, /*!40101 ... */ version comments, SET NAMES.
+const MYSQL_DUMP = /`|\bENGINE\s*=|\bLOCK\s+TABLES\b|\/\*!\d|\bAUTO_INCREMENT\b|\bSET\s+NAMES\b/i;
+// SQLite .dump and pg_dump marks: these write a backslash as itself.
+const STANDARD_DUMP = /\bPRAGMA\b|\bBEGIN\s+TRANSACTION\b|standard_conforming_strings|\bpg_catalog\b|\bSET\s+search_path\b|'::\w/i;
+const CONSTRAINT = /^(PRIMARY|KEY|UNIQUE|CONSTRAINT|INDEX|FOREIGN|CHECK|FULLTEXT|SPATIAL|EXCLUDE|LIKE|PERIOD)\b/i;
+
+/**
+ * Read the INSERT statements of a SQL script (table name, column list if given, rows of values) and the column
+ * names of each CREATE TABLE. `backslash` reads \ as an escape inside '...' (MySQL); E'...' strings always do.
+ */
+export function readInserts(sql: string, backslash = true): { inserts: SqlInsert[]; creates: Map<string, string[]> } {
+  const out: SqlInsert[] = [];
+  const creates = new Map<string, string[]>();
   let i = 0;
   const n = sql.length;
   const fail = (why: string): never => {
@@ -461,22 +472,22 @@ export function readInserts(sql: string): { table: string; columns: string[] | u
     if (sql.slice(i, i + w.length).toUpperCase() === w && !/[\w$]/.test(sql[i + w.length] ?? '')) { i += w.length; return true; }
     return false;
   };
-  const quoted = (open: string, close: string): string => {
+  const quoted = (open: string, close: string, escapes = backslash): string => {
     i++;
     let text = '';
     while (i < n) {
       const ch = sql[i]!;
-      if (ch === close) {
-        if (sql[i + 1] === close) { text += close; i += 2; continue; }
-        i++;
-        return text;
-      }
-      if (ch === '\\' && open === "'") {
+      if (ch === '\\' && open === "'" && escapes) {
         const next = sql[i + 1] ?? '';
         const map: Record<string, string> = { n: '\n', r: '\r', t: '\t', '0': '\0', b: '\b', Z: '\x1a' };
         text += map[next] ?? next;
         i += 2;
         continue;
+      }
+      if (ch === close) {
+        if (sql[i + 1] === close) { text += close; i += 2; continue; }
+        i++;
+        return text;
       }
       text += ch;
       i++;
@@ -500,24 +511,39 @@ export function readInserts(sql: string): { table: string; columns: string[] | u
     while (sql[i] === '.') { i++; name = identifier(); space(); }
     return name;
   };
-  const value = (): SqlValue => {
-    space();
-    const ch = sql[i];
-    if (ch === "'") return { text: quoted("'", "'"), isNull: false };
-    if ((ch === 'N' || ch === 'n' || ch === 'E' || ch === 'e') && sql[i + 1] === "'") { i++; return { text: quoted("'", "'"), isNull: false }; }
-    if ((ch === 'X' || ch === 'x') && sql[i + 1] === "'") { i++; return { text: `0x${quoted("'", "'").toUpperCase()}`, isNull: false }; }
-    // Anything else (a number, NULL, TRUE, a function call) up to the next comma or closing bracket at this depth.
-    const start = i;
+  /** Move to the next comma or closing bracket at this depth, past strings and nested brackets. */
+  const skipItem = () => {
     let depth = 0;
     while (i < n) {
       const c = sql[i]!;
       if (c === "'") { quoted("'", "'"); continue; }
+      if (c === '"' || c === '`') { quoted(c, c); continue; }
       if (c === '(') depth++;
-      else if (c === ')') { if (depth === 0) break; depth--; }
-      else if (c === ',' && depth === 0) break;
+      else if (c === ')') { if (depth === 0) return; depth--; }
+      else if (c === ',' && depth === 0) return;
       i++;
     }
-    const raw = sql.slice(start, i).trim();
+  };
+  const value = (): SqlValue => {
+    space();
+    const ch = sql[i];
+    let text: string | undefined;
+    if (ch === "'") text = quoted("'", "'");
+    else if ((ch === 'N' || ch === 'n') && sql[i + 1] === "'") { i++; text = quoted("'", "'"); }
+    else if ((ch === 'E' || ch === 'e') && sql[i + 1] === "'") { i++; text = quoted("'", "'", true); }
+    else if ((ch === 'X' || ch === 'x') && sql[i + 1] === "'") { i++; text = `0x${quoted("'", "'").toUpperCase()}`; }
+    if (text !== undefined) {
+      // A PostgreSQL cast such as '2024-01-01'::date only names the type.
+      space();
+      if (sql.startsWith('::', i)) skipItem();
+      return { text, isNull: false };
+    }
+    // Anything else (a number, NULL, TRUE, a function call) up to the next comma or closing bracket at this depth.
+    const start = i;
+    skipItem();
+    let raw = sql.slice(start, i).trim();
+    const cast = /^([^'":()]+?)\s*::/.exec(raw);
+    if (cast) raw = cast[1]!;
     if (raw === '') fail('expected a value');
     if (/^null$/i.test(raw)) return { text: '', isNull: true };
     if (/^true$/i.test(raw)) return { text: 'TRUE', isNull: false };
@@ -536,6 +562,17 @@ export function readInserts(sql: string): { table: string; columns: string[] | u
       if (sql[i] === ')') { i++; return items; }
       fail('expected "," or ")"');
     }
+  };
+  /** The column names of CREATE TABLE name (...), leaving out keys and constraints. */
+  const createColumns = (): string[] => {
+    const names: string[] = [];
+    list(() => {
+      space();
+      if (CONSTRAINT.test(sql.slice(i, i + 12))) { skipItem(); return; }
+      names.push(identifier());
+      skipItem();
+    });
+    return names;
   };
   while (i < n) {
     space();
@@ -561,6 +598,18 @@ export function readInserts(sql: string): { table: string; columns: string[] | u
         break;
       }
       out.push({ table, columns, rows });
+    } else if (word('CREATE')) {
+      for (const modifier of ['GLOBAL', 'LOCAL', 'TEMPORARY', 'TEMP', 'UNLOGGED']) word(modifier);
+      if (word('TABLE')) {
+        if (word('IF')) { word('NOT'); word('EXISTS'); }
+        // A table definition that cannot be read only costs the header names.
+        const before = i;
+        try {
+          const table = qualified();
+          space();
+          if (sql[i] === '(') { const names = createColumns(); if (names.length > 0 && !creates.has(table)) creates.set(table, names); }
+        } catch { i = before; }
+      }
     }
     // Skip to the end of this statement.
     while (i < n && sql[i] !== ';') {
@@ -571,44 +620,61 @@ export function readInserts(sql: string): { table: string; columns: string[] | u
     i++;
     if (i <= at) i = at + 1;
   }
-  return out;
+  return { inserts: out, creates };
+}
+
+/**
+ * Read a dump in its own string rules: a mysqldump reads \ as an escape; SQLite and pg_dump write it as itself.
+ * With no sign of either, standard SQL is tried first and MySQL escapes when that fails.
+ */
+function readDump(sql: string): ReturnType<typeof readInserts> {
+  if (MYSQL_DUMP.test(sql)) return readInserts(sql, true);
+  if (STANDARD_DUMP.test(sql)) return readInserts(sql, false);
+  try {
+    return readInserts(sql, false);
+  } catch (error) {
+    try { return readInserts(sql, true); } catch { throw error; }
+  }
 }
 
 export const sqlInsertToCsv: Engine = {
   id: 'sql-insert-to-csv',
   params: {
-    input: { type: 'text', required: true, description: 'SQL holding INSERT INTO ... VALUES statements, such as a mysqldump, pg_dump --inserts or SQLite .dump file; other statements are skipped.' },
+    input: { type: 'text', required: true, description: 'SQL holding INSERT INTO ... VALUES statements, such as a mysqldump, pg_dump --inserts or SQLite .dump file; other statements are skipped. Column names come from the INSERT or from the CREATE TABLE.' },
     table: { type: 'string', default: '', description: 'The table to take rows from; empty takes the first table inserted into.' },
     nullAs: { type: 'string', default: '', description: 'Text to write for NULL; empty leaves the field empty.' },
     delimiter: outDelimiterParam,
   },
   run({ input, table: wanted, nullAs, delimiter }) {
     const sep = resolveDelimiter(delimiter);
-    const statements = readInserts(String(input));
+    const { inserts: statements, creates } = readDump(String(input));
     if (statements.length === 0) throw new ToolError('No INSERT ... VALUES statement found');
     const tables = [...new Set(statements.map((s) => s.table))];
     const want = String(wanted).trim();
     const table = want ? tables.find((t) => t === want) ?? tables.find((t) => t.toLowerCase() === want.toLowerCase()) : tables[0];
     if (!table) throw new ToolError(`No INSERT into "${want}"; the SQL inserts into ${tables.join(', ')}`);
     const chosen = statements.filter((s) => s.table === table);
-    // Columns are the union of the named column lists, in order; statements without a list use positions.
-    const header: string[] = [];
+    // Columns: the CREATE TABLE's, then any other names the INSERTs list. Rows without a list fill them by
+    // position, and any values past the last name get column<N>.
+    const defined = creates.get(table) ?? [...creates].find(([name]) => name.toLowerCase() === table.toLowerCase())?.[1];
+    const header: string[] = [...(defined ?? [])];
     for (const s of chosen) for (const c of s.columns ?? []) if (!header.includes(c)) header.push(c);
-    const widest = maxOf(chosen.flatMap((s) => s.rows.map((r) => r.length)));
-    if (header.length === 0) for (let c = 0; c < widest; c++) header.push(`column${c + 1}`);
+    const positional = chosen.filter((s) => !s.columns);
+    const widest = maxOf([0, ...positional.flatMap((s) => s.rows.map((r) => r.length))]);
+    for (let c = header.length; c < widest; c++) header.push(`column${c + 1}`);
     const rows: string[][] = [];
     for (const s of chosen) {
       for (const r of s.rows) {
         if (s.columns && r.length !== s.columns.length) throw new ToolError(`An INSERT into ${table} lists ${plural(s.columns.length, 'column')} but has a row of ${plural(r.length, 'value')}`);
         const row = Array<string>(header.length).fill('');
-        r.forEach((v, c) => {
-          const at = s.columns ? header.indexOf(s.columns[c]!) : c;
-          if (at >= 0 && at < header.length) row[at] = v.isNull ? String(nullAs) : v.text;
-        });
+        r.forEach((v, c) => { row[s.columns ? header.indexOf(s.columns[c]!) : c] = v.isNull ? String(nullAs) : v.text; });
         rows.push(row);
       }
     }
-    return { text: writeCsv([header, ...rows], sep), data: { table, rows: rows.length, columns: header, tables } };
+    const note = !defined && positional.length > 0 && positional.length < chosen.length
+      ? `Some INSERTs into ${table} give no column list and no CREATE TABLE names the columns, so their values were placed by position: check that the columns line up.`
+      : '';
+    return { text: writeCsv([header, ...rows], sep), data: { table, rows: rows.length, columns: header, tables }, ...(note ? { note } : {}) };
   },
 };
 
@@ -637,7 +703,7 @@ export const dataAnonymizer: Engine = {
   id: 'data-anonymizer',
   params: {
     input: inputParam,
-    delimiter: outDelimiterParam,
+    delimiter: { ...delimiterParam, description: `${delimiterParam.description} The output uses the same separator.` },
     columns: { type: 'string', required: true, description: 'The columns to anonymise, comma-separated (a name holding a comma can be double-quoted).' },
     method: { type: 'enum', values: ANON_METHODS, default: 'hash', description: 'hash: a SHA-256 of the value with the salt, so equal values stay equal and joins still work. mask: hide all but the last characters (emails keep their first letter and domain). redact: replace with a fixed text. pseudonym: "<column> 1", "<column> 2", ... numbered by first appearance. remove: drop the columns.' },
     salt: { type: 'string', default: '', secret: true, description: 'For hash: secret text mixed into every value so the hashes cannot be looked up; use the same salt to get the same hashes again.' },
@@ -646,7 +712,7 @@ export const dataAnonymizer: Engine = {
     replacement: { type: 'string', default: 'REDACTED', description: 'For redact: the text that replaces each value.' },
   },
   async run({ input, delimiter, columns, method, salt, length, keep, replacement }) {
-    const sep = resolveDelimiter(delimiter);
+    const sep = pickDelimiter(delimiter, input);
     const { header, rows } = readTable(input, sep);
     const indexes = columnList(header, columns);
     if (indexes.length === 0) throw new ToolError('"columns" is empty; name the columns to anonymise');
@@ -689,6 +755,10 @@ export const dataAnonymizer: Engine = {
 
 const LOCAL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
 const LABEL = /^(?!-)[A-Za-z0-9-]{1,63}(?<!-)$/;
+// RFC 5322 quoted local part: printable ASCII and spaces in double quotes, with \" and \\ escaped.
+const QUOTED_LOCAL = /^"(?:[\x20\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])*"$/;
+/** An address whose local part is quoted, as in "john doe"@example.com: one entry even with spaces or commas inside. */
+const QUOTED_ADDRESS = /(?<=^|[\s,;<(:])"(?:[^"\\\r\n]|\\.)*"@[^\s,;<>"]+/g;
 const ROLE = new Set(['admin', 'administrator', 'billing', 'contact', 'enquiries', 'help', 'hello', 'info', 'jobs', 'marketing', 'noreply', 'no-reply', 'office', 'postmaster', 'sales', 'support', 'webmaster', 'abuse', 'team', 'careers', 'press']);
 const TYPOS: Record<string, string> = {
   'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmaill.com': 'gmail.com',
@@ -702,11 +772,12 @@ const TYPOS: Record<string, string> = {
 export function emailProblem(address: string): string {
   const at = address.lastIndexOf('@');
   if (at < 0) return 'no @';
-  if (address.indexOf('@') !== at) return 'more than one @';
   const local = address.slice(0, at), domain = address.slice(at + 1);
+  const quoted = QUOTED_LOCAL.test(local);
+  if (!quoted && address.indexOf('@') !== at) return 'more than one @';
   if (!local) return 'nothing before the @';
   if (local.length > 64) return 'the part before the @ is longer than 64 characters';
-  if (!LOCAL.test(local)) return /\.\.|^\.|\.$/.test(local) ? 'a misplaced dot before the @' : 'a character not allowed before the @';
+  if (!quoted && !LOCAL.test(local)) return /\.\.|^\.|\.$/.test(local) ? 'a misplaced dot before the @' : 'a character not allowed before the @';
   if (!domain) return 'nothing after the @';
   if (domain.length > 253) return 'the domain is longer than 253 characters';
   const labels = domain.split('.');
@@ -716,8 +787,20 @@ export function emailProblem(address: string): string {
   return '';
 }
 
-const tokens = (text: string): string[] => text.split(/[\n\r,;\s]+/)
+const plainTokens = (text: string): string[] => text.split(/[\n\r,;\s]+/)
   .map((p) => p.trim().replace(/^mailto:/i, '').replace(/^["'(<[]+|[>"')\].]+$/g, '')).filter(Boolean);
+
+/** The words of a stretch of text, keeping each address with a quoted local part whole. */
+function tokens(text: string): string[] {
+  const out: string[] = [];
+  let last = 0;
+  for (const match of text.matchAll(QUOTED_ADDRESS)) {
+    pushAll(out, plainTokens(text.slice(last, match.index)));
+    out.push(match[0].replace(/[>)\].]+$/, ''));
+    last = match.index + match[0].length;
+  }
+  return pushAll(out, plainTokens(text.slice(last)));
+}
 
 /**
  * The entries of an address list. "Name <address>" gives the address; its display name, quoted or not, may hold
@@ -728,7 +811,8 @@ function splitAddresses(text: string): string[] {
   const pieces: string[] = [];
   let last = 0;
   for (const match of text.matchAll(/<([^<>]+)>/g)) {
-    const before = text.slice(last, match.index).replace(/"(?:[^"\\]|\\.)*"/g, ' ');
+    // Quoted display names are blanked; a quoted local part (followed by @) is an address and stays.
+    const before = text.slice(last, match.index).replace(/"(?:[^"\\]|\\.)*"(@?)/g, (quoted, at: string) => (at ? quoted : ' '));
     // Before the display name: entries of their own. In it: words, and any bare address written there.
     const cut = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'), before.lastIndexOf(';'));
     pushAll(pushAll(pieces, tokens(before.slice(0, cut + 1))), tokens(before.slice(cut + 1)).filter((token) => token.includes('@'))).push(match[1]!.trim());
@@ -783,6 +867,7 @@ export const emailListCleaner: Engine = {
       roles.length ? `${count(roles.length, 'role address', 'role addresses')} removed: ${roles.join(', ')}` : '',
       fixed.length ? `Typos fixed: ${fixed.map((f) => `${f.from} -> ${f.to}`).join(', ')}` : '',
     ].filter(Boolean);
-    return { text: kept.join('\n'), data: { kept: kept.length, entries: pieces.length, duplicates, invalid, roles, fixed, summary: notes.join('\n') } };
+    // The summary goes under the list as a note, so what was dropped or corrected, and why, is seen.
+    return { text: kept.join('\n'), data: { kept: kept.length, entries: pieces.length, duplicates, invalid, roles, fixed, summary: notes.join('\n') }, note: notes.join('\n') };
   },
 };
