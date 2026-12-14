@@ -232,6 +232,8 @@ export const round12 = (n: number) => Number(n.toPrecision(12));
 
 const inputParam: Param = { type: 'text', description: 'The CSV text; the first row is the header.', required: true };
 const delimiterParam: Param = { type: 'string', description: 'Field separator, one character (use \\t for tab).', default: ',' };
+// What exported data and pandas commonly write for "no value".
+const MISSING_MARKERS = 'NA, N/A, #N/A, null, None, NaN, nil, -';
 
 // ---------------------------------------------------------------- convert
 
@@ -357,10 +359,23 @@ export const csvValidate: Engine = {
 
 export const csvAnalyze: Engine = {
   id: 'csv-analyze',
-  params: { input: inputParam, delimiter: delimiterParam },
-  run({ input, delimiter }) {
+  params: {
+    input: inputParam,
+    delimiter: delimiterParam,
+    missing: { type: 'string', description: 'Values that count as missing besides empty cells, comma-separated and matched whatever their letter case; clear it to count only empty cells.', default: MISSING_MARKERS },
+  },
+  run({ input, delimiter, missing }) {
     const sep = resolveDelimiter(delimiter);
     const { header, rows } = readTable(input, sep);
+    const markers = new Set(String(missing).split(',').map((value: string) => value.trim().toLowerCase()).filter(Boolean));
+    // Markers found, with how often each was written that way, for the note.
+    const found = new Map<string, number>();
+    const isMissing = (value: string) => {
+      if (value === '') return true;
+      if (!markers.has(value.toLowerCase())) return false;
+      found.set(value, (found.get(value) ?? 0) + 1);
+      return true;
+    };
     const seen = new Set<string>();
     let duplicateRows = 0;
     for (const row of rows) {
@@ -369,7 +384,8 @@ export const csvAnalyze: Engine = {
       else seen.add(key);
     }
     const columns = header.map((name, c) => {
-      const values = rows.map((row) => row[c]!.trim()).filter((value) => value !== '');
+      const absent = rows.map((row) => isMissing(row[c]!.trim()));
+      const values = rows.map((row) => row[c]!.trim()).filter((_, r) => !absent[r]);
       const missing = rows.length - values.length;
       const base = {
         name,
@@ -390,7 +406,7 @@ export const csvAnalyze: Engine = {
       const type = values.every((value) => /^(true|false)$/i.test(value)) ? 'boolean' as const : 'string' as const;
       // Mostly numbers: name the first value that kept the column from being numeric, so it can be fixed.
       const numeric = numbers.filter((n) => n !== undefined).length;
-      const odd = rows.findIndex((row) => row[c]!.trim() !== '' && cellNumber(row[c]!, sep) === undefined);
+      const odd = rows.findIndex((row, r) => !absent[r] && cellNumber(row[c]!, sep) === undefined);
       const notNumber = numeric * 2 >= values.length ? { notNumber: { value: rows[odd]![c]!.trim(), row: odd + 2, count: values.length - numeric } } : {};
       return { ...base, type, minLength: minOf(lengths), maxLength: maxOf(lengths), ...notNumber };
     });
@@ -403,9 +419,15 @@ export const csvAnalyze: Engine = {
     const notes = columns.flatMap((column) => ('notNumber' in column && column.notNumber
       ? [`${column.name}: text, though most values are numbers; ${plural(column.notNumber.count, 'value')} ${column.notNumber.count === 1 ? 'is' : 'are'} not, such as "${column.notNumber.value}" (row ${column.notNumber.row})`]
       : []));
+    // Say when cells holding a marker were counted as missing, so a count higher than the empty cells is explained.
+    if (found.size) {
+      const list = [...found].map(([value, count]) => `"${value}" (${count})`).join(', ');
+      const total = [...found.values()].reduce((a, b) => a + b, 0);
+      notes.push(`missing counts empty cells and ${plural(total, 'cell')} holding a missing-value marker: ${list}; set missing to "" to count only empty cells`);
+    }
     const head = `rows: ${rows.length} (header not counted), columns: ${header.length}, duplicate rows: ${duplicateRows}`;
     const text = [head, '', alignedTable(table, [false, false, true, true, true, true, true, false]), ...(notes.length ? ['', ...notes] : [])].join('\n');
-    return { text, data: { rows: rows.length, columnCount: header.length, duplicateRows, columns } };
+    return { text, data: { rows: rows.length, columnCount: header.length, duplicateRows, columns, missingMarkers: Object.fromEntries(found) } };
   },
 };
 

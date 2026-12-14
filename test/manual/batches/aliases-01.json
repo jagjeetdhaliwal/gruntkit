@@ -1,0 +1,649 @@
+[
+ {
+  "page": "word-counter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "pangram + accented line (15 words, checked by hand); whitespace only; text-stats tiles shown"
+ },
+ {
+  "page": "character-counter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'Hello, world! 👋🏽 café' -> 20 characters (emoji with skin tone counted as one), 28 UTF-8 bytes (checked with Python len(encode()))",
+  "note": "Same page as word-counter (text-stats, no preset); fine as a search name."
+ },
+ {
+  "page": "line-counter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'one\\ntwo\\n\\nfour\\n' -> 5 lines (a final newline counts as starting a new empty line, unlike wc -l = 4); Related fine",
+  "note": "Same page as word-counter with different words."
+ },
+ {
+  "page": "case-converter",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "title case; 'XMLHttpRequest user_id' -> snake xml_http_request_user_id; To defaults to lower",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box and 'Another example' / 'More examples' (site-wide, also on main tools such as case-convert and markdown-to-html)",
+    "what": "Once the page's script runs, the first worked example disappears and the second is shown twice. The prerendered agent box holds example 1 and the details list starts at example 2 (scripts/prerender.ts details(): 'the first example is the one in the agent box above'), but web/src/tool-page.ts:425 rebuilds the agent box from details.querySelector('.example code'), i.e. example 2. On /case-converter the agent box and 'Another example' both show hello big world -> camel; on /markdown-preview both show the GFM table and '# Title / **bold**' is gone. Tools with exactly one example (text-stats, slugify, base64-encode, url-encode, hex-dump, image-to-png ...) lose it entirely and the box falls back to 'npx -y gruntkit describe <tool>'.",
+    "suggestion": "Have the live agent box read the prerendered agent-box text (or the first example) instead of the first entry of the details list.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "slug-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'Crème Brûlée: 10 Tips & Tricks (2024)!' -> creme-brulee-10-tips-tricks-2024; '!!!' -> blank Done (known)"
+ },
+ {
+  "page": "kebab-case",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "myVariableName -> my-variable-name; 'XMLHttpRequest userId' -> xml-http-request-user-id; CLI run kebab-case 'myVariableName HTTPServer' -> my-variable-name-http-server",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists path/case, dot.case, CONSTANT_CASE, snake_case but not Case Converter (case-convert), which also offers kebab and is the natural next stop; the alias points at slugify, so Related is slug-centric.",
+    "suggestion": "Rank case-convert into Related for kebab-case (or point the alias at case-convert with to=kebab, which gives the same answer for identifiers)."
+   }
+  ]
+ },
+ {
+  "page": "diff-checker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "3-line vs 4-line text: '- banana / + blueberry / + date' correct"
+ },
+ {
+  "page": "markdown-diff",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "two Markdown docs, list item changed and bold line added: correct line diff",
+  "note": "Duplicate of diff-checker (text-diff, no preset, no Markdown-specific behaviour or examples); fine as a search name only."
+ },
+ {
+  "page": "markdown-editor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "heading + GFM table + em/code -> correct HTML",
+  "note": "Same as markdown-preview and markdown-to-html with no preset; the page is a plain textarea, so 'Editor' promises a little more than it gives, but the lede is honest ('get the HTML it renders to')."
+ },
+ {
+  "page": "markdown-preview",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "heading, bold, link, GFM table; task list '- [x]' stays literal (GFM task lists not supported, lede does not claim them)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result pane",
+    "what": "The page is called Markdown Preview and its lede says 'Preview Markdown as HTML', but the result is only the HTML source (<h1>Hi</h1><p>...); nothing is rendered, so a visitor cannot see what the Markdown looks like. The page is identical to markdown-editor and markdown-to-html.",
+    "suggestion": "Show a sandboxed rendered view of the HTML above the source on this page (the result already carries safe HTML: raw HTML is escaped and javascript: links emptied), or retarget the alias to a tool that previews.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "agent box and 'Another example' / 'More examples' (site-wide, also on main tools such as case-convert and markdown-to-html)",
+    "what": "Once the page's script runs, the first worked example disappears and the second is shown twice. The prerendered agent box holds example 1 and the details list starts at example 2 (scripts/prerender.ts details(): 'the first example is the one in the agent box above'), but web/src/tool-page.ts:425 rebuilds the agent box from details.querySelector('.example code'), i.e. example 2. On /case-converter the agent box and 'Another example' both show hello big world -> camel; on /markdown-preview both show the GFM table and '# Title / **bold**' is gone. Tools with exactly one example (text-stats, slugify, base64-encode, url-encode, hex-dump, image-to-png ...) lose it entirely and the box falls back to 'npx -y gruntkit describe <tool>'.",
+    "suggestion": "Have the live agent box read the prerendered agent-box text (or the first example) instead of the first entry of the details list.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "line-break-formatter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "caption with two blank lines and an indented line -> blank lines filled with U+2800, '5 Lines / 2 Blank lines filled' tiles"
+ },
+ {
+  "page": "json-formatter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "nested object with é -> 2-space output, key order kept; trailing comma -> 'line 1, column 8: a trailing comma before \"}\"; remove the comma'"
+ },
+ {
+  "page": "json-validator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "valid object -> 'valid'; 'tru' on line 3 -> line/column with caret"
+ },
+ {
+  "page": "json-minifier",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "pretty object -> {\"name\":\"x y\",\"n\":[1,2]} (matches Python json.dumps separators=(',',':')); unquoted key refused clearly"
+ },
+ {
+  "page": "json-sort-keys",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "preset Sort keys ticked on load and note says 'with its options set for this job'; nested objects inside arrays sorted; uppercase 'Beta' before 'alpha' (code-point order, same as Python sort_keys); CLI json-sort-keys also sorts; truncated array refused"
+ },
+ {
+  "page": "yaml-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "list/nested map/date -> JSON ('yes' and the date stay strings, YAML 1.2); broken flow list -> line-numbered error"
+ },
+ {
+  "page": "sql-insert-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "CSV with O'Brien and an empty cell, table people -> 'O''Brien' and NULL, numbers unquoted; empty CSV -> 'The CSV is empty'"
+ },
+ {
+  "page": "mock-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "format preset json shown; first view already generated 10 records; count 3 -> 3 records"
+ },
+ {
+  "page": "mock-csv",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "format preset csv selected on load, first view shows 10 CSV rows; count 3 -> header + 3 rows; agent box shows --format 'csv'"
+ },
+ {
+  "page": "xlsx-to-csv",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "xlsx-data fixture -> CSV with quoted 'Lovelace, Ada', dates YYYY-MM-DD, people.csv download; zip-that-isn't-xlsx refused clearly"
+ },
+ {
+  "page": "convert-excel-to-csv",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "xlsx-data with ';' delimiter -> 'Lovelace, Ada' unquoted (correct, no ';' in it), people.csv",
+  "note": "Duplicate of xlsx-to-csv (same tool, no preset); fine as a search name."
+ },
+ {
+  "page": "xlsx-to-json",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "xlsx-data -> objects keyed by header, numbers and booleans typed, people.json download"
+ },
+ {
+  "page": "csv-missing",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "CSV with empty cells and the markers 'NA' and 'null'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "On the 'Missing Value Finder' page, only empty cells count as missing: a column holding 'NA', 'N/A' or 'null' (the usual missing markers in exported CSV) reports 0 missing for them and says nothing. The answer is the general csv-analyzer table, with missing as one column of eight.",
+    "suggestion": "Either count common missing markers (NA, N/A, null, NULL, -, none) in the missing column with a note, or say in the lede/hint that only empty cells are counted.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Another example",
+    "what": "The page's worked example ('Names the value that keeps a column of numbers from being numeric') is about type detection, not missing values.",
+    "suggestion": "Give the alias an example with empty cells.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "csv-formatter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "comma CSV with a quoted 'x, y' -> ';' output (quotes dropped since not needed); unclosed quote -> clear error with line"
+ },
+ {
+  "page": "standard-deviation",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2,4,4,4,5,5,7,9 -> population SD 2, sample SD 2.1380899353 (Python statistics.pstdev/stdev agree); 'abc' refused"
+ },
+ {
+  "page": "base64",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "'héllo wörld ✓' -> aMOpbGxvIHfDtnJsZCDinJM= (matches Python base64.b64encode)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "agent box (site-wide bug above)",
+    "what": "The tool's single worked example never shows: the agent box says 'npx -y gruntkit describe base64-encode' instead (same cause as the example bug reported on case-converter).",
+    "suggestion": "See case-converter.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "url-encoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'a b&c=d/é?x#y' -> a%20b%26c%3Dd%2F%C3%A9%3Fx%23y (matches Python quote(safe=''))"
+ },
+ {
+  "page": "url-decoder",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'q%3Dhello%20world%26x%3D%C3%A9+plus' -> q=hello world&x=é+plus ('+' kept unless the box is ticked); '100%' refused with how to fix"
+ },
+ {
+  "page": "uuid-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "count 5 -> five v4 UUIDs (version nibble 4, variant 8-b); count 0 refused"
+ },
+ {
+  "page": "jwt-decoder",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "jwt.io sample token -> header/payload, iatDate 2018-01-18T01:30:22Z (matches 1516239022); 'not.a.jwt' refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists PGP Key Generator, 2FA QR Code, SSH Key Generator and RSA Key Generator, but not JWT Verify (jwt-verify) or JWT Sign (jwt-generator), the obvious next steps. Cause: src/taxonomy.ts puts jwt-decode in the security 'Keys & tokens' group (line 221) while jwt-verify is in 'Certificates & keys' (line 125) and jwt-generator in the code 'Generate' group (line 129), and relatedTools only looks inside the page's group/section.",
+    "suggestion": "Put the three JWT tools in one group, or let relatedTools pull strong name matches (shared 'jwt') from other sections.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "jwt-inspect",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "token with exp 1700000000 -> expDate 2023-11-14T22:13:20Z and expired: true",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Same Related list as jwt-decoder: key generators, no JWT Verify / JWT Sign (see jwt-decoder for the cause).",
+    "suggestion": "As jwt-decoder.",
+    "fixed": true
+   }
+  ],
+  "note": "Duplicate of jwt-decoder (same tool, no preset)."
+ },
+ {
+  "page": "timestamp-converter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1700000000 -> 2023-11-14T22:13:20Z Tuesday (matches date -u -r); 2024-02-29T12:00Z -> 1709208000; nonsense refused"
+ },
+ {
+  "page": "unix-timestamp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view shows the current time (Input 'now') as the name promises; 1700000000123 read as ms with the other reading explained",
+  "note": "Same tool as timestamp-converter, no preset."
+ },
+ {
+  "page": "hex-viewer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "10-byte text file -> '00000000: 6865 6c6c 6f20 7a69 700a  hello zip.' (identical to xxd)"
+ },
+ {
+  "page": "zip-tool",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "real zip with a.txt -> extracted with CRC check and download; text file named .zip -> 'not a ZIP archive'"
+ },
+ {
+  "page": "password-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "length 16 x3 -> three 16-char passwords with symbols; length 2 refused (4 to 256)"
+ },
+ {
+  "page": "scientific-calculator-pro",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "sqrt(2)^2+sin(pi/6)+log(100) = 4.5 (Python: 2+0.5+2); sin(30) in deg = 0.5; '2 +* 3' -> 'Unexpected \"*\" at position 4'",
+  "note": "Duplicate of scientific-calculator with 'Pro' in the name but nothing extra."
+ },
+ {
+  "page": "emi-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "500000 at 8.5% for 60 months -> EMI 10258.27 (Python formula 10258.2657); months 0 refused"
+ },
+ {
+  "page": "split-bill",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "100 + 18% tip for 3 -> 118.00, '1 person pays 39.34, 2 people pay 39.33' (sums to 118.00)"
+ },
+ {
+  "page": "countdown-timer",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "end 2027-01-01T00:00 -> '17 days, 9 hours, 31.709 seconds'; 'soon' refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "whole page",
+    "what": "The URL is /countdown-timer and the h1 is 'Countdown Calculator', but the site's real Countdown Timer app is /timer (and /online-timer opens it). Someone searching 'countdown timer' lands on a date-difference form instead of a ticking timer.",
+    "suggestion": "Point countdown-timer at the timer app (as online-timer does) and give the duration alias an id such as time-until.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result / End field",
+    "what": "For 'how long until a date', an End without an offset is read as UTC, so a countdown to midnight on New Year's Eve is off by the visitor's UTC offset (5 h in New York); the answer also carries milliseconds from 'now' ('31.709 seconds') though the lede promises days, hours and minutes.",
+    "suggestion": "On this page read an End with no offset in the visitor's own zone (as the page already does for 'today' presets) and round the countdown to whole seconds.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "percent-change-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "80 -> 100 = +25% increase; from 0 refused with reason"
+ },
+ {
+  "page": "percentage-increase-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "250 -> 300 = 20% increase",
+  "note": "Duplicate of percent-change-calculator (same tool, no preset)."
+ },
+ {
+  "page": "auto-loan-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "25000 at 6.9% for 60 months -> 493.85/month, interest 4631.10 (Python 493.851)"
+ },
+ {
+  "page": "payment-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "10000 at 0% for 12 months -> 833.33 with final 833.37, total 10000.00",
+  "note": "Third no-preset alias of loan-calculator (with emi-calculator and auto-loan-calculator)."
+ },
+ {
+  "page": "mortgage-amortization-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "300000 at 6.5% for 360 months -> 1896.20/month (Python 1896.204), schedule table and amortization-schedule.csv download"
+ },
+ {
+  "page": "sales-tax-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "49.99 + 8.875% -> tax 4.44, gross 54.43; 108.88 incl. 8.875% -> net 100, tax 8.88"
+ },
+ {
+  "page": "gst-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1000 + 18% GST -> 180 / 1180; negative rate refused",
+  "note": "Same tool as sales-tax-calculator, no preset."
+ },
+ {
+  "page": "interest-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "10000 at 5%, 10 y monthly, +100/month -> 31998.32, effective rate 5.116% (Python 31998.3229 and 5.11619)"
+ },
+ {
+  "page": "hourly-to-salary",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "period preset 'hourly' selected on load; 25/h -> 52,000/year (25*40*52); negative refused",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box and 'Another example'",
+    "what": "The only worked example on this page is the general tool's, not this alias's job: 'Annual to hourly' (78000 a year -> 37.5 an hour), shown in the agent box and again as 'Another example'. A visitor who came for this conversion sees an example going another way.",
+    "suggestion": "For preset alias pages, show an example built from the preset (e.g. the preset plus a typical value) first, or drop examples that contradict the preset direction.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "bmr-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "female 65 kg 165 cm 30 y -> BMR 1370 (Mifflin-St Jeor by hand 1370.25), TDEE 1644"
+ },
+ {
+  "page": "tdee-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "male 80 kg 180 cm 35 y moderate -> BMR 1755, TDEE 2720 (1755*1.55)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Dog Food Calculator, Running Pace Calculator and Electricity Cost Calculator ahead of BMI; there is no link to the BMR page or other body/fitness tools.",
+    "suggestion": "Rank health tools (BMI, body fat, macro) above unrelated 'calculator' matches."
+   }
+  ]
+ },
+ {
+  "page": "date-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "2024-01-31 + 1 month -> 2024-02-29 Thursday (month-end clamp); 31/02/2024 refused with the format"
+ },
+ {
+  "page": "30-days-from-today",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "on load Input = today's local date, Amount 30, result 2027-01-13 Wednesday shown at once (Python date(2026,12,14)+timedelta(30))"
+ },
+ {
+  "page": "45-days-from-today",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "on load: 2026-12-14 + 45 -> 2027-01-28 Thursday (checked with Python)"
+ },
+ {
+  "page": "60-days-from-today",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "on load: 2026-12-14 + 60 -> 2027-02-12 Friday (checked with Python)"
+ },
+ {
+  "page": "90-days-from-today",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "on load: 2026-12-14 + 90 -> 2027-03-14 Sunday (checked with Python); changing Amount to 10 updates to 2026-12-24"
+ },
+ {
+  "page": "random-number-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1-6, 5 unique -> 5 distinct; 5 unique from 1-3 refused with a fix"
+ },
+ {
+  "page": "random-name-picker",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "5 names pick 2 -> two different names (Unique on by default); 5 from 2 refused"
+ },
+ {
+  "page": "online-timer",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "app alias: note links the Countdown Timer; 3 s countdown ran 00:02 -> 00:00, 'Time is up.'; Related starts with Countdown Timer; phone dark layout fine"
+ },
+ {
+  "page": "binary-translator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "'Hi é' -> 8-bit UTF-8 bytes (é = 11000011 10101001); decode of 01001000 01101001 -> Hi"
+ },
+ {
+  "page": "binary-to-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "direction preset 'decode' selected on load; '01001000 01101001 00100001' -> Hi!; unspaced bits work; '0102' refused",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related includes 'CSS Gradient Text Generator' (shares only the word 'text').",
+    "suggestion": "Weigh 'text' as a generic word for Related."
+   }
+  ]
+ },
+ {
+  "page": "cm-to-inches",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "presets cm -> in shown; 30 cm -> 11.811023622 in (30/2.54); -1 cm accepted and converted"
+ },
+ {
+  "page": "inches-to-cm",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "12 in -> 30.48 cm"
+ },
+ {
+  "page": "ml-to-oz",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "presets mL -> floz; 500 mL -> 16.9070113509 US fl oz (500/29.5735295625), impfloz 17.5975398639",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box and 'Another example'",
+    "what": "The only worked example on this page is the general tool's, not this alias's job: '2 cups -> 473.176473 mL'. A visitor who came for this conversion sees an example going another way.",
+    "suggestion": "For preset alias pages, show an example built from the preset (e.g. the preset plus a typical value) first, or drop examples that contradict the preset direction.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "kg-to-lbs",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "presets kg -> lb; 70 kg -> 154.323583529 lb (70/0.45359237)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box and 'Another example'",
+    "what": "The only worked example on this page is the general tool's, not this alias's job: '1 stone -> 6.35029318 kg'. A visitor who came for this conversion sees an example going another way.",
+    "suggestion": "For preset alias pages, show an example built from the preset (e.g. the preset plus a typical value) first, or drop examples that contradict the preset direction.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "lbs-to-kg",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "presets lb -> kg; 150 lb -> 68.0388555 kg",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box and 'Another example'",
+    "what": "The only worked example on this page is the general tool's, not this alias's job: '1 stone -> 6.35029318 kg'. A visitor who came for this conversion sees an example going another way.",
+    "suggestion": "For preset alias pages, show an example built from the preset (e.g. the preset plus a typical value) first, or drop examples that contradict the preset direction.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "celsius-to-fahrenheit",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "presets C -> F; 37 C -> 98.6 F; -300 C refused (below absolute zero)"
+ },
+ {
+  "page": "fahrenheit-to-celsius",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "presets F -> C; 98.6 F -> 37 C",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "agent box and 'Another example'",
+    "what": "The only worked example on this page is the general tool's, not this alias's job: '-40 C -> -40 F' (Celsius to Fahrenheit). A visitor who came for this conversion sees an example going another way.",
+    "suggestion": "For preset alias pages, show an example built from the preset (e.g. the preset plus a typical value) first, or drop examples that contradict the preset direction.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pst-to-est",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "presets Los_Angeles -> New_York; 2026-07-04 09:30 -> 12:30 EDT (-07:00 -> -04:00); 2026-01-15 17:00 -> 20:00 EST; '9am' refused with formats",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "first view",
+    "what": "The page opens with an empty Input and no result, so 'PST to EST' shows nothing until a full date-time is typed; a bare time such as '9am' or '09:30' (what most visitors have) is refused.",
+    "suggestion": "Preset Input to 'now' for this alias so the current Pacific and Eastern times show at once, and accept a bare HH:MM as today in the From zone.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "color-tools",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "#1e90ff -> rgb(30,144,255), hsl(210,100%,56%); rgb(255,99,71) -> #ff6347; '#12345' refused"
+ },
+ {
+  "page": "responsive-font-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "16 -> 24 px over 320-1280 -> clamp(1rem, 0.8333rem + 0.8333vw, 1.5rem) (slope 8/960, intercept 13.333px checked by hand); reversed viewports refused"
+ },
+ {
+  "page": "background-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "three hex colours -> mesh gradient CSS; 'blue-ish' refused"
+ },
+ {
+  "page": "css-pattern-generator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "first view shows dots pattern with preview; stripes size 16 -> repeating-linear-gradient and stripe preview; bad colour refused"
+ },
+ {
+  "page": "jpg-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1200x1200 photo JPG -> photo.png (PNG RGBA 1200x1200, opens; file(1)); text file refused"
+ },
+ {
+  "page": "png-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "512x512 transparent PNG -> alpha.jpg filled #ffffff (note says so); bad background colour refused"
+ },
+ {
+  "page": "jpg-to-webp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "1200x1200 JPG 136 kB -> photo.webp 55 kB, valid WebP"
+ },
+ {
+  "page": "png-to-webp",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "transparent PNG -> alpha.webp, hasAlpha yes (sips), 4 kB"
+ },
+ {
+  "page": "webp-to-jpg",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "webp fixture -> sample.jpg 64x48 valid JPEG; a PNG given here is converted too (fine)"
+ },
+ {
+  "page": "webp-to-png",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "webp fixture -> sample.png 64x48 RGBA"
+ }
+]

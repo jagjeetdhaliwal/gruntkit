@@ -48,7 +48,7 @@ export const dataTools: Tool[] = [
     description: 'Check CSV against RFC 4180: unclosed or misplaced quotes and rows whose field count differs from the header are errors; blank lines and empty or repeated header names are warnings. Returns valid/invalid with each issue and its row or line.',
     keywords: ['lint', 'check', 'rfc 4180', 'malformed'] }),
   defineTool(csvAnalyze, { id: 'csv-analyzer', name: 'CSV Analyzer', category: 'data',
-    description: 'Profile each CSV column: inferred type (integer, number, boolean, string, empty), missing count and percent, distinct count, min/max/mean for numbers or length range for text, plus row and duplicate-row totals.',
+    description: 'Profile each CSV column: inferred type (integer, number, boolean, string, empty), missing count and percent (empty cells and markers such as NA, N/A and null), distinct count, min/max/mean for numbers or length range for text, plus row and duplicate-row totals.',
     keywords: ['profile', 'summary', 'missing values', 'nulls', 'columns', 'describe'] }),
   defineTool(csvClean, { id: 'csv-cleaner', name: 'CSV Cleaner', category: 'data',
     description: 'Clean a CSV: trim whitespace around fields, drop fully empty rows, and optionally drop empty columns and duplicate rows; returns the cleaned CSV and counts of what was removed.',

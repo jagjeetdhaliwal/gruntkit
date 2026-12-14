@@ -1,6 +1,7 @@
 import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import {
-  checkInstant, formatDate, formatTime, instantFromWall, isoOffset, parseDateTime, resolveZone, utcMs, wallInZone, weekdayName,
+  checkInstant, formatDate, formatTime, instantFromWall, isoOffset, parseDateTime, parseTimeOfDay, resolveZone, utcMs, wallInZone, weekdayName,
+  type ParsedDateTime,
 } from './time-core.ts';
 
 /** Resolve a zone, keeping the note for an abbreviation (see resolveZone) once in `notes`. */
@@ -41,7 +42,7 @@ function report(ms: number, zones: string[], extra: Record<string, unknown>, not
 export const timezoneConvert: Engine = {
   id: 'timezone-convert',
   params: {
-    input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
+    input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), a time of day such as 9am, 9:30 pm or 21:30 (today in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
     from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York, or UTC, GMT or an offset such as +05:30. Common abbreviations (EST, PST, BST, CET, AEST…) are read as the zone people mean, with daylight saving, and a note says so; ambiguous ones (IST, CST) are refused with the choices.', default: 'UTC' },
     to: { type: 'text', description: 'Time zones to convert to, one per line or comma-separated, written the same way.', required: true },
   },
@@ -49,7 +50,23 @@ export const timezoneConvert: Engine = {
     const notes: string[] = [];
     const source = zoneWithNote(from, notes);
     const targets = zoneList(to, 'to', notes);
-    const parsed = parseDateTime(input, 'input');
+    let parsed: ParsedDateTime;
+    const time = parseTimeOfDay(input);
+    if (time) {
+      // A bare time is today's date in the "from" zone, and the note says which day that was.
+      const today = wallInZone(Date.now(), source).wall;
+      parsed = { wall: { year: today.year, month: today.month, day: today.day, ...time, ms: 0 } };
+      notes.push(`note: ${input.trim()} was read as today, ${formatDate(today)}, in ${source}`);
+    } else {
+      try {
+        parsed = parseDateTime(input, 'input');
+      } catch (error) {
+        if (error instanceof ToolError && error.message.startsWith('input must be')) {
+          throw new ToolError(`input must be "now", a time of day such as 9am, 9:30 pm or 21:30, a Unix timestamp, or ISO 8601 such as 2026-03-08T14:30 or 2026-03-08T14:30:00+02:00 (got "${input}")`);
+        }
+        throw error;
+      }
+    }
     let ms: number;
     if (parsed.instantMs !== undefined) ms = parsed.instantMs;
     else if (parsed.offsetSeconds !== undefined) ms = utcMs(parsed.wall) - parsed.offsetSeconds * 1000;

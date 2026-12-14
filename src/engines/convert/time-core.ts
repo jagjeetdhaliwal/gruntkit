@@ -82,7 +82,8 @@ const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[
 export function parseDateTime(text: string, label: string): ParsedDateTime {
   const value = text.trim();
   if (value === '' || value.toLowerCase() === 'now') {
-    const instantMs = Date.now();
+    // The current second: milliseconds from the clock are noise in a time or a countdown.
+    const instantMs = Math.floor(Date.now() / 1000) * 1000;
     return { wall: wallFromMs(instantMs), offsetSeconds: 0, instantMs };
   }
   if (/^-?\d{1,16}$/.test(value) && !/^\d{4}$/.test(value)) {
@@ -115,6 +116,29 @@ export function parseDateTime(text: string, label: string): ParsedDateTime {
   }
   return parsed;
 }
+
+/**
+ * A time of day with no date: "9am", "9:30 pm", "12 a.m.", "09:30" or "21:30:15". Undefined for anything else.
+ * 12am is midnight and 12pm is noon.
+ */
+export function parseTimeOfDay(text: string): { hour: number; minute: number; second: number } | undefined {
+  const value = text.trim().toLowerCase();
+  const twelve = /^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*([ap])\.?\s*m\.?$/.exec(value);
+  const match = twelve ?? /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if (!match) return undefined;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const second = Number(match[3] ?? 0);
+  if (minute > 59 || second > 59) throw new ToolError(`"${text.trim()}": minutes and seconds must be 00 to 59`);
+  if (twelve) {
+    if (hour < 1 || hour > 12) throw new ToolError(`"${text.trim()}": with am or pm the hour must be 1 to 12`);
+    hour = (hour % 12) + (match[4] === 'p' ? 12 : 0);
+  } else if (hour > 23) throw new ToolError(`"${text.trim()}": the hour must be 00 to 23`);
+  return { hour, minute, second };
+}
+
+/** The time zone of the machine (in a browser, the visitor's), as an IANA name. */
+export const localZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 /** An instant in Unix milliseconds; a wall time without an offset is read as UTC. */
 export function parseInstant(text: string, label: string): number {

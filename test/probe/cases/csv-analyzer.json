@@ -267,11 +267,11 @@
    "kind": "breaking",
    "title": "a mostly-number column names the value that made it text",
    "args": {
-    "input": "id,amount\n1,99\n2,n/a\n3,5"
+    "input": "id,amount\n1,99\n2,TBC\n3,5"
    },
    "expect": {
     "contains": [
-     "amount: text, though most values are numbers; 1 value is not, such as \"n/a\" (row 3)"
+     "amount: text, though most values are numbers; 1 value is not, such as \"TBC\" (row 3)"
     ],
     "data": {
      "columns": [
@@ -282,7 +282,7 @@
        "name": "amount",
        "type": "string",
        "notNumber": {
-        "value": "n/a",
+        "value": "TBC",
         "row": 3,
         "count": 1
        }
@@ -290,7 +290,7 @@
      ]
     }
    },
-   "source": "Changed after the by-hand review (2026-12-14): nothing said which value stopped the column being numeric; by hand (header is row 1)"
+   "source": "Changed after the by-hand review (2026-12-14): nothing said which value stopped the column being numeric; by hand (header is row 1). Changed after the by-hand review (2026-12-14): \"n/a\" now counts as missing, so the case uses a text value that is not a missing-value marker"
   },
   {
    "id": "e-profile-table",
@@ -303,6 +303,68 @@
     "text": "rows: 3 (header not counted), columns: 2, duplicate rows: 0\n\ncolumn  type        missing  distinct  min  max  mean  length\n------  -------  ----------  --------  ---  ---  ----  ------\nid      integer      0 (0%)         3    1    3     2\ncity    string   1 (33.33%)         2                  4-9"
    },
    "source": "Changed after the by-hand review (2026-12-14): one long comma-separated line per column could not be compared at a glance; by hand"
+  },
+  {
+   "id": "b-missing-markers",
+   "kind": "breaking",
+   "title": "NA, NULL, #N/A, none and - count as missing, whatever their case, and the result says so",
+   "args": {
+    "input": "id,score\n1,NULL\n2,#N/A\n3,none\n4,7\n5,-\n6,-5"
+   },
+   "expect": {
+    "contains": [
+     "missing counts empty cells and 4 cells holding a missing-value marker: \"NULL\" (1), \"#N/A\" (1), \"none\" (1), \"-\" (1)"
+    ],
+    "data": {
+     "columns": [
+      {
+       "name": "id"
+      },
+      {
+       "name": "score",
+       "type": "integer",
+       "missing": 4,
+       "missingPercent": 66.67,
+       "distinct": 2,
+       "min": -5,
+       "max": 7,
+       "mean": 1
+      }
+     ],
+     "missingMarkers": {
+      "NULL": 1,
+      "#N/A": 1,
+      "none": 1,
+      "-": 1
+     }
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the Missing Value Finder counted only empty cells, so NA and null columns showed 0 missing; by hand (4 of 6 missing; mean of 7 and -5 = 1)"
+  },
+  {
+   "id": "e-missing-only-empty",
+   "kind": "edge",
+   "title": "missing set to empty counts only empty cells",
+   "args": {
+    "input": "id,score\n1,NA\n2,\n3,4",
+    "missing": ""
+   },
+   "expect": {
+    "data": {
+     "columns": [
+      {
+       "name": "id"
+      },
+      {
+       "name": "score",
+       "type": "string",
+       "missing": 1
+      }
+     ],
+     "missingMarkers": {}
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the marker list can be cleared; by hand"
   }
  ]
 }

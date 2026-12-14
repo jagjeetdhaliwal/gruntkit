@@ -60,6 +60,15 @@ export const dataExamples: Examples = {
   ],
   'csv-analyzer': [
     {
+      title: 'empty cells and markers such as NA and null count as missing',
+      args: { input: 'name,age,email\nAda,36,ada@example.com\nAlan,NA,\nGrace,,grace@example.com\nLin,41,null' },
+      expect: {
+        text: 'rows: 4 (header not counted), columns: 3, duplicate rows: 0\n\ncolumn  type     missing  distinct  min  max  mean  length\n------  -------  -------  --------  ---  ---  ----  ------\nname    string    0 (0%)         4                  3-5\nage     integer  2 (50%)         2   36   41  38.5\nemail   string   2 (50%)         2                  15-17\n\nmissing counts empty cells and 2 cells holding a missing-value marker: "NA" (1), "null" (1); set missing to "" to count only empty cells',
+        data: { missingMarkers: { NA: 1, null: 1 } },
+      },
+      source: 'by hand: age has NA and an empty cell, email an empty cell and null; mean of 36 and 41 = 38.5',
+    },
+    {
       args: { input: 'name,age,member\nAda,36,true\nAlan,41,false\nAda,36,true\nGrace,,true' },
       expect: {
         data: {
@@ -75,8 +84,8 @@ export const dataExamples: Examples = {
     },
     {
       title: 'names the value that keeps a column of numbers from being numeric',
-      args: { input: 'item,price\npen,"1,250.00"\nink,n/a\npad,3.5' },
-      expect: { contains: ['price: text, though most values are numbers; 1 value is not, such as "n/a" (row 3)'] },
+      args: { input: 'item,price\npen,"1,250.00"\nink,on request\npad,3.5' },
+      expect: { contains: ['price: text, though most values are numbers; 1 value is not, such as "on request" (row 3)'] },
       source: 'by hand: 1,250.00 is a number with a grouping comma',
     },
   ],

@@ -55,7 +55,7 @@ export const convertTools: Tool[] = [
     description: 'Add or subtract days, weeks, months or years from a date and return the resulting date and weekday; month and year steps clamp to the last day of a shorter month (Jan 31 + 1 month = Feb 28 or 29).',
     keywords: ['date math', 'deadline', 'from today', 'subtract'] }),
   defineTool(duration, { id: 'duration-calculator', name: 'Duration Calculator', category: 'utilities',
-    description: 'Measure the elapsed time between two instants (the start defaults to now, so it also gives the time left until a deadline); returns days, hours, minutes and seconds, an ISO 8601 duration and totals in each unit.',
+    description: 'Measure the elapsed time between two instants (the start defaults to now, so it also gives the time left until a deadline); a time with no offset is read in UTC or the zone given, and the result says which; returns days, hours, minutes and seconds, an ISO 8601 duration and totals in each unit.',
     keywords: ['elapsed', 'countdown', 'time until', 'time since', 'between'] }),
   defineTool(relativeTime, { id: 'relative-time', name: 'Relative Time', category: 'utilities',
     description: 'Describe a moment relative to now (or to a given reference) as a phrase such as "in 3 days" or "2 hours ago", using the largest whole unit (calendar years and months in UTC, then weeks, days, hours, minutes, seconds), never rounded up.',

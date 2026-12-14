@@ -30,6 +30,8 @@ export const convertExamples: Examples = {
     { title: 'a height is needed', args: {}, expect: { error: 'Give a height' } },
   ],
   'weight-converter': [
+    { title: 'kilograms to pounds', args: { value: 70, from: 'kg', to: 'lb' }, expect: { text: '70 kg (kilogram) = 154.323583529 lb (pound)' }, source: 'Python Fraction 70 / 0.45359237 = 154.3235835294...' },
+    { title: 'pounds to kilograms', args: { value: 150, from: 'lb', to: 'kg' }, expect: { text: '150 lb (pound) = 68.0388555 kg (kilogram)' }, source: '150 x 0.45359237 exactly' },
     { args: { value: 1, from: 'lb', to: 'g' }, expect: { text: '1 lb (pound) = 453.59237 g (gram)' }, source: 'pound = 0.45359237 kg exactly' },
     { args: { value: 1, from: 'stone', to: 'kg' }, expect: { data: { result: '6.35029318', exact: true } }, source: '14 x 0.45359237 (Python Fraction)' },
   ],
@@ -37,6 +39,7 @@ export const convertExamples: Examples = {
     { args: { value: 1, from: 'ac', to: 'm2' }, expect: { text: '1 ac (acre) = 4046.8564224 m2 (square metre)' }, source: '43560 ft2 x 0.3048^2 (Python Fraction)' },
   ],
   'volume-converter': [
+    { title: 'millilitres to US fluid ounces', args: { value: 500, from: 'mL', to: 'floz' }, expect: { text: '500 mL (millilitre) = 16.9070113509 floz (US fluid ounce)' }, source: 'Python Fraction 500 / 29.5735295625 = 16.90701135...' },
     { args: { value: 1, from: 'gal', to: 'L' }, expect: { text: '1 gal (US gallon) = 3.785411784 L (litre)' }, source: '231 in3 x 0.254^3 dm3 (Python Fraction)' },
     { title: 'plurals work too', args: { value: 2, from: 'cups', to: 'mL' }, expect: { text: '2 cup (US cup) = 473.176473 mL (millilitre)' }, source: '2 x 231 in3 / 16 x 0.254^3 dm3 (Python Fraction)' },
   ],
@@ -91,6 +94,12 @@ export const convertExamples: Examples = {
       source: 'by hand: 86400 + 3600 + 120 + 3.5',
     },
     { title: 'offsets are honoured', args: { start: '2026-06-01T09:00+02:00', end: '2026-06-01T09:00Z' }, expect: { data: { iso8601: 'PT2H', totalHours: 2 } }, source: 'by hand' },
+    {
+      title: 'a time with no offset is read in the zone given',
+      args: { start: '2026-12-31T23:00:00Z', end: '2027-01-01T00:00', zone: 'America/New_York' },
+      expect: { text: '6 hours\nISO 8601: PT6H\ntotal seconds: 21600\ntotal minutes: 360\ntotal hours: 6\ntotal days: 0.25\nend read in America/New_York (no offset was given; set zone, or add an offset such as -05:00, for another zone)', data: { end: '2027-01-01T05:00:00.000Z', zone: 'America/New_York' } },
+      source: 'Python zoneinfo: midnight in New York on 1 January is 05:00 UTC (EST, -05:00)',
+    },
   ],
   'relative-time': [
     { args: { input: '2026-03-01T00:00:00Z', now: '2026-01-15T00:00:00Z' }, expect: { text: 'in 1 month' }, source: 'by hand: Jan 15 + 2 months is after Mar 1, so one whole month' },
@@ -126,6 +135,12 @@ export const convertExamples: Examples = {
       source: 'Python zoneinfo',
     },
     { title: 'an ambiguous abbreviation is refused with the choices', args: { input: '2026-07-01T09:00', from: 'IST', to: 'UTC' }, expect: { error: 'India (Asia/Kolkata' } },
+    {
+      title: 'a time of day alone is today in the from zone',
+      args: { input: '9:30 pm', from: 'America/Los_Angeles', to: 'America/New_York' },
+      expect: { matches: '^America/Los_Angeles  \\d{4}-\\d{2}-\\d{2}T21:30:00-0[78]:00 .*\\nAmerica/New_York     \\d{4}-\\d{2}-\\d{2}T00:30:00-0[45]:00 .*\\nnote: 9:30 pm was read as today, \\d{4}-\\d{2}-\\d{2}, in America/Los_Angeles$' },
+      source: 'by hand: New York is 3 hours ahead of Los Angeles all year, so 21:30 there is 00:30 the next day',
+    },
   ],
   'world-clock': [
     {

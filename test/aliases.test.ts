@@ -132,6 +132,21 @@ test('document aliases print the heading their name promises', async () => {
   assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]', title: '' })).text, /^PACKING SLIP: /m);
 });
 
+test('time aliases open with an answer in the visitor\'s terms', async () => {
+  // countdown-timer is the ticking timer app; "how long until a date" is time-until, read in the device's zone.
+  const countdown = aliases.find((alias) => alias.id === 'countdown-timer')!;
+  assert.equal(countdown.app && countdown.target, 'timer');
+  const until = resolveTool('time-until')!;
+  const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const left = await runOnNode(until.tool, { ...until.preset, start: '2026-12-31T23:00', end: '2027-01-01T00:00' });
+  assert.match(left.text, new RegExp(`^1 hour\\n[\\s\\S]*\\nstart and end read in ${local}, this device's time zone`));
+  // pst-to-est opens on the current time, and a bare time of day is today in Pacific time.
+  const pst = resolveTool('pst-to-est')!;
+  assert.equal(pst.preset.input, 'now');
+  assert.match((await runOnNode(pst.tool, { ...pst.preset })).text, /^America\/Los_Angeles  \S+T\d{2}:\d{2}:\d{2}-0[78]:00/);
+  assert.match((await runOnNode(pst.tool, { ...pst.preset, input: '9am' })).text, /T09:00:00-0[78]:00[\s\S]*T12:00:00-0[45]:00/);
+});
+
 test('app aliases preset only settings their app reads', () => {
   // Apps are browser-only, so the keys each one reads are listed here; test/browser checks the pages.
   const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds'], 'csv-chart': ['kind'], 'guitar-tuner': ['tuning'], 'symbols-copy-paste': ['group'], 'interval-timer': ['work', 'rest', 'rounds', 'prepare'], 'alarm-clock': ['minutes'], 'comic-reader': ['manga'], 'diagram-editor': ['template'] };

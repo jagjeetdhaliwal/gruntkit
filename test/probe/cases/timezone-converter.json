@@ -334,6 +334,48 @@
     }
    },
    "source": "Added after the by-hand review (2026-12-14)"
+  },
+  {
+   "id": "b-time-of-day",
+   "kind": "breaking",
+   "title": "9am alone is today in the from zone",
+   "args": {
+    "input": "9am",
+    "from": "America/Los_Angeles",
+    "to": "America/New_York"
+   },
+   "expect": {
+    "matches": "T09:00:00-0[78]:00[\\s\\S]*T12:00:00-0[45]:00[\\s\\S]*note: 9am was read as today, \\d{4}-\\d{2}-\\d{2}, in America/Los_Angeles"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a bare time such as 9am was refused; New York is 3 hours ahead of Los Angeles all year"
+  },
+  {
+   "id": "e-twelve-am",
+   "kind": "edge",
+   "title": "12 a.m. is midnight and 12:15 pm is a quarter past noon",
+   "args": {
+    "input": "12:15 p.m.",
+    "from": "UTC",
+    "to": "Asia/Kolkata"
+   },
+   "expect": {
+    "matches": "UTC +\\d{4}-\\d{2}-\\d{2}T12:15:00\\+00:00[\\s\\S]*Asia/Kolkata +\\d{4}-\\d{2}-\\d{2}T17:45:00\\+05:30"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): by hand: 12 pm is noon; Kolkata is +05:30"
+  },
+  {
+   "id": "b-thirteen-pm",
+   "kind": "breaking",
+   "title": "13pm is refused",
+   "args": {
+    "input": "13pm",
+    "from": "UTC",
+    "to": "Asia/Tokyo"
+   },
+   "expect": {
+    "error": "with am or pm the hour must be 1 to 12"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): by hand"
   }
  ]
 }

@@ -172,6 +172,62 @@
     "end": "2017-01-01T00:00:00Z"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-no-offset-zone-said",
+   "kind": "breaking",
+   "title": "an end with no offset is read in the zone given, and the result says which",
+   "args": {
+    "start": "2026-12-31T23:00:00Z",
+    "end": "2027-01-01T00:00",
+    "zone": "America/New_York"
+   },
+   "expect": {
+    "contains": [
+     "6 hours",
+     "end read in America/New_York (no offset was given"
+    ],
+    "data": {
+     "end": "2027-01-01T05:00:00.000Z",
+     "totalHours": 6,
+     "zone": "America/New_York"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): an end with no offset was silently read as UTC; Python zoneinfo"
+  },
+  {
+   "id": "e-utc-said",
+   "kind": "edge",
+   "title": "the default zone is UTC and the result says so",
+   "args": {
+    "start": "2026-01-01T00:00",
+    "end": "2026-01-01T01:30"
+   },
+   "expect": {
+    "contains": [
+     "1 hour, 30 minutes",
+     "start and end read in UTC (no offset was given"
+    ],
+    "data": {
+     "totalMinutes": 90,
+     "zone": "UTC"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the zone used for a time with no offset was not said; by hand"
+  },
+  {
+   "id": "e-now-whole-seconds",
+   "kind": "edge",
+   "title": "a span from now has no milliseconds",
+   "args": {
+    "end": "9000-01-01T00:00:00Z"
+   },
+   "expect": {
+    "data": {
+     "milliseconds": 0
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a countdown from now carried milliseconds (\"31.709 seconds\")"
   }
  ]
 }

@@ -1,8 +1,8 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { formatRational, parseDecimal } from './rational.ts';
 import {
-  addMonths, dayNumber, formatDate, formatTime, fromDayNumber, isLeapYear, isoOffset,
-  isoWeekday, pad, parseDate, parseInstant, resolveZone, utcMs, wallFromMs, wallInZone, weekdayName, type CalendarDate,
+  addMonths, checkInstant, dayNumber, formatDate, formatTime, fromDayNumber, instantFromWall, isLeapYear, isoOffset,
+  isoWeekday, localZone, pad, parseDate, parseDateTime, parseInstant, resolveZone, utcMs, wallFromMs, wallInZone, weekdayName, type CalendarDate,
 } from './time-core.ts';
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -158,12 +158,29 @@ const ratio = (n: number, d: number) => formatRational({ n: BigInt(n), d: BigInt
 export const duration: Engine = {
   id: 'duration',
   params: {
-    start: { type: 'string', description: 'Start: "now", a Unix timestamp, or an ISO 8601 date-time; without an offset it is read as UTC.', default: 'now' },
+    start: { type: 'string', description: 'Start: "now", a Unix timestamp, or an ISO 8601 date-time; without an offset it is read in the zone below.', default: 'now' },
     end: { type: 'string', description: 'End, written the same way.', required: true },
+    zone: { type: 'string', description: 'Time zone for a start or end written without an offset: UTC, an IANA name such as America/New_York, or "local" for this device\'s zone.', default: 'UTC' },
   },
-  run({ start, end }) {
-    const fromMs = parseInstant(start, 'start');
-    const toMs = parseInstant(end, 'end');
+  run({ start, end, zone }) {
+    const local = zone.trim().toLowerCase() === 'local';
+    const { zone: wallZone, note: zoneNote } = local ? { zone: localZone(), note: undefined } : resolveZone(zone);
+    const readIn: string[] = [];
+    // A date-time with no offset is wall-clock time in the zone; the result says which zone that was.
+    const instant = (text: string, label: string) => {
+      const parsed = parseDateTime(text, label);
+      let ms: number;
+      if (parsed.instantMs !== undefined) ms = parsed.instantMs;
+      else if (parsed.offsetSeconds !== undefined) ms = utcMs(parsed.wall) - parsed.offsetSeconds * 1000;
+      else {
+        readIn.push(label);
+        ms = wallZone === 'UTC' ? utcMs(parsed.wall) : instantFromWall(parsed.wall, wallZone).ms;
+      }
+      checkInstant(ms, label);
+      return ms;
+    };
+    const fromMs = instant(start, 'start');
+    const toMs = instant(end, 'end');
     const e = elapsed(fromMs, toMs);
     const seconds = e.ms ? `${e.seconds}.${pad(e.ms, 3)}`.replace(/0+$/, '') : String(e.seconds);
     const parts = listParts([[e.days, 'day'], [e.hours, 'hour'], [e.minutes, 'minute']], '');
@@ -180,7 +197,12 @@ export const duration: Engine = {
       totalMinutes: Number(ratio(e.totalMs, 60_000)),
       totalHours: Number(ratio(e.totalMs, 3_600_000)),
       totalDays: Number(ratio(e.totalMs, 86_400_000)),
+      ...(readIn.length ? { zone: wallZone } : {}),
     };
+    const which = readIn.join(' and ');
+    const readAs = !readIn.length ? []
+      : local ? [`${which} read in ${wallZone}, this device's time zone (no offset was given)`]
+      : [`${which} read in ${wallZone} (no offset was given; set zone, or add an offset such as -05:00, for another zone)`, ...(zoneNote ? [`note: ${zoneNote}`] : [])];
     return {
       text: [
         `${span}${e.sign < 0 ? ' (end is before start)' : ''}`,
@@ -189,6 +211,7 @@ export const duration: Engine = {
         `total minutes: ${data.totalMinutes}`,
         `total hours: ${data.totalHours}`,
         `total days: ${data.totalDays}`,
+        ...readAs,
       ].join('\n'),
       data,
     };
