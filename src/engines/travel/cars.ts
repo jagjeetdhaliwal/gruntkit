@@ -260,7 +260,7 @@ export const evChargingCost: Engine = {
     const drawn = stored / (efficiency / 100);
     const hours = drawn / power;
     const minutes = Math.round(hours * 60);
-    return out({
+    const result = out({
       cost: money(drawn * price),
       energyAdded: `${roundTo(stored, 2)} kWh into the battery`,
       energyDrawn: `${roundTo(drawn, 2)} kWh from the charger`,
@@ -268,6 +268,9 @@ export const evChargingCost: Engine = {
       rangeAdded: consumption === undefined ? undefined : `${roundTo((stored / consumption) * 100, 0)} km (${roundTo((stored / consumption) * 100 / KM_PER_MI, 0)} mi)`,
       note: 'Rapid chargers slow down above about 80%, so real times from there are longer.',
     });
+    // The text reads as money (1,234.50); the data keeps the plain number.
+    result.text = result.text.replace(/^cost: .*/m, `cost: ${moneyText(BigInt(Math.round(money(drawn * price) * 100)))}`);
+    return result;
   },
 };
 
@@ -305,9 +308,14 @@ export const evRange: Engine = {
       const arrival = ((available - needed) / battery) * 100;
       record.energyNeeded = `${roundTo(needed, 2)} kWh`;
       record.arrivalCharge = `${roundTo(arrival, 1)}%`;
+      // A trip the charge can't cover is said in words: a negative charge on arrival means nothing to a driver.
+      if (arrival < 0) {
+        const shortKm = (needed - available) / kwhPerKm;
+        record.shortBy = `${roundTo(shortKm, 1)} km (${roundTo(shortKm / KM_PER_MI, 1)} mi): the charge runs out before the end`;
+      }
       record.verdict = arrival >= reserve ? `yes: you arrive with ${roundTo(arrival, 1)}%` : arrival >= 0 ? `only just: you arrive below your ${clean(reserve)}% reserve` : `no: you need to charge about ${roundTo(-arrival + reserve, 0)} more percentage points on the way`;
     }
-    return out(record);
+    return out(record, record.shortBy ? { arrivalCharge: null, shortBy: 'short by' } : {});
   },
 };
 

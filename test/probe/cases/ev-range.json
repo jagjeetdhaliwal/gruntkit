@@ -159,6 +159,25 @@
     "trip": 100
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-short-in-words",
+   "kind": "edge",
+   "title": "a trip the charge can't cover says how far short",
+   "args": {
+    "battery": 60,
+    "charge": 50,
+    "consumption": 18,
+    "trip": 300
+   },
+   "outcome": "ok",
+   "expect": {
+    "contains": [
+     "short by: 133.3 km (82.8 mi)"
+    ],
+    "matches": "^(?![\\s\\S]*arrivalCharge: -)"
+   },
+   "source": "Added after the by-hand review (2026-12-14): 30 kWh / 0.18 kWh/km = 166.7 km; 300 - 166.7 = 133.3 km short."
   }
  ]
 }

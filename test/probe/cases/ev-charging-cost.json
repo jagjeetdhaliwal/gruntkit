@@ -150,6 +150,27 @@
     }
    },
    "source": "40 / 2.3 h = 1043.5 min"
+  },
+  {
+   "id": "n-money-text",
+   "kind": "normal",
+   "title": "cost reads as money",
+   "args": {
+    "battery": 75,
+    "price": 0.45,
+    "from": 10,
+    "to": 90
+   },
+   "outcome": "ok",
+   "expect": {
+    "contains": [
+     "cost: 30.00"
+    ],
+    "data": {
+     "cost": 30
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 75 kWh × 80% / 90% = 66.67 kWh drawn × 0.45 = 30.00."
   }
  ]
 }

@@ -9,7 +9,8 @@
     "severity": "ux",
     "where": "result, cost line (page, CLI, agent box)",
     "what": "The cost is printed as a bare rounded number: 'cost: 12' for the example and 'cost: 22.6' for 77 kWh at 0.287. It does not read as money (no two decimals) and has nothing tying it to the price's currency, unlike the money tools, which now show 22.60.",
-    "suggestion": "src/engines/travel/cars.ts evChargingCost returns money() from calc/util.ts, which only rounds to 2 places. Format it as text with two decimals (e.g. '22.60 (at 0.287 per kWh)'), or use the money tools' formatter; the same calc/util money() is likely used by other non-money tools."
+    "suggestion": "src/engines/travel/cars.ts evChargingCost returns money() from calc/util.ts, which only rounds to 2 places. Format it as text with two decimals (e.g. '22.60 (at 0.287 per kWh)'), or use the money tools' formatter; the same calc/util money() is likely used by other non-money tools.",
+    "fixed": true
    }
   ]
  },
@@ -23,7 +24,8 @@
     "severity": "ux",
     "where": "result, trip that cannot be made (e.g. battery 60, charge 50, consumption 18, trip 300)",
     "what": "The result says 'arrivalCharge: -40%'. A battery cannot be at minus 40%; a person reads it as a glitch. The verdict line below it is right ('you need to charge about 50 more percentage points').",
-    "suggestion": "In src/engines/travel/cars.ts evRange, when the arrival charge is below 0, say where the car runs out instead (e.g. 'arrivalCharge: empty after about 167 km of 300 km')."
+    "suggestion": "In src/engines/travel/cars.ts evRange, when the arrival charge is below 0, say where the car runs out instead (e.g. 'arrivalCharge: empty after about 167 km of 300 km').",
+    "fixed": true
    }
   ]
  },

@@ -45,7 +45,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Paint Calculator and Dog Food Calculator (presumably matching 'calculator'/'intake'/'daily' words) while closer health tools such as Calorie/Protein are crowded out; Paint Calculator has nothing to do with drinking water.",
-    "suggestion": "Weigh down generic shared words for this page so health and nutrition tools fill the list."
+    "suggestion": "Weigh down generic shared words for this page so health and nutrition tools fill the list.",
+    "fixed": true
    }
   ]
  },
@@ -174,7 +175,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists 'Baby Name Popularity Explorer (US)' second, matched on the word 'baby' only.",
-    "suggestion": "Weigh 'baby' lightly or prefer the health/BMI tools (BMI calculator, child height predictor)."
+    "suggestion": "Weigh 'baby' lightly or prefer the health/BMI tools (BMI calculator, child height predictor).",
+    "fixed": true
    }
   ]
  },
@@ -230,7 +232,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "The first Related entry is 'Mix Two Audio Tracks' (shares only the word 'mix').",
-    "suggestion": "Weigh 'mix' lightly here, or prefer the other engine tools (fuel cost, ratio calculator)."
+    "suggestion": "Weigh 'mix' lightly here, or prefer the other engine tools (fuel cost, ratio calculator).",
+    "fixed": true
    }
   ]
  },
