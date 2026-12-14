@@ -131,6 +131,24 @@
    "source": "ZXing format"
   },
   {
+   "id": "e-short-wpa",
+   "kind": "edge",
+   "title": "a 5-character WPA password is warned about",
+   "args": {
+    "input": "Home",
+    "password": "short"
+   },
+   "expect": {
+    "data": {
+     "payload": "WIFI:T:WPA;S:Home;P:short;;",
+     "warnings": [
+      "A WPA password is 8 to 63 characters (or 64 hex digits); this one is 5, so the code cannot join a WPA network"
+     ]
+    }
+   },
+   "source": "IEEE 802.11i: a WPA passphrase is 8 to 63 characters. By-hand review 2026-12-14: the warning was only in data.warnings; it is now also the note shown on the page, CLI stderr and MCP"
+  },
+  {
    "id": "b-no-password",
    "kind": "breaking",
    "title": "WPA without a password",

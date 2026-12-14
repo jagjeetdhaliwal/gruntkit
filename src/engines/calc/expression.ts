@@ -7,7 +7,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 //   unary   := ('-' | '+') unary | power
 //   power   := postfix ('^' unary)?          right-associative; -2^2 = -4
 //   postfix := primary '!'*
-//   primary := number | constant | name '(' expr (',' expr)* ')' | '(' expr ')'
+//   primary := number | constant | name '(' expr (',' expr)* ')' | '(' expr ')' | '|' expr '|'
 
 type Token = { kind: 'num'; value: number; at: number } | { kind: 'id' | 'op'; text: string; at: number };
 
@@ -16,7 +16,7 @@ const MAX_DEPTH = 200;
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
-  const pattern = /\s+|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),!×÷−·])|(.)/gy;
+  const pattern = /\s+|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\*\*|[-+*/^(),!×÷−·|])|(.)/gy;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(source)) !== null) {
     const at = match.index;
@@ -150,6 +150,7 @@ export function compile(source: string, options: CompileOptions = {}): (scope?: 
   };
   let index = 0;
   let depth = 0;
+  let bars = 0; // |...| pairs open at this point; inside one, a "|" closes it rather than starting a factor
 
   const peek = (): Token | undefined => tokens[index];
   const isOp = (text: string): boolean => {
@@ -168,7 +169,7 @@ export function compile(source: string, options: CompileOptions = {}): (scope?: 
   /** True when the next token can start a factor written straight after another (2x, 2(x), x(x + 1)); a bare number cannot. */
   const startsFactor = (): boolean => {
     const token = peek();
-    return token !== undefined && (token.kind === 'id' || (token.kind === 'op' && token.text === '('));
+    return token !== undefined && (token.kind === 'id' || (token.kind === 'op' && (token.text === '(' || (token.text === '|' && bars === 0))));
   };
 
   function expr(): Node {
@@ -274,6 +275,16 @@ export function compile(source: string, options: CompileOptions = {}): (scope?: 
       const inner = expr();
       expect(')');
       return inner;
+    }
+    if (token.text === '|') {
+      // |x| is the absolute value, as abs(x).
+      index++;
+      bars++;
+      const inner = expr();
+      bars--;
+      if (!isOp('|')) throw new ToolError(`The absolute value bar ${where(token)} is not closed; write |x| or abs(x)`);
+      index++;
+      return (s) => Math.abs(inner(s));
     }
     throw new ToolError(`Unexpected ${describe(token)} ${where(token)}`);
   }

@@ -120,7 +120,7 @@ export const numbersExamples: Examples = {
     { title: 'weight to weight needs no density', args: { amount: 1, from: 'lb', to: 'g' }, expect: { data: { result: 453.592 } }, source: '1 lb = 453.59237 g' },
   ],
   'apy-calculator': [
-    { title: '5% compounded monthly', args: { ratePercent: 5 }, expect: { contains: ['APY: 5.11618978817%'], data: { apyPercent: 5.11618978817, apyByCompounding: { annually: 5, semiannually: 5.0625 } } }, source: 'Python (1 + 0.05/12)**12 - 1' },
+    { title: '5% compounded monthly', args: { ratePercent: 5 }, expect: { contains: ['APY: 5.1162%', '  monthly: 5.1162%'], data: { apyPercent: 5.11618978817, apyByCompounding: { annually: 5, semiannually: 5.0625 } } }, source: 'Python (1 + 0.05/12)**12 - 1' },
     { title: 'APY back to APR', args: { ratePercent: 5, direction: 'apy-to-apr', compounding: 'daily' }, expect: { data: { aprPercent: 4.87934252464 } }, source: 'Python 365 × (1.05**(1/365) - 1)' },
     { title: 'continuous, with a balance', args: { ratePercent: 4, compounding: 'continuously', principal: 10000 }, expect: { data: { apyPercent: 4.08107741924, interestOneYear: 408.11 } }, source: 'Python math.exp(0.04) - 1' },
   ],

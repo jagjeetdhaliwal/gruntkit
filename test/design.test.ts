@@ -360,6 +360,11 @@ test('wifi-qr and vcard-qr build the right payload', async () => {
   assert.equal((await data('wifi-qr', { input: 'My;Net', password: 'a:b\\c', hidden: true })).payload, 'WIFI:T:WPA;S:My\\;Net;P:a\\:b\\\\c;H:true;;');
   assert.equal((await data('wifi-qr', { input: 'Cafe', encryption: 'nopass' })).payload, 'WIFI:T:nopass;S:Cafe;;');
   await assert.rejects(call('wifi-qr', { input: 'Home' }), ToolError);
+  // A password no WPA network accepts is said in the note, which the page, CLI and MCP all show.
+  const short = await call('wifi-qr', { input: 'Home', password: 'short' });
+  assert.match(short.note ?? '', /8 to 63 characters.*this one is 5/);
+  assert.equal((short.data as Record<string, any>).warnings.length, 1);
+  assert.equal((await call('wifi-qr', { input: 'Home', password: 'long enough' })).note, undefined);
 
   const card = await call('vcard-qr', { input: 'Ada Lovelace', organization: 'Analytical Engines, Ltd', phone: '+44 20 7946 0000', email: 'ada@example.com', city: 'London', country: 'UK' });
   assert.equal((card.data as Record<string, any>).payload, [
@@ -370,6 +375,22 @@ test('wifi-qr and vcard-qr build the right payload', async () => {
   assert.equal(card.files?.[0]?.name, 'contact-qr.svg');
   assert.equal((await data('vcard-qr', { input: 'Cher' })).payload, 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Cher;;;\r\nFN:Cher\r\nEND:VCARD');
   await assert.rejects(call('vcard-qr', { input: '  ' }), ToolError);
+  assert.match((await call('vcard-qr', { input: 'Ada', email: 'not an email', url: 'javascript:alert(1)' })).note ?? '', /email address.*not a web address/);
+  assert.equal((await call('vcard-qr', { input: 'Ada', email: 'ada@example.com', url: 'example.com:8080/a' })).note, undefined);
+});
+
+test('upi-qr reads the amount without guessing at commas', async () => {
+  const link = async (amount: string) => (await data('upi-qr', { input: 'shop@okhdfcbank', name: 'Asha', amount })).link as string;
+  // A decimal comma is 12.50, never 1250; thousands commas (Western or Indian grouping) are dropped.
+  assert.match(await link('12,50'), /&am=12\.50&/);
+  assert.match((await call('upi-qr', { input: 'shop@okhdfcbank', name: 'Asha', amount: '12,50' })).note ?? '', /decimal comma/);
+  assert.match(await link('1,250.75'), /&am=1250\.75&/);
+  assert.match(await link('1,00,000'), /&am=100000\.00&/);
+  assert.match(await link('₹500'), /&am=500\.00&/);
+  assert.match(await link('Rs. 99.5'), /&am=99\.50&/);
+  await assert.rejects(link('1,2,3'), /does not read as one number/);
+  await assert.rejects(link('-5'), /more than zero/);
+  await assert.rejects(link('0.001'), /up to two decimals/);
 });
 
 test('barcodes: check digits and bar patterns', async () => {
@@ -403,14 +424,22 @@ test('barcodes: check digits and bar patterns', async () => {
   // Code 39 "A" between two "*": narrow = 1 module, wide = 3, one narrow gap between characters.
   const star = '100010111011101';
   assert.equal((await data('barcode-generator', { input: 'A', format: 'code39' })).modules, `${star}0111010100010111${'0'}${star}`);
-  await assert.rejects(call('barcode-generator', { input: 'abc', format: 'code39' }), ToolError);
+  // Code 39 has no lower case: letters are upper-cased, and the note says so.
+  const lower = await call('barcode-generator', { input: 'a', format: 'code39' });
+  assert.equal((lower.data as Record<string, any>).modules, `${star}0111010100010111${'0'}${star}`);
+  assert.match(lower.note ?? '', /capital letters only/);
+  await assert.rejects(call('barcode-generator', { input: 'é', format: 'code39' }), ToolError);
   await assert.rejects(call('barcode-generator', { input: 'A*B', format: 'code39' }), ToolError);
 
   // ITF "1234": start, pair 1/2 (bars 1, spaces 2), pair 3/4, stop.
   assert.equal((await data('barcode-generator', { input: '1234', format: 'itf' })).modules, `1010${'111010001010111000'}${'111011101000101000'}11101`);
   await assert.rejects(call('barcode-generator', { input: '123', format: 'itf' }), ToolError);
 
-  const svg = await text('ean-barcode', { input: '5901234123457', moduleWidth: 1, height: 10, margin: 0, showText: false });
+  const picture = await call('ean-barcode', { input: '5901234123457', moduleWidth: 1, height: 10, margin: 0, showText: false });
+  assert.equal(picture.text, 'EAN-13 barcode for 5901234123457 (check digit 7), in barcode.svg.');
+  assert.equal(picture.files?.[0]?.name, 'barcode.svg');
+  const svg = (picture.data as Record<string, any>).svg as string;
+  assert.equal(new TextDecoder().decode(picture.files![0]!.bytes), svg);
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="95" height="10" viewBox="0 0 95 10" shape-rendering="crispEdges"><rect width="95" height="10" fill="#ffffff"\/><path fill="#000000" d="M0 0h1v10h-1zM2 0h1v10h-1zM6 0h1v10h-1zM8 0h2v10h-2z/);
   await assert.rejects(call('ean-barcode', { input: '5901234123457', moduleWidth: 0 }), ToolError);
 });

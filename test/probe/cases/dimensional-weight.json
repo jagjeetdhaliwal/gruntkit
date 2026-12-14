@@ -1,7 +1,7 @@
 {
  "tool": "dimensional-weight",
  "testedBy": "numbers tester (agent)",
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "notes": "Checked L x W x H / divisor (5000 cm/kg, 139 in/lb) and chargeable = max(actual, volumetric), billed in 0.5 kg or 1 lb steps.",
  "cases": [
   {
@@ -157,6 +157,24 @@
     "actualWeight": -2
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-by-divisor-words",
+   "kind": "edge",
+   "title": "the divisor comparison in words",
+   "args": {
+    "length": 50,
+    "width": 40,
+    "height": 30,
+    "actualWeight": 8
+   },
+   "expect": {
+    "contains": [
+     "by divisor: 4000 → 15 kg, 5000 → 12 kg, 6000 → 10 kg"
+    ],
+    "matches": "^(?![\\s\\S]*\\{)"
+   },
+   "source": "by-hand review 2026-12-14; was raw JSON; 60000/4000 = 15, /5000 = 12, /6000 = 10"
   }
  ]
 }

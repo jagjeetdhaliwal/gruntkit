@@ -14,7 +14,7 @@ export const numbersTools: Tool[] = [
     description: 'Divide one number by another by long division, digit by digit, with the quotient, remainder, exact fraction and decimal (repeating digits in brackets) and every step written out.',
     keywords: ['division', 'remainder', 'quotient', 'show working', 'recurring decimal', 'bus stop'] }),
   defineTool(functionTable, { id: 'function-table', name: 'Function Table and Plot', category: 'utilities',
-    description: 'Tabulate y = f(x) over a range of x at a fixed step, find where it crosses zero, and draw it as an SVG plot (in data.svg); 2x and 3(x + 1) are read as products.',
+    description: 'Tabulate y = f(x) over a range of x at a fixed step, find where it crosses zero, and draw it as a plot; 2x and 3(x + 1) are read as products, |x| as the absolute value.',
     keywords: ['graph', 'plot', 'table of values', 'function', 'roots', 'zeros', 'svg'] }),
   defineTool(unitCircle, { id: 'unit-circle', name: 'Unit Circle Calculator', category: 'utilities',
     description: 'Sine, cosine, tangent and their reciprocals for an angle in degrees, radians or multiples of pi, exact (with surds) at every multiple of 15 degrees, plus quadrant, reference angle and an SVG diagram.',

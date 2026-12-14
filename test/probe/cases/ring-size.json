@@ -219,6 +219,25 @@
    "expect": {
     "error": "must be a number"
    }
+  },
+  {
+   "id": "e-decimal-comma-mm",
+   "kind": "edge",
+   "title": "a diameter with a decimal comma",
+   "args": {
+    "size": "17,3",
+    "from": "diameter-mm"
+   },
+   "expect": {
+    "data": {
+     "us": 7,
+     "uk": "N½",
+     "eu": 54,
+     "diameterMm": 17.3,
+     "circumferenceMm": 54.35
+    }
+   },
+   "source": "by-hand review 2026-12-14: 17,3 was refused. Same as 17.3: 17.3 x pi = 54.35 mm; US 7 = 17.3 mm in standard charts"
   }
  ]
 }

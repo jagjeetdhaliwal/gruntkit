@@ -162,7 +162,7 @@ export const composeTools: Tool[] = [
     keywords: ['chroma key', 'green screen', 'blue screen', 'transparent', 'keying'] }),
 
   defineTool(qrScan, { id: 'qr-scanner', name: 'QR Code Reader', category: 'utilities',
-    description: 'Read the content of one QR code (Model 2, versions 1-40, with Reed-Solomon error correction; numeric, alphanumeric and byte data) from a clean image such as a screenshot or generated code, upright or turned by 90-degree steps. It does not correct perspective, so photos taken at an angle may not read. Returns the decoded text plus version, error-correction level and mask.',
+    description: 'See what a QR code says: upload a screenshot, scan or saved image of the code and get its text or link. The code can be turned a little or by 90-degree steps; photos taken at an angle may not read, since perspective is not corrected.',
     keywords: ['qr', 'scan', 'decode', 'read qr', 'barcode'] }),
 
   // Social sizes. Platform recommendations change; each description states the size used.

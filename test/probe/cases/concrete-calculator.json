@@ -170,6 +170,45 @@
     "thickness": 10
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-thickness-in-metres",
+   "kind": "edge",
+   "title": "a thickness typed in metres in the cm box is warned about",
+   "args": {
+    "length": 6,
+    "width": 4.5,
+    "thickness": 0.15
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 0.045,
+     "warnings": [
+      "The thickness is in centimetres: 0.15 cm is under 1 cm. For 0.15 m, type 15."
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: 0.15 silently gave 0.045 m³. 6 x 4.5 x 0.0015 x 1.1 = 0.04455 m³, by hand"
+  },
+  {
+   "id": "e-lengths-in-cm",
+   "kind": "edge",
+   "title": "lengths typed in cm in the m boxes are warned about",
+   "args": {
+    "length": 600,
+    "width": 450,
+    "thickness": 15
+   },
+   "expect": {
+    "data": {
+     "cubicMetres": 44550,
+     "warnings": [
+      "A side of 600 m is very long; lengths are in metres, not centimetres.",
+      "For 44550 m³ a ready-mix delivery (or a mixer with loose cement, sand and gravel) is usually cheaper and easier than bags."
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: 600 x 450 x 0.15 x 1.1 = 44550 m³, no warning"
   }
  ]
 }

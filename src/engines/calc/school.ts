@@ -103,13 +103,21 @@ export const finalGrade: Engine = {
     const needed = qDiv(qSub(g, qMul(c, rest)), w);
     const neededValue = qNumber(needed);
     const withScore = (score: number) => clean(qNumber(qAdd(qMul(c, rest), qMul(qFromNumber(score), w))));
+    // A minimum score, so it is rounded up to the next 0.01: 79.6333... needs 79.64.
+    const scaled = needed.n * 100n;
+    const roundedUp = Number(scaled / needed.d + (scaled % needed.d > 0n ? 1n : 0n)) / 100;
     const verdict = neededValue > 100 ? 'not reachable even with 100% on the final'
       : neededValue <= 0 ? 'already secured whatever you score on the final'
-        : `reachable with ${clean(neededValue)}% or more on the final`;
-    return out({
+        : `reachable with ${roundedUp}% or more on the final`;
+    const record = {
       neededOnFinal: clean(neededValue), verdict,
       overallWith100: withScore(100), overallWith0: withScore(0),
       formula: 'needed = (target - current × (1 - weight)) / weight',
-    });
+    };
+    // The data keeps the exact figures; the text shows two decimals, and 0 rather than a negative exam score.
+    const result = out(record);
+    const shown = out({ ...record, neededOnFinal: Math.max(0, roundedUp), overallWith100: roundTo(record.overallWith100, 2), overallWith0: roundTo(record.overallWith0, 2) });
+    const note = targetPercent > 100 ? `A target of ${targetPercent}% is above 100%, which only extra credit can reach; check it is not a typo.` : undefined;
+    return { ...result, text: shown.text, ...(note ? { note } : {}) };
   },
 };

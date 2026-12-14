@@ -183,13 +183,16 @@ export const apy: Engine = {
       formula: n === Infinity ? 'APY = e^APR - 1' : `APY = (1 + APR/${n})^${n} - 1`,
       apyByCompounding: byCompounding,
     }) as { data: Record<string, any> };
+    // Rates read to 4 decimals (banks quote 2); the data keeps 12 significant digits.
+    const pct = (value: number) => `${roundTo(value, 4)}%`;
     return {
       text: [
-        `APY: ${data.apyPercent}%`,
-        `APR: ${data.aprPercent}%, compounded ${compounding}`,
+        `APY: ${pct(data.apyPercent)}`,
+        `APR: ${pct(data.aprPercent)}, compounded ${compounding}`,
         ...(data.interestOneYear === undefined ? [] : [`interest in one year on ${principal}: ${data.interestOneYear}`]),
         `formula: ${data.formula}`,
-        `APY by compounding: ${Object.entries(byCompounding).map(([name, value]) => `${name} ${value}%`).join(', ')}`,
+        'APY by compounding:',
+        ...Object.entries(byCompounding).map(([name, value]) => `  ${name}: ${pct(value)}`),
       ].join('\n'),
       data,
     };
@@ -238,8 +241,9 @@ export const childHeight: Engine = {
 
 function parseClock(text: string): number {
   const value = text.trim().toLowerCase().replace(/\s+/g, '');
-  const match = /^(\d{1,2})(?::(\d{2}))?(am|pm)?$/.exec(value);
-  if (!match) throw new ToolError(`"time" must be a clock time such as 07:00, 6:30am or 22:45 (got "${text.trim().slice(0, 20)}")`);
+  // 7:30, 7.30 (British) and 7h30 (French) all separate hours from minutes.
+  const match = /^(\d{1,2})(?:[:.h](\d{2}))?(am|pm)?$/.exec(value);
+  if (!match) throw new ToolError(`"time" must be a clock time such as 07:00, 7.30, 6:30am or 22:45 (got "${text.trim().slice(0, 20)}")`);
   let hour = Number(match[1]);
   const minute = Number(match[2] ?? 0);
   const half = match[3];
@@ -262,7 +266,7 @@ const span = (minutes: number) => `${Math.floor(minutes / 60)} h${minutes % 60 ?
 export const sleep: Engine = {
   id: 'calc-sleep',
   params: {
-    time: { type: 'string', required: true, description: 'The time you want to wake up (or, with mode bedtime, the time you go to bed), such as 07:00 or 6:30am.' },
+    time: { type: 'string', required: true, description: 'The time you want to wake up (or, with mode bedtime, the time you go to bed), such as 07:00, 7.30 or 6:30am.' },
     mode: { type: 'enum', values: ['wake-up', 'bedtime'], default: 'wake-up', description: 'wake-up: when to go to bed to wake at "time"; bedtime: when to wake if you go to bed at "time".' },
     fallAsleepMinutes: num('Minutes it takes you to fall asleep.', 15),
     cycleMinutes: num('Length of one sleep cycle in minutes; 90 is the usual average.', 90),
@@ -316,7 +320,10 @@ export const ovulation: Engine = {
     });
     const note = 'An estimate from the calendar method: ovulation is taken as the next period minus the luteal phase, and the fertile window as the 5 days before it, the day itself and the day after. Cycles vary, so it is not reliable as contraception and is not medical advice.';
     const lines = list.map((c, i) => `cycle ${i + 1}: fertile ${c.fertileFrom} to ${c.fertileTo}, ovulation about ${c.ovulation}, next period about ${c.nextPeriod}`);
-    return { text: [...lines, note].join('\n'), data: { cycles: list, note } };
+    // A last period after today (a day's slack for time zones) is most likely a typo in the year.
+    const today = dayNumber(parseDate(new Date().toISOString().slice(0, 10), 'today'));
+    const future = dayNumber(start) > today + 1 ? `The last period you gave, ${at(0)}, is in the future; check the date, especially the year.` : undefined;
+    return { text: [...lines, note].join('\n'), ...(future ? { note: future } : {}), data: { cycles: list, note, ...(future ? { warning: future } : {}) } };
   },
 };
 
@@ -395,7 +402,7 @@ function circumferenceFromUk(text: string): number {
 export const ringSize: Engine = {
   id: 'calc-ring-size',
   params: {
-    size: { type: 'string', required: true, description: 'The size or measurement you know, such as 7, N½, 54 or 17.3.' },
+    size: { type: 'string', required: true, description: 'The size or measurement you know, such as 7, N½, 54 or 17.3 (or 17,3).' },
     from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.' },
   },
   run({ size, from }) {
@@ -403,7 +410,8 @@ export const ringSize: Engine = {
     let circumference: number;
     if (from === 'uk') circumference = circumferenceFromUk(text);
     else {
-      const value = parseDecimal(text.replace(/\s*½$/, '.5').replace(/^\.5$/, '0.5')) ?? NaN;
+      // A single decimal comma (17,3 mm) is read as a point: ring sizes never need a thousands separator.
+      const value = parseDecimal(text.replace(/^(\d+),(\d+)$/, '$1.$2').replace(/\s*½$/, '.5').replace(/^\.5$/, '0.5')) ?? NaN;
       need(Number.isFinite(value) && value >= 0, `"size" must be a number for ${from} (got "${text.slice(0, 20)}")`);
       circumference = from === 'us' ? (US_BASE + US_STEP * value) * Math.PI
         : from === 'eu' || from === 'circumference-mm' ? value

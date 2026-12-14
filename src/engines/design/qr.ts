@@ -1,4 +1,5 @@
 import { ToolError, type Engine, type Param, type ToolResult } from '../../registry.ts';
+import { readNumber } from '../convert/numbers.ts';
 import { encodeComponent } from '../uri.ts';
 import { relativeLuminance } from './color.ts';
 import { inRange, parseColor, toHex } from './util.ts';
@@ -382,8 +383,9 @@ export const wifiQr: Engine = {
     const payload = `WIFI:T:${encryption};S:${escape(ssid)};${encryption === 'nopass' ? '' : `P:${escape(password)};`}${hidden ? 'H:true;' : ''};`;
     const result = render(payload, args, 'wifi-qr.svg');
     if (!warnings.length) return result;
+    // The note is what the page, the CLI (stderr) and MCP show; data.warnings keeps them as a list.
     const all = [...warnings, ...((result.data as { warnings?: string[] }).warnings ?? [])];
-    return { ...result, data: { ...(result.data as object), warnings: all } };
+    return { ...result, note: all.map((w) => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' '), data: { ...(result.data as object), warnings: all } };
   },
 };
 
@@ -452,7 +454,15 @@ export const vcardQr: Engine = {
     if (address.some(Boolean)) lines.push(`ADR:;;${address.join(';')}`);
     if (field('note')) lines.push(`NOTE:${field('note')}`);
     lines.push('END:VCARD');
-    return render(lines.map(fold).join('\r\n'), args, 'contact-qr.svg');
+    // Saved anyway, but a phone cannot write to or open these, so say so.
+    const warnings: string[] = [];
+    const email = String(args.email).trim(), url = String(args.url).trim();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s.]+$/.test(email)) warnings.push(`"${email}" does not look like an email address (name@example.com), so the saved contact cannot be emailed.`);
+    if (url && (/\s/.test(url) || (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(url) && !/^https?:\/\//i.test(url)))) warnings.push(`"${url}" is not a web address (https://...), so the saved link will not open.`);
+    const result = render(lines.map(fold).join('\r\n'), args, 'contact-qr.svg');
+    if (!warnings.length) return result;
+    const all = [...warnings, ...((result.data as { warnings?: string[] }).warnings ?? [])];
+    return { ...result, note: all.join(' '), data: { ...(result.data as object), warnings: all } };
   },
 };
 
@@ -465,7 +475,7 @@ export const upiQr: Engine = {
   params: {
     input: { type: 'string', description: 'The payee\'s UPI ID, such as shop@okhdfcbank.', required: true },
     name: { type: 'string', description: 'Payee name shown in the payer\'s app.', required: true },
-    amount: { type: 'string', description: 'Amount in rupees with up to two decimals, such as 250 or 99.50; empty lets the payer type it.', default: '' },
+    amount: { type: 'string', description: 'Amount in rupees with up to two decimals, such as 250, ₹1,250.50 or 99,50; empty lets the payer type it. Commas may separate thousands (1,00,000); a lone comma that cannot be that is a decimal comma.', default: '' },
     note: { type: 'string', description: 'Note shown with the payment (up to 80 characters).', default: '' },
     reference: { type: 'string', description: 'Your own reference for the payment, such as an order number (up to 35 letters, digits, - or _).', default: '' },
     ...RENDER_PARAMS,
@@ -477,13 +487,19 @@ export const upiQr: Engine = {
     if (name === '') throw new ToolError('The payee name is empty');
     if (name.length > 99) throw new ToolError('The payee name is longer than 99 characters');
     const parts = [`pa=${vpa}`, `pn=${encodeComponent(name, 'The payee name')}`];
-    const amountText = String(args.amount).trim().replace(/,/g, '');
+    // A leading ₹, Rs or INR is dropped; commas are read as in amount-in-words, so "12,50" is 12.50, never 1250.
+    const amountText = String(args.amount).trim().replace(/^(?:₹|rs\.?|inr)\s*/i, '');
     let amount = '';
+    let amountNote: string | undefined;
     if (amountText !== '') {
-      const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(amountText);
-      if (!match) throw new ToolError(`amount must be rupees with up to two decimals, such as 250 or 99.50 (got "${args.amount}")`);
-      amount = `${BigInt(match[1]!)}.${(match[2] ?? '').padEnd(2, '0')}`;
+      const reading = readNumber(amountText, 'amount');
+      const fraction = reading.fraction.replace(/0+$/, '');
+      if (reading.negative) throw new ToolError('amount must be more than zero');
+      if (fraction.length > 2) throw new ToolError(`amount must be rupees with up to two decimals, such as 250 or 99.50 (got "${args.amount}")`);
+      if (reading.whole.replace(/^0+(?=\d)/, '').length > 9) throw new ToolError(`amount is too large: at most 999999999.99 rupees (got "${args.amount}")`);
+      amount = `${BigInt(reading.whole)}.${fraction.padEnd(2, '0')}`;
       if (/^0\.00$/.test(amount)) throw new ToolError('amount must be more than zero');
+      amountNote = reading.note;
       parts.push(`am=${amount}`);
     }
     parts.push('cu=INR');
@@ -495,6 +511,7 @@ export const upiQr: Engine = {
     if (reference) parts.push(`tr=${reference}`);
     const link = `upi://pay?${parts.join('&')}`;
     const result = render(link, args, 'upi-qr.svg');
-    return { ...result, data: { link, ...(result.data as object) } };
+    const shown = [amountNote, result.note].filter(Boolean).join(' ');
+    return { ...result, ...(shown ? { note: shown } : {}), data: { link, ...(result.data as object) } };
   },
 };

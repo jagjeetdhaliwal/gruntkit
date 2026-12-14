@@ -1,0 +1,476 @@
+[
+ {
+  "page": "wifi-qr",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Home;Net / p:ss\"1, escaping correct); 'Café Ñandú 5G' + 'correct horse,battery' hidden, decoded with qr-scanner to WIFI:T:WPA;S:Café Ñandú 5G;P:correct horse\\,battery;H:true;; (correct); 5-char WPA password; empty password",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result (page and CLI)",
+    "what": "A WPA password of 5 characters ('short') or an SSID over 32 bytes produces a code silently: the engine puts the warning in data.warnings (src/engines/design/qr.ts wifiQr run, ~line 368), which the page never shows and the CLI does not print to stderr. The user gets a code that cannot join any network with no hint.",
+    "suggestion": "Return the warnings in the result's note (the channel the page/CLI/MCP already surface), as other tools do.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description / meta / h1 lead",
+    "what": "The description reads 'Build the WIFI:T:...;S:...;P:...;; payload ... flagged in data.warnings' - payload syntax and the internal field name data.warnings mean nothing to a person joining guests to their Wi-Fi.",
+    "suggestion": "E.g. 'Make a QR code guests can scan to join your Wi-Fi. Warns if the network name or password could not work.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, below the QR image (all QR and barcode pages)",
+    "what": "Under the QR code the full SVG markup (thousands of characters of path data like 'M4 4h7v1h-7zM15...') is printed as a tall text block, pushing everything below it far down on phone (about 2 screens). A person wants the picture and a download, not the source.",
+    "suggestion": "Collapse the SVG source behind a 'Show SVG code' toggle, keep Copy result; offer Download SVG/PNG.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "vcard-qr",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (Ada Lovelace, comma escaped); José Álvarez de la Cruz with German company 'Müller & Söhne; GmbH', address and two-line note, decoded with qr-scanner: all fields correct, ; escaped, newline as \\n, CRLF lines; 李小龍 (single word name -> N:;李小龍); blank name refused clearly",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Email and Website fields",
+    "what": "Obviously wrong values are encoded without any warning: email 'not an email' becomes EMAIL:not an email, URL 'javascript:alert(1)' becomes URL:javascript:alert(1). The printed card then saves a contact whose email/link do not work.",
+    "suggestion": "Warn (in the note) when the email has no @domain or the URL is not http(s).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "upi-qr",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (link matches NPCI fields); ravi.kumar@oksbi, 'Ravi Kumar & Sons', note with en dash and emoji (percent-encoded correctly); amounts 1,250.75 / 1,00,000 / 12,50 / ₹500 / 500. / -5 / 0.001; UPI ID without @",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Amount",
+    "what": "'12,50' (twelve rupees fifty written with a decimal comma) becomes am=1250.00: src/engines/design/qr.ts upiQr strips every comma (amountText.replace(/,/g,'')), so a decimal comma silently makes the payment 100 times bigger. '1,2,3' likewise becomes 123.",
+    "suggestion": "Only strip commas that are valid Indian or Western thousands grouping (e.g. /^\\d{1,3}(,\\d{2})*,\\d{3}(\\.\\d{1,2})?$/ or /^\\d{1,3}(,\\d{3})+(\\.\\d{1,2})?$/); refuse other commas with 'use a dot for paise, e.g. 12.50'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, result: 'The code holds this text'",
+    "what": "The UPI link is one unbroken line and runs past the right edge of the result box (cut off at 'pn=Asha%20Sto'), so the payee, amount and note in the link cannot be read or checked on a phone.",
+    "suggestion": "Let that line wrap anywhere (overflow-wrap:anywhere / word-break:break-all) as other long result text does."
+   },
+   {
+    "severity": "ux",
+    "where": "Amount",
+    "what": "'₹500' and '500.' are refused with the generic 'up to two decimals' message although both are obvious; a person copying an amount with the rupee sign has to work out that the sign is the problem.",
+    "suggestion": "Accept a leading ₹/Rs and a trailing dot, or say 'leave out the ₹ sign'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "barcode-generator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example EAN-8 9638507 (check digit 4); ISBN 978-0-306-40615-7 as EAN-13 (dashes accepted, check 7 verified); 400638133393 -> 4006381333931; EAN-8 0123456 -> 5; UPC-A 036000291452; check digits recomputed in Python (all match); Code 39 'abc-123' and 'Hello World'; ITF 12345 (odd)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Code 39, Input",
+    "what": "Lower-case text ('abc-123', 'Hello World') is refused with 'Code 39 cannot encode \"a\"', although standard Code 39 has no lower case and most generators simply upper-case it. A person typing a part number in lower case has to retype it.",
+    "suggestion": "Upper-case the input for Code 39 (and say so in the note), or say 'use capital letters' in the error.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description / meta",
+    "what": "'...the bar pattern is returned in data as a string of 1 (bar) and 0 (space) modules' describes the JSON payload, not anything a person sees on the page; 'Symbology.' is the only hint for Format.",
+    "suggestion": "Describe what a person gets (a printable barcode image) and give Format a hint such as 'EAN-13 for retail products, Code 39 for labels...'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ean-barcode",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 590123412345 -> 5901234123457 (check digit 7 confirmed in Python); 5901234123450 (wrong check digit, refused with the right digit named); '4 006381 333931' with spaces (accepted, correct)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Related",
+    "what": "Related lists 'Barcode (barcode-generator)' twice (1st and 3rd; built page links /barcode-generator, /upc-barcode, /barcode-generator, /vin-check-digit, /qr-scanner). Same on upc-barcode. Cause: web/src/related.ts relatedTools puts the hub first, and excludes hubId from candidates, but the 'wider' pass builds seen = [pageId, targetId, ...near] without hubId, so the hub is borrowed again from the section. Likely affects every preset page whose hub is in another group of the section.",
+    "suggestion": "Add hubId to the seen set (and dedupe items by id before slice(0,5)).",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "The EAN-13 page's input hint is the general one: 'EAN-13: 12 or 13 digits; EAN-8: 7 or 8; UPC-A: 11 or 12 ... Code 39: capitals ... ITF: an even number of digits', although this page only makes EAN-13 (format is preset and hidden). Same on upc-barcode.",
+    "suggestion": "Give preset pages a hint for their own format only (e.g. '12 digits, or 13 including the check digit').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "upc-barcode",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 03600029145 -> 036000291452 (check 2 confirmed in Python); Coca-Cola 012000161155 and with spaces '0 12000 16115 5' (accepted); wrong check digit 012000161156 (refused, names 5); '1234' (clear refusal)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Related",
+    "what": "'Barcode (barcode-generator)' is listed twice (1st and 3rd), same cause as on ean-barcode: web/src/related.ts wider pass does not put hubId in its seen set.",
+    "suggestion": "Add hubId to seen in relatedTools.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "Input hint",
+    "what": "Shows the all-formats hint (EAN-13, EAN-8, Code 39, ITF rules) on a UPC-A-only page.",
+    "suggestion": "Use a UPC-A-specific hint: '11 digits, or 12 including the check digit'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "qr-scanner",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example (https://example.com/gruntkit); codes made by wifi-qr/vcard-qr (UTF-8 Café Ñandú, vCard with Á, ü) read back exactly; inverted (light-on-dark) code read; 90-degree rotated read; noisy JPEG screenshot with wide border read on the page; code rotated 3 degrees, 17 degrees, perspective-distorted: all refused; text file and image without a code: clear refusals",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "reading a code that is slightly tilted",
+    "what": "A clean, sharp code turned by only 3 degrees (magick -rotate 3, no blur) is not read ('No readable QR code found... upright or turned by a multiple of 90 degrees'). Any phone photo or scan of a printed code is a few degrees off, so the main real-world use of a 'QR Code Reader' fails; the limit is stated, but only in the long description and error.",
+    "suggestion": "Locate the three finder patterns and sample along the grid they define (affine), which handles small rotations; at least say 'screenshots only' in the input hint next to the file picker.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "description",
+    "what": "'Model 2, versions 1-40, with Reed-Solomon error correction; numeric, alphanumeric and byte data ... Returns the decoded text plus version, error-correction level and mask' is spec jargon for a person who wants to know what a QR code says.",
+    "suggestion": "Lead with 'See what a QR code says: upload a screenshot or image of the code.' and keep the specifics in the Options/agent text.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "equation-solver",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples; 3(x-1)=2(x+4) -> 11; 0.1x+0.2=0.3 -> 1; (x+1)^2=9 -> -4, 2; x(x+1)=6; 4x^2+4x+1=0 (repeated root); x^2=2 (surds); 3x3 system in a,b,c with Unicode minus -> a=92/5, b=-53/5, c=-7 (substituted back by hand: all three hold); x² - 4 = 0; 1,5x + 2 = 8; x^3=8; identities and contradictions; empty; '2x + = 3'; x/0",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Input, decimal comma",
+    "what": "'1,5x + 2 = 8' (1.5x written with a decimal comma) answers 'no solution (the equations are inconsistent)': the comma splits it into two equations, and the bare '1' is accepted as the equation '1 = 0'. Likewise '2x = 3, 7' treats '7' as '7 = 0'. A person is told their solvable equation has no solution.",
+    "suggestion": "In src/engines/calc/equations.ts, refuse a part that has no '=' and no unknown (or any part without '=' once there are several), and when a comma sits between two digits say 'use a dot for decimals (1.5) - commas separate equations'.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "steps, systems",
+    "what": "Step 4 reads 'Write each equation as aa + bb + cc = constant' when the unknowns are a, b, c (the template letter-doubles each unknown); with x, y it reads 'ax + by = constant'-like but here it is gibberish.",
+    "suggestion": "Write the general form with the actual coefficients, or say 'Write each equation with the unknowns on the left and the number on the right'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone 390px, result steps",
+    "what": "Step lines are not wrapped on the phone: lines such as '5. Eliminate a from (2): (2) - 1/2 × (1) gives ...' are cut at the right edge of the result box and need sideways scrolling inside it (the indented '(1) ...' lines seem to make the result count as laid-out text). The agent box below wraps the same text fine.",
+    "suggestion": "Treat the steps as prose (wrap, with hanging indent), or don't indent the sub-lines with spaces.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Input",
+    "what": "'x² - 4 = 0' is refused ('Unexpected character \"²\"'); ² and ³ are what people paste from documents and phone keyboards.",
+    "suggestion": "Read ² and ³ as ^2 and ^3 (Unicode minus − is already accepted).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "long-division",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1235 ÷ 4; 7 ÷ 12 with 30 places -> 0.58(3) with clear steps; 1 ÷ 97; 30-digit ÷ 987654321 (quotient, remainder and 20 decimals match Python Decimal); 0 ÷ 5; 5 ÷ 0 (clear refusal); 1,234.5 ÷ 3; 12,5 ÷ 0,4; -17 ÷ 5; 1e3",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Dividend / Divisor",
+    "what": "'1,234.5' (thousands separator) and '12,5' (decimal comma) are refused with '\"dividend\" must be a number written in digits ... (got \"1,234.5\")', which does not say the comma is the problem; negative numbers (-17 ÷ 5, a common school exercise) are refused too.",
+    "suggestion": "Accept thousands-grouped numbers, and say 'write decimals with a dot, without thousands commas' when a comma is present; either support negatives (sign handled separately, as schools teach) or say 'negative numbers: divide without the sign, then apply it'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "function-table",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example x^2-2x-3 (zeros -1, 3, plot correct); tan(x) -3..3 step 0.1 (poles drawn as gaps, no false zeros, x values clean); 1/(x-1) (pole not called a zero); x^3-2 zero 1.25992105 (= cube root of 2, checked); sqrt(x) over negatives; ln(x)+e^x; abs(x)-2 and |x|-2; to < from; step 0; 1e9 rows (clear limit message)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "description / meta",
+    "what": "'...draw it as an SVG plot (in data.svg)' names an internal JSON field; on the page the plot is simply shown.",
+    "suggestion": "Drop '(in data.svg)' from the person-facing description.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Expression",
+    "what": "'|x| - 2' is refused with 'Unexpected character \"|\" at position 1'; absolute value bars are the usual school notation, and the hint does not mention abs().",
+    "suggestion": "Accept |...| as abs(), or list the available functions (abs, sqrt, ln, sin...) in the hint and name abs() in the error.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "unit-circle",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 30; 150 on page (diagram, exact surds right); 225, -45 (-> 315), 390 (-> 30), 7π/6, pi/7, 2.5 rad (sin 0.598472144104 = Python math.sin(2.5)); 12,5; abc; empty (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Unit Price Comparison, Unit Converter, Block Circle and Sphere Generator and Big Number Calculator: matches on the words 'unit' and 'circle' in the id, none about trigonometry. Only Function Table is related. (web/src/related.ts closeness gives 2 points per shared id word, so 'unit' outranks topic keywords.)",
+    "suggestion": "Weight shared keywords (trigonometry, sin, cos, radians) above shared id words, or list e.g. Triangle/Trig, Degrees to Radians, Graphing Calculator instead.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "'same position as: 150°' repeats the angle whenever it is already between 0 and 360 (150 -> 150°, 225 -> 225°); the line only helps for -45 or 390.",
+    "suggestion": "Show 'same position as' only when the angle is outside 0-360.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "cgpa-to-percentage",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "8.7 CBSE -> 82.65, AICTE -> 79.5, Mumbai -> 72.77 (checked by hand); 3.6 on linear-4 -> 90; 82.65% back to 8.7; 95% AICTE back (refused: above 10); 11 (refused); 0.5 AICTE (negative, refused); 8,7 typed in the page's number box (read as 8.7)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists 'Baker's Percentage and Hydration Calculator' (a bread recipe tool) and Percentage Change, picked by the shared word 'percentage', above school tools such as Final Grade Calculator or a GPA calculator.",
+    "suggestion": "Rank topic keywords (cgpa, gpa, grade, marks) above a single shared id word.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "attendance-calculator",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "45/64 -> attend 12 (57/76 = 75%, checked); 60/72 -> miss 8 (60/80 = 75%); exactly 30/40 at 75%; 52/60 with target 85.5 (52/61 = 85.2%, so 0 to miss: right); 10 of 9, total 0, 100% after a miss (all clear refusals); desktop and phone layouts fine"
+ },
+ {
+  "page": "final-grade-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "87,3 / 85 / 30 on page -> 79.633 (checked: (85 - 87.3×0.7)/0.3); 84.5 / 90 / 25 -> 106.5 not reachable; 95 / 70 / 20 -> -30 'already secured'; current 120; target 150; weight 0 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "The needed score is shown to 10 decimals in the sentence a student reads: 'reachable with 79.6333333333% or more on the final'. And when the target is already secured it shows 'neededOnFinal: -30', a negative exam score.",
+    "suggestion": "Round the needed score to 2 decimals (or round up to the next 0.01, since it is a minimum) in the verdict; show 0 (or omit the line) when it is below zero.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "'Climbing Grade Converter' (rock-climbing difficulty grades) is listed as related, through the shared word 'grade'.",
+    "suggestion": "Rank topic keywords (exam, school, gpa) above a single shared id word, or exclude climbing-grade-converter from school tools.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Target percent",
+    "what": "A target of 150% is accepted and answered ('neededOnFinal: 430 ... not reachable'); a target over 100% (without extra credit) is almost certainly a typo for 15.0 or 50.",
+    "suggestion": "Refuse or warn when the target is above 100%.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "todays-date",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "today (local Europe/Amsterdam) matches `date`; Pacific/Kiritimati -> Tue 15 Dec (matches TZ=Pacific/Kiritimati date); Pacific/Pago_Pago; 2027-01-01 -> 2026-W53-5 and 2024-12-30 -> 2025-W01-1 (match Python isocalendar); 2026-02-29, 14/12/2026, 'Dec 14, 2026', Mars/Olympus (clear refusals)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "More examples: 'Today in a named zone'",
+    "what": "The example output for '--time-zone UTC' is computed when the site is built and baked into the HTML (web/dist/todays-date.html shows 'Monday, 14 December 2026'). On a page called Today's Date, an example claiming to be today will show a stale date a day after each build.",
+    "suggestion": "Give that example a fixed --date, or render it live in the browser; likewise avoid 'today' in the prerendered agent-box sample.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ring-size",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "US 7 -> 17.32 mm, N½, EU 54, JP 14 (matches standard charts: US 7 = 17.3 mm / 54.4 mm); 'N½', 'n 1/2' UK; EU 54; JP 9 -> US 5; 7½; 17,3 mm diameter on the page; 30; 'Z+1'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Size, decimal comma",
+    "what": "'17,3' with From = diameter-mm is refused on the page ('“Size” must be a number for diameter-mm (got \"17,3\")'). Size is a text box (it also takes letters), so the locale-aware number box handling does not apply, and parseDecimal in src/engines/calc/life.ts ringSize does not take a decimal comma. Ring measurements in mm with a decimal comma are what most of Europe types.",
+    "suggestion": "Accept a single decimal comma ('17,3' -> 17.3) in the size text when it is not a UK letter.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Position Size Calculator (trading), DPI and Print Size Calculator and Bytes Converter, matched only on the word 'size'.",
+    "suggestion": "Rank by topic keywords (jewellery, finger, clothing) so Shoe and Clothing size converters come with something like a length converter, not trading or bytes tools.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "shoe-size",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "US men 10 -> EU 43, UK 9, 27.8 cm (common charts: US 10 = UK 9 = EU 43-44, ~28 cm); EU 42; UK women 8 -> US 10; JP 26.5; US kids 13 -> EU 30.5; US men 2 (allowed); EU 60 (refused); EU women 42.5 on the page -> US 10.5, UK 8.5",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "After Ring Size and Clothing Size, Related lists Position Size Calculator (trading), DPI and Print Size Calculator and Bytes Converter, matched only on 'size'.",
+    "suggestion": "Same fix as ring-size: rank topic keywords above the bare word 'size'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "sleep-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 07:00 (21:45 / 23:15 / 00:45 / 02:15: 9 h + 15 min before 07:00 = 21:45, checked); 6:30am; '11:45 pm' bedtime; 00:30 bedtime; '7'; '12:00 am' (midnight) and '12pm' (noon) read right; 25:00 (refused); '7.30'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Time",
+    "what": "'7.30' (the usual British way to write 7:30) is refused: '\"time\" must be a clock time such as 07:00, 6:30am or 22:45 (got \"7.30\")', although '7' and '6:30am' are accepted.",
+    "suggestion": "Accept a dot (and 'h', as in 7h30) as the hour-minute separator in parseClock.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Electricity Cost Calculator and Fuel Cost Calculator (and Ovulation, Child Height) next to Alarm Clock: neighbours in the group with nothing about sleep or time.",
+    "suggestion": "Prefer topic matches (bedtime, wake up, alarm, timer, nap) over group neighbours.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "ovulation-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 2026-01-05; 2026-12-01 x3 cycles (fertile 10-16 Dec, ovulation 15 Dec, next period 29 Dec: checked with Python timedelta); 32-day cycle; 21-day cycle with 12 luteal days (2024 leap February); 01/12/2026 (refused, asks for YYYY-MM-DD); cycle length 50 (refused); last period in 2030",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Electricity Cost Calculator, Fuel Cost Calculator and Running Pace Calculator, while the Pregnancy Due Date Calculator (due-date-calculator) that exists on the site is not listed.",
+    "suggestion": "Prefer topic matches (pregnancy, period, cycle, fertility) so due-date-calculator appears.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Last period",
+    "what": "A last period in the future (2030-01-01) is accepted and projected without comment; usually a typo in the year.",
+    "suggestion": "Warn when the last period is after today.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "child-height-predictor",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "mother 64 in, father 70 in, girl on the page -> 163.7 cm / 5 ft 4.4 in (checked: (64+70)/2 × 2.54 - 6.5 = 163.68); example in cm; heights below 100 cm (refused with the cm and inch range)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Mother/Father height with unit in",
+    "what": "In inches the parents' heights must be typed as total inches (64, 70); the way Americans and Britons know their height, 5 ft 4 in / 5'4\", cannot be entered, and the number box would not take it.",
+    "suggestion": "Add a ft+in option (two boxes or a text box accepting 5'4\" and 5 ft 4)."
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related starts with Race Time Predictor and Annuity Payout Calculator (shared word 'predictor'/neighbours), ahead of Child Growth Percentile Calculator, the one truly related tool.",
+    "suggestion": "Rank topic matches (child, growth, height, baby) first.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "grams-to-cups",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 250 g flour -> 2.083 cups, 'about 2 1/8 cups' (250/120, checked); 1 cup butter -> 227 g; 100 g sugar -> 8 tbsp; 2 g salt -> 3/8 tsp; 0.1 g salt -> 'a pinch'; 500 g milk -> 1.931 metric cups (checked with 245 g / 236.59 ml); 1 lb powdered sugar -> 3 3/4 cups; 3 cups water -> 709.765 ml; 0 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists Resolution Calculator, Shoe Size Converter and DPI and Print Size Calculator (screen/print and clothing tools) after Baking Tin Size and Volume Converter; a weight converter or Baker's Percentage would fit.",
+    "suggestion": "Rank kitchen/topic keywords (baking, recipe, cooking, weight) above neighbours in the group.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "apy-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "5% monthly -> 5.11618978817%; 4.5% daily on 10,000 -> 460.25 (page, typed as 4,5); APY 5.12% back to APR monthly -> 5.0036%; 5% continuous -> 5.1271%; all checked in Python; -100 (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result",
+    "what": "Rates are shown to 11 significant digits ('APY: 4.60249584986%', 'quarterly 4.57650863306%'), and the 'APY by compounding' comparison is one long comma-separated line that wraps into a block of numbers on the phone. Banks quote APY to 2 decimals; the comparison is hard to scan.",
+    "suggestion": "Show percentages to 2-4 decimals (keep full precision in JSON) and put APY by compounding one frequency per line (or a small table).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "concrete-calculator",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 4 × 3 m × 10 cm -> 1.32 m³; 6 × 4.5 m × 15 cm -> 4.455 m³ (checked 6×4.5×0.15×1.1); imperial 20 × 12 ft × 6 in -> 4.889 yd³, 220 × 80 lb bags (checked: 132 ft³ / 0.6); round column without height (clear refusal); thickness 0.15 (metres typed in the cm box); 600 × 450 (cm typed in the m boxes)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Thickness / Length / Width (metric)",
+    "what": "Metric mixes units: length and width in metres but thickness in centimetres. Typing the thickness in metres like the other two (0.15) silently gives 0.045 m³ for a 6 × 4.5 m slab (a 1.5 mm layer); typing lengths in cm (600 × 450) gives 44,550 m³ and 3.8 million bags. Neither gets a warning.",
+    "suggestion": "Warn when a metric thickness is under about 3 cm ('did you mean 15 cm?') or a slab side is over ~100 m; or put the unit next to each box (m / cm).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, pre-mixed bags",
+    "what": "For 4.455 m³ it lists '476 × 20 kg, 381 × 25 kg ...' without saying that at this volume a ready-mix truck (or a mixer and loose materials) is the practical choice; someone may plan to buy 381 bags.",
+    "suggestion": "Above about 1 m³ (1.3 yd³), add a line suggesting ready-mixed delivery.",
+    "fixed": true
+   }
+  ]
+ }
+]

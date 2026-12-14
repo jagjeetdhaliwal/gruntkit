@@ -55,7 +55,17 @@ export const concrete: Engine = {
       otherBags: metric ? bagsLb : bagsKg,
       note: 'Bags are pre-mixed concrete at about 0.6 cubic feet per 80 lb (0.0118 m³ per 25 kg); check the yield printed on the bag.',
     });
-    const d = result.data as Record<string, any>;
+    // Sizes typed in the wrong unit give a believable but wrong answer, so they are pointed out.
+    const warnings: string[] = [];
+    if (shape === 'slab' && thickness! < 1) {
+      warnings.push(metric
+        ? `The thickness is in centimetres: ${thickness} cm is under 1 cm. For ${thickness} m, type ${roundTo(thickness! * 100, 2)}.`
+        : `The thickness is in inches: ${thickness} in is under 1 inch. For ${thickness} ft, type ${roundTo(thickness! * 12, 2)}.`);
+    }
+    const longest = shape === 'slab' ? Math.max(length!, width!) : Math.max(diameter!, height!);
+    if (longest > (metric ? 100 : 300)) warnings.push(`A side of ${longest} ${metric ? 'm' : 'ft'} is very long; lengths are in ${metric ? 'metres' : 'feet'}, not ${metric ? 'centimetres' : 'inches'}.`);
+    if (total > 1) warnings.push(`For ${metric ? `${roundTo(total, 2)} m³` : `${roundTo(total / YD3, 2)} yd³`} a ready-mix delivery (or a mixer with loose cement, sand and gravel) is usually cheaper and easier than bags.`);
+    const d: Record<string, any> = { ...(result.data as Record<string, any>), ...(warnings.length ? { warnings } : {}) };
     const list = (bags: Record<string, number>) => Object.entries(bags).map(([size, count]) => `${count} × ${size.replace(/(\d)([a-z])/, '$1 $2')}`).join(', ');
     return {
       text: [
@@ -64,6 +74,7 @@ export const concrete: Engine = {
         `pre-mixed bags: ${list(d.bags)} (or ${list(d.otherBags)})`,
         d.note,
       ].join('\n'),
+      ...(warnings.length ? { note: warnings.join(' ') } : {}),
       data: d,
     };
   },
@@ -178,14 +189,18 @@ export const dimensionalWeight: Engine = {
       chargeable = Math.max(volumetric, actualWeight);
       basis = volumetric > actualWeight ? 'volumetric weight' : 'actual weight';
     }
-    return out({
+    const byDivisor = Object.fromEntries(DIVISORS[metric ? 'cm' : 'in'].map((x) => [String(x), roundTo(volume / x, 3)]));
+    const result = out({
       volumetricWeight: roundTo(volumetric, 3), weightUnit, divisor: d,
       chargeableWeight: chargeable === undefined ? undefined : roundTo(chargeable, 3),
       billedAs: chargeable === undefined ? undefined : billable(chargeable),
       chargedBy: basis,
-      byDivisor: Object.fromEntries(DIVISORS[metric ? 'cm' : 'in'].map((x) => [String(x), roundTo(volume / x, 3)])),
+      byDivisor,
       note: `Volumetric weight = length × width × height / ${d}. Divisors and rounding rules differ by carrier and service; check yours.`,
     });
+    // The comparison in words: "divisor 4000 → 15 kg, 5000 → 12 kg, 6000 → 10 kg".
+    const compared = `by divisor: ${Object.entries(byDivisor).map(([x, w]) => `${x} → ${w} ${weightUnit}`).join(', ')}`;
+    return { ...result, text: result.text.replace(/^byDivisor: .*$/m, compared) };
   },
 };
 

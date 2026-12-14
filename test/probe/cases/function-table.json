@@ -207,6 +207,106 @@
    "source": "tan has zeros at 0° and 180° only"
   },
   {
+   "id": "e-absolute-bars",
+   "kind": "edge",
+   "title": "|x| - 2 with absolute value bars",
+   "args": {
+    "expression": "|x| - 2",
+    "from": -3,
+    "to": 3,
+    "step": 1
+   },
+   "expect": {
+    "data": {
+     "points": [
+      {
+       "x": -3,
+       "y": 1
+      },
+      {
+       "x": -2,
+       "y": 0
+      },
+      {
+       "x": -1,
+       "y": -1
+      },
+      {
+       "x": 0,
+       "y": -2
+      },
+      {
+       "x": 1,
+       "y": -1
+      },
+      {
+       "x": 2,
+       "y": 0
+      },
+      {
+       "x": 3,
+       "y": 1
+      }
+     ],
+     "roots": [
+      -2,
+      2
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: '|' was refused as an unexpected character. Values by hand: |x| - 2"
+  },
+  {
+   "id": "e-nested-bars",
+   "kind": "edge",
+   "title": "nested and implied absolute values",
+   "args": {
+    "expression": "2|x - |x - 4||",
+    "from": -2,
+    "to": 6,
+    "step": 2
+   },
+   "expect": {
+    "data": {
+     "points": [
+      {
+       "x": -2,
+       "y": 16
+      },
+      {
+       "x": 0,
+       "y": 8
+      },
+      {
+       "x": 2,
+       "y": 0
+      },
+      {
+       "x": 4,
+       "y": 8
+      },
+      {
+       "x": 6,
+       "y": 8
+      }
+     ]
+    }
+   },
+   "source": "by hand: x = -2: 2|-2 - 6| = 16; 0: 2|0 - 4| = 8; 2: 2|2 - 2| = 0; 4: 2|4 - 0| = 8; 6: 2|6 - 2| = 8"
+  },
+  {
+   "id": "b-open-bar",
+   "kind": "breaking",
+   "title": "an absolute value bar that is not closed",
+   "args": {
+    "expression": "|x"
+   },
+   "expect": {
+    "error": "not closed"
+   },
+   "source": "names abs() as the other way to write it"
+  },
+  {
    "id": "e-reversed",
    "kind": "edge",
    "title": "from greater than to",

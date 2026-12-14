@@ -170,6 +170,7 @@ export const designExamples: Examples = {
   'wifi-qr': [
     { args: { input: 'Home;Net', password: 'p:ss"1' }, expect: { data: { payload: 'WIFI:T:WPA;S:Home\\;Net;P:p\\:ss\\"1;;' } }, source: 'ZXing Wi-Fi payload escaping; decoded by macOS Vision' },
     { args: { input: 'Cafe', encryption: 'nopass', hidden: true }, expect: { data: { payload: 'WIFI:T:nopass;S:Cafe;H:true;;' } } },
+    { title: 'a password too short for WPA is warned about', args: { input: 'Home', password: 'short' }, expect: { data: { warnings: ['A WPA password is 8 to 63 characters (or 64 hex digits); this one is 5, so the code cannot join a WPA network'] } } },
     { title: 'WPA without a password is an error', args: { input: 'Home' }, expect: { error: 'password is required' } },
   ],
   'vcard-qr': [
@@ -189,6 +190,7 @@ export const designExamples: Examples = {
     { title: 'no amount, so the payer types it', args: { input: 'asha@upi', name: 'Asha' }, expect: { data: { link: 'upi://pay?pa=asha@upi&pn=Asha&cu=INR' } } },
     { title: 'a UPI ID without a provider is an error', args: { input: '9876543210', name: 'Asha' }, expect: { error: 'is not a UPI ID' } },
     { title: 'more than two decimals is an error', args: { input: 'asha@upi', name: 'Asha', amount: '10.005' }, expect: { error: 'up to two decimals' } },
+    { title: 'a decimal comma is read as one, never dropped', args: { input: 'asha@upi', name: 'Asha', amount: '12,50' }, expect: { data: { link: 'upi://pay?pa=asha@upi&pn=Asha&am=12.50&cu=INR' } } },
   ],
   'barcode-generator': [
     {
@@ -198,12 +200,13 @@ export const designExamples: Examples = {
     },
     { args: { input: 'ABC-123', format: 'code39', showText: false }, expect: { data: { value: 'ABC-123', checkDigit: null, moduleCount: 143 } }, source: '9 characters x (6 narrow + 3 wide x 3 = 15 modules) + 8 gaps; decoded by macOS Vision' },
     { args: { input: '12345670', format: 'itf' }, expect: { data: { moduleCount: 81 } }, source: '4 start + 8 digits x 9 + 5 stop; decoded by macOS Vision' },
+    { title: 'Code 39 lower case is written in capitals', args: { input: 'abc-123', format: 'code39' }, expect: { data: { value: 'ABC-123', moduleCount: 143 } } },
     { title: 'ITF with an odd digit count is an error', args: { input: '123', format: 'itf' }, expect: { error: 'even number of digits' } },
   ],
   'ean-barcode': [
     {
       args: { input: '590123412345' },
-      expect: { contains: ['>5901234123457</text>'], data: { value: '5901234123457', checkDigit: 7, modules: '10100010110100111011001100100110111101001110101010110011011011001000010101110010011101000100101' } },
+      expect: { contains: ['EAN-13 barcode for 5901234123457 (check digit 7)'], files: { count: 1, type: 'image/svg+xml', contains: ['>5901234123457</text>'] }, data: { value: '5901234123457', checkDigit: 7, modules: '10100010110100111011001100100110111101001110101010110011011011001000010101110010011101000100101' } },
       source: 'GS1 check digit and EAN L/G/R code tables in Python; decoded by macOS Vision',
     },
     { title: 'a wrong check digit is an error', args: { input: '5901234123450' }, expect: { error: 'should end in 7, not 0' } },

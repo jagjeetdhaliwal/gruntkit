@@ -8,12 +8,12 @@
    "expect": {"data": {"neededOnFinal": 110, "verdict": "not reachable even with 100% on the final", "overallWith100": 88, "overallWith0": 68}},
    "source": "(90 - 85 x 0.8) / 0.2 = 110"},
   {"id": "n-recurring", "kind": "normal", "title": "92% now, want 90%, final worth 30%", "args": {"currentPercent": 92, "targetPercent": 90, "finalWeightPercent": 30},
-   "expect": {"data": {"neededOnFinal": 85.3333333333, "overallWith100": 94.4, "overallWith0": 64.4}, "contains": ["reachable with 85.3333333333% or more"]},
-   "source": "(90 - 64.4) / 0.3 = 256/3"},
+   "expect": {"data": {"neededOnFinal": 85.3333333333, "overallWith100": 94.4, "overallWith0": 64.4}, "contains": ["reachable with 85.34% or more"]},
+   "source": "(90 - 64.4) / 0.3 = 256/3; Changed after the by-hand review (2026-12-14): the verdict now rounds the minimum score up to 0.01 (256/3 = 85.333... needs 85.34); the data keeps 85.3333333333"},
   {"id": "n-pass", "kind": "normal", "title": "70% now, want 60%, final worth 40%", "args": {"currentPercent": 70, "targetPercent": 60, "finalWeightPercent": 40},
    "expect": {"data": {"neededOnFinal": 45, "overallWith100": 82, "overallWith0": 42}}, "source": "(60 - 42) / 0.4 = 45"},
   {"id": "n-decimal", "kind": "normal", "title": "83.3% now, want 85%, final worth 15%", "args": {"currentPercent": 83.3, "targetPercent": 85, "finalWeightPercent": 15},
-   "expect": {"data": {"overallWith100": 85.805, "overallWith0": 70.805}, "contains": ["94.6333333333"]}, "source": "2839/30 = 94.6333..."},
+   "expect": {"data": {"overallWith100": 85.805, "overallWith0": 70.805}, "contains": ["reachable with 94.64% or more"]}, "source": "2839/30 = 94.6333...; Changed after the by-hand review (2026-12-14): the text now rounds the minimum score up to 0.01, so 94.64"},
   {"id": "e-exactly-100", "kind": "edge", "title": "needing exactly 100% is still reachable", "args": {"currentPercent": 80, "targetPercent": 85, "finalWeightPercent": 25},
    "expect": {"data": {"neededOnFinal": 100, "verdict": "reachable with 100% or more on the final"}}, "source": "(85 - 60) / 0.25 = 100"},
   {"id": "e-secured", "kind": "edge", "title": "already secured", "args": {"currentPercent": 95, "targetPercent": 50, "finalWeightPercent": 10},
@@ -26,6 +26,9 @@
   {"id": "b-zero-weight", "kind": "breaking", "title": "a final worth 0%", "args": {"currentPercent": 80, "targetPercent": 90, "finalWeightPercent": 0}, "outcome": "refused"},
   {"id": "b-weight-over", "kind": "breaking", "title": "a final worth 120%", "args": {"currentPercent": 80, "targetPercent": 90, "finalWeightPercent": 120}, "outcome": "refused"},
   {"id": "b-negative", "kind": "breaking", "title": "a negative current grade", "args": {"currentPercent": -5, "targetPercent": 90, "finalWeightPercent": 20}, "outcome": "refused"},
-  {"id": "b-hex", "kind": "breaking", "title": "a grade in hex", "args": {"currentPercent": "0x50", "targetPercent": 90, "finalWeightPercent": 20}, "outcome": "refused"}
+  {"id": "b-hex", "kind": "breaking", "title": "a grade in hex", "args": {"currentPercent": "0x50", "targetPercent": 90, "finalWeightPercent": 20}, "outcome": "refused"},
+  {"id": "e-secured-shows-zero", "kind": "edge", "title": "an already secured target shows 0 needed, not a negative score", "args": {"currentPercent": 95, "targetPercent": 70, "finalWeightPercent": 20},
+   "expect": {"data": {"neededOnFinal": -30, "verdict": "already secured whatever you score on the final"}, "contains": ["neededOnFinal: 0\n"]},
+   "source": "by-hand review 2026-12-14: the text showed neededOnFinal: -30. (70 - 95 x 0.8) / 0.2 = -30 by hand; the data keeps it"}
  ]
 }

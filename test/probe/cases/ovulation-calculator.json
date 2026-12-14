@@ -21,6 +21,9 @@
   {"id": "b-cycle-short", "kind": "breaking", "title": "a 20-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 20}, "outcome": "refused"},
   {"id": "b-luteal-long", "kind": "breaking", "title": "an 18-day luteal phase in a 21-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 21, "lutealDays": 18}, "outcome": "refused"},
   {"id": "b-13-cycles", "kind": "breaking", "title": "13 cycles", "args": {"lastPeriod": "2026-01-01", "cycles": 13}, "outcome": "refused"},
-  {"id": "b-fraction", "kind": "breaking", "title": "a 28.5-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 28.5}, "outcome": "refused"}
+  {"id": "b-fraction", "kind": "breaking", "title": "a 28.5-day cycle", "args": {"lastPeriod": "2026-01-01", "cycleLength": 28.5}, "outcome": "refused"},
+  {"id": "e-future-period", "kind": "edge", "title": "a last period in the future is warned about", "args": {"lastPeriod": "2099-01-01"},
+   "expect": {"data": {"warning": "The last period you gave, 2099-01-01, is in the future; check the date, especially the year."}},
+   "source": "by-hand review 2026-12-14: a last period in 2030 was projected without comment"}
  ]
 }

@@ -26,6 +26,11 @@
   {"id": "b-13pm", "kind": "breaking", "title": "13pm", "args": {"time": "13pm"}, "outcome": "refused"},
   {"id": "b-short-cycle", "kind": "breaking", "title": "50-minute cycles", "args": {"time": "07:00", "cycleMinutes": 50}, "outcome": "refused"},
   {"id": "b-long-fall", "kind": "breaking", "title": "121 minutes to fall asleep", "args": {"time": "07:00", "fallAsleepMinutes": 121}, "outcome": "refused"},
-  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"time": "seven"}, "outcome": "refused"}
+  {"id": "b-words", "kind": "breaking", "title": "a time in words", "args": {"time": "seven"}, "outcome": "refused"},
+  {"id": "e-dot-separator", "kind": "edge", "title": "7.30, the British way to write 7:30", "args": {"time": "7.30"},
+   "expect": {"data": {"options": [{"time": "22:15", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:45", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "01:15", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:45", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}},
+   "source": "by-hand review 2026-12-14: 7.30 was refused. 07:30 - 15 min - 540/450/360/270 min, by hand"},
+  {"id": "e-h-separator", "kind": "edge", "title": "7h30, as written in French", "args": {"time": "7h30"},
+   "expect": {"data": {"options": [{"time": "22:15", "cycles": 6, "sleep": "9 h", "recommended": true}, {"time": "23:45", "cycles": 5, "sleep": "7 h 30 min", "recommended": true}, {"time": "01:15", "cycles": 4, "sleep": "6 h", "recommended": false}, {"time": "02:45", "cycles": 3, "sleep": "4 h 30 min", "recommended": false}]}}, "source": "same as 07:30, by hand"}
  ]
 }

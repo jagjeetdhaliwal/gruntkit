@@ -229,6 +229,96 @@
     "input": "2x + = 5"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-decimal-comma",
+   "kind": "edge",
+   "title": "1,5x with a decimal comma is 1.5x, not two equations",
+   "args": {
+    "input": "1,5x + 2 = 8"
+   },
+   "expect": {
+    "data": {
+     "kind": "linear",
+     "solutions": {
+      "x": "4"
+     }
+    }
+   },
+   "source": "by-hand review 2026-12-14: the comma split it into '1' (read as 1 = 0) and '5x + 2 = 8', answering 'no solution'. By hand: 1.5x = 6, x = 4"
+  },
+  {
+   "id": "b-comma-in-number",
+   "kind": "breaking",
+   "title": "a comma that is neither a decimal comma nor between equations",
+   "args": {
+    "input": "2x = 3, 7"
+   },
+   "expect": {
+    "error": "write decimals with a point"
+   },
+   "source": "by-hand review 2026-12-14: '7' was read as the equation 7 = 0"
+  },
+  {
+   "id": "b-bare-number",
+   "kind": "breaking",
+   "title": "a number alone is not an equation",
+   "args": {
+    "input": "1"
+   },
+   "expect": {
+    "error": "is not an equation"
+   },
+   "source": "by-hand review 2026-12-14: '1' was read as 1 = 0"
+  },
+  {
+   "id": "e-superscript",
+   "kind": "edge",
+   "title": "x² as pasted from a document",
+   "args": {
+    "input": "x² - 4 = 0"
+   },
+   "expect": {
+    "data": {
+     "kind": "quadratic",
+     "roots": [
+      "-2",
+      "2"
+     ]
+    }
+   },
+   "source": "by-hand review 2026-12-14: ² was refused as an unexpected character; roots ±2 by hand"
+  },
+  {
+   "id": "e-semicolons-decimal-comma",
+   "kind": "edge",
+   "title": "equations split on semicolons, decimal commas inside",
+   "args": {
+    "input": "x + y = 2,5; x - y = 0,5"
+   },
+   "expect": {
+    "data": {
+     "kind": "system",
+     "unique": true,
+     "solutions": {
+      "x": "3/2",
+      "y": "1"
+     }
+    }
+   },
+   "source": "by hand: 2x = 3, x = 1.5, y = 1"
+  },
+  {
+   "id": "b-absolute-value",
+   "kind": "breaking",
+   "title": "absolute value bars get a clear refusal",
+   "args": {
+    "input": "|x| = 2"
+   },
+   "expect": {
+    "error": "Absolute value"
+   },
+   "source": "by-hand review 2026-12-14: '|' was an unexpected character"
   }
  ]
 }

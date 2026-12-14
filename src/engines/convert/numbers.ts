@@ -146,14 +146,15 @@ function wholeWords(digits: string, indian: boolean): string {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-interface Reading { negative: boolean; whole: string; fraction: string; note?: string }
+export interface Reading { negative: boolean; whole: string; fraction: string; note?: string }
 
 /**
  * Read a number written in digits. A comma separates thousands only between digit groups (1,234,567, or the
  * Indian 12,34,567); a single comma that cannot be that is a decimal comma (12,50 or 1.234,56). Anything else is
  * refused, not guessed: reading a decimal comma as a separator would make an amount 100 times bigger.
+ * `label` names the field in the error for text that is not a number at all.
  */
-function readNumber(input: string): Reading {
+export function readNumber(input: string, label = 'input'): Reading {
   const text = input.trim().replace(/[\s_]/g, '');
   const sign = /^[+-]/.exec(text)?.[0] ?? '';
   let body = text.slice(sign.length);
@@ -177,7 +178,7 @@ function readNumber(input: string): Reading {
   const match = /^(\d*)(?:\.(\d*))?$/.exec(body);
   if (!match || (match[1] === '' && (match[2] ?? '') === '')) {
     if (/^\d{1,3}(\.\d{3}){2,}$/.test(body)) throw new ToolError(`"${body}" has several points; if they separate thousands, write ${body.replaceAll('.', '')}, or 1,234,567 with commas`);
-    throw new ToolError('input must be a number written in digits, for example 1234.56');
+    throw new ToolError(`${label} must be a number written in digits, for example 1234.56`);
   }
   return { negative: sign === '-', whole: match[1] || '0', fraction: match[2] ?? '', note };
 }

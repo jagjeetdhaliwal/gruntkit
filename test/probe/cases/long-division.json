@@ -171,7 +171,10 @@
     "dividend": "-7",
     "divisor": "2"
    },
-   "outcome": "either"
+   "expect": {
+    "error": "divide without the minus sign"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a negative number is now refused with how to handle the sign (divide without it, then apply it), instead of \"must be a number written in digits\""
   },
   {
    "id": "b-exponent",
@@ -197,6 +200,40 @@
     "divisor": "7"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-thousands-comma",
+   "kind": "edge",
+   "title": "a thousands comma in the dividend",
+   "args": {
+    "dividend": "1,234.5",
+    "divisor": "3"
+   },
+   "expect": {
+    "data": {
+     "quotient": "411",
+     "remainder": "1.5",
+     "decimal": "411.5"
+    }
+   },
+   "source": "by-hand review 2026-12-14: refused without saying the comma was the problem. Python Decimal: 1234.5 // 3 = 411, % 3 = 1.5, / 3 = 411.5"
+  },
+  {
+   "id": "e-decimal-commas",
+   "kind": "edge",
+   "title": "decimal commas in both numbers",
+   "args": {
+    "dividend": "12,5",
+    "divisor": "0,4"
+   },
+   "expect": {
+    "data": {
+     "quotient": "31",
+     "remainder": "0.1",
+     "decimal": "31.25"
+    }
+   },
+   "source": "Python Decimal: 12.5 / 0.4 = 31.25; 12.5 - 31 x 0.4 = 0.1"
   }
  ]
 }

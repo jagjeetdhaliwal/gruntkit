@@ -1,6 +1,7 @@
 // Solving equations exactly: one linear or quadratic equation in one unknown, or a
 // system of linear equations, with every coefficient kept as an exact fraction.
 import { ToolError, type Engine } from '../../registry.ts';
+import { readNumber } from '../convert/numbers.ts';
 import { need, out } from './util.ts';
 import {
   ONE, ZERO, lcmBig, q, qAbs, qAdd, qDiv, qEq, qIsZero, qMul, qNeg, qNumber, qParse, qSub, qText, squareFactor, type Q,
@@ -67,7 +68,7 @@ type Token = { kind: 'num'; value: Q; at: number } | { kind: 'var'; name: string
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
-  const pattern = /\s+|(\d+\.?\d*|\.\d+)|([A-Za-z])|([-+*/^()=×÷−·])|(.)/gy;
+  const pattern = /\s+|(\d+\.?\d*|\.\d+)|([A-Za-z])|([-+*/^()=×÷−·])|([²³])|(.)/gy;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(source)) !== null) {
     const at = match.index;
@@ -77,7 +78,12 @@ function tokenize(source: string): Token[] {
       const text = ({ '×': '*', '·': '*', '÷': '/', '−': '-' } as Record<string, string>)[match[3]] ?? match[3];
       tokens.push({ kind: 'op', text, at });
     } else if (match[4] !== undefined) {
-      throw new ToolError(`Unexpected character "${match[4]}" at position ${at + 1}; use numbers, single-letter unknowns, + - * / ^, brackets and =`);
+      // x² and x³ as pasted from documents and phone keyboards: ^2 and ^3.
+      tokens.push({ kind: 'op', text: '^', at }, { kind: 'num', value: q(match[4] === '²' ? 2n : 3n), at });
+    } else if (match[5] === '|') {
+      throw new ToolError(`Absolute value |...| at position ${at + 1} is not supported; solve the equation once with the inside as it is and once with its sign changed`);
+    } else if (match[5] !== undefined) {
+      throw new ToolError(`Unexpected character "${match[5]}" at position ${at + 1}; use numbers, single-letter unknowns, + - * / ^, brackets and =`);
     }
   }
   return tokens;
@@ -267,7 +273,7 @@ function solveSystem(polys: Poly[], names: string[], steps: string[]): Solution 
   const n = names.length;
   // Rows of [coefficients..., right-hand side].
   const rows: Q[][] = polys.map((p) => [...names.map((name) => p.get(name) ?? ZERO), qNeg(p.get('') ?? ZERO)]);
-  steps.push(`Write each equation as ${names.map((name, i) => `${'abcdef'[i]}${name}`).join(' + ')} = constant:`);
+  steps.push('Write each equation with the unknowns on the left and the number on the right:');
   rows.forEach((row, i) => steps.push(`  (${i + 1}) ${rowText(row.slice(0, n), row[n]!, names)}`));
   const label = rows.map((_, i) => `(${i + 1})`);
   let pivotRow = 0;
@@ -323,27 +329,65 @@ function solveSystem(polys: Poly[], names: string[], steps: string[]): Solution 
   };
 }
 
+/**
+ * Equations are separated by new lines and semicolons. A comma separates them only when the text on both sides
+ * holds an "=", so "1,5x + 2 = 8" and "2x = 3, 7" stay one equation (and are read or refused as such).
+ */
+function splitEquations(source: string): { text: string; offset: number }[] {
+  const parts: { text: string; offset: number }[] = [];
+  let offset = 0;
+  for (const line of source.split(/([\n;])/)) {
+    if (!/^[\n;]$/.test(line)) {
+      let start = 0;
+      for (let comma = line.indexOf(','); comma !== -1; comma = line.indexOf(',', comma + 1)) {
+        const next = line.indexOf(',', comma + 1);
+        const before = line.slice(start, comma);
+        const after = line.slice(comma + 1, next === -1 ? undefined : next);
+        if (!before.includes('=') || !after.includes('=')) continue;
+        if (before.trim()) parts.push({ text: before, offset: offset + start });
+        start = comma + 1;
+      }
+      if (line.slice(start).trim()) parts.push({ text: line.slice(start), offset: offset + start });
+    }
+    offset += line.length;
+  }
+  return parts;
+}
+
+/** "1,5" between digits is a decimal comma, read as 1.5 with a note; any other comma left in an equation is refused. */
+function decimalCommas(text: string, offset: number, notes: string[]): string {
+  return text.replace(/(?<![\d.])(\d*),(\d*)(?![\d.])/g, (whole: string, before: string, after: string, at: number) => {
+    const where = `at position ${offset + at + before.length + 1}`;
+    if (!before || !after) throw new ToolError(`Unexpected "," ${where}: separate equations with new lines or semicolons, and write decimals with a point (1.5)`);
+    if (after.length === 3) throw new ToolError(`"${whole}" ${where} could be ${before}.${after} or ${before}${after}; write it with a point for decimals, or with no comma`);
+    notes.push(`Read "${whole}" as ${before}.${after}, with a decimal comma.`);
+    return `${before}.${after}`;
+  });
+}
+
 export const equationSolver: Engine = {
   id: 'calc-equation-solver',
   params: {
     input: {
       type: 'text', required: true,
-      description: 'One equation, or several separated by new lines, commas or semicolons. Single letters are unknowns and multiplication may be implied: "2x + 3 = 7", "x^2 - 5x + 6 = 0", "2x + y = 5, x - y = 1".',
+      description: 'One equation, or several separated by new lines or semicolons (or commas between whole equations). Single letters are unknowns and multiplication may be implied; write decimals with a point: "2x + 3 = 7", "x^2 - 5x + 6 = 0" (or x²), "2x + y = 5; x - y = 1".',
     },
   },
   run({ input }) {
-    const parts: { text: string; offset: number }[] = [];
-    let offset = 0;
-    for (const piece of String(input).split(/([\n;,])/)) {
-      if (!/^[\n;,]$/.test(piece) && piece.trim()) parts.push({ text: piece, offset });
-      offset += piece.length;
-    }
+    const parts = splitEquations(String(input));
     need(parts.length > 0, 'Give at least one equation, such as 2x + 3 = 7');
     need(parts.length <= MAX_EQUATIONS, `At most ${MAX_EQUATIONS} equations at a time`);
+    const notes: string[] = [];
     const steps: string[] = [];
-    const polys = parts.map(({ text, offset: at }) => {
+    const polys = parts.map(({ text: raw, offset: at }) => {
+      const text = decimalCommas(raw, at, notes);
       const sides = text.split('=');
       need(sides.length <= 2, `"${text.trim()}" has more than one "="`);
+      if (sides.length === 1) {
+        // "x^2 - 4" alone means "= 0", but a lone number (such as the 1 of "1,5x") is not an equation.
+        need(parts.length === 1, `"${raw.trim()}" is not an equation: it has no "="; separate equations with new lines or semicolons, and write decimals with a point (1.5)`);
+        need(/[A-Za-z]/.test(text), `"${raw.trim()}" is not an equation: it has no "=" and no unknown`);
+      }
       const left = parseSide(sides[0]!, at);
       const right = sides.length === 2 ? parseSide(sides[1]!, at + sides[0]!.length + 1) : new Map<string, Q>();
       return polyAdd(left, right, -1);
@@ -367,8 +411,10 @@ export const equationSolver: Engine = {
       solution = solveSystem(polys, names, steps);
     }
     let number = 0;
-    const numbered = steps.map((step) => (step.startsWith('  ') ? step : `${++number}. ${step}`));
-    return { text: `${solution.text}\n\nsteps:\n${numbered.join('\n')}`, data: { ...solution.data, unknowns: names, steps } };
+    // Sub-lines such as "(1) 2x + y = 5" are not indented in the text, so the steps wrap like prose on a narrow page.
+    const numbered = steps.map((step) => (step.startsWith('  ') ? step.trimStart() : `${++number}. ${step}`));
+    const note = notes.length ? notes.join(' ') : undefined;
+    return { text: `${solution.text}\n\nsteps:\n${numbered.join('\n')}`, ...(note ? { note } : {}), data: { ...solution.data, unknowns: names, steps, ...(note ? { note } : {}) } };
   },
 };
 
@@ -379,17 +425,21 @@ const MAX_DIVISION_DIGITS = 200;
 export const longDivision: Engine = {
   id: 'calc-long-division',
   params: {
-    dividend: { type: 'string', required: true, description: 'The number being divided, in digits, such as 1235 or 12.5; at most 200 digits.' },
+    dividend: { type: 'string', required: true, description: 'The number being divided, in digits, such as 1235 or 12.5 (1,234.5 and a decimal comma such as 12,5 are read too); at most 200 digits.' },
     divisor: { type: 'string', required: true, description: 'The number to divide by, such as 4 or 0.25; not 0.' },
     decimalPlaces: { type: 'number', default: 20, description: 'How many decimal places to work out after the point before stopping, 0 to 200; a repeating block is found and marked even sooner.' },
   },
   run({ dividend, divisor, decimalPlaces }) {
+    const notes: string[] = [];
     const read = (text: string, name: string): { int: bigint; places: number } => {
       const value = String(text).trim();
-      need(/^(\d+\.?\d*|\.\d+)$/.test(value), `"${name}" must be a number written in digits, 0 or more, such as 1235 or 12.5 (got "${value.slice(0, 40)}")`);
-      need(value.replace('.', '').length <= MAX_DIVISION_DIGITS, `"${name}" is limited to ${MAX_DIVISION_DIGITS} digits`);
-      const [whole = '', fraction = ''] = value.split('.');
-      return { int: BigInt((whole || '0') + fraction), places: fraction.length };
+      need(!/^[-−]/.test(value), `"${name}" is negative: divide without the minus sign, then put a minus on the answer if exactly one of the two numbers is negative`);
+      need(/^[\d.,\s_]+$/.test(value), `"${name}" must be a number written in digits, 0 or more, such as 1235 or 12.5 (got "${value.slice(0, 40)}")`);
+      // Thousands commas (1,234.5) are dropped and a decimal comma (12,5) is read as a point, as in amount-in-words.
+      const { whole, fraction, note } = readNumber(value, `"${name}"`);
+      if (note) notes.push(note);
+      need((whole + fraction).length <= MAX_DIVISION_DIGITS, `"${name}" is limited to ${MAX_DIVISION_DIGITS} digits`);
+      return { int: BigInt(whole + fraction), places: fraction.length };
     };
     need(Number.isInteger(decimalPlaces) && decimalPlaces >= 0 && decimalPlaces <= 200, '"decimalPlaces" must be a whole number from 0 to 200');
     const a = read(dividend, 'dividend');
@@ -455,6 +505,7 @@ export const longDivision: Engine = {
     };
     const head = `${String(dividend).trim()} ÷ ${String(divisor).trim()} = ${wholeQuotient} R ${remainderDecimal}\ndecimal: ${decimal}\nfraction: ${exact}`;
     const { data: clean } = out(data);
-    return { text: `${head}\n\nsteps:\n${steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}`, data: clean };
+    const note = notes.length ? notes.join(' ') : undefined;
+    return { text: `${head}\n\nsteps:\n${steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}`, ...(note ? { note } : {}), data: clean };
   },
 };

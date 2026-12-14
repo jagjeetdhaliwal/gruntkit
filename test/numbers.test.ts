@@ -23,7 +23,15 @@ test('equation-solver: identities, contradictions and limits', async () => {
   assert.deepEqual((await data('equation-solver', { input: '(x + 1)^2 = 0' })).roots, ['-1']);
   assert.deepEqual((await data('equation-solver', { input: 'x^2 = 8' })).roots, ['-2√2', '2√2']);
   assert.deepEqual((await data('equation-solver', { input: '0.5x + 0.25 = 1' })).solutions, { x: '3/2' });
-  for (const input of ['x^3 = 1', 'xy = 2', 'x^2 + y = 1, x = 1', '1/x = 2', 'x = 1 = 2', '2x + $ = 1', '']) {
+  // A comma between digits is a decimal comma (with a note); commas split only whole equations.
+  const comma = await runTool(getTool('equation-solver')!, { input: '1,5x + 2 = 8' });
+  assert.deepEqual((comma.data as Record<string, any>).solutions, { x: '4' });
+  assert.match(comma.note ?? '', /decimal comma/);
+  assert.deepEqual((await data('equation-solver', { input: '2x + y = 5, x - y = 1' })).solutions, { x: '2', y: '1' });
+  assert.deepEqual((await data('equation-solver', { input: 'x² = 9' })).roots, ['-3', '3']);
+  // Sub-lines of the steps are not indented, so the page wraps them.
+  assert.doesNotMatch((await runTool(getTool('equation-solver')!, { input: 'x + y = 1; x - y = 3' })).text, /^ +\(/m);
+  for (const input of ['x^3 = 1', 'xy = 2', 'x^2 + y = 1, x = 1', '1/x = 2', 'x = 1 = 2', '2x + $ = 1', '', '1', '2x = 3, 7', '2,500x = 1', '|x| = 2', 'x + 1 = 2\nx']) {
     await assert.rejects(runTool(getTool('equation-solver')!, { input }), ToolError, input);
   }
 });

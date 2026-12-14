@@ -122,7 +122,7 @@ function findRoots(f: (x: number) => number, a: number, b: number): number[] {
 export const functionTable: Engine = {
   id: 'calc-function-table',
   params: {
-    expression: { type: 'string', required: true, description: 'A function of x, such as "x^2 - 2x - 3", "y = sin(x)" or "1/x"; multiplication may be implied (2x, 3(x + 1)).' },
+    expression: { type: 'string', required: true, description: 'A function of x, such as "x^2 - 2x - 3", "y = sin(x)", "1/x" or "|x| - 2"; multiplication may be implied (2x, 3(x + 1)). Functions: abs, sqrt, cbrt, ln, log, exp, sin, cos, tan, asin, acos, atan, floor, ceil, round, min, max and more.' },
     from: { type: 'number', default: -5, description: 'First x value.' },
     to: { type: 'number', default: 5, description: 'Last x value.' },
     step: { type: 'number', default: 1, description: 'Distance between x values in the table.' },
@@ -291,7 +291,9 @@ export const unitCircle: Engine = {
       `point on the circle: (${cosText ?? cos}, ${sinText ?? sin})`,
       show('sin', sinText, sin), show('cos', cosText, cos), show('tan', tanText, tan),
       show('csc', reciprocal(sinText), csc), show('sec', reciprocal(cosText), sec), show('cot', cotText, cot),
-      `quadrant: ${quadrant}`, `reference angle: ${reference}°`, `same position as: ${normalised}°`,
+      `quadrant: ${quadrant}`, `reference angle: ${reference}°`,
+      // Only for angles outside 0 to 360 degrees; for 150 it would just repeat 150.
+      ...(clean(degreesValue) === normalised ? [] : [`same position as: ${normalised}°`]),
     ];
     return {
       text: lines.join('\n'),

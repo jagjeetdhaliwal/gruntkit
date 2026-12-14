@@ -82,11 +82,14 @@ function itfModules(value: string): string {
 
 const formats = ['ean13', 'ean8', 'upca', 'code39', 'itf'] as const;
 
+const FORMAT_NAMES: Record<(typeof formats)[number], string> = { ean13: 'EAN-13', ean8: 'EAN-8', upca: 'UPC-A', code39: 'Code 39', itf: 'ITF' };
+
 export const barcode: Engine = {
   id: 'barcode',
+  outputsFiles: true,
   params: {
-    input: { type: 'text', description: 'The value to encode. EAN-13: 12 or 13 digits; EAN-8: 7 or 8; UPC-A: 11 or 12 (a missing check digit is added, a given one is verified). Code 39: capitals, digits, space and - . $ / + %. ITF: an even number of digits.', required: true },
-    format: { type: 'enum', values: formats, description: 'Symbology.', default: 'ean13' },
+    input: { type: 'text', description: 'The value to encode. EAN-13: 12 or 13 digits; EAN-8: 7 or 8; UPC-A: 11 or 12 (a missing check digit is added, a given one is verified). Code 39: letters (made capitals), digits, space and - . $ / + %. ITF: an even number of digits.', required: true },
+    format: { type: 'enum', values: formats, description: 'Barcode type: ean13 for retail products and books (ISBN), ean8 for small packs, upca for US and Canadian retail, code39 for labels and part numbers with letters, itf for cartons.', default: 'ean13' },
     moduleWidth: { type: 'number', description: 'Width of the narrowest bar in px (1-20).', default: 2 },
     height: { type: 'number', description: 'Bar height in px (10-1000).', default: 80 },
     margin: { type: 'number', description: 'Quiet zone on each side, in modules (0-50). Scanners expect about 10.', default: 10 },
@@ -103,6 +106,7 @@ export const barcode: Engine = {
     let value: string;
     let modules: string;
     let checkDigit: number | null = null;
+    let note: string | undefined;
     switch (format as (typeof formats)[number]) {
       case 'ean13':
         value = withCheckDigit(raw, 12, 'EAN-13');
@@ -122,7 +126,9 @@ export const barcode: Engine = {
         break;
       case 'code39':
         if (raw.length > 80) throw new ToolError('Code 39 input is limited to 80 characters');
-        value = raw;
+        // Code 39 has no lower case; scanners read the capitals the same, so letters are upper-cased.
+        value = raw.toUpperCase();
+        if (value !== raw) note = `Code 39 has capital letters only, so "${raw}" is encoded as "${value}".`;
         modules = code39Modules(value);
         break;
       default:
@@ -150,6 +156,13 @@ export const barcode: Engine = {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}" shape-rendering="crispEdges">`
       + `<rect width="${width}" height="${totalHeight}" fill="${toHex(parseColor(background, 'background'))}"/>`
       + `<path fill="${toHex(parseColor(color, 'color'))}" d="${bars}"/>${label}</svg>`;
-    return { text: svg, data: { format, value, checkDigit, modules, moduleCount: modules.length } };
+    const fileName = 'barcode.svg';
+    const check = checkDigit === null ? '' : ` (check digit ${checkDigit})`;
+    return {
+      text: `${FORMAT_NAMES[format as (typeof formats)[number]]} barcode for ${value}${check}, in ${fileName}.`,
+      files: [{ name: fileName, type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
+      ...(note ? { note } : {}),
+      data: { svg, format, value, checkDigit, modules, moduleCount: modules.length },
+    };
   },
 };

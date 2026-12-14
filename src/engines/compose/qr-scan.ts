@@ -335,21 +335,26 @@ function findFinders(dark: Uint8Array, width: number, height: number): Finder[] 
   return found;
 }
 
-const rotate = (m: boolean[][]): boolean[][] => m.map((_, y) => m.map((__, x) => m[m.length - 1 - x]![y]!)); // 90 degrees clockwise
 const transpose = (m: boolean[][]): boolean[][] => m.map((_, y) => m.map((__, x) => m[x]![y]!));
 
 function scan(dark: Uint8Array, width: number, height: number): QrReading | undefined {
   const finders = findFinders(dark, width, height).sort((a, b) => b.hits - a.hits).slice(0, 12);
-  // Triples that form an axis-aligned right angle with equal legs: a corner pattern, one level with it and one in line vertically.
+  // Triples where two legs from a corner pattern are about equal and at a right angle, in any direction,
+  // so a code turned by a few degrees (a scan or a slightly crooked picture) is found too.
   const triples: { corner: Finder; across: Finder; down: Finder; hits: number }[] = [];
   for (const corner of finders) {
     for (const across of finders) {
-      if (across === corner || Math.abs(across.y - corner.y) > corner.module || Math.abs(across.x - corner.x) < corner.module * 10) continue;
+      if (across === corner) continue;
       for (const down of finders) {
-        if (down === corner || down === across || Math.abs(down.x - corner.x) > corner.module || Math.abs(down.y - corner.y) < corner.module * 10) continue;
-        const legA = Math.abs(across.x - corner.x);
-        const legB = Math.abs(down.y - corner.y);
+        if (down === corner || down === across) continue;
+        const [ux, uy, vx, vy] = [across.x - corner.x, across.y - corner.y, down.x - corner.x, down.y - corner.y];
+        // Each pair once: down is a quarter turn clockwise from across (on screen, y pointing down).
+        if (ux * vy - uy * vx <= 0) continue;
+        const legA = Math.hypot(ux, uy);
+        const legB = Math.hypot(vx, vy);
+        if (Math.min(legA, legB) < corner.module * 10) continue;
         if (Math.abs(legA - legB) > Math.max(2 * corner.module, legA * 0.05)) continue;
+        if (Math.abs(ux * vx + uy * vy) > 0.1 * legA * legB) continue; // within about 6 degrees of square
         const units = [corner.module, across.module, down.module];
         if (Math.max(...units) > Math.min(...units) * 1.5) continue;
         triples.push({ corner, across, down, hits: corner.hits + across.hits + down.hits });
@@ -359,32 +364,25 @@ function scan(dark: Uint8Array, width: number, height: number): QrReading | unde
   triples.sort((a, b) => b.hits - a.hits);
   for (const { corner, across, down } of triples.slice(0, 6)) {
     const unit = (corner.module + across.module + down.module) / 3;
-    const x0 = Math.min(corner.x, across.x);
-    const x1 = Math.max(corner.x, across.x);
-    const y0 = Math.min(corner.y, down.y);
-    const y1 = Math.max(corner.y, down.y);
-    const estimate = Math.round(((x1 - x0 + (y1 - y0)) / 2 / unit + 7 - 17) / 4);
+    const [ux, uy, vx, vy] = [across.x - corner.x, across.y - corner.y, down.x - corner.x, down.y - corner.y];
+    const estimate = Math.round(((Math.hypot(ux, uy) + Math.hypot(vx, vy)) / 2 / unit + 7 - 17) / 4);
     // The estimate can be one version off when the modules are only a pixel or two wide.
     for (const version of [estimate, estimate - 1, estimate + 1]) {
       if (version < 1 || version > 40) continue;
       const size = version * 4 + 17;
-      const pitchX = (x1 - x0) / (size - 7);
-      const pitchY = (y1 - y0) / (size - 7);
-      let grid: boolean[][] = [];
+      // Finder centres sit 3.5 modules in from the edges; sample each module along the grid they span.
+      const grid: boolean[][] = [];
       for (let j = 0; j < size; j++) {
-        const py = Math.min(height - 1, Math.max(0, Math.floor(y0 + (j - 3) * pitchY)));
         const row: boolean[] = [];
         for (let i = 0; i < size; i++) {
-          const px = Math.min(width - 1, Math.max(0, Math.floor(x0 + (i - 3) * pitchX)));
+          const [a, b] = [(i - 3) / (size - 7), (j - 3) / (size - 7)];
+          const px = Math.min(width - 1, Math.max(0, Math.floor(corner.x + a * ux + b * vx)));
+          const py = Math.min(height - 1, Math.max(0, Math.floor(corner.y + a * uy + b * vy)));
           row.push(dark[py * width + px] === 1);
         }
         grid.push(row);
       }
-      // Turn the grid so the corner pattern is top-left, then try it as drawn and mirrored.
-      const cornerRight = corner.x > across.x;
-      const cornerBottom = corner.y > down.y;
-      const turns = !cornerRight && !cornerBottom ? 0 : cornerRight && !cornerBottom ? 3 : cornerRight && cornerBottom ? 2 : 1;
-      for (let t = 0; t < turns; t++) grid = rotate(grid);
+      // The corner pattern is top-left; try the grid as drawn and mirrored.
       const reading = decodeModules(grid) ?? decodeModules(transpose(grid));
       if (reading) return reading;
     }
@@ -395,7 +393,7 @@ function scan(dark: Uint8Array, width: number, height: number): QrReading | unde
 export const qrScan: Engine = {
   id: 'compose-qr-scan',
   params: {
-    input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image containing one QR code, such as a screenshot or a generated code.', required: true },
+    input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image containing one QR code, such as a screenshot, a scan or a generated code, seen straight on.', required: true },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -433,7 +431,7 @@ export const qrScan: Engine = {
       inverted = reading !== undefined;
     }
     if (!reading) {
-      throw new ToolError('No readable QR code found. The code must be sharp, undistorted, complete and upright or turned by a multiple of 90 degrees (a screenshot or generated image, not a photo taken at an angle); crop closer if the image is busy.');
+      throw new ToolError('No readable QR code found. The code must be sharp, complete and seen straight on: upright, turned a little (up to about 15 degrees) or by 90-degree steps, but not a photo taken at an angle; crop closer if the image is busy.');
     }
     let text: string;
     let encoding = 'utf-8';
