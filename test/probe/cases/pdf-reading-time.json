@@ -188,6 +188,29 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-hours",
+   "kind": "edge",
+   "title": "an estimate over an hour is given in hours and minutes",
+   "args": {
+    "input": {
+     "file": {
+      "name": "words.pdf",
+      "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUl0gL0NvdW50IDIgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDcgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKFRoZSBxdWljayBicm93biBmb3ggLSBqdW1wcyBvdmVyKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKHRoZSBkb2cuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiA+PiAvQ29udGVudHMgMyAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggODMgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKG9uZSB0d28gdGhyZWUpIFRqIEVUCkJUIC9GMSAxMiBUZiA3MiA3MDIuMCBUZCAoNCA1KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAxIDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAgPj4KZW5kb2JqCnhyZWYKMCA4CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxNzUgMDAwMDAgbiAKMDAwMDAwMDMzNCAwMDAwMCBuIAowMDAwMDAwNDYxIDAwMDAwIG4gCjAwMDAwMDA1OTUgMDAwMDAgbiAKMDAwMDAwMDcyMiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDggL1Jvb3QgNyAwIFIgID4+CnN0YXJ0eHJlZgo3NzIKJSVFT0YK"
+     }
+    },
+    "wordsPerMinute": 0.2
+   },
+   "expect": {
+    "contains": [
+     "reading: 1 h 5 min (13 words at 0.2 wpm)"
+    ],
+    "data": {
+     "readingSeconds": 3900
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 13 / 0.2 x 60 = 3900 s = 65 min; it used to read \"65 min 0 s\""
   }
  ]
 }

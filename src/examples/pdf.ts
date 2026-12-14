@@ -170,7 +170,7 @@ export const pdfExamples: Examples = {
     { title: 'with page markers', args: { input: PDF, pages: '2-3', pageMarkers: true }, expect: { text: '--- Page 2 ---\nPage two\n\n--- Page 3 ---\nPage three' } },
   ],
   'pdf-to-html': [
-    { args: { input: PDF, pages: '1' }, expect: { data: { file: 'sample.html', pages: 1 }, files: { count: 1, type: 'text/html', contains: ['<title>sample</title>', '<section id="page-1" data-page="1">', '<p>Page one</p>'] } } },
+    { args: { input: PDF, pages: '1' }, expect: { data: { file: 'sample.html', pages: 1 }, files: { count: 1, type: 'text/html', contains: ['<title>Gruntkit sample</title>', '<section id="page-1" data-page="1">', '<p>Page one</p>'] } } },
   ],
   'pdf-word-counter': [
     { args: { input: PDF }, expect: { data: { words: 6, characters: 26, charactersNoSpaces: 23, lines: 3 }, contains: ['words: 6', '  page 3: 2'] }, source: 'pdftotext | wc' },

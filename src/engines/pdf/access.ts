@@ -63,6 +63,12 @@ function structure(doc: PDFDocument): Element[] {
   return out;
 }
 
+/** "page 3" or "pages 1, 4", at most ten. */
+const pageList = (pages: number[]): string => `${pages.length === 1 ? 'page' : 'pages'} ${pages.slice(0, 10).join(', ')}${pages.length > 10 ? ' ...' : ''}`;
+
+/** "the figure has" for one, "all 3 figures have" for more. */
+const every = (n: number, word: string): string => (n === 1 ? `the ${word} has` : `all ${n} ${word}s have`);
+
 export const pdfAccessibility: Engine = {
   id: 'pdf-accessibility',
   params: { input: inputPdf },
@@ -123,7 +129,7 @@ export const pdfAccessibility: Engine = {
       const descriptor = dictOf(resolve(doc, dict.get(key('FontDescriptor'))));
       if (!descriptor || !['FontFile', 'FontFile2', 'FontFile3'].some((name) => descriptor.has(key(name)))) notEmbedded.add(nameOf(doc, dict.get(key('BaseFont'))) ?? '(unnamed)');
     });
-    if (fonts) add('fonts', 'Fonts embedded', notEmbedded.size ? 'warn' : 'pass', notEmbedded.size ? `not embedded: ${[...notEmbedded].sort().join(', ')} (PDF/UA requires every font to be embedded)` : `all ${plural(fonts, 'font')} embedded`);
+    if (fonts) add('fonts', 'Fonts embedded', notEmbedded.size ? 'warn' : 'pass', notEmbedded.size ? `not embedded: ${[...notEmbedded].sort().join(', ')} (PDF/UA requires every font to be embedded)` : `${fonts === 1 ? 'the one font is' : `all ${fonts} fonts are`} embedded`);
 
     // Structure
     if (tagged) {
@@ -131,7 +137,7 @@ export const pdfAccessibility: Engine = {
       const figures = elements.filter((e) => e.type === 'Figure');
       const missingAlt = figures.filter((e) => !e.alt && !e.actualText);
       add('alt-text', 'Alternative text for figures', figures.length === 0 ? 'info' : missingAlt.length ? 'fail' : 'pass',
-        figures.length === 0 ? 'no Figure tags' : missingAlt.length ? `${missingAlt.length} of ${plural(figures.length, 'figure')} ${missingAlt.length === 1 ? 'has' : 'have'} no alternative text${missingAlt.some((e) => e.page) ? ` (pages ${[...new Set(missingAlt.map((e) => e.page).filter(Boolean))].slice(0, 10).join(', ')})` : ''}` : `all ${plural(figures.length, 'figure')} have alternative text`);
+        figures.length === 0 ? 'no Figure tags' : missingAlt.length ? `${missingAlt.length} of ${plural(figures.length, 'figure')} ${missingAlt.length === 1 ? 'has' : 'have'} no alternative text${missingAlt.some((e) => e.page) ? ` (${pageList([...new Set(missingAlt.map((e) => e.page).filter(Boolean))] as number[])})` : ''}` : `${every(figures.length, 'figure')} alternative text`);
       const headings = count((e) => /^H[1-6]?$/.test(e.type));
       add('headings', 'Headings', headings ? 'pass' : pageCount > 1 ? 'warn' : 'info', headings ? `${plural(headings, 'heading tag')}` : 'no heading tags, so readers cannot jump between sections');
       const tables = count((e) => e.type === 'Table');
@@ -161,8 +167,8 @@ export const pdfAccessibility: Engine = {
         }
       }
     }
-    if (links) add('links', 'Link descriptions', linksNoText ? 'warn' : 'pass', linksNoText ? `${linksNoText} of ${plural(links, 'link')} ${linksNoText === 1 ? 'has' : 'have'} no description (Contents)` : `all ${plural(links, 'link')} have a description`);
-    if (fields) add('form-fields', 'Form field descriptions', fieldsNoName ? 'fail' : 'pass', fieldsNoName ? `${fieldsNoName} of ${plural(fields, 'form field')} ${fieldsNoName === 1 ? 'has' : 'have'} no tooltip (TU), which screen readers announce as the field's name` : `all ${plural(fields, 'form field')} have a tooltip`);
+    if (links) add('links', 'Link descriptions', linksNoText ? 'warn' : 'pass', linksNoText ? `${linksNoText} of ${plural(links, 'link')} ${linksNoText === 1 ? 'has' : 'have'} no description (Contents)` : `${every(links, 'link')} a description`);
+    if (fields) add('form-fields', 'Form field descriptions', fieldsNoName ? 'fail' : 'pass', fieldsNoName ? `${fieldsNoName} of ${plural(fields, 'form field')} ${fieldsNoName === 1 ? 'has' : 'have'} no tooltip (TU), which screen readers announce as the field's name` : `${every(fields, 'form field')} a tooltip`);
     if (links || fields) add('tab-order', 'Tab order', pagesNoTabs ? 'warn' : 'pass', pagesNoTabs ? `${plural(pagesNoTabs, 'page')} with links or fields ${pagesNoTabs === 1 ? 'does' : 'do'} not set the tab order to follow the structure (/Tabs /S)` : 'pages with links or fields follow the structure order');
 
     // Navigation and conformance claim
@@ -175,7 +181,7 @@ export const pdfAccessibility: Engine = {
     for (const check of checks) tally[check.status]++;
     const word: Record<Status, string> = { pass: 'PASS', fail: 'FAIL', warn: 'WARN', info: 'INFO' };
     const lines = [
-      `${file.name}: ${tally.fail} failed, ${tally.warn} warnings, ${tally.pass} passed`,
+      `${file.name}: ${tally.fail} failed, ${plural(tally.warn, 'warning')}, ${tally.pass} passed`,
       ...checks.map((c) => `${word[c.status].padEnd(5)}${c.label}: ${c.detail}`),
       'This is an automatic check of the file\'s structure. Whether alternative text is meaningful and the reading order is right still needs a person (or a full PDF/UA checker).',
     ];

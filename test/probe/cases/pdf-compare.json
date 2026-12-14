@@ -136,11 +136,9 @@
     ]
    },
    "expect": {
-    "data": {
-     "identical": true
-    }
+    "error": "no text to compare"
    },
-   "source": "text-only comparison by its description"
+   "source": "text-only comparison by its description Changed after the by-hand review (2026-12-14): neither file has text, so the tool now says there is nothing to compare instead of calling them identical"
   },
   {
    "id": "e-one-line",
@@ -280,6 +278,42 @@
     ]
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-one-scan",
+   "kind": "edge",
+   "title": "a file with text against one with none",
+   "args": {
+    "inputs": [
+     {
+      "file": {
+       "name": "meta.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUl0gL0NvdW50IDMgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0xlbmd0aCAxMDAgID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzIwLjAgVGQgKEFscGhhIGJldGEgZ2FtbWEuKSBUaiBFVApCVCAvRjEgMTIgVGYgNzIgNzAyLjAgVGQgKFNlY29uZCBsaW5lIGhlcmUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAzIDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCA0NyAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoUGFnZSB0d28gd29yZHMpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA1NiAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAuMCBUZCAoVGhpcmQgcGFnZSwgbGFzdCB3b3Jkcy4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSICA+PgplbmRvYmoKMTAgMCBvYmoKPDwgL1RpdGxlIChQcm9iZSBUaXRsZSkgL0F1dGhvciAoQWRhIExvdmVsYWNlKSAvU3ViamVjdCAoVGVzdGluZykgL0tleXdvcmRzIChwcm9iZSwgcGRmKSAvQ3JlYXRvciAoaGFuZHdyaXR0ZW4pIC9Qcm9kdWNlciAocGRmZ2VuLnB5KSAvQ3JlYXRpb25EYXRlIChEOjIwMjQwMjI5MTIzNDU2KzA1JzMwJykgL01vZERhdGUgKEQ6MjAyMzEyMzEyMzU5NTlaKSA+PgplbmRvYmoKeHJlZgowIDExCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTEyIDAwMDAwIG4gCjAwMDAwMDAxODEgMDAwMDAgbiAKMDAwMDAwMDMzMyAwMDAwMCBuIAowMDAwMDAwNDYwIDAwMDAwIG4gCjAwMDAwMDA1NTggMDAwMDAgbiAKMDAwMDAwMDY4NSAwMDAwMCBuIAowMDAwMDAwNzkyIDAwMDAwIG4gCjAwMDAwMDA5MTkgMDAwMDAgbiAKMDAwMDAwMDk2OSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDExIC9Sb290IDkgMCBSIC9JbmZvIDEwIDAgUiAgPj4Kc3RhcnR4cmVmCjExOTEKJSVFT0YK"
+      }
+     },
+     {
+      "file": {
+       "name": "red-rect.pdf",
+       "base64": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMiAwIG9iago8PCAvTGVuZ3RoIDI2ICA+PgpzdHJlYW0KMSAwIDAgcmcgNTAgNTAgMTAwIDUwIHJlIGYKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMSAwIFIgL01lZGlhQm94IFswIDAgMjAwIDIwMF0gL0NvbnRlbnRzIDIgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMSAwIFIgPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDcyIDAwMDAwIG4gCjAwMDAwMDAxNDkgMDAwMDAgbiAKMDAwMDAwMDIzNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgNCAwIFIgID4+CnN0YXJ0eHJlZgoyODYKJSVFT0YK"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "contains": [
+     "has no text layer on any page (it looks like a scan)"
+    ],
+    "data": {
+     "identical": false,
+     "pagesWithoutText": {
+      "before": [],
+      "after": [
+       1
+      ]
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): pdftotext gives no text for the second file"
   }
  ]
 }

@@ -224,6 +224,24 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-mac-dates-glyphs",
+   "kind": "edge",
+   "title": "dates ending Z00'00' (as macOS writes them) or with no seconds, and quads that end exactly at word edges",
+   "args": {
+    "input": {
+     "file": {
+      "name": "annot-mac.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgL0Fubm90cyBbNiAwIFIgNyAwIFIgOCAwIFJdID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCAxNjIgPj4Kc3RyZWFtCkJUIC9GMSAxMSBUZiA1MCA3MDAgVGQgKFRoaXMgaXMgcGFnZSAxLiBSZXZlbnVlIGdyZXcgYnkgMTAgcGVyY2VudC4pIFRqIDAgLTE4IFRkIChDYWbpIG93bmVycyBpbiB0d28gcmVnaW9ucy4pIFRqIDAgLTE4IFRkIChpaWlpaWlpaWlpaWlpaWlpaWlpaSBXTVdNVyBsbGxsKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9VbmRlcmxpbmUgL1JlY3QgWzEyNC41OTEgNjk3IDE5NS41MDggNzA5XSAvUXVhZFBvaW50cyBbMTI0LjU5MSA3MDkgMTk1LjUwOCA3MDkgMTI0LjU5MSA2OTcgMTk1LjUwOCA2OTddIC9Db250ZW50cyAodW5kZXJsaW5lIG5vdGUpIC9UIChNYXgpIC9NIChEOjIwMjYxMjE0MTExMzI0WjAwJzAwJykgL0MgWzAgMCAxXSA+PgplbmRvYmoKNyAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL0hpZ2hsaWdodCAvUmVjdCBbNTAgNjc5IDExMS43NDMgNjkxXSAvUXVhZFBvaW50cyBbNTAgNjkxIDExMS43NDMgNjkxIDUwIDY3OSAxMTEuNzQzIDY3OV0gL0NvbnRlbnRzIChvd25lcnMpIC9UIChab2UpIC9NIChEOjIwMjUxMjA2MDU0NjQwWjAwJzAwJykgL0MgWzEgMSAwXSA+PgplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL1NxdWlnZ2x5IC9SZWN0IFsxMDEuODk4IDY2MSAxNTEuMzc2IDY3M10gL1F1YWRQb2ludHMgWzEwMS44OTggNjczIDE1MS4zNzYgNjczIDEwMS44OTggNjYxIDE1MS4zNzYgNjYxXSAvVCAoTWF4KSAvTSAoRDoyMDI2MTIxNDExMTMrMDEnMDApID4+CmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTIxIDAwMDAwIG4gCjAwMDAwMDAyNzUgMDAwMDAgbiAKMDAwMDAwMDM3MiAwMDAwMCBuIAowMDAwMDAwNTg2IDAwMDAwIG4gCjAwMDAwMDA4MTAgMDAwMDAgbiAKMDAwMDAwMTAxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjExOTMKJSVFT0YK"
+     }
+    },
+    "format": "csv"
+   },
+   "expect": {
+    "text": "page,type,text,comment,author,date,color\n1,Underline,Revenue grew,underline note,Max,2026-12-14T11:13:24Z,#0000ff\n1,Highlight,Café owners,owners,Zoe,2025-12-06T05:46:40Z,#ffff00\n1,Squiggly,WMWMW,,Max,2026-12-14T11:13:00+01:00,"
+   },
+   "source": "Added after the by-hand review (2026-12-14): each quad is the box pdftotext -bbox gives for the words (Revenue grew 124.591-195.508, Café owners 50-111.743, WMWMW 101.898-151.376 after twenty narrow i's); /M D:20261214111324Z00'00', D:20251206054640Z00'00', D:202612141113+01'00. The raw dates were shown before, and an even share of the line's width per letter picked up neighbours"
   }
  ]
 }

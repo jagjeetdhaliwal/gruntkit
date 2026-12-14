@@ -209,8 +209,9 @@ export const pdfWatermark: Engine = {
     angle: { type: 'number', description: 'Counter-clockwise angle of the text in degrees; 0 is horizontal.', default: 45 },
     opacity: { type: 'number', description: 'Opacity from 0 (invisible) to 1 (solid).', default: 0.25 },
     ...style,
-    size: { type: 'number', description: 'Font size in points; 0 sizes the text to span 70% of the line through the page centre at that angle.', default: 0 },
+    size: { type: 'number', description: 'Font size in points; 0 sizes the text to span 70% of the line through the page centre at that angle, smaller if it would not fit within the margin.', default: 0 },
     color: { type: 'string', description: 'Text colour as hex.', default: '#808080' },
+    margin: { type: 'number', description: 'Space to keep clear at the page edges, in points (1/72 inch); the watermark must fit inside it. 0 lets it reach the edges.', default: 0 },
   },
   async run(args) {
     const { text, angle, opacity } = args;
@@ -220,6 +221,8 @@ export const pdfWatermark: Engine = {
     checkNumber(angle, 'angle', -360, 360);
     checkNumber(opacity, 'opacity', 0, 1);
     checkNumber(args.size, 'size', 0, 2000);
+    checkNumber(args.margin, 'margin', 0, 2000);
+    const margin: number = args.margin;
     const doc = await loadPdf(input);
     const font = embedFamily(doc, args.font as FontFamily).bold;
     assertWinAnsi(font, text, 'watermark text');
@@ -233,10 +236,24 @@ export const pdfWatermark: Engine = {
       const page = doc.getPage(index);
       isolateContent(doc, page);
       const view = pageView(page);
+      // The text's box at size 1 around the page centre (centred on its ascender height, the descender below),
+      // turned; it must keep `margin` from every edge, so its farthest corner sets the largest size that fits.
+      const unitWidth = font.widthOfTextAtSize(text, 1);
+      const ascent = font.heightAtSize(1, { descender: false });
+      const descent = font.heightAtSize(1) - ascent;
+      const corners = [-unitWidth / 2, unitWidth / 2].flatMap((cx) => [ascent / 2, -ascent / 2 - descent].map((cy) => [cx * cos - cy * sin, cx * sin + cy * cos] as const));
+      const halfX = Math.max(...corners.map(([px]) => Math.abs(px)));
+      const halfY = Math.max(...corners.map(([, py]) => Math.abs(py)));
+      const roomWidth = view.width - 2 * margin;
+      const roomHeight = view.height - 2 * margin;
+      const fits = roomWidth > 0 && roomHeight > 0 ? Math.min(roomWidth / 2 / halfX, roomHeight / 2 / halfY) : 0;
+      if (fits <= 0) throw new ToolError(`Page ${index + 1} (${round2(view.width)} x ${round2(view.height)} pt) has no room inside ${margin} pt margins; lower "margin"`);
       let size: number = args.size;
       if (size === 0) {
         const span = Math.min(Math.abs(cos) < 1e-9 ? Infinity : view.width / Math.abs(cos), Math.abs(sin) < 1e-9 ? Infinity : view.height / Math.abs(sin));
-        size = (0.7 * span) / font.widthOfTextAtSize(text, 1);
+        size = Math.min((0.7 * span) / unitWidth, fits);
+      } else if (size > fits + 1e-6) {
+        throw new ToolError(`At size ${size} the watermark takes ${round2(2 * halfX * size)} x ${round2(2 * halfY * size)} pt, but page ${index + 1} has only ${round2(roomWidth)} x ${round2(roomHeight)} pt inside its ${margin} pt margins, so it would run off the page; use size ${Math.floor(fits)} or less, size 0 to fit it, or a smaller "margin"`);
       }
       const width = font.widthOfTextAtSize(text, size);
       const rise = font.heightAtSize(size, { descender: false }) / 2;
@@ -269,7 +286,7 @@ export const pdfSign: Engine = {
     const page = doc.getPage(pageNumber === 0 ? count - 1 : pageNumber - 1);
     const view = pageView(page);
     checkNumber(width, 'width', 1, 14400);
-    const image = await embedImage(doc, signature as FileData, platform);
+    const image = await embedImage(doc, signature as FileData, platform, 'Signature');
     const height = (width * image.height) / image.width;
     if (x < 0 || y < 0 || x + width > view.width + 1e-6 || y + height > view.height + 1e-6) {
       throw new ToolError(`The image (${round2(width)} x ${round2(height)} pt at x=${x}, y=${y}) does not fit on the page, which is ${round2(view.width)} x ${round2(view.height)} pt; change x, y or width`);

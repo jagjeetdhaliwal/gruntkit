@@ -192,6 +192,32 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-mac-dates-order",
+   "kind": "edge",
+   "title": "Info stored producer first, with dates as macOS (Z00'00') and others (+01'00, no closing quote) write them",
+   "args": {
+    "input": {
+     "file": {
+      "name": "dates-fonts.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiAvRjIgNSAwIFIgPj4gPj4gL0NvbnRlbnRzIDYgMCBSID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgPj4KZW5kb2JqCjYgMCBvYmoKPDwgIC9MZW5ndGggNjUgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEFscGhhKSBUaiAvRjIgMTIgVGYgMCAtMjAgVGQgKEJldGEpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8PCAvUHJvZHVjZXIgKG1hY09TIFF1YXJ0eiBQREZDb250ZXh0KSAvTW9kRGF0ZSAoRDoyMDI2MTIxNDExMDMyOCswMScwMCkgL0NyZWF0aW9uRGF0ZSAoRDoyMDI2MTIxNDExMDMyOFowMCcwMCcpIC9DdXN0b20gKHgpIC9BdXRob3IgKEFkYSkgL1RpdGxlIChNYWMgcmVwb3J0KSA+PgplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjU3IDAwMDAwIG4gCjAwMDAwMDAzNTQgMDAwMDAgbiAKMDAwMDAwMDQ1MSAwMDAwMCBuIAowMDAwMDAwNTY3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgOCAvUm9vdCAxIDAgUiAvSW5mbyA3IDAgUiA+PgpzdGFydHhyZWYKNzQ0CiUlRU9GCg=="
+     }
+    }
+   },
+   "expect": {
+    "contains": [
+     "title: Mac report\nauthor: Ada\nproducer: macOS Quartz PDFContext\ncreationDate: 2026-12-14T11:03:28Z\nmodificationDate: 2026-12-14T11:03:28+01:00\nCustom: x"
+    ],
+    "data": {
+     "info": {
+      "title": "Mac report",
+      "creationDate": "2026-12-14T11:03:28Z",
+      "modificationDate": "2026-12-14T11:03:28+01:00"
+     }
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): pdfinfo -isodates: CreationDate 2026-12-14T11:03:28Z, ModDate 2026-12-14T11:03:28+01; standard entries now come in a fixed order, custom ones after"
   }
  ]
 }

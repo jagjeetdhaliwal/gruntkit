@@ -24,8 +24,14 @@ export const hasPdfHeader = (bytes: Uint8Array): boolean => {
 export const lockedPdf = (name: string): ToolError =>
   new ToolError(`${name} is password-protected: remove the password with the Remove PDF Password tool (pdf-unlock) first, then use the unlocked file here`);
 
-/** Parse a PDF, turning every failure into a ToolError that names the file. */
-export async function loadPdf(file: FileData): Promise<PDFDocument> {
+/** The refusal for a PDF whose page tree is empty. */
+export const noPages = (name: string): ToolError => new ToolError(`${name} has no pages (its page tree is empty)`);
+
+/**
+ * Parse a PDF, turning every failure into a ToolError that names the file. A PDF with no pages is
+ * refused unless `allowNoPages` is set (for tools that only report on the file).
+ */
+export async function loadPdf(file: FileData, { allowNoPages = false } = {}): Promise<PDFDocument> {
   if (!hasPdfHeader(file.bytes)) throw new ToolError(`${file.name} is not a PDF (no %PDF- header); pass a PDF file`);
   let doc: PDFDocument;
   try {
@@ -34,11 +40,13 @@ export async function loadPdf(file: FileData): Promise<PDFDocument> {
     if (/encrypted/i.test((error as Error).message ?? '')) throw lockedPdf(file.name);
     throw new ToolError(`${file.name} could not be parsed as a PDF; the file is damaged or incomplete`);
   }
+  let count: number;
   try {
-    doc.getPageCount();
+    count = doc.getPageCount();
   } catch {
     throw new ToolError(`${file.name} could not be parsed as a PDF; its page tree is damaged`);
   }
+  if (count === 0 && !allowNoPages) throw noPages(file.name);
   return doc;
 }
 
@@ -64,7 +72,8 @@ export function copyInfo(source: PDFDocument, target: PDFDocument): void {
   target.context.trailerInfo.Info = target.context.register(copy);
 }
 
-export const savePdf = (doc: PDFDocument): Promise<Uint8Array> => doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+// pdf-lib would otherwise add a blank page to a document that has none.
+export const savePdf = (doc: PDFDocument): Promise<Uint8Array> => doc.save({ useObjectStreams: true, updateFieldAppearances: false, addDefaultPage: false });
 
 export const stem = (name: string): string => {
   const base = name.replace(/^.*[\\/]/, '');
@@ -431,10 +440,13 @@ export function drawOriented(page: PDFPage, image: PDFImage, orientation: number
   page.pushOperators(pushGraphicsState(), concatTransformationMatrix(ux - e, uy - f, vx - e, vy - f, e, f), drawObject(name), popGraphicsState());
 }
 
-/** Embed an image: JPEG and PNG bytes go in as they are; anything else is decoded and re-encoded as PNG. */
-export async function embedImage(doc: PDFDocument, file: FileData, platform: Platform): Promise<PDFImage> {
+/**
+ * Embed an image: JPEG and PNG bytes go in as they are; anything else is decoded and re-encoded as PNG.
+ * `field` names the input in the refusal for a file that is not an image, such as "Signature".
+ */
+export async function embedImage(doc: PDFDocument, file: FileData, platform: Platform, field?: string): Promise<PDFImage> {
   const fail = (): never => {
-    throw new ToolError(`${file.name} is not an image that can be read; use PNG, JPEG or another format this environment decodes`);
+    throw new ToolError(`${file.name}${field ? ` (${field})` : ''} is not an image that can be read; use a PNG or JPEG picture, or another format such as WebP or GIF`);
   };
   checkImageBytes(file.bytes, file.name);
   if (startsWith(file.bytes, [0xff, 0xd8, 0xff])) {
@@ -445,7 +457,12 @@ export async function embedImage(doc: PDFDocument, file: FileData, platform: Pla
   const graphics = need(platform, 'graphics');
   // Decode a JPEG's stored pixels on every platform (some decoders apply its EXIF orientation, some do not);
   // callers that want it upright apply `imageOrientation` themselves, as for an embedded JPEG.
-  const surface = await graphics.decode(jpegOrientation(file.bytes)?.neutral ?? file.bytes);
+  let surface;
+  try {
+    surface = await graphics.decode(jpegOrientation(file.bytes)?.neutral ?? file.bytes);
+  } catch {
+    return fail();
+  }
   if (surface.width * surface.height > MAX_SURFACE_PIXELS) throw new ToolError(`${file.name} is too large (${surface.width} x ${surface.height} pixels)`);
   try {
     return await doc.embedPng(await graphics.encode(surface, 'png'));

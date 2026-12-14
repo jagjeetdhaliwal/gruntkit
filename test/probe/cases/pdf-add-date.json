@@ -270,6 +270,24 @@
    "expect": {
     "error": "cannot draw"
    }
+  },
+  {
+   "id": "b-zero-pages",
+   "kind": "breaking",
+   "title": "a PDF whose page tree is empty (/Count 0; poppler says \"Invalid page count 0\")",
+   "args": {
+    "input": {
+     "file": {
+      "name": "zeropage.pdf",
+      "base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFtdIC9Db3VudCAwID4+CmVuZG9iagp4cmVmCjAgMwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDMgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjExMAolJUVPRgo="
+     }
+    },
+    "date": "2026-12-14"
+   },
+   "expect": {
+    "error": "has no pages"
+   },
+   "source": "Added after the by-hand review (2026-12-14): pdf-lib added a blank page on saving, so the tool returned a one-page file that was never in the input"
   }
  ]
 }

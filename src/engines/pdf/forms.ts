@@ -4,6 +4,7 @@ import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { csvCell, readTable, resolveDelimiter } from '../data/csv.ts';
 import { pdfDateToIso } from './inspect.ts';
+import { unifyRadicals } from './text.ts';
 import { appendPages, dictOf, inputPdf, key, loadPdf, lockedPdf, nameOf, newPdf, pageSet, pdfFile, pdfResult, plural, resolve, savePdf, stem, stringOf } from './util.ts';
 
 // Reading what people wrote into a PDF (annotations and form fields) and writing data into PDF forms.
@@ -13,23 +14,56 @@ const csvLine = (cells: string[]): string => cells.map((cell) => csvCell(cell, '
 // ---------------------------------------------------------------------------
 // Annotations
 
-interface TextItem { str: string; x: number; y: number; width: number; height: number; upright: boolean }
+/** A run of text in page space, with the left edge and width of each of its characters. */
+interface TextItem { str: string; x: number; y: number; width: number; height: number; upright: boolean; lefts: number[]; widths: number[] }
 
-/** Text items of every page with their positions in page space, from pdf.js. */
-async function pageTextItems(file: FileData, platform: Platform): Promise<TextItem[][]> {
+/**
+ * Text items of the given pages (zero-based) with their positions in page space, from pdf.js. pdf.js gives
+ * only a run's total width, so each character's share comes from its glyph's advance width in the page's
+ * operator list (which also loads the fonts), scaled to fill the run.
+ */
+async function pageTextItems(file: FileData, platform: Platform, wanted: Set<number>): Promise<Map<number, TextItem[]>> {
   const pdfjs = await need(platform, 'pdfReader')();
   const task = pdfjs.getDocument({ data: file.bytes.slice(), verbosity: 0, useSystemFonts: false, disableFontFace: true });
   try {
     const doc = await task.promise;
-    const pages: TextItem[][] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n);
+    const pages = new Map<number, TextItem[]>();
+    for (const index of [...wanted].sort((a, b) => a - b)) {
+      if (index >= doc.numPages) continue;
+      const page = await doc.getPage(index + 1);
+      // Advance widths (in thousandths of the font size) of each character drawn, per font.
+      const advances = new Map<string, Map<string, number>>();
+      const ops = await page.getOperatorList();
+      let font = '';
+      for (let i = 0; i < ops.fnArray.length; i++) {
+        if (ops.fnArray[i] === pdfjs.OPS.setFont) font = String(ops.argsArray[i]?.[0] ?? '');
+        if (ops.fnArray[i] !== pdfjs.OPS.showText) continue;
+        let table = advances.get(font);
+        if (!table) advances.set(font, (table = new Map()));
+        for (const glyph of (ops.argsArray[i]?.[0] ?? []) as unknown[]) {
+          const { unicode, width } = (glyph ?? {}) as { unicode?: unknown; width?: unknown };
+          if (typeof unicode !== 'string' || typeof width !== 'number' || unicode === '') continue;
+          const chars = [...unicode];
+          for (const ch of chars) table.set(ch, width / chars.length);
+        }
+      }
       const content = await page.getTextContent();
-      pages.push((content.items as { str?: string; transform?: number[]; width?: number; height?: number }[])
+      pages.set(index, (content.items as { str?: string; transform?: number[]; width?: number; height?: number; fontName?: string }[])
         .filter((item) => typeof item.str === 'string' && item.str !== '')
         .map((item) => {
           const [a = 1, b = 0, , d = 1, e = 0, f = 0] = item.transform ?? [];
-          return { str: item.str!, x: e, y: f, width: item.width ?? 0, height: item.height || Math.abs(d) || 1, upright: Math.abs(b) < 1e-6 && a > 0 };
+          const width = item.width ?? 0;
+          const str = unifyRadicals(item.str!);
+          const chars = [...item.str!];
+          const table = advances.get(item.fontName ?? '');
+          const known = table ? [...table.values()] : [];
+          const fallback = known.length ? known.reduce((sum, w) => sum + w, 0) / known.length : 1;
+          const raw = chars.map((ch) => (table?.get(ch) ?? fallback) || fallback);
+          const scale = width / (raw.reduce((sum, w) => sum + w, 0) || 1);
+          const lefts: number[] = [];
+          let at = e;
+          for (const w of raw) { lefts.push(at); at += w * scale; }
+          return { str, x: e, y: f, width, height: item.height || Math.abs(d) || 1, upright: Math.abs(b) < 1e-6 && a > 0, lefts, widths: raw.map((w) => w * scale) };
         }));
       page.cleanup();
     }
@@ -42,7 +76,7 @@ async function pageTextItems(file: FileData, platform: Platform): Promise<TextIt
   }
 }
 
-/** The text under a highlight's quadrilaterals: the parts of text runs whose middle lies inside each one. */
+/** The text under a highlight's quadrilaterals: the characters whose centre lies inside each one. */
 function textUnder(items: TextItem[], quads: number[]): string {
   const pieces: string[] = [];
   for (let q = 0; q + 7 < quads.length; q += 8) {
@@ -54,13 +88,10 @@ function textUnder(items: TextItem[], quads: number[]): string {
       if (!item.upright || item.width <= 0) continue;
       const middle = item.y + item.height * 0.35;
       if (middle < bottom || middle > top) continue;
-      const from = Math.max(left, item.x);
-      const to = Math.min(right, item.x + item.width);
-      if (to - from <= 0) continue;
-      const chars = [...item.str];
-      const start = Math.round(((from - item.x) / item.width) * chars.length);
-      const end = Math.round(((to - item.x) / item.width) * chars.length);
-      if (end > start) line += chars.slice(start, end).join('');
+      [...item.str].forEach((ch, i) => {
+        const centre = item.lefts[i]! + item.widths[i]! / 2;
+        if (centre >= left && centre <= right) line += ch;
+      });
     }
     if (line.trim()) pieces.push(line.trim());
   }
@@ -95,7 +126,14 @@ export const pdfAnnotationsExport: Engine = {
     const doc = await loadPdf(file);
     const indices = pageSet(pages, doc.getPageCount());
     const rows: AnnotationRow[] = [];
-    let texts: TextItem[][] | undefined;
+    // Text is read only for the pages that have highlights and the like, all in one pass.
+    const marked = new Set(indices.filter((index) => {
+      const annots = resolve(doc, doc.getPage(index).node.get(key('Annots')));
+      if (!(annots instanceof PDFArray)) return false;
+      return Array.from({ length: annots.size() }, (_, i) => dictOf(resolve(doc, annots.get(i)))).some((annot) =>
+        annot && MARKUP.has(nameOf(doc, annot.get(key('Subtype'))) ?? '') && resolve(doc, annot.get(key('QuadPoints'))) instanceof PDFArray);
+    }));
+    const texts = marked.size ? await pageTextItems(file, platform, marked) : new Map<number, TextItem[]>();
     for (const index of indices) {
       const annots = resolve(doc, doc.getPage(index).node.get(key('Annots')));
       if (!(annots instanceof PDFArray)) continue;
@@ -107,9 +145,8 @@ export const pdfAnnotationsExport: Engine = {
         if (MARKUP.has(type)) {
           const quads = resolve(doc, annot.get(key('QuadPoints')));
           if (quads instanceof PDFArray) {
-            texts ??= await pageTextItems(file, platform);
             const numbers = Array.from({ length: quads.size() }, (_, n) => (resolve(doc, quads.get(n)) as PDFNumber | undefined)?.asNumber?.() ?? 0);
-            text = textUnder(texts[index] ?? [], numbers);
+            text = textUnder(texts.get(index) ?? [], numbers);
           }
         }
         const date = stringOf(doc, annot.get(key('M'))) ?? stringOf(doc, annot.get(key('CreationDate'))) ?? '';
@@ -154,7 +191,8 @@ export const pdfAnnotationsExport: Engine = {
 // ---------------------------------------------------------------------------
 // Form data
 
-interface FieldValue { name: string; type: string; value: string }
+/** A field's value; a checkbox's is a boolean (CSV writes it as true or false). */
+interface FieldValue { name: string; type: string; value: string | boolean }
 
 /**
  * Whether a check box is checked. Its value is the /V name (ISO 32000-1 12.7.4.2.3): anything but
@@ -175,7 +213,7 @@ function readFields(form: PDFForm): FieldValue[] {
   for (const field of form.getFields()) {
     const name = field.getName();
     if (field instanceof PDFTextField) out.push({ name, type: 'text', value: field.getText() ?? '' });
-    else if (field instanceof PDFCheckBox) out.push({ name, type: 'checkbox', value: isChecked(field) ? 'true' : 'false' });
+    else if (field instanceof PDFCheckBox) out.push({ name, type: 'checkbox', value: isChecked(field) });
     else if (field instanceof PDFRadioGroup) out.push({ name, type: 'radio', value: field.getSelected() ?? '' });
     else if (field instanceof PDFDropdown) out.push({ name, type: 'dropdown', value: field.getSelected().join('; ') });
     else if (field instanceof PDFOptionList) out.push({ name, type: 'list', value: field.getSelected().join('; ') });
@@ -245,7 +283,7 @@ export const pdfFormExport: Engine = {
   async run({ inputs, format }) {
     const files = inputs as FileData[];
     if (files.length > 500) throw new ToolError('Give at most 500 files at a time');
-    const records: { file: string; fields: Record<string, string> }[] = [];
+    const records: { file: string; fields: Record<string, string | boolean> }[] = [];
     const columns: string[] = [];
     const types: Record<string, string> = {};
     const empty: string[] = [];
@@ -253,7 +291,7 @@ export const pdfFormExport: Engine = {
       const { form } = await openForm(file);
       const fields = readFields(form);
       if (fields.length === 0) empty.push(file.name);
-      const values: Record<string, string> = {};
+      const values: Record<string, string | boolean> = {};
       for (const field of fields) {
         if (!(field.name in types)) { columns.push(field.name); types[field.name] = field.type; }
         values[field.name] = field.value;
@@ -267,7 +305,7 @@ export const pdfFormExport: Engine = {
       body = `${JSON.stringify(records, null, 2)}\n`;
       out = { name: files.length === 1 ? `${stem(files[0]!.name)}-form.json` : 'form-data.json', type: 'application/json', bytes: new TextEncoder().encode(body) };
     } else {
-      body = [csvLine(['file', ...columns]), ...records.map((r) => csvLine([r.file, ...columns.map((c) => r.fields[c] ?? '')]))].join('\n') + '\n';
+      body = [csvLine(['file', ...columns]), ...records.map((r) => csvLine([r.file, ...columns.map((c) => String(r.fields[c] ?? ''))]))].join('\n') + '\n';
       out = { name: files.length === 1 ? `${stem(files[0]!.name)}-form.csv` : 'form-data.csv', type: 'text/csv', bytes: new TextEncoder().encode(body) };
     }
     return {

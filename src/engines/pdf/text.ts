@@ -2,10 +2,23 @@ import { need, type Platform } from '../../platform.ts';
 import { textDiff } from '../text.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { startsBlock, type LinePlace } from './structure.ts';
-import { inputPdf, lockedPdf, pageSet, plural, stem } from './util.ts';
+import { formatPages, inputPdf, lockedPdf, noPages, pageSet, plural, stem } from './util.ts';
 
 // Text extraction with pdf.js. Text comes out in the order the PDF stores it, one output line per line of
 // text on the page; scanned pages hold pictures of text and so give nothing.
+
+/**
+ * CJK Radicals Supplement characters and the unified ideographs they stand for, in pairs. Some fonts (those
+ * macOS prints with, for one) map glyphs to the radical code points, which look the same but are not found
+ * by search. Radicals with no single equivalent ideograph stay as they are.
+ */
+const SUPPLEMENT_PAIRS = '⺂乛⺃乚⺅亻⺉刂⺏尣⺐尢⺒巳⺓幺⺔彑⺕彐⺖忄⺘扌⺙攵⺛旡⺞歺⺟母⺠民⺡氵⺢氺⺣灬⺤爫⺦丬⺨犭⺩王⺭礻⺯糹⺰纟⺱罓⺲罒⺴网⺹耂⺺肀⺽臼⺾艹⻁虎⻂衤⻃覀⻄西⻅见⻆角⻈讠⻉贝⻋车⻌辶⻎辶⻐钅⻑長⻒镸⻓长⻔门⻖阝⻘青⻙韦⻚页⻛风⻜飞⻝食⻟飠⻠饣⻢马⻣骨⻤鬼⻥鱼⻦鸟⻨麦⻩黄⻪黾⻫斉⻬齐⻭歯⻮齿⻰龙⻱龜⻲亀⻳龟';
+const RADICALS = new Map<string, string>();
+for (let i = 0; i < SUPPLEMENT_PAIRS.length; i += 2) RADICALS.set(SUPPLEMENT_PAIRS[i]!, SUPPLEMENT_PAIRS[i + 1]!);
+
+/** Replace CJK radicals (U+2E80-U+2EF3, and the Kangxi radicals U+2F00-U+2FD5 by NFKC) with their unified ideographs; nothing else changes. */
+export const unifyRadicals = (text: string): string =>
+  text.replace(/[\u2E80-\u2EF3\u2F00-\u2FD5]/g, (ch) => RADICALS.get(ch) ?? ch.normalize('NFKC'));
 
 /** A page's text, and where each of its lines sits (undefined for a line with no inked text). */
 interface PageText { page: number; text: string; places: (LinePlace | undefined)[] }
@@ -32,7 +45,7 @@ function joinItems(items: TextItemLike[]): { text: string; places: (LinePlace | 
       // Text drawn by separate objects on one line (side-by-side pages, table cells) arrives with no space between.
       else if (upright && x !== undefined && lastEnd !== undefined && x - lastEnd > 0.2 * tall && !/\s$/.test(out) && !/^\s/.test(item.str)) out += ' ';
     }
-    out += item.str;
+    out += unifyRadicals(item.str);
     endedLine = false;
     if (item.str.trim() !== '' && y !== undefined) {
       const place = rows[row];
@@ -56,36 +69,58 @@ function joinItems(items: TextItemLike[]): { text: string; places: (LinePlace | 
   return { text: lines.slice(first, last + 1).join('\n'), places: Array.from({ length: last + 1 - first }, (_, i) => rows[first + i]) };
 }
 
-/** Extract the text of every page. */
-export async function extractText(file: FileData, platform: Platform): Promise<PageText[]> {
+interface DocText { pages: PageText[]; title: string | undefined; language: string | undefined }
+
+/** Extract the text of every page, with the document's title and language when it gives them. */
+async function readText(file: FileData, platform: Platform): Promise<DocText> {
   const pdfjs = await need(platform, 'pdfReader')();
   // pdf.js takes ownership of the buffer it is given, so hand it a copy.
   const task = pdfjs.getDocument({ data: file.bytes.slice(), verbosity: 0, useSystemFonts: false, disableFontFace: true });
   try {
-    const doc = await task.promise;
-    const pages: PageText[] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n);
-      const content = await page.getTextContent();
-      pages.push({ page: n, ...joinItems(content.items as TextItemLike[]) });
-      page.cleanup();
+    let doc;
+    try {
+      doc = await task.promise;
+    } catch (error) {
+      if ((error as Error)?.name === 'PasswordException') throw lockedPdf(file.name);
+      throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
     }
-    return pages;
-  } catch (error) {
-    const name = (error as Error)?.name;
-    if (name === 'PasswordException') throw lockedPdf(file.name);
-    throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
+    if (doc.numPages === 0) throw noPages(file.name);
+    try {
+      const pages: PageText[] = [];
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n);
+        const content = await page.getTextContent();
+        pages.push({ page: n, ...joinItems(content.items as TextItemLike[]) });
+        page.cleanup();
+      }
+      const { info, metadata } = await doc.getMetadata().catch(() => ({ info: {}, metadata: null }));
+      const fields = info as { Title?: unknown; Language?: unknown };
+      const clean = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined);
+      return { pages, title: clean(fields.Title) ?? clean(metadata?.get('dc:title')), language: clean(fields.Language) };
+    } catch {
+      throw new ToolError(`${file.name} could not be read as a PDF; the file is damaged or is not a PDF`);
+    }
   } finally {
     await task.destroy();
   }
 }
 
+/** Extract the text of every page. */
+export const extractText = async (file: FileData, platform: Platform): Promise<PageText[]> => (await readText(file, platform)).pages;
+
+/** A sentence naming the pages that gave no text, or '' when every page did. */
+function noTextNote(pages: number[]): string {
+  if (pages.length === 0) return '';
+  const which = pages.length === 1 ? `Page ${pages[0]} has` : `Pages ${formatPages(pages.map((n) => n - 1))} have`;
+  return `${which} no text layer (probably scanned images); this tool reads only text stored as text and does not do OCR.`;
+}
+
 const pagesParam = { type: 'string' as const, description: 'Pages to read, 1-based, such as "1-3,5,8-"; empty means every page.', default: '' };
 
-async function selected(file: FileData, pages: string, platform: Platform): Promise<{ all: PageText[]; chosen: PageText[] }> {
-  const all = await extractText(file, platform);
-  const indices = pageSet(pages, all.length);
-  return { all, chosen: indices.map((i) => all[i]!) };
+async function selected(file: FileData, pages: string, platform: Platform): Promise<DocText & { chosen: PageText[] }> {
+  const doc = await readText(file, platform);
+  const indices = pageSet(pages, doc.pages.length);
+  return { ...doc, chosen: indices.map((i) => doc.pages[i]!) };
 }
 
 export const pdfToText: Engine = {
@@ -102,7 +137,8 @@ export const pdfToText: Engine = {
       ? chosen.map((p) => `--- Page ${p.page} ---\n${p.text}`).join('\n\n')
       : chosen.map((p) => p.text).join('\n\n');
     const empty = chosen.filter((p) => p.text === '').map((p) => p.page);
-    return { text, data: { file: file.name, pages: chosen, pagesWithoutText: empty } };
+    const note = noTextNote(empty);
+    return { text, data: { file: file.name, pages: chosen, pagesWithoutText: empty }, ...(note ? { note } : {}) };
   },
 };
 
@@ -135,7 +171,13 @@ export const pdfWordCount: Engine = {
     const totals = { words: sum((r) => r.words), characters: sum((r) => r.characters), charactersNoSpaces: sum((r) => r.charactersNoSpaces), lines: sum((r) => r.lines) };
     const readingSeconds = Math.ceil((totals.words * 60) / wordsPerMinute);
     const speakingSeconds = Math.ceil((totals.words * 60) / speakingWordsPerMinute);
-    const duration = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`);
+    // Seconds matter under an hour; past it, whole minutes are enough.
+    const duration = (seconds: number) => {
+      if (seconds < 60) return `${seconds} s`;
+      if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+      const minutes = Math.round(seconds / 60);
+      return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+    };
     const time = { readingSeconds, speakingSeconds, wordsPerMinute, speakingWordsPerMinute };
     if (focus === 'time') {
       return {
@@ -159,7 +201,7 @@ export const pdfToHtml: Engine = {
   params: { input: inputPdf, pages: pagesParam },
   async run({ input, pages }, platform) {
     const file = input as FileData;
-    const { chosen } = await selected(file, pages, platform);
+    const { chosen, title, language } = await selected(file, pages, platform);
     const sections = chosen.map((p) => {
       // A blank line, or a gap or change of size between lines (as pdf-to-markdown finds blocks), starts a
       // new paragraph; line breaks within a block are kept as <br>.
@@ -176,12 +218,17 @@ export const pdfToHtml: Engine = {
         .map((block) => `    <p>${block.map(escapeHtml).join('<br>\n      ')}</p>`);
       return `  <section id="page-${p.page}" data-page="${p.page}">\n${paragraphs.join('\n')}${paragraphs.length ? '\n' : ''}  </section>`;
     });
-    const html = `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>${escapeHtml(stem(file.name))}</title>\n</head>\n<body>\n${sections.join('\n')}\n</body>\n</html>\n`;
+    // The PDF's own title and language (its /Lang, a BCP 47 tag) when it has them.
+    const lang = language && /^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/.test(language) ? ` lang="${language}"` : '';
+    const html = `<!doctype html>\n<html${lang}>\n<head>\n<meta charset="utf-8">\n<title>${escapeHtml(title ?? stem(file.name))}</title>\n</head>\n<body>\n${sections.join('\n')}\n</body>\n</html>\n`;
     const out: FileData = { name: `${stem(file.name)}.html`, type: 'text/html', bytes: new TextEncoder().encode(html) };
+    const empty = chosen.filter((p) => p.text === '').map((p) => p.page);
+    const note = noTextNote(empty);
     return {
-      text: `${out.name} (${plural(chosen.length, 'page')}, ${out.bytes.length} bytes)`,
-      data: { file: out.name, pages: chosen.length, bytes: out.bytes.length },
+      text: `${out.name} (${plural(chosen.length, 'page')}, ${out.bytes.length} bytes)${note ? `\n${note}` : ''}`,
+      data: { file: out.name, pages: chosen.length, bytes: out.bytes.length, title: title ?? null, language: language ?? null, pagesWithoutText: empty },
       files: [out],
+      ...(note ? { note } : {}),
     };
   },
 };
@@ -195,12 +242,20 @@ export const pdfCompare: Engine = {
     const files = inputs as FileData[];
     if (files.length !== 2) throw new ToolError(`Give exactly two PDF files to compare; got ${files.length}`);
     const [before, after] = [await extractText(files[0]!, platform), await extractText(files[1]!, platform)];
+    const textless = (pages: PageText[]): number[] => pages.filter((p) => p.text === '').map((p) => p.page);
+    const [blankBefore, blankAfter] = [textless(before), textless(after)];
+    const scanned = (pages: PageText[], blank: number[]): boolean => blank.length === pages.length;
+    // Text cannot tell two scans apart: say so rather than call them identical.
+    if (scanned(before, blankBefore) && scanned(after, blankAfter)) {
+      throw new ToolError(`There is no text to compare: neither ${files[0]!.name} nor ${files[1]!.name} has a text layer on any page (both look like scans), so compare them as images with the Compare PDFs Visually tool (pdf-visual-compare)`);
+    }
     const count = Math.max(before.length, after.length);
-    const pages: { page: number; status: 'same' | 'changed' | 'added' | 'removed'; added: number; removed: number }[] = [];
+    const pages: { page: number; status: 'same' | 'changed' | 'added' | 'removed' | 'no text'; added: number; removed: number }[] = [];
     const lines: string[] = [];
     for (let i = 0; i < count; i++) {
       const a = before[i];
       const b = after[i];
+      if (a && b && a.text === '' && b.text === '') { pages.push({ page: i + 1, status: 'no text', added: 0, removed: 0 }); continue; }
       if (a && b && a.text === b.text) { pages.push({ page: i + 1, status: 'same', added: 0, removed: 0 }); continue; }
       const diff = await textDiff.run({ before: a?.text ?? '', after: b?.text ?? '' }, platform);
       const changed = diff.text.split('\n').filter((line) => /^[+-] /.test(line) && line.length > 2);
@@ -210,11 +265,18 @@ export const pdfCompare: Engine = {
       pages.push({ page: i + 1, status, added, removed });
       lines.push(`Page ${i + 1} (${status === 'added' ? 'only in the second file' : status === 'removed' ? 'only in the first file' : 'changed'}):`, ...changed.map((line) => `  ${line}`));
     }
-    const different = pages.filter((p) => p.status !== 'same');
-    const identical = different.length === 0;
-    const head = identical
-      ? `The extracted text is identical on all ${plural(count, 'page')}`
+    const different = pages.filter((p) => p.status !== 'same' && p.status !== 'no text');
+    const unread = pages.filter((p) => p.status === 'no text').map((p) => p.page);
+    const identical = different.length === 0 && unread.length === 0;
+    const compared = count - unread.length;
+    const head = different.length === 0
+      ? `The extracted text is identical on ${unread.length ? `the ${plural(compared, 'page')} that have text` : `all ${plural(count, 'page')}`}`
       : `The extracted text differs on ${different.length} of ${plural(count, 'page')} (${before.length} in ${files[0]!.name}, ${after.length} in ${files[1]!.name})`;
-    return { text: [head, ...lines].join('\n'), data: { identical, pagesBefore: before.length, pagesAfter: after.length, pages } };
+    const notes: string[] = [];
+    if (unread.length) notes.push(`${unread.length === 1 ? `Page ${unread[0]} has` : `Pages ${formatPages(unread.map((n) => n - 1))} have`} no text in either file (probably scans), so ${unread.length === 1 ? 'it was' : 'they were'} not compared.`);
+    for (const [file, pagesOf, blank] of [[files[0]!, before, blankBefore], [files[1]!, after, blankAfter]] as const) {
+      if (scanned(pagesOf, blank)) notes.push(`${file.name} has no text layer on any page (it looks like a scan), so its pages cannot be compared by text; compare the files as images with the Compare PDFs Visually tool (pdf-visual-compare).`);
+    }
+    return { text: [head, ...notes, ...lines].join('\n'), data: { identical, pagesBefore: before.length, pagesAfter: after.length, pages, pagesWithoutText: { before: blankBefore, after: blankAfter } }, ...(notes.length ? { note: notes[0] } : {}) };
   },
 };

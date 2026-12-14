@@ -1,0 +1,299 @@
+[
+ {
+  "page": "pdf-add-date",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop light, phone dark); report.pdf (6 pages A4/Letter/Legal, pages rotated 90 and 180, landscape page, form, images) long-us bottom-center and dmy pages 2-4 (stamps upright on every rotated page, form and title kept: pdftoppm, pdftotext, pdfinfo); date 14/12/2026, Cyrillic prefix, page 9, colour 'red', size 200, margin -50; empty, text, PNG renamed .pdf, truncated, garbage, encrypted, zero-page PDF",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, zero-page PDF (all pdf-lib page tools that save with savePdf)",
+    "what": "A PDF whose page tree has no pages (/Count 0, pdfinfo: 'Invalid page count 0') is not refused: the page shows 'zeropage-dated.pdf (1 page, 536 bytes)', marked Done, with no 'Stamped' line, and the download is a blank page that was never in the file. pdf-lib's save() adds a default blank page when a document has none; src/engines/pdf/util.ts savePdf calls doc.save({ useObjectStreams: true, updateFieldAppearances: false }) without addDefaultPage: false, and loadPdf (line ~38) calls getPageCount() but does not refuse 0.",
+    "suggestion": "In loadPdf, refuse a document with 0 pages ('X.pdf has no pages'), and pass addDefaultPage: false in savePdf.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-bates",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (6 pages, rotated 90/180, landscape, Legal) prefix EX- start 7 (numbers upright bottom-right on every displayed page: pdftoppm); digits 2 start 95 (95...100); digits 12 with long prefix and suffix; start -3, 1.5; Greek prefix; bad files (same loader as pdf-add-date)"
+ },
+ {
+  "page": "pdf-watermark",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf CONFIDENTIAL auto size (centred and diagonal on rotated, landscape and Legal pages: pdftoppm); 70-character text; size 400; opacity 2; angle 400; Cyrillic text; margin 500",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "Margin field",
+    "what": "The page shows a Margin field ('Distance from the page edges, in points'), but the watermark never uses it: margin 0, 36 and 500 give the same output, and a fixed size such as 400 runs the text off the page edges with no refusal (the date, Bates and QR stamps refuse text that would run off). Cause: src/engines/pdf/stamp.ts pdfWatermark spreads ...style (which includes margin) into params but run() never reads args.margin, not even to validate it.",
+    "suggestion": "Drop margin from the watermark params, or use it: make size 0 fit within the margins and refuse (or shrink) a fixed size that would cross them.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-overlay",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf + 2-page letterhead, first-then-second, contain (letterhead on page 1, continuation sheet on 2-6, upright on rotated pages); letterhead over, original size; report.pdf over itself, matching, pages 2-3; background encrypted, PNG, zero-page PDF (text and form kept: pdftotext, pdfinfo, pdftoppm)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, a background PDF with no pages",
+    "what": "A background PDF whose page tree is empty gives 'pdf-overlay failed unexpectedly: Cannot read properties of undefined (reading 'getMediaBox')' instead of a plain refusal.",
+    "suggestion": "Refuse a background with no pages ('letterhead.pdf has no pages'); the zero-page check suggested for loadPdf under pdf-add-date would cover it.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-add-qr",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf with https://example.com/case/123?page={n}&of={total} and caption 'Scan: page {n}' (all 6 codes decoded with CoreImage CIDetector at 150 DPI, each with its own page number; captions found with pdftotext); Cyrillic and accented text in the code, centred (decodes); Cyrillic caption (refused clearly); 3000-byte text (refused, names the level)"
+ },
+ {
+  "page": "pdf-bookmarks",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); list report.pdf's 3 bookmarks; write 6 with Cyrillic, Greek and CJK titles, tab and space indents, 'Results|4' without spaces (read back with pdf.js getOutline and PDFKit: titles, nesting and pages right; poppler pdftohtml drops the items after a nested group, a poppler quirk, the outline dictionaries are valid); line without a page, non-numeric page; first line indented; jump from 0 to 6 spaces; scan and Unicode PDFs with no bookmarks"
+ },
+ {
+  "page": "pdf-metadata-editor",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf title in Cyrillic and Chinese, author with umlauts, empty subject (kept), language de-CH (pdfinfo shows the new values); remove all fields incl. dates (pdfinfo shows none); unknown field 'colour'; same field set and removed; macOS Quartz PDF"
+ },
+ {
+  "page": "pdf-sign",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); transparent PNG on report.pdf page 3 (rotated 90) at x=600 y=50, page 5 (rotated 180), JPEG, WebP, GIF, SVG and HEIC signatures (all placed upright where asked: pdftoppm), in the browser HEIC and SVG too; text file as signature; page 9; width 0",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for a signature file that is not an image",
+    "what": "Choosing a text file (or anything unreadable) as the signature gives 'This file is not an image this browser can read' (CLI: 'This file is not an image that can be read'). It does not name the file or the Signature field, so with two file fields a person cannot tell which file is wrong or what is accepted.",
+    "suggestion": "Name the file and the field and list what works, e.g. 'notes.pdf (Signature) is not an image; use a PNG, JPEG, WebP, GIF, SVG or HEIC picture of the signature'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-text",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf pages 1-3 with page markers (matches pdftotext line for line, accents kept, rotated page 3 read right); macOS-printed PDF with Cyrillic, Greek, Chinese, curly quotes; 2-page image-only scan (in the browser too)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result, a scanned PDF",
+    "what": "An image-only PDF gives an empty result marked Done (the text is just blank lines). The engine already knows which pages had no text layer (data.pagesWithoutText = [1, 2]) but the page never says so, and the description's 'no OCR' note is the only hint. This is the case most people bringing a scan will hit.",
+    "suggestion": "When pages have no text, add a line such as 'Pages 1-2 have no text layer (probably scanned images); this tool does not do OCR.' (src/engines/pdf/text.ts pdfToText; same for pdf-to-html).",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "result text, Chinese",
+    "what": "A Chinese line from a macOS-printed PDF comes out as '这是⼀个测试⽂件' instead of '这是一个测试文件': the font's ToUnicode map gives Kangxi radical code points (U+2F00 ⼀, U+2F42 ⽂) that look the same but are different characters, so the copied text cannot be searched or matched. pdf.js passes them through; src/engines/pdf/text.ts joinItems does not normalise.",
+    "suggestion": "Map the CJK radical blocks to their unified ideographs, e.g. text.normalize('NFKC') limited to U+2E80-U+2FDF, when joining text items.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-to-html",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf pages 1-2 (sections and paragraphs right, accents kept); macOS-printed Unicode PDF; image-only scan",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "downloaded HTML",
+    "what": "The HTML's <title> is the file name ('report') even when the PDF has a title (pdfinfo: 'Quarterly Report Q3 2026'), and <html> has no lang though the PDF declares /Lang en-GB. A scan gives 'scan.html (2 pages, 206 bytes)' with two empty <section>s and no word that the pages have no text.",
+    "suggestion": "Use the PDF's Info/XMP title (file name as fallback) and its /Lang for <html lang>; note pages without a text layer in the result line.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "downloaded HTML, Chinese",
+    "what": "Same text extraction as pdf-to-text: Kangxi radicals ('这是⼀个测试⽂件') end up in the HTML instead of the normal ideographs.",
+    "suggestion": "Fix once in src/engines/pdf/text.ts (see pdf-to-text).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-word-counter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (258 words, 43 per page; pdftotext | wc gives 262, the 4 extra are form-field values, which are not page text); 120-page PDF (67,200 words = 120 x 40 lines x 14, right); Unicode PDF (Chinese counted as one word per space-separated run, as the description defines); scan (0 words on both pages)"
+ },
+ {
+  "page": "pdf-reading-time",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); 120-page PDF (67,200 words); words per minute 0; scan",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result, long documents",
+    "what": "A 120-page PDF reads 'reading: 336 min 0 s' and 'speaking: 516 min 56 s'. Minutes are never turned into hours, and seconds are kept on multi-hour estimates. Source: src/engines/pdf/text.ts line 138 (duration).",
+    "suggestion": "Show hours above 60 minutes and drop seconds above an hour or so, e.g. '5 h 36 min' and '8 h 37 min'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-extract-annotations",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf with a highlight and a sticky note (Markdown, CSV, JSON all right, dates with offsets turned into ISO); the same file after macOS PDFKit (Preview's engine) added a highlight with a Unicode comment containing quotes, commas and a newline, an underline, a free-text box and a note on a rotated page (CSV quoting right); scan with no annotations; also in the browser",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "date column / Markdown dates, PDFs annotated on a Mac",
+    "what": "Every annotation saved by macOS (Preview, PDFKit) shows its raw date, e.g. 'D:20251206054640Z00'00'' instead of 2025-12-06T05:46:40Z. Apple writes a UTC date as Z followed by 00'00', which the parser rejects. Source: src/engines/pdf/inspect.ts pdfDateToIso, whose regex accepts 'Z' or '+HH'mm'' but not 'Z00'00''. Because PDFKit rewrites all annotations when it saves, older ones in the file change to this form too, so every date in a Preview-edited file is raw.",
+    "suggestion": "Accept an optional HH'mm' (and a trailing ') after Z in pdfDateToIso; this also fixes pdf-inspector.",
+    "fixed": true
+   },
+   {
+    "severity": "bug",
+    "where": "highlighted text",
+    "what": "The quoted highlighted text picks up letters just outside the highlight: a PDFKit highlight on exactly 'Café owners' is listed as 'Café owners i' (the i of 'in'), and an underline on 'Revenue grew' as '. Revenue grew'. pdftotext -bbox shows the neighbouring glyphs start outside the quad; it looks like whole text items or glyph boxes are matched by overlap instead of by glyph centre.",
+    "suggestion": "Keep a glyph only when its centre (or most of its width) lies inside a QuadPoints quad.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-form-data-export",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); two copies of report.pdf (text with umlauts, email, checked checkbox, dropdown, empty field: values match the form); JSON; report.pdf + scan.pdf in the browser (scan row left empty with a note, note not in the CSV); scan alone (refused clearly); a PDFKit-resaved form",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "JSON download",
+    "what": "In JSON a ticked checkbox is the string \"true\" (\"agree\": \"true\"), not a JSON boolean, though the description says checkboxes read as true or false. Code reading the JSON has to compare strings.",
+    "suggestion": "Write checkbox values as true/false booleans in JSON (CSV can stay as text).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related",
+    "what": "Related lists PDF Viewer, PDF Presenter, Read PDF Aloud and PDF Word Count, but not the form tools a person exporting form data would want next: Fill PDF Forms from a Spreadsheet (pdf-mail-merge) and Flatten PDF (pdf-flatten).",
+    "suggestion": "Add pdf-mail-merge and pdf-flatten to this page's related tools (or rank shared 'form' keywords higher).",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-accessibility-check",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "examples 1 and 2 (desktop, phone dark); report.pdf (language, title, bookmarks pass; 5 form fields without tooltips, unembedded Helvetica, untitled link found); image-only scan (Real text fails, says OCR needed); macOS-printed Unicode PDF (4 fonts embedded)",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "summary line and figure line",
+    "what": "Counts are not made singular: 'scan.pdf: 4 failed, 1 warnings, 0 passed', 'tagged.pdf: 1 failed, 1 warnings, 6 passed', and '1 of 2 figures has no alternative text (pages 1)'. Source: src/engines/pdf/access.ts line 178 and the figure check.",
+    "suggestion": "Use the plural() helper: '1 warning', '(page 1)'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-compare",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf vs report-v2.pdf (one changed line on page 3 and an added page 7, both found; also in the browser); report.pdf vs its watermarked copy (watermark found as an added line on every page); one file; three files; scan vs the same scan; scan vs a different image-only PDF",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result, scanned PDFs",
+    "what": "Two different image-only PDFs (a scanned page vs a photo, 2 pages each) are reported as 'The extracted text is identical on all 2 pages'. Neither has any text, so the tool has compared nothing, but the answer reads as if the documents match.",
+    "suggestion": "When either file has pages without text, say so ('neither file has a text layer on pages 1-2 (scanned?); nothing to compare') instead of 'identical'.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-inspector",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (title, author with umlaut, keywords, language, dates in ISO: matches pdfinfo); the same after the metadata editor (Cyrillic/Chinese title); macOS Quartz-printed PDF; encrypted (in the browser, refusal names Remove PDF Password)",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "creationDate / modificationDate, PDFs made on a Mac",
+    "what": "For a PDF printed by macOS (Producer 'macOS ... Quartz PDFContext') the dates show raw as 'creationDate: D:20261214110328Z00'00'', though the description promises ISO 8601 (pdfinfo shows 'Mon Dec 14 12:03:28 2026 CET'). Same cause as in pdf-extract-annotations: src/engines/pdf/inspect.ts pdfDateToIso rejects the 'Z00'00'' ending Apple writes.",
+    "suggestion": "Accept Z followed by an optional 00'00' in pdfDateToIso.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result order",
+    "what": "Fields come in the order the file's Info dictionary stores them, so the title and author can be at the bottom, after producer, modificationDate, creator and creationDate (report.pdf from pdf-lib), and the order changes from file to file.",
+    "suggestion": "Print a fixed order: title, author, subject, keywords, language, creator, producer, dates, then any custom keys.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Related (also pdf-version, pdf-fonts, pdf-color-space)",
+    "what": "Related on the inspecting pages is filled with the generic reading tools instead of their siblings. pdf-inspector (titled 'PDF Metadata') lists PDF Viewer, PDF Presenter, Read PDF Aloud, PDF Word Count, Compare PDF Text, and not Edit PDF Metadata (pdf-metadata-editor), the obvious next step. pdf-version, pdf-fonts and pdf-color-space get exactly the same five and none of PDF Structure Overview, PDF Fonts, PDF Version or PDF Metadata. Cause: web/src/related.ts ranks only within the tool's taxonomy group (src/taxonomy.ts), and these ids share no words, so ties fall back to the group's order, which puts the viewer, presenter and read-aloud first.",
+    "suggestion": "Put the inspecting tools together in the ranking (shared keywords like 'inspect' or a small explicit related list), and link pdf-inspector to pdf-metadata-editor.",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-structure",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (6 pages, 4 distinct sizes, 3 fonts, 3 images, 8 annotations incl. 5 widgets, 5 form fields, bookmarks yes: matches pdfinfo, pdffonts, pdfimages); PDFKit-resaved copy (version 1.3); garbage file in the browser"
+ },
+ {
+  "page": "pdf-page-counter",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); 120-page PDF (120, pdfinfo agrees); zero-page PDF (0); encrypted; truncated; text file (in the browser)"
+ },
+ {
+  "page": "pdf-page-dimensions",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (A4, Letter, A4 rotated 90 shown as landscape, landscape A4, A4 rotated 180, Legal: all match pdfinfo sizes and rotations); zero-page PDF in the browser ('0 pages')"
+ },
+ {
+  "page": "pdf-version",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); macOS PDFs (1.3); header 1.4 with catalog /Version 1.7 (reports 1.7, header 1.4, catalog 1.7, as pdfinfo; also in the browser)"
+ },
+ {
+  "page": "pdf-fonts",
+  "status": "issues",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (3 fonts, compared with pdffonts); macOS-printed Unicode PDF (Monaco twice, Menlo, PingFang: embedded subset, as pdffonts); truncated file in the browser",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result list",
+    "what": "report.pdf lists 'Helvetica: Type1, WinAnsiEncoding, not embedded' twice, identical, and the macOS PDF lists 'Monaco' twice. They are separate font objects (pdffonts shows object ids 4 and 24; the second is the form's default font), but with nothing to tell them apart the list looks like a mistake, and the count '3 fonts' seems off by one.",
+    "suggestion": "Show the object number (as pdffonts does) or the subset tag, or group identical entries ('Helvetica ... (2 font objects)').",
+    "fixed": true
+   }
+  ]
+ },
+ {
+  "page": "pdf-color-space",
+  "status": "pass",
+  "checked": "2026-12-14",
+  "tried": "example 1 (desktop, phone dark); report.pdf (RGB JPEG, CMYK JPEG, grey PNG stored by pdf-lib as RGB: sizes, colour spaces, filters and byte counts match pdfimages -list); image-only scan; zero-page PDF in the browser ('No image objects')"
+ }
+]

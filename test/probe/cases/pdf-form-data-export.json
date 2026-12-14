@@ -72,13 +72,14 @@
        "file": "form1.pdf",
        "fields": {
         "full name": "Ada Lovelace",
-        "agree": "true",
+        "agree": true,
         "size": "M"
        }
       }
      ]
     }
-   }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a checkbox is now a JSON boolean, not the string \"true\""
   },
   {
    "id": "n-fixture",
@@ -117,13 +118,13 @@
      "records": [
       {
        "fields": {
-        "agree": "true"
+        "agree": true
        }
       }
      ]
     }
    },
-   "source": "ISO 32000-1 12.7.4.2.3: the value of a check box is its /V name; /Off means unchecked"
+   "source": "ISO 32000-1 12.7.4.2.3: the value of a check box is its /V name; /Off means unchecked Changed after the by-hand review (2026-12-14): a checkbox is now a JSON boolean, not the string \"true\""
   },
   {
    "id": "e-no-form",

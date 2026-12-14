@@ -252,7 +252,7 @@ export const pdfExtraExamples: Examples = {
       contains: ['review.pdf: 3 failed, 4 warnings, 1 passed', 'FAIL Tagged PDF', 'FAIL Document language', 'PASS Real text', 'WARN Fonts embedded: not embedded: Helvetica', 'WARN Link descriptions: 1 of 1 link has no description'],
       data: { fail: 3, warn: 4, pass: 1, info: 2 } } },
     { title: 'a tagged file with a figure missing its alternative text', args: { input: { fixture: 'pdf-tagged' } }, expect: {
-      contains: ['PASS Tagged PDF', 'PASS Document language: set to "en-GB"', 'PASS Document title: "Tagged sample"', 'FAIL Alternative text for figures: 1 of 2 figures has no alternative text (pages 1)', 'PASS Headings: 1 heading tag'] } },
+      contains: ['PASS Tagged PDF', 'PASS Document language: set to "en-GB"', 'PASS Document title: "Tagged sample"', 'FAIL Alternative text for figures: 1 of 2 figures has no alternative text (page 1)', 'PASS Headings: 1 heading tag'] } },
   ],
 
   // ---------------------------------------------------------------- page sanitising

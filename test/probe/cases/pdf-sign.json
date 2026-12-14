@@ -525,7 +525,10 @@
      }
     }
    },
-   "outcome": "refused"
+   "expect": {
+    "error": "sig.png (Signature) is not an image"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now names the file and the Signature field"
   },
   {
    "id": "b-truncated-png",

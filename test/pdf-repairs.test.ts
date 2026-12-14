@@ -48,8 +48,8 @@ test('pdf-form-data-export reads a check box from /V, and from /AS only when the
     '<< /Length 0 >>\nstream\n\nendstream',
   ], [4, 5, 6, 7, 8]);
   const { data } = await call('pdf-form-data-export', { inputs: [file], format: 'json' });
-  assert.deepEqual((data as { records: { fields: Record<string, string> }[] }).records[0]!.fields,
-    { 'v-yes-no-ap': 'true', 'v-off-as-yes': 'false', 'no-v-as-yes': 'true', 'no-v-as-off': 'false', 'v-on-with-ap': 'true' });
+  assert.deepEqual((data as { records: { fields: Record<string, boolean> }[] }).records[0]!.fields,
+    { 'v-yes-no-ap': true, 'v-off-as-yes': false, 'no-v-as-yes': true, 'no-v-as-off': false, 'v-on-with-ap': true });
 });
 
 test('a form field tree that loops is refused, not a stack overflow', async () => {

@@ -153,8 +153,9 @@
     "keep": "odd"
    },
    "expect": {
-    "error": "no odd pages"
-   }
+    "error": "has no pages"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): every page tool now refuses a PDF with no pages as \"<file> has no pages\" before looking at odd or even"
   },
   {
    "id": "e-rotated",

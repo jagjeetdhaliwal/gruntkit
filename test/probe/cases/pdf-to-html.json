@@ -110,7 +110,17 @@
      }
     }
    },
-   "outcome": "ok"
+   "expect": {
+    "contains": [
+     "Page 1 has no text layer (probably scanned images)"
+    ],
+    "data": {
+     "pagesWithoutText": [
+      1
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the result now says which pages have no text"
   },
   {
    "id": "e-paragraphs",
@@ -181,6 +191,34 @@
     "pages": "4"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-cjk-title-lang",
+   "kind": "edge",
+   "title": "radicals in the text, a title in Info and /Lang zh-CN",
+   "args": {
+    "input": {
+     "file": {
+      "name": "radicals.pdf",
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL0xhbmcgKHpoLUNOKSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKMyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDQgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgL1RvVW5pY29kZSA2IDAgUiA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCAzNiA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDUwIDcwMCBUZCAoQUJDREUpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAzNzkgPj4Kc3RyZWFtCi9DSURJbml0IC9Qcm9jU2V0IGZpbmRyZXNvdXJjZSBiZWdpbgoxMiBkaWN0IGJlZ2luCmJlZ2luY21hcAovQ0lEU3lzdGVtSW5mbyA8PCAvUmVnaXN0cnkgKEFkb2JlKSAvT3JkZXJpbmcgKFVDUykgL1N1cHBsZW1lbnQgMCA+PiBkZWYKL0NNYXBOYW1lIC9BZG9iZS1JZGVudGl0eS1VQ1MgZGVmCi9DTWFwVHlwZSAyIGRlZgoxIGJlZ2luY29kZXNwYWNlcmFuZ2UKPDAwPiA8RkY+CmVuZGNvZGVzcGFjZXJhbmdlCjUgYmVnaW5iZmNoYXIKPDQxPiA8MkYwMD4KPDQyPiA8MkY0Mj4KPDQzPiA8MkVEND4KPDQ0PiA8NEUyQT4KPDQ1PiA8RkYyMT4KZW5kYmZjaGFyCmVuZGNtYXAKQ01hcE5hbWUgY3VycmVudGRpY3QgL0NNYXAgZGVmaW5lcmVzb3VyY2UgcG9wCmVuZAplbmQKZW5kc3RyZWFtCmVuZG9iago3IDAgb2JqCjw8IC9UaXRsZSA8RkVGRjRFMkQ2NTg3NjU4NzY4NjM+ID4+CmVuZG9iagp4cmVmCjAgOAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA3OCAwMDAwMCBuIAowMDAwMDAwMTM1IDAwMDAwIG4gCjAwMDAwMDAyNjEgMDAwMDAgbiAKMDAwMDAwMDM0OCAwMDAwMCBuIAowMDAwMDAwNDM1IDAwMDAwIG4gCjAwMDAwMDA4NjYgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA4IC9Sb290IDEgMCBSIC9JbmZvIDcgMCBSID4+CnN0YXJ0eHJlZgo5MTcKJSVFT0YK"
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "title": "中文文档",
+     "language": "zh-CN"
+    },
+    "files": {
+     "count": 1,
+     "contains": [
+      "<html lang=\"zh-CN\">",
+      "<title>中文文档</title>",
+      "<p>一文门个Ａ</p>"
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): pdfinfo Title 中文文档; the catalog has /Lang (zh-CN); the title used to be the file name and the radicals were kept"
   }
  ]
 }

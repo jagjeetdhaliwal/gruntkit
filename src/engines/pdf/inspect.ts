@@ -20,9 +20,12 @@ function versions(doc: PDFDocument, bytes: Uint8Array) {
   return { header, catalog, effective };
 }
 
-/** Turn a PDF date string (D:YYYYMMDDHHmmSS+HH'mm') into ISO 8601; undefined when it does not follow the format. */
+/**
+ * Turn a PDF date string (D:YYYYMMDDHHmmSS+HH'mm') into ISO 8601; undefined when it does not follow the format.
+ * Later parts may be left out, and the zone may be Z, Z00'00' (as macOS writes it), +HH'mm', +HH'mm, +HHmm or +HH.
+ */
 export function pdfDateToIso(raw: string): string | undefined {
-  const match = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?\s*(?:(Z)|([+-])(\d{2})'?(\d{2})?'?)?$/.exec(raw.trim());
+  const match = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?\s*(?:(Z)(?:\d{2}'?(?:\d{2})?'?)?|([+-])(\d{2})'?(\d{2})?'?)?$/.exec(raw.trim());
   if (!match) return undefined;
   const [, year, month = '01', day = '01', hour = '00', minute = '00', second = '00', zulu, sign, offsetHour, offsetMinute = '00'] = match;
   const zone = zulu ? 'Z' : sign ? `${sign}${offsetHour}:${offsetMinute}` : '';
@@ -34,17 +37,19 @@ const INFO_LABELS: Record<string, string> = {
   CreationDate: 'creationDate', ModDate: 'modificationDate', Trapped: 'trapped',
 };
 
+/** The document information entries: the standard ones in the order of INFO_LABELS, then any others as stored. */
 function readInfo(doc: PDFDocument): Record<string, string> {
   const info = resolve(doc, doc.context.trailerInfo.Info);
-  const out: Record<string, string> = {};
-  if (!(info instanceof PDFDict)) return out;
+  const found: Record<string, string> = {};
+  if (!(info instanceof PDFDict)) return found;
   for (const [name, value] of info.entries()) {
     const label = INFO_LABELS[name.decodeText()] ?? name.decodeText();
     const text = stringOf(doc, value) ?? nameOf(doc, value);
     if (text === undefined) continue;
-    out[label] = /Date$/i.test(label) ? pdfDateToIso(text) ?? text : text;
+    found[label] = /Date$/i.test(label) ? pdfDateToIso(text) ?? text : text;
   }
-  return out;
+  const standard = Object.values(INFO_LABELS).filter((label) => label in found);
+  return Object.fromEntries([...standard, ...Object.keys(found).filter((label) => !standard.includes(label))].map((label) => [label, found[label]!]));
 }
 
 export const pdfMetadata: Engine = {
@@ -52,7 +57,7 @@ export const pdfMetadata: Engine = {
   params: { input: inputPdf },
   async run({ input }) {
     const file = input as FileData;
-    const doc = await loadPdf(file);
+    const doc = await loadPdf(file, { allowNoPages: true });
     const info = readInfo(doc);
     const version = versions(doc, file.bytes).effective;
     const xmp = resolve(doc, doc.catalog.get(key('Metadata')));
@@ -287,7 +292,7 @@ export const pdfReport: Engine = {
   },
   async run({ input, view }) {
     const file = input as FileData;
-    const doc = await loadPdf(file);
+    const doc = await loadPdf(file, { allowNoPages: true });
     const count = doc.getPageCount();
 
     if (view === 'count') return { text: String(count), data: { file: file.name, pages: count } };
@@ -311,8 +316,19 @@ export const pdfReport: Engine = {
 
     if (view === 'fonts') {
       const fonts = listFonts(doc);
-      const lines = fonts.map((f) => `${f.name}: ${f.type}${f.encoding ? `, ${f.encoding}` : ''}, ${f.embedded ? (f.subset ? 'embedded subset' : 'embedded') : 'not embedded'}`);
-      return { text: fonts.length ? [`${plural(fonts.length, 'font')}`, ...lines].join('\n') : 'No fonts', data: { file: file.name, fonts } };
+      // Separate font objects that read the same (a form's default font beside the page's, say) share one line.
+      const groups = new Map<string, { count: number; objects: number[] }>();
+      for (const f of fonts) {
+        const line = `${f.name}: ${f.type}${f.encoding ? `, ${f.encoding}` : ''}, ${f.embedded ? (f.subset ? 'embedded subset' : 'embedded') : 'not embedded'}`;
+        const group = groups.get(line) ?? { count: 0, objects: [] };
+        group.count++;
+        if (f.object !== undefined) group.objects.push(f.object);
+        groups.set(line, group);
+      }
+      const lines = [...groups].map(([line, { count, objects }]) =>
+        count > 1 ? `${line} (${count} font objects${objects.length === count ? `: ${objects.join(', ')}` : ''})` : line);
+      const head = groups.size < fonts.length ? `${plural(groups.size, 'font')} (${fonts.length} font objects)` : plural(fonts.length, 'font');
+      return { text: fonts.length ? [head, ...lines].join('\n') : 'No fonts', data: { file: file.name, fonts } };
     }
 
     if (view === 'images') {
@@ -390,7 +406,7 @@ export const pdfSize: Engine = {
   params: { input: inputPdf },
   async run({ input }) {
     const file = input as FileData;
-    const doc = await loadPdf(file);
+    const doc = await loadPdf(file, { allowNoPages: true });
     const fontFiles = new Set<PDFRef>();
     const contents = new Set<PDFRef>();
     walkDicts(doc, (dict) => {
@@ -461,7 +477,7 @@ export const pdfAttachments: Engine = {
   params: { input: inputPdf },
   async run({ input }) {
     const file = input as FileData;
-    const doc = await loadPdf(file);
+    const doc = await loadPdf(file, { allowNoPages: true });
     const attachments = listAttachments(doc);
     const files: FileData[] = [];
     const rows: { name: string; bytes: number | undefined; type: string | undefined; description: string | undefined; extracted: boolean }[] = [];
@@ -677,7 +693,7 @@ export const pdfImages: Engine = {
   params: { input: inputPdf },
   async run({ input }) {
     const file = input as FileData;
-    const doc = await loadPdf(file);
+    const doc = await loadPdf(file, { allowNoPages: true });
     const images = listImages(doc);
     const files: FileData[] = [];
     const rows: Record<string, unknown>[] = [];
