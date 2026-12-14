@@ -46,7 +46,7 @@ const sharesName = (a: string, b: string): boolean => {
   const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
   return b.split('-').some((word) => mine.includes(word));
 };
-const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
   let words = topicCache.get(id);
@@ -100,7 +100,7 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
     .flatMap((section) => section.groups.flatMap((group) => group.items))
     .filter((item) => !taken.has(item.id) && (taken.add(item.id), true))
     .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
-    .filter((entry) => entry.score >= 4 && sharesName(pageId, entry.item.id))
+    .filter((entry) => entry.score >= 3 && sharesName(pageId, entry.item.id))
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, 2);
   const items = [...hub, ...[...near, ...kin, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);
