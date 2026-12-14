@@ -96,9 +96,15 @@ export const plugVoltage: Engine = {
       });
       const allFit = verdicts.every((v) => v.fits), noneFit = verdicts.every((v) => !v.fits);
       const adapter = allFit ? 'no adapter needed' : noneFit ? `you need an adapter: plugs from ${home.name} (${homeTypes.join(', ')}) do not fit` : verdicts.map((v) => `type ${v.plug} plugs ${v.fits ? 'fit' : 'need an adapter'}`).join('; ');
-      const sameBand = band(homeVolts).some((b) => band(volts).includes(b));
-      const voltage = sameBand ? `same voltage range (${homeVolts} V at home): no converter needed`
-        : `different voltage (${homeVolts} V at home, ${volts} V there): chargers marked 100-240 V are fine with an adapter; anything else needs a voltage converter`;
+      // A country with two voltages (Brazil 127/220 V) can never be called safe as a whole:
+      // which one a socket gives depends on the region, and at home it depends on the device.
+      const there = new Set(band(volts)), atHome = new Set(band(homeVolts));
+      const voltage = there.size > 1
+        ? `voltage depends on the region: ${dest.name} has ${volts} V sockets (${homeVolts} V at home); check the voltage where you stay: chargers marked 100-240 V are fine on either, anything else needs a converter where the voltage differs from its label`
+        : atHome.size > 1
+          ? `voltage depends on your device: ${home.name} uses ${homeVolts} V, ${dest.name} ${volts} V; chargers marked 100-240 V are fine, anything else must be rated for ${volts} V or needs a converter`
+          : [...there][0] === [...atHome][0] ? `same voltage range (${homeVolts} V at home): no converter needed`
+            : `different voltage (${homeVolts} V at home, ${volts} V there): chargers marked 100-240 V are fine with an adapter; anything else needs a voltage converter`;
       const frequency = homeHz === hz || hz.includes('/') || homeHz.includes('/') ? undefined : `mains frequency differs (${homeHz} Hz at home): mains-timed clocks and some motors may run fast or slow`;
       lines.push('', `from ${home.name}: ${adapter}`, voltage, ...(frequency ? [frequency] : []));
       Object.assign(data, { from: home.name, adapter, voltageAdvice: voltage, frequencyAdvice: frequency });

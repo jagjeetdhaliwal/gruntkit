@@ -36,11 +36,18 @@ export const plantSpacing: Engine = {
       perRow = odd === even ? `${even}` : `${even} and ${odd} alternately`;
     }
     const areaM2 = (L * W) / 10_000;
+    const areaFt2 = areaM2 * 10.7639104167;
+    const gap = layout === 'square' ? s : (s * Math.sqrt(3)) / 2;
+    // The row gap is marked out in the spacing's own unit; an imperial bed also gets plants per sq ft.
+    const imperial = ['in', 'ft'].includes(bedUnit) || ['in', 'ft'].includes(spacingUnit);
+    const rowGap = spacingUnit === 'cm' ? `${roundTo(gap, 1)} cm`
+      : `${roundTo(gap / TO_CM[spacingUnit]!, spacingUnit === 'in' ? 1 : 2)} ${spacingUnit} (${roundTo(gap, 1)} cm)`;
     return out({
       plants, rows, perRow, layout,
-      bedArea: `${roundTo(areaM2, 2)} m² (${roundTo(areaM2 * 10.7639104167, 2)} sq ft)`,
+      bedArea: `${roundTo(areaM2, 2)} m² (${roundTo(areaFt2, 2)} sq ft)`,
       perSquareMetre: roundTo(plants / areaM2, 2),
-      rowGap: `${roundTo(layout === 'square' ? s : (s * Math.sqrt(3)) / 2, 1)} cm`,
+      ...(imperial ? { perSquareFoot: roundTo(plants / areaFt2, 2) } : {}),
+      rowGap,
     });
   },
 };

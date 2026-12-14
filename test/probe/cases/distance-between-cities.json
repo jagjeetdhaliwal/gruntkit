@@ -148,9 +148,9 @@
    },
    "outcome": "refused",
    "expect": {
-    "error": "did you mean Hyderabad, IN"
+    "error": "did you mean Hyderabad, India"
    },
-   "source": "batch 10b changed the description example to \"Valencia, Venezuela\"; the table has only Hyderabad, India"
+   "source": "batch 10b changed the description example to \"Valencia, Venezuela\"; the table has only Hyderabad, India. Changed after the by-hand review (2026-12-14): suggestions now give the country name, not its code."
   },
   {
    "id": "e-country-tiebreak",
@@ -196,6 +196,56 @@
     "to": "London"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-umlaut-names",
+   "kind": "edge",
+   "title": "Zurich to Cologne: English and accent-free names find Zürich and Köln",
+   "args": {
+    "from": "Zurich",
+    "to": "Cologne"
+   },
+   "expect": {
+    "data": {
+     "from": "Zürich, Switzerland (47.367, 8.55)",
+     "to": "Köln, Germany (50.933, 6.95)",
+     "distance": "413 km"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): both were refused (the table spelled them Zuerich and Koeln, and the koln alias pointed at a name not in it). Vincenty WGS 84 (own Python): 413.377 km"
+  },
+  {
+   "id": "e-umlaut-spellings",
+   "kind": "edge",
+   "title": "Malmoe and Urumqi: typed with oe or without the dots",
+   "args": {
+    "from": "Malmoe",
+    "to": "Urumqi"
+   },
+   "expect": {
+    "data": {
+     "distance": "5264 km"
+    },
+    "contains": [
+     "from: Malmö, Sweden",
+     "to: Ürümqi, China"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): Urumqi was refused (stored as UEruemqi). Vincenty WGS 84 (own Python): 5263.656 km"
+  },
+  {
+   "id": "b-suggest-country-names",
+   "kind": "bad",
+   "title": "a near miss is answered with display names and country names",
+   "args": {
+    "from": "Camag",
+    "to": "Paris"
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "Camagüey, Cuba"
+   },
+   "source": "Added after the by-hand review (2026-12-14): suggestions read 'Camagueey, CU'"
   }
  ]
 }

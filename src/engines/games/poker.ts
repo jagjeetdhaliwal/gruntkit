@@ -150,7 +150,10 @@ export const pokerOdds: Engine = {
     const text = [
       ...result.map((r) => `${r.player} (${r.cards}): equity ${r.equity} (win ${r.win}, tie ${r.tie})`),
       ...(madeHand ? [`your hand now: ${madeHand}`] : []),
-      exact ? `every one of the ${deals} possible boards counted` : `${deals} simulated deals, seed ${used}; rerun with more trials for a tighter estimate`,
+      !exact ? `${deals} simulated deals, seed ${used}; rerun with more trials for a tighter estimate`
+        : toCome === 0 ? 'the board is complete: the hand is decided'
+        : toCome === 1 ? `every one of the ${deals} possible river cards counted`
+        : `every one of the ${deals} possible boards counted`,
     ].join('\n');
     return { text, data: { players: result, method: exact ? 'exact' : 'simulation', deals, seed: used, madeHand } };
   },

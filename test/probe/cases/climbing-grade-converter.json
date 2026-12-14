@@ -181,6 +181,56 @@
     "grade": "banana"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-f-prefix",
+   "kind": "edge",
+   "title": "f7a is a Font boulder grade",
+   "args": {
+    "grade": "f7a"
+   },
+   "expect": {
+    "data": {
+     "system": "Fontainebleau, bouldering",
+     "vScale": "V6",
+     "font": "7A"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): was refused; Font 7A = V6 in the tool's table"
+  },
+  {
+   "id": "e-yds-no-letter",
+   "kind": "edge",
+   "title": "5.12 with no letter spans 5.12a to 5.12d",
+   "args": {
+    "grade": "5.12"
+   },
+   "expect": {
+    "data": {
+     "yds": "5.12a to 5.12d",
+     "french": "7a+ to 7c",
+     "uiaa": "IX- to IX+"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): was refused; rows 5.12a to 5.12d of the table"
+  },
+  {
+   "id": "e-case-other-reading",
+   "kind": "edge",
+   "title": "7a (route) also says what 7A (boulder) would be",
+   "args": {
+    "grade": "7a"
+   },
+   "expect": {
+    "data": {
+     "french": "7a",
+     "yds": "5.11d"
+    },
+    "contains": [
+     "asBoulder: read as a Font boulder grade (7A, or f7a) it is V6"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): the case-only reading was not mentioned"
   }
  ]
 }

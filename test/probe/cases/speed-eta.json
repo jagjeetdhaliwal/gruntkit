@@ -164,6 +164,54 @@
     "speed": 100
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-12-hour",
+   "kind": "edge",
+   "title": "a 12-hour time: 9pm",
+   "args": {
+    "depart": "9pm",
+    "distance": 100,
+    "speed": 50
+   },
+   "expect": {
+    "data": {
+     "arrival": "23:00",
+     "drivingTime": "2 h 00 min"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): '9pm' was refused with a hint to write 09:00, twelve hours off. 21:00 + 100/50 h"
+  },
+  {
+   "id": "e-12-hour-minutes-next-day",
+   "kind": "edge",
+   "title": "9:30 p.m. with a date, into the next day",
+   "args": {
+    "depart": "2026-07-01 9:30 p.m.",
+    "distance": 300,
+    "speed": 100
+   },
+   "expect": {
+    "data": {
+     "arrival": "2026-07-02 00:30"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): 21:30 + 3 h"
+  },
+  {
+   "id": "b-13pm",
+   "kind": "bad",
+   "title": "13pm is not a time",
+   "args": {
+    "depart": "13pm",
+    "distance": 100,
+    "speed": 50
+   },
+   "outcome": "refused",
+   "expect": {
+    "error": "with am or pm the hour must be 1 to 12"
+   },
+   "source": "Added after the by-hand review (2026-12-14): the time zone converter's reader"
   }
  ]
 }

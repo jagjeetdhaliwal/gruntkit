@@ -138,6 +138,36 @@
     "country": "Qwertyland"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-brazil-from-us",
+   "kind": "edge",
+   "title": "Brazil (127/220 V) from the US: not 'no converter needed'",
+   "args": {
+    "country": "Brazil",
+    "from": "US"
+   },
+   "expect": {
+    "data": {
+     "voltageAdvice": "voltage depends on the region: Brazil has 127/220 V sockets (120 V at home); check the voltage where you stay: chargers marked 100-240 V are fine on either, anything else needs a converter where the voltage differs from its label"
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): said 'same voltage range: no converter needed', though much of Brazil is 220 V (IEC World Plugs)"
+  },
+  {
+   "id": "e-us-from-brazil",
+   "kind": "edge",
+   "title": "the US from Brazil: depends on the device",
+   "args": {
+    "country": "United States",
+    "from": "Brazil"
+   },
+   "expect": {
+    "contains": [
+     "voltage depends on your device: Brazil uses 127/220 V, United States 120 V"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): a 220 V Brazilian device needs a converter in the US"
   }
  ]
 }

@@ -3,7 +3,7 @@
 import type { Engine } from '../../registry.ts';
 import { clean, need, num, out, positive, nonNegative, roundTo } from '../calc/util.ts';
 import { geodesicInverse } from '../geo/geodesic.ts';
-import { utcMs } from '../convert/time-core.ts';
+import { parseTimeOfDay, utcMs } from '../convert/time-core.ts';
 import { CITIES, COUNTRIES } from './geonames.ts';
 
 const KM_PER_MI = 1.609344;
@@ -14,7 +14,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 export const speedEta: Engine = {
   id: 'trip-eta',
   params: {
-    depart: { type: 'string', default: '09:00', description: 'Departure time as HH:MM, or a date and time as YYYY-MM-DD HH:MM.' },
+    depart: { type: 'string', default: '09:00', description: 'Departure time as HH:MM or 9pm, or a date and time as YYYY-MM-DD HH:MM.' },
     distance: num('Distance to travel.'),
     unit: { type: 'enum', values: ['km', 'mi'], default: 'km', description: 'Unit of the distance; the speed is in km/h or mph to match.' },
     speed: num('Average moving speed, in km/h or mph.'),
@@ -24,12 +24,13 @@ export const speedEta: Engine = {
     positive('distance', distance);
     positive('speed', speed);
     nonNegative('breaks', breaks);
-    const m = /^(?:(\d{4})-(\d{2})-(\d{2})[ T])?(\d{1,2}):(\d{2})$/.exec(String(depart).trim());
-    need(m, `"${depart}" is not a time; write 09:00 or 2026-07-01 09:00`);
-    const [, y, mo, d, hh, mm] = m;
-    need(Number(hh) < 24 && Number(mm) < 60, `"${depart}" is not a real time of day`);
+    // An optional date, then a time as the time zone converter reads it: 21:00, 9pm, 9:30 p.m.
+    const m = /^(?:(\d{4})-(\d{2})-(\d{2})[ T]\s*)?(.+)$/.exec(String(depart).trim());
+    const time = m ? parseTimeOfDay(m[4]!) : undefined;
+    need(m && time, `"${depart}" is not a time; write 21:00 or 9pm, or a date and time such as 2026-07-01 21:00`);
+    const [, y, mo, d] = m;
     const day0 = { year: Number(y ?? 2000), month: Number(mo ?? 1), day: Number(d ?? 1) };
-    const start = utcMs({ ...day0, hour: Number(hh), minute: Number(mm) });
+    const start = utcMs({ ...day0, hour: time.hour, minute: time.minute });
     if (y) need(new Date(start).toISOString().slice(0, 10) === `${y}-${mo}-${d}`, `"${y}-${mo}-${d}" is not a real date`);
     const driveMinutes = (distance / speed) * 60;
     const total = Math.round(driveMinutes + breaks);
@@ -70,15 +71,26 @@ export function allCountries(): Country[] {
   });
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Letters that do not come apart into a base letter and an accent.
+const LETTERS: Record<string, string> = { ł: 'l', đ: 'd', ð: 'd', ø: 'o', æ: 'ae', œ: 'oe', ß: 'ss', ı: 'i', þ: 'th' };
+/** Lower case without accents, so "Köln", "Koln" and "KOLN" meet. */
+const fold = (s: string) => s.toLowerCase().replace(/[łđðøæœßıþ]/g, (c) => LETTERS[c]!).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/** The German way of typing umlauts without them: Zuerich, Koeln, Malmoe. */
+const umlautsSpelled = (s: string) => fold(s.toLowerCase().replace(/[äöü]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[c]!));
 
-// Other names people type for cities in the table.
+// Other names people type for cities in the table: English names, local names and old names.
 const OTHER_NAMES: Record<string, string> = {
   'new york': 'New York City', nyc: 'New York City', la: 'Los Angeles', sf: 'San Francisco', bombay: 'Mumbai', calcutta: 'Kolkata', madras: 'Chennai',
   bangalore: 'Bengaluru', peking: 'Beijing', saigon: 'Ho Chi Minh City', canton: 'Guangzhou', rangoon: 'Yangon', kiev: 'Kyiv', 'washington dc': 'Washington',
-  'washington d c': 'Washington', munchen: 'Munich', munich: 'Munich', koln: 'Cologne', roma: 'Rome', milano: 'Milan', lisboa: 'Lisbon', praha: 'Prague', wien: 'Vienna',
-  'mexico': 'Mexico City', 'sao paulo': 'Sao Paulo', 'rio': 'Rio de Janeiro', 'dc': 'Washington', 'st petersburg': 'Saint Petersburg', 'hongkong': 'Hong Kong',
+  'washington d c': 'Washington', munchen: 'Munich', muenchen: 'Munich', cologne: 'Köln', roma: 'Rome', milano: 'Milan', lisboa: 'Lisbon', praha: 'Prague', wien: 'Vienna',
+  'mexico': 'Mexico City', 'rio': 'Rio de Janeiro', 'dc': 'Washington', 'st petersburg': 'Saint Petersburg', 'hongkong': 'Hong Kong',
+  seville: 'Sevilla', ghent: 'Gent', arhus: 'Aarhus', cracow: 'Kraków', warszawa: 'Warsaw', moskva: 'Moscow', firenze: 'Florence', napoli: 'Naples', torino: 'Turin',
+  genova: 'Genoa', bruxelles: 'Brussels', brussel: 'Brussels', kobenhavn: 'Copenhagen', goteborg: 'Gothenburg', athina: 'Athens', bucuresti: 'Bucharest',
+  beograd: 'Belgrade', 'den haag': 'The Hague', antwerpen: 'Antwerp', geneve: 'Geneva', genf: 'Geneva', frankfurt: 'Frankfurt am Main',
+  thessalonica: 'Thessaloníki', salonica: 'Thessaloníki', mecca: 'Makkah', fez: 'Fes', urumchi: 'Ürümqi',
 };
+
+const countryName = (iso: string) => allCountries().find((c) => c.iso2 === iso)?.name ?? iso;
 
 /** Find a city by name, optionally followed by a country ("Valencia, VE" or "Valencia, Spain"). The largest match wins. */
 export function findCity(query: string): City {
@@ -94,9 +106,9 @@ export function findCity(query: string): City {
       ?? (c === 'uk' ? 'GB' : c === 'usa' || c === 'us' ? 'US' : undefined);
     need(country, `"${rawCountry}" is not a country name or code this tool knows`);
   }
-  const matches = list.filter((city) => fold(city.name) === key && (!country || city.country === country));
+  const matches = list.filter((city) => (fold(city.name) === key || umlautsSpelled(city.name) === key) && (!country || city.country === country));
   if (matches.length > 0) return matches[0]!;
-  const near = list.filter((city) => fold(city.name).startsWith(key.slice(0, 3))).slice(0, 5).map((city) => `${city.name}, ${city.country}`);
+  const near = list.filter((city) => fold(city.name).startsWith(key.slice(0, 3))).slice(0, 5).map((city) => `${city.name}, ${countryName(city.country)}`);
   need(false, `"${query}" is not in the table of ${list.length} large cities and capitals${near.length ? `; did you mean ${near.join('; ')}?` : '; give coordinates to distance-between-coordinates instead'}`);
   throw new Error('unreachable');
 }
@@ -117,7 +129,6 @@ export const cityDistance: Engine = {
     const metres = v.distance;
     const km = metres / 1000;
     const minutes = Math.round((km / speed) * 60);
-    const countryName = (iso: string) => allCountries().find((c) => c.iso2 === iso)?.name ?? iso;
     const bearing = v.initial;
     return out({
       from: `${a.name}, ${countryName(a.country)} (${a.lat}, ${a.lon})`,

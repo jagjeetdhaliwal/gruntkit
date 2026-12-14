@@ -44,13 +44,13 @@ export const travelTools: Tool[] = [
     description: 'Straight-line distance between two of about 600 large cities and capitals in km, miles and nautical miles, with bearing and flight time. City and country names from GeoNames (CC BY 4.0).',
     keywords: ['city distance', 'how far is', 'flight distance', 'distance from london to paris', 'great circle', 'as the crow flies'] }),
   defineTool(plugVoltage, { id: 'plug-voltage-by-country', name: 'Plug Type and Voltage by Country', category: 'utilities',
-    description: 'Plug types, mains voltage and frequency for about 130 countries, and whether your plugs from home need an adapter or a voltage converter. City and country names from GeoNames (CC BY 4.0).',
+    description: 'Plug types, mains voltage and frequency for about 130 countries, and whether your plugs from home need an adapter or a voltage converter. Country names from GeoNames (CC BY 4.0).',
     keywords: ['travel adapter', 'plug type', 'do i need an adapter', 'voltage by country', 'power socket', 'type g plug'] }),
   defineTool(tipping, { id: 'tipping-by-country', name: 'Tipping Customs by Country', category: 'utilities',
-    description: 'How much to tip in restaurants, taxis and hotels in about 50 countries, as general guidance for travellers. City and country names from GeoNames (CC BY 4.0).',
+    description: 'How much to tip in restaurants, taxis and hotels in about 50 countries, as general guidance for travellers. Country names from GeoNames (CC BY 4.0).',
     keywords: ['tipping guide', 'how much to tip', 'tipping in japan', 'service charge', 'gratuity abroad', 'travel etiquette'] }),
   defineTool(randomCountry, { id: 'random-country', name: 'Random Country Generator', category: 'utilities',
-    description: 'Pick random countries with their flag, capital and continent, from one continent or all, for quizzes and games; repeatable with a seed. The list holds every sovereign state and the territories of 100,000 people or more (such as Puerto Rico, Hong Kong and Guam), so a territory can come up. City and country names from GeoNames (CC BY 4.0).',
+    description: 'Pick random countries with their flag, capital and continent, from one continent or all, for quizzes and games; repeatable with a seed. The list holds every sovereign state and the territories of 100,000 people or more (such as Puerto Rico, Hong Kong and Guam), so a territory can come up. Country and capital names from GeoNames (CC BY 4.0).',
     keywords: ['random country', 'country generator', 'geography quiz', 'pick a country', 'random flag', 'capital cities'] }),
 
   // Garden

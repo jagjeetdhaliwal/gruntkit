@@ -275,26 +275,45 @@ const ROUTES: [string, string, string][] = [
 
 export const climbingGrades: Engine = {
   id: 'climbing-grades',
-  params: { grade: { type: 'string', required: true, description: 'A grade in any common system: V5 or 6C (bouldering), 5.11a, 6b+ or VIII- (routes).' } },
+  params: { grade: { type: 'string', required: true, description: 'A grade in any common system: V5, 6C or f6c (bouldering), 5.11a, 5.12, 6b+ or VIII- (routes).' } },
   run({ grade }) {
     const g = String(grade).trim();
     need(g !== '', 'Give a grade, such as V4, 7A, 5.10c or 6b+');
     const up = g.toUpperCase();
+    const uniq = (xs: string[]) => [...new Set(xs)].join(' / ');
+    const note = 'Approximate: grade tables differ by about a grade.';
+    // An f or F in front marks a Font boulder grade in any case: f7a, F7A.
+    const prefixed = /^f\s*([3-9](?:[abc]\+?|\+)?)$/i.exec(g);
+    const fontText = prefixed ? prefixed[1]!.toUpperCase() : g;
     // Bouldering: V grades, or Font grades written with a capital letter (6A); route grades use lower case (6a).
     const v = BOULDER.filter(([vg]) => vg === up.replace(/^V(\d+)[+-]?$/, 'V$1'));
-    const font = /^[3-9][ABC]?\+?$/.test(g) && (/[ABC]/.test(g) || /^[3-5]\+?$/.test(g)) ? BOULDER.filter(([, f]) => f === up) : [];
+    const font = /^[3-9][ABC]?\+?$/.test(fontText) && (prefixed || /[ABC]/.test(fontText) || /^[3-5]\+?$/.test(fontText)) ? BOULDER.filter(([, f]) => f === fontText) : [];
     if (v.length || font.length) {
       const hits = v.length ? v : font;
-      return out({ system: v.length ? 'V scale (Hueco), bouldering' : 'Fontainebleau, bouldering', vScale: [...new Set(hits.map(([a]) => a))].join(' / '), font: hits.map(([, f]) => f).join(' / '), note: 'Approximate: grade tables differ by about a grade.' });
+      // Only the letter's case tells 7A (boulder) from 7a (route); say what the other reading gives.
+      const route = !v.length && !prefixed ? ROUTES.filter(([, f]) => f === g.toLowerCase()) : [];
+      return out({
+        system: v.length ? 'V scale (Hueco), bouldering' : 'Fontainebleau, bouldering', vScale: uniq(hits.map(([a]) => a)), font: hits.map(([, f]) => f).join(' / '),
+        ...(route.length ? { asRoute: `read as a French sport route (${g.toLowerCase()}, in lower case) it is ${uniq(route.map((r) => r[0]))} YDS, ${uniq(route.map((r) => r[2]))} UIAA` } : {}),
+        note,
+      });
     }
-    const yds = ROUTES.filter(([y]) => y === g.toLowerCase());
+    // A YDS grade with no letter (5.12) spans its a to d.
+    const span = /^5\.1[0-5]$/.test(g) ? ROUTES.filter(([y]) => y.slice(0, -1) === g) : [];
+    const yds = span.length ? span : ROUTES.filter(([y]) => y === g.toLowerCase());
     const french = ROUTES.filter(([, f]) => f === g.toLowerCase());
     const uiaa = ROUTES.filter(([, , u]) => u === up);
     const hits = yds.length ? yds : french.length ? french : uiaa;
-    if (!hits.length) throw new ToolError(`"${g}" is not a grade this tool knows; try V0 to V17, 3 to 9A Font, 5.5 to 5.15d, 4a to 9c or IV to XII+`);
+    if (!hits.length) throw new ToolError(`"${g}" is not a grade this tool knows; try V0 to V17, 3 to 9A or f7a Font, 5.5 to 5.15d, 4a to 9c or IV to XII+`);
     const system = yds.length ? 'Yosemite Decimal System, routes' : french.length ? 'French sport grade, routes' : 'UIAA, routes';
-    const uniq = (xs: string[]) => [...new Set(xs)].join(' / ');
-    return out({ system, yds: uniq(hits.map((h) => h[0])), french: uniq(hits.map((h) => h[1])), uiaa: uniq(hits.map((h) => h[2])), note: 'Approximate: grade tables differ by about a grade.' });
+    const range = (xs: string[]) => span.length ? `${xs[0]} to ${xs[xs.length - 1]}` : uniq(xs);
+    const boulder = !yds.length && french.length ? BOULDER.filter(([, f]) => f === up) : [];
+    return out({
+      system, yds: range(hits.map((h) => h[0])), french: range(hits.map((h) => h[1])), uiaa: range(hits.map((h) => h[2])),
+      ...(span.length ? { span: `${g} with no letter covers ${span[0]![0]} to ${span[span.length - 1]![0]}` } : {}),
+      ...(boulder.length ? { asBoulder: `read as a Font boulder grade (${up}, or f${g.toLowerCase()}) it is ${uniq(boulder.map(([a]) => a))}` } : {}),
+      note,
+    });
   },
 };
 

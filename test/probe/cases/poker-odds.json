@@ -240,6 +240,38 @@
     "opponents": 9
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-full-board",
+   "kind": "edge",
+   "title": "a complete board: one outcome",
+   "args": {
+    "hands": "Ah Kh\nQs Qd",
+    "board": "Kd 7h 2c 9s 3d"
+   },
+   "expect": {
+    "contains": [
+     "you (Ah Kh): equity 100.00%",
+     "the board is complete: the hand is decided"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): read 'every one of the 1 possible boards counted'. Pair of kings beats pair of queens"
+  },
+  {
+   "id": "e-river-to-come",
+   "kind": "edge",
+   "title": "on the turn: river cards",
+   "args": {
+    "hands": "Ah Kh\nQs Qd",
+    "board": "Kd 7h 2c 9s"
+   },
+   "expect": {
+    "contains": [
+     "every one of the 44 possible river cards counted",
+     "player 2 (Qs Qd): equity 4.55%"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): 52 - 8 = 44 rivers; QQ wins only on the 2 queens: 2/44 = 4.55%"
   }
  ]
 }

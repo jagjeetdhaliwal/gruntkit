@@ -142,6 +142,28 @@
     "spacing": 30
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-imperial-units",
+   "kind": "edge",
+   "title": "an 8 × 4 ft bed at 6 in, staggered: row gap in inches and plants per sq ft",
+   "args": {
+    "length": 8,
+    "width": 4,
+    "bedUnit": "ft",
+    "spacing": 6,
+    "spacingUnit": "in",
+    "layout": "triangular"
+   },
+   "expect": {
+    "data": {
+     "plants": 140,
+     "rowGap": "5.2 in (13.2 cm)",
+     "perSquareMetre": 47.09,
+     "perSquareFoot": 4.38
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the row gap was given in cm only. 6 × √3/2 = 5.196 in; 140 / 32 sq ft = 4.375"
   }
  ]
 }
