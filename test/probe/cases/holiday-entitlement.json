@@ -8,108 +8,237 @@
    "id": "n-full-time",
    "kind": "normal",
    "title": "5 days a week: the 28-day statutory minimum, not capped",
-   "args": { "daysPerWeek": 5 },
-   "expect": { "data": { "fullYearDays": 28, "entitlementDays": 28, "capped": false } },
+   "args": {
+    "daysPerWeek": 5
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 28,
+     "entitlementDays": 28,
+     "capped": false
+    }
+   },
    "source": "GOV.UK: 5 x 5.6 = 28"
   },
   {
    "id": "n-part-year-leap",
    "kind": "normal",
    "title": "4.5 days a week from March to August in a leap year",
-   "args": { "daysPerWeek": 4.5, "startDate": "2024-03-01", "endDate": "2024-08-31", "leaveYearStart": "2024-01-01" },
-   "expect": { "data": { "fullYearDays": 25.2, "entitlementDays": 12.67, "partYear": "184 of 366 days of the leave year" } },
+   "args": {
+    "daysPerWeek": 4.5,
+    "startDate": "2024-03-01",
+    "endDate": "2024-08-31",
+    "leaveYearStart": "2024-01-01"
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 25.2,
+     "entitlementDays": 12.67,
+     "partYear": "184 of 366 days of the leave year"
+    }
+   },
    "source": "Python decimal: 25.2 x 184 / 366 = 12.669"
   },
   {
    "id": "n-hours",
    "kind": "normal",
    "title": "2.5 days and 18.75 hours a week, in hours",
-   "args": { "basis": "hours", "daysPerWeek": 2.5, "hoursPerWeek": 18.75 },
-   "expect": { "data": { "fullYearDays": 14, "entitlementDays": 14, "entitlementHours": 105 } },
+   "args": {
+    "basis": "hours",
+    "daysPerWeek": 2.5,
+    "hoursPerWeek": 18.75
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 14,
+     "entitlementDays": 14,
+     "entitlementHours": 105
+    }
+   },
    "source": "by hand: 2.5 x 5.6 = 14 days of 7.5 hours"
   },
   {
    "id": "n-irregular",
    "kind": "normal",
    "title": "irregular hours: 12.07% of 1,530.5 hours",
-   "args": { "basis": "irregular-hours", "hoursWorked": 1530.5 },
-   "expect": { "data": { "holidayHours": 184.73 } },
+   "args": {
+    "basis": "irregular-hours",
+    "hoursWorked": 1530.5
+   },
+   "expect": {
+    "data": {
+     "holidayHours": 184.73
+    }
+   },
    "source": "Python decimal: 1530.5 x 0.1207 = 184.73135"
   },
   {
    "id": "e-hours-capped",
    "kind": "edge",
    "title": "6 days of 9 hours: capped at 28 days",
-   "args": { "basis": "hours", "daysPerWeek": 6, "hoursPerWeek": 54 },
-   "expect": { "data": { "fullYearDays": 28, "capped": true, "entitlementHours": 252 } },
+   "args": {
+    "basis": "hours",
+    "daysPerWeek": 6,
+    "hoursPerWeek": 54
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 28,
+     "capped": true,
+     "entitlementHours": 252
+    }
+   },
    "source": "by hand: 33.6 days capped at 28; 28 x 9 hours"
   },
   {
    "id": "e-no-cap",
    "kind": "edge",
    "title": "7 days a week with the cap switched off",
-   "args": { "daysPerWeek": 7, "capDays": 0 },
-   "expect": { "data": { "fullYearDays": 39.2, "capped": false } },
+   "args": {
+    "daysPerWeek": 7,
+    "capDays": 0
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 39.2,
+     "capped": false
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-leaver",
    "kind": "edge",
    "title": "a leaver: end date only, leave year from April",
-   "args": { "daysPerWeek": 3, "endDate": "2026-08-31", "leaveYearStart": "2026-04-01" },
-   "expect": { "data": { "fullYearDays": 16.8, "entitlementDays": 7.04, "partYear": "153 of 365 days of the leave year" } },
+   "args": {
+    "daysPerWeek": 3,
+    "endDate": "2026-08-31",
+    "leaveYearStart": "2026-04-01"
+   },
+   "expect": {
+    "data": {
+     "fullYearDays": 16.8,
+     "entitlementDays": 7.04,
+     "partYear": "153 of 365 days of the leave year"
+    }
+   },
    "source": "by hand: 1 April to 31 August is 153 days; 16.8 x 153 / 365 = 7.0422"
   },
   {
    "id": "e-leave-year-feb29",
    "kind": "edge",
    "title": "a leave year starting on 29 February",
-   "args": { "daysPerWeek": 5, "startDate": "2025-02-28", "leaveYearStart": "2024-02-29" },
-   "expect": { "data": { "partYear": "1 of 366 days of the leave year", "entitlementDays": 0.08 } },
+   "args": {
+    "daysPerWeek": 5,
+    "startDate": "2025-02-28",
+    "leaveYearStart": "2024-02-29"
+   },
+   "expect": {
+    "data": {
+     "partYear": "1 of 366 days of the leave year",
+     "entitlementDays": 0.08
+    }
+   },
    "source": "by hand: 29 Feb 2024 to 28 Feb 2025 is 366 days; 28 / 366 = 0.0765"
   },
   {
    "id": "e-irregular-half",
    "kind": "edge",
    "title": "irregular hours ending in half a hundredth",
-   "args": { "basis": "irregular-hours", "hoursWorked": 50 },
-   "expect": { "data": { "holidayHours": 6.04 } },
+   "args": {
+    "basis": "irregular-hours",
+    "hoursWorked": 50
+   },
+   "expect": {
+    "data": {
+     "holidayHours": 6.04
+    }
+   },
    "source": "50 x 0.1207 = 6.035, half up"
   },
   {
    "id": "b-outside-year",
    "kind": "breaking",
    "title": "a start date before the leave year",
-   "args": { "daysPerWeek": 5, "startDate": "2026-03-01", "leaveYearStart": "2026-04-01" },
-   "expect": { "error": "inside the leave year" }
+   "args": {
+    "daysPerWeek": 5,
+    "startDate": "2026-03-01",
+    "leaveYearStart": "2026-04-01"
+   },
+   "expect": {
+    "error": "inside the leave year"
+   }
   },
   {
    "id": "b-no-leave-year",
    "kind": "breaking",
    "title": "a part year without the leave year start",
-   "args": { "daysPerWeek": 5, "endDate": "2026-06-30" },
-   "expect": { "error": "leaveYearStart" }
+   "args": {
+    "daysPerWeek": 5,
+    "endDate": "2026-06-30"
+   },
+   "expect": {
+    "error": "leaveYearStart"
+   }
   },
   {
    "id": "b-eight-days",
    "kind": "breaking",
    "title": "8 days a week",
-   "args": { "daysPerWeek": 8 },
-   "expect": { "error": "daysPerWeek" }
+   "args": {
+    "daysPerWeek": 8
+   },
+   "expect": {
+    "error": "daysPerWeek"
+   }
   },
   {
    "id": "b-hours-missing",
    "kind": "breaking",
    "title": "the hours basis without hours",
-   "args": { "basis": "hours", "daysPerWeek": 5 },
-   "expect": { "error": "hoursPerWeek" }
+   "args": {
+    "basis": "hours",
+    "daysPerWeek": 5
+   },
+   "expect": {
+    "error": "hoursPerWeek"
+   }
   },
   {
    "id": "b-irregular-missing",
    "kind": "breaking",
    "title": "irregular hours without hours worked",
-   "args": { "basis": "irregular-hours" },
-   "expect": { "error": "hoursWorked" }
+   "args": {
+    "basis": "irregular-hours"
+   },
+   "expect": {
+    "error": "hoursWorked"
+   }
+  },
+  {
+   "id": "b-no-leave-year-wording",
+   "kind": "breaking",
+   "title": "a start date without the leave year asks for it",
+   "args": {
+    "startDate": "2026-03-01"
+   },
+   "expect": {
+    "error": "Give the first day of the leave year"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error read as if a typed date were wrong."
+  },
+  {
+   "id": "b-start-outside-year-named",
+   "kind": "breaking",
+   "title": "a start date outside the leave year names the year",
+   "args": {
+    "startDate": "2025-03-01",
+    "leaveYearStart": "2026-01-01"
+   },
+   "expect": {
+    "error": "inside the leave year 2026-01-01 to 2026-12-31"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the error used internal names and did not show the leave year."
   }
  ]
 }

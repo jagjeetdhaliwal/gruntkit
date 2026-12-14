@@ -140,7 +140,7 @@ export const businessCards: Engine = {
     phone: { type: 'string', description: 'Phone number.', default: '' },
     email: { type: 'string', description: 'Email address.', default: '' },
     website: { type: 'string', description: 'Website.', default: '' },
-    address: { type: 'text', description: 'Address, on one or two lines.', default: '' },
+    address: { type: 'text', description: 'Address, on up to three lines.', default: '' },
     layout: { type: 'enum', values: ['left', 'centred', 'band'], description: 'left: name top left, details below; centred: everything centred; band: a coloured strip down the left edge.', default: 'left' },
     accent: { type: 'string', description: 'Accent colour for the name rule or band.', default: '#1e3a8a' },
     font: { type: 'enum', values: ['helvetica', 'times', 'courier'], description: 'Typeface (the PDF standard fonts, so nothing is embedded).', default: 'helvetica' },
@@ -152,7 +152,9 @@ export const businessCards: Engine = {
     const name = oneLine(args.name);
     if (!name) throw new ToolError('Give the name for the card');
     const fields = { title: oneLine(args.title), company: oneLine(args.company), phone: oneLine(args.phone), email: oneLine(args.email), website: oneLine(args.website) };
-    const address = trimmed(args.address).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2);
+    // Up to three address lines fit (street, town, country); more are refused rather than dropped.
+    const address = trimmed(args.address).split('\n').map((l) => l.trim()).filter(Boolean);
+    if (address.length > 3) throw new ToolError(`The address has ${address.length} lines, but a card fits three; join some with a comma, such as "70173 Stuttgart, Deutschland"`);
     const back = oneLine(args.back);
     const accent = hex(args.accent, 'accent');
     const family = args.font as FontFamily;

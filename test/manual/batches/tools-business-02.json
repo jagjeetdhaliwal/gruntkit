@@ -1,0 +1,408 @@
+[
+ {
+  "page": "gross-to-net-pay",
+  "status": "issues",
+  "tried": "example (3000, pension pre-tax, 20% tax, 45.50 fixed -> 2234.50); 4166.67 with pension 5% + cycle scheme 83.33 pre-tax, tax 20%, NI 8%, student loan 9% -> net 2441.26 (checked in Python, half-up per line); payroll run with a negative pay line; gross -100; 120% and -20% rates; 'Tax 20%' with no comma; both gross and employees; pension 60% pre-tax + tax 50%",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for a bad payroll line",
+    "what": "A negative pay in the Employees list gives '\"Employee line 2 pay\" must be 0 or greater': the whole phrase is wrapped in straight quotes as if it were a field name, unlike the curly-quoted field names elsewhere ('“Gross pay” must be 0 or greater').",
+    "suggestion": "Word it 'Employee line 2: pay must be 0 or greater' (the label passed to cents()/amount checks in src/engines/business/payroll.ts is used as a quoted field name).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "employer-cost",
+  "status": "issues",
+  "tried": "example UK 40,000 (NI 5,250, pension 1,012.80 -> 46,262.80); UK 60,000 with laptop and health insurance, 1950 h (NI 8,250, pension capped at 50,270 -> 1,320.90, total 71,371.40, 36.60/h, checked in Python); US 120,000 + California SUTA 3.4% up to 7,000 (SS 7,440, Medicare 1,740, FUTA 42); UK 4,000 (below both thresholds -> 0); no preset; salary 0; hours 0; 'up to' below 'above'; 1e15; negative benefit. Rates match GOV.UK 2025-26 employer NI (15% above £5,000 secondary threshold) and auto-enrolment qualifying earnings £6,240-£50,270 (sure), and IRS Pub 15 2025 (SS wage base $176,100, FUTA 0.6% on $7,000; sure).",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "form, Preset",
+    "what": "The preset defaults to 'custom', so a person who types a salary and runs gets 'Total cost = salary, costOnTopOfSalary 0, onTopPercent 0' with no hint that no employer taxes were applied at all. The page title promises the true cost.",
+    "suggestion": "Default to a preset, or when preset is custom and Charges and Benefits are empty, add a line such as 'No employer charges added: choose UK 2025-26 or US 2025, or type your own charges.'",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "phone, result table",
+    "what": "At 390px the 'item / yearly / how' table wraps: each 'how' cell ('15% above 5,000.00', '3% above 6,240.00 up to 50,270.00') drops onto its own line under the row, so the column layout is lost and the rows are hard to tell apart. Probably the same on every tool whose result is a text table.",
+    "suggestion": "Let the result <pre> scroll sideways (white-space: pre; overflow-x: auto) for table results, or put the 'how' text on a second, indented line on narrow screens."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "holiday-entitlement",
+  "status": "issues",
+  "tried": "examples (3 days -> 16.8; 1 Oct start -> 7.06); 4 days starting on leap day 2028-02-29 in a 2028 calendar leave year -> 307 of 366 days, 18.79 (checked); April leave year leaving 2027-02-28 -> 334/365, 25.62 (checked); hours basis 4 days 30 h -> 168 h; hours basis without hours; start date without leave year start; 01/10/2026; start date in the next leave year; 0 and 8 days; irregular hours without hours; weeks 0. Rules match GOV.UK (5.6 weeks capped at 28 days; 12.07% accrual for irregular-hours and part-year workers for leave years from 1 April 2024) - sure.",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "part-year errors",
+    "what": "With a start date but an empty 'Leave year start' the error is '“Leave year start” must be a date written YYYY-MM-DD', which reads as if a typed date were wrong; and a start date outside the leave year gives 'startDate and endDate must fall inside the leave year, in order' - internal names unquoted (so not rewritten), endDate mentioned though none was given, and the leave year's dates are not shown.",
+    "suggestion": "In src/engines/business/payroll.ts (holidayEntitlement) say 'Give the first day of the leave year (YYYY-MM-DD) to work out a part year' when leaveYearStart is empty, and 'The start and end dates must fall inside the leave year 2026-01-01 to 2026-12-31' with the real dates.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "fte-calculator",
+  "status": "issues",
+  "tried": "example (2.25 FTE); five people at 37.5/22.5/16/45/7.5 of 37.5 -> 3.4267 (checked); -5 and 200 hours; 0 hours; '37,5'; '7:30'; full-time 0; empty",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for hours written h:mm",
+    "what": "'Ana, 7:30' gives 'Line 1 hours (\"7:30\") is not a number such as 1200 or 99.50; write amounts without thousands separators' - an example and advice meant for money, not hours, and no hint that 7:30 should be 7.5.",
+    "suggestion": "For hours fields, accept h:mm (7:30 = 7.5) or say 'write hours as a decimal such as 7.5'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "meeting-cost",
+  "status": "issues",
+  "tried": "examples (240; 93.75 with 25% on-costs); 2 directors at 145,000 + 5 engineers at 85,000 + designer 62,000, annual, 50 min, 30% on-costs, 48 a year -> 404.69 a meeting, 19,425 a year (checked in Python); count 0 and 2.5; 0, -30 and 2000 minutes; -20% overhead; 60000 with 'Pay is' left on hourly",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "result table, 'hourly cost'",
+    "what": "Exact half-cent rates round inconsistently: 145,000 / 2,080 × 1.3 is exactly 90.625 but shows 90.62, while 85,000 / 2,080 × 1.3 = 53.125 shows 53.13. Cause: div() in meetingCost (src/engines/business/metrics.ts) truncates the fixed-point quotient (69.71153846… cut short), so 90.625 becomes 90.62499… before rounding; fx(minutes) / 60n truncates the same way.",
+    "suggestion": "Multiply before dividing (pay × (100 + overhead) / (100 × hoursPerYear)) or use a rounding division, so exact halves round up as elsewhere.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result, personHours",
+    "what": "Person-hours show 11 significant digits: 'personHours: 6.66666666667' for 8 people × 50 minutes.",
+    "suggestion": "Round personHours to 2 decimals.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "form, 'Pay is'",
+    "what": "'Pay is' defaults to hourly; typing salaries such as 'Team, 60000' without changing it gives an hourly cost of 60,000.00 and a 30-minute meeting costing 30,000.00, with no warning.",
+    "suggestion": "When an hourly rate is above, say, 1,000, add a note 'These look like yearly salaries: set Pay is to annual'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "pro-rata-salary",
+  "status": "issues",
+  "tried": "examples (18,000; 92 days -> 4,536.99); 42,500 at 24 of 37.5 h in a 366-day year -> 27,200, 2,266.67/month, 21.79/h (checked); JPY-size 5,200,000 at 30/40 h -> 3,900,000; 80 h (refused, clear); -30,000; 400 days; 0 h; salary 0",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "error for days employed",
+    "what": "400 days gives '“Days employed” must be from 0 to daysInYear' - the second field name is left in code form.",
+    "suggestion": "Quote it in src/engines/business/payroll.ts (\"daysInYear\") so the page rewrites it, or say 'from 0 to the days in the year (365)'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "mileage-log",
+  "status": "issues",
+  "tried": "example 1 (10,250 mi -> 4,562.50, checked); milesBefore example; 6,000 mi on 2027-03-20 + 6,000 mi on 2027-04-10; IRS 2025 with a purpose containing commas (250.65 mi -> 175.46, checked half-up); bicycle 12.5 mi -> 2.50; custom 0.30; custom without rate; no distance; -40; '40 miles'; date 2026-13-45. HMRC rates (45p/25p, motorcycle 24p, bicycle 20p) match GOV.UK - sure; IRS 70c (2025) and 67c (2024) match IRS notices - sure.",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "HMRC claim across tax years",
+    "what": "Trips are dated but the dates are ignored: 6,000 miles on 2027-03-20 (tax year 2026-27) and 6,000 on 2027-04-10 (2027-28) are put in one 10,000-mile band, giving 5,000.00. Each tax year has its own 10,000 miles at 45p, so the claim is 12,000 × 0.45 = 5,400.00. The rates line also says 'tax year 2025-26' for trips in other tax years.",
+    "suggestion": "Parse the dates in mileageLog (src/engines/business/payroll.ts); group trips by UK tax year (6 April to 5 April) and apply the 10,000 band per year, or refuse a log that spans 5/6 April. Name the tax year(s) from the dates.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "Scheme",
+    "what": "There is no IRS rate for 2026 (72.5 cents a mile, IRS notice of December 2025 - fairly sure), though it is now December 2026; 2026 trips can only be priced at the 2025 or 2024 rate, with no warning that the dates do not match the rate year. Invalid dates such as 2026-13-45 are accepted and printed.",
+    "suggestion": "Add us-irs-2026 and check each trip date against the chosen rate year (and that it is a real date)."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "ltv-cac",
+  "status": "issues",
+  "tried": "example (LTV 4,000, 3.33, 15 months); 49/month, 72% margin, 3.5% churn, CAC 650 -> LTV 1,008, 1.55, payback 18.42 months (checked); churn 0, 150; margin 120 and -10; CAC 0 (no ratio, payback 0); negative revenue",
+  "issues": [
+   {
+    "severity": "copy",
+    "where": "result",
+    "what": "Result lines are code names: 'customerLifetimeMonths', 'grossProfitPerMonth', 'ltvToCac', 'cacPaybackMonths'. A founder reads 'ltvToCac: 1.55'. The same camelCase keys are the visible result on every calculator in this batch (employer-cost 'totalYearlyCost', holiday 'entitlementDays', pro-rata 'fullTimeEquivalent', meeting-cost 'personHours').",
+    "suggestion": "Render result keys as words ('Customer lifetime: 28.57 months', 'LTV to CAC: 1.55 : 1'), e.g. by a key-to-label pass in out() or the page's result renderer."
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "letterhead-maker",
+  "status": "issues",
+  "tried": "example (PDF saved and read: name, tagline, address, contact line, rule, footer, letter text, all present); Danish company with ø/å, €, en dash, PNG logo, centred, Times, US Letter, 3-line footer and a 14-paragraph letter (3 pages, PDF rendered and checked); accent 'blue-ish'; empty and blank company; 'Łódź' (refused, already known); a text file as logo",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "download name",
+    "what": "'Sørensen & Søn Snedkeri ApS — Copenhagen Fitted Furniture and Kitchen Workshop' is saved as 's-rensen-s-n-snedkeri-aps-copenhagen-fitted-furniture-and-kitchen-workshop-letterhead.pdf': letters such as ø, æ, ł become dashes ('s-rensen-s-n'), and the name is not shortened.",
+    "suggestion": "Transliterate (ø->o, æ->ae, ß->ss, then strip accents with NFKD) before slugging, and cap the slug at about 40 characters.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "PDF, multi-page letter",
+    "what": "A long letter breaks between 'Yours sincerely,' (end of page 2) and the signer's name and title (alone at the top of page 3), so the last page holds only 'Priya Shah / Director'.",
+    "suggestion": "Keep the closing lines (sign-off through the last line) together, moving the sign-off to the next page when they do not fit.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "statement-of-account",
+  "status": "issues",
+  "tried": "example (PDF read: running balance 1,450.50, ageing current 300 / 1-30 750.50 / 61-90 400, checked by hand); EUR statement across the year end and leap day (invoices 2027-10-15 to 2028-02-29, a credit note, a payment, explicit due dates, account no., IBAN note) -> 12,150.49, INV-2057 46 days overdue in 31-60, INV-2102 due 2028-03-01 current (checked); overpayment; lines out of order; 2026-02-30; type 'refund'; negative amount; 01/09/2026; due date before invoice date; empty statement date; JPY",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "result and PDF, overpaid account",
+    "what": "When payments exceed invoices (invoice 500, payment 800) the statement says 'Balance due -300.00' in the result and 'Balance due (GBP): -300.00' on the PDF. A customer reads a negative amount due; statements say 'In credit 300.00' or 'Credit balance'.",
+    "suggestion": "In statementOfAccount (src/engines/business/docs.ts) print 'Credit balance (GBP): 300.00' when the balance is below zero.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "PDF",
+    "what": "The PDF shows no due dates and not the overdue total: the result text says 'of which 1,150.50 overdue' and the data has each open invoice's due date and days overdue, but the customer's copy only has the transaction list, the balance and an unlabelled ageing row.",
+    "suggestion": "Add a 'Due' column (or a short 'Open invoices' list with due date and days overdue), an 'Overdue' line under the balance, and a heading such as 'Ageing (days past due)' over the ageing row.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "transactions",
+    "what": "An invoice whose own due date is before its invoice date ('2026-09-01, INV-1, invoice, 500, 2026-08-01') is accepted and aged as over 90 days overdue - almost certainly a typo.",
+    "suggestion": "Refuse a due date earlier than the invoice date: 'Line 1: the due date 2026-08-01 is before the invoice date 2026-09-01'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "payment-reminder",
+  "status": "issues",
+  "tried": "examples (friendly 14 days; final 46 days, 795.10 with interest, checked); firm JPY 125,000 due 2027-12-27, letter 2028-01-10 (14 days across the year end, pay by 17 January); friendly BHD 1,234.567 due 2028-02-28, letter 2028-03-01 (2 days over leap day); pay-by before the letter; amount 0; letter on the due date; negative interest; '5 Oct 2026'",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "letter, amount",
+    "what": "The amount is always printed with 2 decimals, so the letter demands a different sum from the one owed: 1234.567 BHD becomes 'BHD 1,234.57', and JPY 125000 becomes 'JPY 125,000.00'. The Currency hint does not warn about it.",
+    "suggestion": "Use the currency's minor units when Currency is an ISO code (JPY/KRW 0, BHD/KWD/OMR/JOD/TND 3), as Intl.NumberFormat does, or at least print the amount with the decimals typed.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "letter dated on the due date",
+    "what": "With the letter date equal to the due date the friendly letter reads 'invoice 1 for £100.00 was due on 5 October 2026 and is now due today' - contradictory (was due / is due today) for a 'Reminder'.",
+    "suggestion": "For 0 days, write 'is due today, 5 October 2026' (or refuse: a letter for an invoice not yet overdue).",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "final notice",
+    "what": "The final notice gives 7 days and then threatens 'a court claim without further notice'. In England and Wales, before suing an individual or sole trader the Pre-Action Protocol for Debt Claims requires a Letter of Claim giving 30 days to reply (fairly sure); the example is addressed to 'Ms Patel'. Nothing on the page says so, and the description has no 'not legal advice' line, unlike the offer letter.",
+    "suggestion": "Add a note under the final stage: 'If the customer is an individual or sole trader in England and Wales, a court claim first needs a Letter of Claim with 30 days to reply (Pre-Action Protocol for Debt Claims).' and 'A template, not legal advice.'"
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "offer-letter",
+  "status": "issues",
+  "tried": "example (text read in full); candidates 'Dr Jane Smith', 'Mr. Seán O'Brien', 'Prof. Dr. Hans-Peter Müller', 'Madonna' with 20 hours, probation, holiday, location, manager; empty candidate; empty salary",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "letter, salutation",
+    "what": "The greeting is the first word of the candidate's name, so a title becomes the whole greeting: 'Dr Jane Smith' -> 'Dear Dr,', 'Mr. Seán O'Brien' -> 'Dear Mr.,', 'Prof. Dr. Hans-Peter Müller' -> 'Dear Prof.,'. Cause: const first = t('candidate').split(/\\s+/)[0] in offerLetter (src/engines/business/docs.ts line ~313).",
+    "suggestion": "Skip leading titles (Mr, Mrs, Ms, Mx, Dr, Prof, with or without a dot), or add an optional 'Greeting name' field; with a title, 'Dear Dr Smith,' is the usual form.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "letter, Contract line",
+    "what": "'Contract type' defaults to 'permanent, full-time', so a letter with 'Hours: 20 hours a week' still says 'Contract: permanent, full-time' unless the person notices and edits it.",
+    "suggestion": "Default Contract type to 'permanent' only, or leave it empty so the line is left out.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "business-card-maker",
+  "status": "issues",
+  "tried": "example (PDF saved: 2 A4 pages, 10 fronts + 10 backs, crop marks, sheet margins symmetric so the long-edge flip lines up; rendered and checked); US size on Letter with a very long German name, title, company, email, URL and a 3-line address (text shrinks to fit, nothing spills off the card); band layout in Courier with a blank back (fronts only); empty name; accent '#12'; 'Łukasiewicz' (refused, known)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "PDF, address",
+    "what": "An address of three lines ('Königstraße 1A / 70173 Stuttgart / Deutschland') prints only the first two; the country is dropped without a word in the result. The hint says 'on one or two lines', but the box accepts more and the page does not warn.",
+    "suggestion": "Refuse a third line ('The address fits two lines on a card; join lines with a comma') or note in the result that line 3 was left out (src/engines/design/print.ts, businessCards).",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "payslip-generator",
+  "status": "issues",
+  "tried": "example (PDF read: 5.5 h x 22.125 = 121.69, gross 3,121.69, net 2,559.29, checked); German payslip with umlauts/ß, YTD on a salary and a tax line, 1.234,56 format, own title (PDF read, right); JPY 350,000; BHD 850.125; deductions above pay; negative salary; 'Basic salary, 3000' as plain text; overtime hours '7:30'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "Input and Deductions",
+    "what": "Earnings and deductions must be typed as JSON arrays ([{\"description\": \"Basic salary\", \"amount\": \"3000.00\"}, …]) in boxes labelled 'Input' and 'Deductions'. Typing 'Basic salary, 3000' gives '\"earnings\" is not valid JSON (Unexpected token 'B' …)'. The invoice-type generators are moving to one line per item ('Widget, 2, 19.99'); src/engines/pdf/payslip.ts still only reads JSON.",
+    "suggestion": "Accept one line per item: 'Basic salary, 3000[, ytd 9000]' and 'Overtime, 5.5 h @ 22.125', as documents.ts now does; label the fields 'Earnings' and 'Deductions'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "amounts, currencies",
+    "what": "Amounts are always 2 decimals: a JPY payslip shows 'net pay 341,580.00 JPY', and a BHD salary of 850.125 is refused ('\"amount\" has more than 2 decimal places'). The invoice generators now use the currency's decimals (0 for JPY/KRW, 3 for BHD/KWD/OMR/JOD/TND); the payslip does not. Hours written 7:30 are refused here too, though documents.ts now reads h:mm.",
+    "suggestion": "Reuse the currency-decimals and parseHours logic from src/engines/pdf/documents.ts in payslip.ts.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "result and PDF, impossible pay",
+    "what": "A deduction above the pay (gross 1,000, advance 1,500) gives 'NET PAY -500.00' and a negative salary (-1000) gives gross pay -1,000.00, both without a word. A payslip with negative net pay is almost always a typing error (gross-to-net-pay refuses the same case: 'more than the gross pay').",
+    "suggestion": "Refuse negative amounts on earnings lines (or allow them only with a note), and refuse or warn when deductions exceed gross pay.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "download name",
+    "what": "The file is named only from the pay period ('payslip-March-2026.pdf', or 'payslip.pdf' with no period), so payslips for two employees in the same month get the same name and overwrite each other in Downloads.",
+    "suggestion": "Add the employee's first line: 'payslip-ada-lovelace-March-2026.pdf'.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "PDF, year to date",
+    "what": "Year-to-date figures can be given per line, but the PDF has no year-to-date total for gross pay, deductions or net pay, which is what a payslip's YTD column is mainly for (taxable pay and tax to date).",
+    "suggestion": "When any line has a YTD figure, print YTD totals beside Gross pay, Total deductions and Net pay.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "label-maker",
+  "status": "pass",
+  "tried": "example (PDF saved, L7160, skip 2); 16 five-line UK addresses with long lines + a one-word label + a 12-line label on L7160 with skip 3, bold first line and outlines (PDF rendered: each label inside its outline, long lines shrunk to 8.99 pt, the 12-line label to 6.53 pt and the result says so; first lines in Helvetica-Bold); geometry of L7160, L7161, L7173, L7651, 5160, 5162, 5167 checked against the sheet sizes (margins symmetric, pitches add up); empty input; copies 0 and 5000; font size 200; Japanese text (refused, known)",
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "work-order",
+  "status": "issues",
+  "tried": "live site (still the 02:32 build: JSON items in a box labelled 'Input'): boiler repair job with 4 lines, 2.5 h labour, GBP, 20% VAT, dates across the year end - PDF saved and read (subtotal 426.35, VAT 85.27, total 511.62, checked), desktop and phone layout fine. Current source via the CLI (line-per-item form): example 3x45 + 4x2.50 + 20% = 174.00; '30 December 2026' / '4 January 2027'; complete-by 2027-02-29 (refused, clear); labour '1:45' and '1:40'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "line items, labour",
+    "what": "Labour time written the way job sheets record it is refused: 'Labour, 1:45, 62' gives 'Item 1: \"quantity\" must be a plain decimal number such as 12 or 12.50 (got \"1:45\")'. A work order is mostly labour, and Timesheet to Invoice already reads 1:30 as 1.5 hours (parseHours in src/engines/pdf/documents.ts).",
+    "suggestion": "For the work kind (or any priced line), accept h:mm in the quantity column through parseHours, so 1:45 = 1.75.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "receipt-generator",
+  "status": "issues",
+  "tried": "live site: layout only (same form as work-order). Current source via the CLI: example (11.77, checked half-up); JPY ramen receipt dated 2028-02-29, 10% tax -> 3,040 / 304 / 3,344 with no decimals (right); BHD 1,250.125 + 10% -> 125.013, total 1,375.138 (checked); currency '₹' (printed as INR); a -50 line; quantity 0; '1,234.50' price; 'Widget 2 10'; 2026-02-30 (refused, clear); 30/12/2026 (printed as typed); tax 150%; discount 120% (refused)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "receipt totals",
+    "what": "A receipt for nothing or for a negative sum is produced without comment: 'Widget, 0, 10' gives 'Total paid (USD) 0.00' and 'Refund, 1, -50' gives 'Total paid (USD) -50.00'. A receipt acknowledges money received, so a total of 0 or below is almost certainly a mistake (a refund belongs on a credit note).",
+    "suggestion": "Refuse a receipt whose total paid is 0 or less, pointing to credit-note for refunds.",
+    "fixed": true
+   },
+   {
+    "severity": "copy",
+    "where": "result line (all document generators)",
+    "what": "One item reads 'RECEIPT: 1 lines', 'WORK ORDER: 1 lines', 'CREDIT NOTE: 1 lines', 'PACKING SLIP: 1 lines'.",
+    "suggestion": "Write '1 line' for one item in the summary in src/engines/pdf/documents.ts.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "credit-note",
+  "status": "issues",
+  "tried": "live site: layout only. Current source via the CLI: example (19.99 + 20% = 23.99, checked); a -19.99 line; valid-until before the issue date (refused, clear message)",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "credit total",
+    "what": "Typing the credited amount as a negative ('Returned widget, 1, -19.99', as many people do for credits) gives 'Total credit (USD) -23.99' on the PDF - a negative credit, i.e. the customer owes more. Nothing warns.",
+    "suggestion": "On a credit note, read negative amounts as credits (show them positive under 'Total credit') or refuse them: 'Enter amounts as positive figures; the document already credits them'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "packing-slip",
+  "status": "issues",
+  "tried": "live site: layout only. Current source via the CLI: example (Widget 2 W-1, Cable 1.5 -> 3.5); numeric SKUs 'Widget, 2, 40021' and 'Gadget, 1, 885310'; a line copied from an invoice 'Widget, 2, 19.99'; -2; 0; 'Widget' alone",
+  "issues": [
+   {
+    "severity": "bug",
+    "where": "line items with a numeric SKU",
+    "what": "A numeric SKU is read as the quantity: 'Widget, 2, 40021' becomes description 'Widget, 2', quantity 40021, and 'Gadget, 1, 885310' quantity 885310, so the slip says 'Total quantity 925331' for 3 items. The same happens with a price pasted from an invoice ('Widget, 2, 19.99' -> quantity 19.99). Many shops use all-digit SKUs and EANs.",
+    "suggestion": "In the packing line parser (src/engines/pdf/documents.ts), take the field after the description as the quantity and the third as the SKU whenever there are three fields, whether or not the third is numeric.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "line items",
+    "what": "A quantity of 0 ('Widget, 0') is accepted and listed on the slip.",
+    "suggestion": "Refuse 0, or allow it only with a note such as 'back-ordered'.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ },
+ {
+  "page": "expense-report",
+  "status": "issues",
+  "tried": "live site: layout only. Current source via the CLI: example; five EUR expenses across the year end with categories and one uncategorised (subtotals Travel 116.40, Meals 64.15, Lodging 387.00, Uncategorised 12.99, total 580.54, checked); lines written date, description, category, amount; -98.40; date 2026-13-28; 28/12/2026; '1,234.50'",
+  "issues": [
+   {
+    "severity": "ux",
+    "where": "line items, column order",
+    "what": "Columns are 'date, category, description, amount'. Written in the more usual 'date, description, category, amount' order ('2026-03-09, Train, Travel, 42.50'), or as 'Lunch, Meals, 12.30', the lines are accepted with description and category swapped, so the subtotals come out per 'Train' and 'Lunch' instead of per category - silently.",
+    "suggestion": "Accept a header line (date, description, category, amount) to set the order, or check categories against a small list (Travel, Meals, Lodging…) and say which column was read as the category in the result.",
+    "fixed": true
+   },
+   {
+    "severity": "ux",
+    "where": "line items, dates",
+    "what": "Dates on expense lines are not checked: '2026-13-28' and '28/12/2026' are printed as typed, though the issue and period dates on the same form are now checked ('is not a real date').",
+    "suggestion": "Check a date-looking first column the same way as the 'date' field.",
+    "fixed": true
+   }
+  ],
+  "checked": "2026-12-14"
+ }
+]

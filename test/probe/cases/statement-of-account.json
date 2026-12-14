@@ -252,6 +252,75 @@
     "statementDate": "2026-12-01"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-in-credit",
+   "kind": "normal",
+   "title": "payments above the invoices leave the account in credit",
+   "args": {
+    "transactions": "2026-09-01, INV-1, invoice, 500\n2026-09-05, PAY-1, payment, 800",
+    "statementDate": "2026-10-31",
+    "currency": "GBP"
+   },
+   "expect": {
+    "contains": [
+     "In credit 300.00"
+    ],
+    "data": {
+     "balance": -300,
+     "overdue": 0,
+     "unappliedCredit": 300
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Credit balance (GBP): 300.00"
+     ],
+     "pdfTextAbsent": [
+      "Balance due"
+     ]
+    }
+   },
+   "source": "By hand: 500 - 800 = -300, i.e. 300 in credit. Changed after the by-hand review (2026-12-14): the statement said 'Balance due -300.00'."
+  },
+  {
+   "id": "n-open-invoices-on-pdf",
+   "kind": "normal",
+   "title": "the PDF lists open invoices with due dates and the overdue total",
+   "args": {
+    "transactions": "2026-08-01, INV-101, invoice, 1000\n2026-09-10, PAY-77, payment, 600\n2026-10-20, INV-103, invoice, 300",
+    "statementDate": "2026-10-31"
+   },
+   "expect": {
+    "data": {
+     "balance": 700,
+     "overdue": 400
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "of which overdue: 400.00",
+      "AGEING (DAYS PAST DUE)",
+      "OPEN INVOICES",
+      "2026-08-31",
+      "2026-11-19"
+     ]
+    }
+   },
+   "source": "By hand: INV-101 due 2026-08-31 (30 days), 400 left after the payment, 61 days overdue; INV-103 due 2026-11-19, current. Changed after the by-hand review (2026-12-14): the PDF had no due dates, no overdue figure and an unlabelled ageing row."
+  },
+  {
+   "id": "b-due-before-invoice",
+   "kind": "breaking",
+   "title": "a due date before the invoice date",
+   "args": {
+    "transactions": "2026-09-01, INV-1, invoice, 500, 2026-08-01",
+    "statementDate": "2026-10-31"
+   },
+   "expect": {
+    "error": "is before the invoice date"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the line was accepted and aged as over 90 days overdue."
   }
  ]
 }

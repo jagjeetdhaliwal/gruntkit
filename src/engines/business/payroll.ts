@@ -4,7 +4,7 @@ import type { Engine } from '../../registry.ts';
 import { clean, need, num as numParam, optNum, out, roundTo } from '../calc/util.ts';
 import { ONE, cents, centsText, div, fromCents, fx, money, mul, num, round, table, toCents, type Cents } from '../money/fixed.ts';
 import {
-  ESTIMATE, amountText, bandTax, bandsOf, dayNumber, fields, lines, parseBands, percentOf, rateOrAmount, type Band,
+  ESTIMATE, amountText, bandTax, bandsOf, dayNumber, fields, isoDay, lines, parseBands, percentOf, rateOrAmount, type Band,
 } from './shared.ts';
 
 // ----- gross to net with your own rates -----
@@ -57,7 +57,9 @@ export const grossToNet: Engine = {
     const staff = lines(employees).map(({ line, at }) => {
       const parts = fields(line);
       need(parts.length === 2, `Employee line ${at} ("${line.slice(0, 40)}") must be "name, gross pay"`);
-      return { name: parts[0]!, gross: cents(amountText(parts[1]!, `Employee line ${at} pay`), `Employee line ${at} pay`) };
+      const pay = amountText(parts[1]!, `Employee line ${at} pay`);
+      need(pay >= 0, `Employee line ${at}: pay must be 0 or greater`);
+      return { name: parts[0]!, gross: cents(pay, 'pay') };
     });
     if (staff.length === 0) {
       need(grossPay !== undefined, 'Give grossPay, or list employees');
@@ -158,8 +160,12 @@ export const employerCost: Engine = {
       onTopPercent: round(div(fromCents(extra) * 100n, fromCents(pay)), 2),
       monthlyCost: num(toCents(fromCents(total) / 12n)), hourlyCost: num(toCents(div(fromCents(total), fx(hoursPerYear)))),
     });
+    // With no preset and nothing typed, the cost is the salary alone: say so rather than look like a result.
+    const nothing = !chosen && rows.length === 0
+      ? '\n\nNo employer charges added, so the cost is the salary alone: choose a preset (uk-2025-26 or us-2025), or type your own charges and benefits.'
+      : '';
     return {
-      text: `${head.text}\n\n${table(['item', 'yearly', 'how'], body)}${chosen ? `\n\nRates: ${chosen.name}. Source: ${chosen.source} Worked on yearly pay; payroll works per pay period, so pennies can differ. ${ESTIMATE}` : ''}`,
+      text: `${head.text}\n\n${table(['item', 'yearly', 'how'], body)}${chosen ? `\n\nRates: ${chosen.name}. Source: ${chosen.source} Worked on yearly pay; payroll works per pay period, so pennies can differ. ${ESTIMATE}` : ''}${nothing}`,
       data: { ...(head.data as object), items: rows.map(([label, amount]) => ({ label, amount: num(amount) })), rates: chosen ? chosen.name : 'your own' },
     };
   },
@@ -194,13 +200,15 @@ export const holidayEntitlement: Engine = {
     let fraction = ONE;
     let note: string | undefined;
     if (String(startDate).trim() || String(endDate).trim()) {
+      need(String(leaveYearStart).trim(), 'Give the first day of the leave year in "leaveYearStart" (YYYY-MM-DD, such as 2026-01-01) to work out a part year');
       const year = dayNumber(leaveYearStart, 'leaveYearStart');
       const next = new Date(year * 86400000);
       next.setUTCFullYear(next.getUTCFullYear() + 1);
       const yearEnd = next.getTime() / 86400000 - 1;
       const from = String(startDate).trim() ? dayNumber(startDate, 'startDate') : year;
       const to = String(endDate).trim() ? dayNumber(endDate, 'endDate') : yearEnd;
-      need(from >= year && to <= yearEnd && from <= to, 'startDate and endDate must fall inside the leave year, in order');
+      need(from >= year && to <= yearEnd, `The start and end dates must fall inside the leave year ${isoDay(year)} to ${isoDay(yearEnd)}`);
+      need(from <= to, `"startDate" (${isoDay(from)}) must not be after "endDate" (${isoDay(to)})`);
       fraction = div(fxInt(to - from + 1), fxInt(yearEnd - year + 1));
       note = `${to - from + 1} of ${yearEnd - year + 1} days of the leave year`;
     }
@@ -245,7 +253,7 @@ export const proRataSalary: Engine = {
       hourlyRate: num(toCents(div(fromCents(salary), mul(fx(fullTimeHours), fx(52))))),
     };
     if (daysEmployed !== undefined) {
-      need(daysInYear > 0 && daysEmployed >= 0 && daysEmployed <= daysInYear, '"daysEmployed" must be from 0 to daysInYear');
+      need(daysInYear > 0 && daysEmployed >= 0 && daysEmployed <= daysInYear, `"daysEmployed" must be from 0 to the days in the year in "daysInYear" (${daysInYear})`);
       result.partYearPay = num(toCents(div(mul(fromCents(yearly), fx(daysEmployed)), fx(daysInYear))));
     }
     return out(result);
@@ -381,24 +389,31 @@ export const takeHomePay: Engine = {
 
 // ----- mileage -----
 
-const MILEAGE: Record<string, { name: string; source: string; unit: 'mile'; rate: (vehicle: string) => [number, number | null] }> = {
+const MILEAGE: Record<string, { name: string; source: string; unit: 'mile'; year?: number; rate: (vehicle: string) => [number, number | null] }> = {
   'uk-hmrc': {
-    name: 'HMRC approved mileage allowance payments, tax year 2025-26 (unchanged since 2011-12)',
+    name: 'HMRC approved mileage allowance payments (unchanged since tax year 2011-12; last checked for 2025-26)',
     source: 'GOV.UK, Travel: mileage and fuel rates and allowances: cars and vans 45p a mile for the first 10,000 business miles in the tax year, then 25p; motorcycles 24p; bicycles 20p.',
     unit: 'mile',
     rate: (vehicle) => (vehicle === 'motorcycle' ? [24, null] : vehicle === 'bicycle' ? [20, null] : [45, 25]),
   },
-  'us-irs-2025': { name: 'IRS standard mileage rate for business use, 2025', source: 'IRS notice IR-2024-312: 70 cents a mile for business use of a car, van, pickup or panel truck in 2025.', unit: 'mile', rate: () => [70, null] },
-  'us-irs-2024': { name: 'IRS standard mileage rate for business use, 2024', source: 'IRS notice IR-2023-239: 67 cents a mile for business use in 2024.', unit: 'mile', rate: () => [67, null] },
+  'us-irs-2025': { name: 'IRS standard mileage rate for business use, 2025', source: 'IRS notice IR-2024-312: 70 cents a mile for business use of a car, van, pickup or panel truck in 2025.', unit: 'mile', year: 2025, rate: () => [70, null] },
+  'us-irs-2024': { name: 'IRS standard mileage rate for business use, 2024', source: 'IRS notice IR-2023-239: 67 cents a mile for business use in 2024.', unit: 'mile', year: 2024, rate: () => [67, null] },
 };
+
+/** The UK tax year (6 April to 5 April) a day falls in, named by its first year: 2026-04-06 is in 2026. */
+function ukTaxYear(day: number): number {
+  const [y, m, d] = isoDay(day).split('-').map(Number) as [number, number, number];
+  return m > 4 || (m === 4 && d >= 6) ? y : y - 1;
+}
+const taxYearName = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 
 export const mileageLog: Engine = {
   id: 'business-mileage',
   params: {
-    trips: { type: 'text', required: true, description: 'One business trip per line: "date, purpose, distance", such as "2026-04-14, Client visit Leeds, 86". Only the last number is required.' },
-    scheme: { type: 'enum', values: ['uk-hmrc', 'us-irs-2025', 'us-irs-2024', 'custom'], default: 'uk-hmrc', description: 'Rates: uk-hmrc (45p then 25p after 10,000 miles), us-irs-2025 (70 cents), us-irs-2024 (67 cents), or custom.' },
+    trips: { type: 'text', required: true, description: 'One business trip per line: "date, purpose, distance", such as "2026-04-14, Client visit Leeds, 86". Only the last number is required; dates are written YYYY-MM-DD, and for uk-hmrc each trip counts in its own tax year (6 April to 5 April).' },
+    scheme: { type: 'enum', values: ['uk-hmrc', 'us-irs-2025', 'us-irs-2024', 'custom'], default: 'uk-hmrc', description: 'Rates: uk-hmrc (45p then 25p after 10,000 miles in each tax year), us-irs-2025 (70 cents), us-irs-2024 (67 cents), or custom.' },
     vehicle: { type: 'enum', values: ['car', 'motorcycle', 'bicycle'], default: 'car', description: 'For uk-hmrc: the vehicle.' },
-    milesBefore: numParam('For uk-hmrc: business miles already claimed this tax year, which count towards the 10,000.', 0),
+    milesBefore: numParam('For uk-hmrc: business miles already claimed in the tax year of the earliest trip, which count towards its 10,000.', 0),
     ratePerUnit: optNum('For custom: amount per mile or kilometre.'),
   },
   run({ trips, scheme, vehicle, milesBefore, ratePerUnit }) {
@@ -406,34 +421,64 @@ export const mileageLog: Engine = {
       const parts = fields(line);
       const distance = amountText(parts.at(-1)!, `Trip line ${at} distance`);
       need(distance >= 0, `Trip line ${at}: the distance must be 0 or more`);
+      // A first part that looks like a date is the date, and must be a real one written YYYY-MM-DD.
+      const first = parts.length >= 2 ? parts[0]! : '';
+      const dated = /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(first);
+      need(!dated || /^\d{4}-\d{2}-\d{2}$/.test(first), `Trip line ${at}: write the date "${first}" as YYYY-MM-DD, such as 2026-04-14`);
+      const day = dated ? dayNumber(first, `Trip line ${at} date`) : undefined;
       // Everything between the date and the distance is the purpose, commas and all.
-      return { date: parts.length >= 3 ? parts[0]! : '', purpose: parts.length >= 3 ? parts.slice(1, -1).join(', ') : parts.length === 2 ? parts[0]! : '', distance };
+      const purpose = parts.length >= 3 ? parts.slice(1, -1).join(', ') : parts.length === 2 && !dated ? parts[0]! : '';
+      return { at, date: parts.length >= 3 || dated ? first : '', day, purpose, distance };
     });
     need(list.length > 0, 'List at least one trip, such as "2026-04-14, Client visit, 86"');
     const total = list.reduce((sum, t) => sum + fx(t.distance), 0n);
     let claim = 0n;
     let note: string;
+    const extra: string[] = [];
+    let byYear: { taxYear: string; distance: number; claim: number }[] | undefined;
     if (scheme === 'custom') {
       need(ratePerUnit !== undefined && ratePerUnit >= 0, 'Give ratePerUnit for a custom rate');
       claim = toCents(mul(total, fx(ratePerUnit)));
       note = `Rate: ${ratePerUnit} per unit (your own).`;
+    } else if (scheme === 'uk-hmrc') {
+      const s = MILEAGE['uk-hmrc']!;
+      const [first, after] = s.rate(vehicle as string);
+      need(milesBefore >= 0, '"milesBefore" must be 0 or more');
+      // Each tax year has its own 10,000 miles at the higher rate; undated trips join the one tax year of the dated ones.
+      const years = [...new Set(list.flatMap((t) => (t.day === undefined ? [] : [ukTaxYear(t.day)])))].sort((a, b) => a - b);
+      const undated = list.find((t) => t.day === undefined);
+      need(years.length <= 1 || !undated, `Trip line ${undated?.at} has no date, but the trips span tax years ${years.map(taxYearName).join(' and ')}; date every trip so each counts in its own tax year`);
+      const groups = years.length ? years : [undefined];
+      const yearRows: string[][] = [];
+      byYear = groups.map((year, index) => {
+        const miles = list.filter((t) => years.length <= 1 || ukTaxYear(t.day!) === year).reduce((sum, t) => sum + fx(t.distance), 0n);
+        let part: bigint;
+        if (after === null) part = toCents(mul(miles, fx(first)) / 100n);
+        else {
+          const room = fx(Math.max(0, 10000 - (index === 0 ? milesBefore : 0)));
+          const low = miles < room ? miles : room;
+          part = toCents((mul(low, fx(first)) + mul(miles - low, fx(after))) / 100n);
+        }
+        claim += part;
+        yearRows.push([year === undefined ? '' : taxYearName(year), clean(round(miles, 3)).toString(), money(part)]);
+        return { taxYear: year === undefined ? '' : taxYearName(year), distance: clean(round(miles, 3)), claim: num(part) };
+      });
+      const named = years.map(taxYearName);
+      note = `Rates: ${s.name}${named.length ? `, for trips in tax year${named.length > 1 ? 's' : ''} ${named.join(' and ')}` : ''}. Source: ${s.source}`;
+      if (byYear.length > 1) extra.push(table(['tax year', 'distance', 'claim'], yearRows), '');
     } else {
       const s = MILEAGE[scheme as string]!;
-      const [first, after] = s.rate(scheme === 'uk-hmrc' ? vehicle as string : 'car');
-      need(milesBefore >= 0, '"milesBefore" must be 0 or more');
-      if (after === null || scheme !== 'uk-hmrc') claim = toCents(mul(total, fx(first)) / 100n);
-      else {
-        const room = fx(Math.max(0, 10000 - milesBefore));
-        const low = total < room ? total : room;
-        claim = toCents((mul(low, fx(first)) + mul(total - low, fx(after))) / 100n);
-      }
+      claim = toCents(mul(total, fx(s.rate('car')[0])) / 100n);
       note = `Rates: ${s.name}. Source: ${s.source}`;
+      // The IRS sets a new rate each year: say so when trips are dated in another year.
+      const other = [...new Set(list.flatMap((t) => (t.day === undefined ? [] : [Number(isoDay(t.day).slice(0, 4))])))].filter((y) => y !== s.year).sort();
+      if (other.length) note += ` Some trips are dated in ${other.join(' and ')}, not ${s.year}: the IRS sets a new rate each year, so for those years use custom with that year's published rate.`;
     }
     const totalDistance = round(total, 3);
     const body = list.map((t) => [t.date, t.purpose, clean(t.distance).toString()]);
     return {
-      text: [`total distance: ${clean(totalDistance)}`, `trips: ${list.length}`, `claim: ${money(claim)}`, '', table(['date', 'purpose', 'distance'], body), '', note, 'Keep the log as a record of each journey; tax-free amounts depend on the rules where you work.'].join('\n'),
-      data: { totalDistance: clean(totalDistance), trips: list.length, claim: num(claim) },
+      text: [`total distance: ${clean(totalDistance)}`, `trips: ${list.length}`, `claim: ${money(claim)}`, '', table(['date', 'purpose', 'distance'], body), '', ...extra, note, 'Keep the log as a record of each journey; tax-free amounts depend on the rules where you work.'].join('\n'),
+      data: { totalDistance: clean(totalDistance), trips: list.length, claim: num(claim), ...(byYear && byYear[0]!.taxYear ? { taxYears: byYear } : {}) },
     };
   },
 };

@@ -220,6 +220,42 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-three-line-address",
+   "kind": "normal",
+   "title": "a three-line address keeps its country",
+   "args": {
+    "name": "Jana Müller",
+    "phone": "+49 711 555 0100",
+    "email": "jana@example.com",
+    "website": "example.com",
+    "address": "Königstraße 1A\n70173 Stuttgart\nDeutschland"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Königstraße 1A",
+      "70173 Stuttgart",
+      "Deutschland"
+     ]
+    }
+   },
+   "source": "By hand. Changed after the by-hand review (2026-12-14): only the first two address lines were printed and the country was dropped without a word."
+  },
+  {
+   "id": "b-four-line-address",
+   "kind": "breaking",
+   "title": "a four-line address is refused, not cut",
+   "args": {
+    "name": "A",
+    "address": "1 Road\nTown\nCounty\nCountry"
+   },
+   "expect": {
+    "error": "a card fits three"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): extra address lines were dropped without a word."
   }
  ]
 }

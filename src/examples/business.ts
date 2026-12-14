@@ -67,7 +67,7 @@ export const businessExamples: Examples = {
     { title: 'for 92 days of the year', args: { fullTimeSalary: 30000, hoursPerWeek: 22.5, daysEmployed: 92 }, expect: { data: { partYearPay: 4536.99 } }, source: 'by hand: 18,000 × 92 / 365' },
   ],
   'mileage-log': [
-    { title: 'HMRC: past 10,000 miles the rate drops to 25p', args: { trips: '2026-04-14, Client visit Leeds, 86\n2026-05-02, Site survey, 10164' }, expect: { data: { totalDistance: 10250, claim: 4562.5 }, contains: ['HMRC approved mileage allowance payments, tax year 2025-26'] }, source: 'by hand: 10,000 × 0.45 + 250 × 0.25' },
+    { title: 'HMRC: past 10,000 miles the rate drops to 25p', args: { trips: '2026-04-14, Client visit Leeds, 86\n2026-05-02, Site survey, 10164' }, expect: { data: { totalDistance: 10250, claim: 4562.5 }, contains: ['HMRC approved mileage allowance payments', 'for trips in tax year 2026-27'] }, source: 'by hand: 10,000 × 0.45 + 250 × 0.25' },
     { title: 'HMRC with miles already claimed', args: { trips: '300', milesBefore: 9800 }, expect: { data: { claim: 115 } }, source: 'by hand: 200 × 0.45 + 100 × 0.25' },
     { title: 'IRS 2025', args: { trips: 'Visit, 120\nVisit, 80.5', scheme: 'us-irs-2025' }, expect: { data: { totalDistance: 200.5, claim: 140.35 } }, source: 'by hand: 200.5 × 0.70' },
   ],

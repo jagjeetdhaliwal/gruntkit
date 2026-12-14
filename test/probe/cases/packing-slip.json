@@ -97,19 +97,9 @@
     "input": "[{\"description\": \"Backordered\", \"quantity\": 0}, {\"description\": \"x\", \"quantity\": 1}]"
    },
    "expect": {
-    "data": {
-     "totalQuantity": "1"
-    },
-    "files": {
-     "count": 1,
-     "pdfText": [
-      "PACKING SLIP",
-      "Total quantity",
-      "1"
-     ]
-    }
+    "error": "must be more than 0"
    },
-   "source": "Python decimal sum of the quantities"
+   "source": "Python decimal sum of the quantities Changed after the by-hand review (2026-12-14): a quantity of 0 is now refused (an item not in the parcel belongs off the slip or in the notes)."
   },
   {
    "id": "e-mixed-scale",
@@ -191,6 +181,40 @@
    "expect": {
     "error": "quantity"
    }
+  },
+  {
+   "id": "b-numeric-sku",
+   "kind": "breaking",
+   "title": "an all-digit SKU or EAN in the third column stays the SKU",
+   "args": {
+    "input": "Widget, 2, 40021\nGadget, 1, 885310\nRope, long, 3"
+   },
+   "expect": {
+    "data": {
+     "totalQuantity": "6",
+     "items": [
+      {
+       "sku": "40021",
+       "description": "Widget",
+       "quantity": "2"
+      },
+      {
+       "sku": "885310",
+       "description": "Gadget",
+       "quantity": "1"
+      },
+      {
+       "sku": "",
+       "description": "Rope, long",
+       "quantity": "3"
+      }
+     ]
+    },
+    "contains": [
+     "PACKING SLIP: 3 lines, total quantity 6"
+    ]
+   },
+   "source": "By hand: rule documented in the input hint - a number before the last column is the quantity and the last column the SKU; else the last column is the quantity. 2 + 1 + 3 = 6. Changed after the by-hand review (2026-12-14): added for the bug where 'Widget, 2, 40021' read 40021 as the quantity (total 925331)."
   }
  ]
 }

@@ -3,7 +3,7 @@ import type { Engine } from '../../registry.ts';
 import { normalQuantile } from '../calc/probability.ts';
 import { clean, need, num as numParam, optNum, out, roundTo } from '../calc/util.ts';
 import {
-  ONE, cents, div, fromCents, fx, money, mul, num, round, share, table, toCents,
+  ONE, cents, div, fromCents, fx, money, mul, num, round, roundDiv, share, table, toCents,
 } from '../money/fixed.ts';
 import { amountText, fields, lines } from './shared.ts';
 
@@ -29,7 +29,7 @@ export const ltvCac: Engine = {
     const ltv = div(margin, churn);
     const exactRatio = cac > 0 ? div(ltv, fx(cac)) : undefined;
     const ratio = exactRatio === undefined ? undefined : round(exactRatio, 2);
-    return out({
+    const result = out({
       customerLifetimeMonths: round(div(ONE, churn), 2),
       grossProfitPerMonth: round(margin, 2),
       ltv: round(ltv, 2),
@@ -38,6 +38,17 @@ export const ltvCac: Engine = {
       // The verdict compares the exact ratio: 2.999 shows as 3 but is still below 3 times CAC.
       verdict: exactRatio === undefined ? undefined : exactRatio >= 3n * ONE ? 'healthy: LTV is at least 3 times CAC' : exactRatio >= ONE ? 'thin: LTV is below 3 times CAC' : 'losing money: each customer costs more to win than they bring in',
     });
+    // The text says each figure in words; the data keeps the field names.
+    const d = result.data as Record<string, number | string | undefined>;
+    const text = [
+      `customer lifetime: ${d.customerLifetimeMonths} months`,
+      `gross profit per customer a month: ${d.grossProfitPerMonth}`,
+      `lifetime value (LTV): ${d.ltv}`,
+      ...(d.ltvToCac === undefined ? ['LTV to CAC: no CAC given'] : [`LTV to CAC: ${d.ltvToCac} : 1`]),
+      `CAC payback: ${d.cacPaybackMonths} months`,
+      ...(d.verdict === undefined ? [] : [`verdict: ${d.verdict}`]),
+    ].join('\n');
+    return { text, data: result.data };
   },
 };
 
@@ -470,7 +481,15 @@ export const meetingCost: Engine = {
     need(hoursPerYear > 0, '"hoursPerYear" must be greater than 0');
     need(overheadPercent >= 0 && overheadPercent <= 500, '"overheadPercent" must be from 0 to 500');
     let people = 0;
-    let costFx = 0n;
+    let highest = 0;
+    // Every figure is an exact fraction over one shared denominator and is rounded once, half away
+    // from zero: hourly cost in cents = pay x (100 + overhead) / (100 x hours a year).
+    const load = 100n * ONE + fx(overheadPercent);
+    const perHour = payIs === 'annual' ? fx(hoursPerYear) : ONE;
+    const hourDen = ONE * perHour; // pay x load / hourDen is the loaded hourly rate in cents
+    const meetingDen = hourDen * 60n * ONE; // pay x load x minutes x count / meetingDen is the cost in cents
+    const minutesFx = fx(minutes);
+    let costNum = 0n;
     const body: string[][] = [];
     for (const { line, at } of lines(attendees)) {
       const parts = fields(line);
@@ -478,22 +497,26 @@ export const meetingCost: Engine = {
       const pay = amountText(parts[1]!, `Line ${at} pay`);
       const count = parts[2] === undefined ? 1 : amountText(parts[2], `Line ${at} count`);
       need(pay >= 0 && Number.isInteger(count) && count > 0, `Line ${at}: pay must be 0 or more and the count a whole number above 0`);
-      const hourly = payIs === 'annual' ? div(fx(pay), fx(hoursPerYear)) : fx(pay);
-      const loaded = mul(hourly, ONE + fx(overheadPercent) / 100n);
-      const cost = mul(loaded, fx(minutes) / 60n) * BigInt(count);
-      costFx += cost;
+      const loadedNum = fx(pay) * load;
+      const cost = loadedNum * minutesFx * BigInt(count);
+      costNum += cost;
       people += count;
-      body.push([parts[0]!, String(count), money(toCents(loaded)), money(toCents(cost))]);
+      highest = Math.max(highest, pay);
+      body.push([parts[0]!, String(count), money(roundDiv(loadedNum, hourDen)), money(roundDiv(cost, meetingDen))]);
     }
     need(people > 0, 'List at least one attendee, such as "Team, 45, 6"');
-    const each = toCents(costFx);
     const result = {
-      costPerMeeting: num(each), people, personHours: clean((people * minutes) / 60),
-      costPerMinute: num(toCents(div(costFx, fx(minutes)))),
-      costPerYear: meetingsPerYear === undefined ? undefined : num(toCents(mul(costFx, fx(meetingsPerYear)))),
+      costPerMeeting: num(roundDiv(costNum, meetingDen)), people,
+      // Person-hours to 2 decimals: people x minutes / 60.
+      personHours: Number(roundDiv(minutesFx * BigInt(people) * 100n, 60n * ONE)) / 100,
+      costPerMinute: num(roundDiv(costNum * ONE, meetingDen * minutesFx)),
+      costPerYear: meetingsPerYear === undefined ? undefined : num(roundDiv(costNum * fx(meetingsPerYear), meetingDen * ONE)),
     };
     const base = out(result);
-    return { text: `${base.text}\n\n${table(['who', 'people', 'hourly cost', 'meeting cost'], body)}`, data: base.data };
+    const note = payIs === 'hourly' && highest > 1000
+      ? `A pay of ${money(cents(highest, 'pay'))} an hour looks like a yearly salary: if these are salaries, set "payIs" to annual.`
+      : undefined;
+    return { text: `${base.text}\n\n${table(['who', 'people', 'hourly cost', 'meeting cost'], body)}${note ? `\n\n${note}` : ''}`, data: base.data };
   },
 };
 
@@ -502,7 +525,7 @@ export const meetingCost: Engine = {
 export const fte: Engine = {
   id: 'business-fte',
   params: {
-    hours: { type: 'text', required: true, description: 'Hours each person works per week, one per line: "name, hours" or just the hours.' },
+    hours: { type: 'text', required: true, description: 'Hours each person works per week, one per line: "name, hours" or just the hours, as 37.5 or 37:30.' },
     fullTimeHours: numParam('Hours in a full-time week.', 40),
   },
   run({ hours, fullTimeHours }) {
@@ -512,12 +535,17 @@ export const fte: Engine = {
     const people = lines(hours).map(({ line, at }, index) => {
       const parts = fields(line);
       need(parts.length <= 2, `Line ${at} ("${line.slice(0, 40)}") must be "name, hours"`);
-      const h = amountText(parts.at(-1)!, `Line ${at} hours`);
+      // Hours as a decimal (7.5) or as hours and minutes (7:30), kept exact as minutes over 60.
+      const typed = parts.at(-1)!;
+      const clock = /^(\d{1,3}):([0-5]\d)$/.exec(typed);
+      need(clock || /^[\d.]+$/.test(typed.replace(/^-/, '')), `Line ${at} hours ("${typed.slice(0, 30)}") must be a number of hours such as 37.5 or 7:30`);
+      const hoursFx = clock ? roundDiv(BigInt(Number(clock[1]) * 60 + Number(clock[2])) * ONE, 60n) : fx(amountText(typed, `Line ${at} hours`));
+      const h = clock ? roundTo((Number(clock[1]) * 60 + Number(clock[2])) / 60, 4) : amountText(typed, `Line ${at} hours`);
       need(h >= 0 && h <= 168, `Line ${at}: hours must be from 0 to 168`);
-      const value = div(fx(h), fx(fullTimeHours));
+      const value = div(hoursFx, fx(fullTimeHours));
       total += value;
       const name = parts.length === 2 ? parts[0]! : `person ${index + 1}`;
-      body.push([name, String(h), round(value, 4).toString()]);
+      body.push([name, clock ? typed : String(h), round(value, 4).toString()]);
       return { name, hours: h, fte: round(value, 4) };
     });
     need(people.length > 0, 'List the weekly hours of at least one person');

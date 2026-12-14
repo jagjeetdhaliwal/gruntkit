@@ -179,6 +179,48 @@
     "input": "[{\"description\": \"a\", \"amount\": \"1\", \"category\": \"\\u0420\\u0435\\u0439\\u0441\"}]"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-header-order",
+   "kind": "normal",
+   "title": "a header line sets the column order",
+   "args": {
+    "input": "date, description, category, amount\n2026-03-09, Train, Travel, 42.50\n2026-03-10, Lunch, Meals, 12.30\n2026-03-11, Taxi, Travel, 17.30"
+   },
+   "expect": {
+    "data": {
+     "total": "72.10",
+     "byCategory": {
+      "Travel": "59.80",
+      "Meals": "12.30"
+     }
+    }
+   },
+   "source": "By hand: Travel 42.50 + 17.30 = 59.80; Meals 12.30; total 72.10. Changed after the by-hand review (2026-12-14): columns in date, description, category, amount order were read with description and category swapped."
+  },
+  {
+   "id": "b-impossible-line-date",
+   "kind": "breaking",
+   "title": "a line date that does not exist",
+   "args": {
+    "input": "2026-13-28, Travel, Train, 42.50"
+   },
+   "expect": {
+    "error": "no month 13"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): line dates were printed unchecked."
+  },
+  {
+   "id": "b-slash-line-date",
+   "kind": "breaking",
+   "title": "a line date with slashes",
+   "args": {
+    "input": "28/12/2026, Train, 42.50"
+   },
+   "expect": {
+    "error": "YYYY-MM-DD"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): line dates were printed unchecked; a slash date can be read two ways."
   }
  ]
 }

@@ -47,7 +47,7 @@ export const businessTools: Tool[] = [
     description: 'Part-time pay from a full-time salary: salary × your hours / full-time hours, with monthly, weekly and hourly figures, and pay for part of a year.',
     keywords: ['pro rata salary', 'part-time salary', 'fte salary', 'pro rata pay'] }),
   defineTool(mileageLog, { id: 'mileage-log', name: 'Mileage Log and Allowance Calculator', category: 'business',
-    description: 'Total business miles from a trip log and the tax-free claim: HMRC 45p then 25p after 10,000 miles (2025-26), IRS 70 cents (2025) or 67 cents (2024), or your own rate.',
+    description: 'Total business miles from a trip log and the tax-free claim: HMRC 45p then 25p after 10,000 miles in each tax year (6 April to 5 April), IRS 70 cents (2025) or 67 cents (2024), or your own rate.',
     keywords: ['mileage claim', 'mileage allowance', 'hmrc mileage', 'irs mileage rate', 'business miles', 'amap'] }),
 
   // Start-up and SaaS metrics

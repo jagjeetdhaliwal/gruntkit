@@ -197,6 +197,39 @@
    "expect": {
     "error": "company"
    }
+  },
+  {
+   "id": "n-slug-letters",
+   "kind": "normal",
+   "title": "letters such as ø become plain letters in the file name, and a long name is cut at a word",
+   "args": {
+    "company": "Sørensen & Søn Snedkeri ApS — Copenhagen Fitted Furniture and Kitchen Workshop"
+   },
+   "expect": {
+    "data": {
+     "file": "sorensen-son-snedkeri-aps-copenhagen-letterhead.pdf"
+    }
+   },
+   "source": "By hand: ø -> o, then dashes for anything else; 'sorensen-son-snedkeri-aps-copenhagen-fitted...' cut at the last dash within 40 characters. Changed after the by-hand review (2026-12-14): the file was 's-rensen-s-n-snedkeri-aps-copenhagen-fitted-furniture-and-kitchen-workshop-letterhead.pdf'."
+  },
+  {
+   "id": "n-sign-off-together",
+   "kind": "normal",
+   "title": "the sign-off and signer stay on one page",
+   "args": {
+    "company": "Acme",
+    "body": "Line 0\nLine 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20\nLine 21\nLine 22\nLine 23\nLine 24\nLine 25\nLine 26\nLine 27\nLine 28\nLine 29\nLine 30\nLine 31\nLine 32\nLine 33\nLine 34\nLine 35\nLine 36\nLine 37\nLine 38\nLine 39\nLine 40\nLine 41\n\nYours sincerely,\n\nPriya Shah\nDirector"
+   },
+   "expect": {
+    "data": {
+     "pages": 2
+    },
+    "files": {
+     "count": 1,
+     "pdfPages": 2
+    }
+   },
+   "source": "By hand: 42 body lines fill page 1; the closing lines move to page 2 together (pdftotext shows 'Yours sincerely,' and 'Priya Shah' both on page 2; the page text check here cannot tell pages apart). Changed after the by-hand review (2026-12-14): 'Yours sincerely,' ended page 2 of a long letter and the signer stood alone on page 3."
   }
  ]
 }

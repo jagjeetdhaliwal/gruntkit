@@ -34,9 +34,9 @@ function roundDiv(numerator: bigint, denominator: bigint): bigint {
 
 const pow10 = (n: number): bigint => 10n ** BigInt(n);
 /** quantity / per x unit price, in minor units with `places` decimals (per is 60 for hours given as h:mm). */
-const lineMinor = (quantity: Dec, price: Dec, places: number, per = 1n): bigint =>
+export const lineMinor = (quantity: Dec, price: Dec, places: number, per = 1n): bigint =>
   roundDiv(quantity.units * price.units * pow10(places), pow10(quantity.scale + price.scale) * per);
-const toMinor = (amount: Dec, places: number): bigint => roundDiv(amount.units * pow10(places), pow10(amount.scale));
+export const toMinor = (amount: Dec, places: number): bigint => roundDiv(amount.units * pow10(places), pow10(amount.scale));
 /** quantity x unit price in cents, and an amount in cents (the payslip works in cents). */
 export const lineCents = (quantity: Dec, price: Dec): bigint => lineMinor(quantity, price, 2);
 export const toCents = (amount: Dec): bigint => toMinor(amount, 2);
@@ -66,6 +66,25 @@ function trimDec(value: Dec): Dec {
   let { units, scale } = value;
   while (scale > 0 && units % 10n === 0n) { units /= 10n; scale--; }
   return { units, scale };
+}
+
+/** Letters NFKD does not split into a plain letter and an accent. */
+const PLAIN_LETTERS: Record<string, string> = {
+  ø: 'o', Ø: 'O', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ß: 'ss', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D', þ: 'th', Þ: 'Th', ı: 'i',
+};
+
+/**
+ * A name as part of a file name: letters with accents become plain letters (Søren is soren, Müller
+ * is muller), anything else becomes a dash, and a long name is cut at a word to about `max` characters.
+ */
+export function nameSlug(text: string, max = 40): string {
+  const plain = text.replace(/[øØæÆœŒßłŁđĐðÐþÞı]/g, (letter) => PLAIN_LETTERS[letter]!).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  let slug = plain.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug.length > max) {
+    const cut = slug.lastIndexOf('-', max);
+    slug = (cut > max / 2 ? slug.slice(0, cut) : slug.slice(0, max)).replace(/-+$/, '');
+  }
+  return slug;
 }
 
 /** Digits after the decimal point, from ISO 4217, for currencies that do not use 2. */
@@ -168,10 +187,10 @@ export const ITEM_SHAPES: Record<TableKind, string> = {
 
 /** The one-line-per-item form: its columns, and examples. */
 export const ITEM_LINES: Record<TableKind, { columns: string; examples: string }> = {
-  priced: { columns: 'description, quantity, unit price (a quantity left out is 1)', examples: '"2 x Design work @ 450" or "Widget, 2, 19.99"' },
+  priced: { columns: 'description, quantity, unit price (a quantity left out is 1; a quantity written as 1:45 is hours and minutes)', examples: '"2 x Design work @ 450" or "Widget, 2, 19.99"' },
   hours: { columns: 'description, hours, rate (hours as 1.5 or 1:30)', examples: '"1:30 x Design work @ 80" or "Design work, 1.5, 80"' },
-  packing: { columns: 'description, quantity, SKU (the SKU is optional)', examples: '"Widget, 2, W-1"' },
-  expense: { columns: 'date, category, description, amount (date and category are optional)', examples: '"2026-03-09, Travel, Train ticket, 42.50" or "Lunch, 12.30"' },
+  packing: { columns: 'description, quantity, SKU (the SKU is optional; when a number comes before the last column, the last column is the SKU, even if it is all digits)', examples: '"Widget, 2, W-1" or "Widget, 2, 40021"' },
+  expense: { columns: 'date, category, description, amount (date and category are optional; a first line such as "date, description, category, amount" sets another order)', examples: '"2026-03-09, Travel, Train ticket, 42.50" or "Lunch, 12.30"' },
 };
 
 const howToWrite = (table: TableKind) =>
@@ -182,8 +201,10 @@ interface Column { title: string; width: number; align: 'left' | 'right' }
 const NUMBER_CELL = /^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?$/;
 const CLOCK_CELL = /^\d+:[0-5]\d$/;
 const DATE_CELL = /^\d{4}-\d{1,2}-\d{1,2}$/;
+/** A date written with slashes or dots (28/12/2026), which can be read two ways. */
+const SLASH_DATE = /^\d{1,4}[/.]\d{1,2}[/.]\d{2,4}$/;
 /** A number typed in a line: a leading currency sign and thousands commas (1,250.00) are dropped. */
-function numberCell(cell: string): string | undefined {
+export function numberCell(cell: string): string | undefined {
   const text = cell.replace(/^[$€£¥₹]\s*/, '').trim();
   if (CLOCK_CELL.test(text)) return text;
   return /\d/.test(text) && NUMBER_CELL.test(text) ? text.replace(/,/g, '') : undefined;
@@ -194,8 +215,27 @@ const unquote = (text: string) => text.trim().replace(/^"(.*)"$/s, '$1').replace
 /** "2 x Design work @ 450" (the quantity is optional): quantity, description, price. */
 const AT_LINE = /^(?:([\d.,:]+)\s*[x×*]\s+)?(.+?)\s+@\s*(\S+)$/i;
 
+/** The cells of a line, split on tabs, |, ; or commas (in that order of preference). */
+export function splitCells(line: string): { cells: string[]; separator: string } {
+  const separator = line.includes('\t') ? '\t' : line.includes('|') ? '|' : line.includes(';') ? ';' : /,\s/.test(line) ? ', ' : ',';
+  return { cells: (separator === ', ' ? line.split(/,\s+/) : line.split(separator)).map((cell) => cell.trim()), separator };
+}
+
+/** Column names an expense header line may use, and the field each one fills. */
+const EXPENSE_HEADER: Record<string, string> = {
+  date: 'date', day: 'date', category: 'category', type: 'category', description: 'description', item: 'description', details: 'description',
+  amount: 'amount', cost: 'amount', total: 'amount',
+};
+
+/** The field order an expense header line gives ("date, description, category, amount"), if it is one. */
+function expenseOrder(line: string): string[] | undefined {
+  const names = splitCells(line).cells.map((cell) => EXPENSE_HEADER[cell.toLowerCase().replace(/[^a-z]/g, '')]);
+  if (names.some((name) => !name) || !names.includes('amount') || !names.includes('description') || new Set(names).size !== names.length) return undefined;
+  return names as string[];
+}
+
 /** One line of the simple form as a line item, or undefined when it fits no form. */
-function readLine(line: string, table: TableKind): Record<string, string> | undefined {
+function readLine(line: string, table: TableKind, order?: string[]): Record<string, string> | undefined {
   if (table === 'priced' || table === 'hours') {
     const at = AT_LINE.exec(line);
     if (at) {
@@ -206,8 +246,7 @@ function readLine(line: string, table: TableKind): Record<string, string> | unde
       return { description: unquote(at[2]!), ...(quantity === undefined ? {} : { quantity }), unitPrice: price };
     }
   }
-  const separator = line.includes('\t') ? '\t' : line.includes('|') ? '|' : line.includes(';') ? ';' : /,\s/.test(line) ? ', ' : ',';
-  const cells = (separator === ', ' ? line.split(/,\s+/) : line.split(separator)).map((cell) => cell.trim());
+  const { cells, separator } = splitCells(line);
   const n = cells.length;
   const rest = (count: number) => unquote(cells.slice(0, n - count).join(separator === '\t' ? ' ' : `${separator.trim()} `));
   if (n < 2) return undefined;
@@ -219,19 +258,40 @@ function readLine(line: string, table: TableKind): Record<string, string> | unde
   }
   if (table === 'hours') return last !== undefined && second !== undefined ? { description: rest(2), hours: second, rate: last } : undefined;
   if (table === 'packing') {
-    if (last !== undefined) return { description: rest(1), quantity: last };
-    return second !== undefined ? { description: rest(2), quantity: second, sku: cells[n - 1]! } : undefined;
+    // A number before the last column is the quantity, so the last column is the SKU even when it
+    // is all digits (40021, an EAN); otherwise the last column is the quantity.
+    if (second !== undefined) return { description: rest(2), quantity: second, sku: cells[n - 1]! };
+    return last !== undefined ? { description: rest(1), quantity: last } : undefined;
+  }
+  if (order) {
+    // Columns in the order of the header line; extra cells belong to the description, which had commas.
+    if (n < order.length) return undefined;
+    const at = order.indexOf('description');
+    const extra = n - order.length;
+    const item: Record<string, string> = {};
+    order.forEach((name, index) => {
+      const from = index > at ? index + extra : index;
+      item[name] = name === 'description' ? unquote(cells.slice(at, at + extra + 1).join(`${separator.trim()} `)) : cells[from]!;
+    });
+    const amount = numberCell(item.amount!);
+    if (amount === undefined) return undefined;
+    item.amount = amount;
+    for (const name of ['date', 'category']) if (item[name] === '') delete item[name];
+    return item;
   }
   if (last === undefined) return undefined;
   const front = cells.slice(0, n - 1);
   if (front.length === 1) return { description: unquote(front[0]!), amount: last };
-  if (front.length === 2) return DATE_CELL.test(front[0]!) ? { date: front[0]!, description: unquote(front[1]!), amount: last } : { category: front[0]!, description: unquote(front[1]!), amount: last };
+  if (front.length === 2) return DATE_CELL.test(front[0]!) || SLASH_DATE.test(front[0]!) ? { date: front[0]!, description: unquote(front[1]!), amount: last } : { category: front[0]!, description: unquote(front[1]!), amount: last };
   return { date: front[0]!, category: front[1]!, description: unquote(front.slice(2).join(`${separator.trim()} `)), amount: last };
 }
 
-function readItems(input: string, table: TableKind): Record<string, unknown>[] {
+/** The line items, and for typed lines whether a header line set the column order. */
+function readItems(input: string, table: TableKind): { items: Record<string, unknown>[]; typed: boolean; order?: string[] } {
   const text = input.trim();
   let parsed: unknown;
+  let typed = false;
+  let order: string[] | undefined;
   if (/^[[{]/.test(text)) {
     try {
       parsed = JSON.parse(text);
@@ -240,13 +300,18 @@ function readItems(input: string, table: TableKind): Record<string, unknown>[] {
     }
     if (!Array.isArray(parsed) || parsed.length === 0) throw new ToolError(`"input" must be a non-empty JSON array of line items: ${ITEM_SHAPES[table]}`);
   } else {
+    typed = true;
     const lines = text.split(/\r\n?|\n/).map((line) => line.trim());
     const filled = lines.filter(Boolean).length;
     parsed = lines.flatMap((line, index) => {
       if (line === '') return [];
-      // A first line of column names (no digits, some columns) above other lines is a header, not an item.
-      if (filled > 1 && index === lines.findIndex(Boolean) && !/\d/.test(line) && /[\t|,;]/.test(line)) return [];
-      const item = readLine(line, table);
+      // A first line of column names (no digits, some columns) above other lines is a header, not an item;
+      // on an expense report it can set the column order.
+      if (filled > 1 && index === lines.findIndex(Boolean) && !/\d/.test(line) && /[\t|,;]/.test(line)) {
+        if (table === 'expense') order = expenseOrder(line);
+        return [];
+      }
+      const item = readLine(line, table, order);
       if (!item) throw new ToolError(`Line ${index + 1} of "input" ("${line.length > 50 ? `${line.slice(0, 50)}...` : line}") is not a line item; ${howToWrite(table)}`);
       return [item];
     });
@@ -255,7 +320,7 @@ function readItems(input: string, table: TableKind): Record<string, unknown>[] {
   const list = parsed as unknown[];
   if (list.length > 2000) throw new ToolError('"input" has more than 2,000 line items');
   const { required, optional } = ITEM_FIELDS[table];
-  return list.map((item, index) => {
+  const items = list.map((item, index) => {
     const where = `Item ${index + 1}`;
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ToolError(`${where} must be an object: ${ITEM_SHAPES[table]}`);
     for (const name of required) if (!(name in item)) throw new ToolError(`${where} is missing "${name}"; expected ${ITEM_SHAPES[table]}`);
@@ -268,10 +333,11 @@ function readItems(input: string, table: TableKind): Record<string, unknown>[] {
     }
     return item as Record<string, unknown>;
   });
+  return { items, typed, order };
 }
 
 /** Hours as a decimal (1.5) or hours and minutes (1:30), with the divisor that keeps minutes exact. */
-function parseHours(value: unknown, label: string): { hours: Dec; per: bigint; shown: string } {
+export function parseHours(value: unknown, label: string): { hours: Dec; per: bigint; shown: string } {
   const text = typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
   const clock = /^(\d{1,6}):([0-5]\d)$/.exec(text);
   if (!clock) {
@@ -326,7 +392,7 @@ export const documentGenerator: Engine = {
     const kind = KINDS[args.kind as string]!;
     const title = String(args.title ?? '').replace(/\s+/g, ' ').trim() || kind.title;
     if (title.length > 40) throw new ToolError('"title" must be 40 characters or fewer');
-    const items = readItems(args.input, kind.table);
+    const { items, typed, order } = readItems(args.input, kind.table);
     const discountRate = parseDec(args.discountPercent, '"discountPercent"');
     const taxRate = parseDec(args.taxPercent, '"taxPercent"');
     if (discountRate.units > 100n * pow10(discountRate.scale)) throw new ToolError('"discountPercent" must be between 0 and 100');
@@ -379,12 +445,15 @@ export const documentGenerator: Engine = {
       const where = `Item ${index + 1}`;
       const description = cell(item, index, 'description');
       if (kind.table === 'priced') {
-        const quantity = parseDec(item.quantity ?? 1, `${where}: "quantity"`);
+        // Labour written as hours and minutes (1:45) is 1.75 hours.
+        const time = typeof item.quantity === 'string' && CLOCK_CELL.test(item.quantity.trim()) ? parseHours(item.quantity, `${where}: "quantity"`) : undefined;
+        const quantity = time ? time.hours : parseDec(item.quantity ?? 1, `${where}: "quantity"`);
+        const per = time ? time.per : 1n;
         const price = parseDec(item.unitPrice, `${where}: "unitPrice"`, { allowNegative: true });
-        const amount = lineMinor(quantity, price, places);
+        const amount = lineMinor(quantity, price, places, per);
         subtotal += amount;
-        rows.push([description, formatDec(quantity, 0, true), formatDec(price, places, true), amountText(amount)]);
-        dataItems.push({ description, quantity: formatDec(quantity), unitPrice: formatDec(price, places), amount: plainAmount(amount) });
+        rows.push([description, per === 1n ? formatDec(quantity, 0, true) : time!.shown, formatDec(price, places, true), amountText(amount)]);
+        dataItems.push({ description, quantity: per === 1n ? formatDec(quantity) : time!.shown, unitPrice: formatDec(price, places), amount: plainAmount(amount) });
       } else if (kind.table === 'hours') {
         const { hours, per, shown } = parseHours(item.hours, `${where}: "hours"`);
         if (hours.units === 0n) throw new ToolError(`${where}: "hours" must be more than 0`);
@@ -395,6 +464,7 @@ export const documentGenerator: Engine = {
         dataItems.push({ description, hours: shown, rate: formatDec(rate, places), amount: plainAmount(amount) });
       } else if (kind.table === 'packing') {
         const quantity = parseDec(item.quantity, `${where}: "quantity"`);
+        if (quantity.units === 0n) throw new ToolError(`${where}: "quantity" must be more than 0; leave an item that is not in the parcel off the slip, or name it in the notes`);
         const scale = Math.max(quantity.scale, quantityTotal.scale);
         quantityTotal = { units: quantityTotal.units * pow10(scale - quantityTotal.scale) + quantity.units * pow10(scale - quantity.scale), scale };
         rows.push([cell(item, index, 'sku'), description, formatDec(quantity)]);
@@ -402,6 +472,11 @@ export const documentGenerator: Engine = {
       } else {
         const amount = toMinor(parseDec(item.amount, `${where}: "amount"`, { maxScale: places, allowNegative: true }), places);
         const category = cell(item, index, 'category').trim();
+        // A line's date is checked like the date fields: it must exist, and slashes are refused as ambiguous.
+        const day = String(item.date ?? '').trim();
+        if (SLASH_DATE.test(day)) throw new ToolError(`${where}: write the date "${day}" as YYYY-MM-DD, such as 2026-03-09 (a date with slashes can be read two ways)`);
+        const problem = day ? impossibleDate(day) : undefined;
+        if (problem) throw new ToolError(`${where}: ${problem}`);
         subtotal += amount;
         categories.set(category, (categories.get(category) ?? 0n) + amount);
         rows.push([cell(item, index, 'date'), category, description, amountText(amount)]);
@@ -432,6 +507,9 @@ export const documentGenerator: Engine = {
       if (shipping !== 0n) totals.push(['Shipping', amountText(shipping), false]);
       totals.push([currency ? `${kind.total} (${currency})` : kind.total, amountText(total), true]);
     }
+    // A receipt records money received, and a credit note's lines are already credits.
+    if (args.kind === 'receipt' && total <= 0n) throw new ToolError(`The total paid is ${amountText(total)}: a receipt records money received, so the total must be above 0; for a refund, make a credit note instead`);
+    if (args.kind === 'credit' && total < 0n) throw new ToolError(`The total credit is ${amountText(total)}: enter credited amounts as positive figures, since a credit note already credits them`);
     // Draw.
     doc.setTitle(`${title.charAt(0)}${title.slice(1).toLowerCase()}${number ? ` ${number}` : ''}`);
 
@@ -573,12 +651,16 @@ export const documentGenerator: Engine = {
         subtotal: plainAmount(subtotal), discount: plainAmount(discount), tax: plainAmount(tax), shipping: plainAmount(shipping), total: plainAmount(total),
         ...(kind.table === 'expense' ? { byCategory: Object.fromEntries([...categories].map(([name, amount]) => [name || 'Uncategorised', plainAmount(amount)])) } : {}),
       };
+    const lineCount = `${rows.length} line${rows.length === 1 ? '' : 's'}`;
     const summary = kind.table === 'packing'
-      ? `${title}: ${rows.length} lines, total quantity ${formatDec(quantityTotal)}`
-      : `${title}: ${rows.length} lines, ${totals.map(([label, value]) => `${label} ${value}`).join(', ')}`;
+      ? `${title}: ${lineCount}, total quantity ${formatDec(quantityTotal)}`
+      : `${title}: ${lineCount}, ${totals.map(([label, value]) => `${label} ${value}`).join(', ')}`;
     const result = await pdfResult(doc, `${fileKind}${slug ? `-${slug}` : ''}.pdf`, data, summary);
     const remarks = [...swapped].map(([sign, word]) => `The PDF fonts have no "${sign}" sign, so it is printed as ${word}.`);
     if (money && kind.table !== 'expense' && total === 0n) remarks.push(`The total is ${amountText(0n)}: check the quantities and prices.`);
+    if (kind.table === 'expense' && typed && !order && dataItems.some((item) => item.category !== '')) {
+      remarks.push('Columns were read as date, category, description, amount; if your lines are in another order, start with a line naming the columns, such as "date, description, category, amount".');
+    }
     return remarks.length ? { ...result, note: remarks.join(' ') } : result;
   },
 };

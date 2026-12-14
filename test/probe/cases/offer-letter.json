@@ -28,12 +28,12 @@
      "position of Data Analyst at Northwind Ltd",
      "Start date: 5 January 2027",
      "Pay: £42,000 a year",
-     "Contract: permanent, full-time",
+     "Contract: permanent\n",
      "Priya Shah, Head of People\nNorthwind Ltd",
      "Ana María López"
     ]
    },
-   "source": "tool description"
+   "source": "tool description Changed after the by-hand review (2026-12-14): the contract type now defaults to 'permanent' (the old 'permanent, full-time' default contradicted part-time hours)."
   },
   {
    "id": "n-full",
@@ -225,6 +225,46 @@
    "expect": {
     "error": "candidate"
    }
+  },
+  {
+   "id": "b-title-greeting",
+   "kind": "breaking",
+   "title": "titles before the name are skipped in the greeting",
+   "args": {
+    "company": "Northwind Joinery Ltd",
+    "jobTitle": "Engineer",
+    "startDate": "4 January 2027",
+    "salary": "£40,000 a year",
+    "letterDate": "11 December 2026",
+    "signer": "Priya Shah, Director",
+    "candidate": "Prof. Dr. Hans-Peter Müller"
+   },
+   "expect": {
+    "contains": [
+     "Dear Hans-Peter,"
+    ]
+   },
+   "source": "By hand: the rule is the given name after any titles (Mr, Mrs, Ms, Miss, Mx, Dr, Prof, with or without a dot). Changed after the by-hand review (2026-12-14): the greeting was the first word, so a title became the whole greeting ('Dear Prof.,')."
+  },
+  {
+   "id": "e-title-and-surname",
+   "kind": "edge",
+   "title": "a title and surname only",
+   "args": {
+    "company": "Northwind Joinery Ltd",
+    "jobTitle": "Engineer",
+    "startDate": "4 January 2027",
+    "salary": "£40,000 a year",
+    "letterDate": "11 December 2026",
+    "signer": "Priya Shah, Director",
+    "candidate": "Dr Smith"
+   },
+   "expect": {
+    "contains": [
+     "Dear Dr Smith,"
+    ]
+   },
+   "source": "By hand: with no given name the title and surname are kept. Changed after the by-hand review (2026-12-14): added with the greeting fix ('Dear Dr,' before)."
   }
  ]
 }

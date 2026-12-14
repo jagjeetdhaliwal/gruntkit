@@ -8,101 +8,267 @@
    "id": "n-hmrc-threshold-half",
    "kind": "normal",
    "title": "HMRC: crossing 10,000 miles by half a mile (half-penny claim)",
-   "args": { "trips": "5000\n5000.5" },
-   "expect": { "data": { "totalDistance": 10000.5, "trips": 2, "claim": 4500.13 }, "contains": ["claim: 4,500.13"] },
+   "args": {
+    "trips": "5000\n5000.5"
+   },
+   "expect": {
+    "data": {
+     "totalDistance": 10000.5,
+     "trips": 2,
+     "claim": 4500.13
+    },
+    "contains": [
+     "claim: 4,500.13"
+    ]
+   },
    "source": "Python decimal: 10,000 x 0.45 + 0.5 x 0.25 = 4500.125, half up"
   },
   {
    "id": "n-irs-2025",
    "kind": "normal",
    "title": "IRS 2025 at 70 cents",
-   "args": { "trips": "2025-03-03, Client, 86\n2025-03-10, Supplier, 42.3\n2025-04-01, Site, 118.6", "scheme": "us-irs-2025" },
-   "expect": { "data": { "totalDistance": 246.9, "trips": 3, "claim": 172.83 }, "contains": ["IRS standard mileage rate for business use, 2025"] },
+   "args": {
+    "trips": "2025-03-03, Client, 86\n2025-03-10, Supplier, 42.3\n2025-04-01, Site, 118.6",
+    "scheme": "us-irs-2025"
+   },
+   "expect": {
+    "data": {
+     "totalDistance": 246.9,
+     "trips": 3,
+     "claim": 172.83
+    },
+    "contains": [
+     "IRS standard mileage rate for business use, 2025"
+    ]
+   },
    "source": "Python decimal: 246.9 x 0.70 = 172.83"
   },
   {
    "id": "n-irs-2024",
    "kind": "normal",
    "title": "IRS 2024 at 67 cents",
-   "args": { "trips": "321.4", "scheme": "us-irs-2024" },
-   "expect": { "data": { "claim": 215.34 } },
+   "args": {
+    "trips": "321.4",
+    "scheme": "us-irs-2024"
+   },
+   "expect": {
+    "data": {
+     "claim": 215.34
+    }
+   },
    "source": "Python decimal: 321.4 x 0.67 = 215.338"
   },
   {
    "id": "n-bicycle",
    "kind": "normal",
    "title": "HMRC bicycle at 20p, no threshold",
-   "args": { "trips": "Ride, 240", "vehicle": "bicycle", "milesBefore": 15000 },
-   "expect": { "data": { "claim": 48 } },
+   "args": {
+    "trips": "Ride, 240",
+    "vehicle": "bicycle",
+    "milesBefore": 15000
+   },
+   "expect": {
+    "data": {
+     "claim": 48
+    }
+   },
    "source": "GOV.UK: 20p a mile for bicycles"
   },
   {
    "id": "e-already-over",
    "kind": "edge",
    "title": "HMRC with 12,000 miles already claimed: all at 25p",
-   "args": { "trips": "100", "milesBefore": 12000 },
-   "expect": { "data": { "claim": 25 } },
+   "args": {
+    "trips": "100",
+    "milesBefore": 12000
+   },
+   "expect": {
+    "data": {
+     "claim": 25
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-motorcycle",
    "kind": "edge",
    "title": "HMRC motorcycle past 10,000 miles stays at 24p",
-   "args": { "trips": "100", "vehicle": "motorcycle", "milesBefore": 20000 },
-   "expect": { "data": { "claim": 24 } },
+   "args": {
+    "trips": "100",
+    "vehicle": "motorcycle",
+    "milesBefore": 20000
+   },
+   "expect": {
+    "data": {
+     "claim": 24
+    }
+   },
    "source": "GOV.UK: 24p, no lower band"
   },
   {
    "id": "e-custom",
    "kind": "edge",
    "title": "a custom rate per kilometre",
-   "args": { "trips": "100\n33.3", "scheme": "custom", "ratePerUnit": 0.3333 },
-   "expect": { "data": { "totalDistance": 133.3, "claim": 44.43 } },
+   "args": {
+    "trips": "100\n33.3",
+    "scheme": "custom",
+    "ratePerUnit": 0.3333
+   },
+   "expect": {
+    "data": {
+     "totalDistance": 133.3,
+     "claim": 44.43
+    }
+   },
    "source": "Python decimal: 133.3 x 0.3333 = 44.42889"
   },
   {
    "id": "e-total-distance",
    "kind": "edge",
    "title": "a total distance with four decimals is not cut short",
-   "args": { "trips": "12.3456" },
-   "expect": { "data": { "claim": 5.56 }, "contains": ["total distance: 12.346"] },
+   "args": {
+    "trips": "12.3456"
+   },
+   "expect": {
+    "data": {
+     "claim": 5.56
+    },
+    "contains": [
+     "total distance: 12.346"
+    ]
+   },
    "source": "12.3456 rounds to 12.346 at 3 decimals (or stays 12.3456); the tool shows 12.345"
   },
   {
    "id": "e-purpose-comma",
    "kind": "edge",
    "title": "a purpose with a comma",
-   "args": { "trips": "2026-04-14, Visit Leeds, Bradford, 86" },
-   "expect": { "data": { "claim": 38.7 }, "contains": ["Visit Leeds"] },
+   "args": {
+    "trips": "2026-04-14, Visit Leeds, Bradford, 86"
+   },
+   "expect": {
+    "data": {
+     "claim": 38.7
+    },
+    "contains": [
+     "Visit Leeds"
+    ]
+   },
    "source": "the purpose is everything between the date and the distance"
   },
   {
    "id": "b-unit",
    "kind": "breaking",
    "title": "a distance with a unit",
-   "args": { "trips": "100 km" },
-   "expect": { "error": "not a number" }
+   "args": {
+    "trips": "100 km"
+   },
+   "expect": {
+    "error": "not a number"
+   }
   },
   {
    "id": "b-negative",
    "kind": "breaking",
    "title": "a negative distance",
-   "args": { "trips": "-50" },
-   "expect": { "error": "0 or more" }
+   "args": {
+    "trips": "-50"
+   },
+   "expect": {
+    "error": "0 or more"
+   }
   },
   {
    "id": "b-custom-no-rate",
    "kind": "breaking",
    "title": "custom without a rate",
-   "args": { "trips": "50", "scheme": "custom" },
-   "expect": { "error": "ratePerUnit" }
+   "args": {
+    "trips": "50",
+    "scheme": "custom"
+   },
+   "expect": {
+    "error": "ratePerUnit"
+   }
   },
   {
    "id": "b-empty",
    "kind": "breaking",
    "title": "no trips",
-   "args": { "trips": "\n\n" },
-   "expect": { "error": "at least one trip" }
+   "args": {
+    "trips": "\n\n"
+   },
+   "expect": {
+    "error": "at least one trip"
+   }
+  },
+  {
+   "id": "b-tax-year-boundary",
+   "kind": "breaking",
+   "title": "trips either side of 5/6 April each get their own 10,000 miles",
+   "args": {
+    "trips": "2027-03-20, Visit A, 6000\n2027-04-10, Visit B, 6000"
+   },
+   "expect": {
+    "data": {
+     "totalDistance": 12000,
+     "claim": 5400,
+     "taxYears": [
+      {
+       "taxYear": "2026-27",
+       "distance": 6000,
+       "claim": 2700
+      },
+      {
+       "taxYear": "2027-28",
+       "distance": 6000,
+       "claim": 2700
+      }
+     ]
+    },
+    "contains": [
+     "tax years 2026-27 and 2027-28"
+    ]
+   },
+   "source": "By hand: 6,000 x 0.45 = 2,700 in each tax year; 12,000 x 0.45 = 5,400. Changed after the by-hand review (2026-12-14): dates were ignored, so both trips shared one 10,000-mile band (5,000.00) and the page named tax year 2025-26."
+  },
+  {
+   "id": "b-boundary-day",
+   "kind": "boundary",
+   "title": "5 April and 6 April fall in different tax years, with miles already claimed",
+   "args": {
+    "trips": "2026-04-05, A, 500\n2026-04-06, B, 500",
+    "milesBefore": 9800
+   },
+   "expect": {
+    "data": {
+     "claim": 390,
+     "taxYears": [
+      {
+       "taxYear": "2025-26",
+       "distance": 500,
+       "claim": 165
+      },
+      {
+       "taxYear": "2026-27",
+       "distance": 500,
+       "claim": 225
+      }
+     ]
+    }
+   },
+   "source": "By hand: 2026-04-05 is in 2025-26, where 9,800 miles are already claimed: 200 x 0.45 + 300 x 0.25 = 90 + 75 = 165; 2026-04-06 starts 2026-27: 500 x 0.45 = 225; total 390. Changed after the by-hand review (2026-12-14): added with the per-tax-year fix (milesBefore counts in the earliest tax year)."
+  },
+  {
+   "id": "b-impossible-trip-date",
+   "kind": "breaking",
+   "title": "a trip date that does not exist",
+   "args": {
+    "trips": "2026-13-45, Visit, 10"
+   },
+   "expect": {
+    "error": "not a real date"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): invalid dates were accepted and printed."
   }
  ]
 }

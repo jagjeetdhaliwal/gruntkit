@@ -284,11 +284,11 @@ export const pdfExamples: Examples = {
     { args: { input: '[{"description": "Coffee", "unitPrice": "4.50"}, {"description": "Muffin", "quantity": 2, "unitPrice": "3.25"}]', taxPercent: 7 }, expect: { data: { subtotal: '11.00', tax: '0.77', total: '11.77' } }, source: 'Python decimal, ROUND_HALF_UP' },
   ],
   'credit-note': [
-    { args: { input: '[{"description": "Returned widget", "unitPrice": "19.99"}]', taxPercent: 20, reference: 'INV-001' }, expect: { contains: ['CREDIT NOTE: 1 lines', 'Total credit (USD) 23.99'], data: { tax: '4.00', total: '23.99' } }, source: 'Python decimal, ROUND_HALF_UP' },
+    { args: { input: '[{"description": "Returned widget", "unitPrice": "19.99"}]', taxPercent: 20, reference: 'INV-001' }, expect: { contains: ['CREDIT NOTE: 1 line,', 'Total credit (USD) 23.99'], data: { tax: '4.00', total: '23.99' } }, source: 'Python decimal, ROUND_HALF_UP' },
   ],
   'packing-slip': [
     { args: { input: '[{"description": "Widget", "quantity": 2, "sku": "W-1"}, {"description": "Cable", "quantity": "1.5"}]' }, expect: { contains: ['packing-slip.pdf (1 page, ', 'PACKING SLIP: 2 lines, total quantity 3.5'], data: { totalQuantity: '3.5', items: [{ sku: 'W-1', quantity: '2' }, { sku: '', quantity: '1.5' }] } } },
-    { title: 'a heading of your own, such as DELIVERY NOTE', args: { input: '[{"description": "Widget", "quantity": 2}]', title: 'Delivery note' }, expect: { contains: ['Delivery note: 1 lines, total quantity 2'] } },
+    { title: 'a heading of your own, such as DELIVERY NOTE', args: { input: '[{"description": "Widget", "quantity": 2}]', title: 'Delivery note' }, expect: { contains: ['Delivery note: 1 line, total quantity 2'] } },
     { title: 'a heading longer than 40 characters is refused', args: { input: '[{"description": "Widget", "quantity": 2}]', title: 'x'.repeat(41) }, expect: { error: '40 characters or fewer' } },
     { title: 'prices are not part of a packing slip', args: { input: '[{"description": "Widget", "quantity": 2, "unitPrice": "1"}]' }, expect: { error: 'unknown field "unitPrice"' } },
   ],
@@ -319,7 +319,7 @@ export const pdfExamples: Examples = {
         employer: 'Acme Ltd\n1 Main St', employee: 'Ada Lovelace', details: 'Employee no.: 42\nTax code: 1257L', payPeriod: 'March 2026', payDate: '2026-03-31', currency: 'GBP',
       },
       expect: {
-        contains: ['payslip-March-2026.pdf (1 page, ', 'PAYSLIP: gross pay 3,121.69, deductions 562.40, net pay 2,559.29 GBP'],
+        contains: ['payslip-ada-lovelace-March-2026.pdf (1 page, ', 'PAYSLIP: gross pay 3,121.69, deductions 562.40, net pay 2,559.29 GBP'],
         data: { earnings: [{ amount: '3000.00', ytd: '9000.00' }, { hours: '5.5', rate: '22.125', amount: '121.69' }], gross: '3121.69', totalDeductions: '562.40', net: '2559.29' },
         files: { count: 1, type: 'application/pdf', pdfPages: 1, pdfText: ['Ada Lovelace', 'Tax code: 1257L', '2,559.29 GBP'] },
       },

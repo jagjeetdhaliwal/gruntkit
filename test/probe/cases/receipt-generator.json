@@ -186,24 +186,9 @@
     "discountPercent": 5
    },
    "expect": {
-    "data": {
-     "subtotal": "-20.01",
-     "discount": "-1.00",
-     "tax": "-1.90",
-     "shipping": "0.00",
-     "total": "-20.91"
-    },
-    "files": {
-     "count": 1,
-     "type": "application/pdf",
-     "pdfPages": 1,
-     "pdfText": [
-      "Total paid (USD)",
-      "-20.91"
-     ]
-    }
+    "error": "total must be above 0"
    },
-   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed"
+   "source": "Python 3.12 decimal: each line quantity x price rounded ROUND_HALF_UP (half away from zero, as documented) to cents; discount = subtotal x d% and tax = (subtotal - discount) x t%, each ROUND_HALF_UP; shipping added untaxed Changed after the by-hand review (2026-12-14): a receipt with a total paid of 0 or less is refused (a refund belongs on a credit note)."
   },
   {
    "id": "e-tab-number",

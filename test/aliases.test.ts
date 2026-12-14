@@ -123,8 +123,8 @@ test('document aliases print the heading their name promises', async () => {
     const found = resolveTool(id)!;
     return runTool(found.tool, { ...found.preset, ...args }, platform);
   };
-  assert.match((await make('gst-invoice', { input: '[{"description": "Chair", "unitPrice": "100"}]' })).text, /^TAX INVOICE: 1 lines, .*GST \(18%\) 18\.00, Total due \(USD\) 118\.00/m);
-  assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]' })).text, /^DELIVERY NOTE: 1 lines, total quantity 2/m);
+  assert.match((await make('gst-invoice', { input: '[{"description": "Chair", "unitPrice": "100"}]' })).text, /^TAX INVOICE: 1 line, .*GST \(18%\) 18\.00, Total due \(USD\) 118\.00/m);
+  assert.match((await make('delivery-note', { input: '[{"description": "Chair", "quantity": 2}]' })).text, /^DELIVERY NOTE: 1 line, total quantity 2/m);
   assert.match((await make('estimate-generator', { input: '[{"description": "Paint", "unitPrice": "10"}]' })).text, /^ESTIMATE: /m);
   assert.match((await make('cash-memo', { input: '[{"description": "Rice", "unitPrice": "10"}]' })).text, /^CASH MEMO: /m);
   assert.match((await make('donation-receipt', { input: '[{"description": "Gift", "unitPrice": "50"}]' })).text, /^DONATION RECEIPT: /m);

@@ -8,85 +8,185 @@
    "id": "n-part-year",
    "kind": "normal",
    "title": "21 of 40 hours, 200 days of a leap year",
-   "args": { "fullTimeSalary": 45678.9, "hoursPerWeek": 21, "fullTimeHours": 40, "daysEmployed": 200, "daysInYear": 366 },
-   "expect": { "data": { "proRataSalary": 23981.42, "fullTimeEquivalent": 0.525, "monthly": 1998.45, "weekly": 461.18, "hourlyRate": 21.96, "partYearPay": 13104.6 } },
+   "args": {
+    "fullTimeSalary": 45678.9,
+    "hoursPerWeek": 21,
+    "fullTimeHours": 40,
+    "daysEmployed": 200,
+    "daysInYear": 366
+   },
+   "expect": {
+    "data": {
+     "proRataSalary": 23981.42,
+     "fullTimeEquivalent": 0.525,
+     "monthly": 1998.45,
+     "weekly": 461.18,
+     "hourlyRate": 21.96,
+     "partYearPay": 13104.6
+    }
+   },
    "source": "Python decimal: 45,678.90 x 21 / 40 = 23,981.4225; / 12 = 1998.45; / 52 = 461.18; 45,678.90 / 2080 = 21.961; 23,981.42 x 200 / 366 = 13,104.60"
   },
   {
    "id": "n-default-week",
    "kind": "normal",
    "title": "22.5 of the default 37.5 hours",
-   "args": { "fullTimeSalary": 52000, "hoursPerWeek": 22.5 },
-   "expect": { "data": { "proRataSalary": 31200, "fullTimeEquivalent": 0.6, "monthly": 2600, "weekly": 600, "hourlyRate": 26.67 } },
+   "args": {
+    "fullTimeSalary": 52000,
+    "hoursPerWeek": 22.5
+   },
+   "expect": {
+    "data": {
+     "proRataSalary": 31200,
+     "fullTimeEquivalent": 0.6,
+     "monthly": 2600,
+     "weekly": 600,
+     "hourlyRate": 26.67
+    }
+   },
    "source": "by hand: 52,000 x 0.6; 52,000 / 1950 = 26.667"
   },
   {
    "id": "n-cents",
    "kind": "normal",
    "title": "16 hours on £29,999.99",
-   "args": { "fullTimeSalary": 29999.99, "hoursPerWeek": 16 },
-   "expect": { "data": { "proRataSalary": 12800, "fullTimeEquivalent": 0.4267, "monthly": 1066.67, "weekly": 246.15, "hourlyRate": 15.38 } },
+   "args": {
+    "fullTimeSalary": 29999.99,
+    "hoursPerWeek": 16
+   },
+   "expect": {
+    "data": {
+     "proRataSalary": 12800,
+     "fullTimeEquivalent": 0.4267,
+     "monthly": 1066.67,
+     "weekly": 246.15,
+     "hourlyRate": 15.38
+    }
+   },
    "source": "Python decimal: 29,999.99 x 16 / 37.5 = 12,799.9957 -> 12,800.00"
   },
   {
    "id": "e-full-time",
    "kind": "edge",
    "title": "full-time hours give the full salary",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 37.5 },
-   "expect": { "data": { "proRataSalary": 30000, "fullTimeEquivalent": 1, "monthly": 2500 } },
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 37.5
+   },
+   "expect": {
+    "data": {
+     "proRataSalary": 30000,
+     "fullTimeEquivalent": 1,
+     "monthly": 2500
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-zero-days",
    "kind": "edge",
    "title": "0 days employed",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 20, "daysEmployed": 0 },
-   "expect": { "data": { "partYearPay": 0 } },
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 20,
+    "daysEmployed": 0
+   },
+   "expect": {
+    "data": {
+     "partYearPay": 0
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-double-time",
    "kind": "edge",
    "title": "exactly twice the full-time week",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 75 },
-   "expect": { "data": { "proRataSalary": 60000, "fullTimeEquivalent": 2 } },
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 75
+   },
+   "expect": {
+    "data": {
+     "proRataSalary": 60000,
+     "fullTimeEquivalent": 2
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-zero-salary",
    "kind": "edge",
    "title": "a salary of 0",
-   "args": { "fullTimeSalary": 0, "hoursPerWeek": 20 },
+   "args": {
+    "fullTimeSalary": 0,
+    "hoursPerWeek": 20
+   },
    "outcome": "either"
   },
   {
    "id": "b-over-double",
    "kind": "breaking",
    "title": "100 hours on a 37.5-hour job: the message should say why",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 100 },
-   "expect": { "error": "at most" },
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 100
+   },
+   "expect": {
+    "error": "at most"
+   },
    "source": "the refusal says the hours must be above 0, which they are"
   },
   {
    "id": "b-days-over",
    "kind": "breaking",
    "title": "400 days in a 365-day year",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 20, "daysEmployed": 400 },
-   "expect": { "error": "daysEmployed" }
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 20,
+    "daysEmployed": 400
+   },
+   "expect": {
+    "error": "daysEmployed"
+   }
   },
   {
    "id": "b-zero-hours",
    "kind": "breaking",
    "title": "0 hours a week",
-   "args": { "fullTimeSalary": 30000, "hoursPerWeek": 0 },
-   "expect": { "error": "hoursPerWeek" }
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 0
+   },
+   "expect": {
+    "error": "hoursPerWeek"
+   }
   },
   {
    "id": "b-negative-salary",
    "kind": "breaking",
    "title": "a negative salary",
-   "args": { "fullTimeSalary": -30000, "hoursPerWeek": 20 },
-   "expect": { "error": "fullTimeSalary" }
+   "args": {
+    "fullTimeSalary": -30000,
+    "hoursPerWeek": 20
+   },
+   "expect": {
+    "error": "fullTimeSalary"
+   }
+  },
+  {
+   "id": "b-days-over-year-wording",
+   "kind": "breaking",
+   "title": "more days employed than in the year",
+   "args": {
+    "fullTimeSalary": 30000,
+    "hoursPerWeek": 20,
+    "daysEmployed": 400
+   },
+   "expect": {
+    "error": "days in the year in \"daysInYear\" (365)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the message left daysInYear in code form."
   }
  ]
 }

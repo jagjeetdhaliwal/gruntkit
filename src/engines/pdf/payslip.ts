@@ -1,12 +1,14 @@
 import { rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
-import { lineCents, parseDec, toCents, type Dec, formatDec } from './documents.ts';
+import {
+  formatDec, formatMinor, lineMinor, minorUnits, nameSlug, numberCell, parseDec, parseHours, splitCells, toMinor, type Dec,
+} from './documents.ts';
 import { wrapText } from './flow.ts';
 import { PAPER, assertWinAnsi, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
 // A payslip for your own staff. It knows no tax rules: every earning and deduction is typed
-// in, and the tool only adds them up, exactly, in whole cents.
+// in, and the tool only adds them up, exactly, in whole minor units of the currency.
 
 export const NUMBER_FORMATS = ['1,234.56', '1.234,56', '1 234,56', '1,23,456.78', '1234.56'] as const;
 type NumberFormat = (typeof NUMBER_FORMATS)[number];
@@ -23,32 +25,68 @@ export function styleDecimal(text: string, style: NumberFormat): string {
   return `${negative ? '-' : ''}${grouped}${fraction === undefined ? '' : `${point}${fraction}`}`;
 }
 
-/** Cents as text in one of the usual national styles. */
-export function formatMoney(cents: bigint, style: NumberFormat): string {
-  const negative = cents < 0n;
-  const abs = negative ? -cents : cents;
-  return styleDecimal(`${negative ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`, style);
+/** An amount in minor units (cents, or yen with `places` 0) as text in one of the usual national styles. */
+export function formatMoney(minor: bigint, style: NumberFormat, places = 2): string {
+  return styleDecimal(formatMinor(minor, places, false), style);
 }
 
-const plain = (cents: bigint) => formatMoney(cents, '1234.56');
-
+const LINE_FORM = 'one line per item: "description, amount" such as "Basic salary, 3000", or "description, hours @ rate" such as "Overtime, 5.5 h @ 22.125" or "Overtime, 7:30 @ 22.125"; add ", ytd 9000" at the end for a year-to-date figure';
 const LINE_SHAPE = '[{"description": "Basic salary", "amount": "3000.00"}, {"description": "Overtime", "hours": 5, "rate": "22.50"}] (each line has an amount, or hours and a rate; "ytd" for a year-to-date figure is optional)';
 
-interface Line { description: string; hours?: Dec; rate?: Dec; amount: bigint; ytd?: bigint }
+interface Line { description: string; hours?: string; rate?: Dec; amount: bigint; ytd?: bigint }
 
-function readLines(text: string, label: string, allowEmpty: boolean): Line[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    throw new ToolError(`"${label}" is not valid JSON (${(error as Error).message}); expected ${LINE_SHAPE}`);
+/** "5.5 h @ 22.125", "7:30 @ 22.125" or "5.5 hours @ 22.125": hours and rate. */
+const HOURS_AT = /^(\d[\d.:]*)\s*(?:h|hrs?|hours?)?\s*@\s*(\S+)$/i;
+
+/** Earnings or deductions, one per line or as a JSON array, with amounts in minor units with `places` decimals. */
+function readLines(text: string, label: string, allowEmpty: boolean, places: number): Line[] {
+  const Label = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+  const trimmed = text.trim();
+  let records: Record<string, unknown>[];
+  if (trimmed === '' || /^[[{]/.test(trimmed)) {
+    let parsed: unknown = [];
+    if (trimmed !== '') {
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch (error) {
+        throw new ToolError(`"${label}" is not valid JSON (${(error as Error).message}); write ${LINE_FORM}, or give a JSON array such as ${LINE_SHAPE}`);
+      }
+    }
+    if (!Array.isArray(parsed) || (!allowEmpty && parsed.length === 0)) throw new ToolError(`"${label}" must not be empty: write ${LINE_FORM}, or give a non-empty JSON array such as ${LINE_SHAPE}`);
+    records = parsed.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ToolError(`${Label} line ${index + 1} must be an object: ${LINE_SHAPE}`);
+      return item as Record<string, unknown>;
+    });
+  } else {
+    records = trimmed.split(/\r\n?|\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#')).map((line, index) => {
+      const fail = () => new ToolError(`${Label} line ${index + 1} ("${line.length > 50 ? `${line.slice(0, 50)}...` : line}") is not an item; write ${LINE_FORM}`);
+      const { cells } = splitCells(line);
+      const record: Record<string, unknown> = {};
+      const ytd = /^(?:ytd|year to date)\s*:?\s*(.+)$/i.exec(cells.at(-1)!);
+      if (ytd && cells.length > 2) {
+        record.ytd = numberCell(ytd[1]!);
+        if (record.ytd === undefined) throw fail();
+        cells.pop();
+      }
+      if (cells.length < 2) throw fail();
+      const last = cells.pop()!;
+      const timed = HOURS_AT.exec(last);
+      if (timed) {
+        record.hours = timed[1];
+        record.rate = numberCell(timed[2]!);
+        if (record.rate === undefined) throw fail();
+      } else {
+        record.amount = numberCell(last);
+        if (record.amount === undefined || CLOCK.test(String(record.amount))) throw fail();
+      }
+      record.description = cells.join(', ');
+      return record;
+    });
   }
-  if (!Array.isArray(parsed) || (!allowEmpty && parsed.length === 0)) throw new ToolError(`"${label}" must be a ${allowEmpty ? '' : 'non-empty '}JSON array: ${LINE_SHAPE}`);
-  if (parsed.length > 200) throw new ToolError(`"${label}" has more than 200 lines`);
-  return parsed.map((item, index) => {
-    const where = `${label} line ${index + 1}`;
-    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new ToolError(`${where} must be an object: ${LINE_SHAPE}`);
-    const record = item as Record<string, unknown>;
+  if (records.length > 200) throw new ToolError(`"${label}" has more than 200 lines`);
+  const amountOf = (value: unknown, where: string) => toMinor(parseDec(value, where, { maxScale: places, allowNegative: true }), places);
+  return records.map((record, index) => {
+    const where = `${Label} line ${index + 1}`;
     for (const key of Object.keys(record)) {
       if (!['description', 'amount', 'hours', 'rate', 'ytd'].includes(key)) throw new ToolError(`${where} has an unknown field "${key}"; allowed fields are description, amount, hours, rate, ytd`);
     }
@@ -56,34 +94,42 @@ function readLines(text: string, label: string, allowEmpty: boolean): Line[] {
     const line: Line = { description: record.description.replace(/\s+/g, ' ').trim(), amount: 0n };
     if (record.hours !== undefined || record.rate !== undefined) {
       if (record.hours === undefined || record.rate === undefined) throw new ToolError(`${where} needs both "hours" and "rate"`);
-      line.hours = parseDec(record.hours, `${where}: "hours"`);
+      // Hours as 7.5 or 7:30; minutes that are not an exact decimal of an hour stay sixtieths.
+      const { hours, per, shown } = parseHours(record.hours, `${where}: "hours"`);
+      line.hours = shown;
       line.rate = parseDec(record.rate, `${where}: "rate"`);
-      line.amount = lineCents(line.hours, line.rate);
+      line.amount = lineMinor(hours, line.rate, places, per);
       if (record.amount !== undefined) {
-        const given = toCents(parseDec(record.amount, `${where}: "amount"`, { maxScale: 2, allowNegative: true }));
-        if (given !== line.amount) throw new ToolError(`${where}: "amount" ${plain(given)} does not equal hours x rate (${plain(line.amount)}); give one or the other`);
+        const given = amountOf(record.amount, `${where}: "amount"`);
+        if (given !== line.amount) throw new ToolError(`${where}: "amount" ${formatMinor(given, places, false)} does not equal hours x rate (${formatMinor(line.amount, places, false)}); give one or the other`);
       }
     } else {
       if (record.amount === undefined) throw new ToolError(`${where} needs an "amount", or "hours" and "rate"`);
-      line.amount = toCents(parseDec(record.amount, `${where}: "amount"`, { maxScale: 2, allowNegative: true }));
+      line.amount = amountOf(record.amount, `${where}: "amount"`);
     }
-    if (record.ytd !== undefined) line.ytd = toCents(parseDec(record.ytd, `${where}: "ytd"`, { maxScale: 2, allowNegative: true }));
+    if (record.ytd !== undefined) line.ytd = amountOf(record.ytd, `${where}: "ytd"`);
     return line;
   });
 }
+
+const CLOCK = /^\d+:\d\d$/;
+
+/** The sum of the year-to-date figures, when every line has one. */
+const ytdTotal = (lines: Line[]): bigint | undefined =>
+  lines.every((line) => line.ytd !== undefined) ? lines.reduce((sum, line) => sum + line.ytd!, 0n) : undefined;
 
 export const payslip: Engine = {
   id: 'payslip',
   outputsFiles: true,
   params: {
-    input: { type: 'text', description: `Earnings as a JSON array, such as ${LINE_SHAPE}. Amounts may be JSON numbers or decimal strings; strings are read exactly.`, required: true },
-    deductions: { type: 'text', description: 'Deductions (tax, pension, insurance, advances...) as a JSON array of the same shape, with the amounts you have worked out.', default: '[]' },
+    input: { type: 'text', label: 'Earnings', description: `Earnings, ${LINE_FORM}. A JSON array such as ${LINE_SHAPE} is also accepted.`, required: true },
+    deductions: { type: 'text', label: 'Deductions', description: 'Deductions (tax, pension, insurance, advances...) with the amounts you have worked out, one per line in the same form, such as "Income tax, 412.40, ytd 1237.20".', default: '' },
     employer: { type: 'text', description: 'Employer name and address, one line per row; the first line is printed bold.', default: '' },
-    employee: { type: 'text', description: 'Employee name and address, one line per row; the first line is printed bold.', default: '' },
+    employee: { type: 'text', description: 'Employee name and address, one line per row; the first line is printed bold and used in the file name.', default: '' },
     details: { type: 'text', description: 'Other details, one "Label: value" per line, such as "Employee no.: 42", "Tax code: 1257L" or "PAN: ABCDE1234F".', default: '' },
     payPeriod: { type: 'string', description: 'Pay period, printed as given, such as "March 2026".', default: '' },
     payDate: { type: 'string', description: 'Pay date, printed as given (the tool never reads the clock).', default: '' },
-    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as GBP, EUR, INR or $.', default: 'USD' },
+    currency: { type: 'string', description: 'Currency code or symbol shown beside the totals, such as GBP, EUR, INR or $. Amounts use the currency\'s decimals: none for JPY and KRW, 3 for BHD, KWD, OMR, JOD and TND, otherwise 2.', default: 'USD' },
     numberFormat: { type: 'enum', values: NUMBER_FORMATS, description: 'How amounts are written: thousands separator and decimal mark (1,23,456.78 groups the Indian way).', default: '1,234.56' },
     notes: { type: 'text', description: 'Notes printed at the end, such as the bank account the pay went to.', default: '' },
     pageSize: { type: 'enum', values: ['a4', 'letter'], description: 'Paper size.', default: 'a4' },
@@ -91,14 +137,22 @@ export const payslip: Engine = {
   },
   async run(args) {
     const style = args.numberFormat as NumberFormat;
-    const money = (cents: bigint) => formatMoney(cents, style);
+    const places = minorUnits(String(args.currency ?? ''));
+    const money = (minor: bigint) => formatMoney(minor, style, places);
+    const plain = (minor: bigint) => formatMinor(minor, places, false);
     const title = String(args.title).replace(/\s+/g, ' ').trim() || 'PAYSLIP';
     if (title.length > 40) throw new ToolError('"title" must be 40 characters or fewer');
-    const earnings = readLines(args.input, 'earnings', false);
-    const deductions = readLines(args.deductions, 'deductions', true);
+    const earnings = readLines(String(args.input ?? ''), 'earnings', false, places);
+    const deductions = readLines(String(args.deductions ?? ''), 'deductions', true, places);
     const gross = earnings.reduce((sum, line) => sum + line.amount, 0n);
     const deducted = deductions.reduce((sum, line) => sum + line.amount, 0n);
     const net = gross - deducted;
+    // Negative pay is almost always a typing error (a minus sign, or a deduction typed too large).
+    if (gross < 0n) throw new ToolError(`The earnings add up to ${plain(gross)}: gross pay cannot be negative; check the amounts`);
+    if (net < 0n) throw new ToolError(`The deductions (${plain(deducted)}) are more than the gross pay (${plain(gross)}), so net pay would be negative; check the amounts`);
+    const grossYtd = ytdTotal(earnings);
+    const deductedYtd = deductions.length ? ytdTotal(deductions) : 0n;
+    const netYtd = grossYtd !== undefined && deductedYtd !== undefined && earnings.concat(deductions).some((line) => line.ytd !== undefined) ? grossYtd - deductedYtd : undefined;
 
     // Every piece of text is checked against the font, field by field, before anything is drawn.
     const doc = await newPdf();
@@ -184,15 +238,15 @@ export const payslip: Engine = {
     y = Math.min(employeeY, detailY) - 8;
 
     // The two tables.
-    const table = (heading: string, lines: Line[], totalLabel: string, total: bigint) => {
+    const table = (heading: string, lines: Line[], totalLabel: string, total: bigint, totalYtd: bigint | undefined) => {
       const timed = lines.some((line) => line.hours);
       const ytd = lines.some((line) => line.ytd !== undefined);
       const columns: { title: string; width: number; align: 'left' | 'right'; cell: (line: Line) => string }[] = [];
       const fixed = (timed ? 140 : 0) + (ytd ? 90 : 0) + 90;
       columns.push({ title: heading, width: width - fixed, align: 'left', cell: (line) => line.description });
       if (timed) {
-        columns.push({ title: 'Hours', width: 60, align: 'right', cell: (line) => (line.hours ? styleDecimal(formatDec(line.hours), style) : '') });
-        columns.push({ title: 'Rate', width: 80, align: 'right', cell: (line) => (line.rate ? styleDecimal(formatDec(line.rate, 2), style) : '') });
+        columns.push({ title: 'Hours', width: 60, align: 'right', cell: (line) => (line.hours ? styleDecimal(line.hours, style) : '') });
+        columns.push({ title: 'Rate', width: 80, align: 'right', cell: (line) => (line.rate ? styleDecimal(formatDec(line.rate, places), style) : '') });
       }
       if (ytd) columns.push({ title: 'Year to date', width: 90, align: 'right', cell: (line) => (line.ytd === undefined ? '' : money(line.ytd)) });
       columns.push({ title: 'Amount', width: 90, align: 'right', cell: (line) => money(line.amount) });
@@ -227,18 +281,22 @@ export const payslip: Engine = {
         y -= 5;
       }
       if (y - 20 < margin) nextPage();
-      drawRight(totalLabel, right - 100, y - 11, fonts.bold, 10);
+      // With a year-to-date column, its total sits under it and the label moves left of it.
+      const showYtd = ytd && totalYtd !== undefined;
+      drawRight(totalLabel, right - (showYtd ? 190 : 100), y - 11, fonts.bold, 10);
+      if (showYtd) drawRight(money(totalYtd), right - 90, y - 11, fonts.bold, 10);
       drawRight(money(total), right, y - 11, fonts.bold, 10);
       y -= 34;
     };
-    table('Earnings', earnings, 'Gross pay', gross);
-    if (deductions.length) table('Deductions', deductions, 'Total deductions', deducted);
+    table('Earnings', earnings, 'Gross pay', gross, grossYtd);
+    if (deductions.length) table('Deductions', deductions, 'Total deductions', deducted, deductedYtd);
 
     // Net pay, in a band of its own.
     if (y - 30 < margin) nextPage();
     page.drawRectangle({ x: margin, y: y - 26, width, height: 26, color: rgb(0.93, 0.93, 0.93) });
     draw('NET PAY', margin + 10, y - 17, fonts.bold, 11);
     drawRight(`${money(net)}${currency ? ` ${currency}` : ''}`, right - 10, y - 17, fonts.bold, 12);
+    if (netYtd !== undefined) drawRight(`Year to date: ${money(netYtd)}`, right - 150, y - 17, fonts.regular, 9);
     y -= 40;
 
     const notes = notesText.trim();
@@ -254,14 +312,22 @@ export const payslip: Engine = {
       }
     }
 
-    const slug = payPeriod.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    // The file is named after the employee and the period, so two payslips in a month do not collide.
+    const period = payPeriod.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    const person = nameSlug(employee.split('\n').map((line) => line.trim()).find(Boolean) ?? '');
+    const slug = [person, period].filter(Boolean).join('-');
     const asData = (line: Line) => ({
       description: line.description,
-      ...(line.hours ? { hours: formatDec(line.hours), rate: formatDec(line.rate!, 2) } : {}),
+      ...(line.hours ? { hours: line.hours, rate: formatDec(line.rate!, places) } : {}),
       amount: plain(line.amount),
       ...(line.ytd === undefined ? {} : { ytd: plain(line.ytd) }),
     });
-    const data = { currency, earnings: earnings.map(asData), deductions: deductions.map(asData), gross: plain(gross), totalDeductions: plain(deducted), net: plain(net) };
+    const ytdData = {
+      ...(grossYtd === undefined || !earnings.some((line) => line.ytd !== undefined) ? {} : { grossYtd: plain(grossYtd) }),
+      ...(deductedYtd === undefined || !deductions.some((line) => line.ytd !== undefined) ? {} : { totalDeductionsYtd: plain(deductedYtd) }),
+      ...(netYtd === undefined ? {} : { netYtd: plain(netYtd) }),
+    };
+    const data = { currency, earnings: earnings.map(asData), deductions: deductions.map(asData), gross: plain(gross), totalDeductions: plain(deducted), net: plain(net), ...ytdData };
     const summary = `${title}: gross pay ${money(gross)}, deductions ${money(deducted)}, net pay ${money(net)}${currency ? ` ${currency}` : ''}`;
     return pdfResult(doc, `payslip${slug ? `-${slug}` : ''}.pdf`, data, summary);
   },

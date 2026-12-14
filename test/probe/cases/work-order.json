@@ -295,6 +295,41 @@
     "error": "is not a line item"
    },
    "source": "Changed after the by-hand review (2026-12-14): a line that fits none of the forms names the line and shows the forms"
+  },
+  {
+   "id": "n-labour-hmm",
+   "kind": "normal",
+   "title": "labour written as hours and minutes",
+   "args": {
+    "input": "Labour, 1:45, 62\nCall-out, 1:47, 60\nParts, 2, 4.99"
+   },
+   "expect": {
+    "data": {
+     "items": [
+      {
+       "description": "Labour",
+       "quantity": "1.75",
+       "unitPrice": "62.00",
+       "amount": "108.50"
+      },
+      {
+       "description": "Call-out",
+       "quantity": "1:47",
+       "unitPrice": "60.00",
+       "amount": "107.00"
+      },
+      {
+       "description": "Parts",
+       "quantity": "2",
+       "unitPrice": "4.99",
+       "amount": "9.98"
+      }
+     ],
+     "subtotal": "225.48",
+     "total": "225.48"
+    }
+   },
+   "source": "By hand: 1:45 = 1.75 h x 62 = 108.50; 1:47 = 107/60 h x 60 = 107.00; 2 x 4.99 = 9.98; sum 225.48. Changed after the by-hand review (2026-12-14): h:mm labour (as timesheet-to-invoice reads it) was refused."
   }
  ]
 }

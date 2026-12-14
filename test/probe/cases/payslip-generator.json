@@ -127,18 +127,9 @@
     "deductions": "[{\"description\": \"Advance repaid\", \"amount\": \"150.50\"}]"
    },
    "expect": {
-    "data": {
-     "net": "-50.50"
-    },
-    "files": {
-     "count": 1,
-     "type": "application/pdf",
-     "pdfText": [
-      "-50.50"
-     ]
-    }
+    "error": "more than the gross pay"
    },
-   "source": "by hand"
+   "source": "by hand Changed after the by-hand review (2026-12-14): negative net pay is refused as a typing error, as gross-to-net-pay does."
   },
   {
    "id": "e-ytd",
@@ -228,6 +219,99 @@
    "expect": {
     "error": "40 characters"
    }
+  },
+  {
+   "id": "n-lines",
+   "kind": "normal",
+   "title": "one item per line, h:mm hours and year-to-date totals",
+   "args": {
+    "input": "Basic salary, 3000, ytd 9000\nOvertime, 5.5 h @ 22.125, ytd 300\nWeekend, 7:30 @ 12, ytd 90",
+    "deductions": "Income tax, 412.40, ytd 1200\nPension, 150, ytd 450",
+    "employee": "Ada Lovelace\n12 St James's Square",
+    "payPeriod": "March 2026",
+    "currency": "GBP"
+   },
+   "expect": {
+    "contains": [
+     "payslip-ada-lovelace-March-2026.pdf"
+    ],
+    "data": {
+     "gross": "3211.69",
+     "totalDeductions": "562.40",
+     "net": "2649.29",
+     "grossYtd": "9390.00",
+     "totalDeductionsYtd": "1650.00",
+     "netYtd": "7740.00",
+     "earnings": [
+      {
+       "amount": "3000.00"
+      },
+      {
+       "hours": "5.5",
+       "amount": "121.69"
+      },
+      {
+       "hours": "7.5",
+       "amount": "90.00"
+      }
+     ]
+    },
+    "files": {
+     "count": 1,
+     "pdfText": [
+      "Year to date: 7,740.00"
+     ]
+    }
+   },
+   "source": "By hand: 5.5 x 22.125 = 121.6875 -> 121.69; 7:30 = 7.5 h x 12 = 90; gross 3,211.69; deductions 562.40; net 2,649.29; YTD 9,000 + 300 + 90 = 9,390, deductions 1,650, net 7,740. Changed after the by-hand review (2026-12-14): lines had to be JSON, h:mm was refused, there were no YTD totals and the file name left out the employee."
+  },
+  {
+   "id": "n-jpy",
+   "kind": "normal",
+   "title": "a JPY payslip has no decimals",
+   "args": {
+    "input": "Basic, 341580",
+    "deductions": "Tax, 25000",
+    "currency": "JPY"
+   },
+   "expect": {
+    "contains": [
+     "net pay 316,580 JPY"
+    ],
+    "data": {
+     "gross": "341580",
+     "net": "316580"
+    }
+   },
+   "source": "By hand: 341,580 - 25,000 = 316,580; JPY has 0 decimals (ISO 4217). Changed after the by-hand review (2026-12-14): JPY showed .00."
+  },
+  {
+   "id": "n-bhd",
+   "kind": "normal",
+   "title": "a BHD salary with three decimals",
+   "args": {
+    "input": "Basic, 850.125",
+    "currency": "BHD"
+   },
+   "expect": {
+    "data": {
+     "gross": "850.125",
+     "net": "850.125"
+    }
+   },
+   "source": "By hand: BHD has 3 decimals. Changed after the by-hand review (2026-12-14): 850.125 was refused for having more than 2 decimals."
+  },
+  {
+   "id": "b-negative-gross",
+   "kind": "breaking",
+   "title": "a negative salary",
+   "args": {
+    "input": "Basic, -1000"
+   },
+   "expect": {
+    "error": "cannot be negative"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): gross pay -1,000.00 was printed without a word."
   }
  ]
 }

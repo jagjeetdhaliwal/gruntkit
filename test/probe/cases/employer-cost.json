@@ -8,92 +8,252 @@
    "id": "n-uk-60k",
    "kind": "normal",
    "title": "UK 2025-26, £60,000: pension capped at the upper limit",
-   "args": { "salary": 60000, "preset": "uk-2025-26" },
-   "expect": { "data": { "totalYearlyCost": 69570.9, "costOnTopOfSalary": 9570.9, "onTopPercent": 15.95, "monthlyCost": 5797.58, "hourlyCost": 33.45, "items": [{ "label": "Employer National Insurance", "amount": 8250 }, { "label": "Workplace pension (minimum)", "amount": 1320.9 }] } },
+   "args": {
+    "salary": 60000,
+    "preset": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 69570.9,
+     "costOnTopOfSalary": 9570.9,
+     "onTopPercent": 15.95,
+     "monthlyCost": 5797.58,
+     "hourlyCost": 33.45,
+     "items": [
+      {
+       "label": "Employer National Insurance",
+       "amount": 8250
+      },
+      {
+       "label": "Workplace pension (minimum)",
+       "amount": 1320.9
+      }
+     ]
+    }
+   },
    "source": "by hand: 15% of 55,000; 3% of (50,270 - 6,240) = 1,320.90"
   },
   {
    "id": "n-uk-half-cents",
    "kind": "normal",
    "title": "UK 2025-26, £28,500.50: two lines ending in half a penny",
-   "args": { "salary": 28500.5, "preset": "uk-2025-26" },
-   "expect": { "data": { "totalYearlyCost": 32693.4, "onTopPercent": 14.71, "monthlyCost": 2724.45, "hourlyCost": 15.72, "items": [{ "label": "Employer National Insurance", "amount": 3525.08 }, { "label": "Workplace pension (minimum)", "amount": 667.82 }] } },
+   "args": {
+    "salary": 28500.5,
+    "preset": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 32693.4,
+     "onTopPercent": 14.71,
+     "monthlyCost": 2724.45,
+     "hourlyCost": 15.72,
+     "items": [
+      {
+       "label": "Employer National Insurance",
+       "amount": 3525.08
+      },
+      {
+       "label": "Workplace pension (minimum)",
+       "amount": 667.82
+      }
+     ]
+    }
+   },
    "source": "Python decimal: 23,500.50 x 15% = 3,525.075; 22,260.50 x 3% = 667.815; both half up"
   },
   {
    "id": "n-us-85k",
    "kind": "normal",
    "title": "US 2025, $85,000",
-   "args": { "salary": 85000, "preset": "us-2025" },
-   "expect": { "data": { "totalYearlyCost": 91544.5, "onTopPercent": 7.7, "monthlyCost": 7628.71, "hourlyCost": 44.01, "items": [{ "label": "Social Security", "amount": 5270 }, { "label": "Medicare", "amount": 1232.5 }, { "label": "FUTA", "amount": 42 }] } },
+   "args": {
+    "salary": 85000,
+    "preset": "us-2025"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 91544.5,
+     "onTopPercent": 7.7,
+     "monthlyCost": 7628.71,
+     "hourlyCost": 44.01,
+     "items": [
+      {
+       "label": "Social Security",
+       "amount": 5270
+      },
+      {
+       "label": "Medicare",
+       "amount": 1232.5
+      },
+      {
+       "label": "FUTA",
+       "amount": 42
+      }
+     ]
+    }
+   },
    "source": "by hand: 6.2%, 1.45%, 0.6% of 7,000"
   },
   {
    "id": "n-us-above-base",
    "kind": "normal",
    "title": "US 2025 above the wage base, with benefits",
-   "args": { "salary": 250000.99, "preset": "us-2025", "benefits": "Health, 7200\nLaptop, 600" },
-   "expect": { "data": { "totalYearlyCost": 272386.2, "items": [{ "label": "Social Security", "amount": 10918.2 }, { "label": "Medicare", "amount": 3625.01 }, { "label": "FUTA", "amount": 42 }, { "label": "Health", "amount": 7200 }, { "label": "Laptop", "amount": 600 }] } },
+   "args": {
+    "salary": 250000.99,
+    "preset": "us-2025",
+    "benefits": "Health, 7200\nLaptop, 600"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 272386.2,
+     "items": [
+      {
+       "label": "Social Security",
+       "amount": 10918.2
+      },
+      {
+       "label": "Medicare",
+       "amount": 3625.01
+      },
+      {
+       "label": "FUTA",
+       "amount": 42
+      },
+      {
+       "label": "Health",
+       "amount": 7200
+      },
+      {
+       "label": "Laptop",
+       "amount": 600
+      }
+     ]
+    }
+   },
    "source": "Python decimal: 6.2% of 176,100; 1.45% of 250,000.99 = 3,625.014; + 7,800 benefits"
   },
   {
    "id": "n-custom",
    "kind": "normal",
    "title": "your own band, a fixed levy and a benefit, 1,800 hours",
-   "args": { "salary": 48000, "charges": "Social tax, 13.8%, above 9100\nInsurance, 250", "benefits": "Pension, 1200", "hoursPerYear": 1800 },
-   "expect": { "data": { "totalYearlyCost": 54818.2, "costOnTopOfSalary": 6818.2, "onTopPercent": 14.2, "monthlyCost": 4568.18, "hourlyCost": 30.45, "rates": "your own" } },
+   "args": {
+    "salary": 48000,
+    "charges": "Social tax, 13.8%, above 9100\nInsurance, 250",
+    "benefits": "Pension, 1200",
+    "hoursPerYear": 1800
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 54818.2,
+     "costOnTopOfSalary": 6818.2,
+     "onTopPercent": 14.2,
+     "monthlyCost": 4568.18,
+     "hourlyCost": 30.45,
+     "rates": "your own"
+    }
+   },
    "source": "Python decimal: 13.8% of 38,900 = 5,368.20"
   },
   {
    "id": "e-uk-below-threshold",
    "kind": "edge",
    "title": "UK pay below both thresholds",
-   "args": { "salary": 4000, "preset": "uk-2025-26" },
-   "expect": { "data": { "totalYearlyCost": 4000, "costOnTopOfSalary": 0, "monthlyCost": 333.33 } },
+   "args": {
+    "salary": 4000,
+    "preset": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 4000,
+     "costOnTopOfSalary": 0,
+     "monthlyCost": 333.33
+    }
+   },
    "source": "by hand"
   },
   {
    "id": "e-uk-between",
    "kind": "edge",
    "title": "UK £6,000: NI but no pension (below £6,240)",
-   "args": { "salary": 6000, "preset": "uk-2025-26" },
-   "expect": { "data": { "totalYearlyCost": 6150, "items": [{ "label": "Employer National Insurance", "amount": 150 }, { "label": "Workplace pension (minimum)", "amount": 0 }] } },
+   "args": {
+    "salary": 6000,
+    "preset": "uk-2025-26"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 6150,
+     "items": [
+      {
+       "label": "Employer National Insurance",
+       "amount": 150
+      },
+      {
+       "label": "Workplace pension (minimum)",
+       "amount": 0
+      }
+     ]
+    }
+   },
    "source": "by hand: 15% of 1,000"
   },
   {
    "id": "e-preset-plus-custom",
    "kind": "edge",
    "title": "a custom line added to a preset",
-   "args": { "salary": 5000, "preset": "us-2025", "charges": "State unemployment, 2.7%, up to 7000" },
-   "expect": { "data": { "totalYearlyCost": 5547.5 } },
+   "args": {
+    "salary": 5000,
+    "preset": "us-2025",
+    "charges": "State unemployment, 2.7%, up to 7000"
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 5547.5
+    }
+   },
    "source": "by hand: 412.50 federal + 2.7% of 5,000 = 135"
   },
   {
    "id": "b-zero-salary",
    "kind": "breaking",
    "title": "a salary of 0",
-   "args": { "salary": 0 },
-   "expect": { "error": "salary" }
+   "args": {
+    "salary": 0
+   },
+   "expect": {
+    "error": "salary"
+   }
   },
   {
    "id": "b-percent-over-100",
    "kind": "breaking",
    "title": "a 150% charge",
-   "args": { "salary": 1000, "charges": "Tax, 150%" },
-   "expect": { "error": "from 0 to 100" }
+   "args": {
+    "salary": 1000,
+    "charges": "Tax, 150%"
+   },
+   "expect": {
+    "error": "from 0 to 100"
+   }
   },
   {
    "id": "b-fixed-with-band",
    "kind": "breaking",
    "title": "a fixed amount with a threshold",
-   "args": { "salary": 1000, "charges": "Levy, 250, above 100" },
-   "expect": { "error": "cannot have thresholds" }
+   "args": {
+    "salary": 1000,
+    "charges": "Levy, 250, above 100"
+   },
+   "expect": {
+    "error": "cannot have thresholds"
+   }
   },
   {
    "id": "b-inverted-band",
    "kind": "breaking",
    "title": "a band whose top is below its bottom",
-   "args": { "salary": 30000, "charges": "Tax, 10%, above 40000, up to 20000" },
+   "args": {
+    "salary": 30000,
+    "charges": "Tax, 10%, above 40000, up to 20000"
+   },
    "outcome": "refused",
    "source": "contradictory band; the tool silently charges 0"
   },
@@ -101,8 +261,31 @@
    "id": "b-unknown-preset",
    "kind": "breaking",
    "title": "an unknown preset",
-   "args": { "salary": 1000, "preset": "uk-2024-25" },
-   "expect": { "error": "must be one of" }
+   "args": {
+    "salary": 1000,
+    "preset": "uk-2024-25"
+   },
+   "expect": {
+    "error": "must be one of"
+   }
+  },
+  {
+   "id": "e-no-charges-hint",
+   "kind": "edge",
+   "title": "no preset and no charges says the cost is the salary alone",
+   "args": {
+    "salary": 40000
+   },
+   "expect": {
+    "data": {
+     "totalYearlyCost": 40000,
+     "costOnTopOfSalary": 0
+    },
+    "contains": [
+     "No employer charges added"
+    ]
+   },
+   "source": "By hand: nothing is added to 40,000. Changed after the by-hand review (2026-12-14): the custom default gave the salary as the true cost with no hint."
   }
  ]
 }

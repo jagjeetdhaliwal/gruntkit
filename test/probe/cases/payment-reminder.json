@@ -134,7 +134,7 @@
   {
    "id": "e-1005",
    "kind": "edge",
-   "title": "amount 1.005 rounds half away from zero",
+   "title": "amount 1.005 in pounds has a third decimal",
    "args": {
     "yourName": "A",
     "customerName": "B",
@@ -144,11 +144,9 @@
     "letterDate": "2026-03-02"
    },
    "expect": {
-    "data": {
-     "amountDue": 1.01
-    }
+    "error": "more decimal places"
    },
-   "source": "Python decimal ROUND_HALF_UP on the typed value 1.005"
+   "source": "Python decimal ROUND_HALF_UP on the typed value 1.005 Changed after the by-hand review (2026-12-14): amounts keep the currency's decimals instead of being rounded, so the letter never asks for a different sum from the one typed; 1.005 GBP is refused."
   },
   {
    "id": "e-friendly-interest",
@@ -252,6 +250,75 @@
    "expect": {
     "error": "too large"
    }
+  },
+  {
+   "id": "b-bhd-three-decimals",
+   "kind": "breaking",
+   "title": "a BHD amount keeps its three decimals",
+   "args": {
+    "yourName": "Northwind Joinery Ltd",
+    "customerName": "Ms Patel",
+    "invoiceNumber": "INV-7",
+    "dueDate": "2026-10-05",
+    "amount": 1234.567,
+    "currency": "BHD",
+    "letterDate": "2026-10-19"
+   },
+   "expect": {
+    "contains": [
+     "for BHD 1,234.567 was due on 5 October 2026 and is now 14 days overdue"
+    ],
+    "data": {
+     "amountDue": 1234.567,
+     "daysOverdue": 14
+    }
+   },
+   "source": "By hand: BHD has 3 decimals (ISO 4217); 19 - 5 = 14 days. Changed after the by-hand review (2026-12-14): the amount was printed as BHD 1,234.57."
+  },
+  {
+   "id": "b-jpy-no-decimals",
+   "kind": "breaking",
+   "title": "a JPY amount has no decimals",
+   "args": {
+    "yourName": "Northwind Joinery Ltd",
+    "customerName": "Ms Patel",
+    "invoiceNumber": "INV-7",
+    "dueDate": "2026-10-05",
+    "amount": 125000,
+    "currency": "JPY",
+    "letterDate": "2026-10-12",
+    "stage": "firm",
+    "lateInterest": 1200
+   },
+   "expect": {
+    "contains": [
+     "Invoice INV-7 for JPY 125,000 was due",
+     "Please pay JPY 126,200 by 19 October 2026, which includes JPY 1,200"
+    ],
+    "data": {
+     "amountDue": 126200
+    }
+   },
+   "source": "By hand: JPY has 0 decimals; 125,000 + 1,200 = 126,200; pay by 12 + 7 = 19 October. Changed after the by-hand review (2026-12-14): the amount was printed as JPY 125,000.00."
+  },
+  {
+   "id": "e-due-today-wording",
+   "kind": "edge",
+   "title": "a letter dated on the due date",
+   "args": {
+    "yourName": "Northwind Joinery Ltd",
+    "customerName": "Ms Patel",
+    "invoiceNumber": "INV-7",
+    "dueDate": "2026-10-05",
+    "amount": 100,
+    "letterDate": "2026-10-05"
+   },
+   "expect": {
+    "contains": [
+     "invoice INV-7 for £100.00 is due today, 5 October 2026."
+    ]
+   },
+   "source": "By hand. Changed after the by-hand review (2026-12-14): the letter read 'was due on 5 October 2026 and is now due today'."
   }
  ]
 }
