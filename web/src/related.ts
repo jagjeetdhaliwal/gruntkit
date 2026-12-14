@@ -46,7 +46,7 @@ const sharesName = (a: string, b: string): boolean => {
   const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
   return b.split('-').some((word) => mine.includes(word));
 };
-const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise', 'finder', 'solver', 'test', 'tester']);
 const topicCache = new Map<string, Set<string>>();
 function topicWords(id: string, find: Find): Set<string> {
   let words = topicCache.get(id);
@@ -69,6 +69,9 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   // Converter, which does every pair) comes first when that tool has a page of its own.
   const place = placeOf(pageId) ?? placeOf(targetId);
   if (!place) return undefined;
+  // An alias page (guitar-chord-finder) is ranked by its tool's id: its own wording (finder, golden, window)
+  // is written for searchers and pulls in tools that share only a word.
+  const rankBy = find(targetId) ? targetId : pageId;
   const hubId = pageId !== targetId ? targetId : find(pageId)?.hub;
   const hub = hubId && hubId !== pageId && placeOf(hubId) ? [{ id: hubId }] : [];
   const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId && item.id !== hubId);
@@ -78,7 +81,7 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   // inspectors sit next to each other, the viewers elsewhere).
   const own = place.group.items.findIndex((item) => item.id === pageId || item.id === targetId);
   const ranked = candidates
-    .map((item) => ({ item, index: Math.abs(place.group.items.indexOf(item) - own), score: closeness(pageId, item.id, find) }))
+    .map((item) => ({ item, index: Math.abs(place.group.items.indexOf(item) - own), score: closeness(rankBy, item.id, find) }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
   // A tool alone in its group on its subject (nanoid among the SQL tools) borrows close tools from the rest of
   // its section first.
@@ -87,7 +90,7 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
     const seen = new Set([pageId, targetId, ...(hubId ? [hubId] : []), ...near.map((entry) => entry.item.id)]);
     const wider = place.section.groups.flatMap((group) => group.items)
       .filter((item) => !seen.has(item.id) && (seen.add(item.id), true))
-      .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
+      .map((item, index) => ({ item, index, score: closeness(rankBy, item.id, find) }))
       // Outside its own group a tool must share more than one word (shoe-size and position-size share only "size").
       .filter((entry) => entry.score >= 3)
       .sort((a, b) => b.score - a.score || a.index - b.index);
@@ -99,8 +102,8 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   const kin = SECTIONS.filter((section) => section !== place.section)
     .flatMap((section) => section.groups.flatMap((group) => group.items))
     .filter((item) => !taken.has(item.id) && (taken.add(item.id), true))
-    .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
-    .filter((entry) => entry.score >= 3 && sharesName(pageId, entry.item.id))
+    .map((item, index) => ({ item, index, score: closeness(rankBy, item.id, find) }))
+    .filter((entry) => entry.score >= 3 && sharesName(rankBy, entry.item.id))
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, 2);
   const items = [...hub, ...[...near, ...kin, ...ranked.filter((entry) => !near.includes(entry))].map(({ item }) => item)].slice(0, 5);

@@ -264,21 +264,21 @@ function related(pageId: string, targetId: string): string {
   return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
 }
 
-const head = (pageId: string, name: string, blurb: string, note = '') =>
-  `<header class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id), pageId)}</p>${note}</div></header>`;
+const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
+  `<header class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${note}</div></header>`;
 
 /** Where the form and result go once the script runs, so the page does not jump. */
 const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)}"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
 
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);
-  return head(pageId, name, blurb, note) + bench(name)
+  return head(pageId, name, blurb, note, tool.id) + bench(name)
     + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p><pre class="cli agent-cli"><code>${esc(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</code></pre></div>${related(pageId, tool.id)}</section>`
     + shown.html;
 }
 
 function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
-  return head(pageId, name, blurb, note) + `<div class="app-frame"><div class="app"><p class="note">Interactive, and runs only in your browser. Nothing you open is uploaded.</p></div></div>`
+  return head(pageId, name, blurb, note, app.id) + `<div class="app-frame"><div class="app"><p class="note">Interactive, and runs only in your browser. Nothing you open is uploaded.</p></div></div>`
     + `<section class="tool-more">${related(pageId, app.id)}</section>`;
 }
 

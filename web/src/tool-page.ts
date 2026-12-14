@@ -282,21 +282,22 @@ function shareButton(): HTMLButtonElement {
 }
 
 /** The intro, with page ids it mentions (use pdf-digital-sign) as links. */
-function lede(pageId: string, blurb: string): HTMLElement {
+function lede(pageId: string, blurb: string, toolId: string): HTMLElement {
   const parts: Child[] = [];
   let at = 0;
   for (const match of blurb.matchAll(ID_IN_TEXT)) {
     const id = match[0];
-    if (id === pageId || !lookup(id)) continue;
+    // The page's own tool under another name (debt-to-income on the DTI page) is not a place to go.
+    if (id === pageId || id === toolId || !lookup(id) || lookup(id)?.hub === toolId) continue;
     parts.push(blurb.slice(at, match.index), h('a', { href: `/${id}`, textContent: id }));
     at = match.index! + id.length;
   }
   return h('p', { className: 'lede' }, ...parts, blurb.slice(at));
 }
 
-function header(pageId: string, name: string, blurb: string, note: Child): HTMLElement {
+function header(pageId: string, name: string, blurb: string, note: Child, toolId = pageId): HTMLElement {
   return h('header', { className: 'tool-head' },
-    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb), note),
+    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb, toolId), note),
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
 }
 
@@ -604,6 +605,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       copyResult.disabled = copyJson.disabled = true;
       // A refusal is the same on the command line; a missing browser download or capability is not, so the
       // agent box then shows only the command.
+      // The run on opening, before anything is typed, leaves the worked example in place: a refusal of the
+      // empty form is no example of how to call the tool.
+      if (!touched) return;
       agentCode.textContent = error instanceof UnsupportedError ? `$ ${cliCommand(tool, args)}` : `$ ${cliCommand(tool, args)}\n${message}`;
       sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
     }
@@ -624,6 +628,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
 
   const form = h('form', { className: 'tool-form' }, ...fields.map((f) => f.el),
     live ? h('div', { className: 'actions' }, again) : h('div', { className: 'actions' }, h('button', { type: 'submit', className: 'btn-fill', textContent: 'Run' })));
+  let touched = false;
+  for (const type of ['input', 'change', 'submit']) form.addEventListener(type, () => { touched = true; });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // Typing waits for the required fields (see schedule); submitting with Enter is a request to run as things are,
@@ -737,7 +743,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
 
   main.replaceChildren(
     header(pageId, name, alias?.blurb ?? tool.description,
-      alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : ''),
+      alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : '', tool.id),
     h('section', { className: 'workbench', attrs: { 'aria-label': name } },
       h('div', { className: 'pane pane-in' },
         h('div', { className: 'pane-head' }, h('span', { className: 'eyebrow', textContent: 'Input' }), h('span', { className: 'pane-tools' }, ...inputTools)),
@@ -776,7 +782,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
   const root = h('div', { className: 'app' });
   main.replaceChildren(
     header(pageId, name, alias?.blurb ?? app.description,
-      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
+      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : '', app.id),
     h('div', { className: 'app-frame' }, root),
     h('p', { className: 'note', textContent: 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.' }),
     h('section', { className: 'tool-more' }, related(pageId, app.id)),
