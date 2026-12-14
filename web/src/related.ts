@@ -67,8 +67,11 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
   const candidates = place.group.items.filter((item) => item.id !== pageId && item.id !== targetId && item.id !== hubId);
   // A tool's counterpart (encode and decode, a-to-b and b-to-a) and its closest names come first; the
   // group's own order breaks ties.
+  // Ties go to the tools listed nearest the page in its group, which keeps sub-topics together (the PDF
+  // inspectors sit next to each other, the viewers elsewhere).
+  const own = place.group.items.findIndex((item) => item.id === pageId || item.id === targetId);
   const ranked = candidates
-    .map((item, index) => ({ item, index, score: closeness(pageId, item.id, find) }))
+    .map((item) => ({ item, index: Math.abs(place.group.items.indexOf(item) - own), score: closeness(pageId, item.id, find) }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
   // A tool alone in its group on its subject (nanoid among the SQL tools) borrows close tools from the rest of
   // its section first.
