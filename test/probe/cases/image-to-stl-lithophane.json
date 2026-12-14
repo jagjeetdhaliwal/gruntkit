@@ -249,6 +249,29 @@
    },
    "outcome": "refused",
    "timeoutMs": 60000
+  },
+  {
+   "id": "n-invert-in-data",
+   "kind": "normal",
+   "title": "invert is reported in the data, for the page's backlit preview",
+   "args": {
+    "input": {
+     "file": {
+      "name": "white.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAAAAACRPiE6AAAAEklEQVR4nGP8z4AJmLCIDRlBANk1ARPm3lzVAAAAAElFTkSuQmCC"
+     }
+    },
+    "width": 20,
+    "columns": 20,
+    "invert": true
+   },
+   "expect": {
+    "data": {
+     "invert": true,
+     "columns": 20
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14): the page now draws how the plate looks lit from behind, and needs to know whether it is a negative"
   }
  ]
 }

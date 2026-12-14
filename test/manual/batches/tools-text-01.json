@@ -343,7 +343,8 @@
     "severity": "copy",
     "where": "style dropdown and hint",
     "what": "Option names like 'double-struck', 'fraktur', 'sans-bold-italic' mean little to most visitors, and the dropdown gives no preview.",
-    "suggestion": "Show a sample in each option label, e.g. 'Double-struck (𝔸𝕓𝕔)', 'Fraktur (𝔄𝔟𝔠)'."
+    "suggestion": "Show a sample in each option label, e.g. 'Double-struck (𝔸𝕓𝕔)', 'Fraktur (𝔄𝔟𝔠)'.",
+    "fixed": "Param gets optional valueLabels; the fancy-text engine labels each style with a sample (\"Fraktur (𝔄𝔟𝔠)\", \"All styles\") and the page uses them in the dropdown."
    }
   ]
  },

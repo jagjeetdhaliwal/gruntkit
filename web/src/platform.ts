@@ -243,4 +243,7 @@ const ipTables: NonNullable<Platform['ipTables']> = {
   piece: async (name, offset, length) => (await import('./ip-tables.ts')).browserIpTables.piece(name, offset, length),
 };
 
-export const browserPlatform: Platform = { graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, stylesheets, sqlite, jq, regexTimer, libraries, grammar, translator, spellDictionary, wordnet, heavy, harfbuzzSubset, fontTools, ipTables, inference };
+// A long run's news goes to the tool page's status line, as FFmpeg's and the models' downloads do.
+const progress: NonNullable<Platform['progress']> = (text) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text } }));
+
+export const browserPlatform: Platform = { progress, graphics, pdfReader, pdfAssets, media, pandoc, pwnedRange, exchangeRates, cpiInflation, wordList, babyNames, icons, openpgp, pronunciations, typescriptCheck, symbolic, stylesheets, sqlite, jq, regexTimer, libraries, grammar, translator, spellDictionary, wordnet, heavy, harfbuzzSubset, fontTools, ipTables, inference };

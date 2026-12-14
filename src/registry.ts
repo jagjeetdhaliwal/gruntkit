@@ -1,7 +1,7 @@
-import { pdfjsError, ToolError, UnsupportedError } from './errors.ts';
+import { ParamError, pdfjsError, ToolError, UnsupportedError } from './errors.ts';
 import type { Platform } from './platform.ts';
 
-export { ToolError, UnsupportedError };
+export { ParamError, ToolError, UnsupportedError };
 
 // The registry is the single source of truth. An engine does the work; a tool
 // is an engine plus a preset. MCP, the CLI, the catalog and the website are
@@ -19,6 +19,8 @@ export interface Param {
   default?: string | number | boolean;
   /** Allowed values when type is `enum`. */
   values?: readonly string[];
+  /** For `enum`: how a value reads in the web form's list, where its name alone says little ("Fraktur (𝔄𝔟𝔠)"). */
+  valueLabels?: Readonly<Record<string, string>>;
   /** For `file`: accept several files; the engine then receives an array. */
   multiple?: boolean;
   /** For `file`: accepted kinds, as extensions or MIME patterns (".pdf", "image/*"). */
@@ -46,6 +48,8 @@ export interface FileData {
   /** MIME type, or "application/octet-stream" when unknown. */
   type: string;
   bytes: Uint8Array;
+  /** A few words the web page shows over the file's preview, when its name does not say what it is ("Red-blind (protanopia)"). */
+  caption?: string;
 }
 
 export interface ToolResult {
@@ -73,8 +77,9 @@ export interface Engine {
    * How the web page shows the result text. `pre`: lines are never wrapped (ASCII art, which wrapping scatters);
    * `sans`: a proportional font, for text the code font draws badly (stacked combining marks).
    * `crisp`: image previews are scaled without smoothing, so dithering and pixel blocks stay visible.
+   * `original`: the result pictures are versions of the input picture, so the page shows the input first, beside them.
    */
-  display?: { pre?: boolean; sans?: boolean; crisp?: boolean };
+  display?: { pre?: boolean; sans?: boolean; crisp?: boolean; original?: boolean };
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }
@@ -129,7 +134,9 @@ export function parseDecimal(text: string): number | undefined {
 
 function coerce(tool: Tool, key: string, param: Param, value: unknown): unknown {
   const fail = (expected: string): never => {
-    throw new ToolError(`${tool.id}: "${key}" must be ${expected}`);
+    // An empty box on a form ("" for a number) is a value not given yet, not a wrong one.
+    if (value === '' || (Array.isArray(value) && value.length === 0)) throw new ParamError(`${tool.id}: "${key}" is empty; it must be ${expected}`, key, true);
+    throw new ParamError(`${tool.id}: "${key}" must be ${expected}`, key, false);
   };
   switch (param.type) {
     case 'string':
@@ -175,7 +182,7 @@ export function resolveArgs(tool: Tool, raw: Args = {}): Args {
     const value = raw[key];
     if (value === undefined || value === null) {
       if (param.default !== undefined) args[key] = param.default;
-      else if (param.required) throw new ToolError(`${tool.id}: missing required parameter "${key}"`);
+      else if (param.required) throw new ParamError(`${tool.id}: missing required parameter "${key}"`, key, true);
       continue;
     }
     args[key] = coerce(tool, key, param, value);

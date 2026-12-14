@@ -81,6 +81,11 @@ export interface Platform {
   /** FFmpeg: the system binaries in Node, ffmpeg.wasm in browsers (see engines/media/). */
   media?: Media;
   /**
+   * How a long run is going, for the person waiting ("Rendering page 3 of 120…"): the web page shows it in its
+   * status line. Optional: engines call it as `platform.progress?.(…)`.
+   */
+  progress?: (text: string) => void;
+  /**
    * Pandoc, for document conversion (see engines/pandoc/): in browsers, the official pandoc.wasm in a worker,
    * downloaded when a conversion first runs; in Node, a pandoc.wasm run with node:wasi or a pandoc program.
    */
@@ -282,7 +287,8 @@ export interface JxlDecoder {
   decode(bytes: Uint8Array): { width: number; height: number; data: Uint8ClampedArray } | null;
 }
 export interface JxlEncoder {
-  encode(data: Uint8ClampedArray, width: number, height: number, options: Record<string, unknown>): Uint8Array | null;
+  /** Null when it fails (out of memory). The browser's runs in a worker, so it answers later. */
+  encode(data: Uint8ClampedArray, width: number, height: number, options: Record<string, unknown>): Uint8Array | null | Promise<Uint8Array | null>;
 }
 
 /** OpenJPEG's decoder (BSD-2-Clause) as built by @cornerstonejs/codec-openjpeg. */

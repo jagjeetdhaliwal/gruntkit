@@ -411,7 +411,8 @@
     "severity": "ux",
     "where": "Mother/Father height with unit in",
     "what": "In inches the parents' heights must be typed as total inches (64, 70); the way Americans and Britons know their height, 5 ft 4 in / 5'4\", cannot be entered, and the number box would not take it.",
-    "suggestion": "Add a ft+in option (two boxes or a text box accepting 5'4\" and 5 ft 4)."
+    "suggestion": "Add a ft+in option (two boxes or a text box accepting 5'4\" and 5 ft 4).",
+    "fixed": "Heights are now text that takes a plain number in the chosen unit, a number with its own unit (163 cm, 64 in), or feet and inches (5'4\", 5 ft 4, 5′4″); numbers from agents still work. Probe cases n-feet-inches, n-own-unit, b-words added."
    },
    {
     "severity": "ux",

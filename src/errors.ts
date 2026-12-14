@@ -6,6 +6,21 @@ export class ToolError extends Error {
   }
 }
 
+/**
+ * A refusal from the shared parameter checks (src/registry.ts): which parameter, and whether it was left out or
+ * empty. The message names the tool for agents and the command line; a page says it its own way.
+ */
+export class ParamError extends ToolError {
+  readonly key: string;
+  /** Left out, or given as an empty value. */
+  readonly empty: boolean;
+  constructor(message: string, key: string, empty: boolean) {
+    super(message);
+    this.key = key;
+    this.empty = empty;
+  }
+}
+
 /** Quoted input past this many characters is cut short in a refusal. */
 const QUOTE_LIMIT = 200;
 

@@ -111,8 +111,9 @@ export async function encodeJxl(pixels: Pixels, options: { quality: number; loss
   const settings = { effort: options.effort, quality: options.lossless ? 100 : options.quality, progressive: false, epf: -1, lossyPalette: false, decodingSpeedTier: 0, photonNoiseIso: 0, lossyModular: false, lossless: options.lossless };
   let out: Uint8Array | null;
   try {
-    out = encoder.encode(data, pixels.width, pixels.height, settings);
-  } catch {
+    out = await encoder.encode(data, pixels.width, pixels.height, settings);
+  } catch (error) {
+    if (error instanceof ToolError) throw error; // cancelled, or the encoder could not be loaded
     out = null;
   }
   if (!out) throw new ToolError(`The JPEG XL encoder could not write this ${pixels.width} x ${pixels.height} image (most likely it ran out of memory); try a lower effort or a smaller image`);

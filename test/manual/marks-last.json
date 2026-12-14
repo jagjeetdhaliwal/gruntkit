@@ -1,0 +1,82 @@
+[
+ {
+  "key": "tools-design-01#golden-ratio#1",
+  "status": "fixed",
+  "note": "Shared checks (src/registry.ts) now throw ParamError (src/errors.ts) with the key and whether the value was empty; CLI/MCP say 'golden-ratio: \"value\" is empty; it must be a number', the page says 'Enter a value for “Value”.' (or 'Choose a file for …') and drops the tool-id prefix from other field refusals. Probe case golden-ratio b-empty-value added."
+ },
+ {
+  "key": "tools-images-03#sprite-sheet-generator#0",
+  "status": "fixed",
+  "note": "The page adds Copy CSS / Copy HTML buttons beside Copy result for any result whose data carries css or html code that is not the whole text (sprite sheet, CSS layout, SVG-to-data-URI, superellipse). No engine change."
+ },
+ {
+  "key": "tools-images-04#image-color-blindness#0",
+  "status": "fixed",
+  "note": "FileData gets an optional caption (adapters ignore it); the engine captions each picture in plain words (\"Red-blind (protanopia), about 1% of men\") and sets display.original, so the page shows the input first, captioned Original, in a two-column grid at one size."
+ },
+ {
+  "key": "tools-images-05#photo-print-layout#2",
+  "status": "fixed",
+  "note": "The page draws the first sheet of the PDF with pdf.js (renderPdfPage) above the download, captioned \"Sheet 1 of N, as it will print\" (web/src/print-preview.ts, loaded only for these tools)."
+ },
+ {
+  "key": "tools-images-05#poster-tile-print#0",
+  "status": "fixed",
+  "note": "Engine data now gives sheetCm and overlapCm; the page draws the picture with each sheet outlined and labelled R1 C1… (as printed in the PDF margins), blank parts of the last row in grey. Probe case n-sheet-geometry added."
+ },
+ {
+  "key": "tools-images-06#emoji-to-image#1",
+  "status": "fixed",
+  "note": "Summary already led and only one preview showed. The page now gives the favicon <link> line its own row with a Copy button, and folds the SVG markup the preview already shows under \"Show the SVG code\" (with Copy SVG code); Copy result still copies everything."
+ },
+ {
+  "key": "tools-images-06#identicon-generator#0",
+  "status": "fixed",
+  "note": "Summary and pattern already came first and the double preview was gone; the SVG markup is now folded under \"Show the SVG code\" (same general code path as emoji-to-image), so the readable lines are not pushed down."
+ },
+ {
+  "key": "tools-images-06#image-to-stl-lithophane#0",
+  "status": "fixed",
+  "note": "The page draws an estimated backlit view (warm light fading exponentially with thickness) from the input picture and the engine data at the model's grid; engine data now also says invert. Probe case n-invert-in-data added."
+ },
+ {
+  "key": "tools-images-06#jpg-to-jxl#2",
+  "status": "fixed",
+  "note": "libjxl now runs in a worker (web/src/jxl.ts, jxl-worker.ts): status shows \"Loading the JPEG XL encoder…\" then \"Encoding JPEG XL…\" with Cancel, and the main thread stays responsive. Note: a 4000x3000 synthetic test image runs out of encoder memory at effort 7 on Node as well, so that limit predates this change."
+ },
+ {
+  "key": "tools-pdf-03#pdf-to-images#1",
+  "status": "fixed",
+  "note": "New optional platform.progress (the browser sends it to the status line through the existing gruntkit:media channel); the shared PDF renderer reports \"Rendering page 37 of 120…\", so every render tool gets it. Checked on a 40-page PDF."
+ },
+ {
+  "key": "tools-security-01#password-generate#3",
+  "status": "fixed",
+  "note": "A result that is several long unbroken values, one a line (passwords, keys), is shown with each value on its own alternately shaded row; the text copied is unchanged."
+ },
+ {
+  "key": "tools-text-01#fancy-text-generator#3",
+  "status": "fixed",
+  "note": "Param gets optional valueLabels; the fancy-text engine labels each style with a sample (\"Fraktur (𝔄𝔟𝔠)\", \"All styles\") and the page uses them in the dropdown."
+ },
+ {
+  "key": "tools-text-02#whitespace-visualizer#0",
+  "status": "fixed",
+  "note": "Page tile labels per engine: \"Line breaks (LF)\", \"Windows line breaks (CR LF)\", \"Old Mac line breaks (CR)\", \"Other invisible characters\", \"Lines ending in spaces or tabs\"."
+ },
+ {
+  "key": "tools-text-02#text-analyzer#0",
+  "status": "fixed",
+  "note": "Results whose text is only the data written out as key: value lines (up to 16 numbers or short words) now show as labelled tiles; *ingSeconds keys read \"Reading time\" / \"Speaking time\" and are formatted \"13 s\" / \"2 min 0 s\"."
+ },
+ {
+  "key": "tools-utilities-04#child-height-predictor#0",
+  "status": "fixed",
+  "note": "Heights are now text that takes a plain number in the chosen unit, a number with its own unit (163 cm, 64 in), or feet and inches (5'4\", 5 ft 4, 5′4″); numbers from agents still work. Probe cases n-feet-inches, n-own-unit, b-words added."
+ },
+ {
+  "key": "ffmpeg-progress",
+  "status": "fixed",
+  "note": "The ffmpeg.wasm runner (web/src/media-core.ts) reads the first input's length with ffprobe, adds -progress pipe:1 to each command and turns out_time_us into \"Processing: 42%…\" (with step i of n for multi-command jobs, respecting -ss/-t/-to); the worker posts it and media.ts shows it in the status line with a Cancel that stops the worker. test/media.test.ts now runs every media example on ffmpeg.wasm with progress on and checks progress was reported. Checked on a 40 s video: 0%…99% then Done; Cancel works."
+ }
+]

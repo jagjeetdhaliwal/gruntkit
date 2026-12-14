@@ -215,18 +215,36 @@ const feetInches = (cm: number): string => {
   return `${feet} ft ${rest} in`;
 };
 
+/**
+ * A parent's height in cm: a number in `unit`, a number with its own unit ("163 cm", "64 in"), or feet and inches the
+ * way Americans and Britons give their height ("5'4\"", "5 ft 4", "5′4″", "5 feet 4 inches").
+ */
+function heightCm(value: unknown, name: string, unit: string): number {
+  if (typeof value === 'number') return value * (unit === 'in' ? CM_PER_IN : 1);
+  const text = String(value).trim().toLowerCase().replace(/[’′]/g, "'").replace(/[”″]|''/g, '"');
+  const plain = parseDecimal(text);
+  if (plain !== undefined) return plain * (unit === 'in' ? CM_PER_IN : 1);
+  const n = String.raw`(\d+(?:\.\d+)?)`;
+  const feet = new RegExp(String.raw`^${n}\s*(?:'|ft\.?|feet|foot)\s*(?:${n}\s*(?:"|in\.?|inch|inches)?)?$`).exec(text);
+  if (feet) return (Number(feet[1]) * 12 + Number(feet[2] ?? 0)) * CM_PER_IN;
+  const own = new RegExp(String.raw`^${n}\s*(cm|in\.?|inch|inches|")$`).exec(text);
+  if (own) return Number(own[1]) * (own[2] === 'cm' ? 1 : CM_PER_IN);
+  throw new ToolError(text === ''
+    ? `"${name}" is empty: give a height such as 163, 64 or 5'4"`
+    : `"${name}" must be a height such as 163 (in the chosen unit), 163 cm, 64 in or 5'4" (got "${String(value).trim().slice(0, 20)}")`);
+}
+
 export const childHeight: Engine = {
   id: 'calc-child-height',
   params: {
-    motherHeight: num('The mother\'s height, in unit.'),
-    fatherHeight: num('The father\'s height, in unit.'),
+    motherHeight: { type: 'string', required: true, description: 'The mother\'s height in the chosen unit (163, or 64 for inches), or in feet and inches such as 5\'4" or 5 ft 4.' },
+    fatherHeight: { type: 'string', required: true, description: 'The father\'s height in the chosen unit (178, or 70 for inches), or in feet and inches such as 5\'10" or 5 ft 10.' },
     sex: { type: 'enum', values: ['boy', 'girl'], required: true, description: 'The child\'s sex, which shifts the estimate by 6.5 cm.' },
-    unit: { type: 'enum', values: ['cm', 'in'], default: 'cm', description: 'Unit of the parents\' heights.' },
+    unit: { type: 'enum', values: ['cm', 'in'], default: 'cm', description: 'Unit of heights given as a plain number; feet and inches (5\'4") are read as such whatever this is.' },
   },
   run({ motherHeight, fatherHeight, sex, unit }) {
-    const toCm = unit === 'in' ? CM_PER_IN : 1;
-    const mother = motherHeight * toCm;
-    const father = fatherHeight * toCm;
+    const mother = heightCm(motherHeight, 'motherHeight', unit);
+    const father = heightCm(fatherHeight, 'fatherHeight', unit);
     for (const [name, value] of [['motherHeight', mother], ['fatherHeight', father]] as const) {
       need(value >= 100 && value <= 250, `"${name}" must be an adult height between 100 and 250 cm (39 to 98 in)`);
     }

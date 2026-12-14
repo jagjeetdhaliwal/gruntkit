@@ -12,7 +12,9 @@ export type Request = Message & { id: number; base: string };
 export type Reply =
   | { id: number; ok: true; value: unknown }
   | { id: number; ok: false; error: { name: string; message: string } }
-  | { progress: { loaded: number; total: number } };
+  | { progress: { loaded: number; total: number } }
+  /** How far the running job has got, in words ("Processing: 42%…"). */
+  | { status: string };
 
 const scope = self as unknown as { postMessage(message: Reply, transfer?: Transferable[]): void; onmessage: ((event: MessageEvent) => void) | null; location: Location };
 
@@ -46,7 +48,7 @@ function load(base: string): Promise<Media> {
       import(/* @vite-ignore */ new URL('ffmpeg-core.js', base).href).then((module) => module.default as CoreFactory),
       download(new URL('ffmpeg-core.wasm', base).href),
     ]);
-    return coreMedia(fromModule(factory, await WebAssembly.compile(wasm)));
+    return coreMedia(fromModule(factory, await WebAssembly.compile(wasm)), (status) => scope.postMessage({ status }));
   })().catch((error: unknown) => {
     media = undefined; // Let the next request try again.
     throw error;

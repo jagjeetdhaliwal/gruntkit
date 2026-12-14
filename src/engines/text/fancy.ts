@@ -101,11 +101,17 @@ function toPlain(input: string): string {
   return plain === input ? plain : plain.normalize('NFC');
 }
 
+/** Each style in the web form's list with a sample of it, since names like "fraktur" mean little: "Fraktur (𝔄𝔟𝔠)". */
+const STYLE_LABELS: Record<string, string> = {
+  all: 'All styles',
+  ...Object.fromEntries(FANCY_STYLES.map((name) => [name, `${name.charAt(0).toUpperCase()}${name.slice(1).replace(/-/g, ' ')} (${apply('Abc', name)})`])),
+};
+
 export const fancyText: Engine = {
   id: 'fancy-text',
   params: {
     input: { type: 'text', description: 'The text to restyle. Letters A to Z (accented ones keep their accent) and, in some styles, digits are restyled; symbols and other alphabets stay as they are.', required: true },
-    style: { type: 'enum', values: ['all', ...FANCY_STYLES], description: 'Which style to produce; "all" returns every style, one per line.', default: 'all' },
+    style: { type: 'enum', values: ['all', ...FANCY_STYLES], valueLabels: STYLE_LABELS, description: 'Which style to produce; "all" returns every style, one per line.', default: 'all' },
     direction: { type: 'enum', values: ['fancy', 'plain'], description: 'fancy: plain text to styled Unicode; plain: styled Unicode back to ASCII.', default: 'fancy' },
   },
   run({ input, style, direction }) {

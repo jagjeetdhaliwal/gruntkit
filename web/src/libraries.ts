@@ -6,7 +6,7 @@ import { UnsupportedError } from '../../src/errors.ts';
 import { startDjvu } from '../../src/engines/djvu/start.ts';
 import { DJVUJS_FILE, DJVUJS_SHA256, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { once, opencvReady, startQpdf, type EmscriptenFactory } from '../../src/engines/wasm/start.ts';
-import type { HeifLib, JxlDecoder, JxlEncoder, Libraries, OpenJpegLib } from '../../src/platform.ts';
+import type { HeifLib, JxlDecoder, Libraries, OpenJpegLib } from '../../src/platform.ts';
 
 /** Progress for whatever page is listening: the tool page shows it in its status line, as it does for FFmpeg. */
 const announce = (text: string) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text } }));
@@ -67,8 +67,9 @@ export const browserLibraries: Libraries = {
     return module.default();
   }),
   jxlDecoder: once(() => emscripten<JxlDecoder>('the JPEG XL decoder', () => Promise.all([import('@jsquash/jxl/codec/dec/jxl_dec.js'), import('@jsquash/jxl/codec/dec/jxl_dec.wasm?url')]))),
-  // The single-threaded encoder: the site is not cross-origin isolated, so the threaded builds could never start.
-  jxlEncoder: once(() => emscripten<JxlEncoder>('the JPEG XL encoder', () => Promise.all([import('@jsquash/jxl/codec/enc/jxl_enc.js'), import('@jsquash/jxl/codec/enc/jxl_enc.wasm?url')]))),
+  // The single-threaded encoder (the site is not cross-origin isolated, so the threaded builds could never start),
+  // run in a worker: a large photo takes many seconds, which froze the page on the main thread.
+  jxlEncoder: once(async () => (await import('./jxl.ts')).workerJxlEncoder),
   openjpeg: once(() => emscripten<OpenJpegLib>('the JPEG 2000 decoder', () => Promise.all([import('@cornerstonejs/codec-openjpeg/decodewasmjs'), import('@cornerstonejs/codec-openjpeg/decodewasm?url')]))),
   magick: once(async () => {
     const [magick, url] = await Promise.all([import('@imagemagick/magick-wasm'), import('@imagemagick/magick-wasm/magick.wasm?url')]);

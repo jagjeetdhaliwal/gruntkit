@@ -308,7 +308,8 @@
     "severity": "ux",
     "where": "result",
     "what": "There is no preview of the sheet, only a PDF download, so you can't check the crop, the turning or the count before printing. The same is true of poster-tile-print.",
-    "suggestion": "Render page 1 of the PDF (or a canvas mock-up of the sheet) as the result preview."
+    "suggestion": "Render page 1 of the PDF (or a canvas mock-up of the sheet) as the result preview.",
+    "fixed": "The page draws the first sheet of the PDF with pdf.js (renderPdfPage) above the download, captioned \"Sheet 1 of N, as it will print\" (web/src/print-preview.ts, loaded only for these tools)."
    },
    {
     "severity": "copy",
@@ -329,7 +330,8 @@
     "severity": "ux",
     "where": "result",
     "what": "There is only a PDF download, with no picture of how the image falls across the sheets. With 24 sheets you can't see the grid or which sheet holds what without opening the PDF.",
-    "suggestion": "Show the picture with the sheet grid drawn over it, labelled with the row and column numbers used in the PDF."
+    "suggestion": "Show the picture with the sheet grid drawn over it, labelled with the row and column numbers used in the PDF.",
+    "fixed": "Engine data now gives sheetCm and overlapCm; the page draws the picture with each sheet outlined and labelled R1 C1… (as printed in the PDF margins), blank parts of the last row in grey. Probe case n-sheet-geometry added."
    },
    {
     "severity": "copy",

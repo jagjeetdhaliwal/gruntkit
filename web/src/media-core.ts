@@ -44,13 +44,55 @@ export const COMMAND_TIMEOUT_MS = 10 * 60_000;
 const DIR = '/job';
 const safeName = (name: string) => /^[A-Za-z0-9._-]+$/.test(name) && !name.startsWith('.');
 
-export function coreMedia(newCore: () => Promise<FFmpegCore>): Media {
+/** The length of a job file in seconds, from ffprobe; undefined when it has none (a still picture) or cannot be read. */
+function lengthOf(core: FFmpegCore, call: (kind: 'exec' | 'ffprobe', args: string[]) => unknown, name: string): number | undefined {
+  // Written outside the job directory, so it is not taken for an output.
+  const report = '/length.json';
+  try {
+    call('ffprobe', [...probeArgs(), name, '-o', report]);
+    const parsed = JSON.parse(new TextDecoder().decode(core.FS.readFile(report, { encoding: 'binary' }))) as { format?: { duration?: string } };
+    const length = Number(parsed.format?.duration);
+    return Number.isFinite(length) && length > 0 ? length : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Seconds from an ffmpeg time: plain seconds ("12.5") or [HH:]MM:SS[.ms]. */
+function seconds(text: string | undefined): number | undefined {
+  if (text === undefined) return undefined;
+  const parts = text.split(':').map(Number);
+  if (parts.some((part) => !Number.isFinite(part))) return undefined;
+  return parts.reduce((total, part) => total * 60 + part, 0);
+}
+
+/** How long a command's output runs, from the input's length and any -ss, -t or -to it gives. */
+function outputLength(args: string[], inputLength: number): number {
+  const option = (name: string) => { const at = args.lastIndexOf(name); return at >= 0 ? seconds(args[at + 1]) : undefined; };
+  const start = option('-ss') ?? 0;
+  const length = option('-t') ?? (option('-to') !== undefined ? option('-to')! - start : inputLength - start);
+  return Math.min(length, inputLength - start);
+}
+
+/**
+ * Runs media jobs. `onProgress`, when given, hears how far each command has got ("Processing: 42%…"): FFmpeg is
+ * asked to write its progress (`-progress pipe:1`), and its output time is measured against the input's length.
+ */
+export function coreMedia(newCore: () => Promise<FFmpegCore>, onProgress?: (text: string) => void): Media {
+  /** Where a running command has got to, in seconds of output; reported to onProgress. */
+  let progress: ((outSeconds: number) => void) | undefined;
   /** A fresh instance with the inputs written to /job, its working directory, and a log of what ffmpeg printed. */
   async function open(inputs: MediaFile[]) {
     for (const file of inputs) if (!safeName(file.name)) throw new Error(`unsafe job file name: ${file.name}`);
     const core = await newCore();
     let log: string[] = [];
     core.setLogger(({ type, message }) => {
+      // -progress writes key=value lines to standard output; out_time_us is the output's length so far.
+      if (type === 'stdout') {
+        const done = /^out_time_us=(\d+)/.exec(message);
+        if (done) progress?.(Number(done[1]) / 1e6);
+        return;
+      }
       if (type !== 'stderr' || message.startsWith('Aborted(')) return;
       log.push(message);
       if (log.length > 50) log = log.slice(-50);
@@ -90,15 +132,34 @@ export function coreMedia(newCore: () => Promise<FFmpegCore>): Media {
       const BATCH = 20;
       const given = new Set(job.inputs.map((file) => file.name));
       let carried: MediaFile[] = [];
-      for (let from = 0; from < Math.max(1, job.commands.length); from += BATCH) {
-        const { core, call } = await open([...job.inputs, ...carried]);
-        for (const args of job.commands.slice(from, from + BATCH)) call('exec', args);
-        carried = core.FS.readdir(DIR).filter((name) => name !== '.' && name !== '..' && !given.has(name))
-          .map((name) => ({ name, bytes: core.FS.readFile(`${DIR}/${name}`, { encoding: 'binary' }) }));
+      let inputLength: number | undefined;
+      try {
+        for (let from = 0; from < Math.max(1, job.commands.length); from += BATCH) {
+          const { core, call } = await open([...job.inputs, ...carried]);
+          // The first input's length, read once, is what progress is measured against.
+          if (onProgress && from === 0 && job.inputs[0]) inputLength = lengthOf(core, call, job.inputs[0].name);
+          job.commands.slice(from, from + BATCH).forEach((args, i) => {
+            const step = from + i;
+            const total = inputLength ? outputLength(args, inputLength) : 0;
+            let shown = -1;
+            progress = total > 0 ? (outSeconds) => {
+              const percent = Math.min(99, Math.floor((outSeconds / total) * 100));
+              if (percent <= shown) return;
+              shown = percent;
+              onProgress!(`Processing${job.commands.length > 1 ? ` (step ${step + 1} of ${job.commands.length})` : ''}: ${percent}%…`);
+            } : undefined;
+            call('exec', progress ? ['-progress', 'pipe:1', '-nostats', ...args] : args);
+          });
+          carried = core.FS.readdir(DIR).filter((name) => name !== '.' && name !== '..' && !given.has(name))
+            .map((name) => ({ name, bytes: core.FS.readFile(`${DIR}/${name}`, { encoding: 'binary' }) }));
+        }
+      } finally {
+        progress = undefined;
       }
       return carried.sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
     },
     async probe(file, options) {
+      progress = undefined;
       const { core, call } = await open([file]);
       const fail = call('ffprobe', [...probeArgs(options?.countFrames), file.name, '-o', 'probe.json']);
       let parsed: { format?: unknown } | undefined;

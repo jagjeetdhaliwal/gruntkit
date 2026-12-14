@@ -211,7 +211,8 @@ export const posterTilePrint: Engine = {
     const notes = [`Print at 100% ("actual size"). The finished poster is ${cm(posterW)} x ${cm(posterH)} cm, at ${dpi} DPI.`];
     if (dpi < 72) notes.push(`At ${dpi} DPI the picture will look blocky up close; a larger picture or fewer sheets gives a sharper poster`);
     return pdfResult(doc, `${(file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'poster')}-poster.pdf`,
-      { across: args.across, down, sheets: args.across * down, posterCm: { width: cm(posterW), height: cm(posterH) }, dpi },
+      // The printed area of each sheet and the overlap say where every sheet falls on the picture (the page draws it).
+      { across: args.across, down, sheets: args.across * down, posterCm: { width: cm(posterW), height: cm(posterH) }, dpi, sheetCm: { width: cm(printW), height: cm(printH) }, overlapCm: cm(overlap) },
       `${args.across} x ${down} = ${args.across * down} ${paperName(args.paper)} sheet${args.across * down === 1 ? '' : 's'}. ${notes.join(' ')}`);
   },
 };

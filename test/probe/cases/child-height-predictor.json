@@ -19,6 +19,9 @@
   {"id": "b-too-short", "kind": "breaking", "title": "a 99 cm parent", "args": {"motherHeight": 99, "fatherHeight": 180, "sex": "boy"}, "outcome": "refused"},
   {"id": "b-cm-as-inches", "kind": "breaking", "title": "centimetres given with unit in", "args": {"motherHeight": 165, "fatherHeight": 180, "sex": "girl", "unit": "in"}, "outcome": "refused"},
   {"id": "b-no-sex", "kind": "breaking", "title": "no sex given", "args": {"motherHeight": 165, "fatherHeight": 180}, "outcome": "refused"},
-  {"id": "b-negative", "kind": "breaking", "title": "a negative height", "args": {"motherHeight": -165, "fatherHeight": 180, "sex": "boy"}, "outcome": "refused"}
+  {"id": "b-negative", "kind": "breaking", "title": "a negative height", "args": {"motherHeight": -165, "fatherHeight": 180, "sex": "boy"}, "outcome": "refused"},
+  {"id": "n-feet-inches", "kind": "normal", "title": "heights in feet and inches, 5'4\" and 5 ft 10", "args": {"motherHeight": "5'4\"", "fatherHeight": "5 ft 10", "sex": "boy"}, "expect": {"data": {"predictedCm": 176.7, "predictedIn": 69.6}}, "source": "Added after the by-hand review (2026-12-14): feet and inches could not be entered; by hand: 64 in = 162.56 cm, 70 in = 177.8 cm, (162.56 + 177.8 + 13) / 2 = 176.68"},
+  {"id": "n-own-unit", "kind": "normal", "title": "a height with its own unit (163 cm) while the unit is inches", "args": {"motherHeight": "163 cm", "fatherHeight": "70", "sex": "girl", "unit": "in"}, "expect": {"data": {"predictedCm": 163.9}}, "source": "Added after the by-hand review (2026-12-14): by hand: 70 in = 177.8 cm, (163 + 177.8 - 13) / 2 = 163.9"},
+  {"id": "b-words", "kind": "breaking", "title": "a height in words", "args": {"motherHeight": "five foot four", "fatherHeight": "180", "sex": "boy"}, "expect": {"error": "must be a height"}, "source": "Added after the by-hand review (2026-12-14): text that is not a height is refused with examples"}
  ]
 }

@@ -18,8 +18,8 @@ let ready = false;
 let next = 0;
 const pending = new Map<number, Pending>();
 
-/** Progress for whatever page is listening (the tool page shows it in its status line). */
-const announce = (text: string) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text } }));
+/** Progress for whatever page is listening (the tool page shows it in its status line, with Cancel when one is given). */
+const announce = (text: string, cancel?: () => void) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text, cancel } }));
 
 function stop(error: Error): void {
   worker?.terminate();
@@ -35,6 +35,8 @@ function start(): Worker {
   const created = new Worker(new URL('./media-worker.ts', import.meta.url), { type: 'module', name: 'ffmpeg' });
   created.onmessage = (event: MessageEvent<Reply>) => {
     const reply = event.data;
+    // A long job can be stopped: the worker is ended, and the next job starts a fresh one.
+    if ('status' in reply) { announce(reply.status, () => stop(new ToolError('Stopped: you cancelled it before it finished'))); return; }
     if ('progress' in reply) {
       const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
       const { loaded, total } = reply.progress;

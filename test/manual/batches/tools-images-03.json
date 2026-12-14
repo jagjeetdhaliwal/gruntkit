@@ -422,7 +422,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The CSS is only part of the result text, after the summary lines, so 'Copy result' copies the summary and file line along with the CSS, and there is no stylesheet to download next to sprites.png.",
-    "suggestion": "Offer a sprites.css download (or a 'Copy CSS' button) alongside the PNG."
+    "suggestion": "Offer a sprites.css download (or a 'Copy CSS' button) alongside the PNG.",
+    "fixed": "The page adds Copy CSS / Copy HTML buttons beside Copy result for any result whose data carries css or html code that is not the whole text (sprite sheet, CSS layout, SVG-to-data-URI, superellipse). No engine change."
    }
   ],
   "note": "Mixed sizes use cells as big as the largest sprite (an 800x600 image makes every cell 800x600); stated in the description, so not reported."

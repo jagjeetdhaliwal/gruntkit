@@ -80,7 +80,8 @@
     "severity": "ux",
     "where": "desktop result",
     "what": "The result box scrolls at 460px and is filled by the SVG markup and the long percent-encoded favicon line; the screenshot cuts off mid 'font-', so the codepoints and the note that the SVG looks different on Apple/Windows/Android are hidden, and the favicon line cannot be seen whole. The picture is also shown twice.",
-    "suggestion": "Lead with the short summary, give the favicon <link> its own copy button, show one preview."
+    "suggestion": "Lead with the short summary, give the favicon <link> its own copy button, show one preview.",
+    "fixed": "Summary already led and only one preview showed. The page now gives the favicon <link> line its own row with a Copy button, and folds the SVG markup the preview already shows under \"Show the SVG code\" (with Copy SVG code); Copy result still copies everything."
    }
   ]
  },
@@ -123,7 +124,8 @@
     "severity": "ux",
     "where": "desktop result",
     "what": "The result box is capped at 460px and scrolls; the raw SVG markup (about 20 lines at desktop width) fills it, so the readable parts - the #/. pattern and the summary line '5 x 5 cells, colour hsl(206, 52%, 53%) ...' - are hidden below its fold (only '..#..' is visible in the screenshot). The picture is also shown twice (once from data.svg, once as the file preview).",
-    "suggestion": "Put the summary line first and the SVG markup last (or behind a 'Show SVG code' toggle), and show one preview."
+    "suggestion": "Put the summary line first and the SVG markup last (or behind a 'Show SVG code' toggle), and show one preview.",
+    "fixed": "Summary and pattern already came first and the double preview was gone; the SVG markup is now folded under \"Show the SVG code\" (same general code path as emoji-to-image), so the readable lines are not pushed down."
    },
    {
     "severity": "ux",
@@ -151,7 +153,8 @@
     "severity": "ux",
     "where": "result, desktop and phone",
     "what": "The result shows only a text line and the download; there is no picture of what will print (not even the greyscale/backlit look), so a person cannot tell before a multi-hour print whether the photo is the right way round, too dark, or should be inverted.",
-    "suggestion": "Show a small preview of the greyscale thickness map as it will look lit from behind."
+    "suggestion": "Show a small preview of the greyscale thickness map as it will look lit from behind.",
+    "fixed": "The page draws an estimated backlit view (warm light fading exponentially with thickness) from the input picture and the engine data at the model's grid; engine data now also says invert. Probe case n-invert-in-data added."
    }
   ]
  },
@@ -274,7 +277,8 @@
     "severity": "ux",
     "where": "while encoding",
     "what": "Encoding runs on the main thread: a 12 MP photo freezes the page for ~18 s, 16 MP lossless for ~87 s, with no progress and no cancel. This is the known main-thread issue, notably worse here.",
-    "suggestion": "Run libjxl in a worker and show 'Encoding…' with a Cancel button."
+    "suggestion": "Run libjxl in a worker and show 'Encoding…' with a Cancel button.",
+    "fixed": "libjxl now runs in a worker (web/src/jxl.ts, jxl-worker.ts): status shows \"Loading the JPEG XL encoder…\" then \"Encoding JPEG XL…\" with Cancel, and the main thread stays responsive. Note: a 4000x3000 synthetic test image runs out of encoder memory at effort 7 on Node as well, so that limit predates this change."
    }
   ]
  },

@@ -205,7 +205,8 @@
     "severity": "ux",
     "where": "result while rendering (all render tools)",
     "what": "Rendering a 120-page PDF at the default 150 DPI took 6.7 s on this laptop, with only 'Working…' and no page count. On a phone or a 500-page file it takes much longer, and the person cannot tell whether it is progressing.",
-    "suggestion": "Show 'Rendering page 37 of 120' while working."
+    "suggestion": "Show 'Rendering page 37 of 120' while working.",
+    "fixed": "New optional platform.progress (the browser sends it to the status line through the existing gruntkit:media channel); the shared PDF renderer reports \"Rendering page 37 of 120…\", so every render tool gets it. Checked on a 40-page PDF."
    }
   ]
  },

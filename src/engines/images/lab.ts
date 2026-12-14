@@ -649,7 +649,7 @@ export const lithophane: Engine = {
     return {
       text: `${name}: ${round(widthMm)} x ${round(heightMm)} mm, ${thin} to ${thick} mm thick, ${nx} x ${ny} points, ${count} triangles, ${bytes.length} bytes, closed and ready to slice.\n`
         + 'Print it standing upright in white PLA at 100% infill with a small layer height, and hold it up to a light.',
-      data: { name, widthMm: round(widthMm), heightMm: round(heightMm), columns: nx, rows: ny, triangles: count, bytes: bytes.length, minThickness: thin, maxThickness: thick },
+      data: { name, widthMm: round(widthMm), heightMm: round(heightMm), columns: nx, rows: ny, triangles: count, bytes: bytes.length, minThickness: thin, maxThickness: thick, invert: args.invert === true },
       files: [{ name, type: 'model/stl', bytes }],
     };
   },

@@ -121,6 +121,11 @@ const CVD: Record<string, readonly number[]> = {
 };
 export const CVD_TYPES = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
 /** Plain names and how common each is, for the result line. */
+/** Each simulated picture's caption on the web page, in plain words first. */
+const CVD_CAPTION: Record<string, string> = {
+  protanopia: 'Red-blind (protanopia), about 1% of men', deuteranopia: 'Green-blind (deuteranopia), about 1% of men',
+  tritanopia: 'Blue-blind (tritanopia), rare', achromatopsia: 'No colour vision (achromatopsia), very rare',
+};
 const CVD_PLAIN: Record<string, string> = {
   protanopia: 'red-blind, about 1% of men', deuteranopia: 'green-blind, about 1% of men', tritanopia: 'blue-blind, rare', achromatopsia: 'no colour vision, very rare',
 };
@@ -153,6 +158,8 @@ export function simulate(image: ImageData, type: string): void {
 export const colorBlindness: Engine = {
   id: 'compose-color-blindness',
   outputsFiles: true,
+  // Checking a picture means comparing it with how it looks to others.
+  display: { original: true },
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to simulate.', required: true },
     type: { type: 'enum', values: [...CVD_TYPES, 'all'], description: 'Deficiency to simulate: protanopia (no L cones, red-blind), deuteranopia (no M cones, green-blind), tritanopia (no S cones, blue-blind), achromatopsia (no colour, luminance only), or all for one file of each.', default: 'deuteranopia' },
@@ -167,7 +174,8 @@ export const colorBlindness: Engine = {
     for (const type of types) {
       const image = getPixels(source);
       simulate(image, type);
-      produced.push(await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-${type}`, format, args.quality));
+      const made = await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-${type}`, format, args.quality);
+      produced.push({ ...made, file: { ...made.file, caption: CVD_CAPTION[type] } });
     }
     const plain = types.map((type) => `${CVD_PLAIN[type]} (${type})`);
     const text = plain.length === 1 ? `How the image looks to someone ${plain[0]}.` : `How the image looks to people with: ${plain.join(', ')}. Files are listed in that order.`;

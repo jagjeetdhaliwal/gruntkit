@@ -24,7 +24,8 @@
     "severity": "copy",
     "where": "result count tiles",
     "what": "Tiles are labelled \"lf\", \"crlf\", \"cr\" and \"other\": jargon a non-expert cannot read.",
-    "suggestion": "e.g. \"line breaks (LF)\", \"Windows line breaks (CR LF)\", \"old Mac line breaks (CR)\", \"other invisible characters\"."
+    "suggestion": "e.g. \"line breaks (LF)\", \"Windows line breaks (CR LF)\", \"old Mac line breaks (CR)\", \"other invisible characters\".",
+    "fixed": "Page tile labels per engine: \"Line breaks (LF)\", \"Windows line breaks (CR LF)\", \"Old Mac line breaks (CR)\", \"Other invisible characters\", \"Lines ending in spaces or tabs\"."
    },
    {
     "severity": "ux",
@@ -111,7 +112,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The result is a plain list of raw keys: \"charactersNoSpaces: 199\", \"averageWordsPerSentence: 5.25\", \"readingSeconds: 13\", \"speakingSeconds: 20\". Other pages in this batch show the same kind of numbers as labelled tiles (e.g. \"8 lines\").",
-    "suggestion": "Show labelled tiles in plain words (\"Characters without spaces\", \"Reading time 13 s\") and format times like reading-time does (\"2 min 0 s\")."
+    "suggestion": "Show labelled tiles in plain words (\"Characters without spaces\", \"Reading time 13 s\") and format times like reading-time does (\"2 min 0 s\").",
+    "fixed": "Results whose text is only the data written out as key: value lines (up to 16 numbers or short words) now show as labelled tiles; *ingSeconds keys read \"Reading time\" / \"Speaking time\" and are formatted \"13 s\" / \"2 min 0 s\"."
    }
   ]
  },

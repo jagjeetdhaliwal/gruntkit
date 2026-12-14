@@ -136,6 +136,18 @@
     "value": "phi"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-empty-value",
+   "kind": "breaking",
+   "title": "an empty value, as a cleared form box sends it",
+   "args": {
+    "value": ""
+   },
+   "expect": {
+    "error": "\"value\" is empty; it must be a number"
+   },
+   "source": "Added after the by-hand review (2026-12-14): an empty box said only \"must be a number\"; it now says the value is empty (the page asks \"Enter a value for Value\")"
   }
  ]
 }

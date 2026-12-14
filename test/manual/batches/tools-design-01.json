@@ -16,7 +16,8 @@
     "severity": "copy",
     "where": "result, empty Value field",
     "what": "Clearing the field and running gives 'golden-ratio: “Value” must be a number' — the error carries the tool id as a prefix and says 'must be a number' rather than asking for a value (a 0 gives the cleaner 'Value must be greater than 0').",
-    "suggestion": "For an empty required number say 'Enter a value' and drop the tool-id prefix."
+    "suggestion": "For an empty required number say 'Enter a value' and drop the tool-id prefix.",
+    "fixed": "Shared checks (src/registry.ts) now throw ParamError (src/errors.ts) with the key and whether the value was empty; CLI/MCP say 'golden-ratio: \"value\" is empty; it must be a number', the page says 'Enter a value for “Value”.' (or 'Choose a file for …') and drops the tool-id prefix from other field refusals. Probe case golden-ratio b-empty-value added."
    }
   ]
  },

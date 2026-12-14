@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import type { Media } from '../src/platform.ts';
 import { coreMedia, fromModule, type CoreFactory } from '../web/src/media-core.ts';
 
-export async function wasmMedia(): Promise<Media | undefined> {
+export async function wasmMedia(onProgress?: (text: string) => void): Promise<Media | undefined> {
   let dir: string;
   try {
     // The package exports only its entry points; the ESM build sits beside the UMD one.
@@ -20,5 +20,5 @@ export async function wasmMedia(): Promise<Media | undefined> {
   scope.location ??= { href: pathToFileURL(dir).href };
   const factory = (await import(pathToFileURL(`${dir}ffmpeg-core.js`).href)).default as CoreFactory;
   const module = await WebAssembly.compile(await readFile(`${dir}ffmpeg-core.wasm`));
-  return coreMedia(fromModule(factory, module));
+  return coreMedia(fromModule(factory, module), onProgress);
 }

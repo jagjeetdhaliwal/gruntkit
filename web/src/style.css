@@ -543,3 +543,28 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .downloads .tall-picture img { width: 100%; max-height: none; border: 0; }
 /* A tiny picture (an icon, a 10 x 4 test image) shown four times larger, its pixels kept square. */
 .downloads img.tiny { width: auto; height: auto; min-width: 0; flex-basis: auto; image-rendering: pixelated; zoom: 4; max-height: 65px; object-fit: contain; }
+
+/* Pieces of a result taken on their own (tool-page.ts codePieces): a tag to paste, folded SVG code. */
+.output-text .paste-tag, .output-text .code-fold { display: block; margin: 0.9em 0; }
+.output-text .paste-tag { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.output-text .code-piece { display: block; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; padding: 6px 8px; background: var(--line-soft); font: 12px/1.5 var(--mono); }
+.output-text .paste-tag .code-piece { max-height: 6.5em; }
+.output-text .code-fold .code-piece { max-height: 16em; margin: 6px 0; }
+.output-text .code-fold summary { cursor: pointer; font: 13px var(--sans); color: var(--dim); }
+.output-text .paste-tag .btn, .output-text .code-fold .btn { font-family: var(--sans); min-height: 32px; padding: 4px 10px; }
+/* Long unbroken values one a line (passwords): each on its own shaded row, so a wrapped one is still one. */
+.output-text .token-row { display: block; padding: 3px 6px; }
+.output-text .token-row:nth-child(odd) { background: var(--line-soft); }
+.copy-parts { display: contents; }
+/* Versions of one picture (colour-blindness), with the original, side by side with captions. */
+.downloads.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.downloads.compare li { align-content: flex-start; }
+.downloads.compare .download-all { grid-column: 1 / -1; }
+.file-caption { flex-basis: 100%; margin: 0; font-size: 14px; font-weight: 600; }
+/* What a print tool's PDF or STL will look like (print-preview.ts). */
+.print-preview { margin: 0 0 12px; display: grid; gap: 6px; justify-items: start; }
+.print-preview canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+.print-preview canvas.stretch { width: min(100%, 420px); }
+.print-preview figcaption { margin: 0; font-size: 13px; }
+/* Side by side, every version is drawn at the column's width, so they compare at one size. */
+.downloads.compare img, .downloads.compare img.tiny { width: 100%; height: auto; max-height: 360px; zoom: 1; object-fit: contain; }

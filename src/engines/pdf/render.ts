@@ -179,6 +179,8 @@ export async function openPdfRenderer(file: FileData, platform: Platform): Promi
       return sizeOf(await getPage(index));
     },
     async render(index, options = {}) {
+      // A long document takes a while: the page shows which page is being drawn.
+      if (doc.numPages > 1) platform.progress?.(`Rendering page ${index + 1} of ${doc.numPages}…`);
       const page = await getPage(index);
       const size = sizeOf(page);
       const scale = options.scale ?? (options.dpi ?? 72) / 72;

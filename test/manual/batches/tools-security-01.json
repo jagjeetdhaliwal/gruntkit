@@ -83,7 +83,8 @@
     "severity": "ux",
     "where": "result, length 256 x 100",
     "what": "Long passwords wrap in the result, and the wraps break after '-' characters, so wrapped lines and separate passwords look the same; there is no way to tell where one 256-character password ends.",
-    "suggestion": "Number the passwords or put a blank line / alternating shade between them when they wrap."
+    "suggestion": "Number the passwords or put a blank line / alternating shade between them when they wrap.",
+    "fixed": "A result that is several long unbroken values, one a line (passwords, keys), is shown with each value on its own alternately shaded row; the text copied is unchanged."
    }
   ]
  },

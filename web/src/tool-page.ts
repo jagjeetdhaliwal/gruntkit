@@ -5,7 +5,7 @@ import { relatedTools, sectionLink } from './related.ts';
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldCondition, fieldLabel, forPeople, humanName } from './labels.ts';
-import { UnsupportedError } from '../../src/errors.ts';
+import { ParamError, UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
@@ -175,7 +175,7 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
     return { key, param, control: input, el: h('div', { className: 'field wide' }, h('label', { htmlFor: id, textContent: labelText }), input, toggle, hint), read };
   }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: value === '' ? '(leave out)' : value, selected: value === param.default })));
+  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: param.valueLabels?.[value] ?? (value === '' ? '(leave out)' : value), selected: value === param.default })));
   // A text box shows its default, as a one-line field does, so the visitor sees what the tool will use.
   else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: param.default === undefined ? '' : String(param.default) });
   else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });
@@ -300,6 +300,63 @@ function keepTables(element: HTMLElement, text: string): void {
   element.replaceChildren(...runs.map((run) => h('span', { className: `${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}`, textContent: run.text.replace(/^\n+/, '') })));
 }
 
+/** A one-line HTML tag to paste into a page (a favicon's <link>): long, and easy to select only part of. */
+const PASTE_TAG = /^<(link|meta)\b[^\n]*>$/;
+
+/**
+ * Pieces of a result to take on their own: an HTML tag to paste gets its own Copy button, and SVG markup the picture
+ * already shows is folded under "Show the SVG code" instead of filling the box. False when the text has neither.
+ * The text itself is unchanged: Copy result still copies all of it.
+ */
+function codePieces(element: HTMLElement, text: string, svgShown: boolean): boolean {
+  const lines = text.split('\n');
+  const svgAt = svgShown ? lines.findIndex((line) => line.startsWith('<svg')) : -1;
+  const svgEnd = svgAt >= 0 ? lines.findIndex((line, i) => i >= svgAt && line.includes('</svg>')) : -1;
+  // The SVG is folded only when there is something else to read; a result that is only an SVG stays as it is.
+  const fold = svgEnd >= 0 && lines.some((line, i) => (i < svgAt || i > svgEnd) && line.trim() !== '');
+  const tags = lines.some((line) => PASTE_TAG.test(line) && line.length > 60);
+  if (!fold && !tags) return false;
+  const copyButton = (code: string, label: string, name: string) => {
+    const button = h('button', { type: 'button', className: 'btn', textContent: label, attrs: { 'aria-label': name } });
+    button.addEventListener('click', () => void copyText(code, button));
+    return button;
+  };
+  const parts: HTMLElement[] = [];
+  let plainRun: string[] = [];
+  const flush = () => {
+    // The blank line before a piece is the piece's own margin.
+    const run = plainRun.join('\n').replace(/^\n+|\n+$/g, '');
+    if (run) parts.push(h('span', { className: 'wrap-block', textContent: run }));
+    plainRun = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (fold && i === svgAt) {
+      flush();
+      const svg = lines.slice(svgAt, svgEnd + 1).join('\n');
+      parts.push(h('details', { className: 'code-fold' }, h('summary', { textContent: 'Show the SVG code' }),
+        h('code', { className: 'code-piece', textContent: svg }), copyButton(svg, 'Copy SVG code', 'Copy the SVG code')));
+      i = svgEnd;
+    } else if (PASTE_TAG.test(line) && line.length > 60) {
+      flush();
+      parts.push(h('span', { className: 'paste-tag' }, h('code', { className: 'code-piece', textContent: line }), copyButton(line, 'Copy', `Copy the ${/^<(\w+)/.exec(line)![1]} tag`)));
+    } else plainRun.push(line);
+  }
+  flush();
+  element.replaceChildren(...parts);
+  return true;
+}
+
+/**
+ * A list of long unbroken values, one a line (passwords, keys): wrapped, one cannot tell where each ends, so each
+ * sits on its own shaded row.
+ */
+function tokenRows(element: HTMLElement, text: string): void {
+  const lines = text.split('\n');
+  if (lines.length < 2 || lines.some((line) => line === '' || /\s/.test(line)) || Math.max(...lines.map((line) => line.length)) <= 40) return;
+  element.replaceChildren(...lines.map((line) => h('span', { className: 'token-row', textContent: line })));
+}
+
 /** Longer argument values are shown in the command as read from a file. */
 const LONG_ARGUMENT = 500;
 
@@ -386,16 +443,51 @@ function related(pageId: string, targetId: string): HTMLElement | '' {
     h('a', { href: `/${section.slug}`, className: 'small-link', textContent: sectionLink(section.heading) }));
 }
 
-/** A flat record of numbers (word counts, sizes) shown as large figures beside the text. */
-function tiles(data: unknown): HTMLElement | '' {
+/** Tile labels a key's name cannot give: short codes in one engine's data. */
+const TILE_WORDS: Record<string, Record<string, string>> = {
+  'whitespace-show': {
+    lf: 'Line breaks (LF)', crlf: 'Windows line breaks (CR LF)', cr: 'Old Mac line breaks (CR)', other: 'Other invisible characters',
+    noBreakSpaces: 'No-break spaces', linesWithTrailingWhitespace: 'Lines ending in spaces or tabs',
+  },
+};
+
+/** A number of seconds as reading-time gives it: "13 s", "2 min 0 s". */
+const duration = (seconds: number): string => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`);
+
+/**
+ * True when the text is only the data written out, one "key: value" line each (characters: 11, longestWord: the):
+ * the tiles then say it all, in words.
+ */
+function onlyData(data: unknown, text: string): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const fields = data as Record<string, unknown>;
+  return text.split('\n').every((line) => {
+    const m = /^(\w+): (.+)$/.exec(line);
+    const value = m ? fields[m[1]!] : undefined;
+    return typeof value === 'number' ? /^[-\d.,]+$/.test(m![2]!) : typeof value === 'string' && value === m![2];
+  });
+}
+
+/**
+ * A flat record of numbers (word counts, sizes) shown as large figures beside the text; also a longer record of
+ * numbers and short words when the text is nothing but that record.
+ */
+function tiles(data: unknown, text: string, engineId: string): HTMLElement | '' {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return '';
   const pairs = Object.entries(data);
-  if (pairs.length === 0 || pairs.length > 8 || !pairs.every(([, value]) => typeof value === 'number' && Number.isFinite(value))) return '';
+  const numbers = pairs.length <= 8 && pairs.every(([, value]) => typeof value === 'number' && Number.isFinite(value));
+  const record = pairs.length <= 16 && onlyData(data, text) && pairs.every(([, value]) => (typeof value === 'number' && Number.isFinite(value)) || (typeof value === 'string' && value.length > 0 && value.length <= 24));
+  if (pairs.length === 0 || !(numbers || record)) return '';
   // Data keys read as words: ltvToCac becomes "LTV to CAC" through the shared acronym list.
-  // "charactersNoSpaces" reads "Characters (no spaces)", "bytesUtf8" "UTF-8 bytes".
-  const label = (key: string) => humanName(key).replace(/ no spaces$/i, ' (no spaces)').replace(/^Bytes (UTF-\d+)$/, '$1 bytes');
+  // "charactersNoSpaces" reads "Characters (no spaces)", "bytesUtf8" "UTF-8 bytes", "readingSeconds" "Reading time".
+  const label = (key: string) => TILE_WORDS[engineId]?.[key]
+    ?? humanName(key.replace(/(?<=[a-z]ing)Seconds$/, 'Time')).replace(/ no spaces$/i, ' (no spaces)').replace(/^Bytes (UTF-\d+)$/, '$1 bytes');
+  const shown = (key: string, value: unknown) => (typeof value === 'number' ? (/[a-z]Seconds$/.test(key) ? duration(value) : value.toLocaleString('en')) : String(value));
   return h('div', { className: 'tiles', attrs: { 'aria-hidden': 'true' } },
-    ...pairs.map(([key, value]) => h('div', { className: 'tile' }, h('span', { className: `tile-value${(value as number).toLocaleString('en').length > 9 ? ' long' : ''}`, textContent: (value as number).toLocaleString('en') }), h('span', { className: 'tile-label', textContent: label(key) }))));
+    ...pairs.map(([key, value]) => {
+      const figure = shown(key, value);
+      return h('div', { className: 'tile' }, h('span', { className: `tile-value${figure.length > 9 ? ' long' : ''}`, textContent: figure }), h('span', { className: 'tile-label', textContent: label(key) }));
+    }));
 }
 
 /**
@@ -518,6 +610,9 @@ function svgPicture(url: string, file: FileData): HTMLElement {
 const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
 const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
 
+/** Engines whose PDF or STL gets a picture of how it will print, drawn on the page (print-preview.ts). */
+const PRINT_PREVIEWS = new Set(['photo-print-layout', 'poster-tile-print', 'lithophane']);
+
 /** A drawing the result also offers as an SVG file is shown once, as the file's preview. */
 function sameAsFile(result: { data?: unknown; text: string; files?: FileData[] }): boolean {
   const own = (result.data as { svg?: unknown } | undefined)?.svg;
@@ -575,6 +670,18 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   const downloads = h('ul', { className: 'downloads' });
   const copyResult = h('button', { type: 'button', className: 'btn-ink', textContent: 'Copy result', disabled: true });
   const copyJson = h('button', { type: 'button', className: 'btn', textContent: 'Copy as JSON', disabled: true });
+  // Code a result carries beside its text (a sprite sheet's CSS, a layout's HTML) can be copied on its own.
+  const copyParts = h('span', { className: 'copy-parts' });
+  const showCopyParts = (result?: { text: string; data?: unknown }) => {
+    const data = (result?.data ?? {}) as Record<string, unknown>;
+    copyParts.replaceChildren(...([['css', 'Copy CSS', /[{:]/], ['html', 'Copy HTML', /</]] as const).flatMap(([key, label, looks]) => {
+      const code = data[key];
+      if (typeof code !== 'string' || !looks.test(code) || code.trim() === result!.text.trim()) return [];
+      const button = h('button', { type: 'button', className: 'btn', textContent: label });
+      button.addEventListener('click', () => void copyText(code, button));
+      return [button];
+    }));
+  };
   let last: { text: string; data?: unknown; input?: unknown } | undefined;
   copyResult.addEventListener('click', () => void copyText(last?.text ?? '', copyResult));
   copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
@@ -591,15 +698,23 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   };
 
   let objectUrls: string[] = [];
-  const showFiles = (files: FileData[]) => {
+  /** `original`: the input picture, shown first to compare with (see Engine.display.original); it has no download. */
+  const showFiles = (files: FileData[], original?: FileData) => {
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls = [];
+    // Versions of one picture sit side by side, each with its caption, so they can be compared.
+    downloads.classList.toggle('compare', !!original && files.length > 0);
+    const before = original && files.length ? (() => {
+      const url = URL.createObjectURL(new Blob([original.bytes as BlobPart], { type: original.type }));
+      objectUrls.push(url);
+      return h('li', {}, h('p', { className: 'file-caption', textContent: 'Original' }), resultPicture(url, original.name));
+    })() : '';
     // A drawing format browsers can't show (DXF) beside one they can (its SVG) needs no "no preview" note.
     const showable = (type: string) => /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/.test(type);
     const shownElsewhere = files.some((file) => showable(file.type));
     // Many files (a split PDF, a favicon set) can be saved in one go, as a ZIP.
     const all = files.length >= 3 ? h('li', { className: 'download-all' }, zipButton(files, pageId)) : '';
-    downloads.replaceChildren(all, ...files.map((file) => {
+    downloads.replaceChildren(all, before, ...files.map((file) => {
       const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
       objectUrls.push(url);
       // Decimal units, as the tools' own results give sizes (735.1 kB is 735,100 bytes).
@@ -613,7 +728,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         sizeNote.textContent = `${img.naturalWidth} × ${img.naturalHeight} px, ${size}`;
         if (img.naturalWidth <= 64 && img.naturalHeight <= 64 && file.type !== 'image/svg+xml') img.classList.add('tiny');
       }, { once: true });
+      if (file.caption && img) img.alt = file.caption;
       return h('li', {},
+        file.caption ? h('p', { className: 'file-caption', textContent: file.caption }) : '',
         picture,
         // Browsers can't play MIDI (it is notes, not sound), so it gets no player.
         file.type.startsWith('audio/') && !/midi/.test(file.type) && h('audio', { src: url, controls: true, preload: 'metadata' }),
@@ -632,6 +749,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     return args;
   };
 
+  // A picture of what a print tool's PDF or STL will look like (see print-preview.ts).
+  const printBox = h('div');
   // A tool's own view of its result, loaded only on its page: the email signature's preview.
   const preview = h('div');
   let showPreview: ((data: unknown) => void) | undefined;
@@ -802,6 +921,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         outputText.replaceChildren(...result.text.split('\n').flatMap((line, i) => [i ? '\n' : '',
           /^[+-] /.test(line) ? h('span', { className: line[0] === '+' ? 'diff-add' : 'diff-del', textContent: line }) : line]));
       }
+      const plain = !kept && outputText.childElementCount === 0 && shortened(result.text) === result.text;
+      const svgShown = (result.files ?? []).some((file) => file.type === 'image/svg+xml') || typeof (result.data as { svg?: unknown } | undefined)?.svg === 'string';
+      if (plain && !codePieces(outputText, result.text, svgShown)) tokenRows(outputText, result.text);
       // Stacked accents (glitch text) need a font that has them; the monospace one draws empty boxes.
       const stacked = /[\u0300-\u036f\u0489]{3}/.test(result.text);
       outputText.classList.toggle('sans-text', !!tool.engine.display?.sans || stacked);
@@ -815,16 +937,22 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const box = typeof svg === 'string' ? /viewBox="[\d.\s-]+?\s([\d.]+)\s+([\d.]+)"/.exec(svg) : null;
       const wideChart = !!box && Number(box[1]) > 600 && Number(box[1]) > Number(box[2]);
       outputText.closest('.workbench')?.classList.toggle('wide-out', widest > 52 || wideChart);
-      const tileView = tiles(result.data);
+      const tileView = tiles(result.data, result.text, tool.engine.id);
       // Text that only repeats the tiles' figures (characters: 11, words: 2) is not shown twice; Copy result still
       // copies it, and the tiles are then what a screen reader reads.
-      const data = (result.data ?? {}) as Record<string, unknown>;
-      const repeats = !!tileView && result.text.split('\n').every((line) => { const m = /^(\w+): ([-\d.,]+)$/.exec(line); return !!m && typeof data[m[1]!] === 'number'; });
+      const repeats = !!tileView && onlyData(result.data, result.text);
       if (tileView && repeats) tileView.removeAttribute('aria-hidden');
       outputText.hidden = repeats;
       tileBox.replaceChildren(result.note ? h('p', { className: 'result-note', textContent: result.note }) : '', tileView, swatches(result.text), sameAsFile(result) ? '' : diagram(result.data, result.text, result.files?.length ? undefined : pageId));
-      showFiles(result.files ?? []);
+      const input = args.input as FileData | undefined;
+      showFiles(result.files ?? [], tool.engine.display?.original && input?.bytes && input.type.startsWith('image/') ? input : undefined);
+      showCopyParts(result);
       showPreview?.(result.data);
+      printBox.replaceChildren();
+      if (PRINT_PREVIEWS.has(tool.engine.id)) {
+        void import('./print-preview.ts').then(({ printPreview }) => printPreview(tool.engine.id, args, result))
+          .then((view) => { if (turn === runs && view) printBox.replaceChildren(view); });
+      }
       status.textContent = 'Done';
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
@@ -842,10 +970,12 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const message = error instanceof ToolError ? forPeople(error.message, tool.params) : unexpectedMessage(tool.id, error);
       if (turn !== runs) return;
       last = undefined;
-      showText(outputText, message);
+      showText(outputText, error instanceof ParamError ? fieldProblem(error) : message);
       outputText.hidden = false;
       tileBox.replaceChildren();
       showFiles([]);
+      showCopyParts();
+      printBox.replaceChildren();
       showPreview?.(undefined);
       status.textContent = 'Error';
       bar.dataset.state = 'error';
@@ -859,6 +989,16 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
     }
   }
+
+  // A refusal of one field, said about the field as the form shows it: no tool id in front, and an empty box asks
+  // for a value rather than saying it is not a number.
+  const fieldProblem = (error: ParamError): string => {
+    const param = tool.params[error.key];
+    const label = `“${param?.label ?? humanName(error.key)}”`;
+    if (error.empty) return param?.type === 'file' ? `Choose a file for ${label}.` : `Enter a value for ${label}.`;
+    const text = forPeople(error.message.replace(`${tool.id}: `, ''), tool.params);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
 
   const ready = () => fields.every((f) => !f.param.required || f.param.type === 'file' || f.control.value !== '');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1057,8 +1197,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('div', { className: 'pane-body' }, handedNote, form, extras)),
       h('div', { className: 'pane pane-out' },
         bar,
-        h('div', { className: 'pane-body' }, tileBox, preview, outputText, downloads),
-        h('div', { className: 'pane-foot' }, copyResult, copyJson))),
+        h('div', { className: 'pane-body' }, tileBox, preview, outputText, printBox, downloads),
+        h('div', { className: 'pane-foot' }, copyResult, copyJson, copyParts))),
     h('section', { className: 'tool-more' },
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),

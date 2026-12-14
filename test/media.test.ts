@@ -22,7 +22,9 @@ import { wasmMedia } from './media-wasm.ts';
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0;
 const NO_FFMPEG = hasFfmpeg ? false : 'ffmpeg and ffprobe are not installed (brew install ffmpeg / apt install ffmpeg)';
 const platform = await nodePlatform();
-const wasm = await wasmMedia();
+// Progress is on, as on the website, so every example below also runs with FFmpeg writing its progress.
+const progressSeen: string[] = [];
+const wasm = await wasmMedia((text) => progressSeen.push(text));
 const NO_WASM = wasm ? false : '@ffmpeg/core is not installed';
 const wasmPlatform: Platform = { ...platform, ...(wasm ? { media: wasm } : {}) };
 
@@ -48,6 +50,8 @@ test('every media example passes on the system ffmpeg', { skip: NO_FFMPEG }, asy
 
 test('every media example passes on ffmpeg.wasm, as the website runs them', { skip: NO_WASM }, async () => {
   assert.deepEqual(failures(await selftest(mediaTools, wasmPlatform)), []);
+  // The page shows how far a long encode has got (it once showed only "Working…" for minutes).
+  assert.ok(progressSeen.some((text) => /^Processing( \(step \d+ of \d+\))?: \d+%…$/.test(text)), `no progress reported: ${progressSeen.slice(0, 3).join(' | ')}`);
 });
 
 test('ffprobe and ffmpeg.wasm report the same facts', { skip: NO_FFMPEG || NO_WASM }, async () => {

@@ -118,7 +118,8 @@
     "severity": "ux",
     "where": "result previews",
     "what": "The four simulated pictures are stacked with no heading on each, and the original is not shown; the only way to tell which is which is the file name on the download button under it (e.g. 'coast-tritanopia.jpg'), and the terms are medical names a non-expert won't know.",
-    "suggestion": "Caption each preview in plain words, e.g. 'Red-blind (protanopia), about 1% of men', and show the original first, ideally as a 2x2 grid for side-by-side checking."
+    "suggestion": "Caption each preview in plain words, e.g. 'Red-blind (protanopia), about 1% of men', and show the original first, ideally as a 2x2 grid for side-by-side checking.",
+    "fixed": "FileData gets an optional caption (adapters ignore it); the engine captions each picture in plain words (\"Red-blind (protanopia), about 1% of men\") and sets display.original, so the page shows the input first, captioned Original, in a two-column grid at one size."
    },
    {
     "severity": "copy",
