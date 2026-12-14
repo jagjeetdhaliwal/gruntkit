@@ -4,7 +4,7 @@
 // (sidebar, top bar) the live site draws. Also writes sitemap.xml, robots.txt and 404.html.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
-import { aliases } from '../src/aliases.ts';
+import { aliases, getAlias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
@@ -170,9 +170,17 @@ async function runUnwrittenExamples(): Promise<void> {
 }
 await runUnwrittenExamples();
 
-function shownExamples(tool: Tool, command: string) {
+function shownExamples(tool: Tool, command: string, preset: Record<string, unknown> = {}) {
+  // On a preset page (lbs-to-kg) an example that sets a preset option another way (kg to lb) would show the
+  // wrong job: those are left out, and the ones that match the most preset options come first.
+  const keys = Object.keys(preset);
+  const agrees = (args: Record<string, unknown>) => keys.every((key) => !(key in args) || args[key] === preset[key]);
+  const matched = (args: Record<string, unknown>) => keys.filter((key) => args[key] === preset[key]).length;
   return (examples[tool.id] ?? [])
-    .map((example) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
+    .filter((example) => agrees(example.args as Record<string, unknown>))
+    .map((example, index) => ({ example, index }))
+    .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
+    .map(({ example }) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
     // A private key printed on a public page is everyone's key: such examples are not shown.
     .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"') && !/PRIVATE KEY/.test(example.text))
     .slice(0, 3)
@@ -188,7 +196,7 @@ function shownExamples(tool: Tool, command: string) {
 }
 
 function details(pageId: string, tool: Tool, command: string): { html: string; first?: string } {
-  const shown = shownExamples(tool, command);
+  const shown = shownExamples(tool, command, getAlias(pageId)?.preset ?? {});
   const params = Object.entries(tool.params);
   const first = shown[0];
   const firstText = first && `$ ${first.command}\n${first.output}`;
