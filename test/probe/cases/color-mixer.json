@@ -2,7 +2,7 @@
  "tool": "color-mixer",
  "testedBy": "design tester (agent)",
  "updated": "2026-12-12",
- "notes": "Expected mixes from coloraide (OKLab, sRGB, linear sRGB, non-premultiplied, clipped to sRGB). The tool ignores alpha in its inputs (e-alpha allows either).",
+ "notes": "Expected mixes from coloraide (OKLab, sRGB, linear sRGB, non-premultiplied, clipped to sRGB). Colours with alpha are mixed premultiplied, as CSS color-mix() does.",
  "cases": [
   {
    "id": "n-oklab",
@@ -133,7 +133,12 @@
     "input": "rgba(255,0,0,0)",
     "with": "#0000ff"
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "mixed": "#0000ff80"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): alpha is now mixed premultiplied: a fully transparent colour adds no hue, alpha (0 + 1) / 2 = 0.5 -> 0x80."
   },
   {
    "id": "b-amount",
@@ -149,17 +154,50 @@
    }
   },
   {
-   "id": "b-steps",
+   "id": "b-steps-21",
    "kind": "breaking",
-   "title": "steps of 1",
+   "title": "21 steps",
+   "args": {
+    "input": "red",
+    "with": "blue",
+    "steps": 21
+   },
+   "expect": {
+    "error": "steps must be"
+   }
+  },
+  {
+   "id": "n-alpha",
+   "kind": "normal",
+   "title": "half-transparent red and blue in sRGB keep the alpha",
+   "args": {
+    "input": "rgb(255 0 0 / 50%)",
+    "with": "blue",
+    "space": "srgb"
+   },
+   "expect": {
+    "data": {
+     "mixed": "#5500aabf",
+     "css": "color-mix(in srgb, #ff000080, #0000ff 50%)"
+    }
+   },
+   "source": "worked out by hand, premultiplied as CSS Color 5 color-mix(): red (127.5, 0, 0) and blue (0, 0, 255) average to (63.75, 0, 127.5) at alpha 0.75, divided back: (85, 0, 170) = #5500aa, alpha 191 = bf. Added after the by-hand review (2026-12-14): alpha was dropped."
+  },
+  {
+   "id": "b-steps",
+   "kind": "edge",
+   "title": "steps of 1 means none, like 0",
    "args": {
     "input": "red",
     "with": "blue",
     "steps": 1
    },
    "expect": {
-    "error": "steps must be"
-   }
+    "data": {
+     "steps": []
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the hint says 0 for none; 1 now behaves the same instead of being refused."
   },
   {
    "id": "b-bad",

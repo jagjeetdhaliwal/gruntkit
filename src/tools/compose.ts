@@ -73,7 +73,7 @@ export const composeTools: Tool[] = [
     description: 'Compare two same-sized images pixel by pixel: reports how many pixels differ beyond a tolerance, the largest channel difference, mean absolute error, RMSE and the bounding box of changes, and returns a diff image with differences highlighted.',
     keywords: ['diff', 'difference', 'visual regression', 'pixel match', 'identical', 'before after'] }),
   defineTool(colorBlindness, { id: 'color-blindness-simulator', name: 'Colour-Blindness Simulator', category: 'design',
-    description: 'Simulate how an image looks with protanopia, deuteranopia, tritanopia or achromatopsia, using the Machado, Oliveira and Fernandes (2009) matrices at full severity in linear RGB (achromatopsia: Rec. 709 luminance); returns the simulated file.',
+    description: 'See how an image looks to someone red-blind, green-blind, blue-blind or with no colour vision (protanopia, deuteranopia, tritanopia, achromatopsia); returns the simulated file. Uses the Machado, Oliveira and Fernandes (2009) model at full severity.',
     keywords: ['color blind', 'accessibility', 'a11y', 'cvd', 'protanopia', 'deuteranopia', 'tritanopia'] }),
   defineTool(colorBlindness, { id: 'image-color-blindness', name: 'Colour-Blindness Check', category: 'images', preset: { type: 'all' },
     description: 'See how an image looks to people with the four main kinds of colour blindness (red-blind, green-blind, blue-blind and no colour vision), one file each, to check that nothing relies on colour alone. Simulated with the Machado et al. (2009) model at full severity.',

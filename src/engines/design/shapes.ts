@@ -1,6 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { relativeLuminance } from './color.ts';
 import { readColor } from './colorkit.ts';
-import { escapeXml, inRange, num, randomSource, toHex } from './util.ts';
+import { escapeXml, inRange, num, parseColor, randomSource, toHex } from './util.ts';
 
 // SVG shapes for page design: waves, section dividers, squircles and monograms. Each returns the
 // SVG markup as text and in data.svg, so the site can show it.
@@ -124,9 +125,20 @@ export const shapeDivider: Engine = {
     const side = args.position;
     const html = `<div class="divider divider--${side}" aria-hidden="true">\n  ${svg.replace(/<title>.*?<\/title>/, '').replace(' width="1200"', '').replace(` height="${height}"`, '')}\n</div>`;
     const css = `.divider {\n  position: absolute;\n  left: 0;\n  width: 100%;\n  line-height: 0;\n  pointer-events: none;\n}\n.divider--${side} { ${side}: 0; }\n.divider svg {\n  display: block;\n  width: 100%;\n  height: ${height}px;\n}`;
+    // The preview shows the edge between a sample section in a contrasting grey and the section in
+    // the divider's colour, so a white divider on a white page is still visible.
+    const backdrop = relativeLuminance(parseColor(fill)) > 0.4 ? '#475569' : '#e2e8f0';
+    const band = 48;
+    const total = height + 2 * band;
+    const inner = svg.replace(/<title>.*?<\/title>/, '').replace('<svg xmlns="http://www.w3.org/2000/svg"', `<svg y="${band}"`);
+    const preview = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${total}" viewBox="0 0 1200 ${total}"><title>Preview: the ${escapeXml(args.shape)} divider in ${fill} at the ${side} of a grey sample section</title>`
+      + (side === 'bottom'
+        ? `<rect width="1200" height="${band + height}" fill="${backdrop}"/><rect y="${band + height - 1}" width="1200" height="${band + 1}" fill="${fill}"/>`
+        : `<rect y="${band}" width="1200" height="${band + height}" fill="${backdrop}"/><rect width="1200" height="${band + 1}" fill="${fill}"/>`)
+      + `${inner}</svg>`;
     return {
       text: `${html}\n\n/* The section needs position: relative. */\n${css}`,
-      data: { shape: args.shape, svg, html, css },
+      data: { shape: args.shape, divider: svg, svg: preview, html, css },
     };
   },
 };
@@ -175,18 +187,43 @@ function frame(shape: string, size: number, fill: string, ring: string): string 
   const c = size / 2;
   const stroke = ring ? ` stroke="${ring}" stroke-width="${n2(size * 0.03)}"` : '';
   const inset = ring ? size * 0.015 : 0;
+  // A mitred corner reaches half the stroke / sin(half the corner angle) beyond the point.
+  const pointed = (halfAngle: number) => inset / Math.sin(halfAngle);
   switch (shape) {
     case 'circle': return `<circle cx="${c}" cy="${c}" r="${n2(c - inset)}" fill="${fill}"${stroke}/>`;
     case 'square': return `<rect x="${n2(inset)}" y="${n2(inset)}" width="${n2(size - 2 * inset)}" height="${n2(size - 2 * inset)}" fill="${fill}"${stroke}/>`;
     case 'rounded': return `<rect x="${n2(inset)}" y="${n2(inset)}" width="${n2(size - 2 * inset)}" height="${n2(size - 2 * inset)}" rx="${n2(size * 0.18)}" fill="${fill}"${stroke}/>`;
-    case 'diamond': return `<path d="M${c} ${n2(inset)}L${n2(size - inset)} ${c}L${c} ${n2(size - inset)}L${n2(inset)} ${c}Z" fill="${fill}"${stroke}/>`;
+    case 'diamond': {
+      const d = pointed(Math.PI / 4);
+      return `<path d="M${c} ${n2(d)}L${n2(size - d)} ${c}L${c} ${n2(size - d)}L${n2(d)} ${c}Z" fill="${fill}"${stroke}/>`;
+    }
     case 'hexagon': {
-      const r = c - inset;
+      const r = c - pointed(Math.PI / 3);
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i - Math.PI / 2; return `${n2(c + r * Math.cos(a))} ${n2(c + r * Math.sin(a))}`; });
       return `<path d="M${pts.join('L')}Z" fill="${fill}"${stroke}/>`;
     }
     default: return '';
   }
+}
+
+const TITLES = new Set(['mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'prof', 'sir', 'dame', 'rev', 'jr', 'sr', 'ii', 'iii', 'iv', 'phd', 'md', 'esq']);
+const PARTICLES = new Set(['van', 'von', 'der', 'den', 'de', 'del', 'della', 'di', 'da', 'du', 'des', 'la', 'le', 'dos', 'das', 'ter', 'ten', 'zu', 'af', 'av']);
+
+/**
+ * The words of a name whose initials make the monogram, given name first. Titles and suffixes
+ * (Dr, Mrs, Jr, III) are dropped, "Surname, Given" is turned round, and lower-case particles
+ * (van, der, de, von) are left out so the surname gives its main initial.
+ */
+function nameWords(raw: string): string[] {
+  const split = (text: string) => text.split(/[\s.-]+/).filter(Boolean);
+  const clean = (list: string[]) => list.filter((word) => !TITLES.has(word.toLowerCase()));
+  const [head, ...rest] = raw.split(',');
+  const after = clean(split(rest.join(' ')));
+  let words = after.length && clean(split(head!)).length ? [...after, ...clean(split(head!))] : clean(split(raw));
+  if (!words.length) return split(raw);
+  const main = words.filter((word, i) => !(PARTICLES.has(word) && i < words.length - 1));
+  if (main.length) words = main;
+  return words;
 }
 
 export const monogram: Engine = {
@@ -205,8 +242,7 @@ export const monogram: Engine = {
     const size = inRange('size', args.size, 32, 2048, true);
     const raw = String(args.input).trim();
     if (!raw) throw new ToolError('Give a name or up to 3 letters');
-    const words = raw.split(/[\s.-]+/).filter(Boolean);
-    // Several words give their initials (first, second, last); one short word is the letters themselves.
+    const words = nameWords(raw);
     const firsts = words.map((w) => [...w][0]!);
     const one = [...words[0]!];
     let letters = words.length > 3 ? [firsts[0]!, firsts[1]!, firsts[firsts.length - 1]!] : words.length > 1 ? firsts : one.length <= 3 ? one : [one[0]!];

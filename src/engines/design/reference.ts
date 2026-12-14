@@ -5,15 +5,23 @@ import { ToolError, type Engine } from '../../registry.ts';
 
 // ------------------------------------------------------------------ screen sizes
 
-interface Device { name: string; kind: 'phone' | 'tablet' | 'laptop' | 'desktop'; width: number; height: number; dpr: number; panel?: [number, number] }
+interface Device { name: string; models: string[]; kind: 'phone' | 'tablet' | 'laptop' | 'desktop'; width: number; height: number; dpr: number; panel?: [number, number] }
 
 // CSS-pixel screen sizes in portrait and device pixel ratios, as the makers' specifications give them
-// (cross-checked with the device list Playwright ships for its emulation). Laptops and desktops are the
-// common screen sizes rather than particular models, since their scaling is a user setting.
+// (cross-checked with the device list Playwright ships for its emulation). Laptops are named by common
+// machines at their default scaling, or by the panel and the Windows scaling, since that is a setting.
 // `panel` is the screen's real resolution from the maker's specifications, where CSS size x pixel
-// ratio does not give it: Android ratios such as 2.625 are rounded, and the iPhone mini draws at
-// 1125x2436 and scales that down to its 1080x2340 panel. Elsewhere the product is the panel.
-const d = (name: string, kind: Device['kind'], width: number, height: number, dpr: number, panel?: [number, number]): Device => ({ name, kind, width, height, dpr, ...(panel ? { panel } : {}) });
+// ratio does not give it: Android ratios such as 2.625 are rounded, the iPhone mini draws at
+// 1125x2436 and scales that down to its 1080x2340 panel, and MacBooks draw their default "looks like"
+// size at 2x and scale it to the panel. Elsewhere the product is the panel.
+// A name lists models sharing a size: "iPhone 14 Pro, 15, 16" stands for iPhone 14 Pro, iPhone 15 and
+// iPhone 16 (a part starting with a digit takes the first part's leading words), and search matches each.
+const d = (name: string, kind: Device['kind'], width: number, height: number, dpr: number, panel?: [number, number]): Device => {
+  const parts = name.split(', ');
+  const brand = /^(\D*?)\s*\d/.exec(parts[0]!)?.[1] ?? '';
+  const models = parts.map((part) => (/^\d/.test(part) && brand ? `${brand} ${part}` : part));
+  return { name, models, kind, width, height, dpr, ...(panel ? { panel } : {}) };
+};
 export const DEVICES: Device[] = [
   d('iPhone SE (2nd and 3rd gen)', 'phone', 375, 667, 2),
   d('iPhone 12 mini, 13 mini', 'phone', 375, 812, 3, [1080, 2340]),
@@ -21,22 +29,29 @@ export const DEVICES: Device[] = [
   d('iPhone 14 Plus', 'phone', 428, 926, 3),
   d('iPhone 14 Pro, 15, 15 Pro, 16', 'phone', 393, 852, 3),
   d('iPhone 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus', 'phone', 430, 932, 3),
-  d('iPhone 16 Pro', 'phone', 402, 874, 3),
-  d('iPhone 16 Pro Max', 'phone', 440, 956, 3),
+  d('iPhone 16 Pro, 17, 17 Pro', 'phone', 402, 874, 3),
+  d('iPhone Air', 'phone', 420, 912, 3),
+  d('iPhone 16 Pro Max, 17 Pro Max', 'phone', 440, 956, 3),
   d('Pixel 7, 8, 8a', 'phone', 412, 915, 2.625, [1080, 2400]),
   d('Pixel 9', 'phone', 360, 808, 3),
   d('Pixel 9 Pro', 'phone', 427, 952, 3, [1280, 2856]),
   d('Pixel 8 Pro, 9 Pro XL', 'phone', 448, 997, 3, [1344, 2992]),
-  d('Galaxy S24', 'phone', 360, 780, 3),
+  d('Galaxy S24, Galaxy S25', 'phone', 360, 780, 3),
   d('iPad mini (6th gen)', 'tablet', 744, 1133, 2),
   d('iPad (10th gen), iPad Air 11"', 'tablet', 820, 1180, 2),
-  d('iPad Pro 11"', 'tablet', 834, 1194, 2),
-  d('iPad Pro 12.9"', 'tablet', 1024, 1366, 2),
+  d('iPad Pro 11" (2018-2022)', 'tablet', 834, 1194, 2),
+  d('iPad Pro 11" (2024)', 'tablet', 834, 1210, 2),
+  d('iPad Pro 12.9" (2018-2022), iPad Air 13"', 'tablet', 1024, 1366, 2),
+  d('iPad Pro 13" (2024)', 'tablet', 1032, 1376, 2),
   d('Galaxy Tab S9', 'tablet', 640, 1024, 2.5),
   d('Small laptop', 'laptop', 1280, 800, 2),
+  d('Laptop (1080p at 150%)', 'laptop', 1280, 720, 1.5),
   d('Laptop (common Windows)', 'laptop', 1366, 768, 1),
-  d('Laptop (13-14" at 150%)', 'laptop', 1536, 864, 1.25),
-  d('Laptop (MacBook-style)', 'laptop', 1440, 900, 2),
+  d('Laptop (1080p at 125%)', 'laptop', 1536, 864, 1.25),
+  d('MacBook Air 13" (2020), MacBook Pro 13"', 'laptop', 1440, 900, 2, [2560, 1600]),
+  d('MacBook Air 13" (2022 and later)', 'laptop', 1470, 956, 2, [2560, 1664]),
+  d('MacBook Pro 14"', 'laptop', 1512, 982, 2),
+  d('MacBook Pro 16"', 'laptop', 1728, 1117, 2),
   d('Full HD monitor', 'desktop', 1920, 1080, 1),
   d('QHD monitor', 'desktop', 2560, 1440, 1),
 ];
@@ -55,8 +70,8 @@ export const screenSizes: Engine = {
     breakpoints: { type: 'enum', values: Object.keys(BREAKPOINTS), description: 'Breakpoint set to place each device in.', default: 'tailwind' },
   },
   run({ kind, search, breakpoints }) {
-    const query = String(search).trim().toLowerCase();
-    const list = DEVICES.filter((x) => (kind === 'all' || x.kind === kind) && (!query || x.name.toLowerCase().includes(query)));
+    const query = String(search).trim().toLowerCase().replace(/\s+/g, ' ');
+    const list = DEVICES.filter((x) => (kind === 'all' || x.kind === kind) && (!query || x.name.toLowerCase().includes(query) || x.models.some((model) => model.toLowerCase().includes(query))));
     const set = BREAKPOINTS[breakpoints]!;
     const band = (width: number) => set.filter(([, min]) => width >= min).pop()?.[0] ?? (breakpoints === 'material' ? 'compact' : 'base (below sm)');
     const rows = list.map(({ panel, ...x }) => ({ ...x, physical: panel ? `${panel[0]}x${panel[1]}` : `${Math.round(x.width * x.dpr)}x${Math.round(x.height * x.dpr)}`, breakpoint: band(x.width) }));
@@ -64,7 +79,7 @@ export const screenSizes: Engine = {
       ...(rows.length ? rows.map((r) => `${r.name}: ${r.width}x${r.height} CSS px, ${r.dpr}x (${r.physical} pixels), ${breakpoints} ${r.breakpoint}`) : [`No device matches "${search}".`]),
       '',
       `${breakpoints} breakpoints (min-width): ${set.map(([name, min]) => `${name} ${min}px`).join(', ')}`,
-      'Sizes are portrait screens; the visible page is smaller by the browser\'s own bars.',
+      'Phones and tablets are given in portrait, laptops and monitors in landscape; the visible page is smaller by the browser\'s own bars.',
     ];
     return { text: lines.join('\n'), data: { count: rows.length, devices: rows, breakpoints: Object.fromEntries(set) } };
   },

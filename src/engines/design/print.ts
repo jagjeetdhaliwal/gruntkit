@@ -1,6 +1,7 @@
 import { rgb, type PDFDocument, type PDFFont, type PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
 import { PAPER, assertWinAnsi, embedFamily, newPdf, pdfFile, savePdf, type FontFamily, type FontSet } from '../pdf/util.ts';
+import { nameSlug } from '../pdf/documents.ts';
 import { readColor } from './colorkit.ts';
 import type { Surface } from '../../platform.ts';
 import { escapeXml, num, toHex } from './util.ts';
@@ -222,7 +223,7 @@ export const businessCards: Engine = {
     fill(front, false);
     if (back) fill(backSheet, true);
     doc.setTitle(`Business cards, ${name}`);
-    const file = pdfFile(`business-cards-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card'}.pdf`, await savePdf(doc));
+    const file = pdfFile(`business-cards-${nameSlug(name) || 'card'}.pdf`, await savePdf(doc));
     const svg = toSvg(front, cw, ch, `Business card for ${name}`).replace('<g ', `<rect width="100%" height="100%" fill="#ffffff" stroke="#d1d5db"/><g `);
     return {
       text: `${file.name}: 10 cards of ${sizeName} on ${args.paper === 'a4' ? 'A4' : 'US Letter'}${back ? ', fronts on page 1 and backs on page 2' : ''}, with crop marks. Print at 100% (actual size), not "fit to page".`,
@@ -256,7 +257,16 @@ export const certificate: Engine = {
     if (signers.length > 3) throw new ToolError('Give at most 3 signers');
     const [title, reason, issuer, date] = [trimmed(args.title), trimmed(args.reason), trimmed(args.issuer), trimmed(args.date)];
     const family: FontFamily = args.style === 'classic' ? 'times' : 'helvetica';
-    const { doc, fonts } = await start(family, [...names, title, reason, issuer, date, ...signers.flat()]);
+    const { doc, fonts } = await start(family, [title, reason, issuer, date, ...signers.flat()]);
+    // A name the built-in fonts cannot draw is left out with a note, so one name does not stop the rest.
+    const charset = new Set(fonts.regular.getCharacterSet());
+    const lacking = (name: string) => [...new Set([...name].filter((ch) => !charset.has(ch.codePointAt(0)!)))];
+    const skipped = names.map((name) => ({ name, chars: lacking(name) })).filter((n) => n.chars.length);
+    const why = (n: { name: string; chars: string[] }) => `${n.name} (${n.chars.join(' ')})`;
+    if (skipped.length === names.length) {
+      throw new ToolError(`The certificate fonts cannot draw ${skipped.length === 1 ? `the name ${why(skipped[0]!)}` : `any of the names, for example ${why(skipped[0]!)}`}; only Western European letters can be printed for now`);
+    }
+    if (skipped.length) names.splice(0, names.length, ...names.filter((name) => !lacking(name).length));
     const accent = hex(args.accent, 'accent');
     const [ph, pw] = PAPER[args.paper]!;
     const ink = '#1f2937';
@@ -293,10 +303,13 @@ export const certificate: Engine = {
       if (!preview) preview = toSvg(s, pw, ph, `${title} for ${person}`).replace('<g ', '<rect width="100%" height="100%" fill="#ffffff"/><g ');
     }
     doc.setTitle(title);
-    const file = pdfFile(`${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'certificate'}.pdf`, await savePdf(doc));
+    const file = pdfFile(`${nameSlug(title) || 'certificate'}.pdf`, await savePdf(doc));
+    const note = skipped.length
+      ? `Left out ${skipped.length} name${skipped.length === 1 ? '' : 's'} with letters the certificate fonts cannot draw (only Western European letters for now): ${skipped.slice(0, 10).map(why).join(', ')}${skipped.length > 10 ? ` and ${skipped.length - 10} more` : ''}.`
+      : '';
     return {
-      text: `${file.name}: ${names.length} certificate${names.length === 1 ? '' : 's'}, one per page, ${args.paper === 'a4' ? 'A4' : 'US Letter'} landscape.`,
-      data: { file: file.name, pages: names.length, svg: preview },
+      text: `${file.name}: ${names.length} certificate${names.length === 1 ? '' : 's'}, one per page, ${args.paper === 'a4' ? 'A4' : 'US Letter'} landscape.${note ? `\n${note}` : ''}`,
+      data: { file: file.name, pages: names.length, skipped: skipped.map((n) => n.name), svg: preview },
       files: [file],
     };
   },
@@ -387,7 +400,7 @@ export const flyer: Engine = {
     }
     drawPdf(doc.addPage([pw, ph]), s, s.ops);
     doc.setTitle(headline);
-    const file = pdfFile(`${headline!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'flyer'}.pdf`, await savePdf(doc));
+    const file = pdfFile(`${nameSlug(headline!) || 'flyer'}.pdf`, await savePdf(doc));
     const svg = toSvg(s, pw, ph, headline!).replace('<g ', '<rect width="100%" height="100%" fill="#ffffff"/><g ');
     return { text: `${file.name}: one ${args.paper === 'letter' ? 'US Letter' : args.paper === 'tabloid' ? 'Tabloid' : args.paper.toUpperCase()} page, headline set at ${num(size, 1)} pt.`, data: { file: file.name, pages: 1, headlineSize: num(size, 1), svg }, files: [file] };
   },

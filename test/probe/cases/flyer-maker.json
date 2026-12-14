@@ -129,6 +129,34 @@
    "source": "rendered with pdftoppm: the header band is 36% of the page and the third headline line (white) runs off it onto the white page; not expressible as a probe expectation, see notes"
   },
   {
+   "id": "e-accents-file-name",
+   "kind": "edge",
+   "title": "accents become plain letters in the file name",
+   "args": {
+    "headline": "Grand Opening: Café Lumière"
+   },
+   "expect": {
+    "contains": [
+     "grand-opening-cafe-lumiere.pdf: one A4 page"
+    ]
+   },
+   "source": "NFKD splits é and è into e plus an accent. Added after the by-hand review (2026-12-14): it was grand-opening-caf-lumi-re.pdf."
+  },
+  {
+   "id": "e-long-file-name",
+   "kind": "edge",
+   "title": "a long headline is cut at a word, with no trailing hyphen",
+   "args": {
+    "headline": "Supercalifragilisticexpialidocious mega summer festival"
+   },
+   "expect": {
+    "contains": [
+     "supercalifragilisticexpialidocious-mega.pdf: one A4 page"
+    ]
+   },
+   "source": "the slug is cut at the last hyphen before 40 characters. Added after the by-hand review (2026-12-14): it ended \"mega-.pdf\"."
+  },
+  {
    "id": "b-long-word",
    "kind": "breaking",
    "title": "a headline word too long for the page at the smallest size",

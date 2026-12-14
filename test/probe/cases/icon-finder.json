@@ -148,6 +148,63 @@
    "source": "Lucide tags x with ×"
   },
   {
+   "id": "n-close-x",
+   "kind": "normal",
+   "title": "\"close\" ranks x, whose tag is exactly close, first",
+   "args": {
+    "input": "close",
+    "count": 3
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "x"
+      },
+      {},
+      {}
+     ]
+    }
+   },
+   "source": "lucide-static 1.90.0: x is tagged close; shield-close and sidebar-close are old alias names. Added after the by-hand review (2026-12-14): x came 7th."
+  },
+  {
+   "id": "n-x-whole",
+   "kind": "normal",
+   "title": "\"x\" matches whole name parts, not every name with an x in it",
+   "args": {
+    "input": "x",
+    "count": 1
+   },
+   "expect": {
+    "data": {
+     "icons": [
+      {
+       "name": "x"
+      }
+     ]
+    },
+    "contains": [
+     "icons match \"x\""
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14): 909 matches came from substrings such as \"box\"."
+  },
+  {
+   "id": "n-one-match",
+   "kind": "normal",
+   "title": "one match reads in the singular",
+   "args": {
+    "input": "dark mode"
+   },
+   "expect": {
+    "contains": [
+     "1 icon matches \"dark mode\"."
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "b-empty",
    "kind": "breaking",
    "title": "blank search",

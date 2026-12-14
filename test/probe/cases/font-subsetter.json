@@ -112,10 +112,15 @@
    },
    "expect": {
     "contains": [
-     "characters kept: 6 of 256"
-    ]
+     "characters kept: 6 of 191.",
+     "185 characters of the ranges are not in the font"
+    ],
+    "data": {
+     "missing": [],
+     "missingFromRanges": 185
+    }
    },
-   "source": "space, 1, A, B, a, é are in U+0000-00FF"
+   "source": "space, 1, A, B, a, é are in U+0000-00FF Changed after the by-hand review (2026-12-14): ranges now count only drawable characters: 256 minus 32 C0 controls, DEL and 32 C1 controls = 191; 191 - 6 = 185 not in the font, given as a number instead of a list of control characters."
   },
   {
    "id": "e-text-and-range",
@@ -192,6 +197,35 @@
      "Not in the font: U+1F600"
     ]
    }
+  },
+  {
+   "id": "e-range-and-point",
+   "kind": "edge",
+   "title": "a single code point the font lacks is listed; a range's gaps are only counted",
+   "args": {
+    "input": {
+     "file": {
+      "name": "ProbeSans-Bold.ttf",
+      "base64": "AAEAAAAKAIAAAwAgT1MvMlEqeJsAAAEoAAAAYGNtYXBEkea8AAABsAAAAGxnbHlmdV3YggAAAjQAAADeaGVhZC/0++AAAACsAAAANmhoZWEJxgBvAAAA5AAAACRobXR4FAABLAAAAYgAAAAobG9jYQE2AQUAAAIcAAAAFm1heHAADAAGAAABCAAAACBuYW1lxJ7nGgAAAxQAAAFocG9zdLYDR6MAAAR8AAAARAABAAAAAQAA/CXMDV8PPPUAAwgAAAAAAOdDWf0AAAAA50NZ/QAAAAACWALuAAAAAwACAAAAAAAAAAEAAAds/gwAAAJYAAAAAAJYAAEAAAAAAAAAAAAAAAAAAAAKAAEAAAAKAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwIAArwABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKDAAAAAgAAAAAAAAAAUFJCRQAgACAgrAds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAB9AAyAPoAAAJYAAACWAAyAfQAAAH0AAACJgAAAggAAAJYAAAB9ADIAAAAAgAAAAMAAAAUAAMAAQAAABQABABYAAAAEgAQAAMAAgAgADEAQgBhAOkDsQQxIKz//wAAACAAMQBBAGEA6QOxBDEgrP///+H/2P/B/6P/HPxV+9bfXAABAAAAAAAAAAAAAAAAAAAAAAAAAAAADQANABkAJgAyAD4ASgBWAGMAbwAAAAEAMgAAAcICvAADAAAzESERMgGQArz9RAAAAQAAAAACWAK8AAMAADERIRECWAK8/UQAAQAyAAACJgK8AAMAADMRIREyAfQCvP1EAAABAAAAAAH0AfQAAwAAMREhEQH0AfT+DAABAAAAAAH0Au4AAwAAMREhEQH0Au79EgABAAAAAAImAfQAAwAAMREhEQImAfT+DAABAAAAAAIIAtAAAwAAMREhEQIIAtD9MAABAAAAZAJYAlgAAwAANREhEQJYZAH0/gwAAAEAyAAAASwCvAADAAAzETMRyGQCvP1EAAAAAAAMAJYAAQAAAAAAAQAKAAAAAQAAAAAAAgAEAAoAAQAAAAAAAwAOAA4AAQAAAAAABAAPABwAAQAAAAAABQANACsAAQAAAAAABgAOADgAAwABBAkAAQAUAEYAAwABBAkAAgAIAFoAAwABBAkAAwAcAGIAAwABBAkABAAeAH4AAwABBAkABQAaAJwAAwABBAkABgAcALZQcm9iZSBTYW5zQm9sZFByb2JlIFNhbnNCb2xkUHJvYmUgU2FucyBCb2xkVmVyc2lvbiAyLjUwMFByb2JlU2Fucy1Cb2xkAFAAcgBvAGIAZQAgAFMAYQBuAHMAQgBvAGwAZABQAHIAbwBiAGUAIABTAGEAbgBzAEIAbwBsAGQAUAByAG8AYgBlACAAUwBhAG4AcwAgAEIAbwBsAGQAVgBlAHIAcwBpAG8AbgAgADIALgA1ADAAMABQAHIAbwBiAGUAUwBhAG4AcwAtAEIAbwBsAGQAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAwAkACUARABwAQIBAwEEABQFYWxwaGECYmUERXVybw=="
+     }
+    },
+    "unicodes": "U+0000-007F, U+0001",
+    "format": "ttf"
+   },
+   "expect": {
+    "contains": [
+     "characters kept: 5 of 96.",
+     "Not in the font: U+0001",
+     "90 characters of the ranges are not in the font"
+    ],
+    "data": {
+     "missing": [
+      "U+0001"
+     ],
+     "missingFromRanges": 90
+    }
+   },
+   "source": "ProbeSans-Bold maps space, 1, A, B and a below U+0080; U+0000-007F has 95 drawable characters, plus U+0001 named on its own = 96; 95 - 5 = 90. Added after the by-hand review (2026-12-14): controls were listed as missing."
   },
   {
    "id": "b-none",

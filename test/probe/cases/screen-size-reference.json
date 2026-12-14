@@ -95,6 +95,175 @@
    "source": "Apple iPhone 16 Pro Max specifications: 2868 x 1320 pixels"
   },
   {
+   "id": "n-model-in-group",
+   "kind": "normal",
+   "title": "a model listed inside a group is found by its own name",
+   "args": {
+    "search": "iPhone 15 Pro Max"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "devices": [
+      {
+       "width": 430,
+       "height": 932,
+       "dpr": 3
+      }
+     ]
+    }
+   },
+   "source": "Apple: iPhone 15 Pro Max is 1290x2796 at 3x = 430x932. Added after the by-hand review (2026-12-14): grouped names were matched as one string."
+  },
+  {
+   "id": "n-iphone-16-all",
+   "kind": "normal",
+   "title": "\"iPhone 16\" finds 16, 16 Plus, 16e, 16 Pro and 16 Pro Max",
+   "args": {
+    "search": "iPhone 16",
+    "kind": "phone"
+   },
+   "expect": {
+    "data": {
+     "count": 5,
+     "devices": [
+      {
+       "width": 390
+      },
+      {
+       "width": 393
+      },
+      {
+       "width": 430
+      },
+      {
+       "width": 402
+      },
+      {
+       "width": 440
+      }
+     ]
+    }
+   },
+   "source": "Apple specifications: 16e 390x844, 16 393x852, 16 Plus 430x932, 16 Pro 402x874, 16 Pro Max 440x956. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-pixel-8",
+   "kind": "normal",
+   "title": "\"Pixel 8\" finds Pixel 8 and 8 Pro",
+   "args": {
+    "search": "pixel 8"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "devices": [
+      {
+       "width": 412
+      },
+      {
+       "width": 448
+      }
+     ]
+    }
+   },
+   "source": "Google specifications. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-iphone-17",
+   "kind": "normal",
+   "title": "current iPhones",
+   "args": {
+    "search": "iphone 17"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "devices": [
+      {
+       "width": 402,
+       "height": 874,
+       "physical": "1206x2622"
+      },
+      {
+       "width": 440,
+       "height": 956,
+       "physical": "1320x2868"
+      }
+     ]
+    }
+   },
+   "source": "Apple specifications (September 2025): iPhone 17 and 17 Pro 2622x1206, 17 Pro Max 2868x1320, at 3x. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-iphone-air",
+   "kind": "normal",
+   "title": "iPhone Air",
+   "args": {
+    "search": "iphone air"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "devices": [
+      {
+       "width": 420,
+       "height": 912,
+       "physical": "1260x2736"
+      }
+     ]
+    }
+   },
+   "source": "Apple specifications: 2736x1260 at 460 ppi, 3x. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-laptop-125",
+   "kind": "normal",
+   "title": "the 1536x864 laptop is 1080p at 125%",
+   "args": {
+    "search": "125%"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "devices": [
+      {
+       "width": 1536,
+       "height": 864,
+       "dpr": 1.25,
+       "physical": "1920x1080"
+      }
+     ]
+    }
+   },
+   "source": "1920 / 1.25 = 1536. Added after the by-hand review (2026-12-14): it was labelled 150%."
+  },
+  {
+   "id": "n-macbook-air",
+   "kind": "normal",
+   "title": "MacBook Air by name",
+   "args": {
+    "search": "MacBook Air"
+   },
+   "expect": {
+    "data": {
+     "count": 2,
+     "devices": [
+      {
+       "width": 1440,
+       "height": 900
+      },
+      {
+       "width": 1470,
+       "height": 956,
+       "physical": "2560x1664"
+      }
+     ]
+    }
+   },
+   "source": "Apple: default \"looks like\" 1440x900 (M1, 2560x1600 panel) and 1470x956 (M2 and later, 2560x1664 panel). Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "e-pixel-real",
    "kind": "edge",
    "title": "Pixel 7 real resolution",

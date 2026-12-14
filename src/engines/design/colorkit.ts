@@ -1,8 +1,9 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { relativeLuminance } from './color.ts';
 import { NAMED_COLORS } from './named.ts';
+import { CHECKER, fill, inkOn, picture } from './preview.ts';
 import { fromLinear, fromOklab, toLinear, toOklab, type Lab } from './spaces.ts';
-import { inRange, parseColor, readCssColor, round, splitList, toHex, type Rgba } from './util.ts';
+import { escapeXml, inRange, parseColor, readCssColor, round, splitList, toHex, type Rgba } from './util.ts';
 
 // Colour names, mixing, 50-950 scales and accessible pairs. Perceptual work is done in
 // OKLab (Björn Ottosson, 2020); the conversions live in spaces.ts.
@@ -53,11 +54,29 @@ export const colorName: Engine = {
       .slice(0, count)
       .map(({ name, hex, distance }) => ({ name, hex, distance: round(distance * 100, 2) }));
     const best = ranked[0]!;
-    const verdict = best.distance === 0 ? 'an exact CSS named colour' : best.distance < 2 ? 'hard to tell apart from it' : best.distance < 5 ? 'close to it' : 'the nearest, but clearly different';
-    const text = [`${hex6(color)} is ${best.name} (${best.hex}): ${verdict}.`, '', ...ranked.map((r) => `${r.name.padEnd(22)} ${r.hex}  ΔE ${r.distance.toFixed(2)}`)].join('\n');
-    return { text, data: { input: hex6(color), name: best.name, matches: ranked } };
+    const own = hex6(color);
+    // Exact when the hex shown is the name's, even if the unrounded colour is a hair away.
+    const headline = best.hex === own ? `${own} is ${best.name} (${best.hex}): an exact CSS named colour.`
+      : best.distance < 2 ? `${own} is nearly ${best.name} (${best.hex}): hard to tell apart from it.`
+        : best.distance < 5 ? `Nearest named colour to ${own}: ${best.name} (${best.hex}), close to it.`
+          : `Nearest named colour to ${own}: ${best.name} (${best.hex}), but clearly different.`;
+    const width = Math.max(...ranked.map((r) => r.name.length));
+    const rows = ranked.map((r) => `${r.name.padEnd(width)} ${r.hex} ${r.distance.toFixed(2)}`);
+    const text = [headline, '', ...rows, '', 'The number is the colour difference (OKLab ΔE x 100): under 2 is hard to see, 5 or more is clearly different.'].join('\n');
+    return { text, data: { input: own, name: best.name, matches: ranked, svg: nameSwatches(color, ranked) } };
   },
 };
+
+/** The colour beside each of its nearest names. */
+function nameSwatches(color: Rgba, ranked: Array<{ name: string; hex: string }>): string {
+  const own = hex6(color);
+  const cell = (x: number, hex: string, label: string) => {
+    const c = parseColor(hex);
+    return `<rect x="${x}" width="140" height="96" ${fill(c)}/><text x="${x + 70}" y="54" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="${inkOn(c)}">${escapeXml(label)}</text>`;
+  };
+  const body = cell(0, own, `${own} (yours)`) + ranked.map((r, i) => cell(152 + i * 140, r.hex, r.name)).join('');
+  return picture(152 + ranked.length * 140, 96, `${own} beside the nearest CSS named colours: ${ranked.map((r) => r.name).join(', ')}`, `<rect width="${152 + ranked.length * 140}" height="96" fill="#ffffff"/>${body}`);
+}
 
 export const cssColorNames: Engine = {
   id: 'css-color-names',
@@ -69,7 +88,11 @@ export const cssColorNames: Engine = {
     const query = String(search).trim().toLowerCase().replace(/\s+/g, '');
     let list = NAMED_COLORS.map((c) => ({ ...c, lab: toOklab(c) }));
     if (query) {
-      const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.test(query) ? toHex(parseColor(query)) : '';
+      // A hex value or a colour function (rgb(255 0 0), hsl(...)) is looked up as a colour.
+      let hex = '';
+      if (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/.test(query) || /^[a-z]+\(.*\)$/.test(query)) {
+        try { hex = hex6(parseColor(String(search))); } catch { /* not a colour: search names only */ }
+      }
       list = list.filter((c) => c.name.includes(query) || (hex && c.hex === hex));
     }
     if (sort === 'lightness') list.sort((x, y) => y.lab.L - x.lab.L || x.name.localeCompare(y.name));
@@ -79,20 +102,50 @@ export const cssColorNames: Engine = {
     }
     if (!list.length) return { text: `No CSS named colour matches "${search}".`, data: { count: 0, colors: [] } };
     const colors = list.map(({ name, hex, r, g, b }) => ({ name, hex, rgb: `rgb(${r}, ${g}, ${b})` }));
-    return { text: colors.map((c) => `${c.name.padEnd(22)} ${c.hex}  ${c.rgb}`).join('\n'), data: { count: colors.length, colors } };
+    // Rows short enough not to wrap: names padded to the longest shown, rgb() without spaces.
+    const width = Math.max(...colors.map((c) => c.name.length));
+    const text = list.map((c) => `${c.name.padEnd(width)} ${c.hex} rgb(${c.r},${c.g},${c.b})`).join('\n');
+    return { text, data: { count: colors.length, colors, svg: nameGrid(list) } };
   },
 };
+
+/** A grid of swatches, each with its name and hex below. */
+function nameGrid(list: Array<{ name: string; hex: string; r: number; g: number; b: number }>): string {
+  const [cols, w, h] = [Math.min(4, list.length), 150, 76];
+  const cells = list.map((c, i) => {
+    const [x, y] = [(i % cols) * w, Math.floor(i / cols) * h];
+    return `<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="36" rx="4" ${fill({ ...c, a: 1 })} stroke="#d4d4d8"/>`
+      + `<text x="${x + 4}" y="${y + 55}" font-size="12.5" fill="#18181b">${escapeXml(c.name)}</text>`
+      + `<text x="${x + 4}" y="${y + 70}" font-size="11" fill="#52525b">${c.hex}</text>`;
+  }).join('');
+  const rows = Math.ceil(list.length / cols);
+  return picture(cols * w, rows * h, list.length === 1 ? `Swatch of ${list[0]!.name}` : `Swatches of ${list.length} CSS named colours`,
+    `<rect width="${cols * w}" height="${rows * h}" fill="#ffffff"/><g font-family="system-ui, sans-serif">${cells}</g>`);
+}
 
 // ------------------------------------------------------------------ mixing
 
 const SPACES = ['oklab', 'srgb', 'srgb-linear'] as const;
 
+type Vec3 = [number, number, number];
+const INTO: Record<string, (c: Rgba) => Vec3> = {
+  srgb: (c) => [c.r, c.g, c.b],
+  'srgb-linear': (c) => [toLinear(c.r), toLinear(c.g), toLinear(c.b)],
+  oklab: (c) => { const lab = toOklab(c); return [lab.L, lab.a, lab.b]; },
+};
+const OUT_OF: Record<string, (v: Vec3) => { r: number; g: number; b: number }> = {
+  srgb: ([r, g, b]) => ({ r, g, b }),
+  'srgb-linear': ([r, g, b]) => ({ r: fromLinear(r), g: fromLinear(g), b: fromLinear(b) }),
+  oklab: ([L, a, b]) => fromOklab({ L, a, b }),
+};
+
+/** Mix as CSS color-mix() does: channels weighted by alpha (premultiplied), alpha mixed on its own. */
 function mixIn(space: string, x: Rgba, y: Rgba, t: number): Rgba {
-  const lerp = (p: number, q: number) => p + (q - p) * t;
-  if (space === 'srgb') return { r: lerp(x.r, y.r), g: lerp(x.g, y.g), b: lerp(x.b, y.b), a: 1 };
-  if (space === 'srgb-linear') return opaque({ r: fromLinear(lerp(toLinear(x.r), toLinear(y.r))), g: fromLinear(lerp(toLinear(x.g), toLinear(y.g))), b: fromLinear(lerp(toLinear(x.b), toLinear(y.b))) });
-  const [p, q] = [toOklab(x), toOklab(y)];
-  return opaque(fromOklab({ L: lerp(p.L, q.L), a: lerp(p.a, q.a), b: lerp(p.b, q.b) }));
+  const a = x.a + (y.a - x.a) * t;
+  if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+  const [p, q] = [INTO[space]!(x), INTO[space]!(y)];
+  const v = p.map((value, i) => (value * x.a * (1 - t) + q[i]! * y.a * t) / a) as Vec3;
+  return { ...opaque(OUT_OF[space]!(v)), a };
 }
 
 export const colorMix: Engine = {
@@ -102,20 +155,44 @@ export const colorMix: Engine = {
     with: { type: 'string', description: 'Second colour.', required: true },
     amount: { type: 'number', description: 'How much of the second colour, in percent (0-100).', default: 50 },
     space: { type: 'enum', values: SPACES, description: 'Where to blend: oklab looks even to the eye, srgb matches simple averaging of the hex values, srgb-linear mixes like light.', default: 'oklab' },
-    steps: { type: 'number', description: 'Above 1, also list this many colours from the first to the second (2-20), evenly spaced.', default: 0 },
+    steps: { type: 'number', description: '0 for none, or 2-20 to also list that many colours from the first to the second, evenly spaced.', default: 0 },
   },
   run(args) {
     inRange('amount', args.amount, 0, 100);
-    if (args.steps !== 0) inRange('steps', args.steps, 2, 20, true);
+    // 0 and 1 both mean no steps.
+    const count = args.steps === 0 || args.steps === 1 ? 0 : inRange('steps', args.steps, 2, 20, true);
     const [x, y] = [readColor(args.input, 'first colour'), readColor(args.with, 'second colour')];
-    const mixed = hex6(mixIn(args.space, x, y, args.amount / 100));
-    const css = `color-mix(in ${args.space}, ${hex6(x)}, ${hex6(y)} ${round(args.amount, 2)}%)`;
-    const scale = args.steps ? Array.from({ length: args.steps }, (_, i) => hex6(mixIn(args.space, x, y, i / (args.steps - 1)))) : [];
-    const lines = [`${mixed}  (${round(100 - args.amount, 2)}% ${hex6(x)} + ${round(args.amount, 2)}% ${hex6(y)} in ${args.space})`, `CSS: ${css}`];
+    const blend = mixIn(args.space, x, y, args.amount / 100);
+    const mixed = toHex(blend);
+    const css = `color-mix(in ${args.space}, ${toHex(x)}, ${toHex(y)} ${round(args.amount, 2)}%)`;
+    const shades = Array.from({ length: count }, (_, i) => mixIn(args.space, x, y, i / (count - 1)));
+    const scale = shades.map(toHex);
+    const lines = [`${mixed}  (${round(100 - args.amount, 2)}% ${toHex(x)} + ${round(args.amount, 2)}% ${toHex(y)} in ${args.space})`, `CSS: ${css}`];
+    if (x.a < 1 || y.a < 1) lines.push('Transparency is mixed too, as CSS color-mix() does: each colour counts in proportion to its opacity.');
     if (scale.length) lines.push('', 'Steps:', ...scale);
-    return { text: lines.join('\n'), data: { mixed, css, steps: scale } };
+    return { text: lines.join('\n'), data: { mixed, css, steps: scale, svg: mixPicture(x, y, blend, shades) } };
   },
 };
+
+/** The two colours with the mix between them, and the steps as a strip below, over a checkerboard. */
+function mixPicture(x: Rgba, y: Rgba, mixed: Rgba, steps: Rgba[]): string {
+  const width = 480;
+  const label = (cx: number, top: number, text: string, c: Rgba) => {
+    // Over the checkerboard the label sits on roughly the colour blended with white.
+    const on = { r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a) };
+    return `<text x="${cx}" y="${top}" text-anchor="middle" font-size="14" fill="${inkOn(on)}">${escapeXml(text)}</text>`;
+  };
+  let body = `<rect x="0" y="0" width="120" height="120" ${fill(x)}/>${label(60, 112, toHex(x), x)}`
+    + `<rect x="120" y="0" width="240" height="120" ${fill(mixed)}/>${label(240, 66, `mix ${toHex(mixed)}`, mixed)}`
+    + `<rect x="360" y="0" width="120" height="120" ${fill(y)}/>${label(420, 112, toHex(y), y)}`;
+  const height = steps.length ? 176 : 120;
+  if (steps.length) {
+    const each = width / steps.length;
+    body += `<rect y="120" width="${width}" height="8" fill="#ffffff"/>` + steps.map((c, i) => `<rect x="${round(i * each, 2)}" y="128" width="${round(each, 2) + 0.5}" height="48" ${fill(c)}/>`).join('');
+  }
+  const title = `${toHex(x)} and ${toHex(y)} mixed: ${toHex(mixed)}${steps.length ? `, with ${steps.length} steps` : ''}`;
+  return picture(width, height, title, `${CHECKER}<rect width="${width}" height="${height}" fill="url(#check)"/><g font-family="system-ui, sans-serif">${body}</g>`);
+}
 
 // ------------------------------------------------------------------ 50-950 scale
 
@@ -188,8 +265,28 @@ export const accessiblePairs: Engine = {
       }
     }
     pairs.sort((x, y) => y.ratio - x.ratio || x.background.localeCompare(y.background) || x.text.localeCompare(y.text));
-    const head = `${pairs.length} text-on-background pair${pairs.length === 1 ? '' : 's'} reach ${need}:1 (${level.toUpperCase()}) from ${colors.length} colour${colors.length === 1 ? '' : 's'}${extra.length ? ' plus black and white text' : ''}.`;
+    const one = pairs.length === 1;
+    const head = `${pairs.length} text-on-background pair${one ? ' reaches' : 's reach'} ${need}:1 (${LEVEL_NAMES[level]}) from ${colors.length} colour${colors.length === 1 ? '' : 's'}${extra.length ? ' plus black and white text' : ''}.`;
     const text = [head, ...(pairs.length ? ['', ...pairs.map((p) => `${p.text} on ${p.background}  ${p.ratio.toFixed(2)}:1`)] : [])].join('\n');
-    return { text, data: { level, minimum: need, count: pairs.length, pairs } };
+    return { text, data: { level, minimum: need, count: pairs.length, pairs, ...(pairs.length ? { svg: pairSamples(pairs) } : {}) } };
   },
 };
+
+const LEVEL_NAMES: Record<string, string> = { 'aa-large': 'AA large text', aa: 'AA', aaa: 'AAA' };
+const SAMPLES = 60;
+
+/** Each pair as a small sample of text on its background, with the ratio, best first. */
+function pairSamples(pairs: Array<{ text: string; background: string; ratio: number }>): string {
+  const shown = pairs.slice(0, SAMPLES);
+  const [cols, w, h] = [Math.min(3, shown.length), 200, 64];
+  const cells = shown.map((p, i) => {
+    const [x, y] = [(i % cols) * w + 4, Math.floor(i / cols) * h + 4];
+    return `<rect x="${x}" y="${y}" width="${w - 8}" height="${h - 8}" rx="6" fill="${p.background}" stroke="#d4d4d8"/>`
+      + `<text x="${x + 12}" y="${y + 38}" font-size="26" font-weight="600" fill="${p.text}">Aa</text>`
+      + `<text x="${x + 60}" y="${y + 24}" font-size="13" fill="${p.text}">${p.ratio.toFixed(2)}:1</text>`
+      + `<text x="${x + 60}" y="${y + 42}" font-size="11" fill="${p.text}">${p.text} on ${p.background}</text>`;
+  }).join('');
+  const rows = Math.ceil(shown.length / cols);
+  const title = pairs.length > SAMPLES ? `The ${SAMPLES} best of ${pairs.length} text-on-background pairs` : `${pairs.length} text-on-background pair${pairs.length === 1 ? '' : 's'}`;
+  return picture(cols * w, rows * h, title, `<rect width="${cols * w}" height="${rows * h}" fill="#ffffff"/><g font-family="system-ui, sans-serif">${cells}</g>`);
+}

@@ -129,7 +129,37 @@
      }
     }
    },
-   "outcome": "either"
+   "expect": {
+    "contains": [
+     "were left out of the text: 日 (U+65E5), 本 (U+672C), 語 (U+8A9E), ש (U+05E9)"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the note now names the characters left out (shown here: the first four)."
+  },
+  {
+   "id": "e-rupee-line",
+   "kind": "edge",
+   "title": "one character the fonts lack leaves the rest of the line drawn",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cafe.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"40\"><text x=\"10\" y=\"30\">Café Ünïcode — ₹ 199</text></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "Café Ünïcode — 199"
+     ]
+    },
+    "contains": [
+     "₹ (U+20B9)"
+    ]
+   },
+   "source": "Windows-1252 has é, Ü, ï and the em dash but no rupee sign. Added after the by-hand review (2026-12-14): the whole line was dropped."
   },
   {
    "id": "e-use-transform",

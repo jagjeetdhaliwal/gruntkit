@@ -239,6 +239,104 @@
    "source": "50% yellow over white = (255, 255, 127.5); JPEG loss allowed"
   },
   {
+   "id": "n-mm",
+   "kind": "normal",
+   "title": "a 50 x 25 mm SVG renders at its CSS size, 189 x 94 px",
+   "args": {
+    "input": {
+     "file": {
+      "name": "mm.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50mm\" height=\"25mm\" viewBox=\"0 0 50 25\"><rect width=\"25\" height=\"25\" fill=\"#ff0000\"/></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 189,
+      "height": 94
+     },
+     "pixels": [
+      {
+       "x": 40,
+       "y": 40,
+       "rgba": [
+        255,
+        0,
+        0,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 150,
+       "y": 40,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      }
+     ]
+    },
+    "data": {
+     "width": 189,
+     "height": 94
+    }
+   },
+   "source": "CSS: 1 mm = 96 / 25.4 px, so 50 mm = 188.98 px and 25 mm = 94.49 px, as a browser shows it; the left half is red. Added after the by-hand review (2026-12-14): mm was read as px."
+  },
+  {
+   "id": "n-in-pt",
+   "kind": "normal",
+   "title": "inches and points without a viewBox",
+   "args": {
+    "input": {
+     "file": {
+      "name": "in.svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1in\" height=\"36pt\"><rect width=\"48\" height=\"48\" fill=\"#0000ff\"/></svg>"
+     }
+    }
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "image": {
+      "width": 96,
+      "height": 48
+     },
+     "pixels": [
+      {
+       "x": 20,
+       "y": 20,
+       "rgba": [
+        0,
+        0,
+        255,
+        255
+       ],
+       "tolerance": 2
+      },
+      {
+       "x": 80,
+       "y": 20,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "tolerance": 2
+      }
+     ]
+    }
+   },
+   "source": "1 in = 96 px, 36 pt = 36 x 96 / 72 = 48 px; with no viewBox user units are px, so the 48 px square fills the left half. Added after the by-hand review (2026-12-14)."
+  },
+  {
    "id": "e-prolog",
    "kind": "edge",
    "title": "XML declaration, comment and DOCTYPE before the root; px units",
@@ -400,8 +498,8 @@
   },
   {
    "id": "b-no-size",
-   "kind": "breaking",
-   "title": "no viewBox and sizes in mm",
+   "kind": "edge",
+   "title": "no viewBox and sizes in mm: sized from width and height",
    "args": {
     "input": {
      "file": {
@@ -410,7 +508,13 @@
      }
     }
    },
-   "outcome": "either"
+   "expect": {
+    "data": {
+     "width": 38,
+     "height": 38
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): mm sizes are now converted at 96 px per inch: 10 mm = 37.8 px, rounded to 38."
   },
   {
    "id": "b-laughs",

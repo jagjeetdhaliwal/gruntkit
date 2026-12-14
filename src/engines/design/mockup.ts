@@ -82,7 +82,8 @@ export const merchMockup: Engine = {
       + `<g stroke="${line}" stroke-opacity="0.55">${product.details}</g>${art}</svg>`;
     return {
       text: `A ${args.product} mockup in ${fill}${design ? ` with ${design.name}` : ''}${words ? ` and the text "${words}"` : ''}: mockup-${args.product}.svg (600 x 680, scales to any size).`,
-      data: { product: args.product, area: { x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) }, svg },
+      // The SVG file is the picture: the page shows it beside its Download button, so no data.svg copy.
+      data: { product: args.product, area: { x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) } },
       files: [{ name: `mockup-${args.product}.svg`, type: 'image/svg+xml', bytes: new TextEncoder().encode(svg) }],
     };
   },

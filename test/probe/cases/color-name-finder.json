@@ -93,6 +93,36 @@
    "source": "coloraide OKLab distance"
   },
   {
+   "id": "n-hsl-exact",
+   "kind": "normal",
+   "title": "an hsl() colour that rounds to a named hex is an exact match",
+   "args": {
+    "input": "hsl(120deg 100% 25%)",
+    "count": 1
+   },
+   "expect": {
+    "contains": [
+     "#008000 is green (#008000): an exact CSS named colour."
+    ]
+   },
+   "source": "hsl(120 100% 25%) = rgb(0 127.5 0), rounds to #008000 = green. Added after the by-hand review (2026-12-14): it was called hard to tell apart from itself."
+  },
+  {
+   "id": "n-far",
+   "kind": "normal",
+   "title": "a colour far from every name",
+   "args": {
+    "input": "#1da1f2"
+   },
+   "expect": {
+    "contains": [
+     "Nearest named colour to #1da1f2: cornflowerblue (#6495ed), but clearly different.",
+     "cornflowerblue #6495ed 5.03"
+    ]
+   },
+   "source": "OKLab distance 5.03 as the reviewer checked in Python. Added after the by-hand review (2026-12-14): the headline said the colour is cornflowerblue."
+  },
+  {
    "id": "e-grey",
    "kind": "edge",
    "title": "gray and grey are not both listed",

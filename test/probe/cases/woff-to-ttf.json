@@ -146,8 +146,9 @@
     }
    },
    "expect": {
-    "error": "is not a WOFF or WOFF2 font"
-   }
+    "error": "ProbeSans-Bold.ttf is already a TrueType font, so there is nothing to unpack"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now says the file is already a TrueType font instead of naming file signatures."
   },
   {
    "id": "b-bomb",

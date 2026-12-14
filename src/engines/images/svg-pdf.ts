@@ -53,8 +53,30 @@ function declarations(text: string): Record<string, string> {
   for (const part of text.split(';')) {
     const colon = part.indexOf(':');
     if (colon < 0) continue;
-    out[part.slice(0, colon).trim().toLowerCase()] = part.slice(colon + 1).replace(/!important/i, '').trim();
+    const name = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).replace(/!important/i, '').trim();
+    if (name === 'font') Object.assign(out, fontShorthand(value));
+    else out[name] = value;
   }
+  return out;
+}
+
+const FONT_SIZE = /^(\d*\.?\d+(?:px|pt|pc|in|cm|mm|em|ex|%)?|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(\/\S+)?$/i;
+const KEYWORD_SIZES: Record<string, string> = { 'xx-small': '9px', 'x-small': '10px', small: '13px', medium: '16px', large: '18px', 'x-large': '24px', 'xx-large': '32px' };
+
+/** The CSS font shorthand ("italic bold 14px/1.2 Georgia, serif") as its longhands; style and weight reset to normal when not given. */
+function fontShorthand(value: string): Record<string, string> {
+  const words = value.trim().split(/\s+/);
+  const at = words.findIndex((word) => FONT_SIZE.test(word));
+  if (at < 0 || at === words.length - 1) return {};
+  const out: Record<string, string> = { 'font-style': 'normal', 'font-weight': 'normal' };
+  for (const word of words.slice(0, at)) {
+    if (/^(italic|oblique)$/i.test(word)) out['font-style'] = word.toLowerCase();
+    else if (/^(bold|bolder|lighter|[1-9]00)$/i.test(word)) out['font-weight'] = word.toLowerCase();
+  }
+  const size = FONT_SIZE.exec(words[at]!)![1]!.toLowerCase();
+  out['font-size'] = KEYWORD_SIZES[size] ?? size;
+  out['font-family'] = words.slice(at + 1).join(' ');
   return out;
 }
 
@@ -81,6 +103,8 @@ interface Style { [key: string]: string }
 
 class Renderer {
   readonly notes = new Set<string>();
+  /** Characters the standard fonts cannot draw, left out of the text. */
+  readonly missing = new Set<string>();
   shapes = 0;
   private readonly byId = new Map<string, Node>();
   private readonly rules: Rule[] = [];
@@ -332,7 +356,15 @@ class Renderer {
       const font = await this.font(run.style['font-family'] ?? '', /bold|[6-9]00/.test(run.style['font-weight'] ?? ''), /italic|oblique/.test(run.style['font-style'] ?? ''));
       let encoded;
       let width: number;
-      try { encoded = font.encodeText(text); width = font.widthOfTextAtSize(text, size); } catch { this.notes.add('Text with characters outside the standard PDF fonts (Western European) was left out'); continue; }
+      try { encoded = font.encodeText(text); width = font.widthOfTextAtSize(text, size); } catch {
+        // Leave out only the characters the font cannot draw, and name them in a note.
+        const drawable = [...text].filter((ch) => {
+          try { font.encodeText(ch); return true; } catch { this.missing.add(ch); return false; }
+        }).join('').replace(/ {2,}/g, ' ');
+        if (!drawable.trim()) continue;
+        encoded = font.encodeText(drawable);
+        width = font.widthOfTextAtSize(drawable, size);
+      }
       const fill = this.paint(run.style.fill ?? 'black', run.style);
       if (!fill) continue;
       const anchor = run.style['text-anchor'];
@@ -421,6 +453,10 @@ export async function svgToPdfBytes(source: string): Promise<{ doc: PDFDocument;
   // The outer <svg> is drawn as a group: its own transform attribute is not part of SVG 1.1.
   await renderer.render({ ...svg, attrs: { ...svg.attrs, transform: '' }, name: 'g' }, {});
   page.pushOperators(popGraphicsState());
+  if (renderer.missing.size) {
+    const named = [...renderer.missing].slice(0, 12).map((ch) => `${ch} (U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`);
+    renderer.notes.add(`These characters are not in the standard PDF fonts (Western European letters only) and were left out of the text: ${named.join(', ')}${renderer.missing.size > 12 ? ` and ${renderer.missing.size - 12} more` : ''}`);
+  }
   return { doc, widthPt, heightPt, shapes: renderer.shapes, notes: [...renderer.notes] };
 }
 

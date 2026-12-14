@@ -111,6 +111,38 @@
    "source": "WCAG 2.x relative luminance and (L1 + 0.05) / (L2 + 0.05), own Python; gray = #808080 (CSS Color 4)"
   },
   {
+   "id": "n-large-words",
+   "kind": "normal",
+   "title": "the AA large level is named in words",
+   "args": {
+    "input": "#14171a, #ff9900",
+    "level": "aa-large",
+    "blackWhite": false
+   },
+   "expect": {
+    "contains": [
+     "2 text-on-background pairs reach 3:1 (AA large text)"
+    ]
+   },
+   "source": "both directions of one colour pair; ratio 8.40. Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-singular",
+   "kind": "normal",
+   "title": "a single pair",
+   "args": {
+    "input": "#ffffff",
+    "level": "aaa"
+   },
+   "expect": {
+    "contains": [
+     "1 text-on-background pair reaches 7:1 (AAA) from 1 colour plus black and white text.",
+     "#000000 on #ffffff  21.00:1"
+    ]
+   },
+   "source": "black on white is 21:1; white is already in the palette so only black is added. Added after the by-hand review (2026-12-14): the verb did not agree."
+  },
+  {
    "id": "e-none",
    "kind": "edge",
    "title": "red and blue reach no AA pair together",

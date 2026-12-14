@@ -108,7 +108,7 @@ export const brandExamples: Examples = {
     { title: 'count out of range', args: { input: '#000', count: 0 }, expect: { error: 'count must be' } },
   ],
   'css-color-names': [
-    { args: { search: 'slateblue' }, expect: { text: 'darkslateblue          #483d8b  rgb(72, 61, 139)\nmediumslateblue        #7b68ee  rgb(123, 104, 238)\nslateblue              #6a5acd  rgb(106, 90, 205)' }, source: 'CSS Color 4, section 6.1' },
+    { args: { search: 'slateblue' }, expect: { text: 'darkslateblue   #483d8b rgb(72,61,139)\nmediumslateblue #7b68ee rgb(123,104,238)\nslateblue       #6a5acd rgb(106,90,205)' }, source: 'CSS Color 4, section 6.1' },
     { title: 'by hex', args: { search: '#ff00ff' }, expect: { data: { count: 2, colors: [{ name: 'fuchsia' }, { name: 'magenta' }] } }, source: 'CSS Color 4: fuchsia and magenta are both #ff00ff' },
     { title: 'all of them', args: {}, expect: { data: { count: 148 } }, source: 'CSS Color 4 lists 148 named colours' },
   ],
@@ -180,7 +180,7 @@ export const brandExamples: Examples = {
     { args: { input: { fixture: 'brand-font-woff' } }, expect: { text: 'Tiny.ttf: 7 tables, 352 bytes (TrueType outlines), from 412 bytes of WOFF.', files: { count: 1, type: 'font/ttf' } }, source: '12 + 7 x 16 = 124 bytes of header, then tables padded to 4 bytes: 44 + 64 + 56 + 36 + 12 + 8 + 8 = 228; the WOFF has a 44 + 7 x 20 = 184-byte header' },
     { title: 'a WOFF2 font, unpacked with Google\'s decoder', args: { input: { fixture: 'brand-font-woff2' } }, expect: { text: 'Tiny.ttf: 7 tables, 336 bytes (TrueType outlines), from 180 bytes of WOFF2.', data: { from: 'WOFF2', outlines: 'TrueType' }, files: { count: 1, type: 'font/ttf' } }, source: 'wawoff2 2.0.1; 16 bytes fewer than Tiny.ttf because the decoder rebuilds glyf (48 bytes against 64) with the compact point encoding' },
     { title: 'a broken WOFF2 file', args: { input: { fixture: 'brand-woff2' } }, expect: { error: 'too short to be a WOFF2 font' } },
-    { title: 'a TTF is not a web font', args: { input: FONT }, expect: { error: 'is not a WOFF or WOFF2 font' } },
+    { title: 'a TTF is already unpacked', args: { input: FONT }, expect: { error: 'Tiny.ttf is already a TrueType font, so there is nothing to unpack' } },
   ],
   'ttf-to-woff2': [
     { args: { input: FONT }, expect: { text: 'Tiny.woff2: 180 bytes, from 352 bytes of TTF (48.9% smaller).', data: { bytes: 180, saved: 172 }, files: { count: 1, type: 'font/woff2' } }, source: 'wawoff2 2.0.1 (Google woff2 encoder); 172 / 352 = 48.86%' },
@@ -203,8 +203,8 @@ export const brandExamples: Examples = {
     { title: 'a bad range', args: { input: FONT, unicodes: 'U+0041-0030' }, expect: { error: 'runs backwards' } },
   ],
   'screen-size-reference': [
-    { args: { search: 'iPhone 16 Pro' }, expect: { contains: ['iPhone 16 Pro: 402x874 CSS px, 3x (1206x2622 pixels), tailwind base (below sm)', 'iPhone 16 Pro Max: 440x956 CSS px, 3x (1320x2868 pixels)'] }, source: 'Apple specifications; Playwright device list' },
-    { title: 'tablets against Bootstrap', args: { kind: 'tablet', breakpoints: 'bootstrap', search: 'ipad pro' }, expect: { data: { count: 2, devices: [{ width: 834, breakpoint: 'md' }, { width: 1024, breakpoint: 'lg' }] } } },
+    { args: { search: 'iPhone 16 Pro' }, expect: { contains: ['iPhone 16 Pro, 17, 17 Pro: 402x874 CSS px, 3x (1206x2622 pixels), tailwind base (below sm)', 'iPhone 16 Pro Max, 17 Pro Max: 440x956 CSS px, 3x (1320x2868 pixels)'] }, source: 'Apple specifications; Playwright device list' },
+    { title: 'tablets against Bootstrap', args: { kind: 'tablet', breakpoints: 'bootstrap', search: 'ipad pro' }, expect: { data: { count: 4, devices: [{ width: 834, height: 1194, breakpoint: 'md' }, { width: 834, height: 1210, breakpoint: 'md' }, { width: 1024, breakpoint: 'lg' }, { width: 1032, height: 1376, breakpoint: 'lg' }] } }, source: 'Apple specifications: 2024 iPad Pro 11" is 1668x2420 and 13" is 2064x2752 pixels at 2x' },
   ],
   'certificate-maker': [
     { args: { recipients: 'Grace Hopper\nAlan Turing', reason: 'for finishing the beginners\' pottery course', issuer: 'Riverside Pottery Club', date: '11 December 2026', signers: 'Sam Lee, Instructor' }, expect: { files: { count: 1, pdfPages: 2, pdfText: ['CERTIFICATE OF COMPLETION', 'Grace Hopper', 'Alan Turing', 'Riverside Pottery Club', 'Instructor'] } } },

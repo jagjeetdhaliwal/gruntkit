@@ -170,7 +170,8 @@ export const colorBlindness: Engine = {
       produced.push(await produce(graphics, fromPixels(graphics, image), `${stem(args.input.name)}-${type}`, format, args.quality));
     }
     const plain = types.map((type) => `${CVD_PLAIN[type]} (${type})`);
-    return result(`How the image looks to people with: ${plain.join(', ')}. Files are listed in that order.`, produced, { types });
+    const text = plain.length === 1 ? `How the image looks to someone ${plain[0]}.` : `How the image looks to people with: ${plain.join(', ')}. Files are listed in that order.`;
+    return result(text, produced, { types });
   },
 };
 

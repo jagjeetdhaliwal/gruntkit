@@ -9,13 +9,15 @@
     "severity": "bug",
     "where": "result, external references",
     "what": "A relative or file reference such as <image href=\"logo.png\"/> (or file:///…, ../img/a.png) is reported as 'external references: none', although the SVG will show a broken image when opened on its own. Only http(s):// and protocol-relative // URLs count (isExternal in src/engines/design/svg.ts).",
-    "suggestion": "Treat every href/url() that is not a '#fragment' or a data: URI as an external reference (or list relative ones separately)."
+    "suggestion": "Treat every href/url() that is not a '#fragment' or a data: URI as an external reference (or list relative ones separately).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "Malformed markup '<svg><rect></svg>' (unclosed element) is inspected as if fine, with no warning; browsers refuse to render such a file as an .svg (XML parse error), so the inspector gives a clean bill to a file that will not open.",
-    "suggestion": "Report 'not well-formed XML: <rect> is not closed' (DOMParser parsererror in the browser) as a warning line."
+    "suggestion": "Report 'not well-formed XML: <rect> is not closed' (DOMParser parsererror in the browser) as a warning line.",
+    "fixed": true
    }
   ]
  },
@@ -43,7 +45,8 @@
     "severity": "bug",
     "where": "result size",
     "what": "Absolute units on the root size are ignored: an SVG with width=\"50mm\" height=\"25mm\" viewBox=\"0 0 50 25\" renders at 50 x 25 px and reports 'SVG size 50 x 25', while a browser shows it at 189 x 94 px (96 px per inch). An Inkscape A4 drawing (210mm x 297mm, viewBox 0 0 210 297) would come out 210 x 297 px. Without a viewBox, the same mm SVG is refused as 'no usable size'. Cause: pixels() in src/engines/images/svg.ts accepts only bare numbers or px.",
-    "suggestion": "Convert mm, cm, in, pt and pc to CSS pixels (1in = 96px, 1mm = 96/25.4) before falling back to the viewBox."
+    "suggestion": "Convert mm, cm, in, pt and pc to CSS pixels (1in = 96px, 1mm = 96/25.4) before falling back to the viewBox.",
+    "fixed": true
    }
   ]
  },
@@ -57,13 +60,15 @@
     "severity": "copy",
     "where": "result first line",
     "what": "With one type chosen the result says 'How the image looks to people with: green-blind, about 1% of men (deuteranopia). Files are listed in that order.' The 'listed in that order' sentence only makes sense for type 'all' (four files).",
-    "suggestion": "Add the order sentence only when more than one file is returned."
+    "suggestion": "Add the order sentence only when more than one file is returned.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "description",
     "what": "The description a person reads first is expert jargon: 'Machado, Oliveira and Fernandes (2009) matrices at full severity in linear RGB (achromatopsia: Rec. 709 luminance)', and the four types are named only by their medical terms. The alias page image-color-blindness explains the same thing plainly (red-blind, green-blind, ...).",
-    "suggestion": "Lead with the plain wording (red-blind, green-blind, blue-blind, no colour vision) and move the model citation to the end."
+    "suggestion": "Lead with the plain wording (red-blind, green-blind, blue-blind, no colour vision) and move the model citation to the end.",
+    "fixed": true
    }
   ]
  },
@@ -77,13 +82,15 @@
     "severity": "bug",
     "where": "PDF text font",
     "what": "Text styled by the CSS shorthand '.title{font: bold 14px Georgia, serif}' comes out in regular Helvetica, not bold Times, although the result says text was set in 'the standard PDF font closest to the font named'. Only font-family/font-weight/font-style longhands are read (INHERITED set and run.style lookups in src/engines/images/svg-pdf.ts); the 'font' shorthand, very common in exported SVGs, is ignored.",
-    "suggestion": "Expand the CSS 'font' shorthand into font-style, font-weight, font-size and font-family when reading styles."
+    "suggestion": "Expand the CSS 'font' shorthand into font-style, font-weight, font-size and font-family when reading styles.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result notes",
     "what": "A text line 'Café Ünïcode — ₹ 199' was dropped from the PDF entirely because of one rupee sign; the note only says 'Text with characters outside the standard PDF fonts (Western European) was left out', without naming the text, so on a busy design the person cannot tell what is missing. The accented letters it could have drawn are lost too.",
-    "suggestion": "Name the dropped text in the note (first few words), or draw the line with the unsupported characters replaced by '?' and say so."
+    "suggestion": "Name the dropped text in the note (first few words), or draw the line with the unsupported characters replaced by '?' and say so.",
+    "fixed": true
    }
   ]
  },
@@ -97,13 +104,15 @@
     "severity": "ux",
     "where": "phone, result list",
     "what": "At 390 px the space-padded name/hex/ΔE table wraps so 'ΔE' sits at the end of one line and '5.03' alone on the next, for every row; the list is hard to read on a phone.",
-    "suggestion": "Use shorter padding (or a real table/grid) so a row fits in about 35 characters, e.g. 'cornflowerblue #6495ed 5.03'."
+    "suggestion": "Use shorter padding (or a real table/grid) so a row fits in about 35 characters, e.g. 'cornflowerblue #6495ed 5.03'.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result headline",
     "what": "'#1da1f2 is cornflowerblue (#6495ed): the nearest, but clearly different.' says the colour IS cornflowerblue and in the same sentence that it is clearly different. Also hsl(120deg 100% 25%) gives '#008000 is green (#008000): hard to tell apart from it.' though both hex codes are identical (distance 0.15 comes from the unrounded 127.5 channel). 'ΔE' is never explained.",
-    "suggestion": "Word the far case as 'Nearest named colour: cornflowerblue (#6495ed), but clearly different'; call a match exact when the rounded hex is equal; explain ΔE once ('colour difference; under 2 is hard to see')."
+    "suggestion": "Word the far case as 'Nearest named colour: cornflowerblue (#6495ed), but clearly different'; call a match exact when the rounded hex is equal; explain ΔE once ('colour difference; under 2 is hard to see').",
+    "fixed": true
    }
   ]
  },
@@ -117,19 +126,22 @@
     "severity": "ux",
     "where": "result, desktop and phone",
     "what": "A reference list of named colours shows no colour at all: 148 rows of text only, so a person browsing by hue or lightness cannot see what 'burlywood' or 'thistle' looks like, which is the main reason to open this page.",
-    "suggestion": "Render a small swatch beside each row (the result is already structured in data.colors)."
+    "suggestion": "Render a small swatch beside each row (the result is already structured in data.colors).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, desktop 1280px and phone",
     "what": "Even on desktop the result column is too narrow for the padded rows, so every 'rgb(240, 248, 255)' breaks onto a second line ('rgb(240,' / '248, 255)'); the list doubles in length and the columns no longer line up.",
-    "suggestion": "Reduce the name column padding (longest name is 20 chars) or drop the spaces in rgb(), or let this result use the full width."
+    "suggestion": "Reduce the name column padding (longest name is 20 chars) or drop the spaces in rgb(), or let this result use the full width.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Search",
     "what": "Searching 'rgb(255,0,0)' says 'No CSS named colour matches' although red is rgb(255, 0, 0); only names and hex are searched, while the rows show rgb() values a person may copy back in.",
-    "suggestion": "Parse an rgb()/hsl() search as a colour and match it like a hex value."
+    "suggestion": "Parse an rgb()/hsl() search as a colour and match it like a hex value.",
+    "fixed": true
    }
   ]
  },
@@ -143,19 +155,22 @@
     "severity": "ux",
     "where": "result",
     "what": "The mixed colour and the steps are shown only as hex text; there is no swatch, so a person cannot see the blend they are choosing (the main point of a mixer).",
-    "suggestion": "Show a swatch for the mix and a strip for the steps."
+    "suggestion": "Show a swatch for the mix and a strip for the steps.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "result with a transparent colour",
     "what": "rgb(255 0 0 / 50%) mixed with blue gives exactly the same answer as opaque red (#8c53a2) and the CSS line says color-mix(in oklab, #ff0000, #0000ff 50%): the alpha is dropped without a word, so the offered CSS does not match what the person typed.",
-    "suggestion": "Either mix with alpha (premultiplied, as CSS color-mix does) and output #rrggbbaa, or refuse/warn that transparency is ignored."
+    "suggestion": "Either mix with alpha (premultiplied, as CSS color-mix does) and output #rrggbbaa, or refuse/warn that transparency is ignored.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Steps",
     "what": "The hint says 'Above 1, also list this many colours (2-20)' and the default is 0, but entering 1 is refused with 'steps must be a whole number from 2 to 20' while 0 is accepted. A person reading the hint expects 0 and 1 to behave alike.",
-    "suggestion": "Accept 0 and 1 as 'no steps', or say '0 for none, or 2-20'."
+    "suggestion": "Accept 0 and 1 as 'no steps', or say '0 for none, or 2-20'.",
+    "fixed": true
    }
   ]
  },
@@ -175,13 +190,15 @@
     "severity": "ux",
     "where": "result",
     "what": "The pairs are listed only as '#14171a on #ff9900  8.40:1' text; there is no sample of the text on its background, so a person has to imagine each pair. Tailwind Palette on the same site does show swatches.",
-    "suggestion": "Render each pair as a small 'Aa' sample in the text colour on the background colour beside its ratio."
+    "suggestion": "Render each pair as a small 'Aa' sample in the text colour on the background colour beside its ratio.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result headline",
     "what": "With one pair the headline reads '1 text-on-background pair reach 3:1 (AA-LARGE)': wrong verb agreement, and the level appears as the raw upper-cased value 'AA-LARGE'.",
-    "suggestion": "'1 pair reaches 3:1 (AA large text)'."
+    "suggestion": "'1 pair reaches 3:1 (AA large text)'.",
+    "fixed": true
    }
   ]
  },
@@ -201,7 +218,8 @@
     "severity": "ux",
     "where": "result preview, default settings",
     "what": "With the default colour #ffffff (and every white divider, the common case of 'next section is white') the preview is an empty white box: the white shape is drawn on the white preview background, so the person sees nothing and cannot judge the shape, flip or invert. Visible only with a dark colour.",
-    "suggestion": "Draw the preview on a contrasting section colour (e.g. a mid-grey or checkerboard behind the SVG), or put the divider on a sample section block."
+    "suggestion": "Draw the preview on a contrasting section colour (e.g. a mid-grey or checkerboard behind the SVG), or put the divider on a sample section block.",
+    "fixed": true
    }
   ]
  },
@@ -221,7 +239,8 @@
     "severity": "bug",
     "where": "ranking",
     "what": "Searching 'close' lists shield-close, sidebar-close, panel-top-close, panel-left-close, panel-right-close, panel-bottom-close first and the actual close icon 'x' only 7th. A word in the icon name scores 60 while an exact tag match scores 25 + 20 for the whole phrase (score() in src/engines/design/icons.ts), so any '…-close' name beats the icon whose tag is exactly 'close'. Several of those names (shield-close, sidebar-close) are old Lucide aliases.",
-    "suggestion": "Score an exact tag/phrase match at least as high as a name-part match, and rank or drop deprecated alias names below canonical ones."
+    "suggestion": "Score an exact tag/phrase match at least as high as a name-part match, and rank or drop deprecated alias names below canonical ones.",
+    "fixed": true
    },
    {
     "severity": "ux",
@@ -233,7 +252,8 @@
     "severity": "copy",
     "where": "result headline",
     "what": "'1 icon match \"dark mode\".' (should be 'matches'). Searching 'x' reports 909 matches because 'x' is matched as a substring of names.",
-    "suggestion": "Fix the agreement; match single short words as whole name parts only."
+    "suggestion": "Fix the agreement; match single short words as whole name parts only.",
+    "fixed": true
    }
   ]
  },
@@ -247,13 +267,15 @@
     "severity": "bug",
     "where": "letters picked from a name",
     "what": "Titles and suffixes are taken as initials: 'Dr. John Smith Jr.' gives D J J in classic style (expected J S, or JS). 'van der Berg, Anna' (surname-first with a comma) gives V A D instead of A, B/V… The tool says 'a name (its initials are used)', so a person typing a name as written on an invitation gets wrong letters.",
-    "suggestion": "Drop common titles and suffixes (Mr, Mrs, Ms, Dr, Prof, Jr, Sr, II, III), and treat 'Surname, Given' as given-then-surname; skip lower-case particles (van, der, de, von) or keep them with the surname."
+    "suggestion": "Drop common titles and suffixes (Mr, Mrs, Ms, Dr, Prof, Jr, Sr, II, III), and treat 'Surname, Given' as given-then-surname; skip lower-case particles (van, der, de, von) or keep them with the surname.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "preview, hexagon and diamond with a ring",
     "what": "The ring's mitred points at the top and bottom of the hexagon run to the very edge of the 512 px canvas and are cut flat (the inset is half the stroke width, but a 120° miter sticks out further).",
-    "suggestion": "Inset pointed shapes by stroke/2 ÷ sin(half the vertex angle), or use stroke-linejoin=\"round\"."
+    "suggestion": "Inset pointed shapes by stroke/2 ÷ sin(half the vertex angle), or use stroke-linejoin=\"round\".",
+    "fixed": true
    }
   ]
  },
@@ -273,13 +295,15 @@
     "severity": "bug",
     "where": "waterfall preview",
     "what": "The waterfall is shrunk to fit the result column, so sizes are not shown at their real size: with sizes 12, 24, 48, 96 the '12 px' line is drawn about 4 px high and the size labels on the left (12px, 24px …) are unreadable specks. Judging a font at body sizes is the point of a waterfall. The SVG carries width/height in px (src/engines/design/glyphs.ts line ~354) but the preview scales it down.",
-    "suggestion": "Show the waterfall at 1:1 in a horizontally scrolling box (no max-width scaling), or render each size as a separate line that may overflow and clip."
+    "suggestion": "Show the waterfall at 1:1 in a horizontally scrolling box (no max-width scaling), or render each size as a separate line that may overflow and clip.",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "error for .otf fonts",
     "what": "A CFF .otf (most .otf fonts) is refused with 'this tool reads TrueType (glyf) outlines, so use the .ttf version of the font'. Most such fonts have no .ttf version; the site's own OTF to TTF tool would fix it but is not mentioned. Same message on text-to-svg.",
-    "suggestion": "Say 'convert it first with OTF to TTF' (link the tool)."
+    "suggestion": "Say 'convert it first with OTF to TTF' (link the tool).",
+    "fixed": true
    }
   ]
  },
@@ -293,7 +317,8 @@
     "severity": "copy",
     "where": "error for a TTF input",
     "what": "Giving it a .ttf says 'Georgia.ttf is not a WOFF or WOFF2 font (it should start with \"wOFF\" or \"wOF2\")': the file-signature detail means nothing to most people and it does not say the file is already a TTF, so nothing needs doing (ttf-to-woff2, by contrast, says 'already a WOFF2 font').",
-    "suggestion": "'Georgia.ttf is already a TrueType font; this tool unpacks .woff and .woff2 files.'"
+    "suggestion": "'Georgia.ttf is already a TrueType font; this tool unpacks .woff and .woff2 files.'",
+    "fixed": true
    }
   ]
  },
@@ -314,7 +339,8 @@
     "severity": "ux",
     "where": "error when the fontTools wheel cannot be fetched",
     "what": "When the wheel URL returns something else (here an HTML page with status 200), the page says 'the downloaded fontTools wheel did not match its pinned SHA-256, so it was not used', which reads like tampering and gives the person nothing to do. wheelBytes() in web/src/fonttools-worker.ts only checks response.ok, then size+hash.",
-    "suggestion": "Check the size/content-type first and say 'The font converter could not be downloaded (got a web page instead of the 1.1 MB fontTools file). Check your connection and try again.'; keep the SHA wording for a true hash mismatch. Also make sure vite preview/local dist serves vendor-build so the page can be tested locally."
+    "suggestion": "Check the size/content-type first and say 'The font converter could not be downloaded (got a web page instead of the 1.1 MB fontTools file). Check your connection and try again.'; keep the SHA wording for a true hash mismatch. Also make sure vite preview/local dist serves vendor-build so the page can be tested locally.",
+    "fixed": true
    }
   ]
  },
@@ -328,7 +354,8 @@
     "severity": "ux",
     "where": "result after a Unicode range",
     "what": "The common range 'U+0000-00FF, U+2000-206F' reports 'characters kept: 215 of 368' and 'Not in the font: U+0000, U+0001, … U+0013 and 133 more'. Control characters and unassigned code points inside a range are counted and listed as missing, so a correct subset looks like a failure and the useful 'missing' list is buried.",
-    "suggestion": "For ranges, count only assigned printable characters (skip C0/C1 controls and unassigned points) and list as missing only characters given in Text or as single code points."
+    "suggestion": "For ranges, count only assigned printable characters (skip C0/C1 controls and unassigned points) and list as missing only characters given in Text or as single code points.",
+    "fixed": true
    }
   ]
  },
@@ -342,25 +369,29 @@
     "severity": "bug",
     "where": "Search",
     "what": "Search is a plain substring of the combined device name, so models listed inside a group are not found: 'iPhone 15' (the very example in the Search hint) and 'iPhone 15 Pro Max' give 'No device matches'; 'iPhone 16' returns only 16 Pro and 16 Pro Max, missing iPhone 16, 16 Plus and 16e; 'Pixel 8' returns only the 8 Pro row, missing Pixel 8 (in 'Pixel 7, 8, 8a'). Cause: names like 'iPhone 14 Pro, 15, 15 Pro, 16' in DEVICES (src/engines/design/reference.ts) are matched with includes().",
-    "suggestion": "Store each model as its own alias (or expand 'iPhone 14 Pro, 15, 15 Pro, 16' into full names) and match the search against every alias."
+    "suggestion": "Store each model as its own alias (or expand 'iPhone 14 Pro, 15, 15 Pro, 16' into full names) and match the search against every alias.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "'Laptop (13-14\" at 150%)' row",
     "what": "The row is 1536x864 CSS px at 1.25x (1920x1080). That is a 1080p screen at 125% scaling, not 150% (150% would be 1280x720 at 1.5x). The label contradicts its own numbers.",
-    "suggestion": "Rename to 'Laptop (1080p at 125%)', and optionally add a 150% row (1280x720, 1.5x)."
+    "suggestion": "Rename to 'Laptop (1080p at 125%)', and optionally add a 150% row (1280x720, 1.5x).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "device list",
     "what": "The list stops at 2024 models: there is no iPhone 17, 17 Pro/Pro Max or iPhone Air (Sept 2025), no 2024 iPad Pro 11\"/13\" (834x1210, 1032x1376) or iPad Air 13\", no Galaxy S25. 'iphone 17' returns nothing, and the hint 'MacBook Air' finds nothing though MacBooks are what many people test for.",
-    "suggestion": "Add current models and name the laptop rows by common machines (MacBook Air 13\" 1470x956 at 2x, etc.)."
+    "suggestion": "Add current models and name the laptop rows by common machines (MacBook Air 13\" 1470x956 at 2x, etc.).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "result footer",
     "what": "'Sizes are portrait screens' is printed under lists that include laptops and monitors, which are given in landscape (1920x1080).",
-    "suggestion": "'Phones and tablets are given in portrait.'"
+    "suggestion": "'Phones and tablets are given in portrait.'",
+    "fixed": true
    }
   ]
  },
@@ -374,7 +405,8 @@
     "severity": "ux",
     "where": "recipients with Central/Eastern European or non-Latin names",
     "what": "Names such as 'Łukasz Nowak' (also ő, ș, ğ, č and any Indian, Greek or Cyrillic name) are refused: 'The text contains \"Ł\" (U+0141, line 1), which the built-in PDF fonts cannot draw; only Latin text in the Windows-1252 (WinAnsi) set …'. On a list of names the whole run fails for one person. For a tool whose job is printing people's names this excludes many real recipients, and 'Windows-1252 (WinAnsi)' means nothing to most users.",
-    "suggestion": "Embed a free font with wide coverage (e.g. Noto Sans/Serif subset) for names outside WinAnsi; at least word the refusal plainly ('This certificate's fonts can't draw Ł in line 1; Western European letters only for now')."
+    "suggestion": "Embed a free font with wide coverage (e.g. Noto Sans/Serif subset) for names outside WinAnsi; at least word the refusal plainly ('This certificate's fonts can't draw Ł in line 1; Western European letters only for now').",
+    "fixed": true
    }
   ]
  },
@@ -388,7 +420,8 @@
     "severity": "copy",
     "where": "download file name",
     "what": "'Grand Opening: Café Lumière' downloads as 'grand-opening-caf-lumi-re.pdf': accented letters are replaced by hyphens instead of their plain letters. A long headline is cut at 40 characters after hyphenating, leaving a trailing hyphen ('supercalifragilisticexpialidocious-mega-.pdf'). Same slug code for certificate-maker and business cards (src/engines/design/print.ts lines 225, 296, 390).",
-    "suggestion": "Strip accents first (normalize('NFD') and drop combining marks) so it becomes 'grand-opening-cafe-lumiere.pdf', and trim hyphens after slicing."
+    "suggestion": "Strip accents first (normalize('NFD') and drop combining marks) so it becomes 'grand-opening-cafe-lumiere.pdf', and trim hyphens after slicing.",
+    "fixed": true
    }
   ]
  },
@@ -402,7 +435,8 @@
     "severity": "ux",
     "where": "result",
     "what": "The finished mockup is shown twice in the result: a large preview at the top and a second, smaller copy of the same SVG above the Download button, pushing the download down (on a phone it is a full screen further).",
-    "suggestion": "Show one preview (the large one) with the Download button directly under it."
+    "suggestion": "Show one preview (the large one) with the Download button directly under it.",
+    "fixed": true
    }
   ]
  }

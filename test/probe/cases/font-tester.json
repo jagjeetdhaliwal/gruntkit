@@ -150,8 +150,9 @@
     }
    },
    "expect": {
-    "error": "CFF"
-   }
+    "error": "convert it first with the OTF to TTF Converter"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the refusal now points to the site's OTF to TTF Converter."
   },
   {
    "id": "b-sizes",

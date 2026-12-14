@@ -14,11 +14,11 @@
      "count": 148
     },
     "contains": [
-     "rebeccapurple          #663399  rgb(102, 51, 153)",
-     "aliceblue              #f0f8ff  rgb(240, 248, 255)"
+     "rebeccapurple        #663399 rgb(102,51,153)",
+     "aliceblue            #f0f8ff rgb(240,248,255)"
     ]
    },
-   "source": "CSS Color 4 section 6.1: 148 keywords"
+   "source": "CSS Color 4 section 6.1: 148 keywords Changed after the by-hand review (2026-12-14): rows are shorter so they do not wrap (names padded to the longest, 20 letters, and rgb() without spaces)."
   },
   {
    "id": "n-search",
@@ -163,6 +163,26 @@
     }
    },
    "source": "#fff = #ffffff"
+  },
+  {
+   "id": "n-rgb-search",
+   "kind": "normal",
+   "title": "searching an rgb() value finds the colour",
+   "args": {
+    "search": "rgb(255, 0, 0)"
+   },
+   "expect": {
+    "data": {
+     "count": 1,
+     "colors": [
+      {
+       "name": "red",
+       "hex": "#ff0000"
+      }
+     ]
+    }
+   },
+   "source": "CSS Color 4: red is #ff0000. Added after the by-hand review (2026-12-14): rgb() searches found nothing."
   },
   {
    "id": "e-spaces",

@@ -47,9 +47,13 @@ function findRoot(source: string): Root {
   return { start: at, end: end + 1, tag, attrs };
 }
 
+/** CSS pixels per unit (96 per inch), as browsers size an SVG. */
+const UNITS: Record<string, number> = { '': 1, px: 1, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6, pt: 96 / 72, pc: 16 };
+
+/** A width or height in CSS pixels; relative sizes (%, em) give undefined. */
 const pixels = (value: string | undefined): number | undefined => {
-  const match = value === undefined ? null : /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*(?:px)?\s*$/i.exec(value);
-  const n = match ? Number(match[1]) : NaN;
+  const match = value === undefined ? null : /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*(px|in|cm|mm|q|pt|pc)?\s*$/i.exec(value);
+  const n = match ? Number(match[1]) * UNITS[(match[2] ?? '').toLowerCase()]! : NaN;
   return n > 0 && Number.isFinite(n) ? n : undefined;
 };
 
@@ -81,7 +85,7 @@ export const svgToPng: Engine = {
       else if (ownHeight === undefined) ownHeight = (ownWidth * box[3]!) / box[2]!;
     }
     if (ownWidth === undefined || ownHeight === undefined) {
-      throw new ToolError('This SVG has no usable size: its root element needs a viewBox, or width and height in pixels');
+      throw new ToolError('This SVG has no usable size: its root element needs a viewBox, or width and height in px, mm, cm, in, pt or pc');
     }
     for (const key of ['width', 'height'] as const) {
       if (args[key] !== undefined && !(Number.isInteger(args[key]) && args[key] >= 1)) throw new ToolError(`"${key}" must be a whole number of pixels, 1 or more`);

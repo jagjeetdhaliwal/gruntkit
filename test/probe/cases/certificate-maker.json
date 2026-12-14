@@ -143,6 +143,34 @@
    "source": "these are in WinAnsiEncoding"
   },
   {
+   "id": "e-one-name-outside-winansi",
+   "kind": "edge",
+   "title": "a name the fonts cannot draw is left out with a note; the others are made",
+   "args": {
+    "recipients": "Łukasz Nowak\nJosé Álvarez",
+    "title": "Grand Opening: Café Lumière"
+   },
+   "expect": {
+    "contains": [
+     "grand-opening-cafe-lumiere.pdf: 1 certificate",
+     "Left out 1 name with letters the certificate fonts cannot draw (only Western European letters for now): Łukasz Nowak (Ł)."
+    ],
+    "data": {
+     "pages": 1,
+     "skipped": [
+      "Łukasz Nowak"
+     ]
+    },
+    "files": {
+     "pdfPages": 1,
+     "pdfText": [
+      "José Álvarez"
+     ]
+    }
+   },
+   "source": "Ł (U+0141) is not in Windows-1252; é and Á are. The file name keeps the accented letters as plain ones. Added after the by-hand review (2026-12-14): one name failed the whole run and accents became hyphens."
+  },
+  {
    "id": "b-501",
    "kind": "breaking",
    "title": "501 names",

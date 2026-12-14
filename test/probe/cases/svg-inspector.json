@@ -158,6 +158,44 @@
    }
   },
   {
+   "id": "n-relative-refs",
+   "kind": "normal",
+   "title": "relative and file: references count as external; #fragments and data: do not",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"logo.png\"/><image href=\"file:///tmp/a.png\"/><use href=\"#a\"/><image href=\"data:image/png;base64,AAAA\"/><style>g{fill:url(#p)}rect{background:url(../img/b.png)}</style></svg>"
+   },
+   "expect": {
+    "data": {
+     "externalReferences": [
+      "../img/b.png",
+      "file:///tmp/a.png",
+      "logo.png"
+     ],
+     "embeddedImages": 1,
+     "wellFormed": true
+    }
+   },
+   "source": "worked out by hand: the three paths need files beside the SVG. Added after the by-hand review (2026-12-14): only http(s) URLs were counted."
+  },
+  {
+   "id": "n-unclosed",
+   "kind": "normal",
+   "title": "an unclosed element is warned about",
+   "args": {
+    "input": "<svg xmlns=\"http://www.w3.org/2000/svg\">\n<rect>\n</svg>"
+   },
+   "expect": {
+    "contains": [
+     "Warning: not well-formed XML",
+     "<rect> (line 2) is not closed before </svg> at line 3"
+    ],
+    "data": {
+     "wellFormed": false
+    }
+   },
+   "source": "XML 1.0 well-formedness: every start tag needs its end tag. Added after the by-hand review (2026-12-14): it was inspected as fine."
+  },
+  {
    "id": "b-malformed",
    "kind": "breaking",
    "title": "a tag with a stray <",

@@ -120,7 +120,7 @@ function readLoadedFont(font: OpenedFont, file: FileData): LoadedFont {
   const need = (tag: string) => {
     const table = font.table(tag);
     if (!table) throw new ToolError(tag === 'glyf' || tag === 'loca'
-      ? (font.table('CFF ') || font.table('CFF2') ? `${file.name} keeps its outlines in CFF (PostScript) form, as most .otf fonts do; this tool reads TrueType (glyf) outlines, so use the .ttf version of the font` : `${file.name} has no glyph outlines`)
+      ? (font.table('CFF ') || font.table('CFF2') ? `${file.name} keeps its outlines in CFF (PostScript) form, as most .otf fonts do; this tool reads TrueType (glyf) outlines, so convert it first with the OTF to TTF Converter on this site (otf-to-ttf), or use a .ttf version of the font` : `${file.name} has no glyph outlines`)
       : `${file.name} has no ${tag.trim()} table`);
     return table;
   };
@@ -324,6 +324,8 @@ const SETS: [string, string][] = [
   ['Cyrillic', 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя'],
 ];
 
+const WATERFALL_LINE = 420;
+
 export const fontTester: Engine = {
   id: 'font-tester',
   params: {
@@ -338,16 +340,30 @@ export const fontTester: Engine = {
     const sample = String(args.input).replace(/\s*\n\s*/g, ' ').trim() || 'The quick brown fox jumps over the lazy dog';
     const font = await loadFont(args.font);
     const fill = toHex({ ...readColor(args.color, 'color'), a: 1 });
+    // Each size is drawn at its true size: lines wrap at WATERFALL_LINE px so the picture fits the
+    // result column without being scaled down (only a single word wider than that makes it wider).
+    const text = sample.slice(0, 200);
+    const measure = (line: string, size: number) => layoutText(font, line, { size, letterSpacing: 0, lineHeight: 1, align: 'left' }).width;
+    const wrap = (size: number) => {
+      const lines: string[] = [];
+      let line = '';
+      for (const word of text.split(' ')) {
+        const longer = line ? `${line} ${word}` : word;
+        if (line && measure(longer, size) > WATERFALL_LINE) { lines.push(line); line = word; } else line = longer;
+      }
+      return [...lines, line].join('\n');
+    };
     let y = 16;
     const rows: string[] = [];
     let widest = 0;
     let missing: string[] = [];
     for (const size of sizes) {
-      const layout = layoutText(font, sample.slice(0, 200), { size, letterSpacing: 0, lineHeight: 1, align: 'left', top: y });
+      const layout = layoutText(font, wrap(size), { size, letterSpacing: 0, lineHeight: 1.15, align: 'left', top: y, left: 64 });
       missing = layout.missing;
-      rows.push(`<text x="0" y="${r2(y + layout.height / 2)}" font-family="sans-serif" font-size="11" fill="#6b7280" dominant-baseline="middle">${size}px</text><path transform="translate(56 0)" d="${layout.d}" fill="${fill}"/>`);
+      const baseline = y + (font.ascender * size) / font.unitsPerEm;
+      rows.push(`<text x="0" y="${r2(baseline)}" font-family="sans-serif" font-size="13" fill="#6b7280">${size}px</text><path d="${layout.d}" fill="${fill}"/>`);
       widest = Math.max(widest, layout.width);
-      y += layout.height + 16;
+      y += layout.height + 20;
     }
     const width = Math.ceil(widest + 72);
     const height = Math.ceil(y);
@@ -442,7 +458,11 @@ export const woffToSfnt: Engine = {
     } else if (signature === 'wOFF') {
       unpacked = unpackWoff(file);
     } else {
-      throw new ToolError(`${file.name} is not a WOFF or WOFF2 font (it should start with "wOFF" or "wOF2")`);
+      const version = bytes.length >= 4 ? new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0) : 0;
+      if (version === 0x00010000 || version === 0x74727565) throw new ToolError(`${file.name} is already a TrueType font, so there is nothing to unpack; this tool turns .woff and .woff2 files into TTF or OTF`);
+      if (version === 0x4f54544f) throw new ToolError(`${file.name} is already an OpenType font, so there is nothing to unpack; this tool turns .woff and .woff2 files into TTF or OTF`);
+      if (signature === 'ttcf') throw new ToolError(`${file.name} is a font collection (TTC), not a web font; this tool turns .woff and .woff2 files into TTF or OTF`);
+      throw new ToolError(`${file.name} is not a WOFF or WOFF2 web font, or any font file this tool recognises; it unpacks .woff and .woff2 files`);
     }
     const { bytes: out, tables: count, cff } = unpacked;
     const kind = signature === 'wOF2' ? 'WOFF2' : 'WOFF';

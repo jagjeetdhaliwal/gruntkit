@@ -293,7 +293,29 @@ function cssUrls(css: string): string[] {
   return urls;
 }
 
-const isExternal = (url: string) => /^(https?:)?\/\//i.test(url);
+/**
+ * A reference to something outside the file: a URL, or a relative or file: path, which shows as a
+ * broken image when the SVG is opened on its own. #fragments, data: URIs and javascript: are not.
+ */
+const isExternal = (url: string) => url !== '' && !/^(#|data:|javascript:)/i.test(url);
+
+/** The first place the elements do not nest properly, as a sentence, or null when they do. */
+function nestingProblem(tokens: Token[], source: string): string | null {
+  const lineAt = (offset: number) => source.slice(0, offset).split('\n').length;
+  const open: Array<{ name: string; at: number }> = [];
+  let at = 0;
+  for (const token of tokens) {
+    if (token.type === 'open' && !token.selfClosing) open.push({ name: token.name, at });
+    if (token.type === 'close') {
+      const top = open.pop();
+      if (!top) return `</${token.name}> at line ${lineAt(at)} closes nothing`;
+      if (top.name !== token.name) return `<${top.name}> (line ${lineAt(top.at)}) is not closed before </${token.name}> at line ${lineAt(at)}`;
+    }
+    at += token.raw.length;
+  }
+  const last = open.pop();
+  return last ? `<${last.name}> (line ${lineAt(last.at)}) is never closed` : null;
+}
 
 export const svgInspect: Engine = {
   id: 'svg-inspect',
@@ -366,6 +388,7 @@ export const svgInspect: Engine = {
         }
       }
     }
+    const problem = nestingProblem(tokens, input);
     const viewBoxText = rootAttr('viewBox');
     const numbers = viewBoxText?.trim().split(/[\s,]+/).map(Number) ?? [];
     const viewBox = numbers.length === 4 && numbers.every(Number.isFinite)
@@ -389,6 +412,7 @@ export const svgInspect: Engine = {
       hasMetadata: 'metadata' in elements,
       embeddedImages,
       externalReferences: [...externalReferences].sort(),
+      wellFormed: problem === null,
     };
     const text = [
       `width: ${data.width ?? '(not set)'}`,
@@ -405,7 +429,9 @@ export const svgInspect: Engine = {
       `scripts or event handlers: ${data.hasScript ? 'yes' : 'no'}`,
       `embedded raster images: ${embeddedImages}`,
       `external references: ${data.externalReferences.join(', ') || 'none'}`,
-    ].join('\n');
-    return { text, data };
+    ];
+    // Browsers refuse to show an .svg file that is not well-formed XML.
+    if (problem) text.unshift(`Warning: not well-formed XML, so browsers will not open this as an .svg file: ${problem}.`, '');
+    return { text: text.join('\n'), data };
   },
 };

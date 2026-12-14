@@ -58,10 +58,10 @@
    "expect": {
     "contains": [
      "stroke=\"#ffd700\" stroke-width=\"3\"",
-     "<path d=\"M50 1.5L92 25.75L92 74.25L50 98.5L8 74.25L8 25.75Z\""
+     "<path d=\"M50 1.73L91.8 25.87L91.8 74.13L50 98.27L8.2 74.13L8.2 25.87Z\""
     ]
    },
-   "source": "by hand: r = 50 - 1.5 = 48.5; vertices at -90 + 60k degrees: x = 50 + 48.5 cos, y = 50 + 48.5 sin (42.0 = 48.5 x 0.866)"
+   "source": "by hand: r = 50 - 1.5 = 48.5; vertices at -90 + 60k degrees: x = 50 + 48.5 cos, y = 50 + 48.5 sin (42.0 = 48.5 x 0.866) Changed after the by-hand review (2026-12-14): the hexagon is inset so the ring's mitred points stay inside: stroke 3, a 120° corner reaches 1.5 / sin 60° = 1.732 past the point, so r = 50 - 1.732 = 48.268; x = 50 ± 48.268 cos 30° = 91.80 / 8.20, y = 50 ± 24.134 = 25.87 / 74.13."
   },
   {
    "id": "e-hyphen",
@@ -132,6 +132,50 @@
      "letters": "G"
     }
    }
+  },
+  {
+   "id": "n-titles",
+   "kind": "normal",
+   "title": "titles and suffixes are not initials",
+   "args": {
+    "input": "Dr. John Smith Jr.",
+    "style": "classic"
+   },
+   "expect": {
+    "data": {
+     "letters": "JS"
+    }
+   },
+   "source": "Dr and Jr are a title and a suffix; John Smith gives J S. Added after the by-hand review (2026-12-14): it gave DJJ."
+  },
+  {
+   "id": "n-surname-first",
+   "kind": "normal",
+   "title": "\"Surname, Given\" with lower-case particles",
+   "args": {
+    "input": "van der Berg, Anna"
+   },
+   "expect": {
+    "data": {
+     "letters": "AB"
+    }
+   },
+   "source": "Anna van der Berg: given name A, surname initial B (van and der are particles). Added after the by-hand review (2026-12-14): it gave VAD."
+  },
+  {
+   "id": "n-surname-first-classic",
+   "kind": "normal",
+   "title": "\"Surname, Given Middle\" in classic order",
+   "args": {
+    "input": "Lovelace, Ada Byron",
+    "style": "classic"
+   },
+   "expect": {
+    "data": {
+     "letters": "ALB"
+    }
+   },
+   "source": "the same as Ada Byron Lovelace: first, LAST, middle. Added after the by-hand review (2026-12-14)."
   },
   {
    "id": "b-blank",

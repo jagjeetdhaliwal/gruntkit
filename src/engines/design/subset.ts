@@ -22,7 +22,7 @@ export const NAMED_RANGES: Record<string, [number, number][]> = {
 };
 
 /** Code points from text like "U+0041-005A, 20AC, latin". Throws ToolError on anything else. */
-export function parseUnicodes(spec: string): Set<number> {
+export function parseUnicodes(spec: string, singles?: Set<number>): Set<number> {
   const out = new Set<number>();
   for (const raw of spec.split(/[\s,;]+/)) {
     const part = raw.trim();
@@ -41,9 +41,13 @@ export function parseUnicodes(spec: string): Set<number> {
     if (to > 0x10ffff) throw new ToolError(`${part} is beyond the last Unicode code point, U+10FFFF`);
     if (to - from > 0x30000) throw new ToolError(`The range ${part} is too wide; give at most 196,608 code points in one range`);
     for (let c = from; c <= to; c++) out.add(c);
+    if (from === to) singles?.add(from);
   }
   return out;
 }
+
+/** A character that can be drawn: not a control, surrogate, private-use or unassigned code point. */
+const drawable = (c: number) => !/[\p{Cc}\p{Cs}\p{Co}\p{Cn}]/u.test(String.fromCodePoint(c));
 
 const hex = (c: number) => `U+${c.toString(16).toUpperCase().padStart(4, '0')}`;
 
@@ -120,8 +124,11 @@ export const fontSubset: Engine = {
   },
   async run({ input, text, unicodes, format, hinting }, platform) {
     const file = input as FileData;
-    const wanted = parseUnicodes(String(unicodes));
-    for (const ch of String(text)) if (ch !== '\n' && ch !== '\r') wanted.add(ch.codePointAt(0)!);
+    // Characters named one by one (in text or as single code points) are reported when missing;
+    // ranges and named sets count only their drawable characters and report missing ones as a number.
+    const singles = new Set<number>();
+    const wanted = parseUnicodes(String(unicodes), singles);
+    for (const ch of String(text)) if (ch !== '\n' && ch !== '\r') { wanted.add(ch.codePointAt(0)!); singles.add(ch.codePointAt(0)!); }
     if (wanted.size === 0) throw new ToolError('Give the characters to keep, in text or unicodes');
     const { bytes: source, from } = await sfntOf(file);
     let before: number;
@@ -137,9 +144,12 @@ export const fontSubset: Engine = {
       throw new ToolError(`${file.name} is truncated or corrupt`);
     }
     const sorted = [...wanted].sort((a, b) => a - b);
-    const missing = sorted.filter((c) => lookup(c) === 0);
-    const kept = sorted.length - missing.length;
-    if (kept === 0) throw new ToolError(`${file.name} has none of the ${sorted.length} characters asked for`);
+    const counted = sorted.filter((c) => singles.has(c) || drawable(c));
+    const absent = counted.filter((c) => lookup(c) === 0);
+    const missing = absent.filter((c) => singles.has(c));
+    const rangeMissing = absent.length - missing.length;
+    const kept = counted.length - absent.length;
+    if (kept === 0) throw new ToolError(`${file.name} has none of the ${counted.length} characters asked for`);
     const subset = await harfbuzzSubset(platform, source, sorted, { hinting: hinting !== false, name: file.name });
     const cff = subset[0] === 0x4f && subset[1] === 0x54 && subset[2] === 0x54 && subset[3] === 0x4f;
     const out = format === 'woff2' ? await sfntToWoff2(subset, file.name) : subset;
@@ -149,12 +159,13 @@ export const fontSubset: Engine = {
     const percent = Math.round((1 - out.length / file.bytes.length) * 1000) / 10;
     const lines = [
       `${name}: ${out.length} bytes, from ${file.bytes.length} bytes of ${from} (${percent >= 0 ? `${percent}% smaller` : `${-percent}% larger`}).`,
-      `Glyphs: ${glyphs} of ${before}; characters kept: ${kept} of ${sorted.length}.`,
+      `Glyphs: ${glyphs} of ${before}; characters kept: ${kept} of ${counted.length}.`,
     ];
     if (missing.length) lines.push(`Not in the font: ${missing.slice(0, 20).map(hex).join(', ')}${missing.length > 20 ? ` and ${missing.length - 20} more` : ''}`);
+    if (rangeMissing) lines.push(`${rangeMissing} character${rangeMissing === 1 ? '' : 's'} of the ranges ${rangeMissing === 1 ? 'is' : 'are'} not in the font, as is usual for a wide range (controls and unassigned code points are not counted).`);
     return {
       text: lines.join('\n'),
-      data: { name, bytes: out.length, from: file.bytes.length, glyphs, glyphsBefore: before, characters: kept, missing: missing.map(hex), outlines: cff ? 'CFF' : 'TrueType' },
+      data: { name, bytes: out.length, from: file.bytes.length, glyphs, glyphsBefore: before, characters: kept, missing: missing.map(hex), missingFromRanges: rangeMissing, outlines: cff ? 'CFF' : 'TrueType' },
       files: [{ name, type: extension === 'woff2' ? 'font/woff2' : extension === 'otf' ? 'font/otf' : 'font/ttf', bytes: out }],
     };
   },
