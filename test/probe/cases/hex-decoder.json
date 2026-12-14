@@ -112,6 +112,54 @@
    },
    "outcome": "either",
    "source": "silently turning them into U+FFFD loses data"
+  },
+  {
+   "id": "e-grouped-words",
+   "kind": "edge",
+   "title": "hex grouped in 2-byte words, as xxd prints it",
+   "args": {
+    "input": "4869 210a"
+   },
+   "expect": {
+    "text": "Hi!\n"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python bytes.fromhex"
+  },
+  {
+   "id": "e-xxd-dump",
+   "kind": "edge",
+   "title": "a whole xxd dump: offsets and text column left out",
+   "args": {
+    "input": "00000000: 4772 756e 746b 6974 3a20 7477 6f20 2073  Gruntkit: two  s\n00000010: 7061 6365 732c 20c3 a920 616e 6420 f09f  paces, .. and ..\n00000020: 9a80 0a                                  ...\n"
+   },
+   "expect": {
+    "text": "Gruntkit: two  spaces, é and 🚀\n"
+   },
+   "source": "Added after the by-hand review (2026-12-14). xxd of the expected text"
+  },
+  {
+   "id": "e-hexdump-c",
+   "kind": "edge",
+   "title": "a hexdump -C dump",
+   "args": {
+    "input": "00000000  47 72 75 6e 74 6b 69 74  3a 20 74 77 6f 20 20 73  |Gruntkit: two  s|\n00000010  70 61 63 65 73 2c 20 c3  a9 20 61 6e 64 20 f0 9f  |paces, .. and ..|\n00000020  9a 80 0a                                          |...|\n00000023\n"
+   },
+   "expect": {
+    "text": "Gruntkit: two  spaces, é and 🚀\n"
+   },
+   "source": "Added after the by-hand review (2026-12-14). hexdump -C of the expected text"
+  },
+  {
+   "id": "b-range-wording",
+   "kind": "breaking",
+   "title": "a bad byte names the hex range",
+   "args": {
+    "input": "48 zz"
+   },
+   "expect": {
+    "error": "(00-ff)"
+   },
+   "source": "Added after the by-hand review (2026-12-14). the byte range in hex"
   }
  ]
 }

@@ -42,17 +42,32 @@ function numeric(value: number): string {
 
 const BASIC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+const REFERENCE = /&(?:#[xX]([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z][a-zA-Z0-9]*));/g;
+
+let html5: Map<string, string> | undefined;
+/** The names HTML5 adds, loaded the first time a name outside HTML 4 is met. */
+async function html5Names(): Promise<Map<string, string>> {
+  if (!html5) {
+    const { HTML5_ONLY } = await import('./html5-entities.ts');
+    html5 = new Map(HTML5_ONLY.split(' ').map((entry) => {
+      const [name, codes] = entry.split('=') as [string, string];
+      return [name, String.fromCodePoint(...codes.split('.').map((hex) => parseInt(hex, 16)))];
+    }));
+  }
+  return html5;
+}
+
 export const htmlEntities: Engine = {
   id: 'html-entities',
   params: {
-    input: { type: 'text', description: 'Text to escape, or HTML text whose character references should be decoded.', required: true },
+    input: { type: 'text', description: 'For encode, the text to escape for HTML; for decode, HTML text whose character references should be decoded.', required: true },
     direction: { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', required: true },
     nonAscii: {
       type: 'enum', values: ['keep', 'named', 'numeric'], default: 'keep',
       description: 'Encoding only: keep non-ASCII characters as they are, or write them as named references where an HTML 4 name exists (hex otherwise), or always as hex references.',
     },
   },
-  run({ input, direction, nonAscii }) {
+  async run({ input, direction, nonAscii }) {
     if (direction === 'encode') {
       const text = (input as string).replace(/[&<>"']|[^\x00-\x7f]/gu, (ch) => {
         if (BASIC[ch]) return BASIC[ch];
@@ -64,16 +79,19 @@ export const htmlEntities: Engine = {
       return { text };
     }
     const unknown = new Set<string>();
-    const text = (input as string).replace(/&(?:#[xX]([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z][a-zA-Z0-9]*));/g, (match, hex?: string, dec?: string, name?: string) => {
+    const more = [...(input as string).matchAll(REFERENCE)].some((m) => m[3] !== undefined && !NAMED.has(m[3])) ? await html5Names() : undefined;
+    const text = (input as string).replace(REFERENCE, (match, hex?: string, dec?: string, name?: string) => {
       if (hex !== undefined) return numeric(hex.length > 8 ? Infinity : parseInt(hex, 16));
       if (dec !== undefined) return numeric(dec.length > 10 ? Infinity : parseInt(dec, 10));
       const code = NAMED.get(name!);
-      if (code === undefined) {
-        unknown.add(match);
-        return match;
-      }
-      return String.fromCodePoint(code);
+      if (code !== undefined) return String.fromCodePoint(code);
+      const value = more?.get(name!);
+      if (value !== undefined) return value;
+      unknown.add(match);
+      return match;
     });
-    return { text, data: { text, unknownReferences: [...unknown] } };
+    const list = [...unknown];
+    const note = list.length ? `Not decoded, as no HTML character reference has ${list.length === 1 ? 'this name' : 'these names'}: ${list.slice(0, 10).join(', ')}${list.length > 10 ? ` and ${list.length - 10} more` : ''}.` : undefined;
+    return { text, data: { text, unknownReferences: list }, ...(note ? { note } : {}) };
   },
 };

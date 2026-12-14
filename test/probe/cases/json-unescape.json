@@ -121,6 +121,42 @@
     "input": "\"a\"b\""
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-raw-quote-column",
+   "kind": "breaking",
+   "title": "a raw quote is named at its own column",
+   "args": {
+    "input": "has \"raw\" quote"
+   },
+   "expect": {
+    "error": "unescaped \" at column 5"
+   },
+   "source": "the first \" is the 5th character; by-hand review 2026-12-14: the error said column 7 (shifted by the added quote)"
+  },
+  {
+   "id": "b-raw-newline-column",
+   "kind": "breaking",
+   "title": "a raw line break is named at its own column",
+   "args": {
+    "input": "raw\nnewline"
+   },
+   "expect": {
+    "error": "a line break at column 4"
+   },
+   "source": "the line break is the 4th character; the review saw column 5"
+  },
+  {
+   "id": "e-quoted-literal-spaces",
+   "kind": "edge",
+   "title": "a whole literal with spaces around it",
+   "args": {
+    "input": "  \"a\\tb\"  "
+   },
+   "expect": {
+    "text": "a\tb"
+   },
+   "source": "JSON.parse of the literal"
   }
  ]
 }

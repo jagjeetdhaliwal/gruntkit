@@ -58,7 +58,7 @@
    "kind": "edge",
    "title": "Unicode text as UTF-8",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    "input": "héllo wörld 🙂 שלום"
    },
    "expect": {
     "text": "NDB2S3DMN4QHPQ5WOJWGIIHQT6MYEIGXVHLZZV4V26OQ===="
@@ -104,7 +104,7 @@
    "kind": "edge",
    "title": "encode then decode Unicode",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    "input": "héllo wörld 🙂 שלום"
    },
    "source": "round trip",
    "then": {
@@ -113,7 +113,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+     "text": "héllo wörld 🙂 שלום"
     }
    }
   },
@@ -155,6 +155,32 @@
     "input": "a\ud800"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-totp-secret",
+   "kind": "edge",
+   "title": "a TOTP secret (random bytes) is shown as hex",
+   "args": {
+    "input": "JBSWY3DPEHPK3PXP",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "48 65 6c 6c 6f 21 de ad be ef"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python base64.b32decode(...).hex(' ')"
+  },
+  {
+   "id": "e-dashed-groups",
+   "kind": "edge",
+   "title": "dashes between groups are ignored",
+   "args": {
+    "input": "MZXW-6YTB-OI======",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "foobar"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python base64.b32decode (RFC 4648 test vector)"
   }
  ]
 }

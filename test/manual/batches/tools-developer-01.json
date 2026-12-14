@@ -9,13 +9,15 @@
     "severity": "copy",
     "where": "Input hint and Options list",
     "what": "The input hint reads 'Text to encode, or Base64 to decode.' on a page that only encodes. The shared engine param description (src/engines/encoding.ts base64.params.input) is shown as-is on both preset pages.",
-    "suggestion": "Give base64-encode and base64-decode their own paramDescriptions.input in src/tools/core.ts ('Text to encode.' / 'Base64 to decode; spaces and line breaks are ignored.')."
+    "suggestion": "Give base64-encode and base64-decode their own paramDescriptions.input in src/tools/core.ts ('Text to encode.' / 'Base64 to decode; spaces and line breaks are ignored.').",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Open file",
     "what": "Encoding a file is the most common reason to open this page, but opening an image or PDF via Open file is refused with 'is not a text file … Choose a text file such as TXT, CSV or Markdown', with no pointer to the File to Base64 / Image to Base64 tools that exist.",
-    "suggestion": "On this page, word the refusal to link file-to-base64 (or mention it in the description)."
+    "suggestion": "On this page, word the refusal to link file-to-base64 (or mention it in the description).",
+    "fixed": true
    }
   ]
  },
@@ -29,25 +31,29 @@
     "severity": "ux",
     "where": "result, binary Base64",
     "what": "Valid Base64 that decodes to binary (a PNG: iVBORw0KGgo…) is refused with 'Input is not valid Base64-encoded UTF-8 text', the same message as for garbage. The user is told their (valid) Base64 is wrong. src/engines/encoding.ts catches the atob failure and the fatal TextDecoder failure in one catch.",
-    "suggestion": "Separate the two: 'This is valid Base64, but it decodes to binary data (N bytes), not text. Use Base64 to File to save it.'"
+    "suggestion": "Separate the two: 'This is valid Base64, but it decodes to binary data (N bytes), not text. Use Base64 to File to save it.'",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "URL safe checkbox",
     "what": "The 'URL safe — Use the URL-safe alphabet (-_ and no padding)' checkbox is shown on the decode page, but decode ignores it (it always accepts both alphabets). Ticking it changes nothing.",
-    "suggestion": "Hide urlSafe on base64-decode (preset it or drop it from the page)."
+    "suggestion": "Hide urlSafe on base64-decode (preset it or drop it from the page).",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "Input hint",
     "what": "Hint reads 'Text to encode, or Base64 to decode.' on a decode-only page (shared engine param description).",
-    "suggestion": "Page-specific paramDescriptions.input."
+    "suggestion": "Page-specific paramDescriptions.input.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "data: URI input",
     "what": "Pasting a data URI ('data:text/plain;base64,aGVsbG8=') gives the generic 'not valid Base64' error.",
-    "suggestion": "Strip a leading data:…;base64, prefix, or say that the prefix must be removed."
+    "suggestion": "Strip a leading data:…;base64, prefix, or say that the prefix must be removed.",
+    "fixed": true
    }
   ]
  },
@@ -67,13 +73,15 @@
     "severity": "ux",
     "where": "result",
     "what": "One stray '%' anywhere (e.g. 'state=50%' at the end of a long query string) fails the whole decode with 'Input contains a malformed percent-escape' and no position, so the user cannot find which of many escapes is bad. engine url.run wraps decodeURIComponent in a single try.",
-    "suggestion": "Report the offending escape and its position (scan for /%(?![0-9A-Fa-f]{2})/ or the first undecodable sequence)."
+    "suggestion": "Report the offending escape and its position (scan for /%(?![0-9A-Fa-f]{2})/ or the first undecodable sequence).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, form-encoded query",
     "what": "Query strings copied from a browser form use '+' for spaces ('scope=openid+profile+email'); they come out with the '+' kept and there is no option to treat + as a space.",
-    "suggestion": "Add a 'Plus means space (form data)' option, or mention in the description that + is kept."
+    "suggestion": "Add a 'Plus means space (form data)' option, or mention in the description that + is kept.",
+    "fixed": true
    }
   ]
  },
@@ -87,13 +95,15 @@
     "severity": "copy",
     "where": "description (subtitle and meta)",
     "what": "The description says '…kept as values so json-unflatten restores the original exactly' using the tool id instead of its name, and the meta description is cut right after it ('so json-unflatten…').",
-    "suggestion": "Say 'so JSON Unflatten restores…' in src/tools/data.ts."
+    "suggestion": "Say 'so JSON Unflatten restores…' in src/tools/data.ts.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, scalar input",
     "what": "Flattening a bare string '\"str\"' returns {\"\": \"str\"} (an empty-string key) rather than telling the user there is nothing to flatten.",
-    "suggestion": "Refuse a non-object/array top level with 'Paste a JSON object or array to flatten.'"
+    "suggestion": "Refuse a non-object/array top level with 'Paste a JSON object or array to flatten.'",
+    "fixed": true
    }
   ]
  },
@@ -107,13 +117,15 @@
     "severity": "bug",
     "where": "result, ordinary flat keys",
     "what": "Unflatten refuses most flat keys that come from other tools: 'spring.datasource.hikari.max-pool-size' and 'headers.content-type' fail with 'unexpected \"-\"', 'user name' fails on the space, 'a.é' fails ('expected a key at position 2'), and 'tags.0' (lodash/flat style array index) fails. Only keys matching /^[A-Za-z_$][A-Za-z0-9_$]*/ are accepted between dots (src/engines/data/json-tools.ts, the path parser ~line 177), so the tool only works on its own flatten output.",
-    "suggestion": "Accept any run of characters other than '.' and '[' as a dot segment (Unicode letters, digits, '-', spaces), and treat an all-digit segment as an array index or key consistently; keep the quoted form for keys containing '.' or '['."
+    "suggestion": "Accept any run of characters other than '.' and '[' as a dot segment (Unicode letters, digits, '-', spaces), and treat an all-digit segment as an array index or key consistently; keep the quoted form for keys containing '.' or '['.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "error text",
     "what": "'Bad path \"a.é\": expected a key at position 2' does not say that the é is the problem or how to write it.",
-    "suggestion": "Name the character and show the quoted alternative: 'é is not allowed after a dot; write a[\"é\"]'."
+    "suggestion": "Name the character and show the quoted alternative: 'é is not allowed after a dot; write a[\"é\"]'.",
+    "fixed": true
    }
   ]
  },
@@ -127,13 +139,15 @@
     "severity": "copy",
     "where": "subtitle and input hint",
     "what": "The subtitle ends 'or a full quoted literal with quotes=true' (a parameter name; on the page the control is the 'Quotes' checkbox), and the input hint reads 'The text to escape, or the escaped text to decode.' on an escape-only page.",
-    "suggestion": "'…or, with Quotes ticked, a full quoted literal'; page-specific paramDescriptions.input."
+    "suggestion": "'…or, with Quotes ticked, a full quoted literal'; page-specific paramDescriptions.input.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "Related lists Base64/URL/HTML encoders but not JSON Unescape, the direct inverse (JSON Flatten/Unflatten do link each other).",
-    "suggestion": "Add json-unescape to json-escape's related list and vice versa."
+    "suggestion": "Add json-unescape to json-escape's related list and vice versa.",
+    "fixed": true
    }
   ]
  },
@@ -147,19 +161,22 @@
     "severity": "ux",
     "where": "error text",
     "what": "Errors quote V8's JSON.parse message with positions shifted by the quote the tool wraps around the input: for 'has \"raw\" quote' it says 'Unexpected non-whitespace character after JSON at position 6 (line 1 column 7)', but the stray quote is column 5; for 'raw<newline>newline' it says column 5, the newline is column 4. 'after JSON' is also confusing here.",
-    "suggestion": "Subtract the added quote from the position and say what was found: 'Unescaped \" at column 5: write \\\\\" instead.'"
+    "suggestion": "Subtract the added quote from the position and say what was found: 'Unescaped \" at column 5: write \\\\\" instead.'",
+    "fixed": true
    },
    {
     "severity": "copy",
     "where": "input hint",
     "what": "Hint reads 'The text to escape, or the escaped text to decode.' on an unescape-only page.",
-    "suggestion": "Page-specific paramDescriptions.input."
+    "suggestion": "Page-specific paramDescriptions.input.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "Related",
     "what": "Related does not link JSON Escape (shows Base64/URL/HTML tools instead).",
-    "suggestion": "Link the pair."
+    "suggestion": "Link the pair.",
+    "fixed": true
    }
   ]
  },
@@ -179,13 +196,15 @@
     "severity": "ux",
     "where": "result",
     "what": "The description promises the matched values 'with their normalized paths in data', but the page only shows the values; the paths ($['items'][0]['status']…) appear only inside 'Copy as JSON'. With $..restartCount the user cannot see where each 3 or 42 came from.",
-    "suggestion": "Show the paths in the result (a second block or a value/path list), and drop 'in data' from the description."
+    "suggestion": "Show the paths in the result (a second block or a value/path list), and drop 'in data' from the description.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "filter refusal",
     "what": "Filter selectors, the most-used JSONPath feature ($..book[?(@.price<10)]), are refused with '…not supported; select the candidates with [*] and filter the result yourself', which leaves the user stuck; the jq Filter tool on the same site can do it.",
-    "suggestion": "Point to jq-filter in the refusal (with the equivalent jq expression if easy), or support RFC 9535 filters."
+    "suggestion": "Point to jq-filter in the refusal (with the equivalent jq expression if easy), or support RFC 9535 filters.",
+    "fixed": true
    }
   ]
  },
@@ -199,19 +218,22 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, type names",
     "what": "Nested interface names keep underscores from snake_case keys: 'billing_address' gives 'interface Billing_address' and 'empty_obj' gives 'Empty_obj', while 'line-items' and 'user name' give LineItemsItem/UserName and JSON to Zod/Go give BillingAddress/EmptyObj for the same input.",
-    "suggestion": "PascalCase across underscores too, as the other generators do."
+    "suggestion": "PascalCase across underscores too, as the other generators do.",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result, type names",
     "what": "Keys such as 'date', 'error' or 'string' produce 'export interface Date', 'Error', 'String', which shadow the global types for the rest of the file (any Date or Error annotation next to them now means the JSON shape). The other generators rename these (Java/C# String2, Object2; Go Error2).",
-    "suggestion": "Add the JS global type names to the TypeScript reserved list."
+    "suggestion": "Add the JS global type names to the TypeScript reserved list.",
+    "fixed": true
    }
   ]
  },
@@ -225,13 +247,15 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    },
    {
     "severity": "ux",
     "where": "result",
     "what": "The output starts with 'import \"math/big\"' (when needed) and type declarations but no 'package' clause, so the copied result does not build as a file on its own ('expected package'). Other generators here (Java, Kotlin, Swift, Dart, PHP) give a complete file.",
-    "suggestion": "Start with 'package main' (or a package name option), or say in a first-line comment that a package clause is needed."
+    "suggestion": "Start with 'package main' (or a package name option), or say in a first-line comment that a package clause is needed.",
+    "fixed": true
    }
   ]
  },
@@ -245,7 +269,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -259,7 +284,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -273,7 +299,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -287,7 +314,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -301,7 +329,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -315,7 +344,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -329,13 +359,15 @@
     "severity": "bug",
     "where": "result",
     "what": "A JSON key 'data' (very common in API responses) creates 'struct Data: Codable', which shadows Foundation.Data. When the sample also has an integer beyond 64 bits, the generated JSONBigInt.decode/encode helpers (which take and return Foundation Data) no longer compile: 'cannot convert value of type s2.Data to expected argument type Foundation.Data'. Tested with {\"data\":{\"x\":1},\"big\":12345678901234567890123}.",
-    "suggestion": "Add Data (and Error, Date, URL, other Foundation/Swift type names) to the Swift reserved list so they get a suffix, or write Foundation.Data in the helpers."
+    "suggestion": "Add Data (and Error, Date, URL, other Foundation/Swift type names) to the Swift reserved list so they get a suffix, or write Foundation.Data in the helpers.",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -349,7 +381,8 @@
     "severity": "bug",
     "where": "Root name",
     "what": "A Root name that is a keyword of the target language is accepted and gives code that does not compile: 'class' gives 'export interface class' (tsc: Interface name cannot be 'class'), 'public record class(', 'class class:' (Python), 'public class class' (C#), 'class class' (Dart); 'type'/'func' give 'type type struct' in Go (syntax error); 'struct' gives 'pub struct struct' (Rust) and 'struct struct' (Swift); 'object' gives 'data class object(' (Kotlin); 'string' gives 'interface string'. The check in src/engines/data/json-code.ts (~line 1162) only compares against spec.reserved, which holds names the output uses (Self, Object, None, BaseModel, z, class for PHP), not the language's keywords; json-to-typescript has its own check with the same gap.",
-    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_)."
+    "suggestion": "Add each language's keyword list to the root-name check (or append an underscore / suffix as is already done for field names like class_ and type_).",
+    "fixed": true
    }
   ]
  },
@@ -363,13 +396,15 @@
     "severity": "bug",
     "where": "result",
     "what": "Schema consts are named after keys without avoiding JS globals: {\"number\":{…},\"bigInt\":{…},\"math\":{…}} gives 'export const Number = z.object(…)', 'export const BigInt = …', 'export const Math = …'. These shadow the globals in the module, so the generated parseJson (which calls Number.isInteger, Number.isSafeInteger and BigInt(…)) throws 'TypeError: Number.isInteger is not a function' as soon as it runs. Keys 'object'/'string' likewise give 'export const Object'/'String'.",
-    "suggestion": "Add JS global names (Number, BigInt, Math, JSON, Object, String, Array, Date, Error, …) to the Zod (and TypeScript) reserved list in src/engines/data/json-code.ts so they get a suffix, as Java/C# already do (Object2, String2)."
+    "suggestion": "Add JS global names (Number, BigInt, Math, JSON, Object, String, Array, Date, Error, …) to the Zod (and TypeScript) reserved list in src/engines/data/json-code.ts so they get a suffix, as Java/C# already do (Object2, String2).",
+    "fixed": true
    },
    {
     "severity": "bug",
     "where": "Root name",
     "what": "Root name 'class' gives 'export const class = z.object(…)' / 'export type class', a syntax error (same root cause as the other JSON-to-code pages: keywords are not in the reserved list in src/engines/data/json-code.ts).",
-    "suggestion": "Check root names against JS reserved words."
+    "suggestion": "Check root names against JS reserved words.",
+    "fixed": true
    }
   ]
  },
@@ -383,7 +418,8 @@
     "severity": "bug",
     "where": "result",
     "what": "A JSON key 'error' (common in API responses) creates 'class Error', and 'exception' creates 'class Exception'; both are PHP built-in classes and the output has no namespace, so the file dies with 'PHP Fatal error: Cannot redeclare class Error'. Tested with {\"data\":{\"x\":1},\"error\":{\"m\":\"e\"}}.",
-    "suggestion": "Add PHP's built-in class names (Error, Exception, Closure, Generator, DateTime, ArrayObject, Iterator, Countable, Stringable, …) to the PHP reserved list so nested classes get a suffix, or emit a namespace line."
+    "suggestion": "Add PHP's built-in class names (Error, Exception, Closure, Generator, DateTime, ArrayObject, Iterator, Countable, Stringable, …) to the PHP reserved list so nested classes get a suffix, or emit a namespace line.",
+    "fixed": true
    }
   ]
  }

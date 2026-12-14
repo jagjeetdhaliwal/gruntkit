@@ -258,10 +258,10 @@ export const dataExamples: Examples = {
     },
   ],
   'json-to-go': [
-    { args: { input: PETS, rootName: 'User' }, expect: { text: "type User struct {\n\tID   int        `json:\"id\"`\n\tName string     `json:\"name\"`\n\tTags []string   `json:\"tags\"`\n\tPets []PetsItem `json:\"pets\"`\n}\n\ntype PetsItem struct {\n\tName string `json:\"name\"`\n\tAge  *int   `json:\"age,omitempty\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
-    { title: 'a root array, Go initialisms and a nullable field as a pointer', args: { input: '[{"user_id":7,"avatar_url":"a.png"},{"user_id":8,"avatar_url":null}]' }, expect: { text: "type Root []RootItem\n\ntype RootItem struct {\n\tUserID    int     `json:\"user_id\"`\n\tAvatarURL *string `json:\"avatar_url\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
+    { args: { input: PETS, rootName: 'User' }, expect: { text: "package main\n\ntype User struct {\n\tID   int        `json:\"id\"`\n\tName string     `json:\"name\"`\n\tTags []string   `json:\"tags\"`\n\tPets []PetsItem `json:\"pets\"`\n}\n\ntype PetsItem struct {\n\tName string `json:\"name\"`\n\tAge  *int   `json:\"age,omitempty\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
+    { title: 'a root array, Go initialisms and a nullable field as a pointer', args: { input: '[{"user_id":7,"avatar_url":"a.png"},{"user_id":8,"avatar_url":null}]' }, expect: { text: "package main\n\ntype Root []RootItem\n\ntype RootItem struct {\n\tUserID    int     `json:\"user_id\"`\n\tAvatarURL *string `json:\"avatar_url\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
     { title: 'a root name that is not an identifier', args: { input: '{}', rootName: 'my type' }, expect: { error: 'plain identifier' } },
-    { title: 'integers beyond 64 bits become *big.Int, and optional fields are pointers', args: { input: '{"id":12345678901234567890,"rows":[{"n":0,"o":{"a":1}},{}]}' }, expect: { text: "import \"math/big\"\n\ntype Root struct {\n\tID   *big.Int   `json:\"id\"`\n\tRows []RowsItem `json:\"rows\"`\n}\n\ntype RowsItem struct {\n\tN *int `json:\"n,omitempty\"`\n\tO *O   `json:\"o,omitempty\"`\n}\n\ntype O struct {\n\tA int `json:\"a\"`\n}" }, source: 'by hand; built and vetted with Go 1.23, read and written back with encoding/json' },
+    { title: 'integers beyond 64 bits become *big.Int, and optional fields are pointers', args: { input: '{"id":12345678901234567890,"rows":[{"n":0,"o":{"a":1}},{}]}' }, expect: { text: "package main\n\nimport \"math/big\"\n\ntype Root struct {\n\tID   *big.Int   `json:\"id\"`\n\tRows []RowsItem `json:\"rows\"`\n}\n\ntype RowsItem struct {\n\tN *int `json:\"n,omitempty\"`\n\tO *O   `json:\"o,omitempty\"`\n}\n\ntype O struct {\n\tA int `json:\"a\"`\n}" }, source: 'by hand; built and vetted with Go 1.23, read and written back with encoding/json' },
   ],
   'json-to-rust': [
     { args: { input: PETS, rootName: 'User' }, expect: { text: "use serde::{Deserialize, Serialize};\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct User {\n    pub id: i64,\n    pub name: String,\n    pub tags: Vec<String>,\n    pub pets: Vec<PetsItem>,\n}\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct PetsItem {\n    pub name: String,\n    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n    pub age: Option<i64>,\n}" }, source: 'by hand; compiled against serde 1.0' },
@@ -356,7 +356,12 @@ export const dataExamples: Examples = {
       expect: { data: { hex: 31, oct: 15, exp: 1000, folded: 'a b\nc\n', strip: 'x\n y' } },
       source: 'YAML 1.2.2 spec: core schema (10.3) and folding (8.1.3); PyYAML agrees on the block scalars',
     },
-    { title: 'anchors are rejected', args: { input: 'base: &b {a: 1}\nother: *b\n' }, expect: { error: 'anchors and aliases' } },
+    {
+      title: 'anchors, merge keys and two documents',
+      args: { input: 'x-base: &base\n  image: app:1\n  restart: always\nweb:\n  <<: *base\n  ports: ["80:80"]\n---\nkind: Service\n' },
+      expect: { data: [{ 'x-base': { image: 'app:1', restart: 'always' }, web: { image: 'app:1', restart: 'always', ports: ['80:80'] } }, { kind: 'Service' }] },
+      source: 'PyYAML safe_load_all; several documents become a JSON array',
+    },
   ],
   'json-to-yaml': [
     {

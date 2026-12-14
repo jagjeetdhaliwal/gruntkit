@@ -130,13 +130,16 @@
    }
   },
   {
-   "id": "b-anchor",
-   "kind": "breaking",
-   "title": "anchors and aliases",
+   "id": "n-anchor",
+   "kind": "normal",
+   "title": "anchors and aliases are read, as by yaml-to-json",
    "args": {
     "input": "a: &x 1\nb: *x"
    },
-   "outcome": "refused"
+   "expect": {
+    "text": "a = 1\nb = 1"
+   },
+   "source": "PyYAML 6.0.1 reads the input, tomllib the expected text, to the same data Changed after the by-hand review (2026-12-14): yaml-to-toml reads YAML with the same rules as yaml-to-json, which now reads anchors and aliases."
   },
   {
    "id": "b-list-root",

@@ -144,6 +144,31 @@
      "\"constructor\": 2"
     ]
    }
+  },
+  {
+   "id": "e-enum-quoted-option",
+   "kind": "edge",
+   "title": "a quoted enum option keeps its commas, ; ) and doubled quotes",
+   "args": {
+    "fields": "plan:enum(\"say \"\"hi\"\"; ok, then)\")",
+    "count": 2
+   },
+   "expect": {
+    "text": "[\n  {\n    \"plan\": \"say \\\"hi\\\"; ok, then)\"\n  },\n  {\n    \"plan\": \"say \\\"hi\\\"; ok, then)\"\n  }\n]"
+   },
+   "source": "Added after the by-hand review (2026-12-14). the documented quoting rule: double quotes around the option, \"\" for a quote mark; json.dumps(indent=2)"
+  },
+  {
+   "id": "b-enum-stray-quote",
+   "kind": "breaking",
+   "title": "text after a quoted option is refused",
+   "args": {
+    "fields": "plan:enum(\"team, big\" x)"
+   },
+   "expect": {
+    "error": "closing quote"
+   },
+   "source": "Added after the by-hand review (2026-12-14). the documented quoting rule"
   }
  ]
 }

@@ -212,6 +212,21 @@
    },
    "outcome": "either",
    "source": "well-formed, but a clear depth limit (1,000) is an acceptable refusal"
+  },
+  {
+   "id": "e-bare-lt-in-text",
+   "kind": "edge",
+   "title": "a bare < in text is named, with the fix",
+   "args": {
+    "input": "<r>\n<limit>a < b</limit>\n</r>"
+   },
+   "expect": {
+    "contains": [
+     "line 2, column 10",
+     "&lt;"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python expat also rejects it there (line 2, 0-based column 10: the space after the <); column 10 here is the < itself, 1-based"
   }
  ]
 }

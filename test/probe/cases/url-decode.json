@@ -111,6 +111,43 @@
     "input": "%zz"
    },
    "outcome": "either"
+  },
+  {
+   "id": "b-stray-percent-position",
+   "kind": "breaking",
+   "title": "a stray % at the end of a query string is named with its position",
+   "args": {
+    "input": "a=1&state=50%"
+   },
+   "expect": {
+    "error": "at character 13"
+   },
+   "source": "by-hand review 2026-12-14: the error gave no position; the % is the 13th character"
+  },
+  {
+   "id": "b-cut-utf8-named",
+   "kind": "breaking",
+   "title": "a cut UTF-8 sequence is named",
+   "args": {
+    "input": "x%E2%82"
+   },
+   "expect": {
+    "error": "\"%E2%82\" at character 2"
+   },
+   "source": "E2 82 is the start of a three-byte UTF-8 sequence (U+20AC is E2 82 AC)"
+  },
+  {
+   "id": "n-plus-as-space",
+   "kind": "normal",
+   "title": "form data: + read as a space when asked",
+   "args": {
+    "input": "scope=openid+profile+email%2Bx",
+    "plusAsSpace": true
+   },
+   "expect": {
+    "text": "scope=openid profile email+x"
+   },
+   "source": "python3 urllib.parse.unquote_plus; by-hand review 2026-12-14: + could not be read as a space"
   }
  ]
 }

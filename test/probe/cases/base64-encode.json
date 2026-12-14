@@ -33,7 +33,7 @@
    "kind": "normal",
    "title": "Unicode text as UTF-8",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    "input": "héllo wörld 🙂 שלום"
    },
    "expect": {
     "text": "aMOpbGxvIHfDtnJsZCDwn5mCINep15zXlded"
@@ -83,14 +83,14 @@
    "kind": "edge",
    "title": "encode then decode",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd\r\n\t"
+    "input": "héllo wörld 🙂 שלום\r\n\t"
    },
    "source": "round trip",
    "then": {
     "tool": "base64-decode",
     "into": "input",
     "expect": {
-     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd\r\n\t"
+     "text": "héllo wörld 🙂 שלום\r\n\t"
     }
    }
   },
@@ -99,18 +99,16 @@
    "kind": "edge",
    "title": "URL-safe encode then decode",
    "args": {
-    "input": "hi??>>fh\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd",
+    "input": "hi??>>fhéllo wörld 🙂 שלום",
     "urlSafe": true
    },
-   "source": "round trip",
+   "source": "round trip. Changed after the by-hand review (2026-12-14): base64-decode reads the URL-safe alphabet without a switch, so the decode step no longer passes urlSafe.",
    "then": {
     "tool": "base64-decode",
-    "args": {
-     "urlSafe": true
-    },
+    "args": {},
     "into": "input",
     "expect": {
-     "text": "hi??>>fh\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+     "text": "hi??>>fhéllo wörld 🙂 שלום"
     }
    }
   },

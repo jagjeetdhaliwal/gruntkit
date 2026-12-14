@@ -259,6 +259,33 @@
     "path": "$..x"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-with-paths",
+   "kind": "normal",
+   "title": "Show paths: each match keyed by its normalized path",
+   "args": {
+    "input": "{\"a\":{\"restartCount\":3},\"b\":[{\"restartCount\":42}]}",
+    "path": "$..restartCount",
+    "withPaths": true
+   },
+   "expect": {
+    "text": "{\n  \"$['a']['restartCount']\": 3,\n  \"$['b'][0]['restartCount']\": 42\n}"
+   },
+   "source": "RFC 9535 section 2.7 normalized paths, by hand; by-hand review 2026-12-14: paths were only in data"
+  },
+  {
+   "id": "b-filter-points-to-jq",
+   "kind": "breaking",
+   "title": "a filter selector is refused with a pointer to the jq tool",
+   "args": {
+    "input": "{\"book\":[{\"price\":5}]}",
+    "path": "$..book[?(@.price<10)]"
+   },
+   "expect": {
+    "error": "jq Filter for JSON"
+   },
+   "source": "by-hand review 2026-12-14"
   }
  ]
 }

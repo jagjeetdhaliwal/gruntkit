@@ -2,7 +2,7 @@
  "tool": "json-to-sql",
  "testedBy": "code tester 4 (agent)",
  "updated": "2026-12-13",
- "notes": "Quoting checked by hand as for csv-to-sql. Open bug (low): the input parameter is documented as \"CSV with a header row, or a JSON array of objects\", but CSV is refused as invalid JSON. Unsafe big integers are refused clearly (good).",
+ "notes": "Quoting checked by hand as for csv-to-sql. Open bug (low): the input parameter is documented as \"CSV with a header row, or a JSON array of objects\", but CSV is refused as invalid JSON. Integers past 2^53 (64-bit IDs) are written with their digits as written, and columns keep their written order (since the by-hand review, 2026-12-14).",
  "cases": [
   {
    "id": "n-union",
@@ -96,16 +96,17 @@
    }
   },
   {
-   "id": "b-unsafe-int",
-   "kind": "breaking",
-   "title": "integer past 2^53",
+   "id": "n-unsafe-int",
+   "kind": "normal",
+   "title": "integer past 2^53 keeps its digits",
    "args": {
     "input": "[{\"n\":12345678901234567890}]",
     "table": "t"
    },
    "expect": {
-    "error": "exactly"
-   }
+    "text": "INSERT INTO \"t\" (\"n\") VALUES (12345678901234567890);"
+   },
+   "source": "the digits of the JSON number, unchanged Changed after the by-hand review (2026-12-14): whole numbers past 2^53 are now written with their digits as written, as the review asked."
   },
   {
    "id": "b-empty",
@@ -142,6 +143,19 @@
    "expect": {
     "text": "INSERT INTO \"t\" (\"__proto__\", \"constructor\", \"prototype\") VALUES (1, 2, 3);"
    }
+  },
+  {
+   "id": "n-bigint-ids-and-key-order",
+   "kind": "normal",
+   "title": "64-bit IDs keep their digits; a number-like key keeps its column place",
+   "args": {
+    "input": "[{\"id\":1180123456789012345,\"name\":\"a\"},{\"name\":\"b\",\"10\":true,\"id\":-9223372036854775808}]",
+    "table": "users"
+   },
+   "expect": {
+    "text": "INSERT INTO \"users\" (\"id\", \"name\", \"10\") VALUES (1180123456789012345, 'a', NULL);\nINSERT INTO \"users\" (\"id\", \"name\", \"10\") VALUES (-9223372036854775808, 'b', TRUE);"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python json.loads (ordered dicts, exact ints), statements built by hand and run in SQLite 3 (ids read back exactly)"
   }
  ]
 }

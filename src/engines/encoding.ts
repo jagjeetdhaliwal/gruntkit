@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { hex, readDataUri } from './payloads/bytes.ts';
 import { encodeComponent } from './uri.ts';
 
 const direction = { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', required: true } as const;
@@ -18,29 +19,51 @@ export const base64: Engine = {
       const encoded = btoa(binary);
       return { text: urlSafe ? encoded.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') : encoded };
     }
-    const cleaned = input.replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/');
+    // Decoding reads both alphabets (+/ and -_), padding or none, and a whole data: URI.
+    if (input.trim() === '') return { text: '' };
+    const { bytes } = readDataUri(input);
     try {
-      const binary = atob(cleaned.padEnd(Math.ceil(cleaned.length / 4) * 4, '='));
-      const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
       return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
     } catch {
-      throw new ToolError('Input is not valid Base64-encoded UTF-8 text');
+      // Valid Base64 whose bytes are not text (an image, a zip): show them as hex rather than refuse.
+      const note = `This is valid Base64, but it decodes to ${bytes.length} byte${bytes.length === 1 ? '' : 's'} of binary data, not UTF-8 text, so the bytes are shown as hex. Use Base64 to File to save them as a file.`;
+      return { text: hex(bytes, ' '), note, data: { binary: true, bytes: bytes.length } };
     }
   },
 };
+
+/** Decode percent-escapes, naming the first bad one and where it is. `plus`: read + as a space (form data). */
+function percentDecode(input: string, plus: boolean): string {
+  const stray = /%(?![0-9A-Fa-f]{2})/.exec(input);
+  if (stray) {
+    const after = input.slice(stray.index, stray.index + 3);
+    throw new ToolError(`"${after}" at character ${stray.index + 1} is not a percent-escape: a % must be followed by two hex digits (write a literal % as %25)`);
+  }
+  let out = '';
+  let last = 0;
+  for (const run of input.matchAll(/(?:%[0-9A-Fa-f]{2})+/g)) {
+    const between = input.slice(last, run.index);
+    out += plus ? between.replaceAll('+', ' ') : between;
+    try {
+      out += decodeURIComponent(run[0]);
+    } catch {
+      throw new ToolError(`The escapes "${run[0]}" at character ${run.index + 1} are not valid UTF-8 (a multi-byte character is cut short or broken)`);
+    }
+    last = run.index + run[0].length;
+  }
+  const rest = input.slice(last);
+  return out + (plus ? rest.replaceAll('+', ' ') : rest);
+}
 
 export const url: Engine = {
   id: 'url',
   params: {
     input: { type: 'text', description: 'Text to percent-encode, or an encoded string to decode.', required: true },
     direction,
+    plusAsSpace: { type: 'boolean', description: 'Read + as a space, as HTML forms and many query strings write it (scope=openid+profile). Off: + is kept, and only %20 is a space.', default: false },
   },
-  run({ input, direction }) {
+  run({ input, direction, plusAsSpace }) {
     if (direction === 'encode') return { text: encodeComponent(input, 'The input') };
-    try {
-      return { text: decodeURIComponent(input) };
-    } catch {
-      throw new ToolError('Input contains a malformed percent-escape');
-    }
+    return { text: percentDecode(input, plusAsSpace) };
   },
 };

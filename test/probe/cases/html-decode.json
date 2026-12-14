@@ -2,7 +2,7 @@
  "tool": "html-decode",
  "testedBy": "code tester (agent): hashes, markup, encode",
  "updated": "2026-12-13",
- "notes": "python3.12 html.unescape where the HTML 4 subset agrees.",
+ "notes": "python3.12 html.unescape where the HTML 4 subset agrees; since the by-hand review (2026-12-14) every HTML5 name is decoded, checked against html.unescape.",
  "cases": [
   {
    "id": "n-basic",
@@ -130,6 +130,23 @@
     }
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-html5-names",
+   "kind": "normal",
+   "title": "HTML5 names, including two-code-point ones",
+   "args": {
+    "input": "&check; &lbrace;x&rbrace;&NewLine;&NotEqualTilde; &Afr; &rang; &bogus;"
+   },
+   "expect": {
+    "text": "✓ {x}\n≂̸ 𝔄 ⟩ &bogus;",
+    "data": {
+     "unknownReferences": [
+      "&bogus;"
+     ]
+    }
+   },
+   "source": "Added after the by-hand review (2026-12-14). python3.12 html.unescape (the WHATWG list)"
   }
  ]
 }

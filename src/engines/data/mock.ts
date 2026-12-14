@@ -113,16 +113,42 @@ const types: Record<string, (args: string[], field: string) => Generator> = {
 
 const TYPE_HELP = 'id(start), uuid, first-name, last-name, full-name, email, username, street, city, zip, phone, int(min,max), float(min,max,decimals), boolean, date(from,to), datetime(from,to), word, sentence, enum(a,b,c)';
 
+/** Split at any of `separators`, except inside a quoted argument (one starting with " after "(", "," or the start). */
+function splitOutside(text: string, separators: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '"' && /(^|[(,;\n])[ \t]*$/.test(text.slice(start, i))) {
+      // Skip to the closing quote; "" is a quote mark inside.
+      for (i++; i < text.length; i++) if (text[i] === '"' && text[++i] !== '"') { i--; break; }
+    } else if (separators.includes(text[i]!)) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+/** One argument: bare (taken as written), or in double quotes, so it may hold , ; and ), with "" for a quote mark. */
+function argument(raw: string, field: string): string {
+  const arg = raw.trim();
+  if (!arg.startsWith('"')) return arg;
+  const match = /^"((?:[^"]|"")*)"$/.exec(arg);
+  if (!match) throw new ToolError(`${field}: cannot read the option ${arg}; a quoted option ends at its closing quote, as in enum(free,"team, big"), and a quote mark inside it is written ""`);
+  return match[1]!.replaceAll('""', '"');
+}
+
 function parseFields(spec: string): { name: string; make: Generator }[] {
-  const lines = spec.split(/[\n;]/).map((line) => line.trim()).filter(Boolean);
+  const lines = splitOutside(spec, '\n;').map((line) => line.trim()).filter(Boolean);
   if (lines.length === 0) throw new ToolError('fields is empty; give lines such as "id:id" and "name:full-name"');
   const fields = lines.map((line) => {
-    const match = /^([^:]+):\s*([a-z-]+)\s*(?:\((.*)\))?$/.exec(line);
+    const match = /^([^:]+):\s*([a-z-]+)\s*(?:\((.*)\))?$/s.exec(line);
     if (!match) throw new ToolError(`Cannot read field "${line}"; write name:type or name:type(args). Types: ${TYPE_HELP}`);
     const name = match[1]!.trim();
     const type = types[match[2]!];
     if (!type || !Object.hasOwn(types, match[2]!)) throw new ToolError(`${name}: unknown type "${match[2]}". Types: ${TYPE_HELP}`);
-    const args = match[3] === undefined || match[3].trim() === '' ? [] : match[3].split(',').map((arg) => arg.trim());
+    const args = match[3] === undefined || match[3].trim() === '' ? [] : splitOutside(match[3], ',').map((arg) => argument(arg, name));
     return { name, make: type(args, name) };
   });
   const repeated = fields.find((field, i) => fields.findIndex((other) => other.name === field.name) < i);
@@ -135,7 +161,7 @@ export const mockData: Engine = {
   params: {
     fields: {
       type: 'text', default: 'id:id\nname:full-name\nemail:email',
-      description: `One field per line (or separated by ";") as name:type. Types: ${TYPE_HELP}. Arguments in brackets are optional; dates are YYYY-MM-DD and ranges are inclusive.`,
+      description: `One field per line (or separated by ";") as name:type. Types: ${TYPE_HELP}. Arguments in brackets are optional; dates are YYYY-MM-DD and ranges are inclusive. An enum option holding a comma, ";" or ")" goes in double quotes, as in enum(free,"team, big"), with "" for a quote mark inside.`,
     },
     count: { type: 'number', description: 'Number of records, 1 to 1000.', default: 10 },
     format: { type: 'enum', values: ['json', 'csv'], description: 'Output format: a JSON array of objects, or CSV with a header row.', default: 'json' },

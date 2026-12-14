@@ -1,5 +1,7 @@
 import { ToolError, type Engine } from '../registry.ts';
-import { locateJsonError } from './data/json-tools.ts';
+import { describeJsonError, locateJsonError } from './data/json-tools.ts';
+import { assertJsonTextDepth } from './json-deep.ts';
+import { exactNumber } from './json-number.ts';
 
 /** Most characters a formatted document may have: deep nesting with indentation grows as depth squared. */
 const MAX_OUTPUT = 100_000_000;
@@ -170,6 +172,32 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** Keys repeated within one object of valid JSON text, with the lines they are on (most JSON readers keep only the last). */
 export function repeatedKeys(input: string): Repeat[] {
   return readTree(input).repeats;
+}
+
+/**
+ * Read JSON keeping what JSON.parse loses: objects become Maps with their keys in written order (JavaScript
+ * objects put integer-like keys first), and whole numbers too long for a double become ExactNumbers with
+ * their digits. A repeated key keeps its first place and its last value, as with JSON.parse; `repeats` lists them.
+ */
+export function readJsonOrdered(input: string, label = 'JSON'): { value: unknown; repeats: Repeat[] } {
+  try {
+    JSON.parse(input);
+  } catch (error) {
+    throw new ToolError(`Invalid ${label}: ${describeJsonError(input) ?? (error as Error).message}`);
+  }
+  assertJsonTextDepth(input, `The ${label}`);
+  const { root, repeats } = readTree(input);
+  const convert = (node: Node): unknown => {
+    if (typeof node !== 'string') {
+      if (!node.names) return node.items.map(convert);
+      const out = new Map<string, unknown>();
+      node.items.forEach((item, i) => out.set(node.names![i]!, convert(item)));
+      return out;
+    }
+    // Strings (already re-encoded), true, false and null; anything else is a number.
+    return /^["tfn]/.test(node) ? JSON.parse(node) : exactNumber(node, label);
+  };
+  return { value: convert(root), repeats };
 }
 
 /** One sentence naming the repeated keys and their lines. */

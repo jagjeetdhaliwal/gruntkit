@@ -103,8 +103,12 @@ test('json flatten and unflatten are exact inverses', async () => {
   assert.deepEqual(JSON.parse(await text('json-unflatten', { input: flat })), doc);
   assert.equal(await text('json-flatten', { input: '[[1,2],[3]]', indent: 0 }), '{"[0][0]":1,"[0][1]":2,"[1][0]":3}');
   assert.equal(await text('json-unflatten', { input: '{"[0][0]":1,"[0][1]":2,"[1][0]":3}', indent: 0 }), '[[1,2],[3]]');
-  assert.equal(await text('json-flatten', { input: '5', indent: 0 }), '{"":5}');
+  // A single value has nothing to flatten.
+  await assert.rejects(call('json-flatten', { input: '5' }), /object or array/);
   assert.equal(await text('json-unflatten', { input: '{"":[]}', indent: 0 }), '[]');
+  // Keys from other flatteners: any characters between dots, and digit segments as indexes.
+  assert.equal(await text('json-unflatten', { input: '{"h.content-type":"x","user name":1,"tags.0":"a","tags.1":"b","n.01":2}', indent: 0 }),
+    '{"h":{"content-type":"x"},"user name":1,"tags":["a","b"],"n":{"01":2}}');
   assert.equal(await text('json-unflatten', { input: '{"__proto__.x":1}', indent: 0 }), '{"__proto__":{"x":1}}');
   await assert.rejects(call('json-unflatten', { input: '{"a":1,"a.b":2}' }), /conflicts/);
   await assert.rejects(call('json-unflatten', { input: '{"a[0]":1,"a.b":2}' }), /conflicts/);
@@ -325,11 +329,10 @@ test('yaml-to-json reads the supported subset', async () => {
 
 test('yaml-to-json rejects what it does not support', async () => {
   const cases: [string, RegExp][] = [
-    ['a: &x 1\nb: *x', /anchors and aliases/],
+    ['&x a: 1', /anchors and aliases on keys/],
     ['a: !!str 1', /tags/],
-    ['base: {a: 1}\nother:\n  <<: {b: 2}', /merge keys/],
-    ['a: 1\n---\nb: 2', /several documents/],
-    ['a: one\n  two', /unexpected indentation/],
+    ['a: one\n  two: three', /unexpected indentation/],
+    ['a: "one" \n  two', /unexpected indentation/],
     ['a: "one\n  two"', /not closed/],
     ['a: 1\na: 2', /duplicate key/],
     ['a: 0755', /starts with a zero/],
@@ -340,7 +343,6 @@ test('yaml-to-json rejects what it does not support', async () => {
     ['? a\n: b', /complex keys/],
     ['%YAML 1.2\n---\na: 1', /directives/],
     ['a: |2\n   x', /indentation indicators/],
-    ['a: 123456789012345678901234567890', /too large/],
     ['True: 1', /quote it/],
     ['a: 1\n b: 2', /unexpected indentation/],
     ['- a\nb: 1', /unexpected content/],
@@ -684,7 +686,7 @@ test('number literals: the tokenizer fallback finds what the reviver source find
 
 test('json-to-* accept numbers a double cannot hold, and type integers beyond 64 bits', async () => {
   const input = '{"id":12345678901234567890,"max":9223372036854775807,"min":-9223372036854775808,"ids":[1,-9223372036854775809],"pi":3.14159265358979323846264338327950288}';
-  assert.match(await text('json-to-go', { input }), /^import "math\/big"\n[^]*ID +\*big\.Int +`json:"id"`\n\tMax +int +[^]*Min +int +[^]*Ids +\[\]\*big\.Int +[^]*Pi +float64/);
+  assert.match(await text('json-to-go', { input }), /^package main\n\nimport "math\/big"\n[^]*ID +\*big\.Int +`json:"id"`\n\tMax +int +[^]*Min +int +[^]*Ids +\[\]\*big\.Int +[^]*Pi +float64/);
   const rust = await text('json-to-rust', { input });
   assert.match(rust, /pub id: i128,\n {4}pub max: i64,\n {4}pub min: i64,\n {4}pub ids: Vec<i128>,\n {4}pub pi: f64,/);
   assert.doesNotMatch(rust, /arbitrary_precision/);
@@ -811,7 +813,7 @@ test('json-to-kotlin and json-to-csharp keepNulls write optional fields back as 
 
 test('json-to-go exports every field and keeps optional values apart from zero values', async () => {
   const out = await text('json-to-go', { input: '{"名前":"n","rows":[{"n":0,"o":{"a":1},"t":["x"]},{}],"😀":1}' });
-  assert.match(out, /^\/\/ Note: encoding\/json cannot match the key "😀" by tag, so that field falls back to the Go field name\.\n/);
+  assert.match(out, /^package main\n\n\/\/ Note: encoding\/json cannot match the key "😀" by tag, so that field falls back to the Go field name\.\n/);
   assert.match(out, /\tX名前 +string/);
   assert.match(out, /\tN \*int +`json:"n,omitempty"`\n\tO \*O +`json:"o,omitempty"`\n\tT \[\]string `json:"t,omitempty"`/);
 });

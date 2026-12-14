@@ -60,7 +60,7 @@ function parseQuery(query: string): Segment[] {
     const ch = query[pos];
     if (ch === "'" || ch === '"') return { kind: 'name', name: string() };
     if (ch === '*') { pos++; return { kind: 'wildcard' }; }
-    if (ch === '?') fail('filter selectors (?...) are not supported; select the candidates with [*] and filter the result yourself');
+    if (ch === '?') fail('filter selectors (?...) are not supported here. The jq Filter for JSON tool (jq-filter) filters, for example .store.book[] | select(.price < 10)');
     const start = int();
     skipBlank();
     if (query[pos] !== ':') return start === undefined ? fail('expected a quoted name, an index, a slice or *') : { kind: 'index', index: start };
@@ -175,8 +175,9 @@ export const jsonPath: Engine = {
   params: {
     input: { type: 'text', description: 'The JSON document to query.', required: true },
     path: { type: 'string', description: 'The JSONPath query, for example $.items[*].name or $..id or $.list[-1] or $.list[0:10:2].', required: true },
+    withPaths: { type: 'boolean', label: 'Show paths', description: 'Return a JSON object from each match\'s normalized path ($[\'items\'][0][\'id\']) to its value, instead of an array of the values.', default: false },
   },
-  run({ input, path }) {
+  run({ input, path, withPaths }) {
     const root = parseJson(input);
     const segments = parseQuery(path);
     let nodes: Node[] = [{ value: root, path: '$' }];
@@ -190,8 +191,11 @@ export const jsonPath: Engine = {
       }
       nodes = next;
     }
+    // Normalized paths are unique, so they can key an object without losing a match.
+    const byPath: Record<string, unknown> = {};
+    if (withPaths) for (const node of nodes) Object.defineProperty(byPath, node.path, { value: node.value, enumerable: true });
     return {
-      text: JSON.stringify(nodes.map((node) => node.value), null, 2),
+      text: JSON.stringify(withPaths ? byPath : nodes.map((node) => node.value), null, 2),
       data: { count: nodes.length, paths: nodes.map((node) => node.path) },
     };
   },

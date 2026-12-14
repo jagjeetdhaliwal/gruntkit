@@ -1,41 +1,47 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { isObject, parseJson, setOwn } from './json-tools.ts';
-import { assertJsonDepth, depthGuard } from '../json-deep.ts';
+import { setOwn } from './json-tools.ts';
+import { depthGuard, stringifyJson } from '../json-deep.ts';
+import { ExactNumber } from '../json-number.ts';
+import { readJsonOrdered } from '../json.ts';
 
 // A YAML subset, read with the YAML 1.2 core schema.
 //
 // Supported: block mappings and sequences, flow collections ([ ] and { },
-// also across lines), plain, single-quoted and double-quoted scalars on one
-// line, literal (|) and folded (>) block scalars with chomping, comments,
-// one leading "---" and a closing "...".
+// also across lines), plain scalars (also continued on more-indented lines),
+// single-quoted and double-quoted scalars on one line, literal (|) and
+// folded (>) block scalars with chomping, comments, "---" and "..." markers.
 //
-// Rejected with an error rather than guessed at: anchors, aliases, tags,
-// merge keys, complex keys, directives, several documents, plain or quoted
-// scalars that continue on another line, explicit block indentation
-// indicators, and integers with a leading zero (decimal in YAML 1.2, octal
-// in YAML 1.1).
+// Rejected with an error rather than guessed at: tags, complex keys,
+// directives, quoted scalars that continue on another line, explicit block
+// indentation indicators, and integers with a leading zero (decimal in YAML
+// 1.2, octal in YAML 1.1). parseYaml takes one document; readYaml takes a
+// stream of several.
 //
 // With { anchors: true }, anchors (&name) on values, aliases (*name) and
 // merge keys (<<: *name or <<: [*a, *b]) are read, as configuration files
 // (Compose, Kubernetes, CI workflows) use them. Aliases share the anchored
 // value, and a document whose aliases expand to more than MAX_EXPANDED
 // values in all is refused (the "billion laughs" pattern).
+//
+// readYaml gives mappings as Maps, so keys keep their written order (plain
+// objects put integer-like keys such as "200" first), and with { exact: true }
+// a whole number too long for a double as an ExactNumber with its digits.
 
 class NeedMore extends Error {}
 
 /** Most values a document may hold once its aliases are expanded. */
 export const MAX_EXPANDED = 100_000;
 
-export interface YamlOptions { anchors?: boolean }
+export interface YamlOptions { anchors?: boolean; exact?: boolean }
 
 /** How many values a parsed document holds with every alias expanded; stops counting past `limit`. */
 function expandedSize(root: unknown, limit: number): number {
   const memo = new Map<object, number>();
   // Post-order with an explicit stack, so deep documents do not overflow the call stack.
   const stack: { node: object; children: unknown[]; i: number; sum: number }[] = [];
-  const childrenOf = (node: object) => (Array.isArray(node) ? node : Object.values(node));
+  const childrenOf = (node: object) => (Array.isArray(node) ? node : node instanceof Map ? [...node.values()] : Object.values(node));
   const enter = (value: unknown): number | undefined => {
-    if (value === null || typeof value !== 'object') return 1;
+    if (value === null || typeof value !== 'object' || value instanceof ExactNumber) return 1;
     const known = memo.get(value);
     if (known !== undefined) return known;
     stack.push({ node: value, children: childrenOf(value), i: 0, sum: 1 });
@@ -83,13 +89,49 @@ const stripComment = (text: string) => text.replace(/(^|[ \t]+)#.*$/, '');
 
 const isSeqLine = (content: string) => content === '-' || content.startsWith('- ') || content.startsWith('-\t');
 
-export function parseYaml(input: string, options: YamlOptions = {}): unknown {
+/** One document of a stream: its lines, the index of its first line, and the line to name when only one document is wanted. */
+interface Document { lines: string[]; first: number; at: number }
+
+/** Cut a stream into documents at "---" and "..." lines. Comments before the first "---" belong to no document. */
+function splitDocuments(input: string): Document[] {
+  const lines = input.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  if (lines.at(-1) === '') lines.pop();
+  const fail = (message: string, at: number): never => { throw new ToolError(`YAML line ${at + 1}: ${message}`); };
+  const docs: Document[] = [];
+  // explicit: started by "---"; content: holds something besides blank lines and comments.
+  let current = { lines: [] as string[], first: 0, at: 0, explicit: false, content: false };
+  const close = () => { if (current.explicit || current.content) docs.push(current); };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (line.startsWith('%') && !current.content) fail('directives (%YAML, %TAG) are not supported; remove this line', i);
+    if (/^---([ \t]|$)/.test(line)) {
+      if (!/^---[ \t]*(#.*)?$/.test(line)) fail('content on the "---" line is not supported; move it to the next line', i);
+      close();
+      current = { lines: [], first: i + 1, at: i, explicit: true, content: false };
+    } else if (/^\.\.\.([ \t]|$)/.test(line)) {
+      close();
+      current = { lines: [], first: i + 1, at: i + 1, explicit: false, content: false };
+    } else {
+      if (!current.content && !/^[ \t]*(#.*)?$/.test(line)) {
+        current.content = true;
+        if (!current.explicit) current.at = i;
+      }
+      current.lines.push(line);
+    }
+  }
+  close();
+  return docs;
+}
+
+/** Read one document; mappings come back as Maps. `anchored` tells whether it uses anchors or aliases. */
+function readDocument(doc: Document, options: YamlOptions): { value: unknown; anchored: boolean } {
   const anchors = options.anchors === true;
+  const exact = options.exact === true;
   /** Anchored values by name; an anchor is defined once its value is complete, so it cannot contain itself. */
   const defined = new Map<string, unknown>();
   let aliasesUsed = false;
-  const lines = input.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
-  if (lines.at(-1) === '') lines.pop();
+  let anchored = false;
+  const { lines, first: offset } = doc;
   let pos = 0;
   /** Line index used in error messages. */
   let here = 0;
@@ -99,26 +141,9 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
   const depth = depthGuard('The YAML');
 
   const fail = (message: string, at = here): never => {
-    throw new ToolError(`YAML line ${at + 1}: ${message}`);
+    throw new ToolError(`YAML line ${offset + at + 1}: ${message}`);
   };
   const unsupported = (what: string): never => fail(`${what} not supported by this tool; write the value out in full`);
-
-  // Document markers.
-  let started = false, content = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (line.startsWith('%') && !content) fail('directives (%YAML, %TAG) are not supported; remove this line', i);
-    if (/^---([ \t]|$)/.test(line)) {
-      if (started || content) fail('several documents in one input are not supported; convert one document at a time', i);
-      if (!/^---[ \t]*(#.*)?$/.test(line)) fail('content on the "---" line is not supported; move it to the next line', i);
-      started = true;
-      lines[i] = '';
-    } else if (/^\.\.\.([ \t]|$)/.test(line)) {
-      const later = lines.findIndex((other, j) => j > i && !/^[ \t]*(#.*)?$/.test(other));
-      if (later >= 0) fail('several documents in one input are not supported; convert one document at a time', later);
-      lines.length = i;
-    } else if (!/^[ \t]*(#.*)?$/.test(line)) content = true;
-  }
 
   const peek = (): { indent: number; content: string } | null => {
     if (override) return override;
@@ -159,16 +184,19 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     if (text === '' || text === '~' || /^(null|Null|NULL)$/.test(text)) return null;
     if (/^(true|True|TRUE)$/.test(text)) return true;
     if (/^(false|False|FALSE)$/.test(text)) return false;
-    const safe = (n: number) => (Number.isSafeInteger(n) ? n : fail(`the integer ${text} is too large to keep exact as a JSON number; quote it to keep it as text`));
+    const safe = (n: number, digits: () => string): number | ExactNumber => {
+      if (Number.isSafeInteger(n)) return n;
+      return exact ? new ExactNumber(digits()) : fail(`the integer ${text} is too large to keep exact as a JSON number; quote it to keep it as text`);
+    };
     const decimal = /^[-+]?[0-9]+$/.test(text);
     if (decimal || /^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/.test(text)) {
       if (/^[-+]?0[0-9]/.test(text)) fail(`${text} starts with a zero, which YAML 1.1 reads as octal and YAML 1.2 as decimal; quote it for text or drop the zero for a number`);
       const n = Number(text);
       if (!Number.isFinite(n)) fail(`the number ${text} is out of range`);
-      return decimal ? safe(n) : n;
+      return decimal ? safe(n, () => text.replace(/^\+/, '')) : n;
     }
-    if (/^0o[0-7]+$/.test(text)) return safe(parseInt(text.slice(2), 8));
-    if (/^0x[0-9a-fA-F]+$/.test(text)) return safe(parseInt(text.slice(2), 16));
+    if (/^0o[0-7]+$/.test(text)) return safe(parseInt(text.slice(2), 8), () => BigInt(text).toString());
+    if (/^0x[0-9a-fA-F]+$/.test(text)) return safe(parseInt(text.slice(2), 16), () => BigInt(text).toString());
     if (/^[-+]?\.(inf|Inf|INF)$/.test(text) || /^\.(nan|NaN|NAN)$/.test(text)) fail(`${text} has no JSON equivalent`);
     return text;
   };
@@ -189,7 +217,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     checkStart(raw);
     const value = resolvePlain(raw);
     if (typeof value === 'string') return value;
-    if (typeof value === 'number' ? String(value) === raw : raw === 'true' || raw === 'false' || raw === 'null') return raw;
+    if (value instanceof ExactNumber ? value.text === raw : typeof value === 'number' ? String(value) === raw : raw === 'true' || raw === 'false' || raw === 'null') return raw;
     return fail(`the key ${raw} is not a string and JSON keys must be; quote it`);
   };
 
@@ -202,7 +230,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
   };
   const lookup = (name: string): unknown => {
     if (!defined.has(name)) fail(`the alias *${name} refers to no anchor &${name} defined before it`);
-    aliasesUsed = true;
+    aliasesUsed = anchored = true;
     return defined.get(name);
   };
   /** The value of an alias that makes up the whole of `text` ("*name", maybe with a comment), or undefined if `text` is not one. */
@@ -212,14 +240,21 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     if (!m) return fail(`"${text.slice(0, 40)}": an alias (*name) must be the whole value`);
     return { value: lookup(m[1]!) };
   };
-  const define = <T>(name: string, value: T): T => { defined.set(name, value); return value; };
-  /** Fold the mappings of a merge key (<<) into `out`; keys written in the mapping itself, and earlier merges, win. */
-  const merge = (out: Record<string, unknown>, own: Set<string>, value: unknown) => {
-    const sources = Array.isArray(value) ? value : [value];
-    for (const source of sources) {
-      if (!isObject(source)) fail('a merge key (<<) takes a mapping or a list of mappings, such as <<: *defaults');
-      for (const [key, v] of Object.entries(source as Record<string, unknown>)) if (!own.has(key) && !Object.hasOwn(out, key)) setOwn(out, key, v);
+  const define = <T>(name: string, value: T): T => { defined.set(name, value); anchored = true; return value; };
+  /**
+   * A mapping with its merge keys (<<) applied: the merged keys first, then the mapping's own keys, as PyYAML
+   * orders them. Keys written in the mapping itself win, and among merged mappings the earlier one wins.
+   */
+  const merge = (own: Map<string, unknown>, merges: unknown[]): Map<string, unknown> => {
+    const out = new Map<string, unknown>();
+    for (const value of merges) {
+      for (const source of Array.isArray(value) ? value : [value]) {
+        if (!(source instanceof Map)) fail('a merge key (<<) takes a mapping or a list of mappings, such as <<: *defaults');
+        for (const [key, v] of source as Map<string, unknown>) if (!out.has(key)) out.set(key, v);
+      }
     }
+    for (const [key, v] of own) out.set(key, v);
+    return out;
   };
 
   const splitKey = (text: string): { key: string; rest: string } | null => {
@@ -348,7 +383,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
       }
       if (ch === '{') {
         i++;
-        const out: Record<string, unknown> = {};
+        const out = new Map<string, unknown>();
         for (;;) {
           skip();
           if (text[i] === '}') { i++; return out; }
@@ -356,7 +391,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
           const isQuoted = text[i] === '"' || text[i] === "'";
           const key = isQuoted ? quoted() : plainKey(plain());
           if (key === '<<' && !isQuoted) unsupported('merge keys (<<) inside { } are');
-          if (Object.hasOwn(out, key)) fail(`duplicate key "${key}"`);
+          if (out.has(key)) fail(`duplicate key "${key}"`);
           skip();
           let value: unknown = null;
           if (text[i] === ':') {
@@ -365,7 +400,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
             if (text[i] !== ',' && text[i] !== '}') value = node();
             skip();
           }
-          setOwn(out, key, value);
+          out.set(key, value);
           if (text[i] === ',') i++;
           else if (text[i] !== '}') fail(`expected "," or "}" but found "${text[i]}" (a plain value cannot continue on another line)`);
         }
@@ -415,7 +450,30 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     checkStart(text);
     const plain = stripComment(text).trimEnd();
     if (/:([ \t]|$)/.test(plain)) fail('a "key: value" pair cannot start in the middle of this line; move it to its own line or quote the text');
-    return resolvePlain(plain);
+    // A comment ends the value; otherwise it may go on over more-indented lines.
+    return resolvePlain(plain === text.trimEnd() ? continuePlain(plain, parentIndent) : plain);
+  };
+
+  /**
+   * A plain scalar whose first line is `start`, continued over the following lines indented deeper than
+   * `parentIndent`: each line break becomes a space, and each blank line between becomes a line break.
+   */
+  const continuePlain = (start: string, parentIndent: number): string => {
+    let text = start, blanks = 0;
+    for (let i = pos; i < lines.length; i++) {
+      const line = lines[i]!;
+      const content = line.trim();
+      if (content === '') { blanks++; continue; }
+      if (/^ */.exec(line)![0].length <= parentIndent || content.startsWith('#')) break;
+      here = i;
+      const part = stripComment(content).trimEnd();
+      if (/:([ \t]|$)/.test(part)) fail('unexpected indentation: this line would continue the value above, but holds a "key: value" pair; check the indentation');
+      text += (blanks ? '\n'.repeat(blanks) : ' ') + part;
+      blanks = 0;
+      pos = i + 1;
+      if (part !== content) break;
+    }
+    return text;
   };
 
   const parseNode = (parentIndent: number): unknown => {
@@ -436,7 +494,7 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     for (;;) {
       const line = peek();
       if (!line || line.indent < indent || (line.indent === indent && !isSeqLine(line.content))) return out;
-      if (line.indent > indent) fail('unexpected indentation (a value that continues on another line is not supported unless it is a | or > block)');
+      if (line.indent > indent) fail('unexpected indentation (only plain values and | or > blocks can continue on another line)');
       const rest = line.content.slice(1);
       const trimmed = rest.trimStart();
       const anchor = anchorAt(trimmed);
@@ -458,19 +516,18 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
     }
   };
 
-  const parseMap = (indent: number): Record<string, unknown> => {
-    const out: Record<string, unknown> = {};
-    const own = new Set<string>();
+  const parseMap = (indent: number): Map<string, unknown> => {
+    const out = new Map<string, unknown>();
     const merges: unknown[] = [];
     for (;;) {
       const line = peek();
       if (!line || line.indent < indent || (line.indent === indent && isSeqLine(line.content))) break;
-      if (line.indent > indent) fail('unexpected indentation (a value that continues on another line is not supported unless it is a | or > block)');
+      if (line.indent > indent) fail('unexpected indentation (only plain values and | or > blocks can continue on another line)');
       if (line.content === '?' || line.content.startsWith('? ')) unsupported('complex keys (? ...) are');
       const entry = splitKey(line.content);
       if (!entry) return fail('expected a "key: value" line here');
       const isMerge = anchors && entry.key === '<<' && line.content.startsWith('<<');
-      if (!isMerge && own.has(entry.key)) fail(`duplicate key "${entry.key}"`);
+      if (!isMerge && out.has(entry.key)) fail(`duplicate key "${entry.key}"`);
       advance();
       let value: unknown = null;
       const anchor = anchorAt(entry.rest);
@@ -481,22 +538,63 @@ export function parseYaml(input: string, options: YamlOptions = {}): unknown {
         else if (next && next.indent === indent && isSeqLine(next.content)) value = parseSeq(indent);
         if (anchor) define(anchor.name, value);
       } else value = parseInline(entry.rest, indent);
-      if (isMerge) { merges.push(value); continue; }
-      own.add(entry.key);
-      setOwn(out, entry.key, value);
+      if (isMerge) merges.push(value);
+      else out.set(entry.key, value);
     }
-    for (const value of merges) merge(out, own, value);
-    return out;
+    return merges.length ? merge(out, merges) : out;
   };
 
-  if (!peek()) return null;
+  if (!peek()) return { value: null, anchored };
   const value = parseNode(-1);
   if (peek()) fail('unexpected content after the end of the top-level value; check the indentation');
   if (aliasesUsed && expandedSize(value, MAX_EXPANDED) > MAX_EXPANDED) {
     throw new ToolError(`The YAML's aliases expand to more than ${MAX_EXPANDED.toLocaleString('en-US')} values; an alias repeats its anchor's whole value, so aliases of aliases grow exponentially`);
   }
-  return value;
+  return { value, anchored };
 }
+
+/** A value from readDocument with its Maps made plain objects; shared values stay shared. */
+function toPlain(value: unknown, done = new Map<object, unknown>()): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof ExactNumber) return value.text;
+  const known = done.get(value);
+  if (known !== undefined) return known;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    done.set(value, out);
+    for (const item of value) out.push(toPlain(item, done));
+    return out;
+  }
+  const out: Record<string, unknown> = {};
+  done.set(value, out);
+  for (const [key, item] of value as Map<string, unknown>) setOwn(out, key, toPlain(item, done));
+  return out;
+}
+
+/** Read a YAML document into plain values. Several documents in one input are refused. */
+export function parseYaml(input: string, options: YamlOptions = {}): unknown {
+  const docs = splitDocuments(input);
+  if (docs.length > 1) throw new ToolError(`YAML line ${docs[1]!.at + 1}: several documents in one input are not supported; convert one document at a time`);
+  return docs.length ? toPlain(readDocument(docs[0]!, { ...options, exact: false }).value) : null;
+}
+
+/**
+ * Read every document of a YAML stream, with mappings as Maps in written order (see the notes at the top).
+ * `anchored` tells whether any document uses anchors or aliases.
+ */
+export function readYaml(input: string, options: YamlOptions = {}): { documents: unknown[]; anchored: boolean } {
+  const documents: unknown[] = [];
+  let anchored = false;
+  for (const doc of splitDocuments(input)) {
+    const read = readDocument(doc, options);
+    documents.push(read.value);
+    anchored ||= read.anchored;
+  }
+  return { documents, anchored };
+}
+
+/** Plain JSON data for a value from readYaml or readJsonOrdered: long whole numbers become strings of their digits. */
+export const plainData = (value: unknown): unknown => toPlain(value);
 
 // ------------------------------------------------------------------ emit
 
@@ -506,6 +604,7 @@ const RESERVED = /^(true|false|null|yes|no|on|off|y|n)$/i;
 
 function scalar(value: unknown): string {
   if (value === null) return 'null';
+  if (value instanceof ExactNumber) return value.text;
   if (typeof value === 'number') {
     const text = String(value);
     // YAML 1.1 parsers only see a float when it has a dot.
@@ -516,50 +615,104 @@ function scalar(value: unknown): string {
   return JSON.stringify(value).replace(/[\u007f-\u009f\u2028\u2029\uFEFF\uFFFE\uFFFF]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
 
-const isNested = (value: unknown): value is unknown[] | Record<string, unknown> =>
-  Array.isArray(value) ? value.length > 0 : isObject(value) && Object.keys(value).length > 0;
+/** A mapping's entries, from a Map (in its order) or a plain object. */
+const entriesOf = (value: object): [string, unknown][] => (value instanceof Map ? [...value] : Object.entries(value));
 
-const inline = (value: unknown) => (Array.isArray(value) ? '[]' : isObject(value) ? '{}' : scalar(value));
+const isMapping = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof ExactNumber);
 
-function emit(value: unknown[] | Record<string, unknown>, indent: number, lines: string[]): void {
+const isNested = (value: unknown): value is object =>
+  Array.isArray(value) ? value.length > 0 : isMapping(value) && (value instanceof Map ? value.size > 0 : Object.keys(value).length > 0);
+
+const inline = (value: unknown) => (Array.isArray(value) ? '[]' : isMapping(value) ? '{}' : scalar(value));
+
+/**
+ * A multi-line string as a | block: its header (|, or |- without a final line break) and its lines. Null when
+ * a quoted string is safer: characters a block cannot hold, a first line starting with a space (which would
+ * need an indentation indicator), spaces at a line end, or several final line breaks.
+ */
+function block(value: unknown): { header: string; lines: string[] } | null {
+  if (typeof value !== 'string' || !value.includes('\n') || /\n\n$|^\n*$/.test(value)) return null;
+  if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\uFEFF\uFFFE\uFFFF]|[ \t]\n|[ \t]$|^\n* /.test(value)) return null;
+  const clip = value.endsWith('\n');
+  return { header: clip ? '|' : '|-', lines: (clip ? value.slice(0, -1) : value).split('\n') };
+}
+
+/** How emit writes: whether multi-line strings become blocks, and the line count when a | block last ended. */
+interface EmitState { blocks: boolean; clipEnd: number }
+
+function emit(value: object, indent: number, lines: string[], state: EmitState): void {
   const pad = ' '.repeat(indent);
+  const body = (text: { header: string; lines: string[] }) => {
+    for (const line of text.lines) lines.push(line === '' ? '' : `${pad}  ${line}`);
+    if (text.header === '|') state.clipEnd = lines.length;
+  };
   if (Array.isArray(value)) {
     for (const item of value) {
+      const text = state.blocks ? block(item) : null;
+      if (text) { lines.push(`${pad}- ${text.header}`); body(text); continue; }
       if (!isNested(item)) { lines.push(`${pad}- ${inline(item)}`); continue; }
       const start = lines.length;
-      emit(item, indent + 2, lines);
+      emit(item, indent + 2, lines, state);
       lines[start] = `${pad}- ${lines[start]!.slice(indent + 2)}`;
     }
     return;
   }
-  for (const [key, child] of Object.entries(value)) {
-    if (isNested(child)) {
+  for (const [key, child] of entriesOf(value)) {
+    const text = state.blocks ? block(child) : null;
+    if (text) {
+      lines.push(`${pad}${scalar(key)}: ${text.header}`);
+      body(text);
+    } else if (isNested(child)) {
       lines.push(`${pad}${scalar(key)}:`);
-      emit(child, indent + 2, lines);
+      emit(child, indent + 2, lines, state);
     } else lines.push(`${pad}${scalar(key)}: ${inline(child)}`);
   }
 }
 
-export function toYaml(value: unknown): string {
+/**
+ * Block-style YAML for a value: plain objects, or Maps (written in their order), arrays, ExactNumbers and
+ * scalars. With `blocks`, multi-line strings inside collections are written as | blocks rather than quoted;
+ * when the text ends with a | block, it ends with a line break, which that block's last line keeps.
+ */
+export function toYaml(value: unknown, options: { blocks?: boolean } = {}): string {
   if (!isNested(value)) return inline(value);
   const lines: string[] = [];
-  emit(value, 0, lines);
-  return lines.join('\n');
+  const state: EmitState = { blocks: options.blocks === true, clipEnd: -1 };
+  emit(value, 0, lines, state);
+  return lines.join('\n') + (state.clipEnd === lines.length ? '\n' : '');
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const yaml: Engine = {
   id: 'yaml',
   params: {
-    input: { type: 'text', description: 'The YAML document (or the JSON document, for json-to-yaml).', required: true },
+    input: { type: 'text', description: 'The YAML document, or for from-json the JSON document.', required: true },
     mode: { type: 'enum', values: ['to-json', 'from-json', 'format'], description: 'What to do.', required: true },
   },
   run({ input, mode }) {
     if (mode === 'from-json') {
-      const value = parseJson(input);
-      assertJsonDepth(value);
+      const { value, repeats } = readJsonOrdered(input);
+      if (repeats.length) {
+        const [first] = repeats;
+        throw new ToolError(`The JSON has the key ${JSON.stringify(first!.key)} more than once in one object (line${first!.lines.some((n) => n !== first!.lines[0]) ? 's' : ''} ${[...new Set(first!.lines)].join(', ')}); YAML does not allow repeated keys, so remove or rename all but one`);
+      }
       return { text: toYaml(value) };
     }
-    const value = parseYaml(input);
-    return mode === 'to-json' ? { text: JSON.stringify(value, null, 2), data: value } : { text: toYaml(value) };
+    const { documents, anchored } = readYaml(input, { anchors: true, exact: true });
+    const several = documents.length > 1;
+    if (mode === 'to-json') {
+      const value = several ? documents : documents[0] ?? null;
+      const note = several ? `${plural(documents.length, 'YAML document')}, written as a JSON array with one item per document.` : undefined;
+      return { text: stringifyJson(value, 2), data: plainData(value), ...(note ? { note } : {}) };
+    }
+    // A document ending in a | block ends with a line break already.
+    const text = (documents.length ? documents : [null]).map((doc) => toYaml(doc, { blocks: true })).reduce((all, doc) => `${all}${all.endsWith('\n') ? '' : '\n'}---\n${doc}`);
+    const notes = [
+      ...(several ? [`${plural(documents.length, 'document')}, separated by --- lines.`] : []),
+      ...(anchored ? ['Anchors and aliases are written out in full: each alias (*name) became a copy of its value, and merge keys (<<) were applied.'] : []),
+    ];
+    return { text, ...(notes.length ? { note: notes.join(' ') } : {}) };
   },
 };

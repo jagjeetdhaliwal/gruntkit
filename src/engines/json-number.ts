@@ -16,6 +16,22 @@ function normalise(literal: string): string {
   return `${sign}${digits}e${power}`;
 }
 
+/** A whole number with more digits than a double keeps, held as its decimal digits (a 64-bit ID, say). */
+export class ExactNumber {
+  readonly text: string;
+  constructor(text: string) { this.text = text; }
+}
+
+/** Why a number literal cannot be kept exactly as a double, or null if it can. */
+function inexact(literal: string, label: string): string | null {
+  const value = Number(literal);
+  if (!Number.isFinite(value)) return `${label} has the number ${literal}, which is too large to represent. Put it in quotes to keep it as text.`;
+  if (normalise(literal) !== normalise(String(value).replace(/e\+/, 'e'))) {
+    return `${label} has the number ${literal}, which cannot be represented exactly (it would become ${value}). Put it in quotes to keep it as text.`;
+  }
+  return null;
+}
+
 /**
  * JSON.parse turns every number into a double, so some numbers come back changed:
  * 12345678901234567890 becomes 12345678901234567000, 0.12345678901234567890 loses
@@ -29,10 +45,18 @@ export function assertExactNumbers(text: string, label = 'JSON'): void {
   for (const match of text.matchAll(pattern)) {
     const literal = match[0];
     if (literal.startsWith('"')) continue;
-    const value = Number(literal);
-    if (!Number.isFinite(value)) throw new ToolError(`${label} has the number ${literal}, which is too large to represent. Put it in quotes to keep it as text.`);
-    if (normalise(literal) !== normalise(String(value).replace(/e\+/, 'e'))) {
-      throw new ToolError(`${label} has the number ${literal}, which cannot be represented exactly (it would become ${value}). Put it in quotes to keep it as text.`);
-    }
+    const problem = inexact(literal, label);
+    if (problem) throw new ToolError(problem);
   }
+}
+
+/**
+ * A JSON number literal as a number when a double holds it exactly; a whole number too long for one
+ * comes back as an ExactNumber with its digits, and any other inexact number is refused.
+ */
+export function exactNumber(literal: string, label = 'JSON'): number | ExactNumber {
+  const problem = inexact(literal, label);
+  if (!problem) return Number(literal);
+  if (/^-?\d+$/.test(literal)) return new ExactNumber(literal);
+  throw new ToolError(problem);
 }

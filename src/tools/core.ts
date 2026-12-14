@@ -22,13 +22,18 @@ export const coreTools: Tool[] = [
     description: 'Flatten a JSON array of objects into CSV with correct quoting: nested objects become dotted columns (user.name), arrays are kept as JSON text in one cell, and the columns are every key found, in order of first appearance.', keywords: ['convert', 'spreadsheet', 'export'] }),
 
   defineTool(base64, { id: 'base64-encode', name: 'Base64 Encode', category: 'developer', preset: { direction: 'encode' },
-    description: 'Encode UTF-8 text as Base64.', keywords: ['b64'] }),
-  defineTool(base64, { id: 'base64-decode', name: 'Base64 Decode', category: 'developer', preset: { direction: 'decode' },
-    description: 'Decode Base64 (standard or URL-safe) back to UTF-8 text.', keywords: ['b64'] }),
-  defineTool(url, { id: 'url-encode', name: 'URL Encode', category: 'developer', preset: { direction: 'encode' },
+    paramDescriptions: { input: 'Text to encode (as UTF-8). For an image or other file, use File to Base64.' },
+    description: 'Encode UTF-8 text as Base64, with the standard or the URL-safe alphabet. To encode a file such as an image or PDF, use File to Base64.', keywords: ['b64'] }),
+  // Decoding reads both alphabets, so the URL-safe switch would change nothing here.
+  defineTool(base64, { id: 'base64-decode', name: 'Base64 Decode', category: 'developer', preset: { direction: 'decode', urlSafe: false },
+    paramDescriptions: { input: 'Base64 to decode (standard or URL-safe, padding optional), or a whole data: URI; spaces and line breaks are ignored.' },
+    description: 'Decode Base64 back to UTF-8 text. Both the standard (+/) and URL-safe (-_) alphabets are read, padding is optional, and a pasted data: URI works too; Base64 of binary data (an image, a zip) is shown as hex, and Base64 to File saves it.', keywords: ['b64'] }),
+  defineTool(url, { id: 'url-encode', name: 'URL Encode', category: 'developer', preset: { direction: 'encode', plusAsSpace: false },
+    paramDescriptions: { input: 'Text to percent-encode.' },
     description: 'Percent-encode text for use in a URL component.', keywords: ['percent', 'escape', 'query string'] }),
   defineTool(url, { id: 'url-decode', name: 'URL Decode', category: 'developer', preset: { direction: 'decode' },
-    description: 'Decode a percent-encoded string.', keywords: ['percent', 'unescape'] }),
+    paramDescriptions: { input: 'A percent-encoded string (%20, %C3%A9).' },
+    description: 'Decode a percent-encoded string. A + is kept unless "plus as space" is on, for form data and query strings such as scope=openid+profile; a broken escape is named with its position.', keywords: ['percent', 'unescape', 'form data'] }),
 
   defineTool(hash, { id: 'hash-sha256', name: 'SHA-256 Hash', category: 'security', preset: { algorithm: 'SHA-256' },
     description: 'Compute the SHA-256 digest of text, as hex.', keywords: ['checksum', 'digest'] }),

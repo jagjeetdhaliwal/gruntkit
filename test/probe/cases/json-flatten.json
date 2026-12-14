@@ -106,9 +106,6 @@
    "args": {
     "input": "5"
    },
-   "expect": {
-    "text": "{\n  \"\": 5\n}"
-   },
    "then": {
     "tool": "json-unflatten",
     "into": "input",
@@ -116,7 +113,10 @@
      "text": "5"
     }
    },
-   "source": "path syntax from the tool description; round trip through json-unflatten must restore the input (json.dumps(indent=2))"
+   "source": "path syntax from the tool description; round trip through json-unflatten must restore the input (json.dumps(indent=2)). Changed after the by-hand review (2026-12-14): a single value has nothing to flatten, so it is refused instead of returning {\"\": 5}.",
+   "expect": {
+    "error": "Paste a JSON object or array"
+   }
   },
   {
    "id": "e-hostile-keys",

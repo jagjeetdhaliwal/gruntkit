@@ -209,18 +209,27 @@ const isEmpty = (shape: Shape) =>
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
+/** JavaScript's global types and TypeScript's utility types, which a declaration named "Date" or "Record" would hide. */
+export const JS_BUILTINS = 'Array ArrayBuffer AggregateError Atomics BigInt BigInt64Array BigUint64Array Boolean DataView Date Error EvalError FinalizationRegistry Float32Array Float64Array Function Generator Int8Array Int16Array Int32Array Intl Iterator JSON Map Math Number Object Promise Proxy RangeError ReferenceError Reflect RegExp Set SharedArrayBuffer String Symbol SyntaxError TypeError URIError Uint8Array Uint8ClampedArray Uint16Array Uint32Array WeakMap WeakRef WeakSet Record Partial Required Readonly Pick Omit Exclude Extract NonNullable ReturnType Parameters InstanceType Awaited Uppercase Lowercase Capitalize Uncapitalize PropertyKey ArrayLike PromiseLike Iterable ReadonlyArray'.split(' ');
+/** Words a JavaScript or TypeScript declaration cannot be named (reserved words, and TypeScript's own type names). */
+export const JS_KEYWORDS = new Set('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await arguments eval undefined NaN Infinity any unknown never object string number boolean symbol bigint'.split(' '));
+
+/** PascalCase across any separator, underscores included: billing_address becomes BillingAddress. */
 function pascal(text: string): string {
-  const name = text.split(/[^\p{L}\p{N}_$]+/u).filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
-  return /^[\p{L}_$]/u.test(name) ? name : `_${name}`;
+  const name = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
+  return /^\p{L}/u.test(name) ? name : `_${name}`;
 }
 
-function toTypeScript(root: Shape, rootName: string): string {
-  const used = new Set<string>();
+function toTypeScript(root: Shape, rootName: string): { text: string; renamed: string[] } {
+  const builtins = new Set(JS_BUILTINS);
+  const used = new Set<string>(JS_BUILTINS);
+  const renamed: string[] = [];
   const declarations: string[] = [];
   const reserve = (wanted: string): string => {
     let name = wanted;
     for (let n = 2; used.has(name); n++) name = `${wanted}${n}`;
     used.add(name);
+    if (name !== wanted && builtins.has(wanted)) renamed.push(`${name} (not ${wanted})`);
     return name;
   };
   const typeOf = (shape: Shape, hint: string): string => {
@@ -255,20 +264,24 @@ function toTypeScript(root: Shape, rootName: string): string {
     const slot = declarations.push('') - 1;
     declarations[slot] = `export type ${rootName} = ${typeOf(root, rootName)};`;
   }
-  return declarations.join('\n\n');
+  return { text: declarations.join('\n\n'), renamed };
 }
 
 export const jsonToTypescript: Engine = {
   id: 'json-to-typescript',
   params: {
     input: { type: 'text', description: 'A sample JSON document.', required: true },
-    rootName: { type: 'string', description: 'Name of the top-level type.', default: 'Root' },
+    rootName: { type: 'string', description: 'Name of the top-level type; reserved words and built-in type names (string, class, Date) are refused.', default: 'Root' },
   },
   run({ input, rootName }) {
     if (!IDENTIFIER.test(rootName)) throw new ToolError('rootName must be a valid identifier, such as Root or ApiResponse');
+    if (JS_KEYWORDS.has(rootName)) throw new ToolError(`rootName "${rootName}" is a reserved word or built-in type in TypeScript, so it cannot name an interface; pick another, such as Root or ApiResponse`);
+    if (JS_BUILTINS.includes(rootName)) throw new ToolError(`rootName "${rootName}" would hide the built-in ${rootName} type; pick another, such as ${rootName}Data`);
     const shape = empty();
     observe(shape, parseSample(input));
-    const text = toTypeScript(shape, rootName);
+    const generated = toTypeScript(shape, rootName);
+    const renamedNote = generated.renamed.length ? `// Numbered so they do not clash with a built-in or imported name: ${generated.renamed.join(', ')}.\n\n` : '';
+    const text = renamedNote + generated.text;
     const keys = unsafeKeys(shape);
     if (keys.length === 0) return { text };
     // JSON.parse rounds them before any reviver runs, but the reviver's context carries the source text (Node 21+, current browsers).

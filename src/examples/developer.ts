@@ -14,8 +14,9 @@ export const developerExamples: Examples = {
   ],
   'hex-decoder': [
     { args: { input: '48 69 21' }, expect: { text: 'Hi!' }, source: 'Python bytes.fromhex' },
-    { title: 'a non-hex digit is an error', args: { input: '4g' }, expect: { error: 'not a hex byte' } },
-    { title: 'bytes that are not UTF-8 are an error', args: { input: 'ff' }, expect: { error: 'not valid UTF-8' } },
+    { title: 'an xxd dump: offsets and the text column are left out', args: { input: '00000000: 4869 210a  Hi!.' }, expect: { text: 'Hi!\n' }, source: 'xxd of "Hi!\\n"' },
+    { title: 'a non-hex digit is an error', args: { input: '4g' }, expect: { error: 'not a valid hex byte (00-ff)' } },
+    { title: 'bytes that are not UTF-8 are shown as Latin-1, with a note', args: { input: 'ff' }, expect: { text: '\u00ff' }, source: 'ISO-8859-1: byte ff is ÿ' },
   ],
   'binary-converter': [
     { args: { input: 'Hi' }, expect: { text: '01001000 01101001' }, source: "Python format(b, '08b')" },
@@ -41,6 +42,7 @@ export const developerExamples: Examples = {
   'base32-encoder': [
     { args: { input: 'foobar' }, expect: { text: 'MZXW6YTBOI======' }, source: 'RFC 4648 section 10 test vector' },
     { title: 'decode', args: { input: 'MZXW6YTBOI======', direction: 'decode' }, expect: { text: 'foobar' }, source: 'RFC 4648 section 10' },
+    { title: 'an authenticator (TOTP) secret is random bytes, shown as hex', args: { input: 'JBSW-Y3DP-EHPK-3PXP', direction: 'decode' }, expect: { text: '48 65 6c 6c 6f 21 de ad be ef' }, source: "Python base64.b32decode('JBSWY3DPEHPK3PXP').hex(' ')" },
     { title: 'digits 0, 1, 8, 9 are not in the alphabet', args: { input: 'M1', direction: 'decode' }, expect: { error: 'A-Z, 2-7' } },
   ],
   rot13: [{ args: { input: 'Hello, World!' }, expect: { text: 'Uryyb, Jbeyq!' }, source: "Python codecs.encode(s, 'rot13')" }],
@@ -60,7 +62,7 @@ export const developerExamples: Examples = {
   ],
   'html-decode': [
     { args: { input: '&lt;b&gt; &amp;amp; &eacute; &#x1F600; &#169;' }, expect: { text: '<b> &amp; é 😀 ©' }, source: 'Python html.unescape' },
-    { title: 'unknown names are kept and listed', args: { input: 'a &bogus; b' }, expect: { text: 'a &bogus; b', data: { unknownReferences: ['&bogus;'] } } },
+    { title: 'HTML5 names; unknown ones are kept and listed', args: { input: '&check; &lbrace;x&rbrace; &bogus;' }, expect: { text: '\u2713 {x} &bogus;', data: { unknownReferences: ['&bogus;'] } }, source: 'Python html.unescape' },
   ],
 
   // Hashes and tokens

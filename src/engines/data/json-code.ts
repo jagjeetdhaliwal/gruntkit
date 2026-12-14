@@ -1,5 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
-import { empty, observe, parseWithLiterals, type Shape } from './json-infer.ts';
+import { empty, JS_BUILTINS, JS_KEYWORDS, observe, parseWithLiterals, type Shape } from './json-infer.ts';
 import { maxOf } from '../extremes.ts';
 
 // Types for other languages from a sample JSON document. The shape inference is the one
@@ -37,6 +37,8 @@ interface Model {
   /** Every object type, parents before children. */
   objects: ObjectType[];
   root: TypeRef;
+  /** Type names numbered because the key's own name is a built-in type ("Error2"), for a note. */
+  renamed?: string[];
 }
 
 // ------------------------------------------------------------- names
@@ -90,6 +92,39 @@ const SWIFT_KEYWORDS = set('associatedtype class deinit enum extension filepriva
  * default would rebind inside the class body (`float: Optional[float] = None` breaks every later float).
  */
 const PYDANTIC_TAKEN = 'construct copy dict from_orm json parse_file parse_obj parse_raw schema schema_json update_forward_refs validate model_computed_fields model_config model_construct model_copy model_dump model_dump_json model_extra model_fields model_fields_set model_json_schema model_parametrized_name model_post_init model_rebuild model_validate model_validate_json model_validate_strings Config str int float bool list Any Optional BaseModel Field ConfigDict'.split(' ');
+/**
+ * Built-in and standard type names per language. A type named after a key such as "date" or "error" would hide
+ * them in the generated file (and in code next to it), so such a type is numbered instead: Date2, Error2.
+ */
+const BUILTINS: Partial<Record<Language, string[]>> = {
+  rust: 'Result Box HashMap Some None Ok Err'.split(' '),
+  python: 'Exception BaseException ArithmeticError AssertionError AttributeError KeyError IndexError LookupError NameError OSError RuntimeError StopIteration TypeError ValueError Warning NotImplemented Ellipsis'.split(' '),
+  java: 'Integer Short Byte Character Float Number Math StrictMath System Class Enum Exception Error RuntimeException Throwable Thread Override Deprecated SuppressWarnings FunctionalInterface SafeVarargs Iterable Comparable Runnable CharSequence StringBuilder Void Map'.split(' '),
+  kotlin: 'Unit Nothing Int Short Byte Float Char Number Array Map Set Pair Triple Comparable Enum Throwable Exception Error Result Lazy Annotation Function Deprecated Suppress OptIn KSerializer Json'.split(' '),
+  csharp: 'Int32 Int64 Double Decimal Boolean Byte Char DateTime DateTimeOffset TimeSpan Guid Uri Math Convert Exception Type Array Enum Attribute Nullable Action Func Random Tuple Dictionary JsonSerializerOptions JsonDocument JsonElement Utf8JsonReader Utf8JsonWriter CultureInfo'.split(' '),
+  swift: 'Any AnyObject Array Character Dictionary Error Float Int8 Int16 Int32 Int64 UInt UInt8 UInt16 UInt32 UInt64 Never Optional Result Set Substring Void Type Protocol Self Decodable Encodable CodingKey Hashable Equatable Comparable Identifiable Sendable Decoder Encoder DecodingError EncodingError CodingUserInfoKey CustomStringConvertible ExpressibleByIntegerLiteral UTF8 Data Date URL UUID Decimal Locale TimeZone Calendar Measurement IndexPath NSNumber NSObject JSONDecoder JSONEncoder JSONSerialization DateFormatter URLRequest URLSession'.split(' '),
+  dart: 'Iterable Iterator DateTime Duration Uri Error Exception FormatException BigInt Record Pattern RegExp Match Symbol StackTrace Future Stream Comparable Enum Sink StringBuffer Runes Invocation Expando Random JsonEncoder JsonDecoder JsonCodec Encoding Codec Converter'.split(' '),
+  zod: JS_BUILTINS,
+  php: 'Error ErrorException TypeError ValueError ArithmeticError DivisionByZeroError ArgumentCountError AssertionError CompileError ParseError UnhandledMatchError JsonException Throwable Closure Generator DateTime DateTimeImmutable DateTimeInterface DateTimeZone DateInterval DatePeriod ArrayObject ArrayIterator ArrayAccess Iterator IteratorAggregate Traversable Countable Stringable JsonSerializable Serializable stdClass WeakMap WeakReference Fiber SplStack SplQueue SplObjectStorage SplFixedArray SplHeap SplDoublyLinkedList Directory Attribute ReturnTypeWillChange UnitEnum BackedEnum SensitiveParameter AllowDynamicProperties Override InvalidArgumentException RuntimeException LogicException DomainException LengthException OutOfRangeException OutOfBoundsException RangeException OverflowException UnderflowException UnexpectedValueException BadFunctionCallException BadMethodCallException'.split(' '),
+};
+/**
+ * Words the root type cannot be named, matched exactly: the language's reserved words, and lower-case built-in
+ * names the output relies on (a Go type named string would change what every string field means).
+ */
+const ROOT_KEYWORDS: Record<Language, Set<string>> = {
+  go: set('break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr true false iota nil append cap clear close complex copy delete imag len make max min new panic print println real recover big main init'),
+  rust: set([...RUST_KEYWORDS, ...'bool char str i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 serde serde_json'.split(' ')].join(' ')),
+  python: set([...PYTHON_KEYWORDS, ...'str int float bool list dict object type dataclass field annotations'.split(' ')].join(' ')),
+  pydantic: set([...PYTHON_KEYWORDS, ...'str int float bool list dict object type annotations'.split(' ')].join(' ')),
+  java: set([...JAVA_KEYWORDS, 'sealed', 'permits', '_'].join(' ')),
+  kotlin: KOTLIN_KEYWORDS,
+  csharp: set('abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while var dynamic record nint nuint'),
+  swift: SWIFT_KEYWORDS,
+  dart: set('abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield int double num bool'),
+  zod: set([...JS_KEYWORDS, 'parseJson', 'stringifyJson'].join(' ')),
+  php: new Set(),
+};
+
 const DART_KEYWORDS = set('abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield fromJson toJson hashCode runtimeType toString noSuchMethod');
 
 interface Spec {
@@ -100,6 +135,8 @@ interface Spec {
   type(key: string): string;
   /** Type names the output already uses. */
   reserved: string[];
+  /** Built-in type names a generated type would hide; such a type gets a number, and the output a note. */
+  builtins?: string[];
   /** Added to a field name that is a keyword; "_" unless given. */
   suffix?: string;
   /** Keep "one of several kinds" as a union instead of the any type. */
@@ -123,13 +160,22 @@ const SPECS: Record<Language, Spec> = {
   php: { field: (key) => (PLAIN.test(key) ? key : camel(key)), keywords: set('this'), type: pascal, reserved: 'Array List Self Parent Static Object String Int Float Bool Mixed Iterable Callable Void Null True False Never Match Enum Class Interface Trait Fn Function Namespace Use New Readonly Resource Numeric Exception Empty Isset Unset Eval Exit Die Echo Print Include Require Global Abstract Final Const Clone Declare Default Do Else For Foreach If Switch Case While Var Goto Instanceof Insteadof Or And Xor Catch Try Throw Return Break Continue Extends Implements Private Protected Public Yield Finally Abstract List'.split(' ') },
 };
 
+for (const [language, names] of Object.entries(BUILTINS)) SPECS[language as Language].builtins = names;
+
 function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
   const lower = (name: string) => name.toLowerCase();
+  const taken = new Set(spec.reserved.map(lower));
   const used = new Set([...spec.reserved, rootName].map(lower));
+  // PHP class names ignore case, so there Url would hide URL; elsewhere only the exact name does.
+  const caseless = spec === SPECS.php;
+  const builtins = new Set((spec.builtins ?? []).map((name) => (caseless ? lower(name) : name)));
+  const builtin = (name: string) => builtins.has(caseless ? lower(name) : name);
+  const renamed: string[] = [];
   const reserve = (wanted: string): string => {
     let name = wanted;
-    for (let n = 2; used.has(lower(name)); n++) name = `${wanted}${n}`;
+    for (let n = 2; used.has(lower(name)) || builtin(name); n++) name = `${wanted}${n}`;
     used.add(lower(name));
+    if (name !== wanted && (builtin(wanted) || taken.has(lower(wanted)))) renamed.push(`${name} (not ${wanted})`);
     return name;
   };
   const objects: ObjectType[] = [];
@@ -170,9 +216,10 @@ function buildModel(shape: Shape, rootName: string, spec: Spec): Model {
   const plainObject = shape.object && !(shape.null || shape.boolean || shape.integer || shape.fraction || shape.string || shape.items);
   if (plainObject) {
     declare(shape.object!, rootName, undefined, true);
-    return { objects, root: { base: { k: 'object', name: rootName }, nullable: false } };
+    return { objects, root: { base: { k: 'object', name: rootName }, nullable: false }, renamed };
   }
-  return { objects, root: typeOf(shape, rootName, undefined) };
+  const root = typeOf(shape, rootName, undefined);
+  return { objects, root, renamed };
 }
 
 /** Children before parents, for languages that need a name defined before it is used. */
@@ -203,7 +250,7 @@ const mapTypes = (model: Model, change: (base: Base) => Base): Model => {
     const base = b.k === 'array' ? { k: 'array' as const, item: fix(b.item) } : b.k === 'any' ? { k: 'any' as const, options: b.options.map(fix) } : change(b);
     return { ...type, base };
   };
-  return { objects: model.objects.map((object) => ({ ...object, fields: object.fields.map((field) => ({ ...field, type: fix(field.type) })) })), root: fix(model.root) };
+  return { ...model, objects: model.objects.map((object) => ({ ...object, fields: object.fields.map((field) => ({ ...field, type: fix(field.type) })) })), root: fix(model.root) };
 };
 const isBig = (type: TypeRef) => type.base.k === 'bigint';
 /** The JSON keys whose values include integers that need the big-integer type ("the root" for a root value). */
@@ -246,7 +293,9 @@ function toGo(model: Model, rootName: string): string {
   });
   if (!rootIsObject(model, rootName)) blocks.unshift(`type ${rootName} ${goType(model.root)}`);
   if (usesType(model, isBig)) blocks.unshift('import "math/big"');
-  if (untaggable.length) blocks.unshift(`// Note: encoding/json cannot match the key${untaggable.length > 1 ? 's' : ''} ${[...new Set(untaggable)].join(', ')} by tag, so ${untaggable.length > 1 ? 'those fields fall' : 'that field falls'} back to the Go field name.`);
+  // Rename the package to match the folder the file goes in; main suits a quick program.
+  blocks.unshift('package main');
+  if (untaggable.length) blocks.splice(1, 0, `// Note: encoding/json cannot match the key${untaggable.length > 1 ? 's' : ''} ${[...new Set(untaggable)].join(', ')} by tag, so ${untaggable.length > 1 ? 'those fields fall' : 'that field falls'} back to the Go field name.`);
   return blocks.join('\n\n');
 }
 
@@ -1152,14 +1201,19 @@ export const jsonToCode: Engine = {
   params: {
     input: { type: 'text', description: 'A sample JSON document.', required: true },
     language: { type: 'enum', values: CODE_LANGUAGES, description: 'Language to write the types in.', required: true },
-    rootName: { type: 'string', description: 'Name of the top-level type.', default: 'Root' },
+    rootName: { type: 'string', description: 'Name of the top-level type; the language\'s reserved words and built-in type names are refused. Nested types are named after their keys, numbered (Error2) where a key\'s name is a built-in type, with a note.', default: 'Root' },
     keepNulls: { type: 'boolean', description: 'Write optional fields back as null instead of leaving them out, so an explicit null survives a round trip (a missing key then comes back as null too). Kotlin and C# only.', default: false },
   },
   run({ input, language, rootName, keepNulls }) {
     const lang = language as Language;
     const spec = SPECS[lang];
     if (!PLAIN.test(rootName)) throw new ToolError('rootName must be a plain identifier of letters, digits and underscores, such as Root or ApiResponse');
-    if (spec.reserved.some((name) => name.toLowerCase() === rootName.toLowerCase())) throw new ToolError(`rootName "${rootName}" clashes with a name the ${language} output already uses; pick another`);
+    const label = LABELS[lang];
+    if (ROOT_KEYWORDS[lang].has(rootName)) throw new ToolError(`rootName "${rootName}" is a reserved word or built-in name in ${label}, so it cannot name a type; pick another, such as Root or ApiResponse`);
+    if (spec.reserved.some((name) => name.toLowerCase() === rootName.toLowerCase())) throw new ToolError(`rootName "${rootName}" clashes with a name the ${label} output already uses; pick another`);
+    // PHP class names ignore case; elsewhere only the exact name hides the built-in one.
+    const same = (name: string) => (lang === 'php' ? name.toLowerCase() === rootName.toLowerCase() : name === rootName);
+    if (spec.builtins?.some(same)) throw new ToolError(`rootName "${rootName}" would hide the built-in ${label} type of that name; pick another, such as ${cap(rootName)}Data`);
     // Numbers keep their source text: 1.0 is a float, since an integer type would reject it on the
     // way back in, and 12345678901234567890 needs a big-integer type. Neither is an error here.
     let parsed: unknown;
@@ -1180,7 +1234,10 @@ export const jsonToCode: Engine = {
       if (rootName.toLowerCase() === helper.name.toLowerCase()) throw new ToolError(`rootName "${rootName}" clashes with ${helper.name}, which the ${language} output uses for integers beyond ${limit}; pick another`);
       model = buildModel(shape, rootName, { ...spec, reserved: [...spec.reserved, helper.name] });
     }
-    const note = helper && keys.length ? `// Integers beyond ${limit} in ${keys.join(', ')} ${helper.note(rootName)}.` : '';
+    const comment = lang === 'python' || lang === 'pydantic' ? '#' : '//';
+    const notes = [helper && keys.length ? `// Integers beyond ${limit} in ${keys.join(', ')} ${helper.note(rootName)}.` : ''];
+    if (model.renamed?.length) notes.push(`${comment} Numbered so they do not clash with a built-in or imported name: ${model.renamed.join(', ')}.`);
+    const note = notes.filter(Boolean).join('\n');
     // Python's int has no limit, so it needs neither a big-integer type nor a note.
     if (lang === 'python' || lang === 'pydantic') model = mapTypes(model, (base) => (base.k === 'bigint' ? { k: 'int' } : base));
     const printers: Record<Language, () => string> = {
@@ -1197,7 +1254,12 @@ export const jsonToCode: Engine = {
       php: () => toPhp(model, rootName),
     };
     let text = printers[lang]();
-    if (note) text = lang === 'php' ? text.replace('declare(strict_types=1);', `declare(strict_types=1);\n\n${note}`) : `${note}\n\n${text}`;
+    if (note) {
+      if (lang === 'php') text = text.replace('declare(strict_types=1);', `declare(strict_types=1);\n\n${note}`);
+      else if (lang === 'go') text = text.replace('package main', `package main\n\n${note}`);
+      else if (lang === 'csharp' && text.startsWith('#nullable enable')) text = text.replace('#nullable enable', `#nullable enable\n\n${note}`);
+      else text = `${note}\n\n${text}`;
+    }
     return { text, data: { language, types: model.objects.map((object) => object.name) } };
   },
 };
@@ -1206,6 +1268,8 @@ export const jsonToCode: Engine = {
  * Languages whose standard JSON reader cannot hand over a big integer's digits get a helper, written into the
  * output, that does: its name, and the note's ending saying how the integers are kept and how to read and write them.
  */
+const LABELS: Record<Language, string> = { go: 'Go', rust: 'Rust', python: 'Python', pydantic: 'Python', java: 'Java', kotlin: 'Kotlin', csharp: 'C#', swift: 'Swift', dart: 'Dart', zod: 'TypeScript', php: 'PHP' };
+
 const BIG_HELPERS: Partial<Record<Language, { name: string; note: (root: string) => string }>> = {
   swift: { name: 'JSONBigInt', note: (root) => `are kept exact as JSONBigInt: decode with JSONBigInt.decode(${root}.self, from: data) and encode with JSONBigInt.encode(value)` },
   dart: { name: 'jsonDecodeExact', note: () => 'are kept exact as BigInt: decode with jsonDecodeExact(text) and encode with jsonEncodeExact(value)' },

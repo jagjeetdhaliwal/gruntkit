@@ -34,7 +34,7 @@
    "kind": "normal",
    "title": "non-ASCII text gives its UTF-8 bytes",
    "args": {
-    "input": "\u00e9\ud83d\ude42"
+    "input": "é🙂"
    },
    "expect": {
     "text": "195 169 240 159 153 130"
@@ -46,7 +46,7 @@
    "kind": "edge",
    "title": "tab, line feed, NUL and DEL",
    "args": {
-    "input": "\t\n\u0000\u007f"
+    "input": "\t\n\u0000"
    },
    "expect": {
     "text": "9 10 0 127"
@@ -62,7 +62,7 @@
     "direction": "decode"
    },
    "expect": {
-    "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    "text": "héllo wörld 🙂 שלום"
    },
    "source": "python3.12 bytes.decode(\"utf-8\")"
   },
@@ -84,7 +84,7 @@
    "kind": "edge",
    "title": "encode then decode",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+    "input": "héllo wörld 🙂 שלום"
    },
    "source": "round trip",
    "then": {
@@ -93,7 +93,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd"
+     "text": "héllo wörld 🙂 שלום"
     }
    }
   },
@@ -144,6 +144,19 @@
     "input": "a\ud800"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-latin1-code",
+   "kind": "edge",
+   "title": "a code above 127 that is not UTF-8 is read as Latin-1",
+   "args": {
+    "input": "233",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "é"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python bytes([233]).decode('latin-1')"
   }
  ]
 }

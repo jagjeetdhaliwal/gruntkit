@@ -14,7 +14,7 @@ export const configFormatsTools: Tool[] = [
     description: `Convert a JSON object to TOML. ${TOML_WRITE}`,
     keywords: ['cargo.toml', 'pyproject', 'config', 'convert'] }),
   defineTool(tomlConvert, { id: 'yaml-to-toml', name: 'YAML to TOML', category: 'developer', preset: { from: 'yaml', to: 'toml', indent: 2 },
-    description: `Convert a YAML document to TOML, reading YAML with the same rules as yaml-to-json. ${TOML_WRITE}`,
+    description: `Convert a YAML document to TOML, reading YAML with the same rules as yaml-to-json (one document only). ${TOML_WRITE}`,
     keywords: ['yml', 'config', 'convert'] }),
   defineTool(tomlConvert, { id: 'toml-to-yaml', name: 'TOML to YAML', category: 'developer', preset: { from: 'toml', to: 'yaml', indent: 2 },
     description: `Convert TOML to block-style YAML. ${TOML_READ}`,

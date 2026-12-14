@@ -35,7 +35,7 @@ const indentParam = { type: 'number' as const, description: 'Spaces per indent l
 /** Read structured text in one of the tree formats. */
 function readTree(input: string, from: string): unknown {
   if (!String(input).trim()) throw new ToolError('"input" is empty');
-  const value = from === 'toml' ? parseToml(input) : from === 'yaml' ? parseYaml(input) : parseJson(input);
+  const value = from === 'toml' ? parseToml(input) : from === 'yaml' ? parseYaml(input, { anchors: true }) : parseJson(input);
   // The writers walk the tree recursively; refuse what would overflow the call stack.
   assertJsonDepth(value, `The ${from === 'toml' ? 'TOML' : from === 'yaml' ? 'YAML' : 'JSON'}`);
   return value;

@@ -132,6 +132,31 @@
     "input": "a\u0000b"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "e-comma-line",
+   "kind": "edge",
+   "title": "one comma-separated line is split into values",
+   "args": {
+    "input": "1,2, 3,4",
+    "column": "id"
+   },
+   "expect": {
+    "text": "id IN (1, 2, 3, 4)"
+   },
+   "source": "Added after the by-hand review (2026-12-14). by hand: four plain decimals"
+  },
+  {
+   "id": "e-comma-in-lines",
+   "kind": "edge",
+   "title": "with several lines, a comma stays inside its value",
+   "args": {
+    "input": "Smith, John\nDoe"
+   },
+   "expect": {
+    "text": "IN ('Smith, John', 'Doe')"
+   },
+   "source": "Added after the by-hand review (2026-12-14). by hand: values are one per line"
   }
  ]
 }

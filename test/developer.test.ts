@@ -24,7 +24,8 @@ test('byte codecs: hex, binary, octal, decimal', async () => {
   assert.equal(await text('ascii-converter', { input: '72, 105, 33', direction: 'decode' }), 'Hi!');
   await assert.rejects(call('hex-decoder', { input: 'zz' }), ToolError);
   await assert.rejects(call('hex-decoder', { input: 'abc' }), /multiple of 2/);
-  await assert.rejects(call('hex-decoder', { input: 'ff' }), /not valid UTF-8/);
+  // Bytes that are not UTF-8 are read as Latin-1, with a note (by-hand review, 2026-12-14).
+  assert.equal(await text('hex-decoder', { input: 'ff' }), 'ÿ');
   await assert.rejects(call('ascii-converter', { input: '256', direction: 'decode' }), ToolError);
   await assert.rejects(call('binary-converter', { input: '0101', direction: 'encode', codec: 'hex' }), /unknown parameter/);
 });

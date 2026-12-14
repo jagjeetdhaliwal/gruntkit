@@ -9,7 +9,7 @@
    "kind": "normal",
    "title": "non-ASCII as \\uXXXX, astral as a surrogate pair",
    "args": {
-    "input": "\u00e9\ud83d\ude42"
+    "input": "é🙂"
    },
    "expect": {
     "text": "\\u00e9\\ud83d\\ude42"
@@ -37,7 +37,7 @@
     "direction": "decode"
    },
    "expect": {
-    "text": "caf\u00e9 \ud83d\ude42"
+    "text": "café 🙂"
    },
    "source": "ECMAScript string escapes"
   },
@@ -50,7 +50,7 @@
     "direction": "decode"
    },
    "expect": {
-    "text": "\ud83d\ude42A"
+    "text": "🙂A"
    },
    "source": "ECMAScript 2015 code point escapes"
   },
@@ -80,7 +80,7 @@
    "kind": "edge",
    "title": "encode then decode",
    "args": {
-    "input": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd a\\u0041 \\ \n\t"
+    "input": "héllo wörld 🙂 שלום a\\u0041 \\ \n\t"
    },
    "source": "round trip",
    "then": {
@@ -89,7 +89,7 @@
     },
     "into": "input",
     "expect": {
-     "text": "h\u00e9llo w\u00f6rld \ud83d\ude42 \u05e9\u05dc\u05d5\u05dd a\\u0041 \\ \n\t"
+     "text": "héllo wörld 🙂 שלום a\\u0041 \\ \n\t"
     }
    }
   },
@@ -124,6 +124,32 @@
     "text": "a\\ud800"
    },
    "source": "description: UTF-16 units"
+  },
+  {
+   "id": "e-json-escapes",
+   "kind": "edge",
+   "title": "a JSON string body decodes as JSON reads it",
+   "args": {
+    "input": "C:\\\\Users\\\\x\\nnext \\\"q\\\" \\u00e9 \\ud83d\\ude80 \\/ tab\\there",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "C:\\Users\\x\nnext \"q\" é 🚀 / tab\there"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python json.loads of the same text in quotes"
+  },
+  {
+   "id": "e-js-escapes",
+   "kind": "edge",
+   "title": "JavaScript-only escapes: \\' \\x41 \\u{1F680}",
+   "args": {
+    "input": "it\\'s \\x41 \\u{1F680}",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "it's A 🚀"
+   },
+   "source": "Added after the by-hand review (2026-12-14). ECMAScript string escapes, by hand"
   }
  ]
 }

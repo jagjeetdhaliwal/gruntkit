@@ -114,6 +114,8 @@ function parseXml(input: string): Node[] {
     // Each level is a nested call here and in every tool that walks the tree: refuse before the stack runs out.
     if (++depth > MAX_XML_DEPTH) throw new ToolError(`The elements are nested more than ${MAX_XML_DEPTH.toLocaleString('en-US')} levels deep; this tool handles at most ${MAX_XML_DEPTH.toLocaleString('en-US')}`);
     pos++;
+    // Inside an element, a < that cannot start a tag is most often a bare < in the text.
+    if (depth > 1 && !NAME_START_CHAR.test(String.fromCodePoint(input.codePointAt(pos) ?? 0x20))) fail('expected an element name after <; a "<" in text must be written as &lt;', pos - 1);
     const tag = name('an element name after <');
     const attributes: Attribute[] = [];
     let selfClosing = false;

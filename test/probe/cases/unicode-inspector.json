@@ -9,7 +9,7 @@
    "kind": "normal",
    "title": "an invisible zero-width space",
    "args": {
-    "input": "a\u200b"
+    "input": "a​"
    },
    "expect": {
     "contains": [
@@ -28,7 +28,7 @@
    "kind": "normal",
    "title": "an emoji: 4 UTF-8 bytes and a surrogate pair",
    "args": {
-    "input": "\ud83d\ude42"
+    "input": "🙂"
    },
    "expect": {
     "contains": [
@@ -48,7 +48,7 @@
    "kind": "normal",
    "title": "Hebrew letter",
    "args": {
-    "input": "\u05e9"
+    "input": "ש"
    },
    "expect": {
     "contains": [
@@ -67,7 +67,7 @@
    "kind": "edge",
    "title": "a combining accent is its own entry, category Mn",
    "args": {
-    "input": "e\u0301"
+    "input": "é"
    },
    "expect": {
     "contains": [
@@ -85,7 +85,7 @@
    "kind": "edge",
    "title": "BOM, no-break space and right-to-left mark",
    "args": {
-    "input": "\ufeff\u00a0\u200f"
+    "input": "﻿ ‏"
    },
    "expect": {
     "contains": [
@@ -105,7 +105,7 @@
    "kind": "edge",
    "title": "NUL and DEL are Cc",
    "args": {
-    "input": "\u0000\u007f"
+    "input": "\u0000"
    },
    "expect": {
     "contains": [
@@ -125,7 +125,7 @@
    "title": "exactly 2000 code points",
    "args": {
     "input": {
-     "repeat": "\ud83d\ude42",
+     "repeat": "🙂",
      "times": 2000
     }
    },
@@ -141,7 +141,7 @@
    "kind": "edge",
    "title": "an unassigned code point is Cn",
    "args": {
-    "input": "\udb40\udc80"
+    "input": "󠂀"
    },
    "expect": {
     "contains": [
@@ -185,6 +185,27 @@
     "input": ""
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-invisible-names",
+   "kind": "edge",
+   "title": "invisible characters are told apart by name, with their HTML reference",
+   "args": {
+    "input": "  ​⁠"
+   },
+   "expect": {
+    "contains": [
+     "SPACE",
+     "NO-BREAK SPACE",
+     "ZERO WIDTH SPACE",
+     "WORD JOINER",
+     "&#x20;",
+     "&#xA0;",
+     "&#x200B;",
+     "&#x2060;"
+    ]
+   },
+   "source": "Added after the by-hand review (2026-12-14). python3.12 unicodedata.name; HTML hex references"
   }
  ]
 }

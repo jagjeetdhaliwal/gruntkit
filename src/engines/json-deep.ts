@@ -2,6 +2,7 @@
 // call stack, so a document nested some thousands of levels deep overflows it. These helpers loop
 // with an explicit stack instead, or measure the depth so a recursive tool can refuse cleanly.
 import { ToolError } from '../registry.ts';
+import { ExactNumber } from './json-number.ts';
 
 /** Most characters a formatted document may have: deep nesting with indentation grows as depth squared. */
 const MAX_OUTPUT = 100_000_000;
@@ -9,7 +10,8 @@ const MAX_OUTPUT = 100_000_000;
 /**
  * The same text as JSON.stringify(value, null, indent) for parsed JSON (null, booleans, numbers, strings,
  * arrays and plain objects), at any depth. With sortKeys, object keys are in sorted order (integer-like keys
- * first, as JavaScript objects keep them).
+ * first, as JavaScript objects keep them). A Map is written as an object with its keys in Map order, and an
+ * ExactNumber as its digits.
  */
 export function stringifyJson(root: unknown, indent = 0, sortKeys = false): string {
   interface Frame { close: string; keys: string[] | null; items: unknown; i: number; level: number }
@@ -26,8 +28,9 @@ export function stringifyJson(root: unknown, indent = 0, sortKeys = false): stri
     if (Array.isArray(value)) {
       if (value.length === 0) push('[]');
       else { push('['); stack.push({ close: ']', keys: null, items: value, i: 0, level }); }
-    } else if (value !== null && typeof value === 'object') {
-      let keys = Object.keys(value);
+    } else if (value instanceof ExactNumber) push(value.text);
+    else if (value !== null && typeof value === 'object') {
+      let keys = value instanceof Map ? [...(value as Map<string, unknown>).keys()] : Object.keys(value);
       if (sortKeys) keys = Object.keys(Object.fromEntries(keys.sort().map((key) => [key, 0])));
       if (keys.length === 0) push('{}');
       else { push('{'); stack.push({ close: '}', keys, items: value, i: 0, level }); }
@@ -47,7 +50,7 @@ export function stringifyJson(root: unknown, indent = 0, sortKeys = false): stri
     if (frame.keys) {
       const key = frame.keys[frame.i]!;
       push(JSON.stringify(key) + (indent ? ': ' : ':'));
-      value = (frame.items as Record<string, unknown>)[key];
+      value = frame.items instanceof Map ? frame.items.get(key) : (frame.items as Record<string, unknown>)[key];
     } else value = (frame.items as unknown[])[frame.i];
     frame.i++;
     write(value, frame.level + 1);

@@ -125,6 +125,45 @@
     "direction": "decode"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-backslash-escapes",
+   "kind": "edge",
+   "title": "backslash escapes, as C, printf and od -b write them",
+   "args": {
+    "input": "\\110\\151",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python bytes([0o110, 0o151])"
+  },
+  {
+   "id": "e-leading-zero",
+   "kind": "edge",
+   "title": "C-style octal with a leading zero",
+   "args": {
+    "input": "0110 0151",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python int('0110', 8)"
+  },
+  {
+   "id": "b-wording",
+   "kind": "breaking",
+   "title": "a bad byte is reported in plain words",
+   "args": {
+    "input": "110 951",
+    "direction": "decode"
+   },
+   "expect": {
+    "error": "is not a valid octal byte (000-377)"
+   },
+   "source": "Added after the by-hand review (2026-12-14). 9 is not an octal digit"
   }
  ]
 }

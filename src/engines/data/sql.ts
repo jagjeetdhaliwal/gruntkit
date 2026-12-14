@@ -1,5 +1,7 @@
 import { ToolError, type Engine, type Param } from '../../registry.ts';
-import { isObject, parseJson } from './json-tools.ts';
+import { readJsonOrdered } from '../json.ts';
+import { stringifyJson } from '../json-deep.ts';
+import { ExactNumber } from '../json-number.ts';
 import { readTable, resolveDelimiter } from './csv.ts';
 
 const dialects = ['standard', 'mysql', 'sqlserver'] as const;
@@ -32,14 +34,14 @@ function stringLiteral(text: string, dialect: Dialect): string {
 /** A decimal that every dialect reads as the same number it shows. */
 const NUMERIC = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 
+/** A value from readJsonOrdered as SQL; nested arrays and objects become their JSON text. */
 function jsonLiteral(value: unknown, dialect: Dialect): string {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'boolean') return dialect === 'sqlserver' ? (value ? '1' : '0') : value ? 'TRUE' : 'FALSE';
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new ToolError('A number is too large to represent');
-    return String(value);
-  }
-  return stringLiteral(typeof value === 'string' ? value : JSON.stringify(value), dialect);
+  if (typeof value === 'number') return String(value);
+  // A 64-bit ID and the like, with its digits as written.
+  if (value instanceof ExactNumber) return value.text;
+  return stringLiteral(typeof value === 'string' ? value : stringifyJson(value), dialect);
 }
 
 export const sqlInsert: Engine = {
@@ -68,12 +70,13 @@ export const sqlInsert: Engine = {
       }));
     } else {
       if (!/^\s*[[{]/.test(input) && /^[^\n]*[,;\t][^\n]*\n/.test(input)) throw new ToolError('The input looks like CSV, not JSON; give a JSON array of objects, or use csv-to-sql for CSV');
-      const parsed = parseJson(input);
-      const records = isObject(parsed) ? [parsed] : parsed;
-      if (!Array.isArray(records) || records.some((item) => !isObject(item))) throw new ToolError('Expected a JSON array of objects (or one object)');
-      const list = records as Record<string, unknown>[];
-      columns = [...new Set(list.flatMap((record) => Object.keys(record)))];
-      rows = list.map((record) => columns.map((column) => jsonLiteral(Object.hasOwn(record, column) ? record[column] : null, dialect)));
+      // Objects come back as Maps, so columns keep their written order (a key such as "10" is not moved first).
+      const parsed = readJsonOrdered(input).value;
+      const records = parsed instanceof Map ? [parsed] : parsed;
+      if (!Array.isArray(records) || records.some((item) => !(item instanceof Map))) throw new ToolError('Expected a JSON array of objects (or one object)');
+      const list = records as Map<string, unknown>[];
+      columns = [...new Set(list.flatMap((record) => [...record.keys()]))];
+      rows = list.map((record) => columns.map((column) => jsonLiteral(record.get(column), dialect)));
     }
     if (rows.length === 0) throw new ToolError('There are no data rows to insert');
     if (columns.length === 0) throw new ToolError('There are no columns');
@@ -93,7 +96,7 @@ export const sqlInsert: Engine = {
 export const sqlInClause: Engine = {
   id: 'sql-in-clause',
   params: {
-    input: { type: 'text', description: 'The values, one per line. Surrounding spaces and blank lines are ignored.', required: true },
+    input: { type: 'text', description: 'The values, one per line, or one line of comma- or tab-separated values. Surrounding spaces and blank lines are ignored.', required: true },
     column: { type: 'string', description: 'Column expression to put before IN, written out exactly as given. Empty returns only the IN (...) part.', default: '' },
     type: { type: 'enum', values: ['auto', 'text', 'number'], description: 'auto writes numbers only when every value is a plain decimal with no leading zeros; otherwise every value is quoted text.', default: 'auto' },
     unique: { type: 'boolean', description: 'Drop repeated values, keeping the first.', default: true },
@@ -102,6 +105,15 @@ export const sqlInClause: Engine = {
   },
   run({ input, column, type, unique, negate, dialect }) {
     let values: string[] = input.split(/\r\n|\r|\n/).map((line: string) => line.trim()).filter(Boolean);
+    let note: string | undefined;
+    if (values.length === 1 && /[,\t]/.test(values[0]!)) {
+      // One line holding a comma or tab list, as copied from a log or a spreadsheet row.
+      values = values[0]!.split(/[,\t]/).map((value) => value.trim()).filter(Boolean);
+      note = `The one line was split at ${/\t/.test(input) ? 'tabs and commas' : 'commas'} into ${values.length} values; put each value on its own line to keep a comma inside a value.`;
+    } else {
+      const commas = values.filter((value) => value.includes(',')).length;
+      if (commas) note = `${commas === 1 ? 'One value contains' : `${commas} values contain`} a comma and ${commas === 1 ? 'was' : 'were'} kept whole, since values are one per line.`;
+    }
     if (unique) values = [...new Set(values)];
     if (values.length === 0) throw new ToolError('Give at least one value, one per line');
     const bad = values.find((value) => !NUMERIC.test(value));
@@ -109,6 +121,6 @@ export const sqlInClause: Engine = {
     const asNumbers = type === 'number' || (type === 'auto' && bad === undefined);
     const list = values.map((value) => (asNumbers ? value : stringLiteral(value, dialect))).join(', ');
     const clause = `${negate ? 'NOT IN' : 'IN'} (${list})`;
-    return { text: column.trim() === '' ? clause : `${column.trim()} ${clause}`, data: { count: values.length, type: asNumbers ? 'number' : 'text' } };
+    return { text: column.trim() === '' ? clause : `${column.trim()} ${clause}`, data: { count: values.length, type: asNumbers ? 'number' : 'text' }, ...(note ? { note } : {}) };
   },
 };

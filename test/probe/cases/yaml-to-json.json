@@ -2,7 +2,7 @@
  "tool": "yaml-to-json",
  "testedBy": "code tester (agent)",
  "updated": "2026-12-13",
- "notes": "Expected values from ruamel.yaml 0.19 in YAML 1.2 mode, or by hand from the YAML 1.2.2 spec. 1_000 is left a string, correctly for the 1.2 core schema (ruamel reads it as 1000, a 1.1 habit). Multi-line plain and quoted scalars, anchors, tags, merge keys and multiple documents are refused as documented; 012 is refused as ambiguous between 1.1 and 1.2.",
+ "notes": "Expected values from ruamel.yaml 0.19 in YAML 1.2 mode, or by hand from the YAML 1.2.2 spec. 1_000 is left a string, correctly for the 1.2 core schema (ruamel reads it as 1000, a 1.1 habit). Multi-line quoted scalars and tags are refused as documented; since the by-hand review (2026-12-14) multi-line plain scalars, anchors, merge keys and multiple documents (as a JSON array) are read, checked against PyYAML; 012 is refused as ambiguous between 1.1 and 1.2.",
  "cases": [
   {
    "id": "n-mapping",
@@ -141,10 +141,12 @@
    "kind": "breaking",
    "title": "billion-laughs aliases",
    "args": {
-    "input": "a: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\nd: [*c, *c]"
+    "input": "a: &a [x, x, x, x, x, x, x, x, x, x]\nb: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]\nc: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]\nd: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]\ne: &e [*d, *d, *d, *d, *d, *d, *d, *d, *d, *d]\nf: &f [*e, *e, *e, *e, *e, *e, *e, *e, *e, *e]\n"
    },
-   "outcome": "refused",
-   "source": "the description says aliases are rejected"
+   "expect": {
+    "error": "expand to more than 100,000 values"
+   },
+   "source": "six levels of ten aliases each expand to 10^6 values (PyYAML reads the same tree) Changed after the by-hand review (2026-12-14): aliases are now read, so the bomb is grown to a million values, past the 100,000 limit; the 16-value one is now a valid document."
   },
   {
    "id": "b-duplicate-key",
@@ -194,6 +196,66 @@
     "input": "a: .nan"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-number-keys-order",
+   "kind": "normal",
+   "title": "keys that look like numbers keep their written order",
+   "args": {
+    "input": "responses:\n  default: x\n  \"404\": y\n  200: z\n"
+   },
+   "expect": {
+    "text": "{\n  \"responses\": {\n    \"default\": \"x\",\n    \"404\": \"y\",\n    \"200\": \"z\"\n  }\n}"
+   },
+   "source": "PyYAML 6.0.1 safe_load, printed with json.dumps(indent=2). Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-multi-document",
+   "kind": "normal",
+   "title": "several documents become a JSON array",
+   "args": {
+    "input": "# k8s\n---\nkind: Service\nmetadata: {name: web}\n---\nkind: Deployment\nspec:\n  replicas: 2\n"
+   },
+   "expect": {
+    "text": "[\n  {\n    \"kind\": \"Service\",\n    \"metadata\": {\n      \"name\": \"web\"\n    }\n  },\n  {\n    \"kind\": \"Deployment\",\n    \"spec\": {\n      \"replicas\": 2\n    }\n  }\n]"
+   },
+   "source": "PyYAML 6.0.1 safe_load_all, printed with json.dumps(indent=2). Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-merge-keys",
+   "kind": "normal",
+   "title": "anchors, aliases and a merge key, as in docker-compose",
+   "args": {
+    "input": "x-defaults: &defaults\n  restart: always\n  image: app:1\nservices:\n  web:\n    <<: *defaults\n    image: app:2\n    ports: [80]\n  worker:\n    <<: *defaults\n"
+   },
+   "expect": {
+    "text": "{\n  \"x-defaults\": {\n    \"restart\": \"always\",\n    \"image\": \"app:1\"\n  },\n  \"services\": {\n    \"web\": {\n      \"restart\": \"always\",\n      \"image\": \"app:2\",\n      \"ports\": [\n        80\n      ]\n    },\n    \"worker\": {\n      \"restart\": \"always\",\n      \"image\": \"app:1\"\n    }\n  }\n}"
+   },
+   "source": "PyYAML 6.0.1 safe_load, printed with json.dumps(indent=2). Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-folded-plain",
+   "kind": "normal",
+   "title": "plain value continued on more-indented lines",
+   "args": {
+    "input": "description: a long value\n  wrapped onto a second line\n\n  and a new paragraph\nnext: 1\n"
+   },
+   "expect": {
+    "text": "{\n  \"description\": \"a long value wrapped onto a second line\\nand a new paragraph\",\n  \"next\": 1\n}"
+   },
+   "source": "PyYAML 6.0.1 safe_load, printed with json.dumps(indent=2). Added after the by-hand review (2026-12-14)."
+  },
+  {
+   "id": "n-big-id",
+   "kind": "normal",
+   "title": "64-bit integer IDs keep every digit",
+   "args": {
+    "input": "id: 1180123456789012345\nneg: -9223372036854775808\n"
+   },
+   "expect": {
+    "text": "{\n  \"id\": 1180123456789012345,\n  \"neg\": -9223372036854775808\n}"
+   },
+   "source": "PyYAML 6.0.1 safe_load, printed with json.dumps(indent=2). Added after the by-hand review (2026-12-14)."
   }
  ]
 }

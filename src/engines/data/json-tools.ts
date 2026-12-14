@@ -148,10 +148,16 @@ export function formatPath(parts: readonly PathPart[]): string {
   return path;
 }
 
+/**
+ * Read a path written by formatPath, or by other flatteners: between dots any characters but "." and "["
+ * make a key (a.content-type, a.user name, a.é); a dot segment of digits with no leading zero (tags.0) is an
+ * array index, as lodash and flat write them. A key with a "." or "[" in it, or a digit key, goes in quotes
+ * and brackets: a["x.y"], a["0"].
+ */
 export function parsePath(path: string): PathPart[] {
   const parts: PathPart[] = [];
   const fail = (why: string): never => {
-    throw new ToolError(`Bad path ${JSON.stringify(path)}: ${why}. Paths look like a.b[0]["odd key"]`);
+    throw new ToolError(`Bad path ${JSON.stringify(path)}: ${why}. Paths look like a.b[0], tags.0 or a["odd.key"]`);
   };
   let i = 0;
   while (i < path.length) {
@@ -166,19 +172,20 @@ export function parsePath(path: string): PathPart[] {
         i = end + 2;
       } else {
         const match = /^\[(0|[1-9]\d*)\]/.exec(path.slice(i));
-        if (!match) fail('an array index must be a whole number in brackets');
+        if (!match) fail(`at position ${i + 1}, brackets must hold an array index (a whole number) or a key in double quotes`);
         parts.push(Number(match![1]));
         i += match![0].length;
       }
     } else {
       if (parts.length > 0) {
-        if (path[i] !== '.') fail(`unexpected "${path[i]}" at position ${i}`);
+        if (path[i] !== '.') fail(`"${path[i]}" at position ${i + 1} must follow a dot or go inside brackets`);
         i++;
       }
-      const match = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(path.slice(i));
-      if (!match) fail(`expected a key at position ${i}`);
-      parts.push(match![0]);
-      i += match![0].length;
+      const match = /^[^.[]+/.exec(path.slice(i));
+      if (!match) fail(`the key at position ${i + 1} is empty; write an empty key as [""]`);
+      const key = match![0];
+      parts.push(/^(?:0|[1-9]\d*)$/.test(key) && key.length < 16 ? Number(key) : key);
+      i += key.length;
     }
   }
   return parts;
@@ -246,7 +253,7 @@ function unflatten(flat: Record<string, unknown>): unknown {
     if (typeof node !== 'object' || node === null || !built.has(node)) return;
     if (Array.isArray(node)) {
       for (let i = 0; i < node.length; i++) {
-        if (!(i in node)) throw new ToolError(`The array at "${formatPath(parts)}" has no index ${i}; array indexes must run from 0 without gaps`);
+        if (!(i in node)) throw new ToolError(`The array at "${formatPath(parts)}" has no index ${i}; array indexes must run from 0 without gaps (a digit key such as a.200 is read as an index: write a["200"] to keep it a key)`);
       }
     }
     for (const [key, child] of Object.entries(node)) checkDense(child, [...parts, Array.isArray(node) ? Number(key) : key]);
@@ -268,6 +275,7 @@ export const jsonFlatten: Engine = {
     const parsed = parseJson(input);
     assertJsonDepth(parsed);
     if (op === 'flatten') {
+      if (typeof parsed !== 'object' || parsed === null) throw new ToolError('Paste a JSON object or array to flatten; a single value has nothing to flatten');
       const out: Record<string, unknown> = {};
       flatten(parsed, [], out);
       return { text: JSON.stringify(out, null, clampIndent(indent)), data: { keys: Object.keys(out).length } };
@@ -276,6 +284,37 @@ export const jsonFlatten: Engine = {
     return { text: JSON.stringify(unflatten(parsed), null, clampIndent(indent)) };
   },
 };
+
+const ESCAPES = '"\\/bfnrt';
+
+/** Refuse what JSON.parse would, naming the character, where it is (in `input`) and how to write it. */
+function checkStringBody(input: string, start: number, end: number): void {
+  const at = (i: number) => {
+    const before = input.slice(0, i);
+    const line = before.split('\n').length;
+    const column = i - before.lastIndexOf('\n');
+    return line > 1 ? `line ${line}, column ${column}` : `column ${column}`;
+  };
+  const fail = (why: string): never => { throw new ToolError(`Not a valid JSON string body: ${why}`); };
+  for (let i = start; i < end; i++) {
+    const c = input[i]!;
+    if (c === '"') fail(`unescaped " at ${at(i)}; write \\" instead`);
+    const code = c.charCodeAt(0);
+    if (code < 0x20) {
+      const named: Record<string, string> = { '\n': 'a line break', '\r': 'a carriage return', '\t': 'a tab' };
+      const escape = JSON.stringify(c).slice(1, -1);
+      fail(`${named[c] ?? `control character U+${code.toString(16).toUpperCase().padStart(4, '0')}`} at ${at(i)}; write ${escape} instead`);
+    }
+    if (c !== '\\') continue;
+    const next = input[i + 1];
+    if (i + 1 >= end) fail(`a lone backslash at ${at(i)} ends the text; write \\\\ for a backslash`);
+    if (next === 'u') {
+      if (!/^[0-9a-fA-F]{4}$/.test(input.slice(i + 2, Math.min(i + 6, end)))) fail(`\\u at ${at(i)} must be followed by four hex digits`);
+      i += 5;
+    } else if (ESCAPES.includes(next!)) i++;
+    else fail(`\\${next} at ${at(i)} is not a JSON escape; the escapes are \\" \\\\ \\/ \\b \\f \\n \\r \\t and \\uXXXX (write \\\\ for a backslash)`);
+  }
+}
 
 export const jsonString: Engine = {
   id: 'json-string',
@@ -289,14 +328,13 @@ export const jsonString: Engine = {
       const literal = JSON.stringify(input);
       return { text: quotes ? literal : literal.slice(1, -1) };
     }
+    // A whole literal "..." is read without its quotes; otherwise the input is the body as it stands.
     const body = input.trim();
-    const literal = body.startsWith('"') ? body : `"${input}"`;
-    let value: unknown;
-    try { value = JSON.parse(literal); } catch (error) {
-      throw new ToolError(`Not a valid JSON string body: ${(error as Error).message}. Quotes, backslashes and line breaks must be escaped`);
-    }
-    if (typeof value !== 'string') throw new ToolError('Expected the contents of one JSON string');
-    return { text: value };
+    const quoted = body.length >= 2 && body.startsWith('"') && body.endsWith('"');
+    const start = quoted ? input.indexOf(body) + 1 : 0;
+    const end = quoted ? start + body.length - 2 : input.length;
+    checkStringBody(input, start, end);
+    return { text: JSON.parse(`"${input.slice(start, end)}"`) as string };
   },
 };
 

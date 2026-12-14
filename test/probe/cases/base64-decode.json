@@ -45,13 +45,12 @@
    "kind": "normal",
    "title": "URL-safe without padding",
    "args": {
-    "input": "aGk_Pz4-",
-    "urlSafe": true
+    "input": "aGk_Pz4-"
    },
    "expect": {
     "text": "hi??>>"
    },
-   "source": "python3.12 base64.urlsafe_b64decode"
+   "source": "python3.12 base64.urlsafe_b64decode. Changed after the by-hand review (2026-12-14): decoding always reads the URL-safe alphabet, so the urlSafe switch is no longer offered on this page."
   },
   {
    "id": "e-missing-padding",
@@ -82,13 +81,12 @@
    "kind": "edge",
    "title": "URL-safe with padding",
    "args": {
-    "input": "aGk_Pz4-Zg==",
-    "urlSafe": true
+    "input": "aGk_Pz4-Zg=="
    },
    "expect": {
     "text": "hi??>>f"
    },
-   "source": "python3.12 base64.urlsafe_b64decode"
+   "source": "python3.12 base64.urlsafe_b64decode. Changed after the by-hand review (2026-12-14): decoding always reads the URL-safe alphabet, so the urlSafe switch is no longer offered on this page."
   },
   {
    "id": "e-nul",
@@ -139,6 +137,46 @@
    },
    "outcome": "refused",
    "source": "RFC 4648: 5 characters cannot be valid Base64"
+  },
+  {
+   "id": "e-binary-hex",
+   "kind": "edge",
+   "title": "valid Base64 of binary bytes (a PNG signature) is shown as hex, not refused",
+   "args": {
+    "input": "iVBORw0KGgo="
+   },
+   "expect": {
+    "text": "89 50 4e 47 0d 0a 1a 0a",
+    "data": {
+     "binary": true,
+     "bytes": 8
+    }
+   },
+   "source": "PNG signature 89 50 4E 47 0D 0A 1A 0A (PNG spec 5.2); by-hand review 2026-12-14: valid Base64 was refused as invalid"
+  },
+  {
+   "id": "e-data-uri",
+   "kind": "edge",
+   "title": "a pasted data: URI is decoded",
+   "args": {
+    "input": "data:text/plain;base64,aGVsbG8="
+   },
+   "expect": {
+    "text": "hello"
+   },
+   "source": "base64 of 'hello' (python3 base64.b64encode); by-hand review 2026-12-14: data URIs were refused"
+  },
+  {
+   "id": "e-both-alphabets",
+   "kind": "edge",
+   "title": "URL-safe characters are read without any switch",
+   "args": {
+    "input": "aGk_Pz4-"
+   },
+   "expect": {
+    "text": "hi??>>"
+   },
+   "source": "python3.12 base64.urlsafe_b64decode"
   }
  ]
 }

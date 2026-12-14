@@ -56,7 +56,11 @@ export function readDataUri(text: string): DataUri {
   }));
   const body = match[2]!;
   let bytes: Uint8Array;
-  if (isBase64) bytes = decodeBase64(decodeURIComponent(body), 'data URI');
+  if (isBase64) {
+    let text: string;
+    try { text = decodeURIComponent(body); } catch { throw new ToolError('The data URI has a broken percent-escape'); }
+    bytes = decodeBase64(text, 'data URI');
+  }
   else {
     try {
       bytes = new TextEncoder().encode(decodeURIComponent(body));

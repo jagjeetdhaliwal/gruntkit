@@ -135,6 +135,19 @@
     "direction": "decode"
    },
    "outcome": "either"
+  },
+  {
+   "id": "e-0b-prefix",
+   "kind": "edge",
+   "title": "0b prefixes, as code writes binary literals",
+   "args": {
+    "input": "0b01001000 0b01101001",
+    "direction": "decode"
+   },
+   "expect": {
+    "text": "Hi"
+   },
+   "source": "Added after the by-hand review (2026-12-14). Python int('01001000', 2)"
   }
  ]
 }
