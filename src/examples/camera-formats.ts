@@ -25,7 +25,7 @@ export const cameraFormatsExamples: Examples = {
     { args: { input: { fixture: 'heic' } }, expect: { files: { count: 1, type: 'image/png', image: { width: 24, height: 16 }, pixels: halves(3) }, data: { images: 1, files: [{ name: 'halves.png', width: 24, height: 16, primary: true, alpha: false }] } },
       source: 'made with macOS sips from a 24 x 16 PNG: left half #e03020, right half #2050d0 (HEVC is lossy, hence the tolerance)' },
     { title: 'as JPEG', args: { input: { fixture: 'heic' }, format: 'jpeg' }, expect: { files: { count: 1, type: 'image/jpeg', image: { width: 24, height: 16 } }, data: { files: [{ name: 'halves.jpg' }] } } },
-    { title: 'a JPEG is not HEIC', args: { input: { fixture: 'jpeg' } }, expect: { error: 'cannot be read as HEIC or HEIF' } },
+    { title: 'a JPEG is not HEIC', args: { input: { fixture: 'jpeg' } }, expect: { error: 'sample.jpg is a JPEG image, not HEIC' } },
   ],
   'heic-to-pdf': [
     { args: { inputs: [{ fixture: 'heic' }, { fixture: 'heic' }] }, expect: { files: { count: 1, type: 'application/pdf', pdfPages: 2 }, data: { images: [{ widthPx: 24, heightPx: 16, pageWidth: 841.89, pageHeight: 595.28 }, { widthPx: 24, heightPx: 16 }] } },
@@ -55,8 +55,8 @@ export const cameraFormatsExamples: Examples = {
   ],
   'xcf-to-png': [
     { args: { input: { fixture: 'xcf' } }, expect: { files: { count: 1, type: 'image/png', image: { width: 16, height: 12 }, pixels: [{ x: 1, y: 1, rgba: [32, 80, 208, 255] }, { x: 7, y: 5, rgba: [230, 30, 30, 255] }, { x: 15, y: 11, rgba: [32, 80, 208, 255] }] },
-      data: { name: 'poster.png', layers: [{ name: 'Hidden', width: 16, height: 12 }, { name: 'Dot', left: 6, top: 4, width: 4, height: 4 }, { name: 'Background', left: 0, top: 0 }] } },
+      data: { name: 'poster.png', layers: [{ name: 'Hidden', width: 16, height: 12, visible: false }, { name: 'Dot', left: 6, top: 4, width: 4, height: 4 }, { name: 'Background', left: 0, top: 0 }] } },
       source: 'a GIMP file written by hand: a blue background, a red 4 x 4 dot at (6, 4) and a hidden green layer over both' },
-    { title: 'not a GIMP file', args: { input: { fixture: 'png' } }, expect: { error: 'cannot be read as a GIMP XCF file' } },
+    { title: 'not a GIMP file', args: { input: { fixture: 'png' } }, expect: { error: 'sample.png is not a GIMP file (it is a PNG image)' } },
   ],
 };

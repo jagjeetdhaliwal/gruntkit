@@ -97,6 +97,12 @@ function findQuad(cv: OpenCv, scope: Scope, rgba: unknown, width: number, height
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/** A result side: 0 (handled by the caller) works it out, else 1 to 20000 pixels. */
+function sizeOrAuto(value: unknown, name: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 20000) throw new ToolError(`"${name}" must be 0 (work it out from the corners) or a whole number from 1 to 20000`);
+  return value;
+}
+
 export const perspectiveCorrect: Engine = {
   id: 'perspective-correct',
   outputsFiles: true,
@@ -118,8 +124,8 @@ export const perspectiveCorrect: Engine = {
       const corners = given ? parseCorners(given, pixels.width, pixels.height) : findQuad(cv, scope, source, pixels.width, pixels.height);
       if (!corners) throw new ToolError(`No four-sided shape was found in ${file.name}; give its corners as "x,y x,y x,y x,y"`);
       const [tl, tr, br, bl] = corners as [Point, Point, Point, Point];
-      const width = args.width ? wholeNumber(args.width, 'width', 1, 20000) : Math.max(1, Math.round(Math.max(distance(tl, tr), distance(bl, br))));
-      const height = args.height ? wholeNumber(args.height, 'height', 1, 20000) : Math.max(1, Math.round(Math.max(distance(tl, bl), distance(tr, br))));
+      const width = args.width ? sizeOrAuto(args.width, 'width') : Math.max(1, Math.round(Math.max(distance(tl, tr), distance(bl, br))));
+      const height = args.height ? sizeOrAuto(args.height, 'height') : Math.max(1, Math.round(Math.max(distance(tl, bl), distance(tr, br))));
       checkSize(width, height);
       const from = scope.keep(cv.matFromArray(4, 1, cv.CV_32FC2, corners.flat()));
       const to = scope.keep(cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width, 0, width, height, 0, height]));
@@ -187,7 +193,12 @@ function pairTransform(cv: OpenCv, previous: Pixels, next: Pixels, model: 'persp
     };
     const a = prepare(previous);
     const b = prepare(next);
-    if (a.descriptors.rows < 8 || b.descriptors.rows < 8) throw new ToolError(`Photo ${n} or ${n + 1} has too little detail to line up (plain sky or walls); include more of the scene in the overlap`);
+    // Name the photo that is too plain, so a detailed one is not blamed.
+    const plain = [[n, a.descriptors.rows], [n + 1, b.descriptors.rows]].filter(([, rows]) => rows! < 8);
+    if (plain.length) {
+      const which = plain.length === 2 ? `photos ${n} and ${n + 1} have` : `photo ${plain[0]![0]} has`;
+      throw new ToolError(`Photos ${n} and ${n + 1} cannot be lined up: ${which} too little detail to match (plain sky, walls or smooth colour have no corners to find). Check the photos are in order and share about a third of the same scene`);
+    }
     const matcher = scope.keep(new cv.BFMatcher(cv.NORM_HAMMING, false));
     const knn = scope.keep(new cv.DMatchVectorVector());
     matcher.knnMatch(b.descriptors, a.descriptors, knn, 2);
@@ -209,7 +220,7 @@ function pairTransform(cv: OpenCv, previous: Pixels, next: Pixels, model: 'persp
       pair.delete();
     }
     const matches = from.length / 2;
-    if (matches < 8) throw new ToolError(`Photos ${n} and ${n + 1} do not overlap enough to be lined up (${matches} matching points; at least 8 are needed). Give them in order, each overlapping the next by about a third`);
+    if (matches < 8) throw new ToolError(`Photos ${n} and ${n + 1} do not seem to overlap (${matches} matching points; at least 8 are needed): check they are in order and share about a third of the scene, and that the overlap is not plain sky or wall`);
     const src = scope.keep(cv.matFromArray(matches, 1, cv.CV_32FC2, from));
     const dst = scope.keep(cv.matFromArray(matches, 1, cv.CV_32FC2, to));
     const mask = scope.keep(new cv.Mat());
@@ -225,14 +236,14 @@ function pairTransform(cv: OpenCv, previous: Pixels, next: Pixels, model: 'persp
     }
     let inliers = 0;
     for (let i = 0; i < mask.rows; i++) if (mask.data[i]) inliers++;
-    const weak = `Photos ${n} and ${n + 1} could not be lined up reliably (${inliers} of ${matches} matching points agree; at least ${MIN_INLIERS}, and a quarter of them, are needed). Give them in order, each overlapping the next by about a third`;
+    const weak = `Photos ${n} and ${n + 1} do not seem to overlap (${inliers} of ${matches} matching points agree; at least ${MIN_INLIERS}, and a quarter of them, are needed). Check they are in order and share about a third of the scene, and that the overlap is not plain sky or wall`;
     if (inliers < MIN_INLIERS || inliers < MIN_INLIER_SHARE * matches) throw new ToolError(weak);
     // A plausible overlap: the photo is not shrunk, stretched or folded much, and its corners stay in front of the camera.
     const [a0, a1, , a3, a4] = transform as [number, number, number, number, number];
     const det = a0 * a4 - a1 * a3;
     const corners: Point[] = [[0, 0], [next.width, 0], [next.width, next.height], [0, next.height]];
     const inFront = corners.every(([x, y]) => transform[6]! * x + transform[7]! * y + transform[8]! > 0.2);
-    if (!(det > 0.25 && det < 4) || !inFront) throw new ToolError(`${weak.replace(/\. Give.*$/, '')}: the matches imply an implausible distortion. Give them in order, each overlapping the next by about a third`);
+    if (!(det > 0.25 && det < 4) || !inFront) throw new ToolError(`${weak.replace(/\. Check.*$/, '')}: the matches imply an implausible distortion. Check they are in order and share about a third of the scene`);
     return { transform, matches, inliers };
   } finally {
     scope.free();

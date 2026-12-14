@@ -70,7 +70,7 @@ export const visionAiExamples: Examples = {
     { args: { input: { fixture: 'portrait' } },
       expect: { data: { blurRadius: 1.9 }, files: { ...jpg160, pixels: [{ x: 80, y: 45, rgba: [166, 142, 114, 255], tolerance: 10 }] } },
       source: 'MODNet (Xenova/modnet); the face stays sharp; 12 pixels per 1000 across is 1.92 at 160 pixels' },
-    { title: 'blur strength out of range', args: { input: { fixture: 'portrait' }, blur: 0 }, expect: { error: 'blur must be a number from 1 to 100' } },
+    { title: 'blur strength out of range', args: { input: { fixture: 'portrait' }, blur: 0 }, expect: { error: '"blur" must be a number from 1 to 100' } },
   ],
   'denoise-image': [
     { args: { input: { fixture: 'noisy-grey' } },
@@ -81,7 +81,7 @@ export const visionAiExamples: Examples = {
     { args: { input: { fixture: 'portrait-grey' } },
       expect: { files: { ...png160, pixels: [{ x: 40, y: 120, rgba: [208, 54, 73, 255], tolerance: 50 }] } },
       source: 'DDColor tiny; the spacesuit comes back orange-red' },
-    { title: 'strength out of range', args: { input: { fixture: 'portrait-grey' }, strength: 300 }, expect: { error: 'strength must be a number from 0 to 200' } },
+    { title: 'strength out of range', args: { input: { fixture: 'portrait-grey' }, strength: 300 }, expect: { error: '"strength" must be a number from 0 to 200' } },
   ],
   'depth-map': [
     { args: { input: { fixture: 'portrait' } },

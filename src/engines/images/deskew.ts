@@ -18,6 +18,8 @@ export interface Skew {
   angle: number;
   /** False when the page has too few dark marks, or no lines, to measure. */
   found: boolean;
+  /** The best fit was at the end of the search range: the page may be tilted more than maxAngle. */
+  atLimit?: boolean;
 }
 
 /** Otsu's threshold for a histogram of 256 grey levels. */
@@ -103,7 +105,8 @@ export function measureSkew(raster: Raster, maxAngle: number): Skew {
   const [left, middle, right] = [score(fine.angle - 0.05), fine.best, score(fine.angle + 0.05)];
   const bend = left - 2 * middle + right;
   const offset = bend < 0 ? Math.max(-0.5, Math.min(0.5, (left - right) / (2 * bend))) * 0.05 : 0;
-  return { angle: Math.round((fine.angle + offset) * 10) / 10 + 0, found: true };
+  const angle = Math.round((fine.angle + offset) * 10) / 10 + 0;
+  return { angle, found: true, ...(Math.abs(coarse.angle) >= maxAngle ? { atLimit: true } : {}) };
 }
 
 /** The surface turned by -angle degrees about its centre, same size, with `background` filling the corners. */
@@ -136,10 +139,16 @@ export const imageDeskew = imageEngine({
     fill: { type: 'string', default: '#ffffff', description: 'Colour for the corners uncovered by turning the picture' },
   },
   run(image, args, graphics) {
-    const skew = measureSkew(rasterOf(image.surface), checkMaxAngle(args.maxAngle));
+    const maxAngle = checkMaxAngle(args.maxAngle);
+    const skew = measureSkew(rasterOf(image.surface), maxAngle);
     const fill = opaqueColor(String(args.fill), 'fill');
-    if (!skew.found) return { surface: image.surface, notes: ['No lines of text were found to measure the tilt by, so the picture is unchanged'], data: { angle: 0, found: false } };
-    const surface = skew.angle === 0 ? image.surface : rotateSurface(graphics, image.surface, skew.angle, fill);
-    return { surface, notes: [skew.angle === 0 ? 'The text is already level' : `The text was ${describeTurn(skew.angle)} and has been turned back`], data: { angle: skew.angle, found: true } };
+    // Nothing turned: the original file is handed back rather than a re-encoded copy.
+    if (!skew.found) {
+      const hint = maxAngle < 45 ? `. If the page is tilted more than ${maxAngle}°, raise Max angle` : '';
+      return { surface: image.surface, unchanged: true, notes: [`No lines of text were found within ${maxAngle}° either way to measure the tilt by, so the picture is unchanged${hint}`], data: { angle: 0, found: false } };
+    }
+    if (skew.angle === 0) return { surface: image.surface, unchanged: true, notes: ['The text is already level, so the picture is unchanged'], data: { angle: 0, found: true } };
+    const limit = skew.atLimit && maxAngle < 45 ? [`That is at the end of the ${maxAngle}° search, so the page may be tilted more: if it still looks tilted, raise Max angle`] : [];
+    return { surface: rotateSurface(graphics, image.surface, skew.angle, fill), notes: [`The text was ${describeTurn(skew.angle)} and has been turned back`, ...limit], data: { angle: skew.angle, found: true, ...(skew.atLimit ? { atLimit: true } : {}) } };
   },
 });

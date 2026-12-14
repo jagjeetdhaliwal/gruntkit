@@ -372,8 +372,82 @@
     }
    },
    "expect": {
-    "error": "cannot be read as a GIMP XCF file"
-   }
+    "error": "is not a GIMP file (it is a PNG image)"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the file is now named as a PNG instead of passing on ImageMagick's ImproperImageHeader code."
+  },
+  {
+   "id": "n-transparent-canvas",
+   "kind": "normal",
+   "title": "a cut-out keeps its transparency in PNG; the hidden layer is marked",
+   "args": {
+    "input": {
+     "file": {
+      "name": "cutout.xcf",
+      "base64": "Z2ltcCB4Y2YgZmlsZQAAAAAQAAAADAAAAAAAAAARAAAAAQEAAAAAAAAAAAAAAD8AAADCAAABOgAAAAAAAAAAAAAAEAAAAAwAAAABAAAAB0hpZGRlbgAAAAAGAAAABAAAAP8AAAAIAAAABAAAAAAAAAAPAAAACAAAAAAAAAAAAAAAAAAAAAAAAACOAAAAAAAAABAAAAAMAAAABAAAAKIAAAAAAAAAEAAAAAwAAACyAAAAAH8AwAB/AMDIfwDAAH8AwP8AAAAEAAAABAAAAAEAAAAERG90AAAAAAYAAAAEAAAA/wAAAAgAAAAEAAAAAQAAAA8AAAAIAAAABgAAAAQAAAAAAAAAAAAAAQ4AAAAAAAAABAAAAAQAAAAEAAABIgAAAAAAAAAEAAAABAAAATIAAAAAD+YPHg8eD/8AAAAQAAAADAAAAAEAAAAGQ2xlYXIAAAAABgAAAAQAAAD/AAAACAAAAAQAAAABAAAADwAAAAgAAAAAAAAAAAAAAAAAAAAAAAABiAAAAAAAAAAQAAAADAAAAAQAAAGcAAAAAAAAABAAAAAMAAABrAAAAAB/AMAAfwDAAH8AwAB/AMAA"
+     }
+    },
+    "format": "png"
+   },
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "image/png",
+     "image": {
+      "width": 16,
+      "height": 12
+     },
+     "pixels": [
+      {
+       "x": 0,
+       "y": 0,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "x": 7,
+       "y": 5,
+       "rgba": [
+        230,
+        30,
+        30,
+        255
+       ]
+      },
+      {
+       "x": 15,
+       "y": 11,
+       "rgba": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "data": {
+     "layers": [
+      {
+       "name": "Hidden",
+       "visible": false
+      },
+      {
+       "name": "Dot",
+       "visible": true
+      },
+      {
+       "name": "Clear",
+       "visible": true
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): written by hand like the example XCF: a fully transparent 16 x 12 layer, a red 4 x 4 dot at (6, 4) and a hidden green layer; GIMP shows transparency everywhere but the dot. It came out solid white before (ImageMagick flattens onto white by default)."
   }
  ]
 }

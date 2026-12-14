@@ -131,8 +131,9 @@
       "<g fill="
      ]
     },
-    "matches": "^<svg[^>]*><g "
-   }
+    "matches": "\n<svg[^>]*><g "
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the result now leads with the summary line and pattern and ends with the SVG markup, so the SVG no longer starts the text; it still has no background rect before the <g>."
   },
   {
    "id": "e-size",
@@ -188,6 +189,32 @@
     "background": "red"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-spaces-only",
+   "kind": "breaking",
+   "title": "input of only spaces is refused like empty input",
+   "args": {
+    "input": "   "
+   },
+   "expect": {
+    "error": "\"input\" has only spaces"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): three spaces used to make an identicon while \"\" was refused."
+  },
+  {
+   "id": "e-trailing-space",
+   "kind": "edge",
+   "title": "a trailing space is hashed and said so",
+   "args": {
+    "input": "ada "
+   },
+   "expect": {
+    "contains": [
+     "including its spaces at the start or end"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): \"ada \" and \"ada\" give different pictures; the result now says the spaces count."
   }
  ]
 }

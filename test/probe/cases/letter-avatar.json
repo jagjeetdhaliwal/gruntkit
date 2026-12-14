@@ -179,6 +179,20 @@
     "size": 15
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-email",
+   "kind": "normal",
+   "title": "an email address takes initials from the part before @",
+   "args": {
+    "name": "j.smith@example.com"
+   },
+   "expect": {
+    "data": {
+     "initials": "JS"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): j.smith@example.com gave JC (j + the \"com\" of the domain); a person pasting an email expects J and S from \"j.smith\"."
   }
  ]
 }

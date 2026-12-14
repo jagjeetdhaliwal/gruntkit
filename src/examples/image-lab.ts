@@ -86,7 +86,7 @@ export const imageLabExamples: Examples = {
     { title: 'accented and non-Latin names', args: { name: 'Émile Zola' }, expect: { data: { initials: 'ÉZ' } } },
   ],
   'identicon-generator': [
-    { args: { input: 'ada' }, expect: { data: { colour: 'hsl(206, 52%, 53%)', pattern: ['..#..', '#.#.#', '..#..', '.###.', '.....'], filled: 8 }, files: { count: 1, type: 'image/svg+xml' } }, source: 'SHA-256 of "ada" begins 8f 0e ...: hue (0x8f0e mod 360)' },
+    { args: { input: 'ada' }, expect: { data: { colour: 'hsl(206, 52%, 53%)', pattern: ['..#..', '#.#.#', '..#..', '.###.', '.....'], filled: 8 }, files: { count: 1, type: 'image/svg+xml' } }, source: 'SHA-256 of "ada" begins fd ee 43 0d ...: hue 0xfdee mod 360 = 206, saturation 45 + (0x43 mod 30) = 52%, lightness 40 + (0x0d mod 20) = 53%' },
   ],
   'image-to-stl-lithophane': [
     { args: { input: PNG, width: 64, columns: 64 }, expect: { files: { count: 1, type: 'model/stl' }, data: { widthMm: 64, heightMm: 48, columns: 64, rows: 48, triangles: 12284 } }, source: '63 x 47 cells x 4 (top and bottom) + 2 x (63 + 47) x 2 wall triangles = 11844 + 440' },

@@ -194,8 +194,9 @@
     "blur": 0
    },
    "expect": {
-    "error": "blur must be a number from 1 to 100"
-   }
+    "error": "\"blur\" must be a number from 1 to 100"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): option errors now quote the option name, which the site shows as the form label."
   },
   {
    "id": "b-feather-11",

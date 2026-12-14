@@ -200,8 +200,9 @@
     "strength": 300
    },
    "expect": {
-    "error": "strength must be a number from 0 to 200"
-   }
+    "error": "\"strength\" must be a number from 0 to 200"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): option errors now quote the option name, which the site shows as the form label."
   },
   {
    "id": "b-not-image",

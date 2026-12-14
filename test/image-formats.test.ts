@@ -179,3 +179,10 @@ test('letter-avatar: one initial is the first name\'s', async () => {
   assert.equal(initialsOf('Grace Brewster Hopper', 2), 'GH');
   assert.equal(initialsOf('Grace Brewster Hopper', 3), 'GBH');
 });
+
+test('letter-avatar: an email address gives initials from the part before @', async () => {
+  const { initialsOf } = await import('../src/engines/images/lab.ts');
+  assert.equal(initialsOf('j.smith@example.com', 2), 'JS');
+  assert.equal(initialsOf('ada_lovelace@example.org', 2), 'AL');
+  assert.equal(initialsOf('madonna@example.com', 2), 'M');
+});

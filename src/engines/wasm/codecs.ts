@@ -6,8 +6,15 @@ import type { IMagickImage } from '@imagemagick/magick-wasm';
 import { need, type Pixels, type Platform } from '../../platform.ts';
 import { ToolError } from '../../errors.ts';
 import { checkSize } from '../images/io.ts';
+import { KIND_LABEL, sniff } from '../images/formats.ts';
 
 const bad = (name: string, what: string, why?: string): ToolError => new ToolError(`${name} cannot be read as ${what}${why ? `: ${why}` : ' (it is damaged or not that format)'}`);
+
+/** The common image format a file plainly is (JPEG, PNG, ...), for saying so instead of "damaged". TIFF is left out: raw files are TIFF inside. */
+function plainImage(bytes: Uint8Array): string | undefined {
+  const kind = sniff(bytes);
+  return kind === 'unknown' || kind === 'tiff' ? undefined : KIND_LABEL[kind];
+}
 
 // ------------------------------------------------------------------ HEIC
 
@@ -28,7 +35,10 @@ export async function decodeHeic(bytes: Uint8Array, name: string, platform: Plat
   } finally {
     console.log = log;
   }
-  if (!handles.length) throw bad(name, 'HEIC or HEIF');
+  if (!handles.length) {
+    const other = plainImage(bytes);
+    throw other && other !== 'HEIC' && other !== 'AVIF' ? new ToolError(`${name} is a ${other} image, not HEIC; it opens in most programs already`) : bad(name, 'HEIC or HEIF');
+  }
   const chosen = which === 'all' ? handles : [handles.find((handle) => handle.is_primary()) ?? handles[0]!];
   const images: HeicImage[] = [];
   for (const handle of chosen) {
@@ -61,8 +71,40 @@ export async function decodeJxl(bytes: Uint8Array, name: string, platform: Platf
   return { width: result.width, height: result.height, data: result.data };
 }
 
+/** True when a JPEG XL container holds a `jbrd` box: the data to rebuild the JPEG it was packed from. */
+export function hasJpegReconstruction(bytes: Uint8Array): boolean {
+  if (bytes[0] === 0xff && bytes[1] === 0x0a) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 0;
+  while (at + 8 <= bytes.length) {
+    let size = view.getUint32(at);
+    const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+    if (type === 'jbrd') return true;
+    if (size === 1) {
+      if (at + 16 > bytes.length) break;
+      size = Number(view.getBigUint64(at + 8));
+    } else if (size === 0) break;
+    if (size < 8) break;
+    at += size;
+  }
+  return false;
+}
+
+/**
+ * The most pixels the bundled encoder can take at an effort. Its WebAssembly memory stops at 2 GB;
+ * measured with @jsquash/jxl 1.3.0: efforts 1-7 need about 95 bytes a pixel and failed
+ * near 23 million pixels, efforts 8 and 9 failed at 8 million.
+ */
+export const jxlPixelLimit = (effort: number): number => (effort >= 8 ? 6_000_000 : 20_000_000);
+
 /** `quality` 1-100; `lossless` keeps every pixel (quality is then ignored). `effort` 1-9 trades time for size. */
 export async function encodeJxl(pixels: Pixels, options: { quality: number; lossless: boolean; effort: number }, platform: Platform): Promise<Uint8Array> {
+  const limit = jxlPixelLimit(options.effort);
+  const megapixels = (n: number) => Math.round(n / 1e5) / 10;
+  if (pixels.width * pixels.height > limit) {
+    const lower = options.effort >= 8 && pixels.width * pixels.height <= jxlPixelLimit(7) ? ' Use effort 7 or lower, or make it smaller first.' : ' Make it smaller first with Image Resize.';
+    throw new ToolError(`This ${pixels.width} x ${pixels.height} image is ${megapixels(pixels.width * pixels.height)} megapixels; the JPEG XL encoder here runs out of memory above ${megapixels(limit)} megapixels at effort ${options.effort}.${lower}`);
+  }
   const encoder = await need(platform, 'libraries').jxlEncoder();
   const data = pixels.data instanceof Uint8ClampedArray ? pixels.data : new Uint8ClampedArray(pixels.data.buffer, pixels.data.byteOffset, pixels.data.byteLength);
   // The options @jsquash/jxl passes by default, with ours on top.
@@ -73,7 +115,7 @@ export async function encodeJxl(pixels: Pixels, options: { quality: number; loss
   } catch {
     out = null;
   }
-  if (!out) throw new ToolError(`The JPEG XL encoder could not write this ${pixels.width} x ${pixels.height} image`);
+  if (!out) throw new ToolError(`The JPEG XL encoder could not write this ${pixels.width} x ${pixels.height} image (most likely it ran out of memory); try a lower effort or a smaller image`);
   return out.slice();
 }
 
@@ -191,6 +233,8 @@ export interface MagickLayer {
   top: number;
   width: number;
   height: number;
+  /** False for a layer GIMP shows hidden: it is left out of the merged picture. */
+  visible: boolean;
 }
 
 export interface MagickDecoded extends Pixels {
@@ -232,12 +276,21 @@ export async function decodeWithMagick(bytes: Uint8Array, name: string, kind: Ma
     settings.setDefine(magick.MagickFormat.Dng, 'use-auto-wb', Boolean(options.autoWhiteBalance));
   }
   const what = kind === 'raw' ? 'a camera raw file' : kind === 'exr' ? 'OpenEXR' : 'a GIMP XCF file';
+  // Say what a file plainly is before handing it over: ImageMagick's own errors are internal codes.
+  const other = plainImage(bytes);
+  if (kind === 'raw' && other) throw new ToolError(`${name} is a ${other} image, not a camera raw file, so it needs no developing; Image Convert changes its format`);
+  const head = String.fromCharCode(...bytes.subarray(0, 9));
+  if (kind === 'xcf' && head !== 'gimp xcf ') throw new ToolError(`${name} is not a GIMP file${other ? ` (it is a ${other} image)` : ' (it does not start with "gimp xcf")'}`);
+  if (kind === 'exr' && !(bytes[0] === 0x76 && bytes[1] === 0x2f && bytes[2] === 0x31 && bytes[3] === 0x01)) throw new ToolError(`${name} is not an OpenEXR file${other ? ` (it is a ${other} image)` : ' (it does not start with the OpenEXR signature)'}`);
   try {
     if (kind === 'xcf') {
       return magick.MagickImageCollection.use((collection) => {
         collection.read(bytes, settings);
-        const layers: MagickLayer[] = [...collection].reverse().map((layer) => ({ name: layer.label ?? '', left: layer.page.x, top: layer.page.y, width: layer.width, height: layer.height }));
+        // ImageMagick marks a hidden layer by giving it no compose operation.
+        const layers: MagickLayer[] = [...collection].reverse().map((layer) => ({ name: layer.label ?? '', left: layer.page.x, top: layer.page.y, width: layer.width, height: layer.height, visible: layer.compose !== magick.CompositeOperator.No }));
         // Flattened onto the image's canvas: a layer partly off the canvas is cut at its edge, as GIMP shows it.
+        // The canvas starts transparent (ImageMagick's default is white); JPEG output puts white behind later.
+        if (collection.length) collection[0]!.backgroundColor = new magick.MagickColor(0, 0, 0, 0);
         const flat = collection.flatten((merged) => pixelsOf(magick, merged));
         return { ...flat, format: 'XCF', depth: 8, properties: {}, layers };
       });
@@ -254,7 +307,7 @@ export async function decodeWithMagick(bytes: Uint8Array, name: string, kind: Ma
     });
   } catch (error) {
     if (error instanceof ToolError) throw error;
-    const message = error instanceof Error ? error.message.replace(/\s*`[^`]*'/g, '').replace(/ @ .*$/, '').trim() : '';
-    throw bad(name, what, message || undefined);
+    // The signature matched, so the file is that format but cut short, damaged, or (for raw) a camera LibRaw does not know.
+    throw bad(name, what, kind === 'raw' ? 'it looks damaged or cut short, or it is a raw format LibRaw does not know' : 'it looks cut short or damaged');
   }
 }

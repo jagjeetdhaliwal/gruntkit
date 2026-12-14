@@ -48,7 +48,7 @@ export const colorizeOldPhoto: Engine = {
     const input = args.input as FileData;
     const source = await load(graphics, input);
     checkModelSize(source);
-    const strength = numberInRange('strength', args.strength, 0, 200) / 100;
+    const strength = numberInRange('"strength"', args.strength, 0, 200) / 100;
     const small = getPixels(scaled(graphics, source, SIZE, SIZE));
     const plane = SIZE * SIZE;
     const grey = new Float32Array(3 * plane);

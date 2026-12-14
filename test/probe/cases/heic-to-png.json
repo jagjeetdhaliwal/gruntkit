@@ -226,8 +226,9 @@
     }
    },
    "expect": {
-    "error": "cannot be read as HEIC or HEIF"
-   }
+    "error": "is a JPEG image, not HEIC"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): a JPEG is now named as a JPEG instead of being called damaged."
   },
   {
    "id": "b-truncated",

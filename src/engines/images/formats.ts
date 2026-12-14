@@ -101,7 +101,8 @@ export interface Exif {
 }
 
 interface Entry { type: number; count: number; at: number }
-const TYPE_SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+// Type 13 is IFD, a LONG offset some cameras use for the Exif and GPS pointers.
+const TYPE_SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4];
 
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 const trim = (value: number, places: number) => Number(value.toFixed(places));
@@ -148,7 +149,7 @@ export function parseTiff(tiff: Uint8Array): Exif | undefined {
     switch (entry.type) {
       case 1: case 7: return view.getUint8(at);
       case 3: return view.getUint16(at, le);
-      case 4: return view.getUint32(at, le);
+      case 4: case 13: return view.getUint32(at, le);
       case 6: return view.getInt8(at);
       case 8: return view.getInt16(at, le);
       case 9: return view.getInt32(at, le);

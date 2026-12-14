@@ -184,8 +184,8 @@
   },
   {
    "id": "b-png-input",
-   "kind": "breaking",
-   "title": "a PNG among the inputs",
+   "kind": "edge",
+   "title": "a PNG among the inputs is placed as it is",
    "args": {
     "inputs": [
      {
@@ -199,7 +199,31 @@
      }
     ]
    },
-   "outcome": "refused"
+   "expect": {
+    "files": {
+     "count": 1,
+     "type": "application/pdf",
+     "pdfPages": 2
+    },
+    "data": {
+     "pages": 2,
+     "images": [
+      {
+       "image": "h.heic",
+       "widthPx": 48,
+       "heightPx": 32
+      },
+      {
+       "image": "sample.png",
+       "widthPx": 64,
+       "heightPx": 48,
+       "pageWidth": 841.89,
+       "pageHeight": 595.28
+      }
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): iPhone exports mix HEIC with JPEG and PNG, so those now become pages as they are; the 64 x 48 sample PNG is landscape, so A4 turns to 841.89 x 595.28 pt, and the HEIC page keeps its uploaded name."
   },
   {
    "id": "b-negative-margin",

@@ -185,6 +185,8 @@ export interface Step {
   notes?: string[];
   /** Extra fields for `data`. */
   data?: Record<string, unknown>;
+  /** The pixels were left as they were: in the input's own format the input file is handed back, not re-encoded. */
+  unchanged?: boolean;
 }
 
 export interface Produced { format: ImageFormat; bytes: number; width: number; height: number; keptOriginal?: boolean }
@@ -234,8 +236,8 @@ export function imageEngine(spec: ImageEngineSpec): Engine {
     const step = await spec.run(image, args, graphics);
     const outFormat: ImageFormat = args.format === 'same' ? sameFormat(image.kind) : args.format;
     let bytes = await encode(graphics, step.surface, outFormat, args.quality, args.background ?? '#ffffff');
-    const keptOriginal = spec.keepSmallerOriginal === true && bytes.length >= file.bytes.length && outFormat === image.kind
-      && image.orientation === 1 && step.surface.width === source.width && step.surface.height === source.height;
+    const sameShape = outFormat === image.kind && image.orientation === 1 && step.surface.width === source.width && step.surface.height === source.height;
+    const keptOriginal = sameShape && (step.unchanged === true || (spec.keepSmallerOriginal === true && bytes.length >= file.bytes.length));
     if (keptOriginal) bytes = file.bytes;
     const produced: Produced = { format: outFormat, bytes: bytes.length, width: step.surface.width, height: step.surface.height, ...(keptOriginal ? { keptOriginal } : {}) };
     const after = spec.after?.(image, produced, args) ?? {};

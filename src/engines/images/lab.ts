@@ -6,7 +6,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeStl } from '../cad/mesh.ts';
 import { graphemes } from '../text/shared.ts';
 import { describeKind } from './formats.ts';
-import { encode, loadImage, rasterOf, surfaceOf, checkSize } from './io.ts';
+import { encode, loadImage, rasterOf, resample, surfaceOf, checkSize, withName } from './io.ts';
 import { newRaster, type Raster } from './pixels.ts';
 import { encodeComponent } from '../uri.ts';
 
@@ -288,9 +288,10 @@ export const perceptualHash: Engine = {
     }
     const groups = [...hashes.reduce((map, h, i) => map.set(find(i), [...(map.get(find(i)) ?? []), h.name]), new Map<number, string[]>()).values()].filter((g) => g.length > 1);
     const table = hashes.map((h) => `${h.phash}  ${h.dhash}  ${h.width} x ${h.height}  ${h.name}`).join('\n');
-    const summary = hashes.length < 2 ? '' : groups.length === 0
+    const close = pairs.map((p) => `  ${p.a} ~ ${p.b}: ${p.distance === 0 ? 'identical hashes' : `${p.distance} of 64 bits differ`}`).join('\n');
+    const summary = hashes.length < 2 ? '\nAdd two or more images to look for near-duplicates.' : groups.length === 0
       ? `\nNo near-duplicates within ${threshold} bits.`
-      : `\n${groups.length} group${groups.length === 1 ? '' : 's'} of near-duplicates (within ${threshold} of 64 bits):\n${groups.map((g) => `- ${g.join(', ')}`).join('\n')}`;
+      : `\n${groups.length} group${groups.length === 1 ? '' : 's'} of near-duplicates (within ${threshold} of 64 bits):\n${groups.map((g) => `- ${g.join(', ')}`).join('\n')}\nClose pairs:\n${close}`;
     return {
       text: `pHash             dHash             size  file\n${table}${summary}`,
       data: { images: hashes, pairs, groups, threshold },
@@ -300,13 +301,16 @@ export const perceptualHash: Engine = {
 
 // ---------------------------------------------------------------- seamless tile
 
+/** Longest side of the 3 x 3 preview, in pixels; tiles up to a third of it are shown at full size. */
+const PREVIEW_SIDE = 4096;
+
 export const seamlessTile: Engine = {
   id: 'seamless-tile',
   outputsFiles: true,
   params: {
     input: { type: 'file', required: true, accept: ['image/*'], description: 'A texture or photo to turn into a repeating tile' },
     method: { type: 'enum', values: ['blend', 'mirror'], default: 'blend', description: 'blend fades the edges into a copy shifted by half, keeping the size (best for organic textures); mirror flips the image into a 2 x 2 block that always joins perfectly, at twice the size' },
-    preview: { type: 'boolean', default: true, description: 'Also save a 3 x 3 repeat of the tile to check the joins' },
+    preview: { type: 'boolean', default: true, description: 'Also save a 3 x 3 repeat of the tile to check the joins (shown smaller for tiles over 1365 pixels)' },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -344,17 +348,21 @@ export const seamlessTile: Engine = {
     }
     const name = `${stemOf(file.name)}-tile.png`;
     const files: FileData[] = [{ name, type: 'image/png', bytes: await graphics.encode(surfaceOf(graphics, tile), 'png') }];
+    let previewNote = '';
     if (args.preview) {
-      checkSize(tile.width * 3, tile.height * 3, 'The preview');
-      const grid = newRaster(tile.width * 3, tile.height * 3);
+      // The preview is only for looking at the joins: a large tile is shrunk for it, so the tile itself never fails.
+      const scale = Math.min(1, PREVIEW_SIDE / (3 * Math.max(tile.width, tile.height)));
+      const one = scale < 1 ? rasterOf(resample(graphics, surfaceOf(graphics, tile), Math.max(1, Math.round(tile.width * scale)), Math.max(1, Math.round(tile.height * scale)))) : tile;
+      const grid = newRaster(one.width * 3, one.height * 3);
       for (let y = 0; y < grid.height; y++) {
-        const row = tile.data.subarray((y % tile.height) * tile.width * 4, ((y % tile.height) + 1) * tile.width * 4);
-        for (let k = 0; k < 3; k++) grid.data.set(row, (y * grid.width + k * tile.width) * 4);
+        const row = one.data.subarray((y % one.height) * one.width * 4, ((y % one.height) + 1) * one.width * 4);
+        for (let k = 0; k < 3; k++) grid.data.set(row, (y * grid.width + k * one.width) * 4);
       }
       files.push({ name: `${stemOf(file.name)}-tile-preview.png`, type: 'image/png', bytes: await graphics.encode(surfaceOf(graphics, grid), 'png') });
+      previewNote = ` ${files[1]!.name} repeats it 3 x 3${scale < 1 ? `, each copy shrunk to ${one.width} x ${one.height} (${grid.width} x ${grid.height} in all) so the preview stays a manageable size` : ''}.`;
     }
     return {
-      text: `${name}: ${tile.width} x ${tile.height}, ${args.method === 'mirror' ? 'mirrored into a 2 x 2 block, so every edge meets its own mirror image' : 'edges blended with a half-shifted copy so opposite sides match'}.${args.preview ? ` ${files[1]!.name} repeats it 3 x 3.` : ''}\nUse it as a CSS background with background-repeat: repeat, or as a texture set to wrap.`,
+      text: `${name}: ${tile.width} x ${tile.height}, ${args.method === 'mirror' ? 'mirrored into a 2 x 2 block, so every edge meets its own mirror image' : 'edges blended with a half-shifted copy so opposite sides match'}.${previewNote}\nUse it as a CSS background with background-repeat: repeat, or as a texture set to wrap.`,
       data: { name, width: tile.width, height: tile.height, method: args.method },
       files,
     };
@@ -387,8 +395,13 @@ export const emojiToImage: Engine = {
     const emoji = oneGrapheme(String(args.emoji));
     const size = whole(args.size, 'size', 16, 1024);
     const back = String(args.background).trim().toLowerCase();
-    const fill = back === '' || back === 'transparent' || back === 'none' ? '' : back;
-    if (fill && !/^#[0-9a-f]{3}([0-9a-f]{3})?$|^[a-z]+$/.test(fill)) throw new ToolError('"background" must be a hex colour such as #ffd54f, a colour name, or "transparent"');
+    let fill = back === '' || back === 'transparent' || back === 'none' ? '' : back;
+    // A colour name is checked against the CSS list and written as its hex value.
+    if (fill && !/^#[0-9a-f]{3}([0-9a-f]{3})?$/.test(fill)) {
+      if (/^[a-z][a-z ]*$/.test(fill) && withName(fill) !== fill) fill = withName(fill);
+      else if (/^[a-z][a-z ]*$/.test(fill)) throw new ToolError(`"background": "${String(args.background).trim()}" is not a colour name; use a CSS name such as navy, a hex colour such as #ffd54f, or "transparent"`);
+      else throw new ToolError('"background" must be a hex colour such as #ffd54f, a colour name, or "transparent"');
+    }
     const codepoints = [...emoji].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
     const shape = args.shape === 'circle' ? '<circle cx="50" cy="50" r="50"' : args.shape === 'rounded' ? '<rect width="100" height="100" rx="20"' : '<rect width="100" height="100"';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${fill ? `${shape} fill="${esc(fill)}"/>` : ''}`
@@ -397,7 +410,7 @@ export const emojiToImage: Engine = {
     if (args.format === 'svg') {
       const name = 'emoji.svg';
       return {
-        text: `${svg}\n\nAs a favicon, put this in your page's <head>:\n${link}\n\n${codepoints}. The SVG names no picture: each viewer draws the emoji with their own emoji font, so it looks a little different on Apple, Windows and Android.`,
+        text: `${codepoints}. The SVG names no picture: each viewer draws the emoji with their own emoji font, so it looks a little different on Apple, Windows and Android.\n\nAs a favicon, put this in your page's <head>:\n${link}\n\n${svg}`,
         data: { svg, faviconLink: link, codepoints, name },
         files: [{ name, type: 'image/svg+xml', bytes: enc(svg) }],
       };
@@ -442,7 +455,9 @@ const fnv1a = (text: string) => {
 };
 
 export function initialsOf(name: string, count: number): string {
-  const words = name.trim().split(/[\s\-_.]+/).filter((w) => /\p{L}|\p{N}/u.test(w));
+  // For an email address only the part before @ is a name: j.smith@example.com gives JS.
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name.trim());
+  const words = (email ? name.trim().split('@')[0]! : name.trim()).split(/[\s\-_.]+/).filter((w) => /\p{L}|\p{N}/u.test(w));
   const first = (w: string) => graphemes(w.replace(/^[^\p{L}\p{N}]+/u, ''))[0] ?? '';
   if (words.length === 0) return '';
   // One initial is the first name's; more add the last name's, then middle names' in between.
@@ -479,7 +494,7 @@ export const letterAvatar: Engine = {
       + `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" fill="${ink}" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="${fontSize}" font-weight="600">${esc(initials)}</text></svg>`;
     const fileName = `avatar-${initials.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || 'x'}.svg`;
     return {
-      text: `${svg}\n\n${initials} on ${background}${auto ? ' (picked from the name)' : ''}, ${size} x ${size}.`,
+      text: `${initials} on ${background}${auto ? ' (picked from the name)' : ''}, ${size} x ${size}.\n\n${svg}`,
       data: { initials, background, color: ink, svg, name: fileName },
       files: [{ name: fileName, type: 'image/svg+xml', bytes: enc(svg) }],
     };
@@ -499,7 +514,7 @@ export const identicon: Engine = {
   },
   async run(args) {
     const text = String(args.input);
-    if (text === '') throw new ToolError('"input" is empty');
+    if (text.trim() === '') throw new ToolError(text === '' ? '"input" is empty' : '"input" has only spaces');
     const grid = whole(args.grid, 'grid', 4, 8);
     const size = whole(args.size, 'size', 16, 2048);
     const back = String(args.background).trim();
@@ -529,7 +544,7 @@ export const identicon: Engine = {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" shape-rendering="crispEdges">${back.toLowerCase() === 'transparent' ? '' : `<rect width="100" height="100" fill="${back}"/>`}<g fill="${colour}">${rects.join('')}</g></svg>`;
     const pattern = cells.map((row) => row.map((on) => (on ? '#' : '.')).join('')).join('\n');
     return {
-      text: `${svg}\n\n${pattern}\n\n${grid} x ${grid} cells, colour ${colour}, from the SHA-256 of the text.`,
+      text: `${grid} x ${grid} cells, colour ${colour}, from the SHA-256 of the text${text !== text.trim() ? ' (including its spaces at the start or end, which change the picture)' : ''}.\n\n${pattern}\n\n${svg}`,
       data: { svg, colour, pattern: pattern.split('\n'), filled: rects.length, name: 'identicon.svg' },
       files: [{ name: 'identicon.svg', type: 'image/svg+xml', bytes: enc(svg) }],
     };

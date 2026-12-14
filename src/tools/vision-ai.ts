@@ -10,7 +10,7 @@ import { removeObject } from '../engines/vision-ai/inpaint.ts';
 // licensed, see engines/vision-ai/models.ts) is downloaded once when its tool first runs.
 export const visionAiTools: Tool[] = [
   defineTool(removeObject, { id: 'inpaint-image', name: 'Inpaint Marked Areas of a Photo', category: 'images',
-    description: 'Fill the areas a mask picture or rectangles mark with what the LaMa model judges is behind them, on your device. To paint the marks by hand, open remove-object.',
+    description: 'Fill the areas a mask picture or rectangles mark with what the LaMa model judges is behind them, on your device. To paint the marks by hand, use the Object Remover.',
     keywords: ['remove object from photo', 'magic eraser', 'inpainting', 'remove person from picture', 'erase unwanted objects', 'object remover', 'cleanup picture', 'lama'] }),
   defineTool(changeBackground, { id: 'change-background', name: 'Change Photo Background', category: 'images',
     description: 'Put a new colour or picture behind the people in a photo, or cut them out on transparency. The MODNet model finds the people on your device.',

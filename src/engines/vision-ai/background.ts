@@ -65,7 +65,7 @@ export const changeBackground: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'A photo with one or more people in it.', required: true },
-    background: { type: 'string', description: 'The new background colour as hex, rgb() or hsl(), or "transparent" to cut the people out.', default: '#ffffff' },
+    background: { type: 'string', description: 'The new background colour: a colour name such as navy, hex, rgb() or hsl(), or "transparent" to cut the people out.', default: '#ffffff' },
     backgroundImage: { type: 'file', accept: IMAGE_ACCEPT, description: 'A picture to put behind the people instead of a colour: scaled to cover the photo and centred.' },
     feather: matteParam,
     ...PNG_OUTPUT_PARAMS,
@@ -75,7 +75,7 @@ export const changeBackground: Engine = {
     const source = await load(graphics, args.input as FileData);
     checkModelSize(source);
     const fill = color(String(args.background), 'background');
-    const feather = numberInRange('feather', args.feather, 0, 10);
+    const feather = numberInRange('"feather"', args.feather, 0, 10);
     const matte = await personMatte(graphics, inference, source);
     const { width, height } = source;
     soften(matte, width, height, feather);
@@ -113,8 +113,8 @@ export const blurBackground: Engine = {
     const input = args.input as FileData;
     const source = await load(graphics, input);
     checkModelSize(source);
-    const strength = numberInRange('blur', args.blur, 1, 100);
-    const feather = numberInRange('feather', args.feather, 0, 10);
+    const strength = numberInRange('"blur"', args.blur, 1, 100);
+    const feather = numberInRange('"feather"', args.feather, 0, 10);
     const matte = await personMatte(graphics, inference, source);
     const { width, height } = source;
     soften(matte, width, height, feather);

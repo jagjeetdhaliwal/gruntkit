@@ -6,9 +6,9 @@ import { need, type ImageFormat, type Pixels, type Platform } from '../../platfo
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { imagesToPdf } from '../pdf/create.ts';
 import { PAPER_NAMES } from '../pdf/util.ts';
-import { decodeHeic, decodeJpeg2000, decodeJxl, decodeWithMagick, encodeJxl, jpeg2000Container } from '../wasm/codecs.ts';
+import { decodeHeic, decodeJpeg2000, decodeJxl, decodeWithMagick, encodeJxl, hasJpegReconstruction, jpeg2000Container } from '../wasm/codecs.ts';
 import { decodeExr } from './exr.ts';
-import { parseTiff } from './formats.ts';
+import { parseTiff, sniff } from './formats.ts';
 import { encode, FORMAT_LABEL, inRange, loadImage, outputName, rasterOf, surfaceOf, wholeNumber } from './io.ts';
 
 const MIME: Record<ImageFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
@@ -40,8 +40,7 @@ export const RAW_EXTENSIONS = ['.dng', '.cr2', '.cr3', '.crw', '.nef', '.nrw', '
  * Shot details from the raw file's own EXIF, for raw formats built on TIFF (DNG, CR2, NEF, ARW and
  * others); empty for the rest (CR3, RAF and so on) and for values the camera did not record.
  */
-function shotDetails(bytes: Uint8Array): Record<string, string | number> {
-  const tags = parseTiff(bytes)?.tags ?? {};
+function shotDetails(tags: Record<string, string | number>): Record<string, string | number> {
   const shot: Record<string, string | number> = {};
   const put = (key: string, value: string | number | undefined) => { if (value !== undefined && value !== '' && value !== 0) shot[key] = value; };
   put('taken', tags.dateTimeOriginal);
@@ -63,11 +62,14 @@ export const rawToImage: Engine = {
   },
   async run(args, platform) {
     const file = notEmpty(args.input as FileData);
+    // Options and shot details first: developing a raw file takes seconds.
+    inRange(args.quality, 'quality', 1, 100);
+    const tiff = parseTiff(file.bytes)?.tags ?? {};
+    const shot = shotDetails(tiff);
     const decoded = await decodeWithMagick(file.bytes, file.name, 'raw', platform, { autoWhiteBalance: args.whiteBalance === 'auto' });
     const out = await writePixels(platform, decoded, file.name, '', args.format, args.quality);
-    const make = decoded.properties['dng:make']?.trim() ?? '';
-    const model = decoded.properties['dng:camera.model.name']?.trim() ?? '';
-    const shot = shotDetails(file.bytes);
+    const make = decoded.properties['dng:make']?.trim() || (typeof tiff.make === 'string' ? tiff.make : '');
+    const model = decoded.properties['dng:camera.model.name']?.trim() || (typeof tiff.model === 'string' ? tiff.model : '');
     const camera = [make, model.startsWith(make) ? model.slice(make.length).trim() : model].filter(Boolean).join(' ');
     return {
       text: [
@@ -99,7 +101,7 @@ export const heicToImage: Engine = {
     for (const [n, image] of images.entries()) files.push(await writePixels(platform, image, file.name, images.length > 1 ? String(n + 1) : '', args.format, args.quality));
     const rows = images.map((image, n) => ({ name: files[n]!.name, width: image.width, height: image.height, primary: image.primary, alpha: image.alpha, bytes: files[n]!.bytes.length }));
     return {
-      text: [`${file.name}: HEIF with ${count} picture${count === 1 ? '' : 's'}`, ...rows.map((row) => `  ${row.name}: ${row.width} x ${row.height} ${FORMAT_LABEL[args.format as ImageFormat]}, ${row.bytes} bytes${row.primary ? ' (primary)' : ''}${row.alpha ? ', with transparency' : ''}`)].join('\n'),
+      text: [`${file.name}: HEIF with ${count} picture${count === 1 ? '' : 's'}`, ...rows.map((row) => `  ${row.name}: ${row.width} x ${row.height} ${FORMAT_LABEL[args.format as ImageFormat]}, ${row.bytes} bytes${row.primary ? ' (main picture)' : ''}${row.alpha ? ', with transparency' : ''}`)].join('\n'),
       data: { images: count, files: rows },
       files,
     };
@@ -110,7 +112,7 @@ export const heicToPdf: Engine = {
   id: 'heic-to-pdf',
   outputsFiles: true,
   params: {
-    inputs: { type: 'file', multiple: true, required: true, accept: HEIC_ACCEPT, description: 'One or more HEIC or HEIF photos, one page each, in order' },
+    inputs: { type: 'file', multiple: true, required: true, accept: [...HEIC_ACCEPT, '.jpg', '.jpeg', '.png', 'image/jpeg', 'image/png'], description: 'One or more HEIC or HEIF photos, one page each, in order; JPEG and PNG pictures among them are placed as they are' },
     pageSize: { type: 'enum', values: ['fit', ...PAPER_NAMES], default: 'a4', description: '"fit" makes each page the size of its photo at 72 pixels an inch; a paper size fits the photo inside the margins, centred' },
     orientation: { type: 'enum', values: ['auto', 'portrait', 'landscape'], default: 'auto', description: 'For paper sizes: auto turns each page to match its photo' },
     margin: { type: 'number', default: 18, description: 'Blank border around each photo, in points (1/72 inch)' },
@@ -120,12 +122,23 @@ export const heicToPdf: Engine = {
     const files = args.inputs as FileData[];
     const quality = wholeNumber(args.quality, 'quality', 1, 100);
     const pages: FileData[] = [];
+    let heic = 0;
     for (const file of files) {
-      const { images } = await decodeHeic(notEmpty(file).bytes, file.name, platform, 'primary');
-      pages.push(await writePixels(platform, images[0]!, file.name, '', 'jpeg', quality));
+      const kind = sniff(notEmpty(file).bytes);
+      // iPhone exports mix in JPEG and PNG (screenshots, edits); those need no decoding.
+      if (kind === 'jpeg' || kind === 'png') {
+        pages.push(file);
+        continue;
+      }
+      const { images } = await decodeHeic(file.bytes, file.name, platform, 'primary');
+      // Keep the uploaded name, so each page line names the photo the user gave.
+      pages.push({ ...(await writePixels(platform, images[0]!, file.name, '', 'jpeg', quality)), name: file.name });
+      heic++;
     }
     const result = await imagesToPdf.run({ inputs: pages, pageSize: args.pageSize, orientation: args.orientation, margin: args.margin, dpi: 72 }, platform);
-    return { ...result, text: `${files.length} HEIC photo${files.length === 1 ? '' : 's'} decoded and placed as JPEG (quality ${quality}):\n${result.text}` };
+    const other = files.length - heic;
+    const head = `${heic} HEIC photo${heic === 1 ? '' : 's'} decoded and placed as JPEG (quality ${quality})${other ? `; ${other} JPEG or PNG picture${other === 1 ? '' : 's'} placed as ${other === 1 ? 'it is' : 'they are'}` : ''}`;
+    return { ...result, text: `${head}:\n${result.text}` };
   },
 };
 
@@ -142,9 +155,12 @@ export const jxlToImage: Engine = {
     const file = notEmpty(args.input as FileData);
     const pixels = await decodeJxl(file.bytes, file.name, platform);
     const out = await writePixels(platform, pixels, file.name, '', args.format, args.quality);
+    // The decoder here gives pixels only, so a JPEG packed into JPEG XL cannot be rebuilt byte for byte.
+    const packed = hasJpegReconstruction(file.bytes);
+    const note = packed ? `. ${file.name} holds a JPEG packed losslessly; this tool decodes it to pixels and encodes them afresh, so the result is not the original JPEG (libjxl's djxl can restore that exactly).` : '';
     return {
-      text: `${summary(out, pixels, args.format)} (from ${file.name}: JPEG XL, ${file.bytes.length} bytes)`,
-      data: { name: out.name, width: pixels.width, height: pixels.height, format: args.format, bytes: out.bytes.length },
+      text: `${summary(out, pixels, args.format)} (from ${file.name}: JPEG XL, ${file.bytes.length} bytes)${note}`,
+      data: { name: out.name, width: pixels.width, height: pixels.height, format: args.format, bytes: out.bytes.length, packedJpeg: packed },
       files: [out],
     };
   },
@@ -155,9 +171,9 @@ export const imageToJxl: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', required: true, accept: ['image/*'], description: 'Image to convert: JPEG, PNG, WebP, GIF (first frame), BMP or another format this platform decodes' },
-    lossless: { type: 'boolean', default: false, description: 'Keep every pixel exactly (larger); quality is then ignored' },
+    lossless: { type: 'boolean', default: false, description: 'Keep every pixel exactly; quality is then ignored. For a JPEG this is usually 2 to 4 times larger than the JPEG, as its decoded pixels are stored (this encoder cannot repack a JPEG bit for bit)' },
     quality: { type: 'number', default: 90, description: 'Quality 1-100 when not lossless: 90 looks like the original, lower is smaller' },
-    effort: { type: 'number', default: 7, description: 'Encoder effort 1-9: higher takes longer and makes a slightly smaller file' },
+    effort: { type: 'number', default: 7, description: 'Encoder effort 1-9: higher takes longer and makes a slightly smaller file. Up to 20 megapixels at effort 1-7, 6 at effort 8-9; lossless at 8-9 can take many minutes' },
   },
   async run(args, platform) {
     const graphics = need(platform, 'graphics');
@@ -167,11 +183,14 @@ export const imageToJxl: Engine = {
     const image = await loadImage(file, graphics);
     const raster = rasterOf(image.surface);
     const bytes = await encodeJxl(raster, { quality, lossless: args.lossless, effort }, platform);
+    const note = image.kind === 'jpeg'
+      ? (args.lossless ? ' The JPEG\'s decoded pixels are stored exactly, which is larger than the JPEG; this encoder cannot repack a JPEG bit for bit, so for a smaller file untick Lossless.' : ' The pixels are encoded afresh; the JPEG is not repacked bit for bit.')
+      : '';
     const base = file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'image';
     const name = `${base}.jxl`;
     const saving = file.bytes.length ? Math.round((1 - bytes.length / file.bytes.length) * 1000) / 10 : 0;
     return {
-      text: `${name}: ${raster.width} x ${raster.height} JPEG XL (${args.lossless ? 'lossless' : `quality ${quality}`}, effort ${effort}), ${bytes.length} bytes, ${saving >= 0 ? `${saving}% smaller than` : `${-saving}% larger than`} ${file.name} (${file.bytes.length} bytes). The pixels are encoded afresh; a JPEG is not repacked bit for bit.`,
+      text: `${name}: ${raster.width} x ${raster.height} JPEG XL (${args.lossless ? 'lossless' : `quality ${quality}`}, effort ${effort}), ${bytes.length} bytes, ${saving >= 0 ? `${saving}% smaller than` : `${-saving}% larger than`} ${file.name} (${file.bytes.length} bytes).${note}`,
       data: { name, width: raster.width, height: raster.height, lossless: args.lossless, quality: args.lossless ? 100 : quality, effort, bytes: bytes.length, inputBytes: file.bytes.length },
       files: [{ name, type: 'image/jxl', bytes }],
     };
@@ -238,7 +257,7 @@ export const xcfToImage: Engine = {
     const out = await writePixels(platform, decoded, file.name, '', args.format, args.quality);
     return {
       text: [`${summary(out, decoded, args.format)} (from ${file.name}: GIMP XCF with ${decoded.layers.length} layer${decoded.layers.length === 1 ? '' : 's'}, flattened; hidden layers left out)`,
-        ...decoded.layers.map((layer) => `  layer "${layer.name}": ${layer.width} x ${layer.height} at (${layer.left}, ${layer.top})`)].join('\n'),
+        ...decoded.layers.map((layer) => `  layer "${layer.name}": ${layer.width} x ${layer.height} at (${layer.left}, ${layer.top})${layer.visible ? '' : ' (hidden, left out)'}`)].join('\n'),
       data: { name: out.name, width: decoded.width, height: decoded.height, format: args.format, bytes: out.bytes.length, layers: decoded.layers },
       files: [out],
     };

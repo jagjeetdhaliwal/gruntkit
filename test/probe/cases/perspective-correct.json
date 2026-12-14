@@ -426,6 +426,26 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-negative-width",
+   "kind": "breaking",
+   "title": "width -5: the message offers 0 as well",
+   "args": {
+    "input": {
+     "file": {
+      "name": "board.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAAC+0lEQVR4nO3dvXEbMRRGUckj96IIFbgcRwxYjIONXNUmKoaJA4WyyB0SH4ifc2INOaO5etiFluDr+/v7C9T2o/orgrBIMbGIEBYRwiJCWEQIiwhhESEsIoRFhLCIEBYRwiJCWEQIiwhhESEsIoRFhLAYLax933MvTufeoq9+pa1SSvStmTmsu+eZ7Eb3tLCuM+pG12lYV2huCOOFdYXltR+voU9Cj3VL6JKuuqkm1t0sr9UJ6wbL632E9RCj7jvCStnX3hwW1hPsC2wOC6s7+xSjTlgj2cdpTliT2DtbXoW1hL35qIs8jzXWtjsJniAlQlhECIsIYS2txO4WhUWEsIgQFhHCIkJYDBKWbXdMLFIshUQIiwhhraskH9ISFhHCIkJYRAiLCGExQli23flkYhEhLCKEtagS/girsIgQFhHCIkJYRAiL7sP69fuj4qsxtMrHGJ3+/Lz5M9v5UvdN6dATzse6GZ/yJtDjwWvG3gR6DOsI8T2iwcmRo4Z1hDX3id5WviU09nJmnlhViO8+wqrAmvuVsFo4rbe9J6xenOaKr9o3rB552v3I745HHCyvwXZD07BuUl4D2/my3D7WkT848T2ozffq9BXWEeIbwnhhVYnP2EubM6ybjL20RcNaNr7tfCl/W7yRsB5izf2OsLK2GcfeEcJ6vm3G+OqE5ZCZtG20+1wTaxJbZ2PP5woXsjX5Z84nYREhLCKERYSwiBAWEcIiQlj0GpZtd74ysRZSWu2OCosUE4sIYREhLCKERYSwiBAWEcKiy7Bsu/NfJtYqSsNtd2EhLIZiKSRCWEQIiwhhESEsIoRFf2HZdh9Fabs7amKRYikkQlhECIv+TvQ7fknoMn81jY6KlOBqujuDVIJz6C6s4yTYs4HDOk6C7VX7IszVDHQ7Uppvu68ysRJMweuEFVeW3JQRVkfKRAkKa0il+wRdvBPhf4VECIsIYREhLCKERYSwiBAWEcIiQlhECIsIYREhLCKERYSwiBAWEcIiQlhECIuXhH++FbeN54MYlAAAAABJRU5ErkJggg=="
+     }
+    },
+    "corners": "30,20 170,35 160,130 20,120",
+    "width": -5,
+    "height": 0
+   },
+   "expect": {
+    "error": "\"width\" must be 0 (work it out from the corners) or a whole number from 1 to 20000"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the hint says 0 works the size out, but the refusal used to list only 1 to 20000."
   }
  ]
 }

@@ -191,6 +191,37 @@
     "background": "\"/><script>alert(1)</script>"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "b-unknown-colour-name",
+   "kind": "breaking",
+   "title": "a made-up colour name is refused",
+   "args": {
+    "emoji": "🙂",
+    "background": "blurple"
+   },
+   "expect": {
+    "error": "\"blurple\" is not a colour name"
+   },
+   "source": "Changed after the by-hand review (2026-12-14): \"blurple\" used to pass into the SVG as fill=\"blurple\" (and came out black in PNG)."
+  },
+  {
+   "id": "e-named-colour-hex",
+   "kind": "edge",
+   "title": "a CSS colour name is written as its hex value",
+   "args": {
+    "emoji": "🙂",
+    "background": "navy",
+    "shape": "circle"
+   },
+   "expect": {
+    "files": {
+     "contains": [
+      "<circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#000080\"/>"
+     ]
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): CSS navy is #000080; the SVG now carries the resolved hex."
   }
  ]
 }

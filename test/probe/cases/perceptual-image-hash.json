@@ -139,13 +139,17 @@
        "copy.png"
       ]
      ]
-    }
-   }
+    },
+    "contains": [
+     "x.png ~ copy.png: identical hashes"
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): the result text now lists each close pair with its distance, not only the group."
   },
   {
    "id": "e-one",
    "kind": "edge",
-   "title": "one image: hashes only, no grouping text",
+   "title": "one image: hashes, and a line saying two or more are needed to find near-duplicates",
    "args": {
     "inputs": [
      {
@@ -160,8 +164,12 @@
     "data": {
      "pairs": [],
      "groups": []
-    }
-   }
+    },
+    "contains": [
+     "Add two or more images to look for near-duplicates."
+    ]
+   },
+   "source": "Changed after the by-hand review (2026-12-14): with one image nothing said a second one is needed."
   },
   {
    "id": "e-same-name",

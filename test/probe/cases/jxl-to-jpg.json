@@ -350,6 +350,31 @@
     }
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-packed-jpeg",
+   "kind": "normal",
+   "title": "a JPEG packed losslessly by cjxl is decoded, and the note says the original JPEG is not rebuilt",
+   "args": {
+    "input": {
+     "file": {
+      "name": "packed.jxl",
+      "base64": "AAAADEpYTCANCocKAAAAFGZ0eXBqeGwgAAAAAGp4bCAAAAASanhscAAAAAD/CugwEAkAAABVamJyZMBtAwiCILQMCIBQo0BKAAAAANX/J5gEAAAAuIPJ9L9SAgAAABDw/wWhAAAAAB2HGux/gR8AqCwACwiA4AAQSkZJRgABAQAAAQABAAADAAABD2p4bHCAAAAB4FsCEADwAwpqCmoKav7/DgAAGAAIAAEAAAAAAICAJYl0iLu5HgKAMlmLewGFwpAUFEhXpC6eYuTFeDHyIi/GyIvxYpRJzOignMDV3DcsohN/XPSnoLOcSRQFcsoLQAU+d3juBQBA+ZwAYsIR3Q6So0E/mUIjqGvMgGBZEpsPgTkdjF+Z3pjE8r2i5lpaE2WIz2ztoMii8W13MY1LSfUUi1AEe9/gIi91RAAAAAAAAOAAIEeFhCgTUiAvbGjFGIzGRsfgsB52fPwgE66fc8XWkeKA0dcDRB2pMXJdIQFcHTLWwb0DyrYrhgxG7xu5qzBNHlxa3favz/gNbiMaDD1PsB3cEg=="
+     }
+    }
+   },
+   "expect": {
+    "data": {
+     "width": 40,
+     "height": 30,
+     "packedJpeg": true
+    },
+    "files": {
+     "count": 1,
+     "type": "image/jpeg"
+    }
+   },
+   "source": "Changed after the by-hand review (2026-12-14): made with cjxl 0.11 from a 40 x 30 ImageMagick gradient JPEG (its default lossless JPEG transcoding); the file holds a jbrd box. The bundled decoder returns pixels only, so the tool says the original JPEG is not restored."
   }
  ]
 }

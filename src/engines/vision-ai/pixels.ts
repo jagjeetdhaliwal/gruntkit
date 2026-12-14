@@ -7,9 +7,9 @@ import { blank, getPixels } from '../compose/util.ts';
 /** The most pixels a picture handed to a model may have; larger ones are refused with a clear error. */
 export const MAX_MODEL_PIXELS = 24_000_000;
 
-export function checkModelSize(surface: Surface, limit = MAX_MODEL_PIXELS, what = 'This tool'): void {
+export function checkModelSize(surface: Surface, limit = MAX_MODEL_PIXELS): void {
   if (surface.width * surface.height > limit) {
-    throw new ToolError(`The picture is ${surface.width}x${surface.height} pixels; ${what} takes up to ${(limit / 1e6).toLocaleString('en-GB')} million. Make it smaller first (image-resize).`);
+    throw new ToolError(`The picture is ${surface.width} x ${surface.height} pixels; this tool takes up to ${(limit / 1e6).toLocaleString('en-GB')} million pixels. Make it smaller first with Image Resize.`);
   }
 }
 
