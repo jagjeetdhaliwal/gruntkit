@@ -100,7 +100,7 @@
    "kind": "edge",
    "title": "accents are spelled as the base letter",
    "args": {
-    "input": "\u00e9t\u00e9"
+    "input": "été"
    },
    "expect": {
     "text": "Echo Tango Echo"
@@ -184,9 +184,27 @@
    "kind": "breaking",
    "title": "only CJK and emoji",
    "args": {
-    "input": "\u65e5\u672c \ud83d\ude00"
+    "input": "日本 😀"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-read-unknown-words",
+   "kind": "normal",
+   "title": "words that are not code words are listed",
+   "args": {
+    "input": "Fokstrot Alfa",
+    "direction": "read"
+   },
+   "expect": {
+    "text": "?A",
+    "data": {
+     "unknown": [
+      "Fokstrot"
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-13): a mistyped code word gave ? with no hint which word"
   }
  ]
 }

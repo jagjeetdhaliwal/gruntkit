@@ -7,7 +7,7 @@ import { randomSource } from '../design/util.ts';
 import { seedOf } from '../games/puzzles.ts';
 import type { Platform } from '../../platform.ts';
 import { COMMON, lettersOnly, line, loadRanks, loadWords, order } from './words.ts';
-import { CMU_CREDIT, loadPronunciations, nearKey, type Rhymer } from './pronounce.ts';
+import { CMU_CREDIT, loadPronunciations, nearKey, respell, type Rhymer } from './pronounce.ts';
 
 const seedParam = { type: 'string', default: '', description: 'Any text; the same seed and settings give the same words. Empty picks a random seed, which is reported.' } as const;
 
@@ -115,7 +115,8 @@ export const rhymeFind: Engine = {
     limit: { type: 'number', default: 40, description: 'The most words to show for each syllable count (1-2000).' },
   },
   async run(args, platform) {
-    const word = String(args.word).trim().toLowerCase().replace(/’/g, "'");
+    // Accents are folded, so "café" is looked up as "cafe".
+    const word = String(args.word).trim().toLowerCase().replace(/’/g, "'").normalize('NFD').replace(/\p{M}/gu, '');
     if (!/^[a-z][a-z']*$/.test(word)) throw new ToolError('"word" must be one word written with the letters a to z');
     const syllables = whole(args.syllables, 'syllables', 0, 10);
     const limit = whole(args.limit, 'limit', 1, 2000);
@@ -147,7 +148,7 @@ export const rhymeFind: Engine = {
     const blocks: string[] = [];
     const pronunciations = keys.map((key, i) => {
       const perfect = grouped((sounds.byKey.get(key) ?? []).filter(keep));
-      const lines = [i === 0 ? `${word}: rhyme sound ${key}` : `${word} also said with rhyme sound ${key}`, ...show('Perfect', perfect)];
+      const lines = [i === 0 ? `${word}: rhyme sound "${respell(key)}"` : `${word} also said with rhyme sound "${respell(key)}"`, ...show('Perfect', perfect)];
       const result: Record<string, unknown> = { sound: key, perfectCount: count(perfect), perfect: asObject(perfect) };
       if (args.near) {
         const target = nearKey(key);
@@ -164,7 +165,7 @@ export const rhymeFind: Engine = {
       blocks.push(lines.join('\n'));
       return result;
     });
-    const note = `Matched by sound (ARPAbet phonemes from the last stressed vowel), from the ${CMU_CREDIT}.`;
+    const note = `Matched by sound from the last stressed vowel to the end, from the ${CMU_CREDIT}.`;
     return { text: `${blocks.join('\n\n')}\n\n${note}`, data: { word, method: 'sound', pronunciations } };
   },
 };

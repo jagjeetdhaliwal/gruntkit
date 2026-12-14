@@ -134,6 +134,30 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-named-ref-reused",
+   "kind": "normal",
+   "title": "a reused named ref points at the first footnote; wiki links as Markdown links",
+   "args": {
+    "input": "Bern is in [[Switzerland]].<ref name=\"a\">Stats office.</ref> Other.<ref>Other note.</ref> Again.<ref name=\"a\"/>\n\n<references/>"
+   },
+   "expect": {
+    "text": "Bern is in [Switzerland](Switzerland).[^1] Other.[^2] Again.[^1]\n\n[^1]: Stats office.\n\n[^2]: Other note.\n"
+   },
+   "source": "by-hand review (2026-12-13): the reuse became an empty [^2]: and [[Switzerland]] raw <a class=\"wikilink\"> HTML"
+  },
+  {
+   "id": "b-unclosed-table",
+   "kind": "breaking",
+   "title": "a table never closed with |}",
+   "args": {
+    "input": "Intro\n\n{|\n|a\n|b\n|-\n|c\n"
+   },
+   "expect": {
+    "error": "The table that starts with {| on line 3 is not closed with |}"
+   },
+   "source": "by-hand review (2026-12-13): the error named input.wiki and said only unexpected end of input"
   }
  ]
 }

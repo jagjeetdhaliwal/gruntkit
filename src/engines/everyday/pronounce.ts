@@ -62,14 +62,25 @@ let loaded: Promise<Pronunciations> | undefined;
 export const loadPronunciations = (platform: Platform) => (loaded ??= need(platform, 'pronunciations')().then(parsePronunciations));
 
 const VOWELS = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW']);
-// Consonants that sound alike at the end of a rhyme: stops, nasals, f and th sounds, hissing sounds, l and r, glides.
+// Consonants that sound alike at the end of a rhyme: stops, nasals, f and th sounds, hissing sounds, glides.
+// R stays itself: after a vowel it colours the vowel (heart, hard), so "dolled" (L) is no near rhyme for "heart".
 const KIND: Record<string, string> = {
   P: 'stop', B: 'stop', T: 'stop', D: 'stop', K: 'stop', G: 'stop',
   M: 'nasal', N: 'nasal', NG: 'nasal',
   F: 'fric', V: 'fric', TH: 'fric', DH: 'fric', HH: 'fric',
   S: 'hiss', Z: 'hiss', SH: 'hiss', ZH: 'hiss', CH: 'hiss', JH: 'hiss',
-  L: 'liquid', R: 'liquid', W: 'glide', Y: 'glide',
+  W: 'glide', Y: 'glide',
 };
+
+// A rough English respelling of each ARPAbet phoneme, to show a rhyme sound to people ("AA R T" is "-ahrt").
+const RESPELL: Record<string, string> = {
+  AA: 'ah', AE: 'a', AH: 'u', AO: 'aw', AW: 'ow', AY: 'eye', EH: 'e', ER: 'ur', EY: 'ay', IH: 'i', IY: 'ee', OW: 'oh', OY: 'oy', UH: 'oo', UW: 'oo',
+  B: 'b', CH: 'ch', D: 'd', DH: 'th', F: 'f', G: 'g', HH: 'h', JH: 'j', K: 'k', L: 'l', M: 'm', N: 'n', NG: 'ng', P: 'p', R: 'r', S: 's',
+  SH: 'sh', T: 't', TH: 'th', V: 'v', W: 'w', Y: 'y', Z: 'z', ZH: 'zh',
+};
+
+/** A rhyme sound written for people: "AA R T" becomes "-ahrt". */
+export const respell = (key: string) => `-${key.split(' ').map((p) => RESPELL[p] ?? p.toLowerCase()).join('')}`;
 
 /** A rhyme sound with each consonant replaced by its kind: keys that share one are near rhymes. */
 export const nearKey = (key: string) => key.split(' ').map((p) => (VOWELS.has(p) ? p : KIND[p] ?? p)).join(' ');

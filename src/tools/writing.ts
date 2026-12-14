@@ -14,7 +14,7 @@ import { characterFrequency, keywordDensity, passiveVoice, readabilityScore, syl
 export const writingTools: Tool[] = [
   // Emoji, kaomoji and special characters
   defineTool(emojiSearch, { id: 'emoji-search', name: 'Emoji Search', category: 'text',
-    description: 'Find an emoji to copy by its Unicode name or a common word such as "laugh", "love" or "thumbs up"; returns each with its code point. Single emoji only: no skin-tone, flag or joined sequences.',
+    description: 'Find an emoji to copy by its name (the short name phones show, such as "red heart", or the older Unicode name) or a common word such as "laugh", "love" or "thumbs up"; returns each with its code point. Single emoji only: a pasted skin-tone, flag or joined emoji is named by its parts.',
     keywords: ['emoji', 'emoji copy and paste', 'emoji finder', 'emoji meaning', 'emoji keyboard', 'smiley'] }),
   defineTool(kaomoji, { id: 'kaomoji', name: 'Kaomoji', category: 'text',
     description: 'Japanese-style text faces to copy, such as ¯\\_(ツ)_/¯ and (╯°□°）╯︵ ┻━┻, grouped by feeling (happy, love, sad, angry, shrug, table flip, animals and more) and searchable by word.',

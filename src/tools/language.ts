@@ -17,6 +17,6 @@ export const languageTools: Tool[] = [
     description: 'Synonyms, opposites and definitions for an English word or phrase, meaning by meaning with examples, most common meaning first. From WordNet 3.1.',
     keywords: ['synonyms', 'antonyms', 'another word for', 'opposite of', 'definition', 'dictionary', 'wordnet', 'similar words'] }),
   defineTool(translateOffline, { id: 'translator-offline', name: 'Offline Translator', category: 'text',
-    description: 'Translate between English and Spanish, French or German on your device with Mozilla\'s Firefox Translations models; nothing is sent anywhere. In the browser only.',
+    description: 'Translate between English and Spanish, French or German on your device with Mozilla\'s Firefox Translations models; nothing is sent anywhere. Names with letters the models do not know (Zoë, Zürich) are kept as written.',
     keywords: ['translate', 'translation', 'english to spanish', 'english to french', 'english to german', 'private translation', 'bergamot', 'firefox translations'] }),
 ];

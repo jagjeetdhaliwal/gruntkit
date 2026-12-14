@@ -14,11 +14,11 @@ export const textfixExamples: Examples = {
     {
       title: 'a Windows-1252 CSV from Excel',
       args: { input: { fixture: 'cp1252-csv' } },
-      expect: { contains: ['prices.csv: windows-1252 (not valid UTF-8; assumed Windows-1252', 'non-ASCII characters: é€'], files: { count: 1, contains: ['café,3 €\r\n'] } },
+      expect: { contains: ['Read prices.csv as Windows-1252 (guessed: the file is not UTF-8', 'Saved as UTF-8: prices-utf8.csv', 'non-ASCII characters: é€'], files: { count: 1, contains: ['café,3 €\r\n'] } },
     },
-    { title: 'with a BOM for Excel', args: { input: { fixture: 'cp1252-csv' }, bom: true, lineEndings: 'lf' }, expect: { contains: ['-> UTF-8 with BOM', '22 bytes in, 26 bytes out'], files: { contains: ['item,price\ncafé,3 €\n'] } } },
+    { title: 'with a BOM for Excel', args: { input: { fixture: 'cp1252-csv' }, bom: true, lineEndings: 'lf' }, expect: { contains: ['Saved as UTF-8 with BOM', '22 bytes in, 26 bytes out'], files: { contains: ['item,price\ncafé,3 €\n'] } } },
     { title: 'Shift JIS', args: { input: { fixture: 'sjis-txt' }, from: 'shift_jis' }, expect: { files: { contains: ['こんにちは'] } } },
-    { title: 'UTF-16 is found by its byte order mark', args: { input: { fixture: 'utf16-txt' } }, expect: { contains: ['utf-16le (UTF-16 little-endian byte order mark)'], files: { contains: ['Hié'] } } },
+    { title: 'UTF-16 is found by its byte order mark', args: { input: { fixture: 'utf16-txt' } }, expect: { contains: ['as UTF-16LE (UTF-16 little-endian byte order mark)'], files: { contains: ['Hié'] } } },
   ],
   'mojibake-fixer': [
     { args: { input: 'cafÃ© Ã¼ber itâ€™s naÃ¯ve' }, expect: { text: 'café über it’s naïve', data: { changed: true, rounds: 1 } } },

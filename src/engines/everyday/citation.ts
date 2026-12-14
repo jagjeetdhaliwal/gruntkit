@@ -149,9 +149,11 @@ function chicago(f: Fields, i: Italic): Out {
     let where = i(f.container);
     if (f.volume) where += ` ${f.volume}`;
     if (f.issue) where += `, no. ${f.issue}`;
-    if (d) where += ` (${d.month ? `${MONTHS[d.month - 1]} ` : ''}${d.year})`;
+    // With no journal name the year stands on its own, not in brackets after nothing.
+    const year = d ? `${d.month ? `${MONTHS[d.month - 1]} ` : ''}${d.year}` : '';
+    if (year) where = where.trim() ? `${where} (${year})` : year;
     if (f.pages) where += `: ${range(f.pages, '–')}`;
-    parts.push(stop(where));
+    if (where.trim()) parts.push(stop(where.trim()));
   } else {
     parts.push(stopIn(f.title, '“', '”'));
     if (f.container) parts.push(stop(f.container));

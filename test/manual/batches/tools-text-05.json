@@ -13,33 +13,33 @@
  {"page": "bibtex-formatter", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (APA); Google Scholar entries with accents, {\\L}, emoji, a duplicate key, @online, as tidy sorted by author, MLA, Chicago, Harvard; plain prose; an unclosed brace; a missing comma after the key",
   "issues": [
    {"severity": "bug", "where": "result, Chicago, article with no journal", "what": "An @article with no journal field gives 'Someone, A. “Duplicate.”  (2020).' with a double space and a bare parenthesised year. Cause: chicago() in src/engines/everyday/citation.ts builds where = i(f.container) then appends ` (${year})` even when the container is empty.",
-    "suggestion": "Trim `where`, or put the year without parentheses when there is no journal."},
+    "suggestion": "Trim `where`, or put the year without parentheses when there is no journal.", "fixed": true},
    {"severity": "ux", "where": "result, error message", "what": "'@book{b2 title={Missing comma after key}}' (comma after the key forgotten, a common typo) is refused with 'Line 2: entry b2 is not closed with }', although it is closed. The person looks for a missing brace that is not missing.",
-    "suggestion": "When the key is followed by something other than a comma, say 'Line 2: entry b2 needs a comma after its key'."},
+    "suggestion": "When the key is followed by something other than a comma, say 'Line 2: entry b2 needs a comma after its key'.", "fixed": true},
    {"severity": "copy", "where": "title and h1", "what": "The title 'BibTeX Formatter and to APA' is ungrammatical, and leaves out MLA, Chicago and Harvard, which the tool also writes.",
-    "suggestion": "e.g. 'BibTeX Formatter and Reference List (APA, MLA, Chicago, Harvard)' or 'BibTeX Formatter and BibTeX to APA'."}
+    "suggestion": "e.g. 'BibTeX Formatter and Reference List (APA, MLA, Chicago, Harvard)' or 'BibTeX Formatter and BibTeX to APA'.", "fixed": true}
   ]},
  {"page": "crossword-helper", "status": "pass", "checked": "2026-12-13", "tried": "example 1; ?a??le; S_R__G with include i; a two-word pattern with a space; café; ??? with include xyz; zzq??; empty; limit 0. Answers right, common words first, refusals clear."},
  {"page": "rhyme-finder", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (blue); Heart; don’t (curly apostrophe works); café; two words; spaces; phone screenshot of a long result",
   "issues": [
    {"severity": "ux", "where": "result, near rhymes", "what": "For \"heart\" the near-rhyme lists mix good matches (hard, dark, card) with words that do not sound close: \"dolled\", \"alt\", \"reinstalled\", \"aargh\". A person picking a rhyme cannot tell which are poor. The near rule appears to let the R of AA R T be swapped for L or dropped, so D AA1 L D counts as near.",
-    "suggestion": "Keep the r-coloured vowel and the consonant count after it for near rhymes, or rank weaker matches last."},
+    "suggestion": "Keep the r-coloured vowel and the consonant count after it for near rhymes, or rank weaker matches last.", "fixed": true},
    {"severity": "copy", "where": "result, first and last lines", "what": "Every result starts \"heart: rhyme sound AA R T\" and ends \"ARPAbet phonemes from the last stressed vowel\": ARPAbet codes mean nothing to a non-expert.",
-    "suggestion": "Show the sound as a spelling (\"-art\") on the first line and keep ARPAbet in the data."},
+    "suggestion": "Show the sound as a spelling (\"-art\") on the first line and keep ARPAbet in the data.", "fixed": true},
    {"severity": "ux", "where": "error", "what": "\"café\" is refused with \"must be one word written with the letters a to z\", though \"cafe\" is in the dictionary.",
-    "suggestion": "Fold accents (NFD, strip marks) before the lookup."}
+    "suggestion": "Fold accents (NFD, strip marks) before the lookup.", "fixed": true}
   ]},
  {"page": "docx-to-text", "status": "pass", "checked": "2026-12-13", "tried": "example 1; my own .docx (heading, accents, emoji, nested list, numbered list, table, quote, link, code, footnote); a macOS TextEdit .docx; a text file renamed .docx (clear refusal)."},
  {"page": "docx-to-html", "status": "pass", "checked": "2026-12-13", "tried": "example 1; my own .docx with nested lists, table, footnote, link, emoji; full page on and off. Clean HTML, download named notes.html."},
  {"page": "docx-to-markdown", "status": "issues", "checked": "2026-12-13", "tried": "example 1; my own .docx made from Markdown (quote, inline code, code block, footnote, right-aligned table)",
   "issues": [
    {"severity": "ux", "where": "result", "what": "The quote, the inline code (latte-art in backticks) and the code block come out as plain paragraphs, and the footnote as escaped text \"\\[1\\]\" under a \"### Notes\" section. Document Converter (to gfm) on the same file keeps the > quote, backticks, the code block and a real [^1] footnote, so two tools on the site give different Markdown for one Word file and this one loses more.",
-    "suggestion": "Recognise the Block Text/Quote and Source Code/Verbatim Char styles in the docx reader (src/engines/office/doc-text.ts) and write notes as [^n] footnotes."}
+    "suggestion": "Recognise the Block Text/Quote and Source Code/Verbatim Char styles in the docx reader (src/engines/office/doc-text.ts) and write notes as [^n] footnotes.", "fixed": true}
   ]},
  {"page": "odt-to-text", "status": "issues", "checked": "2026-12-13", "tried": "example 1; a TextEdit .odt with accents, emoji, lists, table, link; a .docx given instead (clear refusal)",
   "issues": [
    {"severity": "ux", "where": "result, footnotes", "what": "The worked example ends \"1. Book the room / 2. Send invites / Owner Ada / 1. See the minutes.\": the footnote is written as a numbered-list line with no heading, so it reads as another list. Word to Text writes notes under a \"Notes\" heading as \"[1]  …\", matching the [1] marker in the body.",
-    "suggestion": "Write ODT notes like docx-to-text does (readOdt in src/engines/office/odf.ts)."}
+    "suggestion": "Write ODT notes like docx-to-text does (readOdt in src/engines/office/odf.ts).", "fixed": true}
   ]},
  {"page": "document-converter", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (Markdown to rst); my Markdown to html; my .docx to gfm; a TextEdit .rtf to plain; empty input; a .docx through the Open file link",
   "issues": [
@@ -52,13 +52,13 @@
  {"page": "latex-to-docx", "status": "issues", "checked": "2026-12-13", "tried": "example 1; a full article (title, author, footnote, inline and display maths, enumerate, tabular, \\cite, \\href); an unfinished itemize; prose with % and &",
   "issues": [
    {"severity": "ux", "where": "result", "what": "\\cite{knuth1984} vanishes from the Word file without notice: the sentence becomes \"See  and our site.\" (double space, no reference; word/document.xml has no trace of knuth1984). The result reports no warning.",
-    "suggestion": "Keep citations as text ([knuth1984]) or list them in the warnings line (\"1 citation dropped: knuth1984\")."}
+    "suggestion": "Keep citations as text ([knuth1984]) or list them in the warnings line (\"1 citation dropped: knuth1984\").", "fixed": true}
   ]},
  {"page": "html-to-docx", "status": "pass", "checked": "2026-12-13", "tried": "example 1; a whole HTML page with title, accents, emoji, lists, table, link. Opens; the <title> becomes the document title."},
  {"page": "odt-to-docx", "status": "issues", "checked": "2026-12-13", "tried": "example 1; a TextEdit .odt with accents, lists, table; a .docx given instead",
   "issues": [
    {"severity": "copy", "where": "error", "what": "Giving a .docx says \"notes.docx is a Word document (.docx), not a OpenDocument text file (.odt): set \"from\" to docx, or use the converter for that kind of file\". This page has no \"from\" field, and \"a OpenDocument\" should be \"an\". Same pattern on docx-to-odt and docx-to-latex (\"set from to odt\"). Cause: src/engines/pandoc/convert.ts line 130.",
-    "suggestion": "On preset pages name the right tool (\"use Word to ODT\" or Document Converter) and fix the article."}
+    "suggestion": "On preset pages name the right tool (\"use Word to ODT\" or Document Converter) and fix the article.", "fixed": true}
   ]},
  {"page": "docx-to-odt", "status": "pass", "checked": "2026-12-13", "tried": "example 1; my .docx with footnote, nested list, table (the .odt opens with numbered list and footnote); an .odt given instead (refusal wording covered under odt-to-docx)."},
  {"page": "docx-to-latex", "status": "pass", "checked": "2026-12-13", "tried": "example 1; my .docx (quote, code, table, footnote, emoji); an .odt given instead. Generic option hints covered under markdown-to-latex; refusal wording under odt-to-docx."},
@@ -66,48 +66,48 @@
  {"page": "org-to-markdown", "status": "issues", "checked": "2026-12-13", "tried": "example 1; an Org file with #+TITLE, TODO/DONE headings, a tag, SCHEDULED, italic, a src block",
   "issues": [
    {"severity": "ux", "where": "result", "what": "TODO/DONE keywords and tags come out as raw HTML in the GitHub Markdown: \"# <span class=\"todo TODO\">TODO</span> Café with Zoë <span class=\"tag\" data-tag-name=\"social\"><span class=\"smallcaps\">social</span></span>\". TODO lists are the main thing people convert from Org. #+TITLE is also dropped without notice.",
-    "suggestion": "Write to gfm-raw_html, or add a filter turning TODO/DONE into plain words (or - [ ] / - [x]) and tags into text; put #+TITLE as a top heading."}
+    "suggestion": "Write to gfm-raw_html, or add a filter turning TODO/DONE into plain words (or - [ ] / - [x]) and tags into text; put #+TITLE as a top heading.", "fixed": true}
   ]},
  {"page": "mediawiki-to-markdown", "status": "issues", "checked": "2026-12-13", "tried": "example 1; wikitext with an internal [[link]], an infobox, nested numbered list, a reused named <ref>, a File: image, a cite template; an unclosed table",
   "issues": [
    {"severity": "bug", "where": "result, footnotes", "what": "A reused named reference (<ref name=\"a\">Stats office.</ref> … <ref name=\"a\"/>) becomes two footnotes and the second is empty: \"[^2]:\". Wikipedia articles reuse named refs all the time.",
-    "suggestion": "Point later <ref name=…/> uses at the first footnote."},
+    "suggestion": "Point later <ref name=…/> uses at the first footnote.", "fixed": true},
    {"severity": "ux", "where": "result, links", "what": "Internal links [[Switzerland]] come out as raw HTML (<a href=\"Switzerland\" class=\"wikilink\" title=\"Switzerland\">Switzerland</a>) instead of Markdown links.",
-    "suggestion": "Write wikilinks as [Switzerland](Switzerland) (gfm-raw_html or a filter)."},
+    "suggestion": "Write wikilinks as [Switzerland](Switzerland) (gfm-raw_html or a filter).", "fixed": true},
    {"severity": "ux", "where": "error", "what": "An unclosed {| table is refused with \"Error at \"input.wiki\" (line 6, column 1): unexpected end of input\": it names an internal file and does not say what is unfinished.",
-    "suggestion": "Translate it: \"the table that starts with {| is not closed with |}\"."}
+    "suggestion": "Translate it: \"the table that starts with {| is not closed with |}\".", "fixed": true}
   ]},
  {"page": "markdown-to-latex", "status": "issues", "checked": "2026-12-13", "tried": "example 1; my Markdown (accents, emoji, footnote, table, code) as body and as a standalone saved file; a .docx in the File field; phone screenshot",
   "issues": [
    {"severity": "copy", "where": "input hints", "what": "The preset converter pages keep Document Converter's generic hints. On Markdown to LaTeX the Input hint lists \"Markdown, HTML, LaTeX, reStructuredText, Org, MediaWiki or another text format\", the File hint invites \"Word (.docx), OpenDocument (.odt), EPUB, PowerPoint and Excel files\" (a .docx is then refused as \"a binary file, not Markdown\"), and Standalone/Title/Save talk about HTML <head>, EPUB and PowerPoint. Same on rst-, org-, mediawiki-to-markdown and docx-to-latex.",
-    "suggestion": "Give preset pages hints for their own from/to formats (File: \"a .md file\"; Title: \"written as \\title when standalone\")."}
+    "suggestion": "Give preset pages hints for their own from/to formats (File: \"a .md file\"; Title: \"written as \\title when standalone\").", "fixed": true}
   ]},
  {"page": "grammar-checker", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 3 lines of my prose with accents, emoji, curly apostrophes and common mistakes (me and Zoë, we was, to high, could of, irregardless, i)",
   "issues": [
    {"severity": "bug", "where": "result, corrected copy", "what": "\"With the first suggestion for each\" applies spelling guesses blindly, so foreign words get mangled: \"The crème brûlée were delicious\" becomes \"The creme bale were delicious\". It also applies style Enhancements (\"very hungry\" to \"starving\"). Someone copying the corrected text gets nonsense.",
-    "suggestion": "Leave words with no confident fix, and Enhancement hints, unchanged in the corrected copy."},
+    "suggestion": "Leave words with no confident fix, and Enhancement hints, unchanged in the corrected copy.", "fixed": true},
    {"severity": "copy", "where": "result", "what": "Harper's messages show Markdown backticks literally: \"Did you mean `they're`?\", \"Use `too` here\".",
-    "suggestion": "Replace `…` with quotes before showing."}
+    "suggestion": "Replace `…` with quotes before showing.", "fixed": true}
   ]},
  {"page": "spell-checker", "status": "issues", "checked": "2026-12-13", "tried": "example 1; English prose with Zoë, café, crème brûlée, two typos, emoji, a German line; French with trés; emoji and digits only",
   "issues": [
    {"severity": "ux", "where": "result, French suggestions", "what": "French \"trés\" (wrong accent, the most common slip) gets \"prés, tués, trais, tarés, tés\" but not \"très\".",
-    "suggestion": "Try accent swaps (é/è/ê/e) first when building suggestions."},
+    "suggestion": "Try accent swaps (é/è/ê/e) first when building suggestions.", "fixed": true},
    {"severity": "bug", "where": "result, suggestions", "what": "German \"weiß\" in English mode gets suggestions with broken capitals: \"WEISS, weir, Wei, WEI'S, WEIrS\".",
-    "suggestion": "Drop suggestions with mixed case inside a word."},
+    "suggestion": "Drop suggestions with mixed case inside a word.", "fixed": true},
    {"severity": "copy", "where": "result", "what": "Text with no words (\"🎉🎉 1234 ---\") says \"No spelling mistakes found in 0 words\".",
-    "suggestion": "Say \"No words to check.\""}
+    "suggestion": "Say \"No words to check.\"", "fixed": true}
   ]},
  {"page": "thesaurus", "status": "issues", "checked": "2026-12-13", "tried": "example 1; Beautiful; café; naïve; ran quickly; geese (finds goose); empty",
   "issues": [
    {"severity": "ux", "where": "result", "what": "\"café\" and \"naïve\" are reported as not in WordNet, while \"cafe\" and \"naive\" have entries.",
-    "suggestion": "Fold accents before the lookup."}
+    "suggestion": "Fold accents before the lookup.", "fixed": true}
   ]},
  {"page": "translator-offline", "status": "issues", "checked": "2026-12-13", "tried": "example 1; a note with Zoë, emoji, a time, a list, a curly apostrophe en to fr; es to de; German text marked as English; 22,100 characters (clear limit message)",
   "issues": [
    {"severity": "bug", "where": "result", "what": "Names with letters the model does not know are mangled or dropped: \"Hi Zoë!\" becomes \"Salut z o\" (name broken, ! lost); \"I met Zoë and José in Zürich.\" becomes \"J'ai rencontré José à zrich.\" (Zoë gone, Zürich misspelt). Nothing warns the reader.",
-    "suggestion": "Protect words the model's vocabulary cannot spell with placeholders restored after translation, or flag them in the result."},
+    "suggestion": "Protect words the model's vocabulary cannot spell with placeholders restored after translation, or flag them in the result.", "fixed": true},
    {"severity": "copy", "where": "description", "what": "The description ends \"In the browser only.\", but the page shows npx command-line examples and the CLI does translate (\"Hello friend\" to \"Bonjour ami\").",
-    "suggestion": "Drop \"In the browser only.\" in src/tools/language.ts, or say what is browser-only."}
+    "suggestion": "Drop \"In the browser only.\" in src/tools/language.ts, or say what is browser-only.", "fixed": true}
   ]}
 ]

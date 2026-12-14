@@ -2,12 +2,14 @@
 import { ToolError, type Engine } from '../../registry.ts';
 
 const LINE = /\r\n|\r|\n/;
+/** A line that begins a list item: a bullet, or a number or single letter followed by . or ) ("1.", "2)", "a)"). */
+const LIST_ITEM = /^(?:[-*\u2022\u2023\u25e6\u25aa\u2013\u2014]\s|\d{1,3}[.)]\s|\(?[a-z]\)\s)/u;
 
 export const removeLineBreaks: Engine = {
   id: 'remove-line-breaks',
   params: {
     input: { type: 'text', description: 'The text, for example copied from a PDF or an email with a break at the end of every line.', required: true },
-    keepParagraphs: { type: 'boolean', description: 'Keep blank lines as paragraph breaks and join only the lines inside each paragraph. When false, everything becomes one line.', default: true },
+    keepParagraphs: { type: 'boolean', description: 'Keep blank lines as paragraph breaks and join only the lines inside each paragraph; a line that starts a list item (-, *, \u2022, 1., a)) also keeps its own line. When false, everything becomes one line.', default: true },
     joinHyphens: { type: 'boolean', description: 'When a line ends in a letter and a hyphen and the next starts with a lower-case letter, join the word without the hyphen ("exam-\\nple" becomes "example"). When false such a word keeps its hyphen with no space ("self-service").', default: false },
   },
   run({ input, keepParagraphs, joinHyphens }) {
@@ -27,7 +29,13 @@ export const removeLineBreaks: Engine = {
       }
       return `${out} ${line}`;
     }, '');
-    const text = keepParagraphs ? paragraphs.map(join).join('\n\n') : join(paragraphs.flat());
+    // A list item starts its own line (with its wrapped continuation lines joined to it), so a bullet list copied
+    // from a PDF is not merged into the paragraph above.
+    const items = (lines: string[]) => lines.reduce<string[][]>((runs, line) => {
+      if (runs.length === 0 || LIST_ITEM.test(line)) runs.push([line]); else runs[runs.length - 1]!.push(line);
+      return runs;
+    }, []);
+    const text = keepParagraphs ? paragraphs.map((p) => items(p).map(join).join('\n')).join('\n\n') : join(paragraphs.flat());
     return { text, data: { linesBefore: lines.filter(Boolean).length, paragraphs: keepParagraphs ? paragraphs.length : Math.min(1, paragraphs.length) } };
   },
 };

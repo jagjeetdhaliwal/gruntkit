@@ -160,7 +160,7 @@
    },
    "expect": {
     "contains": [
-     "हिन्दी שלום 👨\u200d👩\u200d👧 café"
+     "हिन्दी שלום 👨‍👩‍👧 café"
     ]
    },
    "source": "odfpy 1.4 teletype.extractText"
@@ -239,6 +239,23 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-notes-heading",
+   "kind": "normal",
+   "title": "notes under a Notes heading, as [1]",
+   "args": {
+    "input": {
+     "fixture": "odt"
+    }
+   },
+   "expect": {
+    "contains": [
+     "We agreed on a new plan.[1]",
+     "\n\nNotes\n\n[1] See the minutes."
+    ]
+   },
+   "source": "by-hand review (2026-12-13): the note was written as a numbered-list line with no heading; now as Word to Text writes notes"
   }
  ]
 }

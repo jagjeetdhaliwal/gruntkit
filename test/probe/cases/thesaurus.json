@@ -209,6 +209,21 @@
     "word": "👩🏽‍💻 שלום"
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-accented-word",
+   "kind": "normal",
+   "title": "an accented loanword is found without its accents",
+   "args": {
+    "word": "café"
+   },
+   "expect": {
+    "contains": [
+     "café (cafe): 1 meaning",
+     "coffeehouse"
+    ]
+   },
+   "source": "by-hand review (2026-12-13): café and naïve were reported as not in WordNet"
   }
  ]
 }

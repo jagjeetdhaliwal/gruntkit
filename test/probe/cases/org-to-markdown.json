@@ -141,6 +141,18 @@
     "input": ""
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-todo-tags-title",
+   "kind": "normal",
+   "title": "TODO/DONE keywords and tags as plain text; #+TITLE as the top heading",
+   "args": {
+    "input": "#+TITLE: Weekend plans\n\n* TODO Café with Zoë :social:\n* DONE Buy beans\n"
+   },
+   "expect": {
+    "text": "# Weekend plans\n\n# TODO Café with Zoë :social:\n\n# DONE Buy beans\n"
+   },
+   "source": "by-hand review (2026-12-13): TODO and tags came out as raw <span> HTML and the title was dropped"
   }
  ]
 }

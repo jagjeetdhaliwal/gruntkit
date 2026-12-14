@@ -182,6 +182,32 @@
    },
    "outcome": "refused",
    "timeoutMs": 120000
+  },
+  {
+   "id": "n-names-kept",
+   "kind": "normal",
+   "title": "names with letters the model does not know survive",
+   "args": {
+    "input": "I met Zoë and José in Zürich.",
+    "from": "en",
+    "to": "fr"
+   },
+   "expect": {
+    "contains": [
+     "Zoë",
+     "José",
+     "Zürich",
+     "Zoë et José à Zürich"
+    ],
+    "data": {
+     "namesKept": [
+      "Zoë",
+      "José",
+      "Zürich"
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-13): 'I met Zoë and José in Zürich.' came out as 'J'ai rencontré José à zrich.'"
   }
  ]
 }

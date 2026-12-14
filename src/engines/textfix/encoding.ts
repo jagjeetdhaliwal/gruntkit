@@ -25,7 +25,7 @@ export function detectEncoding(bytes: Uint8Array): { encoding: string; reason: s
   if (sample.length >= 4 && oddZero > sample.length / 4 && evenZero < oddZero / 8) return { encoding: 'utf-16le', reason: 'every other byte is zero (UTF-16 little-endian)' };
   if (sample.length >= 4 && evenZero > sample.length / 4 && oddZero < evenZero / 8) return { encoding: 'utf-16be', reason: 'every other byte is zero (UTF-16 big-endian)' };
   if (validUtf8(bytes)) return { encoding: 'utf-8', reason: [...bytes].some((b) => b >= 0x80) ? 'the bytes are valid UTF-8' : 'plain ASCII, which is valid UTF-8' };
-  return { encoding: 'windows-1252', reason: 'not valid UTF-8; assumed Windows-1252 (Western European), the usual Windows and Excel default. Choose another if letters look wrong' };
+  return { encoding: 'windows-1252', reason: 'guessed: the file is not UTF-8, and Windows-1252 (Western European) is the usual Windows and Excel default. Choose another From if letters look wrong' };
 }
 
 export function decodeAs(bytes: Uint8Array, encoding: string): string {
@@ -42,7 +42,7 @@ export const encodingConvert: Engine = {
   params: {
     input: { type: 'file', description: 'A text file (CSV, TXT, SRT subtitles, code...) in any encoding.', required: true },
     from: { type: 'enum', values: ENCODINGS, description: 'The file\'s current encoding; auto detects UTF-8, UTF-16 and byte order marks, and otherwise assumes Windows-1252.', default: 'auto' },
-    bom: { type: 'boolean', description: 'Start the UTF-8 output with a byte order mark. Excel needs one to open a UTF-8 CSV without garbling accents.', default: false },
+    bom: { type: 'boolean', description: 'Add a byte order mark (BOM) at the start of the UTF-8 output. Excel needs one to open a UTF-8 CSV without garbling accents.', default: false },
     lineEndings: { type: 'enum', values: Object.keys(LINE_ENDINGS), description: 'Keep line endings, or make them all LF (Unix, macOS) or CRLF (Windows).', default: 'keep' },
   },
   run({ input, from, bom, lineEndings }) {
@@ -63,8 +63,13 @@ export const encodingConvert: Engine = {
     const body = new TextEncoder().encode(text);
     const bytes = bom ? new Uint8Array([0xef, 0xbb, 0xbf, ...body]) : body;
     const nonAscii = [...new Set([...text].filter((ch) => ch.charCodeAt(0) > 127))].slice(0, 30).join('');
+    // The converted copy gets its own name, so saving it beside the original does not overwrite it.
+    const dot = file.name.lastIndexOf('.');
+    const outName = dot > 0 ? `${file.name.slice(0, dot)}-utf8${file.name.slice(dot)}` : `${file.name}-utf8`;
+    const pretty = (encoding: string) => (/^windows-/.test(encoding) ? `W${encoding.slice(1)}` : encoding === 'macintosh' ? 'Mac Roman' : encoding.toUpperCase());
     const lines = [
-      `${file.name}: ${detected.encoding} (${detected.reason}) -> UTF-8${bom ? ' with BOM' : ''}`,
+      `Read ${file.name} as ${pretty(detected.encoding)} (${detected.reason}).`,
+      `Saved as UTF-8${bom ? ' with BOM' : ''}: ${outName}`,
       `${file.bytes.length} bytes in, ${bytes.length} bytes out, ${[...text].length} characters`,
       nonAscii ? `non-ASCII characters: ${nonAscii}` : 'the text is plain ASCII',
     ];
@@ -72,7 +77,7 @@ export const encodingConvert: Engine = {
     return {
       text: lines.join('\n'),
       data: { from: detected.encoding, reason: detected.reason, replaced, bytesIn: file.bytes.length, bytesOut: bytes.length, preview: text.slice(0, 500) },
-      files: [{ name: file.name, type: file.type.startsWith('text/') ? `${file.type.split(';')[0]}; charset=utf-8` : 'text/plain; charset=utf-8', bytes }],
+      files: [{ name: outName, type: file.type.startsWith('text/') ? `${file.type.split(';')[0]}; charset=utf-8` : 'text/plain; charset=utf-8', bytes }],
     };
   },
 };

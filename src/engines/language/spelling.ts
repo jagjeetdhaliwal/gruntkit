@@ -57,6 +57,44 @@ function correct(spell: Speller, raw: string): boolean {
   return false;
 }
 
+// The accented forms of each letter: a wrong or missing accent is the commonest slip in French or Spanish
+// ("trés" for "très"), and Hunspell's own suggestions often miss the word one accent away.
+const ACCENTS: Record<string, string> = {
+  a: 'aàâáäã', e: 'eéèêë', i: 'iîïíì', o: 'oôóòöõ', u: 'uùûüú', c: 'cç', n: 'nñ', y: 'yÿý',
+};
+const BASE = new Map<string, string>();
+for (const [base, forms] of Object.entries(ACCENTS)) for (const form of forms) BASE.set(form, base);
+
+/** Dictionary words one changed accent away from `word`, in reading order. */
+function accentSwaps(spell: Speller, word: string): string[] {
+  if (word.length > 30) return [];
+  const out: string[] = [];
+  const letters = [...word];
+  letters.forEach((letter, i) => {
+    const lower = letter.toLowerCase();
+    const base = BASE.get(lower);
+    if (base === undefined) return;
+    for (const form of ACCENTS[base]!) {
+      if (form === lower) continue;
+      const swapped = [...letters];
+      swapped[i] = letter === lower ? form : form.toUpperCase();
+      const candidate = swapped.join('');
+      if (spell.correct(candidate) && !out.includes(candidate)) out.push(candidate);
+    }
+  });
+  return out;
+}
+
+/**
+ * A suggestion in case no one writes: all capitals for a word that is not in capitals ("WEISS" for "weiß"), or
+ * capitals run together after a small letter ("WEIrS"). Capitalised names and McDonald-style words stay.
+ */
+function oddCase(suggestion: string, word: string): boolean {
+  const allCaps = suggestion === suggestion.toUpperCase() && suggestion !== suggestion.toLowerCase();
+  if (allCaps) return word !== word.toUpperCase() && suggestion.length > 1;
+  return /\p{Lu}{2}/u.test(suggestion) && /\p{Ll}/u.test(suggestion);
+}
+
 export const spellCheck: Engine = {
   id: 'spell-check',
   params: {
@@ -107,13 +145,19 @@ export const spellCheck: Engine = {
         if (correct(spell, word)) suggestions = null;
         else if (limit === 0 || word.length > MAX_SUGGEST_LENGTH) suggestions = [];
         else if (suggested >= MAX_SUGGESTED_WORDS) { suggestions = []; unsuggested++; }
-        else { suggestions = spell.suggest(word.replace(/’/g, "'")).slice(0, limit); suggested++; }
+        else {
+          const plain = word.replace(/’/g, "'");
+          const own = spell.suggest(plain).filter((s) => !oddCase(s, plain));
+          suggestions = [...new Set([...accentSwaps(spell, plain), ...own])].slice(0, limit);
+          suggested++;
+        }
         known.set(word, suggestions);
       }
       if (suggestions) found.push({ word, start, end: start + word.length, ...where(start), suggestions });
     }
 
     const name = SPELL_LANGUAGES[language].name;
+    if (checked === 0) return { text: 'No words to check: the text has no letters outside numbers, links and email addresses.', data: { language, words: 0, count: 0, misspellings: [] } };
     if (found.length === 0) return { text: `No spelling mistakes found in ${checked} word${checked === 1 ? '' : 's'} (${name}).`, data: { language, words: checked, count: 0, misspellings: [] } };
     const byWord = new Map<string, Misspelling[]>();
     for (const m of found) {

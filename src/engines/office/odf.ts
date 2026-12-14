@@ -302,7 +302,8 @@ export function readOdt(file: FileData): { html: string; title: string; counts: 
   if (!text) throw new ToolError(`${file.name} has no text body; is it a spreadsheet or presentation saved as .odt?`);
   const writer = new OdtWriter(pkg, new Styles(pkg.xml('styles.xml'), content));
   let html = elements(text).map((el) => writer.block(el)).filter(Boolean).join('\n');
-  if (writer.notes.length) html += `\n<hr>\n<ol>${writer.notes.map((n) => `<li>${n}</li>`).join('')}</ol>`;
+  // Notes under a "Notes" heading as "[1] ...", matching the [1] in the text, as the Word reader writes them.
+  if (writer.notes.length) html += `\n<hr>\n<h3>Notes</h3>\n${writer.notes.map((n, i) => `<p>[${i + 1}] ${n}</p>`).join('\n')}`;
   const meta = pkg.xml('meta.xml');
   const titleEl = meta ? findDeep(meta, 'dc:title') ?? findDeep(meta, '_:title') : undefined;
   const title = titleEl ? textDeep(titleEl).trim() : '';

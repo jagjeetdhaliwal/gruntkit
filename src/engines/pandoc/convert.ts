@@ -8,6 +8,7 @@ import { need, type PandocJob } from '../../platform.ts';
 import { describeSize } from '../files/util.ts';
 import { FORMATS, INPUT_FORMATS, OUTPUT_FORMATS, formatOfName, formatOfText, isBinary } from './formats.ts';
 import { MEDIA_ZIP } from './wasm.ts';
+import { pushAll } from '../extremes.ts';
 
 const isZip = (bytes: Uint8Array) => bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'document';
@@ -77,6 +78,90 @@ export function checkNesting(from: string, text: string): void {
   }
 }
 
+// ---------------------------------------------------------------- fixes around pandoc
+
+/** Markdown writers that cannot express pandoc's classes and spans, so pandoc writes them as raw HTML. */
+const PLAIN_MARKDOWN = new Set(['gfm', 'commonmark', 'markdown_strict']);
+
+/** LaTeX citation commands. Only the LaTeX and Pandoc Markdown writers keep them; every other writer drops them. */
+const CITE = /\\(?:[Cc]ite[pt]?|[Pp]arencite|[Tt]extcite|[Aa]utocite|footcite|citeauthor|citeyear)\*?((?:\s*\[[^\]]*\])*)\s*\{([^}]*)\}/g;
+const KEEPS_CITATIONS = new Set(['latex', 'beamer', 'context', 'markdown', 'json']);
+
+/** Citations as bracketed text ("\cite[p.~5]{knuth1984}" is "[knuth1984, p.~5]"), so no reference vanishes. */
+export function citationsAsText(source: string): { text: string; keys: string[] } {
+  const keys: string[] = [];
+  const text = source.replace(CITE, (_whole, options: string, list: string) => {
+    const found = list.split(',').map((key) => key.trim()).filter(Boolean);
+    pushAll(keys, found);
+    // One optional argument is a page or note after the keys; two are a prefix and that note.
+    const notes = [...options.matchAll(/\[([^\]]*)\]/g)].map((m) => m[1]!.trim());
+    const before = notes.length >= 2 ? notes[0] : '';
+    const after = notes.length >= 2 ? notes[1] : notes[0];
+    return `[${before ? `${before} ` : ''}${found.join('; ')}${after ? `, ${after}` : ''}]`;
+  });
+  return { text, keys };
+}
+
+const REF_NAME = String.raw`<ref\s+name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>/"']+))\s*`;
+
+/**
+ * Wikipedia reuses a footnote with <ref name="a"/>, which pandoc turns into a new, empty note: give each reuse the
+ * text of the first <ref name="a">. A <references/> list is dropped, as the notes are written at the end anyway.
+ */
+export function wikiRefs(source: string): string {
+  const named = new Map<string, string>();
+  for (const m of source.matchAll(new RegExp(`${REF_NAME}>([\\s\\S]*?)</ref>`, 'gi'))) {
+    const name = m[1] ?? m[2] ?? m[3] ?? '';
+    if (!named.has(name)) named.set(name, m[4]!);
+  }
+  return source
+    .replace(new RegExp(`${REF_NAME}/>`, 'gi'), (whole, a?: string, b?: string, c?: string) => {
+      const text = named.get(a ?? b ?? c ?? '');
+      return text === undefined ? whole : `<ref>${text}</ref>`;
+    })
+    .replace(/<references\s*\/>/gi, '');
+}
+
+/** Footnotes with the same one-line text become one, numbered again in order ([^1], [^2], ...). */
+export function mergeFootnotes(markdown: string): string {
+  const definitions = [...markdown.matchAll(/^\[\^(\d+)\]: (.+)$(?!\n {4})/gm)];
+  const firstWith = new Map<string, string>();
+  const sameAs = new Map<string, string>();
+  for (const m of definitions) {
+    const first = firstWith.get(m[2]!);
+    if (first === undefined) firstWith.set(m[2]!, m[1]!); else sameAs.set(m[1]!, first);
+  }
+  if (sameAs.size === 0) return markdown;
+  const merged = markdown.replace(/^\[\^(\d+)\]: .+\n?(?:\n(?=\[\^))?/gm, (line, n: string) => (sameAs.has(n) ? '' : line));
+  const numbers = new Map<string, number>();
+  return merged.replace(/\[\^(\d+)\]/g, (_whole, n: string) => {
+    const target = sameAs.get(n) ?? n;
+    if (!numbers.has(target)) numbers.set(target, numbers.size + 1);
+    return `[^${numbers.get(target)}]`;
+  }).replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '\n');
+}
+
+const unescapeHtml = (text: string) => text.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/**
+ * What pandoc writes as raw HTML in GitHub Markdown, written as Markdown: wiki links as [text](target), Org's
+ * TODO and DONE keywords as plain words and its tags as :tag:.
+ */
+export function plainMarkdown(markdown: string): string {
+  return markdown
+    .replace(/<a href="([^"]*)" class="wikilink"(?: title="[^"]*")?>([^<]*)<\/a>/g, (_whole, href: string, text: string) => {
+      const target = unescapeHtml(href);
+      return `[${text}](${/[\s()<>]/.test(target) ? `<${target.replace(/[<>]/g, '')}>` : target})`;
+    })
+    .replace(/<span class="(?:todo|done) [^"]*">([^<]*)<\/span>/g, '$1')
+    .replace(/<span class="tag" data-tag-name="[^"]*"><span class="smallcaps">([^<]*)<\/span><\/span>/g, ':$1:');
+}
+
+/** An Org file's #+TITLE, which pandoc keeps only as metadata, so a Markdown body would lose it. */
+const orgTitle = (source: string) => /^#\+title:[ \t]*(.+?)[ \t]*$/im.exec(source)?.[1];
+
+const article = (label: string) => (/^[aeiou]/i.test(label) ? 'an' : 'a');
+
 const MAX_UNPACKED = 512 * 1024 * 1024;
 
 /** What a zip package is, from its [Content_Types].xml or mimetype: a pandoc format id, or a description. */
@@ -107,7 +192,7 @@ const HIDDEN = /<w:vanish(?:\s+w:val="(?:true|1|on)")?\s*\/>/;
  * Word text is taken out (the other Word tools leave it out too), and an ODT without the optional
  * styles.xml part gets an empty one (pandoc refuses such a file).
  */
-export function preparePackage(file: FileData, from: string): { bytes: Uint8Array; notes: string[] } {
+export function preparePackage(file: FileData, from: string, fixedFrom = false): { bytes: Uint8Array; notes: string[] } {
   const label = FORMATS[from]!.label;
   let total = 0;
   const edit = from === 'docx' || from === 'odt';
@@ -127,7 +212,11 @@ export function preparePackage(file: FileData, from: string): { bytes: Uint8Arra
     throw new ToolError(`${file.name} is not a ${label} file that can be read: the zip package is damaged`);
   }
   const kind = packageKind(files, names);
-  if (kind.id !== from) throw new ToolError(`${file.name} is ${kind.label}, not a ${label} file (.${FORMATS[from]!.ext[0]})${kind.id ? `: set "from" to ${kind.id}, or use the converter for that kind of file` : ''}`);
+  if (kind.id !== from) {
+    // On a page for one format (ODT to Word) there is no "from" to set: point to the converter that reads the file.
+    const hint = !kind.id ? '' : fixedFrom ? `: this converter reads only ${label} files; use Document Converter for that kind of file` : `: set "from" to ${kind.id}, or use the converter for that kind of file`;
+    throw new ToolError(`${file.name} is ${kind.label}, not ${article(label)} ${label} file (.${FORMATS[from]!.ext[0]})${hint}`);
+  }
   const notes: string[] = [];
   let changed = false;
   if (from === 'docx') {
@@ -177,7 +266,7 @@ const PARAMS: Record<string, Param> = {
   save: { type: 'boolean', default: false, description: 'Also return a text result as a file. Word, ODT, EPUB and PowerPoint results are always files.' },
 };
 
-async function convert(args: Record<string, unknown>, platform: Parameters<Engine['run']>[1]) {
+async function convert(args: Record<string, unknown>, platform: Parameters<Engine['run']>[1], fixedFrom = false) {
   const file = args.file as FileData | undefined;
   const text = String(args.input ?? '');
   if (file && text.trim()) throw new ToolError('Give the document as text or as a file, not both');
@@ -192,9 +281,21 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
   if (file && !source.binary && (isZip(file.bytes) || file.bytes.subarray(0, 8192).includes(0))) {
     throw new ToolError(`${file.name} is a binary file, not ${source.label} text${args.from === 'auto' ? '; set "from" to its format' : '; this tool reads text only (the document-converter tool reads Word, ODT and EPUB files)'}`);
   }
-  const prepared = file && source.binary ? preparePackage(file, from) : undefined;
-  const bytes = prepared ? prepared.bytes : file ? file.bytes : new TextEncoder().encode(text);
-  if (!source.binary) checkNesting(from, file ? new TextDecoder().decode(file.bytes) : text);
+  const prepared = file && source.binary ? preparePackage(file, from, fixedFrom) : undefined;
+  let bytes = prepared ? prepared.bytes : file ? file.bytes : new TextEncoder().encode(text);
+  const sourceText = source.binary ? '' : file ? new TextDecoder().decode(file.bytes) : text;
+  if (!source.binary) checkNesting(from, sourceText);
+  const fixes: string[] = [];
+  let edited = sourceText;
+  if (from === 'latex' && !KEEPS_CITATIONS.has(to)) {
+    const cited = citationsAsText(edited);
+    if (cited.keys.length) {
+      edited = cited.text;
+      fixes.push(`${cited.keys.length === 1 ? '1 citation' : `${cited.keys.length} citations`} kept as text in brackets (${[...new Set(cited.keys)].slice(0, 5).join(', ')}${cited.keys.length > 5 ? ', ...' : ''}): no bibliography is read`);
+    }
+  }
+  if (from === 'mediawiki') edited = wikiRefs(edited);
+  if (edited !== sourceText) bytes = new TextEncoder().encode(edited);
 
   const pandoc = need(platform, 'pandoc');
   const inputName = `input.${source.ext[0]}`;
@@ -208,10 +309,21 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
     wrap: args.wrap as PandocJob['wrap'],
     title: String(args.title ?? '').trim(),
   };
-  const run = await pandoc.convert(job);
+  let run: Awaited<ReturnType<typeof pandoc.convert>>;
+  try {
+    run = await pandoc.convert(job);
+  } catch (error) {
+    // A MediaWiki table left open runs to the end of the text; say which table, not "unexpected end of input".
+    const opened = from === 'mediawiki' ? [...edited.matchAll(/^[ \t]*\{\|/gm)].length - [...edited.matchAll(/^[ \t]*\|\}/gm)].length : 0;
+    if (opened > 0 && error instanceof ToolError && /unexpected end of input/.test(error.message)) {
+      const line = edited.slice(0, [...edited.matchAll(/^[ \t]*\{\|/gm)].at(-1)!.index).split('\n').length;
+      throw new ToolError(`The table that starts with {| on line ${line} is not closed with |}: add a line with |} where the table ends`);
+    }
+    throw error;
+  }
   const stem = file ? stemOf(file.name) : 'document';
   const name = `${stem}.${target.ext[0]}`;
-  const warnings = [...(prepared?.notes ?? []), ...run.warnings];
+  const warnings = [...(prepared?.notes ?? []), ...fixes, ...run.warnings];
   const common = { from, to, name, pandoc: run.version, warnings };
 
   if (target.binary) {
@@ -221,9 +333,18 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
     return { text: lines.join('\n'), data: { ...common, bytes: output.bytes.length }, files: [{ name, type: target.type!, bytes: output.bytes }] };
   }
 
+  let out = run.text;
+  if (PLAIN_MARKDOWN.has(to)) {
+    out = plainMarkdown(out);
+    if (from === 'mediawiki') out = mergeFootnotes(out);
+    // Without standalone the Markdown has no title block, so an Org title becomes the top heading.
+    const title = from === 'org' && !job.standalone && !job.title ? orgTitle(edited) : undefined;
+    if (title) out = `# ${title}\n\n${out}`;
+  }
   const media = mediaFiles(run.files.find((entry) => entry.name === MEDIA_ZIP)?.bytes);
-  const files: FileData[] = [...(args.save ? [{ name, type: target.type ?? 'text/plain', bytes: new TextEncoder().encode(run.text) }] : []), ...media];
-  return { text: run.text, data: { ...common, characters: run.text.length, images: media.length }, files };
+  const files: FileData[] = [...(args.save ? [{ name, type: target.type ?? 'text/plain', bytes: new TextEncoder().encode(out) }] : []), ...media];
+  // What was changed to keep content pandoc would drop is said above the result (and is in data.warnings).
+  return { text: out, data: { ...common, characters: out.length, images: media.length }, files, ...(fixes.length ? { note: `${fixes.join('; ')}.` } : {}) };
 }
 
 /** The converter: any input format, pasted or as a file, to any output format. */
@@ -244,7 +365,7 @@ export function textConverter(from: (typeof INPUT_FORMATS)[number], note = ''): 
       file: { ...file!, accept: format.ext.map((ext) => `.${ext}`).concat(['.txt'], format.type ? [format.type] : []), description: `Or the document as a ${format.label} file (.${format.ext[0]}).` },
       ...rest,
     },
-    run: convert,
+    run: (args, platform) => convert(args, platform, true),
   };
 }
 
@@ -259,6 +380,6 @@ export function fileConverter(from: (typeof INPUT_FORMATS)[number]): Engine {
     id: `document-convert-${from}`,
     outputsFiles: true,
     params: { file: { ...file!, required: true, accept: format.ext.map((ext) => `.${ext}`).concat(format.type ? [format.type] : []), description: `The ${format.label} document (.${format.ext[0]}).` }, ...rest },
-    run: convert,
+    run: (args, platform) => convert(args, platform, true),
   };
 }

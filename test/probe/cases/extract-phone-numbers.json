@@ -224,6 +224,19 @@
    },
    "outcome": "either",
    "timeoutMs": 60000
+  },
+  {
+   "id": "n-country-uk-alias",
+   "kind": "normal",
+   "title": "UK is read as GB",
+   "args": {
+    "input": "Call 020 7946 0958",
+    "country": "UK"
+   },
+   "expect": {
+    "text": "+442079460958"
+   },
+   "source": "by-hand review (2026-12-13): UK was refused as an unknown country"
   }
  ]
 }

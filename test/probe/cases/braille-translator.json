@@ -12,20 +12,20 @@
     "input": "Hello, World!"
    },
    "expect": {
-    "text": "\u2820\u2813\u2811\u2807\u2807\u2815\u2802 \u2820\u283a\u2815\u2817\u2807\u2819\u2816",
+    "text": "⠠⠓⠑⠇⠇⠕⠂ ⠠⠺⠕⠗⠇⠙⠖",
     "data": {
      "direction": "to-braille",
      "unsupported": []
     }
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦"
   },
   {
    "id": "n-read",
    "kind": "normal",
    "title": "read it back",
    "args": {
-    "input": "\u2820\u2813\u2811\u2807\u2807\u2815\u2802 \u2820\u283a\u2815\u2817\u2807\u2819\u2816"
+    "input": "⠠⠓⠑⠇⠇⠕⠂ ⠠⠺⠕⠗⠇⠙⠖"
    },
    "expect": {
     "text": "Hello, World!",
@@ -33,7 +33,7 @@
      "direction": "from-braille"
     }
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦"
   },
   {
    "id": "n-numbers",
@@ -43,9 +43,9 @@
     "input": "1,000 3.14"
    },
    "expect": {
-    "text": "\u283c\u2801\u2802\u281a\u281a\u281a \u283c\u2809\u2832\u2801\u2819"
+    "text": "⠼⠁⠂⠚⠚⠚ ⠼⠉⠲⠁⠙"
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826; UEB \u00a76: comma and period stay in the number"
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦; UEB §6: comma and period stay in the number"
   },
   {
    "id": "n-caps-word",
@@ -55,9 +55,9 @@
     "input": "NASA"
    },
    "expect": {
-    "text": "\u2820\u2820\u281d\u2801\u280e\u2801"
+    "text": "⠠⠠⠝⠁⠎⠁"
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦"
   },
   {
    "id": "e-grade1",
@@ -67,9 +67,9 @@
     "input": "3a"
    },
    "expect": {
-    "text": "\u283c\u2809\u2830\u2801"
+    "text": "⠼⠉⠰⠁"
    },
-   "source": "UEB \u00a76.5"
+   "source": "UEB §6.5"
   },
   {
    "id": "e-roundtrip",
@@ -81,7 +81,7 @@
    "expect": {
     "matches": "^[\\u2800-\\u28ff ]+$"
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826",
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦",
    "then": {
     "args": {},
     "into": "input",
@@ -93,14 +93,14 @@
   {
    "id": "e-accent",
    "kind": "edge",
-   "title": "caf\u00e9: UEB writes the acute accent sign \u2818\u280c before e, or at least reports it",
+   "title": "café: UEB writes the acute accent sign ⠘⠌ before e, or at least reports it",
    "args": {
-    "input": "caf\u00e9"
+    "input": "café"
    },
    "expect": {
-    "text": "\u2809\u2801\u280b\u2818\u280c\u2811"
+    "text": "⠉⠁⠋⠘⠌⠑"
    },
-   "source": "UEB \u00a74.2 modifiers: acute accent dots 45-34"
+   "source": "UEB §4.2 modifiers: acute accent dots 45-34"
   },
   {
    "id": "e-mixed-case",
@@ -110,22 +110,22 @@
     "input": "McDonald"
    },
    "expect": {
-    "text": "\u2820\u280d\u2809\u2820\u2819\u2815\u281d\u2801\u2807\u2819"
+    "text": "⠠⠍⠉⠠⠙⠕⠝⠁⠇⠙"
    },
-   "source": "Unified English Braille, grade 1: letters a-j dots, capital \u2820 (6), capitals word \u2820\u2820, numeric \u283c (3456), grade 1 \u2830 (56), comma \u2802, full stop \u2832, ! \u2816, ? \u2826"
+   "source": "Unified English Braille, grade 1: letters a-j dots, capital ⠠ (6), capitals word ⠠⠠, numeric ⠼ (3456), grade 1 ⠰ (56), comma ⠂, full stop ⠲, ! ⠖, ? ⠦"
   },
   {
    "id": "e-unsupported",
    "kind": "edge",
    "title": "CJK and emoji are reported as unsupported",
    "args": {
-    "input": "a\u65e5\ud83d\ude00"
+    "input": "a日😀"
    },
    "expect": {
     "data": {
      "unsupported": [
-      "\u65e5",
-      "\ud83d\ude00"
+      "日",
+      "😀"
      ]
     }
    },
@@ -139,7 +139,7 @@
     "input": "a\r\nb"
    },
    "expect": {
-    "text": "\u2801\r\n\u2803"
+    "text": "⠁\r\n⠃"
    },
    "source": "hand"
   },
@@ -158,7 +158,7 @@
    "kind": "breaking",
    "title": "eight-dot cells that are not UEB",
    "args": {
-    "input": "\u28ff\u28fe",
+    "input": "⣿⣾",
     "direction": "from-braille"
    },
    "outcome": "either"
@@ -174,6 +174,25 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-dashes-and-gaps",
+   "kind": "normal",
+   "title": "en and em dashes get UEB dash signs; characters with no Braille are reported",
+   "args": {
+    "input": "ok — no – № 🍵",
+    "direction": "to-braille"
+   },
+   "expect": {
+    "text": "⠕⠅ ⠐⠠⠤ ⠝⠕ ⠠⠤ № 🍵",
+    "data": {
+     "unsupported": [
+      "№",
+      "🍵"
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-13): the em dash was copied as is; UEB Rules §7.2 dash ⠠⠤ and long dash ⠐⠠⠤"
   }
  ]
 }

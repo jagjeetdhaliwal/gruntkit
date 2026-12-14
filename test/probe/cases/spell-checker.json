@@ -262,6 +262,46 @@
    },
    "source": "description: only the first 50 different misspelt words get suggestions",
    "timeoutMs": 120000
+  },
+  {
+   "id": "n-accent-swap-first",
+   "kind": "normal",
+   "title": "a wrong accent gets the word one accent away first",
+   "args": {
+    "input": "C'est trés bien",
+    "language": "fr"
+   },
+   "expect": {
+    "contains": [
+     "trés (line 1, column 7): très,"
+    ]
+   },
+   "source": "by-hand review (2026-12-13): trés got prés, tués... but not très"
+  },
+  {
+   "id": "n-no-odd-case",
+   "kind": "normal",
+   "title": "suggestions in odd case are dropped",
+   "args": {
+    "input": "weiß",
+    "language": "en-US"
+   },
+   "expect": {
+    "matches": "^(?![\\s\\S]*(?:WEISS|WEIrS|WEI'S))"
+   },
+   "source": "by-hand review (2026-12-13): weiß got WEISS, WEI'S, WEIrS"
+  },
+  {
+   "id": "e-no-words",
+   "kind": "edge",
+   "title": "text with no words",
+   "args": {
+    "input": "🎉🎉 1234 ---"
+   },
+   "expect": {
+    "text": "No words to check: the text has no letters outside numbers, links and email addresses."
+   },
+   "source": "by-hand review (2026-12-13): said 'No spelling mistakes found in 0 words'"
   }
  ]
 }

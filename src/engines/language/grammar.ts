@@ -97,7 +97,50 @@ export function applyAll(text: string, issues: GrammarLint[]): string {
   return parts.reverse().join('');
 }
 
+/** Edits needed to turn one word into another (insert, delete, replace, or swap two neighbours). */
+function distance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) rows[0]![j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let best = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, rows[i - 2]![j - 2]! + 1);
+      rows[i]![j] = best;
+    }
+  }
+  return rows[a.length]![b.length]!;
+}
+
+/** Harper's kinds for rewording advice rather than mistakes: left out of the corrected copy. */
+const ADVICE = new Set(['Enhancement', 'Readability', 'Style']);
+
+/**
+ * Whether the corrected copy should take an issue's first suggestion. Style advice is left out, and so are
+ * spelling guesses a reader would not accept blindly: words with accents or other non-English letters (crème,
+ * Zoë), capitalised words (most likely names), and guesses more than a slip away from the word (brûlée to "bale").
+ */
+export function sureFix(issue: GrammarLint & { problem: string }): boolean {
+  if (ADVICE.has(issue.kind)) return false;
+  if (issue.kind !== 'Spelling') return true;
+  const first = issue.suggestions[0];
+  if (!first || first.kind !== 'replace') return false;
+  const word = issue.problem;
+  if (!/^[a-z']+$/i.test(word) || /^[A-Z]/.test(word)) return false;
+  return distance(word.toLowerCase(), first.text.toLowerCase()) <= (word.length <= 4 ? 1 : 2);
+}
+
+/** Harper writes words in Markdown backticks ("Did you mean `they're`?"); plain quotes read better. */
+const plainMessage = (message: string) => message.replace(/`([^`]*)`/g, '"$1"');
+
 const describe = (s: GrammarLint['suggestions'][number]) => (s.kind === 'remove' ? 'remove it' : s.kind === 'insert-after' ? `add "${s.text}" after it` : `"${s.text}"`);
+
+/** The line above the corrected copy, saying which fixes it has. */
+function heading(found: number, applied: number): string {
+  if (applied === found) return 'With the first suggestion for each:';
+  if (applied === 0) return 'Corrected copy: no fix is sure enough to make for you (style advice, names, foreign words and long-shot spellings are left as typed), so the text is unchanged:';
+  return `Corrected copy, with the ${applied} sure fix${applied === 1 ? '' : 'es'} made (style advice, names, foreign words and long-shot spellings are left as typed):`;
+}
 
 export const grammarCheck: Engine = {
   id: 'grammar-check',
@@ -118,8 +161,9 @@ export const grammarCheck: Engine = {
       for (const lint of await grammar.check(input.slice(start, end), options)) lints.push({ ...lint, start: lint.start + start, end: lint.end + start });
     }
     const locate = locator(input);
-    const issues: GrammarIssue[] = lints.map((lint) => ({ ...lint, ...locate(lint.start), problem: input.slice(lint.start, lint.end) }));
-    const corrected = applyAll(input, issues);
+    const issues: GrammarIssue[] = lints.map((lint) => ({ ...lint, message: plainMessage(lint.message), ...locate(lint.start), problem: input.slice(lint.start, lint.end) }));
+    const sure = issues.filter(sureFix);
+    const corrected = applyAll(input, sure);
     const lines = issues.map((issue, i) => {
       const fixes = issue.suggestions.slice(0, 3).map(describe);
       return `${i + 1}. Line ${issue.line}, column ${issue.column}, "${issue.problem}" (${issue.kind}): ${issue.message}${fixes.length ? ` Suggestion: ${fixes.join(' or ')}.` : ''}`;
@@ -127,7 +171,7 @@ export const grammarCheck: Engine = {
     const note = skipped ? `\n(${skipped} run${skipped === 1 ? '' : 's'} of more than ${MAX_WORD} characters without a space ${skipped === 1 ? 'was' : 'were'} not checked.)` : '';
     const text = issues.length === 0
       ? `No problems found.${note}`
-      : `${issues.length} problem${issues.length === 1 ? '' : 's'} found.\n${lines.join('\n')}${note}\n\nWith the first suggestion for each:\n${corrected}`;
-    return { text, data: { count: issues.length, issues, corrected, ...(skipped ? { skippedLongRuns: skipped } : {}) } };
+      : `${issues.length} problem${issues.length === 1 ? '' : 's'} found.\n${lines.join('\n')}${note}\n\n${heading(issues.length, sure.length)}\n${corrected}`;
+    return { text, data: { count: issues.length, issues, corrected, applied: sure.length, ...(skipped ? { skippedLongRuns: skipped } : {}) } };
   },
 };

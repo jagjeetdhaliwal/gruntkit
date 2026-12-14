@@ -37,8 +37,14 @@ export function loadRanks(): Promise<Map<string, number>> {
 /** A word counts as common when it is among the most used 30,000 in the spoken list. */
 export const COMMON = 30_000;
 
+/**
+ * Swear words, slurs and crude words. The spoken frequency list comes from film and TV subtitles, so these rank
+ * high there; they are moved to the rarer tail, never removed, so a page for everyone does not lead with them.
+ */
+const CRUDE = /^(?:fuck|shit|cunt|twat|wank|whor|slut|bastard|asshole|arsehole|nigg|fag|kike|gook|jizz|dick|bitch|piss|dildo|porn|boner|titt)|^(?:cocks?|pricks?|tits?|pussy|pussies|cum|cums|horny|pubic|dykes?|spics?|chinks?|retards?|retarded|boobs?|booby|boobies|arse|arses)$/;
+
 export function order(words: string[], rank: Map<string, number>): { common: string[]; rarer: string[] } {
-  const r = (w: string) => rank.get(w) ?? Infinity;
+  const r = (w: string) => (CRUDE.test(w) ? Infinity : rank.get(w) ?? Infinity);
   const sorted = [...words].sort((a, b) => r(a) - r(b) || (a < b ? -1 : a > b ? 1 : 0));
   return { common: sorted.filter((w) => r(w) < COMMON), rarer: sorted.filter((w) => r(w) >= COMMON) };
 }

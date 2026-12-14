@@ -37,7 +37,9 @@ export const invisibleText: Engine = {
     whole(count, 'count', 1, 10_000);
     const entry = INVISIBLE[kind]!;
     const code = `U+${entry.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`;
-    return { text: entry.char.repeat(count), data: { character: entry.name, code, count, note: entry.note } };
+    // The result cannot be seen, so the note says what is there to copy.
+    const note = `${count} \u00d7 ${entry.name} (${code}) ready, invisible by design: use Copy result. It ${entry.note}.`;
+    return { text: entry.char.repeat(count), data: { character: entry.name, code, count, note: entry.note }, note };
   },
 };
 
@@ -238,7 +240,7 @@ export const textColumns: Engine = {
     const picks = readColumns(columns);
     let by: RegExp | string = DELIMITERS[delimiter] ?? '';
     if (delimiter === 'custom') {
-      if (customDelimiter === '') throw new ToolError('Give "customDelimiter" when delimiter is custom');
+      if (customDelimiter === '') throw new ToolError('Type the text that separates the fields in Custom delimiter, or pick another Delimiter.');
       by = unescape(customDelimiter);
     }
     const glue = joinWith !== '' ? unescape(joinWith) : delimiter === 'whitespace' ? ' ' : (by as string);

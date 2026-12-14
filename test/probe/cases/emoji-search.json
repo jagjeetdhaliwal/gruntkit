@@ -13,20 +13,20 @@
    },
    "expect": {
     "contains": [
-     "\ud83d\udc4d\tU+1F44D\tthumbs up sign"
+     "👍\tU+1F44D\tthumbs up"
     ]
    },
-   "source": "Python 3.12 unicodedata.name"
+   "source": "Python 3.12 unicodedata.name Changed after the by-hand review (2026-12-13): results now show the CLDR short name (what phones show); the old Unicode name stays a search word."
   },
   {
    "id": "n-emoji-name",
    "kind": "normal",
    "title": "an emoji gives its name",
    "args": {
-    "query": "\ud83d\ude00"
+    "query": "😀"
    },
    "expect": {
-    "text": "\ud83d\ude00\tU+1F600\tgrinning face",
+    "text": "😀\tU+1F600\tgrinning face",
     "data": {
      "count": 1
     }
@@ -42,25 +42,25 @@
    },
    "expect": {
     "contains": [
-     "\ud83c\udf55\tU+1F355\tslice of pizza"
+     "🍕\tU+1F355\tpizza"
     ]
    },
-   "source": "Python 3.12 unicodedata.name"
+   "source": "Python 3.12 unicodedata.name Changed after the by-hand review (2026-12-13): results now show the CLDR short name (what phones show); the old Unicode name stays a search word."
   },
   {
    "id": "n-heart-vs16",
    "kind": "normal",
    "title": "red heart with the emoji selector",
    "args": {
-    "query": "\u2764\ufe0f"
+    "query": "❤️"
    },
    "expect": {
     "contains": [
      "U+2764",
-     "heavy black heart"
+     "red heart"
     ]
    },
-   "source": "Python 3.12 unicodedata.name"
+   "source": "Python 3.12 unicodedata.name Changed after the by-hand review (2026-12-13): results now show the CLDR short name (what phones show); the old Unicode name stays a search word."
   },
   {
    "id": "e-upper",
@@ -71,7 +71,7 @@
    },
    "expect": {
     "contains": [
-     "\ud83c\udf55"
+     "🍕"
     ]
    },
    "source": "Python 3.12 unicodedata.name"
@@ -85,7 +85,7 @@
    },
    "expect": {
     "contains": [
-     "\ud83d\udc4d"
+     "👍"
     ]
    },
    "source": "Unicode CLDR short name \"thumbs up\"; a hyphenated query is a common spelling"
@@ -95,7 +95,7 @@
    "kind": "edge",
    "title": "an emoji with a skin tone (described as not supported)",
    "args": {
-    "query": "\ud83d\udc4d\ud83c\udffd"
+    "query": "👍🏽"
    },
    "outcome": "either"
   },
@@ -161,6 +161,35 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-old-name-still-found",
+   "kind": "normal",
+   "title": "the Unicode name still finds the emoji",
+   "args": {
+    "query": "heavy black heart"
+   },
+   "expect": {
+    "contains": [
+     "❤️\tU+2764\tred heart"
+    ]
+   },
+   "source": "by-hand review (2026-12-13): names changed to CLDR short names, Unicode name kept as an alias"
+  },
+  {
+   "id": "n-skin-tone-parts",
+   "kind": "normal",
+   "title": "a skin-tone emoji is explained by its parts",
+   "args": {
+    "query": "👋🏽"
+   },
+   "expect": {
+    "contains": [
+     "👋\tU+1F44B\twaving hand",
+     "medium skin tone"
+    ]
+   },
+   "source": "by-hand review (2026-12-13): a pasted skin-tone emoji just said No emoji match"
   }
  ]
 }

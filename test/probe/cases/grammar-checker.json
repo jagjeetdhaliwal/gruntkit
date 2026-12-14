@@ -232,6 +232,22 @@
    },
    "outcome": "ok",
    "timeoutMs": 120000
+  },
+  {
+   "id": "n-corrected-copy-sure-fixes",
+   "kind": "normal",
+   "title": "foreign words and Enhancement hints stay as typed in the corrected copy",
+   "args": {
+    "input": "The crème brûlée were delicious. I was very hungry."
+   },
+   "expect": {
+    "data": {
+     "corrected": "The crème brûlée were delicious. I was very hungry.",
+     "applied": 0
+    },
+    "matches": "^(?![\\s\\S]*`)"
+   },
+   "source": "by-hand review (2026-12-13): the corrected copy read 'The creme bale were delicious. I was starving.'; messages showed Markdown backticks"
   }
  ]
 }

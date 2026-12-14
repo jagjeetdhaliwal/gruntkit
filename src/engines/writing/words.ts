@@ -285,14 +285,20 @@ export const readabilityScore: Engine = {
       averageSyllablesPerWord: round(spw, 2),
       band: EASE_BANDS.find(([min]) => ease >= min)![1],
     };
+    // The formulas run past their scales on very easy or very hard text (a grade of -0.6, an ease of 109). The text
+    // shows them clamped to the scale, grades from 0 and ease from 0 to 100; data keeps the raw values.
+    const grade = (n: number) => String(Math.max(0, n));
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const text = [
-      `Flesch reading ease: ${data.fleschReadingEase} (${data.band})`,
-      `Flesch-Kincaid grade: ${data.fleschKincaidGrade}`,
-      `Gunning fog: ${data.gunningFog}`,
-      `SMOG: ${data.smog}`,
-      `Coleman-Liau: ${data.colemanLiau}`,
-      `Automated readability index: ${data.automatedReadabilityIndex}`,
-      `${W} words, ${sentences} sentence${sentences === 1 ? '' : 's'}, ${syllableTotal} syllables (${polysyllables} words of three or more)`,
+      `Flesch reading ease: ${Math.min(100, Math.max(0, data.fleschReadingEase))} of 100, higher is easier (${data.band})`,
+      `Flesch-Kincaid grade: ${grade(data.fleschKincaidGrade)}`,
+      `Gunning fog: ${grade(data.gunningFog)}`,
+      `SMOG: ${grade(data.smog)}`,
+      `Coleman-Liau: ${grade(data.colemanLiau)}`,
+      `Automated readability index: ${grade(data.automatedReadabilityIndex)}`,
+      'Grades are US school years: 8 means a reader of about 13 or 14 can follow the text.',
+      `${plural(W, 'word')}, ${plural(sentences, 'sentence')}, ${plural(syllableTotal, 'syllable')} (${polysyllables} word${polysyllables === 1 ? '' : 's'} of three or more)`,
+      ...(W < 100 || sentences < 3 ? ['The text is short (under 100 words or 3 sentences), so these scores are only rough.'] : []),
     ].join('\n');
     return { text, data };
   },

@@ -62,6 +62,6 @@ export const officeTextExamples: Examples = {
     { title: 'pictures saved beside the Markdown', args: { input: DOCX }, expect: { files: { count: 2 }, contains: ['![](images/image1.png)'] } },
   ],
   'odt-to-text': [
-    { args: { input: { fixture: 'odt' } }, expect: { text: 'Meeting notes\n\nWe agreed on a new plan.[1]\n\n1. Book the room\n2. Send invites\n\nOwner\tAda\n\n1. See the minutes.' } },
+    { args: { input: { fixture: 'odt' } }, expect: { text: 'Meeting notes\n\nWe agreed on a new plan.[1]\n\n1. Book the room\n2. Send invites\n\nOwner\tAda\n\nNotes\n\n[1] See the minutes.' } },
   ],
 };

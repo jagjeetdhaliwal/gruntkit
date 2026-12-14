@@ -9,7 +9,7 @@
  {"page": "text-columns", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (column 2 of log lines); CSV with accents, columns 1,3 joined by ' — ' plus a short line; columns 'abc'; delimiter custom with no custom delimiter",
   "issues": [
    {"severity": "copy", "where": "error after choosing Delimiter 'custom' and leaving Custom delimiter empty", "what": "The refusal reads 'Give \"customDelimiter\" when delimiter is custom': it names the internal parameter, not the 'Custom delimiter' box the person sees (src/engines/writing/transform.ts, textColumns.run). Other errors in this batch do the same, less badly: '\"overlap\" must be smaller than \"size\"' (split-text), 'tabSize must be a whole number from 1 to 16' (tabs-to-spaces).",
-    "suggestion": "Word it as 'Type the text that separates the fields in Custom delimiter, or pick another Delimiter.'"}
+    "suggestion": "Word it as 'Type the text that separates the fields in Custom delimiter, or pick another Delimiter.'", "fixed": true}
   ]},
  {"page": "line-filter", "status": "pass", "checked": "2026-12-13", "tried": "example 1; 4 log lines with emoji, 'error|warn' (case-insensitive, kept WARN and ERROR only); regex '([a-' (clear 'not a valid regular expression' refusal)"},
  {"page": "split-text", "status": "pass", "checked": "2026-12-13", "tried": "example 1; prose by sentences size 2 overlap 1 (4 correct chunks with overlap); overlap equal to size (refused: overlap must be smaller than size)"},
@@ -18,7 +18,7 @@
  {"page": "unicode-normalize", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 'cafe'+combining acute and 'ﬁnance' NFC compared with precomposed 'café finance'; NFKC on ﬁ, ①, full-width Hello, x² compared with plain text",
   "issues": [
    {"severity": "bug", "where": "result panel", "what": "The description promises it 'reports whether anything changed and can check two strings', and the page has a 'Compare with' box, but the result shows only the normalised text. Whether it changed and whether the two strings match (data.changed, data.equalAsTyped, data.equalAfterNormalising in src/engines/writing/transform.ts unicodeNormalize) never appear on the page; a person who fills in Compare with gets no answer to their question. Since the normalised text looks identical to the input, the page seems to do nothing.",
-    "suggestion": "Put the verdicts in the text result (or tiles): 'Changed: yes (6 → 5 code points)', 'Compared text: different as typed, the same after NFC'."}
+    "suggestion": "Put the verdicts in the text result (or tiles): 'Changed: yes (6 → 5 code points)', 'Compared text: different as typed, the same after NFC'.", "fixed": true}
   ]},
  {"page": "word-frequency", "status": "pass", "checked": "2026-12-13", "tried": "example 1; French-flavoured prose with emoji plus 'the café, the CAFÉ' with skip common words (café counted 4 across cases, percentages right)"},
  {"page": "keyword-density", "status": "pass", "checked": "2026-12-13", "tried": "example 1 (automatic one/two/three-word lists); product copy with keywords 'leather wallet', 'handmade', 'Porto' (exact-phrase counts and densities right)"},
@@ -26,9 +26,9 @@
  {"page": "readability-score", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (two short sentences); dense legal paragraph; 'Hi'; three emoji",
   "issues": [
    {"severity": "ux", "where": "result, worked example and short text", "what": "Scores fall outside any meaningful range with no explanation: the worked example itself shows 'Flesch-Kincaid grade: -0.6', 'Coleman-Liau: -4.6', 'Automated readability index: -5.4' and a reading ease of 109; 'Hi' gives ease 121.2 and Coleman-Liau -33.6; legal text gives ease -66.4. The grade numbers are also never explained (they are US school grade levels). A person cannot tell what a negative grade means. The hint asks for 'a few sentences at least' but one word is scored without a warning.",
-    "suggestion": "Clamp grade levels at 0 and reading ease to 0–100 in the text (keep raw values in JSON), add a short gloss ('grade = US school year needed'), and add a note when the text is under ~100 words or 3 sentences that the scores are unreliable."},
+    "suggestion": "Clamp grade levels at 0 and reading ease to 0–100 in the text (keep raw values in JSON), add a short gloss ('grade = US school year needed'), and add a note when the text is under ~100 words or 3 sentences that the scores are unreliable.", "fixed": true},
    {"severity": "copy", "where": "last result line", "what": "Plurals are not handled: 'Hi' gives '1 words, 1 sentence, 1 syllables'. In src/engines/writing/words.ts readabilityScore, sentences is pluralised but words and syllables are not.",
-    "suggestion": "Pluralise words and syllables the same way as sentence."}
+    "suggestion": "Pluralise words and syllables the same way as sentence.", "fixed": true}
   ]},
  {"page": "passive-voice-finder", "status": "pass", "checked": "2026-12-13", "tried": "example 1; six sentences mixing true passives, 'got married' and 'is interested' (rightly not flagged) and 'has been rejected — it was considered'"},
  {"page": "syllable-counter", "status": "pass", "checked": "2026-12-13", "tried": "example 1; Bashō haiku with 5,7,5 pattern and words shown (fits); 'Zoë café naïve Gruntkit' (estimated, with a clear note)"},
@@ -37,9 +37,9 @@
  {"page": "text-to-table", "status": "issues", "checked": "2026-12-13", "tried": "example 1; tab-separated menu with accents, emoji and a long Notes cell as unicode box table (desktop and phone); quoted CSV to HTML; one line with no delimiter",
   "issues": [
    {"severity": "bug", "where": "result panel, desktop and phone, formats unicode/ascii/markdown", "what": "The result box wraps long lines, so any table wider than the narrow result pane (about 40 characters on desktop, fewer on a phone) is shown as a broken jumble of border pieces: the top border, every row with a long cell and the bottom border spill onto the next line. The same happens in the 'Use it from an AI agent' block. The table text itself is right, but nobody can check it on the page. Cause: the engine has no display: { pre: true }, so the output <pre> keeps class output-text with white-space: pre-wrap (web/src/style.css line 321) instead of keep-lines (line 481), which ascii-art-text uses.",
-    "suggestion": "Set display: { pre: true } on textToTable (src/engines/writing/lists.ts) so the table scrolls sideways instead of wrapping. The same fix is needed for folder-tree, and probably tabs-to-spaces and text-columns."},
+    "suggestion": "Set display: { pre: true } on textToTable (src/engines/writing/lists.ts) so the table scrolls sideways instead of wrapping. The same fix is needed for folder-tree, and probably tabs-to-spaces and text-columns.", "fixed": true},
    {"severity": "ux", "where": "unicode and ascii formats with an emoji in a cell", "what": "Column widths count an emoji (🍵) as one character, but it is two columns wide in monospace fonts, so the right border of that row sits one place out of line with the rest.",
-    "suggestion": "Measure cell width in display columns (count wide East Asian and emoji characters as 2) when padding."}
+    "suggestion": "Measure cell width in display columns (count wide East Asian and emoji characters as 2) when padding.", "fixed": true}
   ]},
  {"page": "word-cloud", "status": "issues", "checked": "2026-12-13", "tried": "example 1; ~60-word café paragraph with accents and an emoji (cloud preview right: café/coffee biggest, emoji dropped)",
   "issues": [
@@ -54,19 +54,19 @@
  {"page": "nato-alphabet", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 'Booking ref: ZX-9Ö7 é' with ICAO digits; read 'Zulu Xray Dash Niner Oscar Seven' (ZX-9O7, right); read 'banana phone'",
   "issues": [
    {"severity": "ux", "where": "Direction 'read', words that are not code words", "what": "Reading 'banana phone' gives just '??' marked Done, with no message. A person who mistypes one word ('Fokstrot') gets a '?' in the middle of their code with no hint which word was not understood.",
-    "suggestion": "Add a line such as 'Not code words: banana, phone (shown as ?)'."}
+    "suggestion": "Add a line such as 'Not code words: banana, phone (shown as ?)'.", "fixed": true}
   ]},
  {"page": "braille-translator", "status": "issues", "checked": "2026-12-13", "tried": "example 1; 'Café № 42 — Zoë says \"hi\"! 🙂' to Braille; Braille cells including ⠿ back to text",
   "issues": [
    {"severity": "ux", "where": "result, characters it does not translate", "what": "Characters it has no Braille for are copied into the Braille output silently: '№', the em dash '—' and the emoji appear as-is among the cells, and reading back an unknown cell leaves it in the text ('Caf⠿ 42'). Someone preparing Braille for a reader will not notice the gaps.",
-    "suggestion": "Add a note listing characters left untranslated (and cells not understood when reading back); consider the UEB dash ⠠⠤ for — and –."}
+    "suggestion": "Add a note listing characters left untranslated (and cells not understood when reading back); consider the UEB dash ⠠⠤ for — and –.", "fixed": true}
   ]},
  {"page": "encoding-converter", "status": "issues", "checked": "2026-12-13", "tried": "example 1 (prices.csv); my own Windows-1252 CSV with ë, é, € and CRLF, BOM on, line endings LF (download right); a PNG file; an empty .txt; a UTF-8 file containing mojibake",
   "issues": [
    {"severity": "bug", "where": "result, binary file", "what": "A PNG (with NUL bytes) is accepted, 'assumed Windows-1252' and re-encoded; the page offers 'Download fake.png' as text/plain, which is now a broken image file with the original name. No warning that the file is not text.",
-    "suggestion": "Refuse files with NUL bytes or a known binary signature: 'fake.png looks like an image, not a text file.'"},
+    "suggestion": "Refuse files with NUL bytes or a known binary signature: 'fake.png looks like an image, not a text file.'", "fixed": true},
    {"severity": "ux", "where": "download button", "what": "The converted file has exactly the input's name (latin1.csv, prices.csv), so saving it next to the original overwrites it or becomes 'latin1 (1).csv'.",
-    "suggestion": "Name it latin1-utf8.csv."},
+    "suggestion": "Name it latin1-utf8.csv.", "fixed": true},
    {"severity": "copy", "where": "Bom checkbox label and result line", "what": "The checkbox is labelled 'Bom' (web/src/labels.ts has acronyms such as crlf but not bom). The result's first line is a run-on with a sentence in parentheses and an ASCII arrow: 'latin1.csv: windows-1252 (not valid UTF-8; assumed ... Choose another if letters look wrong) -> UTF-8 with BOM'.",
     "suggestion": "Label it 'Add BOM (for Excel)'; split the result into 'Read as Windows-1252 (guessed: the file is not UTF-8). Choose another From if letters look wrong.' and 'Saved as UTF-8 with BOM'."}
   ]},
@@ -76,7 +76,7 @@
    {"severity": "bug", "where": "Open file into the Input box", "what": "Open file does not keep CR LF either: tool-page.ts (opener, ~line 441) does field.control.value = await file.text(), and reading a textarea's value normalises every CR LF and lone CR to LF. Opening a CR LF CSV gives a textarea value of 'name,city\\nZoë,Montréal\\n…' (checked in the browser). So on the web page this tool never sees the original endings: converting from CRLF or CR is impossible, 'mixed' can never be detected, and the 'report which kinds the text had' in the description would always say LF. The known issue says CR LF can arrive through Open file; for this tool it cannot.",
     "suggestion": "Keep the raw file text beside the textarea (e.g. field.raw, cleared on user edit) and pass it to the engine, or make this tool take a file input like encoding-converter."},
    {"severity": "ux", "where": "result panel", "what": "The result shows only the converted text (which looks identical to the input). The counts of CRLF/LF/CR before, and whether the text was mixed, exist in the result data (src/engines/textfix/layout.ts lineEndings) but are not shown, and there is no download, so the converted endings can only leave via the clipboard, where many apps re-normalise them.",
-    "suggestion": "Show 'Had: 3 CRLF, 1 LF (mixed) → now 4 CRLF' and offer a download of the converted text."},
+    "suggestion": "Show 'Had: 3 CRLF, 1 LF (mixed) → now 4 CRLF' and offer a download of the converted text.", "fixed": true},
    {"severity": "copy", "where": "To and Line endings selects", "what": "Options show raw values 'lf', 'crlf', 'cr', and the hint starts with a lower-case 'lf: Unix, Linux and macOS (\\n). crlf: …'.",
     "suggestion": "Option text 'LF (Unix, macOS)', 'CR LF (Windows)', 'CR (classic Mac)'."}
   ]},
@@ -84,6 +84,6 @@
  {"page": "folder-tree", "status": "issues", "checked": "2026-12-13", "tried": "example 1; indented outline mixing spaces and a tab, unicode name with emoji, root 'my-app'; messy paths (./, //, leading /, ../) in ascii; five long real-world paths (desktop and phone)",
   "issues": [
    {"severity": "bug", "where": "result panel, phone (and desktop with long names)", "what": "Long file names wrap inside the result box, so the tree breaks: on a phone 'SidebarNavigationGroup.tsx' drops to the start of the next line under its '├──', and the │ guides no longer line up. The tree, which is meant to be pasted into a README, cannot be checked on the page. Same cause as text-to-table: no display: { pre: true } on the folderTree engine (src/engines/textfix/layout.ts), so output keeps white-space: pre-wrap.",
-    "suggestion": "Set display: { pre: true } so the tree scrolls sideways instead of wrapping."}
+    "suggestion": "Set display: { pre: true } so the tree scrolls sideways instead of wrapping.", "fixed": true}
   ]}
 ]

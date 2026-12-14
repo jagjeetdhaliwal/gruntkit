@@ -7,7 +7,7 @@ export const lineEndings: Engine = {
   id: 'line-endings',
   params: {
     input: { type: 'text', description: 'The text.', required: true },
-    to: { type: 'enum', values: ['lf', 'crlf', 'cr'], description: 'lf: Unix, Linux and macOS (\\n). crlf: Windows (\\r\\n). cr: classic Mac OS (\\r).', default: 'lf' },
+    to: { type: 'enum', values: ['lf', 'crlf', 'cr'], description: 'LF: Unix, Linux and macOS (\\n). CR LF: Windows (\\r\\n). CR: classic Mac OS (\\r).', default: 'lf' },
     finalNewline: { type: 'enum', values: ['keep', 'add', 'remove'], description: 'Whether the text should end with a line ending.', default: 'keep' },
   },
   run({ input, to, finalNewline }) {

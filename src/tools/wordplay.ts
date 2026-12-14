@@ -14,7 +14,7 @@ export const wordplayTools: Tool[] = [
   defineTool(languageDetect, { id: 'language-detector', name: 'Language Detector', category: 'text',
     description: 'Tell which language a text is in: 18 languages by their own script and 29 more by their most common words and accented letters, with the runners-up.',
     keywords: ['detect language', 'what language is this', 'identify language', 'language identifier', 'which language'] }),
-  defineTool(bibtexFormatter, { id: 'bibtex-formatter', name: 'BibTeX Formatter and to APA', category: 'text',
+  defineTool(bibtexFormatter, { id: 'bibtex-formatter', name: 'BibTeX Formatter and Reference List', category: 'text',
     description: 'Tidy a .bib file (aligned fields, braces, sorted entries, duplicate keys flagged) or turn its entries into an APA, MLA, Chicago or Harvard reference list.',
     keywords: ['bibtex', 'bib file', 'bibtex to apa', 'reference list', 'bibliography', 'latex citations', 'google scholar bibtex'] }),
   defineTool(crosswordHelp, { id: 'crossword-helper', name: 'Crossword Helper', category: 'text',

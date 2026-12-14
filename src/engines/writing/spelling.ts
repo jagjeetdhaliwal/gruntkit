@@ -34,7 +34,8 @@ export const natoAlphabet: Engine = {
         if (found === undefined) { unknown.push(code); return '?'; }
         return found;
       }).join('')).join(' ')).join('\n');
-      return { text: out, data: { unknown } };
+      const note = unknown.length ? `Not code words: ${[...new Set(unknown)].join(', ')} (shown as ?).` : undefined;
+      return { text: out, data: { unknown }, ...(note ? { note } : {}) };
     }
     const say = (char: string): string | undefined => {
       const upper = char.toUpperCase();
@@ -68,6 +69,8 @@ const PUNCTUATION: Record<string, string> = {
   '[': cell('46') + cell('126'), ']': cell('46') + cell('345'), '{': cell('456') + cell('126'), '}': cell('456') + cell('345'),
   '<': cell('4') + cell('126'), '>': cell('4') + cell('345'), '\\': cell('456') + cell('16'), '^': cell('4') + cell('26'), '_': cell('46') + cell('36'),
   '|': cell('456') + cell('1256'), '~': cell('4') + cell('35'), '…': cell('256').repeat(3),
+  // UEB dash (en dash) and long dash (em dash).
+  '\u2013': cell('6') + cell('36'), '\u2014': cell('5') + cell('6') + cell('36'),
 };
 const DIGIT_CELLS = 'jabcdefghi'; // 0 is j, 1 is a, … 9 is i.
 
@@ -208,10 +211,13 @@ export const brailleTranslator: Engine = {
     const reading = direction === 'from-braille' || (direction === 'auto' && visible > 0 && brailleCells / visible > 0.5);
     if (reading) {
       const result = fromBraille(text);
-      return { text: result.text, data: { direction: 'from-braille', unknownCells: result.unknown } };
+      const note = result.unknown.length ? `Cells not understood, left as they are: ${result.unknown.join(' ')}` : undefined;
+      return { text: result.text, data: { direction: 'from-braille', unknownCells: result.unknown }, ...(note ? { note } : {}) };
     }
     if (text.trim() === '') throw new ToolError('Type some text to translate');
     const result = toBraille(text);
-    return { text: result.braille, data: { direction: 'to-braille', cells: [...result.braille].filter((c) => c >= '⠀').length, unsupported: result.unsupported } };
+    // Characters with no Braille sign are copied as they are; the note names them so a reader is not handed gaps.
+    const note = result.unsupported.length ? `No Braille for ${result.unsupported.map((c) => `"${c}"`).join(', ')}: copied into the result as is.` : undefined;
+    return { text: result.braille, data: { direction: 'to-braille', cells: [...result.braille].filter((c) => c >= '⠀').length, unsupported: result.unsupported }, ...(note ? { note } : {}) };
   },
 };

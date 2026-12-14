@@ -687,9 +687,9 @@ export const rtfConvert: Engine = {
   id: 'rtf-convert',
   outputsFiles: true,
   params: {
-    input: { type: 'file', required: true, accept: ['.rtf', 'application/rtf', 'text/rtf', '.bin'], description: 'An RTF file, or a compressed RTF body ("LZFu" or "MELA" header, as stored in an Outlook message\'s PR_RTF_COMPRESSED property).' },
+    input: { type: 'file', required: true, accept: ['.rtf', 'application/rtf', 'text/rtf', '.bin'], description: 'An .rtf file (from Word, WordPad or an Outlook email). A compressed RTF body taken out of an Outlook message (PR_RTF_COMPRESSED, "LZFu" or "MELA" header) also works.' },
     to: { type: 'enum', values: ['html', 'text'], default: 'html', description: 'What to produce: HTML or plain text.' },
-    encapsulated: { type: 'boolean', default: true, description: 'When Outlook stored the original HTML or text inside the RTF (\\fromhtml1 or \\fromtext), return that original. Off converts the RTF itself.' },
+    encapsulated: { type: 'boolean', default: true, description: 'Use the original email HTML or text when Outlook kept it inside the RTF (\\fromhtml1 or \\fromtext). Off converts the RTF itself.' },
     save: { type: 'boolean', default: false, description: 'Also return the result as a file (.html or .txt).' },
   },
   run(args) {

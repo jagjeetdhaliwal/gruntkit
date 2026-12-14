@@ -168,6 +168,23 @@
    },
    "outcome": "either",
    "timeoutMs": 120000
+  },
+  {
+   "id": "n-citations-kept",
+   "kind": "normal",
+   "title": "\\cite without a bibliography is kept as text and reported",
+   "args": {
+    "input": "See \\cite{knuth1984} and our site."
+   },
+   "expect": {
+    "contains": [
+     "1 citation kept as text in brackets (knuth1984)"
+    ],
+    "files": {
+     "count": 1
+    }
+   },
+   "source": "by-hand review (2026-12-13): \\cite{knuth1984} vanished from the Word file without notice"
   }
  ]
 }

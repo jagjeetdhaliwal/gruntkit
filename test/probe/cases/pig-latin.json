@@ -2,7 +2,7 @@
  "tool": "pig-latin",
  "testedBy": "text tester (agent), text/lines symbols study fancy spell",
  "updated": "2026-12-12",
- "notes": "Open: words are matched as ASCII letters only, so caf\u00e9 becomes afcay\u00e9 and na\u00efve becomes anay\u00efevay (e-accented). Apostrophes are dropped (don't becomes ontday), which the description does not promise either way.",
+ "notes": "Open: words are matched as ASCII letters only, so café becomes afcayé and naïve becomes anayïevay (e-accented). Apostrophes are dropped (don't becomes ontday), which the description does not promise either way.",
  "cases": [
   {
    "id": "n-sentence",
@@ -26,7 +26,7 @@
    "expect": {
     "text": "ingstray oolschay aresquay eenquay"
    },
-   "source": "Pig Latin rules as described: leading consonants (qu together, y a vowel after the first letter) move to the end + ay; vowel-initial words + way; string\u2192ingstray from the tool description"
+   "source": "Pig Latin rules as described: leading consonants (qu together, y a vowel after the first letter) move to the end + ay; vowel-initial words + way; string→ingstray from the tool description"
   },
   {
    "id": "n-y",
@@ -77,24 +77,24 @@
   {
    "id": "e-accented",
    "kind": "edge",
-   "title": "accented letters belong to the word: caf\u00e9 should not be cut into caf + \u00e9",
+   "title": "accented letters belong to the word: café should not be cut into caf + é",
    "args": {
-    "input": "caf\u00e9"
+    "input": "café"
    },
    "expect": {
-    "text": "af\u00e9cay"
+    "text": "afécay"
    },
-   "source": "Pig Latin rule applied to the whole word caf\u00e9: c moves to the end"
+   "source": "Pig Latin rule applied to the whole word café: c moves to the end"
   },
   {
    "id": "e-crlf-numbers",
    "kind": "edge",
    "title": "numbers, emoji and line endings pass through",
    "args": {
-    "input": "pig 42\r\n\ud83d\udc37\rox"
+    "input": "pig 42\r\n🐷\rox"
    },
    "expect": {
-    "text": "igpay 42\r\n\ud83d\udc37\roxway"
+    "text": "igpay 42\r\n🐷\roxway"
    },
    "source": "Pig Latin rules as described: leading consonants (qu together, y a vowel after the first letter) move to the end + ay; vowel-initial words + way"
   },
@@ -130,6 +130,18 @@
     "input": "!!! 123 ???"
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-curly-apostrophe",
+   "kind": "normal",
+   "title": "a curly apostrophe stays inside the word",
+   "args": {
+    "input": "don’t Élodie’s"
+   },
+   "expect": {
+    "text": "ontday Élodiesway"
+   },
+   "source": "by-hand review (2026-12-13): don’t became onday’tay; same result as the straight apostrophe"
   }
  ]
 }

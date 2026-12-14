@@ -87,14 +87,20 @@ export const extractNumbers: Engine = {
   id: 'extract-numbers',
   params: {
     input: { type: 'text', description: 'The text to search.', required: true },
-    thousands: { type: 'boolean', description: 'Read commas between groups of three digits as thousands separators ("1,234,567" is one number).', default: false },
+    decimal: { type: 'enum', values: ['dot', 'comma'], description: 'The decimal mark: dot (1,234.56) or comma (1.234,56 or 1 234,56, as in much of Europe).', default: 'dot' },
+    thousands: { type: 'boolean', description: 'Read thousands separators between groups of three digits, so "1,234,567" is one number (with a decimal comma: "1.234.567" or "1 234 567").', default: false },
   },
-  run({ input, thousands }) {
-    const body = thousands ? '(?:\\d{1,3}(?:,\\d{3})+(?!\\d)|\\d+)' : '\\d+';
+  run({ input, thousands, decimal }) {
+    const comma = decimal === 'comma';
+    // With a decimal comma, groups are split by a dot or a space (also the no-break and narrow no-break spaces).
+    const group = comma ? '[. \\u00a0\\u202f]' : ',';
+    const point = comma ? ',' : '\\.';
+    const body = thousands ? `(?:\\d{1,3}(?:${group}\\d{3})+(?!\\d)|\\d+)` : '\\d+';
+    const plain = (match: string) => (comma ? match.replace(/[. \u00a0\u202f]/g, '').replace(',', '.') : match.replace(/,/g, ''));
     // The minus may be the typographic one (U+2212, as in "−4 °C") or a hyphen; values read either as negative.
-    const pattern = new RegExp(`(?:(?<![\\p{L}\\p{N}])[-\u2212])?${body}(?:\\.\\d+)?`, 'gu');
+    const pattern = new RegExp(`(?:(?<![\\p{L}\\p{N}])[-\u2212])?${body}(?:${point}\\d+)?`, 'gu');
     const matches = all(input, pattern).map((m) => m.text);
-    const values = matches.map((match) => Number(match.replace(/,/g, '').replace('\u2212', '-')));
+    const values = matches.map((match) => Number(plain(match).replace('\u2212', '-')));
     return { text: matches.join('\n'), data: { count: matches.length, matches, values } };
   },
 };

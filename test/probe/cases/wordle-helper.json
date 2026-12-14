@@ -200,6 +200,19 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-crude-words-last",
+   "kind": "normal",
+   "title": "swear words are not ranked among the common candidates",
+   "args": {
+    "guesses": "crane ybbbb",
+    "limit": 20
+   },
+   "expect": {
+    "text": "Candidates (169): music, which, touch, lucky, quick, stick, stuck, focus, bucks, block, shock, witch, sucks, stock, thick, pitch, socks, dutch, topic, spicy … and 149 more"
+   },
+   "source": "by-hand review (2026-12-13): bitch, fucks and dicks were among the first 30 candidates"
   }
  ]
 }

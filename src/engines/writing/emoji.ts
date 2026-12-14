@@ -70,6 +70,40 @@ const EXTRA: Record<string, string> = {
   '1f9f8': 'teddy bear', '1fa77': 'love heart pink', '1fa75': 'love heart light blue', '1fa76': 'love heart grey',
 };
 
+// The CLDR short names people know (what phones show), where they differ from the old Unicode character name:
+// U+2764 is "heavy black heart" in Unicode but "red heart" everywhere else. The Unicode name stays searchable.
+const CLDR: Record<string, string> = {
+  '2764': 'red heart', '2665': 'heart suit', '2763': 'heart exclamation', '263a': 'smiling face', '2639': 'frowning face',
+  '1f603': 'grinning face with big eyes', '1f604': 'grinning face with smiling eyes', '1f601': 'beaming face with smiling eyes',
+  '1f606': 'grinning squinting face', '1f605': 'grinning face with sweat', '1f970': 'smiling face with hearts',
+  '1f60d': 'smiling face with heart-eyes', '1f929': 'star-struck', '1f618': 'face blowing a kiss', '1f60b': 'face savoring food',
+  '1f61b': 'face with tongue', '1f61c': 'winking face with tongue', '1f92a': 'zany face', '1f61d': 'squinting face with tongue',
+  '1f917': 'smiling face with open hands', '1f92d': 'face with hand over mouth', '1f92b': 'shushing face', '1f928': 'face with raised eyebrow',
+  '1f92e': 'face vomiting', '1f975': 'hot face', '1f976': 'cold face', '1f974': 'woozy face', '1f635': 'face with crossed-out eyes',
+  '1f92f': 'exploding head', '1f920': 'cowboy hat face', '1f973': 'partying face', '1f97a': 'pleading face', '1f630': 'anxious face with sweat',
+  '1f625': 'sad but relieved face', '1f613': 'downcast face with sweat', '1f624': 'face with steam from nose', '1f621': 'enraged face',
+  '1f92c': 'face with symbols on mouth', '1f47f': 'angry face with horns', '1f479': 'ogre', '1f47a': 'goblin', '1f47d': 'alien',
+  '1f916': 'robot', '1f63a': 'grinning cat', '1f638': 'grinning cat with smiling eyes', '1f639': 'cat with tears of joy',
+  '1f63b': 'smiling cat with heart-eyes', '1f63c': 'cat with wry smile', '1f63d': 'kissing cat', '1f640': 'weary cat', '1f63f': 'crying cat',
+  '1f63e': 'pouting cat', '1f4af': 'hundred points', '1f4a5': 'collision', '1f4ab': 'dizzy', '1f4a6': 'sweat droplets', '1f4a8': 'dashing away',
+  '1f4a4': 'zzz', '1f44b': 'waving hand', '1f590': 'hand with fingers splayed', '1f596': 'vulcan salute', '1f44c': 'OK hand',
+  '1f91e': 'crossed fingers', '1f91f': 'love-you gesture', '1f448': 'backhand index pointing left', '1f449': 'backhand index pointing right',
+  '1f446': 'backhand index pointing up', '1f447': 'backhand index pointing down', '1f595': 'middle finger', '261d': 'index pointing up',
+  '1f44d': 'thumbs up', '1f44e': 'thumbs down', '1f44a': 'oncoming fist', '1f44f': 'clapping hands', '1f64c': 'raising hands',
+  '1f450': 'open hands', '1f64f': 'folded hands', '1f937': 'person shrugging', '1f926': 'person facepalming', '1f64b': 'person raising hand',
+  '1f647': 'person bowing', '1f483': 'woman dancing', '1f6b6': 'person walking', '1f3c3': 'person running', '2b50': 'star',
+  '26a1': 'high voltage', '2600': 'sun', '1f30d': 'globe showing Europe-Africa', '1f30e': 'globe showing Americas', '1f30f': 'globe showing Asia-Australia',
+  '1f381': 'wrapped gift', '1f947': '1st place medal', '1f948': '2nd place medal', '1f949': '3rd place medal', '1f3af': 'bullseye',
+  '2705': 'check mark button', '2714': 'check mark', '274e': 'cross mark button', '2753': 'red question mark', '2757': 'red exclamation mark',
+  '26a0': 'warning', '1f6ab': 'prohibited', '1f4b5': 'dollar banknote', '1f4c8': 'chart increasing', '1f4c9': 'chart decreasing',
+  '231b': 'hourglass done', '23f3': 'hourglass not done', '1f4a1': 'light bulb', '1f50d': 'magnifying glass tilted left',
+  '1f50e': 'magnifying glass tilted right', '1f512': 'locked', '1f513': 'unlocked', '1f4bb': 'laptop', '1f4e7': 'e-mail',
+  '1f4e9': 'envelope with arrow', '1f3b6': 'musical notes', '1f3a7': 'headphone', '26bd': 'soccer ball', '1f3c0': 'basketball',
+  '1f197': 'OK button', '1f646': 'person gesturing OK', '1f645': 'person gesturing NO', '1f98a': 'fox', '1f43b': 'bear', '1f43c': 'panda', '1f981': 'lion', '1f984': 'unicorn', '1f346': 'eggplant', '1f355': 'pizza',
+  '1f35c': 'steaming bowl', '2615': 'hot beverage', '1f375': 'teacup without handle', '1f3e0': 'house', '1f6cc': 'person in bed',
+  '1f48e': 'gem stone', '1f0cf': 'joker', '1f6a9': 'triangular flag', '1f3b2': 'game die', '1f697': 'automobile',
+};
+
 let all: Emoji[] | undefined;
 export function emojiList(): Emoji[] {
   all ??= EMOJI_DATA.trim().split('\n').map((line) => {
@@ -77,7 +111,11 @@ export function emojiList(): Emoji[] {
     const text = line.startsWith('+');
     const hex = line.slice(text ? 1 : 0, space);
     const char = String.fromCodePoint(parseInt(hex, 16)) + (text ? '️' : '');
-    return { char, code: `U+${hex.toUpperCase().padStart(4, '0')}`, name: line.slice(space + 1), extra: EXTRA[hex] ?? '' };
+    const unicode = line.slice(space + 1);
+    const name = CLDR[hex] ?? unicode;
+    // The old Unicode name stays a search word, so "heavy black heart" still finds the red heart.
+    const extra = [EXTRA[hex] ?? '', name === unicode ? '' : unicode.toLowerCase()].filter(Boolean).join(' ');
+    return { char, code: `U+${hex.toUpperCase().padStart(4, '0')}`, name, extra };
   });
   return all;
 }
@@ -92,7 +130,7 @@ export function findEmoji(query: string): Emoji[] {
   // Hyphens and underscores separate words too, so "thumbs-up" finds the thumbs up sign.
   const words = q.split(/[\s,_-]+/).filter(Boolean);
   const score = (e: Emoji): number => {
-    const nameWords = e.name.split(/[\s-]+/);
+    const nameWords = e.name.toLowerCase().split(/[\s-]+/);
     const extraWords = e.extra.split(' ');
     let total = 0;
     for (const word of words) {
@@ -111,6 +149,29 @@ export function findEmoji(query: string): Emoji[] {
     .map((x) => x.e);
 }
 
+const SKIN_TONES = ['light', 'medium-light', 'medium', 'medium-dark', 'dark'];
+
+/**
+ * Name the parts of a pasted emoji sequence the list does not cover (skin tone, flag, joined emoji), one line per
+ * part; undefined when the text is not such a sequence.
+ */
+function sequenceParts(text: string): string[] | undefined {
+  if (!/[\u200d\u{1F3FB}-\u{1F3FF}\p{Regional_Indicator}\u{E0020}-\u{E007F}]/u.test(text)) return undefined;
+  const lines: string[] = [];
+  const flag = [...text].filter((ch) => /\p{Regional_Indicator}/u.test(ch)).map((ch) => String.fromCharCode(ch.codePointAt(0)! - 0x1f1e6 + 65)).join('');
+  if (flag) lines.push(`flag of the country or region with the code ${flag}`);
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    const hex = cp.toString(16).toUpperCase().padStart(4, '0');
+    if (cp >= 0x1f3fb && cp <= 0x1f3ff) lines.push(`${ch}\tU+${hex}\t${SKIN_TONES[cp - 0x1f3fb]} skin tone`);
+    else if (/\p{Extended_Pictographic}/u.test(ch)) {
+      const known = emojiList().find((e) => e.char.replace(/\uFE0F/g, '') === ch);
+      lines.push(`${known?.char ?? ch}\tU+${hex}\t${known?.name ?? 'emoji not in the list'}`);
+    }
+  }
+  return lines.length ? lines : undefined;
+}
+
 export const emojiSearch: Engine = {
   id: 'emoji-search',
   params: {
@@ -122,7 +183,12 @@ export const emojiSearch: Engine = {
     if (String(query).trim() === '') throw new ToolError('Type a word to search for, such as "heart"');
     const found = findEmoji(String(query));
     const shown = found.slice(0, limit);
-    if (found.length === 0) return { text: `No emoji match "${String(query).trim()}".`, data: { count: 0, emoji: [] } };
+    if (found.length === 0) {
+      const typed = String(query).trim();
+      const parts = sequenceParts(typed);
+      if (parts) return { text: `${typed} is a sequence that is not listed on its own; it is built from:\n${parts.join('\n')}`, data: { count: 0, emoji: [] } };
+      return { text: `No emoji match "${typed}". Skin-tone, flag and joined emoji (such as 👨‍👩‍👧) are not covered, only single emoji.`, data: { count: 0, emoji: [] } };
+    }
     const more = found.length > shown.length ? `\n(${found.length - shown.length} more; raise "limit" to see them)` : '';
     return {
       text: shown.map((e) => `${e.char}\t${e.code}\t${e.name}`).join('\n') + more,

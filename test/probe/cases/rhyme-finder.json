@@ -179,6 +179,41 @@
     }
    },
    "outcome": "either"
+  },
+  {
+   "id": "n-accented-word",
+   "kind": "normal",
+   "title": "an accented word is looked up without its accents",
+   "args": {
+    "word": "café",
+    "limit": 3
+   },
+   "expect": {
+    "contains": [
+     "cafe: rhyme sound"
+    ],
+    "data": {
+     "method": "sound"
+    }
+   },
+   "source": "by-hand review (2026-12-13): café was refused though cafe is in the dictionary"
+  },
+  {
+   "id": "n-near-keeps-r",
+   "kind": "normal",
+   "title": "near rhymes for heart keep the r (no dolled, alt)",
+   "args": {
+    "word": "heart",
+    "syllables": 1,
+    "limit": 2000
+   },
+   "expect": {
+    "contains": [
+     "Near, 1 syllable (44): hard, dark, card"
+    ],
+    "matches": "^(?![\\s\\S]*\\b(?:dolled|alt)\\b)"
+   },
+   "source": "by-hand review (2026-12-13): R and L were one consonant kind, so D AA L D counted as near"
   }
  ]
 }

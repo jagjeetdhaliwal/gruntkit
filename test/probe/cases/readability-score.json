@@ -154,6 +154,26 @@
     }
    },
    "source": "by hand"
+  },
+  {
+   "id": "n-short-clamped",
+   "kind": "normal",
+   "title": "one word: scores clamped to their scales, singular counts, a warning",
+   "args": {
+    "input": "Hi"
+   },
+   "expect": {
+    "contains": [
+     "Flesch reading ease: 100 of 100",
+     "Coleman-Liau: 0\n",
+     "1 word, 1 sentence, 1 syllable",
+     "only rough"
+    ],
+    "data": {
+     "colemanLiau": -33.6
+    }
+   },
+   "source": "by-hand review (2026-12-13): 'Hi' showed ease 121.2, Coleman-Liau -33.6 and '1 words, 1 syllables'"
   }
  ]
 }

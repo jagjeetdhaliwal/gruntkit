@@ -10,7 +10,7 @@ export const officeTextTools: Tool[] = [
     description: 'Turn a Word .docx into clean HTML: headings, paragraphs, bold and italic, nested lists, tables and pictures, without Word\'s styling clutter.',
     keywords: ['docx to html', 'word to html', 'convert word to web page', 'clean html from word', 'word to cms'] }),
   defineTool(docxToMarkdown, { id: 'docx-to-markdown', name: 'Word to Markdown', category: 'text',
-    description: 'Turn a Word .docx into Markdown for a wiki, docs site or notes app: headings, emphasis, lists, tables and links, with pictures saved beside it.',
+    description: 'Turn a Word .docx into Markdown for a wiki, docs site or notes app: headings, emphasis, lists, tables, links, quotations, code and footnotes, with pictures saved beside it.',
     keywords: ['docx to markdown', 'word to md', 'convert word to markdown', 'docx to md', 'word to wiki'] }),
   defineTool(odtToText, { id: 'odt-to-text', name: 'ODT to Text', category: 'text',
     description: 'Get the plain text out of an OpenDocument .odt file from LibreOffice Writer, OpenOffice or Google Docs, with lists, tables and notes.',

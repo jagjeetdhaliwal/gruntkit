@@ -23,10 +23,11 @@ const HAIKU = 'An old silent pond\nA frog jumps into the pond\nSplash! Silence a
 export const writingExamples: Examples = {
   // Emoji, kaomoji and special characters
   'emoji-search': [
-    { args: { query: 'thumbs up' }, expect: { text: '👍\tU+1F44D\tthumbs up sign', data: { count: 1 } }, source: 'Unicode: THUMBS UP SIGN' },
-    { title: 'a common word that is not in the name', args: { query: 'laugh', limit: 2 }, expect: { text: '😂\tU+1F602\tface with tears of joy\n🤣\tU+1F923\trolling on the floor laughing\n(2 more; raise "limit" to see them)', data: { count: 4 } }, source: 'Unicode: FACE WITH TEARS OF JOY, ROLLING ON THE FLOOR LAUGHING' },
-    { title: 'an emoji gives its name; text-style ones get the emoji selector', args: { query: '❤' }, expect: { text: '❤️\tU+2764\theavy black heart' }, source: 'Unicode: HEAVY BLACK HEART; U+2764 has text presentation by default' },
-    { title: 'nothing found', args: { query: 'zzqx' }, expect: { text: 'No emoji match "zzqx".', data: { count: 0 } } },
+    { args: { query: 'thumbs up' }, expect: { text: '👍\tU+1F44D\tthumbs up', data: { count: 1 } }, source: 'CLDR short name: thumbs up' },
+    { title: 'a common word that is not in the name', args: { query: 'laugh', limit: 2 }, expect: { text: '😆\tU+1F606\tgrinning squinting face\n😂\tU+1F602\tface with tears of joy\n(2 more; raise "limit" to see them)', data: { count: 4 } }, source: 'CLDR short names: grinning squinting face, face with tears of joy' },
+    { title: 'an emoji gives its name; text-style ones get the emoji selector', args: { query: '❤' }, expect: { text: '❤️\tU+2764\tred heart' }, source: 'CLDR short name: red heart (Unicode: HEAVY BLACK HEART); U+2764 has text presentation by default' },
+    { title: 'nothing found', args: { query: 'zzqx' }, expect: { text: 'No emoji match "zzqx". Skin-tone, flag and joined emoji (such as 👨‍👩‍👧) are not covered, only single emoji.', data: { count: 0 } } },
+    { title: 'a pasted skin-tone emoji is named by its parts', args: { query: '👋🏽' }, expect: { text: '👋🏽 is a sequence that is not listed on its own; it is built from:\n👋\tU+1F44B\twaving hand\n🏽\tU+1F3FD\tmedium skin tone', data: { count: 0 } }, source: 'CLDR: waving hand, medium skin tone' },
   ],
   kaomoji: [
     { args: { query: 'shrug' }, expect: { text: '¯\\_(ツ)_/¯\n┐(´～｀)┌\n╮(￣ω￣;)╭\n┐(￣ヘ￣)┌\n¯\\_(ಠ_ಠ)_/¯', data: { count: 5 } }, source: HAND },

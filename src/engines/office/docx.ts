@@ -9,9 +9,15 @@ import { pushAll } from '../extremes.ts';
 // Word documents: the text and structure of word/document.xml as paragraphs, lists, tables and
 // images. Nothing of Word's page layout is reproduced.
 
-interface RunStyle { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; caps?: boolean; hidden?: boolean; script?: 'super' | 'sub' }
+interface RunStyle { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; caps?: boolean; hidden?: boolean; script?: 'super' | 'sub'; code?: boolean }
 interface NumRef { numId: string; level: number }
-interface ParaStyle { run: RunStyle; heading?: number; num?: NumRef; align?: Align; breakBefore?: boolean }
+interface ParaStyle { run: RunStyle; heading?: number; num?: NumRef; align?: Align; breakBefore?: boolean; quote?: boolean; pre?: boolean }
+
+// Styles that mark quotations and code by name: Word's own (Quote, Block Text, HTML Preformatted, HTML Code)
+// and the ones pandoc writes (Block Text, Source Code, Verbatim Char).
+const QUOTE_STYLE = /^(?:quote|intense quote|block text)$/i;
+const CODE_PARAGRAPH = /^(?:source code|html preformatted|code|macro text)$/i;
+const CODE_RUN = /^(?:verbatim char|html code|html keyboard|html typewriter|code char|source code char|code)$/i;
 interface StyleDef { basedOn?: string; name: string; pPr?: XmlEl; rPr?: XmlEl }
 
 function readRunProps(rPr: XmlEl | undefined): RunStyle {
@@ -94,6 +100,8 @@ class Styles {
         if (outline !== undefined) result.heading = outline === -1 ? undefined : outline;
         else if (named) result.heading = Number(named[1]);
         else if (/^title$/i.test(def.name)) result.heading = 0;
+        if (QUOTE_STYLE.test(def.name)) result.quote = true;
+        if (CODE_PARAGRAPH.test(def.name)) result.pre = true;
         result.num = readNum(def.pPr) ?? result.num;
         result.align = readAlign(def.pPr) ?? result.align;
         const breakBefore = toggle(child(def.pPr, 'w:pageBreakBefore'), 'w:val');
@@ -109,7 +117,10 @@ class Styles {
     let result = this.runCache.get(id);
     if (!result) {
       result = {};
-      for (const def of this.chain(id)) Object.assign(result, readRunProps(def.rPr));
+      for (const def of this.chain(id)) {
+        Object.assign(result, readRunProps(def.rPr));
+        if (CODE_RUN.test(def.name)) result.code = true;
+      }
       this.runCache.set(id, result);
     }
     return result;
@@ -265,6 +276,9 @@ class Reader {
       if (hasText) {
         const block: TextBlock = { kind: 'text', spans: piece.spans, align };
         if (heading !== undefined) block.heading = Math.min(heading, 6);
+        else if (style.pre) block.pre = true;
+        // A quotation is indented with a bar beside it, as the HTML reader does for <blockquote>.
+        if (style.quote && heading === undefined) { block.bars = [4]; block.indent = 14; }
         if (first && num && num.numId !== '0') {
           const marker = this.numbering.marker(num);
           if (marker !== undefined) {
@@ -324,7 +338,7 @@ class Reader {
       sink.text({
         text: style.caps ? text.toUpperCase() : text,
         ...(style.bold ? { bold: true } : {}), ...(style.italic ? { italic: true } : {}), ...(style.underline ? { underline: true } : {}),
-        ...(style.strike ? { strike: true } : {}), ...(style.script ? { script: style.script } : {}), ...extra,
+        ...(style.strike ? { strike: true } : {}), ...(style.script ? { script: style.script } : {}), ...(style.code ? { code: true } : {}), ...extra,
       });
     };
     for (const node of run.children) {
@@ -460,7 +474,7 @@ const DROPPED = 'Dropped: fonts, font sizes, colours and highlighting, tabs and 
   + 'Tracked changes are printed as if all were accepted: inserted text is kept and deleted text is left out. A table inside a table cell is laid out as a table in that cell, up to 8 levels deep (deeper ones are reduced to one line per row).';
 
 /** The blocks of a Word document, with its footnotes and endnotes as a numbered list at the end, and what was found. */
-export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts } {
+export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts; notesFrom?: number } {
   const pkg = new OfficePackage(file, '.docx', 'Word');
   const main = pkg.main('word/document.xml', 'w:document', '.docx');
   const rels = pkg.rels(main.path);
@@ -484,9 +498,11 @@ export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts 
     for (const block of content) if (block.kind === 'text' && block !== firstText) block.indent = Math.max(block.indent ?? 0, 30);
     pushAll(noteBlocks, content);
   }
+  // notesFrom is where the notes section (a rule, the "Notes" heading, then the notes) starts.
+  const notesFrom = noteBlocks.length > 0 ? blocks.length : undefined;
   if (noteBlocks.length > 0) blocks.push({ kind: 'rule' }, { kind: 'text', spans: [{ text: 'Notes' }], heading: 3 }, ...noteBlocks);
   reader.counts.notes = reader.noteOrder.length;
-  return { blocks, counts: reader.counts };
+  return { blocks, counts: reader.counts, ...(notesFrom !== undefined ? { notesFrom } : {}) };
 }
 
 export const docxToPdf: Engine = {

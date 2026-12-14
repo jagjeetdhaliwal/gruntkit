@@ -139,7 +139,7 @@ export const textTools: Tool[] = [
     description: 'Find the phone numbers in text and list them normalised, one per line, as E.164 (+442079460958) or another format. Only numbers valid in their country\'s numbering plan count, so dates and order numbers are left out.',
     keywords: ['find', 'telephone', 'contacts', 'scrape phone numbers', 'normalise', 'e164'] }),
   defineTool(extractNumbers, { id: 'extract-numbers', name: 'Extract Numbers', category: 'text',
-    description: 'List every number in text, one per line: digit runs with an optional decimal part and an optional leading minus; the values are also returned as numbers.', keywords: ['find', 'digits', 'figures', 'amounts'] }),
+    description: 'List every number in text, one per line: digit runs with an optional decimal part (dot or comma) and an optional leading minus; the values are also returned as numbers. Exponents such as 1.5e3 are not read.', keywords: ['find', 'digits', 'figures', 'amounts'] }),
 
   // Repetition
   defineTool(doubledWords, { id: 'duplicate-word-finder', name: 'Duplicate Word Finder', category: 'text',

@@ -109,6 +109,9 @@ export const thesaurus: Engine = {
     const wn = await loadWordNet(platform);
     let found = senses(wn, word);
     if (found.length === 0 && word.includes('-')) found = senses(wn, word.replace(/-/g, ' '));
+    // WordNet spells loanwords without accents (cafe, naive): try the word with its accents taken off.
+    const folded = word.normalize('NFD').replace(/\p{M}/gu, '');
+    if (found.length === 0 && folded !== word) found = senses(wn, folded);
     if (only) found = found.filter((s) => wn.synsets[s.id]!.pos === only);
     if (found.length === 0) {
       return { text: `"${word}" is not in WordNet${only ? ` as ${POS_NAMES[only] === 'adjective' ? 'an' : 'a'} ${POS_NAMES[only]}` : ''}. Check the spelling, or try the base form (run, not running).`, data: { word, count: 0, meanings: [] } };

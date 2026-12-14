@@ -102,7 +102,11 @@ class HtmlWriter {
       while (open.length > 0 && open[open.length - 1]!.indent > indent) tail(`</li></${open.pop()!.tag}>`);
     };
     const closeAll = () => closeTo(-1);
+    // The kind of the block written last, so runs of code or quotation paragraphs can be joined.
+    let last: 'pre' | 'quote' | undefined;
     for (const block of blocks) {
+      const kind = last;
+      last = undefined;
       if (block.kind === 'text' && block.marker !== undefined && !/^\[\d+\]$/.test(block.marker)) {
         const indent = block.indent ?? 0;
         const tag = /^\(?[\da-zA-Z]{1,6}[.)]$/.test(block.marker.trim()) ? 'ol' : 'ul';
@@ -126,8 +130,18 @@ class HtmlWriter {
           const inner = spansHtml(block.spans, this.markers);
           if (block.marker !== undefined) out.push(`<p>${esc(block.marker)} ${inner}</p>`);
           else if (block.heading !== undefined) { const level = Math.max(1, Math.min(6, block.heading)); out.push(`<h${level}>${inner}</h${level}>`); }
-          else if (block.pre) out.push(`<pre>${inner}</pre>`);
-          else out.push(`<p${block.align === 'center' || block.align === 'right' ? ` style="text-align:${block.align}"` : ''}>${inner}</p>`);
+          else if (block.pre) {
+            // Code keeps its line breaks as text; paragraphs of code in a row are one block.
+            const code = esc(block.spans.map((span) => span.text).join(''));
+            if (kind === 'pre') out[out.length - 1] = out[out.length - 1]!.replace(/<\/pre>$/, `\n${code}</pre>`); else out.push(`<pre>${code}</pre>`);
+            last = 'pre';
+            continue;
+          } else if (block.bars?.length) {
+            // Quotation paragraphs in a row are one quotation.
+            if (kind === 'quote') out[out.length - 1] = out[out.length - 1]!.replace(/<\/blockquote>$/, `<p>${inner}</p></blockquote>`); else out.push(`<blockquote><p>${inner}</p></blockquote>`);
+            last = 'quote';
+            continue;
+          } else out.push(`<p${block.align === 'center' || block.align === 'right' ? ` style="text-align:${block.align}"` : ''}>${inner}</p>`);
           break;
         }
         case 'table': out.push(this.table(block)); break;
@@ -219,8 +233,43 @@ export function documentText(html: string): string {
 
 const accept = ['.docx'];
 
-function docxBody(file: FileData, mode: ImageMode, markers = false): { html: string; writer: HtmlWriter; summary: string } {
-  const { blocks, counts: c } = readDocx(file);
+// Placeholders for Markdown footnotes, put in before the HTML is written and turned into [^1] and "[^1]: " after,
+// so the Markdown writer does not escape the brackets. Private-use characters, never in a document's own text.
+const REF_OPEN = '\uE000';
+const REF_CLOSE = '\uE001';
+const NOTE_OPEN = '\uE002';
+const NOTE_CLOSE = '\uE003';
+const NOTE_MORE = '\uE004';
+
+/** Turn the reader's note references ([1] raised) and its "Notes" section into Markdown footnote placeholders. */
+function footnotePlaceholders(blocks: Block[], notesFrom: number): Block[] {
+  const refs = (spans: Span[]): Span[] => spans.map((span) => {
+    const n = span.script === 'super' ? /^\[(\d+)\]$/.exec(span.text) : null;
+    return n ? { text: `${REF_OPEN}${n[1]}${REF_CLOSE}` } : span;
+  });
+  const inTable = (table: TableBlock): TableBlock => ({ ...table, rows: table.rows.map((row) => row.map((cell) => ({ ...cell, content: cell.content.map((item) => (Array.isArray(item) ? refs(item) : item.kind === 'table' ? inTable(item) : item)) }))) });
+  const body = blocks.slice(0, notesFrom).map((block): Block => (block.kind === 'text' ? { ...block, spans: refs(block.spans) } : block.kind === 'table' ? inTable(block) : block));
+  // The notes section: its rule and heading go; each note starts "[^n]: ", and its further paragraphs are indented.
+  const notes = blocks.slice(notesFrom + 2).map((block): Block => {
+    if (block.kind !== 'text') return block;
+    const label = block.marker !== undefined ? /^\[(\d+)\]$/.exec(block.marker) : null;
+    const { marker: _marker, indent: _indent, ...rest } = block;
+    if (label) return { ...rest, spans: [{ text: `${NOTE_OPEN}${label[1]}${NOTE_CLOSE}` }, ...refs(block.spans)] };
+    return { ...block, indent: undefined, spans: [{ text: NOTE_MORE }, ...refs(block.spans)] };
+  });
+  return [...body, ...notes];
+}
+
+/** The Markdown with its footnote placeholders written out. */
+const markdownFootnotes = (markdown: string): string => markdown
+  .replace(new RegExp(`${REF_OPEN}(\\d+)${REF_CLOSE}`, 'g'), '[^$1]')
+  .replace(new RegExp(`${NOTE_OPEN}(\\d+)${NOTE_CLOSE}\\s*`, 'g'), '[^$1]: ')
+  .replace(new RegExp(NOTE_MORE, 'g'), '    ');
+
+function docxBody(file: FileData, mode: ImageMode, markers = false, footnotes = false): { html: string; writer: HtmlWriter; summary: string } {
+  const read = readDocx(file);
+  const c = read.counts;
+  const blocks = footnotes && read.notesFrom !== undefined ? footnotePlaceholders(read.blocks, read.notesFrom) : read.blocks;
   const writer = new HtmlWriter(mode, markers);
   const html = writer.blocks(blocks);
   const skipped = [
@@ -277,8 +326,9 @@ export const docxToMarkdown: Engine = {
   },
   run(args): ToolResult {
     const file = args.input as FileData;
-    const { html, writer, summary } = docxBody(file, args.images);
-    const markdown = `${htmlToMarkdown(html).trim()}\n`;
+    const { html, writer, summary } = docxBody(file, args.images, false, true);
+    // Notes become Markdown footnotes: [^1] in the text and "[^1]: ..." at the end.
+    const markdown = `${markdownFootnotes(htmlToMarkdown(html)).trim()}\n`;
     const name = `${stem(file.name)}.md`;
     const notes = [summary, imageNote(writer, args.images)].filter(Boolean).join('; ');
     return {

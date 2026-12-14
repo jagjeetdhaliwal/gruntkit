@@ -95,6 +95,8 @@ export function parseBibtex(source: string): Parsed {
     while (i < n && source[i] !== ',' && source[i] !== close && !/\s/.test(source[i]!)) i++;
     const key = source.slice(keyStart, i);
     skipSpace();
+    // "@book{b2 title=..." forgets the comma after the key; say so rather than blame a closing brace.
+    if (i < n && source[i] !== ',' && source[i] !== close) fail(`entry ${key || type} needs a comma after its key`, i);
     const fields: [string, string][] = [];
     while (i < n && source[i] === ',') {
       i++;

@@ -47,10 +47,11 @@ export const pigLatin: Engine = {
   },
   run({ input, vowelSuffix }) {
     let changed = 0;
-    // A word is Latin letters (with their accents) and inner apostrophes (don't); everything else is kept as it is.
-    const text = String(input).replace(/\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:'\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu, (word) => {
+    // A word is Latin letters (with their accents) and inner apostrophes, straight or curly (don't, don’t);
+    // everything else is kept as it is.
+    const text = String(input).replace(/\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['\u2019]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu, (word) => {
       changed++;
-      const bare = word.replace(/'/g, '');
+      const bare = word.replace(/['\u2019]/g, '');
       return pigWord(bare, vowelSuffix);
     });
     return { text, data: { text, words: changed } };
@@ -82,7 +83,8 @@ export const leetspeak: Engine = {
       return { text: out, data: { text: out } };
     }
     const map = level === 'full' ? LEET_FULL : level === 'more' ? LEET_MORE : LEET_BASIC;
-    const out = [...text].map((ch) => map[ch.toLowerCase()] ?? ch).join('');
+    // An accented letter is written as its base letter (é as e), so "café" is not left half-converted.
+    const out = [...text].map((ch) => map[ch.toLowerCase()] ?? map[ch.normalize('NFD')[0]!.toLowerCase()] ?? ch).join('');
     return { text: out, data: { text: out } };
   },
 };

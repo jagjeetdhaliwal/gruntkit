@@ -14,7 +14,7 @@
    "expect": {
     "text": "H3ll0 W0rld"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2"
   },
   {
    "id": "n-more",
@@ -27,7 +27,7 @@
    "expect": {
     "text": "1337 5p34k"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2"
   },
   {
    "id": "n-basic-all",
@@ -39,7 +39,7 @@
    "expect": {
     "text": "431057 431057 bglz"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2"
   },
   {
    "id": "n-decode",
@@ -52,7 +52,7 @@
    "expect": {
     "text": "hello world"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2"
   },
   {
    "id": "e-decode-numbers",
@@ -85,14 +85,14 @@
   {
    "id": "e-unicode",
    "kind": "edge",
-   "title": "accents, emoji and CRLF pass through",
+   "title": "accents take their base letter; emoji and CRLF pass through",
    "args": {
-    "input": "\u00e9t\u00e9 \ud83d\ude00\r\nok"
+    "input": "été 😀\r\nok"
    },
    "expect": {
-    "text": "\u00e97\u00e9 \ud83d\ude00\r\n0k"
+    "text": "373 😀\r\n0k"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2"
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2 Changed after the by-hand review (2026-12-13): accented letters are now written as their base letter (é as e, so 3), as the review asked."
   },
   {
    "id": "e-empty",
@@ -113,7 +113,7 @@
    "expect": {
     "text": "Pl4n375 0rb17"
    },
-   "source": "tool description tables: basic A E I O S T \u2192 4 3 1 0 5 7; more adds B G L Z \u2192 8 9 1 2",
+   "source": "tool description tables: basic A E I O S T → 4 3 1 0 5 7; more adds B G L Z → 8 9 1 2",
    "then": {
     "args": {
      "direction": "decode"
@@ -146,6 +146,19 @@
     "level": "ultra"
    },
    "outcome": "refused"
+  },
+  {
+   "id": "n-accented-letters",
+   "kind": "normal",
+   "title": "accented letters are written as their base letter",
+   "args": {
+    "input": "café Élodie",
+    "level": "full"
+   },
+   "expect": {
+    "text": "(4|=3 310|)!3"
+   },
+   "source": "by-hand review (2026-12-13): é and É were left as they were"
   }
  ]
 }

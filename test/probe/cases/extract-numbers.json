@@ -173,6 +173,27 @@
     "thousands": true
    },
    "outcome": "ok"
+  },
+  {
+   "id": "n-decimal-comma",
+   "kind": "normal",
+   "title": "decimal comma with dot and space grouping",
+   "args": {
+    "input": "Prix 1 234,56 € ou 1.234,56 et −4,5",
+    "decimal": "comma",
+    "thousands": true
+   },
+   "expect": {
+    "text": "1 234,56\n1.234,56\n−4,5",
+    "data": {
+     "values": [
+      1234.56,
+      1234.56,
+      -4.5
+     ]
+    }
+   },
+   "source": "by-hand review (2026-12-13): European numbers were split into 1 / 234 / 56"
   }
  ]
 }

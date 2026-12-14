@@ -103,9 +103,11 @@ test('input mistakes are caught before pandoc runs', async () => {
   await assert.rejects(runTool(hub, { input: '# x', to: 'html' }, none), (error: unknown) => error instanceof UnsupportedError && /"pandoc"/.test(error.message));
   // The wrong kind of zip is named, not left to pandoc's "couldn't parse docx file".
   const xlsx = { name: 'sheet.docx', type: '', bytes: zipSync({ '[Content_Types].xml': strToU8('<Types><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>'), 'xl/workbook.xml': strToU8('<workbook/>') }) };
-  await assert.rejects(runTool(tool('docx-to-latex'), { file: xlsx }, none), /sheet\.docx is an Excel workbook \(\.xlsx\), not a Word file \(\.docx\): set "from" to xlsx/);
+  await assert.rejects(runTool(tool('docx-to-latex'), { file: xlsx }, none), /sheet\.docx is an Excel workbook \(\.xlsx\), not a Word file \(\.docx\): this converter reads only Word files; use Document Converter/);
   const ods = { name: 'calc.odt', type: '', bytes: zipSync({ mimetype: strToU8('application/vnd.oasis.opendocument.spreadsheet'), 'content.xml': strToU8('<x/>') }) };
-  await assert.rejects(runTool(tool('odt-to-docx'), { file: ods }, none), /calc\.odt is an OpenDocument spreadsheet \(\.ods\), not a OpenDocument text file/);
+  await assert.rejects(runTool(tool('odt-to-docx'), { file: ods }, none), /calc\.odt is an OpenDocument spreadsheet \(\.ods\), not an OpenDocument text file/);
+  // On the general converter, the hint is to set "from".
+  await assert.rejects(runTool(hub, { file: xlsx, from: 'docx', to: 'html' }, none), /not a Word file \(\.docx\): set "from" to xlsx/);
   await assert.rejects(runTool(hub, { file: { name: 'photos.docx', type: '', bytes: zipSync({ 'a.jpg': new Uint8Array(4) }) }, to: 'html' }, none), /photos\.docx is a zip archive that is not a document/);
   // Input that would make pandoc's parsers take minutes is refused first.
   await assert.rejects(runTool(tool('mediawiki-to-markdown'), { input: '{{a|'.repeat(20) }, none), /leaves 20 templates \(\{\{\) or links \(\[\[\) unclosed/);

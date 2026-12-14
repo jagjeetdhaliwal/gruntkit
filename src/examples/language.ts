@@ -4,7 +4,7 @@ export const languageExamples: Examples = {
   'grammar-checker': [
     { args: { input: 'This is an test. Their going to the park tomorow. I has a apple.' },
       expect: {
-        text: '5 problems found.\n1. Line 1, column 9, "an" (Miscellaneous): Incorrect indefinite article. Suggestion: "a".\n2. Line 1, column 18, "Their" (Grammar): Did you mean `they\'re`? Suggestion: "They\'re".\n3. Line 1, column 42, "tomorow" (Spelling): Did you mean to spell `tomorow` this way? Suggestion: "tomorrow" or "tomorrows" or "Comoros".\n4. Line 1, column 53, "has" (Agreement): The form of the verb must agree in grammatical number with the pronoun. Suggestion: "have".\n5. Line 1, column 57, "a" (Miscellaneous): Incorrect indefinite article. Suggestion: "an".\n\nWith the first suggestion for each:\nThis is a test. They\'re going to the park tomorrow. I have an apple.',
+        text: '5 problems found.\n1. Line 1, column 9, "an" (Miscellaneous): Incorrect indefinite article. Suggestion: "a".\n2. Line 1, column 18, "Their" (Grammar): Did you mean "they\'re"? Suggestion: "They\'re".\n3. Line 1, column 42, "tomorow" (Spelling): Did you mean to spell "tomorow" this way? Suggestion: "tomorrow" or "tomorrows" or "Comoros".\n4. Line 1, column 53, "has" (Agreement): The form of the verb must agree in grammatical number with the pronoun. Suggestion: "have".\n5. Line 1, column 57, "a" (Miscellaneous): Incorrect indefinite article. Suggestion: "an".\n\nWith the first suggestion for each:\nThis is a test. They\'re going to the park tomorrow. I have an apple.',
         data: { count: 5, corrected: 'This is a test. They\'re going to the park tomorrow. I have an apple.' },
       },
       source: 'Harper 3.2.0 (harper.js); each fix checked by hand' },
@@ -13,6 +13,9 @@ export const languageExamples: Examples = {
     { title: 'the same words in American English', args: { input: 'The colour of the sky is grey.', dialect: 'american' },
       expect: { data: { count: 2, corrected: 'The color of the sky is gray.' } } },
     { title: 'nothing to fix', args: { input: 'Everything here is fine.' }, expect: { text: 'No problems found.', data: { count: 0 } } },
+    { title: 'the corrected copy leaves foreign words and style advice as typed', args: { input: 'The crème brûlée was very good. I recieve teh mail.' },
+      expect: { contains: ['Corrected copy, with the 2 sure fixes made'], data: { corrected: 'The crème brûlée was very good. I receive the mail.', applied: 2 } },
+      source: 'Harper 3.2.0 (harper.js): crème, brûlée and recieve flagged as spelling, teh as a typo; checked by hand' },
     { title: 'empty text', args: { input: '  ' }, expect: { error: 'There is no text to check' } },
   ],
   'spell-checker': [

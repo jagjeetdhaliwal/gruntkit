@@ -157,6 +157,18 @@
     "text": ""
    },
    "source": "by hand"
+  },
+  {
+   "id": "n-list-items-kept",
+   "kind": "normal",
+   "title": "list items keep their own line",
+   "args": {
+    "input": "We meet here.\n- item one\nwraps on\n- item two\n1. first"
+   },
+   "expect": {
+    "text": "We meet here.\n- item one wraps on\n- item two\n1. first"
+   },
+   "source": "by-hand review (2026-12-13): bullet lists were merged into the paragraph above"
   }
  ]
 }

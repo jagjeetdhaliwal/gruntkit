@@ -103,6 +103,8 @@ export function warningLines(json: string): string[] {
 
 /** pandoc's error output as a ToolError, without its "ERROR:" prefix. */
 export function pandocFailure(stderr: string): ToolError {
-  const message = stderr.trim().replace(/^(ERROR|\[ERROR\]|pandoc):?\s*/i, '').replace(/\s+/g, ' ').replace(/\s*\^$/, '');
+  // "Error at "input.wiki" (line 6, column 1):" names a file the person never saw; say where in their text instead.
+  const message = stderr.trim().replace(/^(ERROR|\[ERROR\]|pandoc):?\s*/i, '').replace(/\s+/g, ' ').replace(/\s*\^$/, '')
+    .replace(/^Error at "input\.[a-z]+" \(line (\d+), column (\d+)\):\s*/i, 'at line $1, column $2: ');
   return new ToolError(`pandoc could not convert this document: ${message.length > 600 ? `${message.slice(0, 600)}…` : message || 'it stopped without saying why'}`);
 }
