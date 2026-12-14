@@ -52,7 +52,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related lists random animal/word/country/sentence/date generators but not Coin Flip (coin-flip) or Random Picker (random-picker), the tools someone asking a yes-or-no question would actually want next; the keywords 'yes or no' and 'decision maker' point there.",
-    "suggestion": "Borrow coin-flip and random-picker as close kin for answer-ball (e.g. a shared 'decision' keyword)."
+    "suggestion": "Borrow coin-flip and random-picker as close kin for answer-ball (e.g. a shared 'decision' keyword).",
+    "fixed": true
    }
   ]
  },
@@ -93,7 +94,8 @@
     "severity": "ux",
     "where": "phone, result and agent box",
     "what": "On a phone the band table (band / rate / taxed / tax) wraps, so each row breaks over two lines and the columns no longer line up (e.g. '300,000.00 to 500,000.00    5%' then '150,000.00  7,500.00' under the wrong headings). Cause: laidOut() in web/src/tool-page.ts returns false for the whole result because the long 'Source: GOV.UK ...' sentence is prose, so the table wraps with it.",
-    "suggestion": "Let a table keep its lines even when a prose note follows (e.g. judge laid-out text per paragraph, or put the source in the result note), or set display.pre on this engine."
+    "suggestion": "Let a table keep its lines even when a prose note follows (e.g. judge laid-out text per paragraph, or put the source in the result note), or set display.pre on this engine.",
+    "fixed": true
    }
   ]
  },
@@ -268,7 +270,8 @@
     "severity": "ux",
     "where": "result chart, desktop and phone",
     "what": "The chart is drawn 760 px wide with 11 px labels (chartSvg, src/engines/data/chart.ts) and shown shrunk to the ~350 px result panel, so the axis numbers, the 50-odd rotated weekly date labels and even the title come out about 5 px high: the y-axis values and dates cannot be read on either desktop or phone.",
-    "suggestion": "Let this chart take the full width under the form (as wide diagrams now do), and label only a handful of dates (e.g. one per month for 1y) so each label can be larger."
+    "suggestion": "Let this chart take the full width under the form (as wide diagrams now do), and label only a handful of dates (e.g. one per month for 1y) so each label can be larger.",
+    "fixed": true
    }
   ]
  },
@@ -282,7 +285,8 @@
     "severity": "ux",
     "where": "Related",
     "what": "Related includes 'Plug Type and Voltage by Country', unrelated to inflation (it matches only on the word 'country'), ahead of closer kin such as a salary/pay-raise or CPI tool.",
-    "suggestion": "Treat 'country' as a weak, generic word for relatedness, like the other filler words."
+    "suggestion": "Treat 'country' as a weak, generic word for relatedness, like the other filler words.",
+    "fixed": true
    },
    {
     "severity": "copy",

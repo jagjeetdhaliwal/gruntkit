@@ -47,7 +47,7 @@ const sharesName = (a: string, b: string): boolean => {
   const mine = a.split('-').filter((word) => word.length > 1 && !COMMON.has(word) && !WEAK.has(word));
   return b.split('-').some((word) => mine.includes(word));
 };
-const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise', 'finder', 'solver', 'test', 'tester', 'formatter', 'card', 'link', 'grid', 'sign', 'square', 'error', 'volume', 'triangle', 'data', 'cubic', 'distance', 'ratio', 'percentage', 'speed', 'economy', 'room', 'split', 'mix']);
+const WEAK = new Set(['size', 'grade', 'cost', 'price', 'rate', 'time', 'date', 'number', 'value', 'count', 'type', 'score', 'table', 'list', 'photo', 'picture', 'background', 'remover', 'changer', 'flip', 'reverse', 'numbers', 'chart', 'screen', 'converter', 'line', 'maker', 'remove', 'note', 'voice', 'effect', 'split', 'splitter', 'extractor', 'text', 'noise', 'finder', 'solver', 'test', 'tester', 'formatter', 'card', 'link', 'grid', 'sign', 'square', 'error', 'volume', 'triangle', 'data', 'cubic', 'distance', 'ratio', 'percentage', 'speed', 'economy', 'room', 'split', 'mix', 'country', 'baby']);
 /** Words of search phrases ("how much water a day", "litres of paint") that say nothing about the subject. */
 const FILLER = new Set(['how', 'much', 'many', 'what', 'which', 'when', 'where', 'why', 'do', 'does', 'can', 'need', 'per', 'day', 'daily', 'week', 'litres', 'liters', 'one', 'two', 'three', 'calculate', 'calc', 'find', 'get', 'make', 'best', 'easy', 'quick', 'simple', 'new', 'use', 'using']);
 const topicCache = new Map<string, Set<string>>();
@@ -76,6 +76,7 @@ const NEIGHBOURS: [string, string][] = [
   ['power-converter', 'electricity-cost-calculator'], ['btu-calculator', 'electricity-cost-calculator'], ['btu-calculator', 'power-converter'],
   ['macro-calculator', 'calorie-calculator'], ['fuel-economy-converter', 'fuel-cost-calculator'],
   ['tv-size-distance', 'screen-size-reference'], ['tv-size-distance', 'aspect-ratio'],
+  ['answer-ball', 'coin-flip'], ['answer-ball', 'random-picker'], ['inflation-by-country', 'inflation-calculator'],
 ];
 const neighbours = (id: string): string[] => NEIGHBOURS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
 
