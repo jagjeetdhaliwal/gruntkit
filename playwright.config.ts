@@ -38,7 +38,9 @@ export default defineConfig({
     { name: 'static', testMatch: 'static.spec.ts' },
     {
       name: 'chromium',
-      testMatch: DESKTOP,
+      // parity.spec.ts compares each page as built with the page as drawn: what a page says does not depend on
+      // the engine that draws it, so one engine reads it.
+      testMatch: [...DESKTOP, 'parity.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         permissions: ['camera', 'microphone'],

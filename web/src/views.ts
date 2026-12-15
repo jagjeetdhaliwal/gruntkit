@@ -255,13 +255,18 @@ export const esc = (text: string): string =>
 /** Tool ids written in running text (use pdf-digital-sign): a page id the site has, other than the page itself. */
 export const ID_IN_TEXT = /\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 
-/** An intro with the site's page ids in it as links, for the prerendered HTML. */
-export const ledeHtml = (text: string, isPage: (id: string) => boolean, self: string): string => {
+/**
+ * An intro with the site's page ids in it as links, as the page built ahead of time (scripts/prerender.ts) and the
+ * browser (tool-page.ts) both show it. The page itself is not a place to go from it, nor is its own tool under any
+ * of its names: debt-to-income on the DTI page, tap-tempo on the metronome's.
+ */
+export const ledeHtml = (text: string, lookup: Lookup, pageId: string, toolId = pageId): string => {
   let out = '';
   let at = 0;
   for (const match of text.matchAll(ID_IN_TEXT)) {
     const id = match[0];
-    if (id === self || !isPage(id)) continue;
+    const entry = lookup(id);
+    if (!entry || id === pageId || id === toolId || entry.target === toolId) continue;
     out += esc(text.slice(at, match.index)) + `<a href="/${id}">${id}</a>`;
     at = match.index! + id.length;
   }
@@ -519,7 +524,7 @@ export function layoutRuns(text: string): 'keep' | 'wrap' | Run[] {
   return paragraphs.map((p, i) => ({ text: (i ? '\n\n' : '') + p, kept: laidOut(p) }));
 }
 
-/** The HTML of a command's output for a static page, laid out as layoutRuns says. */
+/** The HTML of a command's output, laid out as layoutRuns says. */
 export function outputHtml(text: string): { html: string; keep: boolean } {
   const runs = layoutRuns(text);
   if (runs === 'keep') return { html: esc(text), keep: true };
@@ -527,6 +532,52 @@ export function outputHtml(text: string): { html: string; keep: boolean } {
   return { html: runsHtml(runs), keep: false };
 }
 
-/** Runs as HTML: each a block of its own; one that starts a new paragraph keeps the blank line before it. */
-export const runsHtml = (runs: Run[]): string => runs.map((run) =>
-  `<span class="${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}">${esc(run.text.replace(/^\n+/, ''))}</span>`).join('');
+/**
+ * Runs as HTML: each a block of its own; one that starts a new paragraph keeps the blank line before it. Every run
+ * but the last ends with the line break that followed it in the text: at the end of a block it draws nothing, and
+ * read as plain text (a search engine, a copy of the page) the last word of one run and the first of the next stay
+ * apart, where they ran together ("3,7" then "data.parquet" read "3,7data.parquet").
+ */
+export const runsHtml = (runs: Run[]): string => runs.map((run, i) =>
+  `<span class="${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}">${esc(run.text.replace(/^\n+/, ''))}${i < runs.length - 1 ? '\n' : ''}</span>`).join('');
+
+/**
+ * Code keeps its own line breaks: a wrapped line would start at the left edge under deeply indented code. Long
+ * lines scroll sideways instead. Minified code is one long line, so minifiers still wrap.
+ */
+const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
+/** True for a page whose result keeps its lines whatever it holds: the tool's engine says so, or the page or tool is a code formatter. */
+export const keepsLines = (tool: { id: string; engine: { display?: { pre?: boolean } } }, pageId: string): boolean =>
+  !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
+
+/**
+ * The box of a tool page that shows the call an agent makes: the command on its first line, then what it printed.
+ * The page built ahead of time and the browser's first drawing are this same markup; the browser rewrites the box
+ * when the visitor runs the tool. `keep`: the page's results keep their lines (keepsLines); `sans`: the engine's
+ * results are set in the text face.
+ */
+export function agentCliHtml(text: string, { keep = false, sans = false }: { keep?: boolean; sans?: boolean } = {}): string {
+  const cut = text.indexOf('\n');
+  const out = cut < 0 ? { html: '', keep: false } : keep ? { html: esc(text.slice(cut + 1)), keep: true } : outputHtml(text.slice(cut + 1));
+  return `<pre class="cli agent-cli${keep || out.keep ? ' keep-lines' : ''}${sans ? ' sans-text' : ''}"><code>${esc(cut < 0 ? text : text.slice(0, cut))}${cut < 0 ? '' : `\n${out.html}`}</code></pre>`;
+}
+
+/**
+ * The heading and intro of the two pages that list what this browser holds (/recent and /favourites), as the page
+ * built ahead of time and the browser both show them. The lists themselves, and their buttons, are the browser's.
+ */
+export const PERSONAL_PAGES = {
+  recent: { title: 'Recent', lede: 'The last 20 tools you opened, kept in this browser only. Search ranks them a little higher.' },
+  favourites: { title: 'Favourites', lede: 'The tools you starred, in the order they appear on the home page and in the sidebar. They are kept in this browser only; export them to move them to another.' },
+} as const;
+export const pageHeadHtml = (title: string, lede: string): string =>
+  `<div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>`;
+
+/**
+ * The page shown at an address the site does not have, as 404.html holds it and as the browser draws it. The
+ * browser then fills the marked part with the pages whose names are nearest the address, which only it can know.
+ */
+export const NOT_FOUND_TITLE = 'Not found · Gruntkit';
+export function notFoundHtml(): string {
+  return `<div class="prose">${pageHeadHtml('No such page', 'There is no page at this address.')}<div class="near" data-live></div><p><a href="/">See every tool</a>.</p></div>`;
+}

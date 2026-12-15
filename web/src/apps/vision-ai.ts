@@ -27,9 +27,6 @@ async function withProgress<T>(status: HTMLElement, work: () => Promise<T>): Pro
   }
 }
 
-const credit = (model: (typeof MODELS)[keyof typeof MODELS]) =>
-  h('p', { className: 'note' }, `Runs ${model.title} (${model.licence}) on this device. The model (about ${modelMegabytes(model)} MB) is downloaded once, then kept in this browser. Source: `, h('a', { href: model.source, textContent: model.source.replace('https://', '') }), '.');
-
 export const removeObjectApp: WebApp = {
   ...removeObjectMeta,
   mount(root) {
@@ -215,7 +212,6 @@ export const removeObjectApp: WebApp = {
       status,
       stage,
       note('Mark a little beyond the edges of what should go. Large areas work less well than small ones; you can remove a few things one after another.'),
-      credit(MODELS.lama),
     );
     return scope.dispose;
   },
@@ -380,7 +376,6 @@ export const webcamBackgroundApp: WebApp = {
       status,
       h('div', { className: 'ai-stage' }, out),
       note('To use it in a video call, share this window or tab in the call. The camera picture is never recorded or uploaded.'),
-      credit(MODELS.modnet),
     );
     return scope.dispose;
   },

@@ -6,7 +6,6 @@ import { gltfMesh, readGlb } from '../../../src/engines/cad/gltf.ts';
 import { measure, readMesh, type Mesh } from '../../../src/engines/cad/mesh.ts';
 import { runTool, type FileData } from '../../../src/registry.ts';
 import { getTool } from '../../../src/tools.ts';
-import { assimpNotice, occtNotice } from '../heavy-notices.ts';
 import { browserPlatform } from '../platform.ts';
 import { Scope, button, check, filePicker, h, setStatus, statusLine } from './dom.ts';
 import { modelViewerMeta, stepViewerMeta } from './files-meta.ts';
@@ -67,7 +66,6 @@ interface ViewerOptions {
   prompt: string;
   /** Extensions read by a converter tool first, with the tool, its arguments and, if known, the unit of the model it makes. */
   converters: Record<string, [string, Record<string, unknown>, string?]>;
-  notes: () => HTMLElement[];
 }
 
 function viewerApp(meta: AppMeta, options: ViewerOptions): WebApp {
@@ -225,7 +223,7 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
   const controls = h('div', { className: 'wa-row', hidden: true },
     button('Reset view', () => { [yaw, pitch, distance] = [-0.6, 0.5, 2.6]; draw?.(); }), wire.el, upZ.el,
     button('Save picture', () => { if (draw) { draw(); canvas.toBlob((blob) => { if (blob) { const a = h('a', { href: scope.url(blob), download: pictureName }); a.click(); } }); } }));
-  root.append(filePicker('Model file', options.accept, (file) => void open(file), root, options.hint), status, controls, canvas, facts, ...options.notes());
+  root.append(filePicker('Model file', options.accept, (file) => void open(file), root, options.hint), status, controls, canvas, facts);
   return scope.dispose;
 }
 
@@ -234,7 +232,6 @@ export const modelViewer = viewerApp(modelViewerMeta, {
   hint: 'STL, OBJ, PLY, GLB, a .gltf with its data embedded, or FBX, Collada (.dae) and 3DS. Drag to turn, scroll to zoom, or use the arrow keys and + and - on the view.',
   prompt: 'Open an STL, OBJ, PLY, GLB, FBX, DAE or 3DS model. It is drawn in this page and not uploaded.',
   converters: { fbx: ['fbx-to-glb', {}], dae: ['fbx-to-glb', {}], '3ds': ['fbx-to-glb', {}] },
-  notes: () => [assimpNotice()],
 });
 
 export const stepViewer = viewerApp(stepViewerMeta, {
@@ -242,5 +239,4 @@ export const stepViewer = viewerApp(stepViewerMeta, {
   hint: 'A STEP (.step, .stp) or IGES (.iges, .igs) CAD file. Drag to turn, scroll to zoom, or use the arrow keys and + and - on the view.',
   prompt: 'Open a STEP or IGES CAD file. It is read and drawn in this page and not uploaded.',
   converters: { step: ['step-to-glb', { to: 'stl' }, 'mm'], stp: ['step-to-glb', { to: 'stl' }, 'mm'], iges: ['step-to-glb', { to: 'stl' }, 'mm'], igs: ['step-to-glb', { to: 'stl' }, 'mm'] },
-  notes: () => [occtNotice()],
 });

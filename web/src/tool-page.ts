@@ -9,69 +9,16 @@ import { ParamError, UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
 import type { WebApp } from './apps/types.ts';
-import { copyText, h, takeHandoff, type Child } from './dom.ts';
+import { copyText, h, namedPageTitle, takeHandoff, type Child } from './dom.ts';
 import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
-import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
-import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
-import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
-import { heavyNotice } from './heavy-notices.ts';
-import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
-import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
+import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { alsoCalledHtml, ICONS, ID_IN_TEXT, layoutRuns, presetsHtml } from './views.ts';
+import { agentCliHtml, alsoCalledHtml, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
 
-/** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
-export function ffmpegNotice(): HTMLElement {
-  return h('p', { className: 'note' },
-    `In the browser, media tools run FFmpeg ${FFMPEG_VERSION} compiled to WebAssembly (ffmpeg.wasm core ${FFMPEG_CORE_VERSION}, GPL-2.0-or-later), downloaded once from this site as a separate file of about 31 MB when a media tool first runs. Your files stay on your device. Source: `,
-    h('a', { href: FFMPEG_CORE_SOURCE, textContent: 'ffmpeg.wasm' }), ', ', h('a', { href: FFMPEG_SOURCE, textContent: `FFmpeg ${FFMPEG_VERSION}` }),
-    '. The command line and MCP server use the FFmpeg installed on your system instead.');
-}
-
-/** The licence note for the document converters: pandoc runs here as the official pandoc.wasm, a separate GPL file. */
-export function pandocNotice(): HTMLElement {
-  return h('p', { className: 'note' },
-    `In the browser, the document converters run pandoc ${PANDOC_VERSION} compiled to WebAssembly (the official pandoc.wasm, GPL-2.0-or-later), downloaded once from this site as a separate file of about 16 MB when a converter first runs. Your files stay on your device. Source: `,
-    h('a', { href: PANDOC_SOURCE, textContent: `pandoc ${PANDOC_VERSION}` }),
-    '. The command line and MCP server use a pandoc or pandoc.wasm on your system instead.');
-}
-
-/** The licence note for djvu-to-pdf: DjVu.js is GPL, a separate file fetched as released, never part of this site's code. */
-export function djvuNotice(): HTMLElement {
-  return h('p', { className: 'note' },
-    `In the browser, DjVu files are read by DjVu.js ${DJVUJS_VERSION} (GPL-2.0-or-later), downloaded once from this site as a separate, unmodified file of about 0.5 MB when the tool first runs. Your files stay on your device. Source: `,
-    h('a', { href: DJVUJS_SOURCE, textContent: `DjVu.js ${DJVUJS_VERSION}` }),
-    '. The command line and MCP server need a downloaded copy instead, saved as ~/.cache/gruntkit/djvujs/djvu.js.');
-}
-
-/** The attribution for the AI image tools: which model runs, its licence and source, and that its answer is a model's. */
-export function aiModelNotice(model: AiModel): HTMLElement {
-  return h('p', { className: 'note' },
-    `This tool runs ${model.title}, licensed ${model.licence}, with ONNX Runtime (MIT): in the browser on WebGPU when there is one, otherwise WebAssembly. The model (about ${modelMegabytes(model)} MB) is downloaded once from this site when the tool first runs and kept in this browser. Your pictures stay on your device. The result comes from a neural network, not an exact calculation. Source: `,
-    h('a', { href: model.source, textContent: model.source.replace('https://', '') }),
-    '. The command line and MCP server download the same files to ~/.cache/gruntkit/ on first use.');
-}
-
-/** The attribution DB-IP Lite's licence (CC BY 4.0) asks for, for ip-geolocation-offline. */
-export function dbipNotice(): HTMLElement {
-  return h('p', { className: 'note' },
-    h('a', { href: 'https://db-ip.com', textContent: 'IP Geolocation by DB-IP' }),
-    `: the DB-IP Lite database, release ${DBIP_VERSION}, under the `, h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'Creative Commons Attribution 4.0 licence' }),
-    ', converted to a compact form and served from this site. Country lookups read one 0.9 MB table and send nothing about the addresses; city lookups also fetch small checked blocks of the city table, which shows this site only which slice of the address space was read. Locations are approximate.');
-}
-
-/** The note for otf-to-ttf: fontTools runs in Pyodide, both downloaded from this site when the tool first runs. */
-export function fontToolsNotice(): HTMLElement {
-  return h('p', { className: 'note' },
-    `In the browser, the conversion runs `, h('a', { href: 'https://github.com/fonttools/fonttools', textContent: `fontTools ${FONTTOOLS_VERSION}` }),
-    ' (MIT) in ', h('a', { href: 'https://pyodide.org', textContent: 'Pyodide' }),
-    ' (MPL-2.0), Python compiled to WebAssembly, downloaded once from this site (about 14 MB) when the tool first runs. Your font stays on your device. The command line and MCP server fetch the same two once and keep them in ~/.cache/gruntkit/.');
-}
-
-/** True for the tools that run pandoc (the document converter and its presets). */
-const usesPandoc = (tool: Tool): boolean => tool.engine.id === 'document-convert' || tool.engine.id.startsWith('document-convert-');
+/** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
+const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
 
 // Pages built ahead of time (scripts/prerender.ts) carry a section of worked examples
 // and options. It is kept when the live page takes over, for the page it was built for.
@@ -297,7 +244,7 @@ function showText(element: HTMLElement, text: string, empty?: string): void {
 function keepTables(element: HTMLElement, text: string): void {
   const runs = layoutRuns(text);
   if (typeof runs === 'string') return;
-  element.replaceChildren(...runs.map((run) => h('span', { className: `${run.kept ? 'kept-block' : 'wrap-block'}${/^\n\n/.test(run.text) ? ' gap' : ''}`, textContent: run.text.replace(/^\n+/, '') })));
+  element.innerHTML = runsHtml(runs); // the same blocks as a page built ahead of time has (views.ts)
 }
 
 /** A one-line HTML tag to paste into a page (a favicon's <link>): long, and easy to select only part of. */
@@ -404,33 +351,34 @@ function shareButton(): HTMLButtonElement {
   button.addEventListener('click', async () => {
     const url = location.origin + location.pathname;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      try { await navigator.share({ title: document.title, url }); return; } catch { /* fall back to copying */ }
+      // The page's own name with the site's ("Merge PDFs · Gruntkit"). document.title is the longer line written for
+      // search results ("Merge PDFs Online – Free, No Upload · Gruntkit"), and a running timer puts its count in it.
+      try { await navigator.share({ title: namedPageTitle(), url }); return; } catch { /* fall back to copying */ }
     }
     void copyText(url, button);
   });
   return button;
 }
 
-/** The intro, with page ids it mentions (use pdf-digital-sign) as links. */
+/** The intro, with page ids it mentions (use pdf-digital-sign) as links: the markup the pre-built page has (ledeHtml). */
 function lede(pageId: string, blurb: string, toolId: string): HTMLElement {
-  const parts: Child[] = [];
-  let at = 0;
-  for (const match of blurb.matchAll(ID_IN_TEXT)) {
-    const id = match[0];
-    // The page's own tool under another name (debt-to-income on the DTI page) is not a place to go.
-    if (id === pageId || id === toolId || !lookup(id) || lookup(id)?.hub === toolId) continue;
-    parts.push(blurb.slice(at, match.index), h('a', { href: `/${id}`, textContent: id }));
-    at = match.index! + id.length;
-  }
-  return h('p', { className: 'lede' }, ...parts, blurb.slice(at));
+  const intro = h('p', { className: 'lede' });
+  intro.innerHTML = ledeHtml(blurb, lookup, pageId, toolId);
+  return intro;
 }
 
 /** Markup the pre-built page shares (views.ts), as nodes: what the page shows is then the same before and after this script runs. */
-function shared(html: string): Child {
+function shared(html: string): DocumentFragment | '' {
   if (!html) return '';
   const holder = document.createElement('template');
   holder.innerHTML = html;
   return holder.content;
+}
+/** The same, for markup that is one element the page goes on to change. */
+function sharedElement(html: string): HTMLElement {
+  const holder = document.createElement('template');
+  holder.innerHTML = html;
+  return holder.content.firstElementChild as HTMLElement;
 }
 
 /** The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out <header>. */
@@ -615,13 +563,6 @@ function svgPicture(url: string, file: FileData): HTMLElement {
   return h('div', { className: `svg-picture${fit ? ' fit' : ''}`, tabIndex: 0, attrs: { role: 'region', 'aria-label': `Picture: ${file.name}` } }, img);
 }
 
-/**
- * Code keeps its own line breaks: a wrapped line would start at the left edge under deeply indented code. Long
- * lines scroll sideways instead. Minified code is one long line, so minifiers still wrap.
- */
-const CODE_RESULT = /^(css|graphql|html|js|json|sql|typescript|xml|yaml)-(formatter|beautifier|format)$|^ts-to-js$|-to-jsx$|^graphql-to-typescript$|^json-to-(typescript|zod|go|rust|python|pydantic|java|kotlin|swift|csharp|dart|php)$/;
-const keepsLines = (tool: Tool, pageId: string) => !!tool.engine.display?.pre || CODE_RESULT.test(pageId) || CODE_RESULT.test(tool.id);
-
 /** Engines whose PDF or STL gets a picture of how it will print, drawn on the page (print-preview.ts). */
 const PRINT_PREVIEWS = new Set(['photo-print-layout', 'poster-tile-print', 'lithophane']);
 
@@ -700,7 +641,9 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
 
   // The same call for an agent: a worked example from the page until the visitor runs it.
   const example = (details && detailsPath === pageId ? details.dataset.first : undefined) ?? `$ npx -y gruntkit describe ${alias?.preset ? alias.id : tool.id}`;
-  const agentCode = h('code', { textContent: example });
+  // Drawn as the page built ahead of time draws it (agentCliHtml), so the box reads the same before and after this script runs.
+  const agentBox = sharedElement(agentCliHtml(example, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans }));
+  const agentCode = agentBox.querySelector('code')!;
   // A laid-out answer in the agent box (a times table, a two-column list) keeps its lines like the result does.
   const agentLayout = () => {
     const text = agentCode.textContent ?? '';
@@ -1215,14 +1158,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        h('pre', { className: `cli agent-cli${keepsLines(tool, pageId) || layoutRuns(example.slice(example.indexOf('\n') + 1)) === 'keep' ? ' keep-lines' : ''}${tool.engine.display?.sans ? ' sans-text' : ''}` }, agentCode),
-        tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNotice() : '',
-        usesPandoc(tool) ? pandocNotice() : '',
-        tool.engine.id === 'djvu-to-pdf' ? djvuNotice() : '',
-        heavyNotice(tool.engine.id),
-        tool.engine.id === 'ip-geolocation' ? dbipNotice() : '',
-        tool.engine.id === 'otf-to-ttf' ? fontToolsNotice() : '',
-        TOOL_MODELS[tool.id] ? aiModelNotice(MODELS[TOOL_MODELS[tool.id]!]) : ''),
+        agentBox,
+        shared(toolNoticesHtml(tool, FFMPEG))),
       related(pageId, tool.id), shared(presetsHtml(pageId, tool.id))),
     staticDetails(pageId),
   );
@@ -1243,7 +1180,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
     header(pageId, name, alias?.blurb ?? app.description,
       alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : '', app.id),
     h('div', { className: 'app-frame' }, root),
-    h('p', { className: 'note', textContent: 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.' }),
+    shared(appNotesHtml(app.id)),
     h('section', { className: 'tool-more' }, related(pageId, app.id), shared(presetsHtml(pageId, app.id))),
     staticDetails(pageId),
   );

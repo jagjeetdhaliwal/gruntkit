@@ -3,6 +3,7 @@
 import { h } from './dom.ts';
 import { lookup } from './entries.ts';
 import { CHANGED, favourites, setFavourites } from './storage.ts';
+import { PERSONAL_PAGES } from './views.ts';
 
 const FORMAT = 'gruntkit-favourites';
 
@@ -86,10 +87,11 @@ export function renderManage(main: HTMLElement): () => void {
   draw();
   addEventListener(CHANGED, draw);
   main.replaceChildren(h('div', { className: 'prose' },
-    h('div', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: 'Favourites' }),
-      h('p', { className: 'lede', textContent: 'The tools you starred, in the order they appear on the home page and in the sidebar. They are kept in this browser only; export them to move them to another.' })),
-    h('div', { className: 'card' }, list),
-    h('div', { className: 'actions' }, exportButton, importButton, picker),
+    // The heading and intro are the ones the page built ahead of time has; the list and its buttons are this browser's own.
+    h('div', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: PERSONAL_PAGES.favourites.title }),
+      h('p', { className: 'lede', textContent: PERSONAL_PAGES.favourites.lede })),
+    h('div', { className: 'card', attrs: { 'data-live': '' } }, list),
+    h('div', { className: 'actions', attrs: { 'data-live': '' } }, exportButton, importButton, picker),
     message));
   return () => removeEventListener(CHANGED, draw);
 }

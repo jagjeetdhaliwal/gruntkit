@@ -378,6 +378,11 @@ export const eventCountdown: WebApp = {
       zone.value = shared.zone;
     }
     let target: number | null = null;
+    // The tab's title counts down only to an event the visitor chose: one that came in the link, or one they
+    // typed. Opened plain, the page counts to the New Year as an example, and its title stays the page's own:
+    // a search engine that runs this script must read the same title as one that does not.
+    let chosen = Boolean(shared);
+    const title = (text: string) => { if (chosen) setTitle(text); };
     const link = () => {
       const params = new URLSearchParams();
       params.set('t', `${day.value}T${at.value || '00:00'}`);
@@ -415,23 +420,24 @@ export const eventCountdown: WebApp = {
         display.textContent = '0d 00:00:00';
         // Within the first hour it is happening now; long after, the date has passed (perhaps a mistyped year).
         if (left > -3_600_000) {
-          setTitle(`${heading.textContent} is here`);
+          title(`${heading.textContent} is here`);
           setStatus(status, `${heading.textContent} is here.`, 'ok');
         } else {
-          setTitle(`${heading.textContent} has passed`);
+          title(`${heading.textContent} has passed`);
           setStatus(status, `${heading.textContent} was ${ago(-left)} ago. Check the date if that is not right.`);
         }
         return;
       }
       const s = Math.ceil(left / 1000);
       display.textContent = `${Math.floor(s / 86_400)}d ${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
-      setTitle(`${display.textContent} to ${heading.textContent}`);
+      title(`${display.textContent} to ${heading.textContent}`);
     }
-    for (const input of [name, day, at, zone]) input.addEventListener('input', update);
+    for (const input of [name, day, at, zone]) input.addEventListener('input', () => { chosen = true; update(); });
     scope.on(window, 'hashchange', () => {
       const again = readFragment(location.hash);
       if (!again) return;
       name.value = again.title; day.value = again.at.slice(0, 10); at.value = again.at.slice(11); zone.value = again.zone;
+      chosen = true;
       update();
     });
     update();

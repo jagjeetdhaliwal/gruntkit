@@ -14,7 +14,7 @@ import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
-import { HOME_DESCRIPTION, homeTitle, namedTitle, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
+import { HOME_DESCRIPTION, NOT_FOUND_TITLE, homeTitle, namedTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
 
 const main = document.getElementById('main')!;
 /** The address the site was opened at: the page built ahead of time (scripts/prerender.ts) is that address's page. */
@@ -25,12 +25,21 @@ const builtPage = (): HTMLElement | null => (location.pathname === OPENED ? main
 /**
  * Keep the title, description and canonical address in step with the page shown. `tagline` says what a tool's
  * description ends with (see snippet); `named` is the page's name with the site's, for a tab that shows a countdown.
+ * `canonical` is null for the page shown at an address the site does not have: 404.html names no canonical address,
+ * so the link is taken out when that page is reached from another, and put back on the way to a real one.
  */
-function setMeta(title: string, description: string, path: string, canonical = path, tagline: Tagline = 'none', named = title) {
+function setMeta(title: string, description: string, path: string, canonical: string | null = path, tagline: Tagline = 'none', named = title) {
   document.title = title;
   setNamedTitle(named);
   document.querySelector('meta[name="description"]')?.setAttribute('content', snippet(description, tagline));
-  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://gruntkit.com${canonical}`);
+  let link = document.querySelector('link[rel="canonical"]');
+  if (canonical === null) { link?.remove(); return; }
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.querySelector('meta[name="description"]')?.after(link);
+  }
+  link.setAttribute('href', `https://gruntkit.com${canonical}`);
 }
 
 /** The title and description of a tool, app or alias page, exactly as scripts/prerender.ts writes them. */
@@ -178,15 +187,19 @@ async function route() {
   if (!location.hash) window.scrollTo(0, 0);
 }
 
+/**
+ * The page for an address the site does not have: the markup 404.html holds (notFoundHtml), then, in its marked
+ * part, what only the browser can work out from the address.
+ */
 function renderNotFoundPage(path: string) {
-  setMeta('Not found · Gruntkit', HOME_DESCRIPTION, `/${path}`);
+  setMeta(NOT_FOUND_TITLE, HOME_DESCRIPTION, `/${path}`, null);
+  main.innerHTML = notFoundHtml();
   // A mistyped address (/json-formater) most often means a tool with a near name: offer the closest few.
   const near = rankScored(path.replace(/[-_/.]+/g, ' ').trim(), 5).map((match) => match.entry);
-  main.replaceChildren(h('div', { className: 'prose' }, h('div', { className: 'page-head' },
-    h('h1', { className: 'tool-title', textContent: 'No such page' }),
-    h('p', { className: 'lede' }, `There is no tool called “${path.length > 60 ? `${path.slice(0, 60)}…` : path}”. `, near.length ? 'Did you mean one of these?' : h('a', { href: '/', textContent: 'See every tool' }), near.length ? '' : '.')),
-    near.length ? h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description)}`))) : '',
-    near.length ? h('p', {}, 'Or ', h('a', { href: '/', textContent: 'see every tool' }), '.') : ''));
+  if (near.length) {
+    main.querySelector('.near')!.append(h('p', { textContent: 'Did you mean one of these?' }),
+      h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description)}`))));
+  }
   afterRoute(path, [['Not found']]);
 }
 

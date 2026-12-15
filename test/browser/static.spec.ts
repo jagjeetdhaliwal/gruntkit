@@ -5,7 +5,10 @@ import { aliases } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
 import { presetsOf } from '../../web/src/related.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import type { AgentsFacts } from '../../web/src/agents-view.ts';
+import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, homeTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
 const SITE = 'https://gruntkit.com';
@@ -221,7 +224,7 @@ test('structured data: the home page describes the site and its publisher, and t
   for (const file of ['index.html', ...samples]) expect(JSON.stringify(ldOf(file)), file).not.toMatch(/"(aggregateRating|review|FAQPage|HowTo|SearchAction)"/);
 });
 
-test('structured data: an alias that repeats its target describes the target, and a section names only its featured pair', () => {
+test('structured data: an alias that repeats its target describes the target, and a section names its featured pair as links, not as a list it does not hold', () => {
   const repeats = aliases.filter(sameAsTarget);
   expect(repeats.length).toBeGreaterThan(0);
   for (const alias of repeats) {
@@ -234,10 +237,17 @@ test('structured data: an alias that repeats its target describes the target, an
   for (const section of SECTIONS) {
     const file = `${section.slug}.html`;
     const [page] = typed(file, 'CollectionPage');
-    const count = section.groups.reduce((sum, group) => sum + group.items.length, 0);
-    expect(page, file).toMatchObject({ name: section.heading, url: `${SITE}/${section.slug}`, mainEntity: { '@type': 'ItemList', numberOfItems: count } });
-    // Every tool is a link in the page; written out again as data the list was a quarter of a large section's HTML.
-    expect(page!.mainEntity.itemListElement.map((item: { url: string }) => item.url), file).toEqual(section.featured.map((item) => `${SITE}/${item.id}`));
+    expect(page, file).toMatchObject({ name: section.heading, url: `${SITE}/${section.slug}`, significantLink: section.featured.map((item) => `${SITE}/${item.id}`) });
+    // It was an ItemList that gave the section's count as numberOfItems and held two ListItems: a list that said
+    // it had 146 items and showed 2. Google's rule for list markup is every item on the page; written out in full
+    // the list was a quarter of a large section's HTML. So the page declares no list, and the pair it features are
+    // its significant links: each is a link in the page, to a page the build wrote.
+    expect(page!.mainEntity, file).toBeUndefined();
+    expect(JSON.stringify(ldOf(file)), file).not.toMatch(/"ItemList"|numberOfItems/);
+    for (const link of page!.significantLink as string[]) {
+      expect(mainOf(read(file)), `${file} links to ${link}`).toContain(`<a href="${link.slice(SITE.length)}"`);
+      expect(existsSync(new URL(`${link.slice(SITE.length + 1)}.html`, dist)), link).toBe(true);
+    }
     expect(JSON.stringify(page).length, file).toBeLessThan(1500);
   }
 });
@@ -278,6 +288,12 @@ test('the 404 page and the self-test are kept out of search results', () => {
     expect(head.h1, file).toBe(h1);
   }
   expect(headOf(read('404.html')).title).toBe('Not found · Gruntkit');
+  // The not-found page is served at whatever address was asked for, so it names no address of its own: it once
+  // named https://gruntkit.com/404 as its canonical page and og:url, an address that is no page of the site.
+  const missing = read('404.html');
+  expect(missing).not.toMatch(/rel="canonical"|property="og:url"/);
+  expect(missing).not.toContain('application/ld+json');
+  expect(mainOf(missing)).toContain(`<div class="prerendered">${notFoundHtml()}</div>`);
   expect(headOf(read('agents.html'))).toMatchObject({ title: 'For agents · Gruntkit', canonical: `${SITE}/agents`, noindex: false });
 });
 
@@ -450,3 +466,217 @@ test('the pre-built "For agents" page has its sections, and its links lead to pa
   // The API catalog is the one address here that web/worker.js answers itself (test/worker.test.ts).
   for (const href of inside.filter((each) => each !== '/.well-known/api-catalog')) expect(builtAt(href), `${href} is in web/dist`).toBe(true);
 });
+
+// ----- the whole site, file by file -----
+
+const pageFiles = () => readdirSync(dist).filter((name) => name.endsWith('.html'));
+const isNoindex = (html: string) => html.includes('<meta name="robots" content="noindex">');
+
+// What each type must carry, as its documentation said on 15 December 2026:
+//   - https://developers.google.com/search/docs/appearance/structured-data/breadcrumb : a BreadcrumbList has "at
+//     least two ListItems", each with position, name and item ("if the breadcrumb is the last item ... item is not
+//     required");
+//   - https://developers.google.com/search/docs/appearance/structured-data/software-app : name and offers.price
+//     ("if the app is available without payment, set offers.price to 0"), and an applicationCategory from its list.
+//     It also requires aggregateRating or review for the rich result; the site has neither and invents none, so
+//     its tool pages are not eligible for that result (the test above keeps ratings out);
+//   - https://developers.google.com/search/docs/appearance/site-names : a WebSite with name and url, "on the home page";
+//   - https://developers.google.com/search/docs/appearance/structured-data/organization : "no required properties";
+//   - https://schema.org/CollectionPage and https://schema.org/ItemList : no required properties; significantLink
+//     takes URLs. https://developers.google.com/search/docs/appearance/structured-data/carousel wants a list to
+//     hold "all the items that are listed on the page", so no page declares a list it only holds part of.
+test('structured data on every page parses, refers only to what the page defines, and carries what its type requires', () => {
+  const APP_CATEGORIES = ['GameApplication', 'SocialNetworkingApplication', 'TravelApplication', 'ShoppingApplication', 'SportsApplication', 'LifestyleApplication', 'BusinessApplication', 'DesignApplication', 'DeveloperApplication', 'DriverApplication', 'EducationalApplication', 'HealthApplication', 'FinanceApplication', 'SecurityApplication', 'BrowserApplication', 'CommunicationApplication', 'DesktopEnhancementApplication', 'EntertainmentApplication', 'MultimediaApplication', 'HomeApplication', 'UtilitiesApplication', 'ReferenceApplication'];
+  const absolute = (value: unknown) => typeof value === 'string' && value.startsWith(`${SITE}/`);
+  const named = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+  const seen = new Map<string, number>();
+  // One list of what is wrong, checked once at the end: there are thousands of blocks.
+  const wrong: string[] = [];
+  let blocks = 0;
+  for (const file of pageFiles()) {
+    const html = read(file);
+    const say = (problem: string) => wrong.push(`${file}: ${problem}`);
+    const nodes: Record<string, any>[] = [];
+    const topLevel: Record<string, any>[] = [];
+    const walk = (value: unknown) => {
+      if (Array.isArray(value)) { for (const each of value) walk(each); return; }
+      if (!value || typeof value !== 'object') return;
+      nodes.push(value as Record<string, any>);
+      for (const each of Object.values(value)) walk(each);
+    };
+    for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      blocks += 1;
+      let data: Record<string, any>;
+      try { data = JSON.parse(json!); } catch (error) { say(`a block of structured data does not parse: ${(error as Error).message}`); continue; }
+      if (data['@context'] !== 'https://schema.org') say(`@context is ${data['@context']}`);
+      // The page reads as data only what it writes as data: nothing escaped as HTML, and no tag that would end the script early.
+      if (/<\/|&quot;|&amp;amp;/.test(json!)) say('a block holds HTML escapes or a closing tag');
+      topLevel.push(...(data['@graph'] ?? [data]));
+      walk(data);
+    }
+    // A node with an @id and nothing else points at a node; the node must be on the same page.
+    const defined = new Set(nodes.filter((node) => node['@id'] && node['@type']).map((node) => node['@id']));
+    for (const node of nodes) {
+      if (node['@id'] && Object.keys(node).length === 1 && !defined.has(node['@id'])) say(`${node['@id']} is referred to and not defined on the page`);
+      if (node['@type']) seen.set(node['@type'], (seen.get(node['@type']) ?? 0) + 1);
+      switch (node['@type']) {
+        case 'BreadcrumbList': {
+          const items = (node.itemListElement ?? []) as Record<string, any>[];
+          if (items.length < 2) say(`a breadcrumb of ${items.length}`);
+          for (const [index, item] of items.entries()) {
+            if (item['@type'] !== 'ListItem' || item.position !== index + 1 || !named(item.name) || !absolute(item.item)) say(`crumb ${index + 1} is ${JSON.stringify(item)}`);
+          }
+          break;
+        }
+        case 'WebApplication':
+          if (!named(node.name)) say('the app has no name');
+          if (node.offers?.['@type'] !== 'Offer' || node.offers.price !== '0' || node.offers.priceCurrency !== 'USD') say(`offers is ${JSON.stringify(node.offers)}`);
+          if (!APP_CATEGORIES.includes(node.applicationCategory)) say(`applicationCategory is ${node.applicationCategory}`);
+          if (!absolute(node.url)) say(`the app's url is ${node.url}`);
+          break;
+        case 'WebSite':
+          if (node.name !== 'Gruntkit' || node.url !== `${SITE}/`) say(`the site is ${JSON.stringify(node)}`);
+          break;
+        case 'CollectionPage':
+          if (!absolute(node.url) || !named(node.name)) say(`the collection is ${JSON.stringify(node)}`);
+          for (const link of (node.significantLink ?? []) as string[]) if (!absolute(link)) say(`significantLink ${link}`);
+          break;
+        default:
+      }
+    }
+    // The site and its publisher are spelt out on the home page; elsewhere they are only what a page is part of.
+    if (file !== 'index.html' && topLevel.some((node) => node['@type'] === 'WebSite' || node['@type'] === 'Organization')) say('describes the site itself, which only the home page does');
+    // A page kept out of search results describes nothing; every other page but the home page has its breadcrumb.
+    if (isNoindex(html)) { if (topLevel.length) say('is kept out of search results and carries structured data'); }
+    else if (file !== 'index.html' && topLevel.filter((node) => node['@type'] === 'BreadcrumbList').length !== 1) say('has no breadcrumb, or more than one');
+  }
+  expect(wrong).toEqual([]);
+  expect(blocks).toBeGreaterThan(pageFiles().length);
+  // Every type in use is one of these: a new one needs its requirements read and written in above.
+  expect([...seen.keys()].sort()).toEqual(['BreadcrumbList', 'CollectionPage', 'ListItem', 'Offer', 'Organization', 'WebApplication', 'WebSite']);
+  expect(seen.get('CollectionPage')).toBe(SECTIONS.length);
+});
+
+test('every link inside the site leads to a page or file the build wrote; none leads to the not-found page or to a page that names another as its original', () => {
+  const files = pageFiles();
+  const canonicalOf = new Map(files.map((file) => [file.slice(0, -5), read(file).match(/<link rel="canonical" href="([^"]*)">/)?.[1]]));
+  // The pages that say "the original is elsewhere": a name that repeats its tool. Linking to one sends a reader, and a crawler, round by the copy.
+  const copies = new Set([...canonicalOf].filter(([name, canonical]) => canonical !== undefined && canonical !== `${SITE}/${name === 'index' ? '' : name}`).map(([name]) => name));
+  expect([...copies].sort()).toEqual(aliases.filter(sameAsTarget).map((alias) => alias.id).sort());
+  // One list of what is wrong, checked once at the end: there are over 60,000 links.
+  const wrong: string[] = [];
+  const built = new Map<string, boolean>();
+  const isBuilt = (name: string) => { if (!built.has(name)) built.set(name, existsSync(new URL(name, dist)) || existsSync(new URL(`${name}.html`, dist))); return built.get(name)!; };
+  let checked = 0;
+  for (const file of files) {
+    const html = read(file);
+    const listed = !isNoindex(html) && !copies.has(file.slice(0, -5));
+    for (const [, raw] of html.matchAll(/<a\b[^>]*?\bhref="([^"]*)"/g)) {
+      const href = unescape(raw!);
+      if (/^(https?:|mailto:)/.test(href) && !href.startsWith(SITE)) continue;
+      checked += 1;
+      if (href.startsWith('#')) { if (!html.includes(`id="${href.slice(1)}"`)) wrong.push(`${file}: ${href} is not on the page`); continue; }
+      const path = href.replace(SITE, '').replace(/[?#].*$/, '');
+      if (!path.startsWith('/')) { wrong.push(`${file}: ${href} does not start at the root`); continue; }
+      // The API catalog is the one address here that web/worker.js answers itself (test/worker.test.ts).
+      if (path === '/.well-known/api-catalog' || path === '/') continue;
+      const name = path.slice(1);
+      if (!isBuilt(name)) wrong.push(`${file}: ${href} is not in web/dist`);
+      if (name === '404') wrong.push(`${file} links to the not-found page`);
+      if (name.endsWith('.html')) wrong.push(`${file}: ${href} is not the page's one address`);
+      if (listed && copies.has(name)) wrong.push(`${file} links to /${name}, which names ${canonicalOf.get(name)} as the original`);
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(checked).toBeGreaterThan(50_000);
+  // The not-found page is in no list of the site's pages either.
+  for (const file of readdirSync(dist).filter((name) => /\.(xml|txt|json)$/.test(name))) expect(read(file), file).not.toMatch(/gruntkit\.com\/404\b/);
+});
+
+test('every pre-built page has exactly one <h1>, one <title>, one description, and a canonical address unless it is the not-found page', () => {
+  const wrong: string[] = [];
+  const count = (html: string, pattern: RegExp) => (html.match(pattern) ?? []).length;
+  for (const file of pageFiles()) {
+    const html = read(file);
+    for (const [what, found, wanted] of [
+      ['<h1>', count(html, /<h1[ >]/g), 1], ['<title>', count(html, /<title>/g), 1], ['description', count(html, /<meta name="description"/g), 1],
+      ['canonical', count(html, /<link rel="canonical"/g), file === '404.html' ? 0 : 1],
+      // llms.txt covers every page under its folder (https://llmstxt.org), and each page points at it.
+      ['link to llms.txt', count(html, /<link rel="describedby" type="text\/plain" href="\/llms\.txt">/g), 1],
+    ] as const) if (found !== wanted) wrong.push(`${file}: ${found} ${what}`);
+  }
+  expect(wrong).toEqual([]);
+  expect(existsSync(new URL('llms.txt', dist))).toBe(true);
+});
+
+// The licence and credit notes (FFmpeg, pandoc, the AI models, DB-IP...) were drawn by the browser alone, so a
+// reader of the page as built, a search engine among them, never saw whose work a tool runs. They come from one
+// place now (web/src/notices.ts) and are in the file.
+test('the licence and credit notes of a tool or app are in its pre-built page, and in the pages under its other names', () => {
+  const facts = JSON.parse(readFileSync(new URL('../../web/src/generated/agents-facts.json', import.meta.url), 'utf8')) as AgentsFacts;
+  // The FFmpeg named is the one the site serves: the browser has its version from the same package.
+  expect(facts.ffmpeg.core).toBe(JSON.parse(readFileSync(new URL('../../node_modules/@ffmpeg/core/package.json', import.meta.url), 'utf8')).version);
+  const agentBox = (file: string) => read(file).match(/<div class="agent-box">([\s\S]*?)<\/div><div class="related">|<div class="agent-box">([\s\S]*?)<\/div>(?:<div class="presets">|<\/section>)/)?.slice(1).find(Boolean) ?? '';
+  let withNotes = 0;
+  const kinds = new Set<string>();
+  for (const tool of tools) {
+    const notes = toolNoticesHtml(tool, facts.ffmpeg);
+    const pages = [tool.id, ...aliases.filter((alias) => !alias.app && alias.target === tool.id).map((alias) => alias.id)];
+    for (const id of pages) {
+      const box = agentBox(`${id}.html`);
+      expect(box, `${id}.html has an agent box`).toContain('<pre class="cli agent-cli');
+      // Everything after the box of code is the notes, and nothing else.
+      expect(box.slice(box.indexOf('</pre>') + '</pre>'.length), `${id}.html`).toBe(notes);
+    }
+    if (notes) { withNotes += pages.length; kinds.add(notes); }
+  }
+  expect(withNotes).toBeGreaterThan(100);
+  expect(kinds.size).toBeGreaterThanOrEqual(15);
+  const media = read('audio-converter.html');
+  expect(media).toContain(`FFmpeg ${facts.ffmpeg.version} compiled to WebAssembly (ffmpeg.wasm core ${facts.ffmpeg.core}, GPL-2.0-or-later)`);
+  expect(media).toContain(`<a href="${facts.ffmpeg.coreSource}">ffmpeg.wasm</a>`);
+  expect(read('wav-to-mp3.html')).toContain(`<a href="${facts.ffmpeg.source}">FFmpeg ${facts.ffmpeg.version}</a>`);
+  expect(read('ip-geolocation-offline.html')).toContain('<a href="https://db-ip.com">IP Geolocation by DB-IP</a>');
+
+  // An app's page says, after the frame the app is drawn in, that it runs only in the browser, then its own notes.
+  // The frame itself is empty in the file: it once held a sentence the browser never showed.
+  expect(appsWithNotices().sort()).toEqual(['model-viewer-3d', 'remove-object', 'step-viewer', 'webcam-virtual-background']);
+  for (const id of APP_IDS) {
+    for (const page of [id, ...aliases.filter((alias) => alias.app && alias.target === id).map((alias) => alias.id)]) {
+      expect(mainOf(read(`${page}.html`)), `${page}.html`).toContain(`<div class="app-frame"><div class="app"></div></div>${appNotesHtml(id)}<section class="tool-more">`);
+    }
+    expect(appNotesHtml(id).startsWith(`<p class="note">${APP_NOTE}</p>`), id).toBe(true);
+    expect(appNotesHtml(id).includes('<a href="https://'), `${id} has a note of its own`).toBe(appsWithNotices().includes(id));
+  }
+});
+
+test('the agent box of every tool page shows its worked example whole, read as plain text', () => {
+  let boxes = 0;
+  for (const file of pageFiles()) {
+    const html = read(file);
+    const first = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)"/)?.[1];
+    if (first === undefined) continue;
+    boxes += 1;
+    const box = html.match(/<pre class="cli agent-cli[^"]*"><code>([\s\S]*?)<\/code><\/pre>/)![1]!;
+    // Laid out in blocks (a table kept on its lines beside prose that wraps), the last word of one block and the
+    // first of the next once ran together: "…3,7" and "data.parquet" read "3,7data.parquet".
+    expect(plain(box), file).toBe(unescape(first).replace(/\s+/g, ' ').trim());
+  }
+  expect(boxes).toBeGreaterThan(1000);
+  expect(read('csv-to-parquet.html')).toMatch(/<span class="(kept|wrap)-block[^"]*">[^<]*\n<\/span><span class="(kept|wrap)-block/);
+});
+
+test('the pre-built "Your data" page is the whole page: what is kept, what leaves the device, and nothing a browser must fill in', () => {
+  const body = mainOf(read('your-data.html'));
+  expect(body).toContain(`<div class="prerendered">${yourDataHtml()}</div>`);
+  expect([...body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => unescape(m[1]!))).toEqual(['Kept in this browser', 'Downloaded AI models', 'What leaves your device', 'Erase everything']);
+  expect((body.match(/<div class="kept-row"/g) ?? []).length).toBe(KEPT.length);
+  for (const item of KEPT) {
+    expect(plain(body), item.what).toContain(`${item.what} ${item.why} ${item.where}`);
+    if (item.href) expect(builtAt(item.href), `${item.href} is in web/dist`).toBe(true);
+  }
+  // The parts the browser fills in are empty in the file, and there is no button for a reader without scripts to press.
+  expect(body).not.toMatch(/<button|Not stored|\d bytes/);
+  expect([...body.matchAll(/<(\w+)[^>]*\bdata-live\b[^>]*>([^<]*)</g)].map((m) => m[2])).toEqual(Array.from({ length: KEPT.length + 4 }, () => ''));
+});
+

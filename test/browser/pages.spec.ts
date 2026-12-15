@@ -36,7 +36,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   const tool = catalog.tools.find((entry) => entry.id === 'text-stats')!;
   // `says` is what a tool page's description ends with when there is room: 'local' only for a tool that works on
   // the visitor's own files and sends nothing, whose title says "No Upload".
-  const cases: { path: string; h1: string; title: string; description: string; says?: Tagline; then?: () => Promise<void> }[] = [
+  const cases: { path: string; h1: string; title: string; description: string; says?: Tagline; then?: () => Promise<void | void[]> }[] = [
     { path: '/text-stats', h1: tool.name, title: `${tool.name} – Free Online · Gruntkit`, description: tool.description, says: 'plain', then: () => expect(page.getByLabel('input (required)')).toBeVisible() },
     { path: '/pdf-merge', h1: 'Merge PDFs', title: 'Merge PDFs Online – Free, No Upload · Gruntkit', description: catalog.tools.find((entry) => entry.id === 'pdf-merge')!.description, says: 'local' },
     // A preset of a file tool, with a name too long for the site's name to follow.
@@ -67,7 +67,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     },
     { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
     { path: '/agents', h1: 'For agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
-    { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main')).toContainText('There is no tool called “no-such-tool”.') },
+    { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main .lede')).toHaveText('There is no page at this address.') },
   ];
   for (const entry of cases) {
     // The page as it was built, before any script has run: the live page must come to exactly the same head.
@@ -78,7 +78,8 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       expect(unescape(built.match(/<meta name="description" content="([^"]*)">/)![1]!), `${entry.path} as built`).toBe(snippet(entry.description, entry.says));
     }
     await openPage(page, entry.path);
-    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description, entry.says), canonical: `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
+    // An address the site does not have names no canonical page, as 404.html names none.
+    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description, entry.says), canonical: entry.path === '/no-such-tool' ? undefined : `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
     await entry.then?.();
   }
   // Reached by a link from another page, each has the same title and description as when loaded directly.
@@ -327,4 +328,121 @@ test('the "For agents" page the browser draws is the page built ahead of time, p
   // On a phone the boxes of code scroll inside themselves and nothing makes the page wider than the screen.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// "Your data" is built ahead of time (scripts/prerender.ts) and drawn again by the browser (web/src/pages.ts), both
+// from yourDataHtml in web/src/your-data-view.ts. The two once had different intros, and the list of what is kept
+// was only in the browser. What a browser alone can know is marked data-live and set aside here: how many bytes
+// each thing takes, anything else in this site's storage, the downloaded models and the buttons that erase.
+test('the "Your data" page the browser draws is the page built ahead of time, plus the sizes and the erase buttons', async ({ page, request }) => {
+  const built = await (await request.get('/your-data')).text();
+  await openPage(page, '/');
+  // Something stored, and something this site's pages did not write: both show only in the parts marked live.
+  await page.evaluate(() => { localStorage.setItem('gruntkit:v1:theme', 'dark'); localStorage.setItem('left-by-something-else', 'x'); });
+  await openPage(page, '/your-data');
+  await expect(page.locator('.kept-row[data-key="gruntkit:v1:theme"] .kept-size')).toHaveText(/^\d+ bytes$/);
+  const { before, after, live } = await page.evaluate((html) => {
+    const view = (root: Element | null) => {
+      if (!root) return null;
+      const copy = root.cloneNode(true) as Element;
+      const livePart = [...copy.querySelectorAll('[data-live]')];
+      const text = livePart.map((part) => (part.textContent ?? '').replace(/\s+/g, ' ').trim());
+      for (const part of livePart) part.remove();
+      return {
+        headings: [...copy.querySelectorAll('h1, h2')].map((node) => `${node.tagName} ${node.textContent}`),
+        links: [...copy.querySelectorAll('a')].map((node) => `${node.textContent} -> ${node.getAttribute('href')}`),
+        text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        html: copy.innerHTML,
+        live: text,
+      };
+    };
+    const main = document.querySelector('main')!;
+    return {
+      before: view(new DOMParser().parseFromString(html, 'text/html').querySelector('main .prerendered')),
+      after: view(main),
+      live: { buttons: [...main.querySelectorAll('[data-live] button, button[data-live]')].map((button) => button.textContent), outside: main.querySelectorAll('button:not([data-live] button)').length },
+    };
+  }, built);
+  expect(before, 'the file served at /your-data is the pre-built page').not.toBeNull();
+  expect(before!.headings).toEqual(['H1 Your data', 'H2 Kept in this browser', 'H2 Downloaded AI models', 'H2 What leaves your device', 'H2 Erase everything']);
+  expect(before!.links.length).toBeGreaterThanOrEqual(15);
+  expect(before!.text).toContain('This is all of it.');
+  expect(before!.text).toContain('Theme Light or dark, if you picked one with the header button. Header button');
+  expect(after!.headings).toEqual(before!.headings);
+  expect(after!.links).toEqual(before!.links);
+  expect(after!.text).toBe(before!.text);
+  expect(after!.html).toBe(before!.html);
+  // Before any script runs the live parts are empty; the browser fills them and adds nothing anywhere else.
+  expect(before!.live.join('')).toBe('');
+  expect(after!.live.filter((text) => text === 'Not stored').length).toBeGreaterThanOrEqual(15);
+  expect(after!.live.some((text) => /^left-by-something-else Not written by Gruntkit’s own pages\. \d+ bytes Erase all$/.test(text)), after!.live.join(' | ')).toBe(true);
+  expect(after!.live.some((text) => /^\d+ bytes are stored here\.$/.test(text))).toBe(true);
+  expect(live.buttons).toEqual(expect.arrayContaining(['Erase all', 'Yes, erase everything', 'Keep it', 'Erase downloaded models']));
+  expect(live.outside).toBe(0);
+});
+
+// A mistyped address: the page 404.html holds, then the pages with the nearest names, which only the browser can
+// work out. Going on to one of them puts the canonical address back that the not-found page does not have.
+test('an address the site does not have offers the pages with the nearest names, and names no canonical page', async ({ page }) => {
+  await openPage(page, '/json-formater');
+  await expect(page.locator('main h1')).toHaveText('No such page');
+  await expect(page.locator('main .lede')).toHaveText('There is no page at this address.');
+  const near = page.locator('main .near[data-live]');
+  await expect(near.locator('p')).toHaveText('Did you mean one of these?');
+  await expect(near.locator('.near-list a').first()).toHaveAttribute('href', /^\/json-/);
+  await expect(page.locator('main').getByRole('link', { name: 'See every tool' })).toHaveAttribute('href', '/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  const target = await near.locator('.near-list a').first().getAttribute('href');
+  await near.locator('.near-list a').first().click();
+  await expect(page).toHaveURL(target!);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${SITE}${target}`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+  // An address like no page at all gets the same page with nothing to suggest.
+  await openPage(page, '/zzqqxxjjvv');
+  await expect(page.locator('main .near[data-live]')).toBeEmpty();
+  await expect(page.locator('main')).toHaveText(/^No such pageThere is no page at this address\.See every tool\.$/);
+});
+
+// "Share link" on a phone hands the page to the system's share sheet. It gave the sheet document.title, the long
+// line written for search results ("Merge PDFs Online – Free, No Upload · Gruntkit") or, with a timer running, its
+// count. What is shared is the page's own name and the site's.
+test('Share link shares the page under its own name and the site\'s, not the search title or a running count', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: unknown[] = [];
+    (window as unknown as { shared: unknown[] }).shared = shared;
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: unknown) => { shared.push(data); } });
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => (query === '(pointer: coarse)' ? { ...real(query), matches: true, media: query } as MediaQueryList : real(query));
+  });
+  const shared = () => page.evaluate(() => (window as unknown as { shared: { title: string; url: string }[] }).shared);
+  await openPage(page, '/pdf-merge');
+  await expect(page).toHaveTitle('Merge PDFs Online – Free, No Upload · Gruntkit');
+  await page.getByRole('button', { name: 'Share link' }).click();
+  expect(await shared()).toEqual([{ title: 'Merge PDFs · Gruntkit', url: new URL('/pdf-merge', page.url()).href }]);
+  // A page under another name shares that name; a timer that is counting shares its name, not the count in the tab.
+  await openPage(page, '/word-counter');
+  await page.getByRole('button', { name: 'Share link' }).click();
+  expect((await shared()).map((data) => data.title)).toEqual(['Word Counter · Gruntkit']);
+  await openPage(page, '/timer');
+  await page.getByRole('button', { name: '1 min' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page).toHaveTitle(/^00:\d\d · Countdown Timer · Gruntkit$/);
+  await page.getByRole('button', { name: 'Share link' }).click();
+  expect((await shared()).map((data) => data.title)).toEqual(['Countdown Timer · Gruntkit']);
+});
+
+// The event countdown counts to the New Year as an example when opened plain. It put that count in the tab's title
+// at once, so the title a search engine read after running the script was not the page's, and changed every second.
+test('the event countdown keeps the page\'s own title until the visitor chooses an event', async ({ page }) => {
+  await openPage(page, '/event-countdown');
+  await expect(page.getByRole('timer', { name: 'Time left' })).toHaveText(/^\d+d \d\d:\d\d:\d\d$/);
+  await page.waitForTimeout(600);
+  await expect(page).toHaveTitle('Event Countdown – Free Online · Gruntkit');
+  await page.getByLabel('Event').fill('Launch');
+  await expect(page).toHaveTitle(/^\d+d \d\d:\d\d:\d\d to Launch · Event Countdown · Gruntkit$/);
+  // Opened from a link that carries an event, it counts down in the title from the start.
+  await page.goto('/event-countdown#t=2099-01-01T00:00&n=Century');
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page).toHaveTitle(/^\d+d \d\d:\d\d:\d\d to Century · Event Countdown · Gruntkit$/);
 });

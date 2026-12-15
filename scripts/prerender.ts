@@ -13,10 +13,13 @@ import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { alsoCalledHtml, presetsHtml } from '../web/src/views.ts';
+import { agentCliHtml, alsoCalledHtml, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, NOT_FOUND_TITLE, PERSONAL_PAGES } from '../web/src/views.ts';
+import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
+import { yourDataHtml } from '../web/src/your-data-view.ts';
+import type { AgentsFacts } from '../web/src/agents-view.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, LEAVES, TITLE_LIMIT, sectionCount, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 /** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
@@ -79,6 +82,8 @@ interface Page {
   canonical?: string;
   /** Which sitemap lists the page (sitemap-<kind>s.xml); pages left out of search results are in none. */
   kind?: PageKind;
+  /** False for the one page served at any address the site does not have: it then names no canonical address and no og:url. */
+  address?: boolean;
 }
 
 const PAGE_KINDS = ['tool', 'app', 'alias', 'page'] as const;
@@ -97,8 +102,11 @@ const publishedBy = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'Gr
 const ldScript = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 const sidebar = sidebarHtml();
+// The figures scripts/build-catalog.ts wrote (the version, the counts, the FFmpeg the site serves): the browser draws
+// its pages from the same file, so a page built here and the live one say the same.
+const facts = JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8')) as AgentsFacts;
 
-function page({ path, title, name = unbranded(title), description, tagline, body, trail = [], index = true, app, ld, canonical }: Page): string {
+function page({ path, title, name = unbranded(title), description, tagline, body, trail = [], index = true, app, ld, canonical, address = true }: Page): string {
   const url = `${SITE}/${path}`;
   // A page that repeats another (an alias with its target's name) describes the original in its structured data.
   const subject = canonical ?? url;
@@ -116,7 +124,7 @@ function page({ path, title, name = unbranded(title), description, tagline, body
     // The title without the site's name, which og:site_name gives. (The structured data below keeps the plain name.)
     `<meta property="og:title" content="${esc(path ? unbranded(title) : title)}">`,
     `<meta property="og:description" content="${esc(short)}">`,
-    `<meta property="og:url" content="${esc(canonical ?? url)}">`,
+    address ? `<meta property="og:url" content="${esc(canonical ?? url)}">` : '',
     ...(index ? [
       `<meta property="og:image" content="${image}">`,
       `<meta property="og:image:type" content="image/png">`,
@@ -139,7 +147,7 @@ function page({ path, title, name = unbranded(title), description, tagline, body
   const swaps: [RegExp, string][] = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
     [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(short)}">`],
-    [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(canonical ?? url)}">\n  ${head}`],
+    [/<link rel="canonical" href="[^"]*">/, `${address ? `<link rel="canonical" href="${esc(canonical ?? url)}">\n  ` : ''}${head}`],
     [/<nav class="side-nav" id="side-nav" aria-label="Main"><\/nav>/, `<nav class="side-nav" id="side-nav" aria-label="Main">${sidebar}</nav>`],
     [/<nav class="crumb" id="crumb" aria-label="Breadcrumb"><\/nav>/, `<nav class="crumb" id="crumb" aria-label="Breadcrumb">${crumbHtml(trail)}</nav>`],
     [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
@@ -294,7 +302,7 @@ function related(pageId: string, targetId: string): string {
 
 // A tool's or app's own page says what else it is called; a page under another name already is one of those names.
 const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
-  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${pageId === toolId ? alsoCalledHtml(lookup(toolId), lookup) : ''}${note}</div></div>`;
+  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, lookup, pageId, toolId)}</p>${pageId === toolId ? alsoCalledHtml(lookup(toolId), lookup) : ''}${note}</div></div>`;
 
 /** Where the form and result go once the script runs, so the page does not jump. */
 const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
@@ -302,12 +310,13 @@ const bench = (name: string) => `<section class="workbench" aria-label="${esc(na
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);
   return head(pageId, name, blurb, note, tool.id) + bench(name)
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentBoxHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans })}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
     + shown.html;
 }
 
 function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
-  return head(pageId, name, blurb, note, app.id) + `<div class="app-frame"><div class="app"><p class="note">Interactive, and runs only in your browser. Nothing you open is uploaded.</p></div></div>`
+  // The frame is empty until the app's code fills it; what the page says about the app comes after it, as in the browser.
+  return head(pageId, name, blurb, note, app.id) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}`
     + `<section class="tool-more">${related(pageId, app.id)}${presetsHtml(pageId, app.id)}</section>`;
 }
 
@@ -354,11 +363,13 @@ for (const section of SECTIONS) {
   add({
     path: section.slug, kind: 'page', title: sectionTitle(section), description: sectionDescription(section),
     trail: [[section.title]], body: categoryHtml(section, lookup),
-    // The list says how many tools the page holds and names only the featured pair: every tool is a link in the
-    // page itself, and written out here as well the list was a quarter of a large section's HTML.
+    // The page is a collection, and its featured pair are its significant links. It carries no ItemList: a list
+    // that gave the section's count and named two of its tools described a list it did not hold, which Google's
+    // rules for list markup do not allow (every item on the page, or none), and written out in full the list was a
+    // quarter of a large section's HTML. Every tool is a link in the page itself.
     ld: [{
       '@type': 'CollectionPage', name: section.heading, description: section.blurb, url: `${SITE}/${section.slug}`, isPartOf: partOfSite,
-      mainEntity: { '@type': 'ItemList', numberOfItems: sectionCount(section), itemListElement: section.featured.map((item, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/${item.id}`, name: lookup(item.id)?.name ?? item.id })) },
+      significantLink: section.featured.map((item) => `${SITE}/${item.id}`),
     }],
   });
 }
@@ -375,26 +386,28 @@ const home: Page = {
   ],
 };
 writeFileSync(new URL('index.html', dist), page(home));
-const prose = (title: string, lede: string, rest = '') => `<div class="prose"><div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>${rest}</div>`;
 // For agents: the body is made by the function the browser uses, from the figures scripts/build-catalog.ts wrote
 // (the version, the counts, the size of the MCP listing), so the page built here and the live one are the same.
 const { agentsHtml } = await import('../web/src/agents-view.ts');
 add({
   path: 'agents', kind: 'page', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
-  body: agentsHtml(JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8'))),
+  body: agentsHtml(facts),
 });
+// Your data: the body is made by the function the browser uses (web/src/your-data-view.ts); the browser then fills in
+// the sizes and the buttons, which only it can.
 add({
   path: 'your-data', kind: 'page', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
-  body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently visited tools and your favourites.',
-    `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`),
+  body: yourDataHtml(),
 });
 // Personal lists: they exist only in the visitor's browser, so they are not for search engines.
-add({ path: 'recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.', index: false, trail: [['Recent']], body: prose('Recent', 'The last 20 tools you opened, kept in this browser only.') });
-add({ path: 'favourites', title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.', index: false, trail: [['Favourites']], body: prose('Favourites', 'The tools you starred, kept in this browser only.') });
+add({ path: 'recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.', index: false, trail: [['Recent']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.recent.title, PERSONAL_PAGES.recent.lede)}</div>` });
+add({ path: 'favourites', title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.', index: false, trail: [['Favourites']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.favourites.title, PERSONAL_PAGES.favourites.lede)}</div>` });
 add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.', index: false, trail: [['Self-test']], body: '<h1 class="tool-title">Self-test</h1>' });
 
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
-writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
+// The page for an address the site does not have, served with status 404 at whatever was asked for: it has no
+// address of its own, so it names no canonical page and no og:url (`address: false`).
+writeFileSync(new URL('404.html', dist), page({ path: '404', title: NOT_FOUND_TITLE, description: homeDescription, index: false, address: false, trail: [['Not found']], body: notFoundHtml() }));
 
 // Every page carries a title and a search snippet of its own. The title fits what a search result shows (the
 // rules in views.ts drop words before they would let one run over, so a longer title means a name over the limit),
@@ -451,12 +464,4 @@ console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.l
 function sentence(text: string): string {
   const trimmed = text.trim();
   return /[.!?:]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-}
-
-/** The agent box's command and output, with tables kept as on the live page. */
-function agentBoxHtml(text: string): string {
-  const cut = text.indexOf('\n');
-  if (cut < 0) return `<pre class="cli agent-cli"><code>${esc(text)}</code></pre>`;
-  const out = outputHtml(text.slice(cut + 1));
-  return `<pre class="cli agent-cli${out.keep ? ' keep-lines' : ''}"><code>${esc(text.slice(0, cut))}\n${out.html}</code></pre>`;
 }
