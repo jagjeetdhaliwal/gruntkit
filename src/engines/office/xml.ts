@@ -1,6 +1,7 @@
 import { unzipSync } from 'fflate';
 import { ToolError, type FileData } from '../../registry.ts';
 import { binaryKind } from '../data/csv.ts';
+import { oldOfficeRefusal, type OfficeKind } from '../files/cfb.ts';
 
 // Reading Office Open XML packages: a zip of XML parts tied together by relationship files.
 // The XML reader keeps only what the converters use: elements, attributes and text.
@@ -274,20 +275,22 @@ const KINDS: Record<string, string> = {
   '.odt': 'an OpenDocument text file (.odt)', '.ods': 'an OpenDocument spreadsheet (.ods)',
 };
 
+/** The packages whose older form is a compound file (.doc, .xls, .ppt): the refusal for one says how to save it anew. */
+const OLDER: Record<string, OfficeKind> = { '.docx': 'word', '.xlsx': 'excel', '.pptx': 'powerpoint' };
+
 export class OfficePackage {
   readonly name: string;
   private readonly files: Record<string, Uint8Array>;
   private readonly lower = new Map<string, string>();
   private readonly parsed = new Map<string, XmlEl>();
 
-  constructor(file: FileData, extension: string, product: string) {
+  constructor(file: FileData, extension: string) {
     this.name = file.name;
     const bytes = file.bytes;
     const kind = KINDS[extension] ?? `a ${extension} file`;
     if (bytes.length === 0) throw new ToolError(`${file.name} is empty (0 bytes)`);
-    if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
-      throw new ToolError(`${file.name} is an older binary ${product} file or is password-protected; save it as ${extension} without a password first`);
-    }
+    const older = oldOfficeRefusal(file, { kinds: OLDER[extension] ? [OLDER[extension]] : [], wanted: kind });
+    if (older) throw new ToolError(older);
     // Office files are zip packages; anything else is another kind of file, or a damaged one.
     if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
       const looks = binaryKind(bytes);

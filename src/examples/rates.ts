@@ -22,7 +22,12 @@ export const ratesExamples: Examples = {
       source: FRANKFURTER,
     },
     {
-      title: 'into several currencies, each in its own minor units (KWD has three decimals)',
+      title: 'by name and by sign',
+      args: { amount: 100, from: 'US dollars', to: '₹', rates: JAN_2024 },
+      expect: { text: `100 USD = 8,334.85 INR\n\n1 USD = 83.3485 INR    1 INR = 0.0119978 USD\n\n${NOTE}`, data: { from: 'USD', results: [{ to: 'INR', amount: 8334.85 }] } },
+      source: FRANKFURTER,
+    },
+    {
       args: { amount: 2500, from: 'jpy', to: 'usd, gbp, kwd', rates: JAN_2024 },
       expect: { text: `2,500 JPY = 17.65 USD\n2,500 JPY = 13.90 GBP\n2,500 JPY = 5.425 KWD\n\n1 JPY = 0.00706184 USD    1 USD = 141.606 JPY\n1 JPY = 0.00555931 GBP    1 GBP = 179.879 JPY\n1 JPY = 0.00217007 KWD    1 KWD = 460.814 JPY\n\n${NOTE}` },
       source: FRANKFURTER,

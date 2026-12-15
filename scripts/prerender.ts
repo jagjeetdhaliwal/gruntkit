@@ -279,8 +279,10 @@ interface Shown {
 /** The longest command a page shows; LONG_COMMAND for a page that would otherwise have no example at all. */
 const COMMAND = 600;
 const LONG_COMMAND = 1500;
+/** The longest result shown whole for an example that asks for it (Example.wholeOnPage): a size chart on the page named for it. */
+const WHOLE_ON_PAGE = 4000;
 
-function shownAs(tool: Tool, command: string, title: string | undefined, args: Record<string, unknown>, ran: Ran, longest = COMMAND): Shown | undefined {
+function shownAs(tool: Tool, command: string, title: string | undefined, args: Record<string, unknown>, ran: Ran, longest = COMMAND, whole = false): Shown | undefined {
   const parts = ['npx -y gruntkit', command];
   const input: Worked['input'] = [];
   for (const [key, value] of Object.entries(args)) {
@@ -300,7 +302,7 @@ function shownAs(tool: Tool, command: string, title: string | undefined, args: R
   // A result that follows the dice says so beside it, wherever the page shows it (chance, drawn by chanceNoteHtml):
   // the output is what the command printed and no more. Its title says what the tool's test checks ("random:
   // checks shape only"), which is nothing a visitor needs.
-  const output = excerpt(ran.text);
+  const output = excerpt(ran.text, whole ? WHOLE_ON_PAGE : WHOLE_RESULT);
   // Counted as a browser will read the command back out of the page (see carriedExample).
   const lines = line.replace(/\r\n?/g, '\n').split('\n').length;
   return {
@@ -338,17 +340,18 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
     .map(({ example }) => example);
   const shown: Shown[] = [];
   const whys: string[] = [];
-  const consider = async (title: string | undefined, args: Record<string, unknown>, longest = COMMAND): Promise<Shown | undefined> => {
-    if (!await sampleFitsPage(pageId, tool.id, args)) { whys.push('its sample file is not the kind this page is for'); return undefined; }
-    const got = await resolve(tool, args);
+  const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND): Promise<Shown | undefined> => {
+    const given = args as Record<string, unknown>;
+    if (!await sampleFitsPage(pageId, tool.id, given)) { whys.push('its sample file is not the kind this page is for'); return undefined; }
+    const got = await resolve(tool, given);
     if (!got.ran) { whys.push(got.why); return undefined; }
-    const as = shownAs(tool, command, title, args, got.ran, longest);
+    const as = shownAs(tool, command, title, given, got.ran, longest, wholeOnPage);
     if (!as) whys.push(`its command is over ${longest.toLocaleString('en')} characters`);
     return as;
   };
   let next = 0;
   for (; next < fitting.length && shown.length < EXAMPLES_A_PAGE; next++) {
-    const as = await consider(fitting[next]!.title, fitting[next]!.args as Record<string, unknown>);
+    const as = await consider(fitting[next]!);
     if (as) shown.push(as);
     // One example where each costs a run of FFmpeg, a heavy library or Python: see COSTLY.
     if (as?.ran.uses.via?.some((what) => COSTLY.test(what))) { next += 1; break; }
@@ -358,14 +361,14 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   if (shown[0]?.ran.chance) {
     let sure = shown.find((each) => !each.ran.chance);
     for (; !sure && next < fitting.length; next++) {
-      const as = await consider(fitting[next]!.title, fitting[next]!.args as Record<string, unknown>);
+      const as = await consider(fitting[next]!);
       if (as && !as.ran.chance) sure = as;
     }
     if (sure) shown.splice(0, shown.length, sure, ...shown.filter((each) => each !== sure).slice(0, EXAMPLES_A_PAGE - 1));
   }
   // With none short enough, the first whose command still fits a page is shown, alone.
   for (let i = 0; shown.length === 0 && i < fitting.length; i++) {
-    const as = await consider(fitting[i]!.title, fitting[i]!.args as Record<string, unknown>, LONG_COMMAND);
+    const as = await consider(fitting[i]!, LONG_COMMAND);
     if (as) shown.push(as);
   }
   // A preset that says what a document is written in (from: latex, syntax: sass) can't be laid over samples
@@ -381,7 +384,7 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
       if (tried.has(JSON.stringify(args))) continue;
       tried.add(JSON.stringify(args));
       // No title: the example's own says what it showed before the preset was laid over it.
-      const as = await consider(undefined, args);
+      const as = await consider({ args, wholeOnPage: example.wholeOnPage });
       if (as) shown.push(as);
     }
   }

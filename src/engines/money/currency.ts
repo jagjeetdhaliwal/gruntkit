@@ -157,16 +157,103 @@ async function dayTable(args: { rates?: string }, platform: Platform, path: stri
   return readDayTable(text);
 }
 
-/** A currency code from what was typed (any case), checked against the table. */
-function code(table: { rates: Record<string, unknown>; names?: Record<string, string> }, typed: string, what: string): string {
-  const wanted = typed.trim().toUpperCase();
-  if (wanted in table.rates) return wanted;
-  // A name such as "euro" or "Indian rupee" finds its code when the table carries names.
-  const byName = Object.entries(table.names ?? {}).filter(([, name]) => name.toLowerCase().includes(typed.trim().toLowerCase()) && typed.trim().length >= 3);
-  if (byName.length === 1 && byName[0]![0] in table.rates) return byName[0]![0];
-  if (!typed.trim()) throw new ToolError(`Name a currency for "${what}", such as USD`);
-  const hint = byName.length > 1 ? ` Did you mean ${byName.slice(0, 6).map(([c, n]) => `${c} (${n})`).join(', ')}?` : '';
-  throw new ToolError(`"${typed.trim()}" is not a currency in the rate table.${hint} Use a three-letter code such as USD, EUR or INR.`);
+/**
+ * What people call the widely used currencies besides their codes: the name first, as it is shown, then other
+ * names and the signs the currency is written with, in lower case. A name or sign that several currencies share
+ * (dollar, peso, $, ¥, kr) is listed under each of them and is never settled here: `code` takes it only when one
+ * currency in the rate table answers to it, and otherwise says which ones do.
+ */
+const CALLED: Record<string, readonly [name: string, ...others: string[]]> = {
+  USD: ['US dollar', 'dollar', 'american dollar', 'united states dollar', '$', 'us$'],
+  EUR: ['euro', '€'],
+  GBP: ['British pound', 'pound', 'pound sterling', 'sterling', 'uk pound', '£'],
+  JPY: ['Japanese yen', 'yen', '¥', '円'],
+  INR: ['Indian rupee', 'rupee', '₹'],
+  CNY: ['Chinese yuan', 'yuan', 'renminbi', 'rmb', '¥', 'cn¥', '元'],
+  CAD: ['Canadian dollar', 'dollar', '$', 'c$', 'ca$'],
+  AUD: ['Australian dollar', 'dollar', '$', 'a$', 'au$'],
+  NZD: ['New Zealand dollar', 'dollar', '$', 'nz$'],
+  SGD: ['Singapore dollar', 'dollar', '$', 's$'],
+  HKD: ['Hong Kong dollar', 'dollar', '$', 'hk$'],
+  TWD: ['New Taiwan dollar', 'taiwan dollar', 'dollar', '$', 'nt$'],
+  CHF: ['Swiss franc', 'franc'],
+  MXN: ['Mexican peso', 'peso', '$', 'mx$', 'mex$'],
+  ARS: ['Argentine peso', 'peso', '$'],
+  CLP: ['Chilean peso', 'peso', '$'],
+  COP: ['Colombian peso', 'peso', '$'],
+  PHP: ['Philippine peso', 'peso', '₱'],
+  BRL: ['Brazilian real', 'real', 'r$'],
+  ZAR: ['South African rand', 'rand'],
+  KRW: ['South Korean won', 'korean won', 'won', '₩'],
+  SEK: ['Swedish krona', 'krona', 'kr'],
+  NOK: ['Norwegian krone', 'krone', 'kr'],
+  DKK: ['Danish krone', 'krone', 'kr'],
+  ISK: ['Icelandic krona', 'krona', 'kr'],
+  CZK: ['Czech koruna', 'koruna', 'kč'],
+  PLN: ['Polish zloty', 'zloty', 'złoty', 'zł'],
+  HUF: ['Hungarian forint', 'forint', 'ft'],
+  RON: ['Romanian leu', 'leu', 'lei'],
+  BGN: ['Bulgarian lev', 'lev'],
+  TRY: ['Turkish lira', 'lira', '₺'],
+  ILS: ['Israeli shekel', 'shekel', 'new shekel', '₪'],
+  THB: ['Thai baht', 'baht', '฿'],
+  IDR: ['Indonesian rupiah', 'rupiah', 'rp'],
+  MYR: ['Malaysian ringgit', 'ringgit', 'rm'],
+  RUB: ['Russian ruble', 'ruble', 'rouble', '₽'],
+  AED: ['UAE dirham', 'emirati dirham', 'dirham'],
+  SAR: ['Saudi riyal', 'riyal'],
+  EGP: ['Egyptian pound', 'pound', 'e£'],
+  PKR: ['Pakistani rupee', 'rupee'],
+  LKR: ['Sri Lankan rupee', 'rupee'],
+  NPR: ['Nepalese rupee', 'rupee'],
+  VND: ['Vietnamese dong', 'dong', '₫'],
+  NGN: ['Nigerian naira', 'naira', '₦'],
+  UAH: ['Ukrainian hryvnia', 'hryvnia', '₴'],
+};
+/** A sign every currency of one name is written with: $ is each dollar's, £ each pound's, whichever of them the table holds. */
+const SIGN_OF: Record<string, string> = { $: 'dollar', '£': 'pound' };
+/** The order choices are named in: the most traded first. */
+const MAJOR = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'INR', 'CAD', 'AUD', 'CHF', 'MXN', 'NZD', 'SGD', 'HKD'];
+
+type RateTable = { rates: Record<string, unknown>; names?: Record<string, string> };
+const nameOf = (table: RateTable, each: string): string | undefined => table.names?.[each] ?? CALLED[each]?.[0];
+
+/**
+ * The currencies of the table that answer to what was typed: one for a code; for a name or a sign, every currency
+ * called that. "dollars" and "U.S. dollar" are read as "dollar" and "us dollar".
+ */
+export function currenciesCalled(table: RateTable, typed: string): string[] {
+  const text = typed.trim();
+  if (text.toUpperCase() in table.rates) return [text.toUpperCase()];
+  const said = text.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ');
+  // As typed, then without a plural s (dollars, euros, rupees).
+  const forms = [...new Set([said, said.replace(/s$/, '')])].filter(Boolean);
+  const codes = Object.keys(table.rates);
+  const found = new Set<string>();
+  for (const form of forms) {
+    for (const each of codes) {
+      const name = (nameOf(table, each) ?? '').toLowerCase();
+      if (CALLED[each]?.some((called) => called.toLowerCase() === form)) found.add(each);
+      // The table's own names too, in part: "rupee" finds every rupee it has, "indian" the Indian one.
+      else if (form.length >= 3 && name.includes(form)) found.add(each);
+      else if (Object.hasOwn(SIGN_OF, form) && (name.includes(SIGN_OF[form]!) || CALLED[each]?.includes(SIGN_OF[form]!))) found.add(each);
+    }
+    if (found.size) break;
+  }
+  return [...found].sort((a, b) => ((MAJOR.indexOf(a) + 1 || 99) - (MAJOR.indexOf(b) + 1 || 99)) || a.localeCompare(b));
+}
+
+/** A currency code from what was typed (a code in any case, a name or a sign), checked against the table. */
+function code(table: RateTable, typed: string, what: string): string {
+  const text = typed.trim();
+  if (!text) throw new ToolError(`Name a currency for "${what}", such as USD`);
+  const found = currenciesCalled(table, text);
+  if (found.length === 1) return found[0]!;
+  if (found.length === 0) throw new ToolError(`"${text}" is not a currency in the rate table. Use a three-letter code such as USD, EUR or INR.`);
+  // A name several currencies share is not guessed at: the ones it fits are named, the most traded first.
+  const shown = found.slice(0, 12).map((each) => { const name = nameOf(table, each); return name ? `${each} (${name})` : each; });
+  const more = found.length - shown.length;
+  throw new ToolError(`"${text}" fits ${found.length} currencies in the rate table: ${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}. Say which one by its three-letter code.`);
 }
 
 /** The cross rate: units of `to` for 1 unit of `from`. */
@@ -220,7 +307,11 @@ function convert(table: DayTable, amount: number, fromTyped: string, toTyped: st
   // Past about 10^15 a double no longer holds every cent, and 1e308 converted overflowed to Infinity.
   if (Math.abs(amount) > 1e15) throw new ToolError('"amount" must be at most 1,000,000,000,000,000 (10^15) either way; larger sums cannot be kept to the cent');
   const from = code(table, fromTyped, 'from');
-  const targets = toTyped.split(/[,\s]+/).filter(Boolean);
+  // Commas part the currencies; codes may also be parted by spaces (usd gbp jpy), where a name keeps its own (Indian rupee).
+  const targets = toTyped.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean).flatMap((part) => {
+    const words = part.split(/\s+/);
+    return words.length > 1 && currenciesCalled(table, part).length === 0 && words.every((word) => /^[A-Za-z]{3}$/.test(word)) ? words : [part];
+  });
   if (targets.length === 0) throw new ToolError('Name one or more currencies for "to", such as EUR or EUR, GBP');
   if (targets.length > 20) throw new ToolError('Convert into at most 20 currencies at once');
   const list: Conversion[] = [...new Set(targets.map((t) => code(table, t, 'to')))].map((to) => {
@@ -244,8 +335,8 @@ const RATES_PARAM: Param = {
   type: 'text', default: '', agentOnly: true,
   description: 'A rate table to use instead of fetching one from gruntkit.com/api/rates: JSON such as {"base":"EUR","date":"2026-01-02","rates":{"USD":1.1,"GBP":0.85}} (units per 1 base), as that address returns it. Empty fetches the table.',
 };
-const FROM_PARAM: Param = { type: 'string', default: 'USD', description: 'The currency you have: a three-letter code such as USD, EUR, GBP or INR.' };
-const TO_PARAM: Param = { type: 'string', default: 'EUR', description: 'The currency you want, or several separated by commas (EUR, GBP, JPY).' };
+const FROM_PARAM: Param = { type: 'string', default: 'USD', description: 'The currency you have: a three-letter code such as USD, EUR, GBP or INR, or its name or sign (euro, yen, US dollar, €, ₹). A name several currencies share, such as dollar or $, is answered with the list of them.' };
+const TO_PARAM: Param = { type: 'string', default: 'EUR', description: 'The currency you want, by code, name or sign, or several separated by commas (EUR, GBP, JPY).' };
 const AMOUNT_PARAM: Param = { type: 'number', default: 1, description: 'How much of the "from" currency to convert.' };
 
 export const currencyConvert: Engine = {

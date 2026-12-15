@@ -476,7 +476,7 @@ const DROPPED = 'Dropped: fonts, font sizes, colours and highlighting, tabs and 
 
 /** The blocks of a Word document, with its footnotes and endnotes as a numbered list at the end, and what was found. */
 export function readDocx(file: FileData): { blocks: Block[]; counts: DocxCounts; notesFrom?: number } {
-  const pkg = new OfficePackage(file, '.docx', 'Word');
+  const pkg = new OfficePackage(file, '.docx');
   const main = pkg.main('word/document.xml', 'w:document', '.docx');
   const rels = pkg.rels(main.path);
   const part = (suffix: string): string | undefined => { const rel = relOfType(rels, suffix); return rel && !rel.external ? rel.target : undefined; };
@@ -510,7 +510,7 @@ export const docxToPdf: Engine = {
   id: 'docx-to-pdf',
   outputsFiles: true,
   params: {
-    input: { type: 'file', description: 'The Word document (.docx). Older .doc files and password-protected files are rejected.', required: true, accept: ['.docx'] },
+    input: { type: 'file', description: 'The Word document (.docx). An older .doc file is not read (save it as .docx in Word, LibreOffice or Google Docs first), nor is one protected with a password.', required: true, accept: ['.docx'] },
     ...pageParams(11),
   },
   run: (args, platform) => withWideFonts((attempt) => convertDocx(args, platform, attempt)),

@@ -239,7 +239,7 @@ export const pptxToPdf: Engine = {
   id: 'pptx-to-pdf',
   outputsFiles: true,
   params: {
-    input: { type: 'file', description: 'The PowerPoint presentation (.pptx). Older .ppt files and password-protected files are rejected.', required: true, accept: ['.pptx', '.ppsx'] },
+    input: { type: 'file', description: 'The PowerPoint presentation (.pptx). An older .ppt file is not read (save it as .pptx in PowerPoint, LibreOffice or Google Slides first), nor is one protected with a password.', required: true, accept: ['.pptx', '.ppsx'] },
     notes: { type: 'boolean', description: 'Add the speaker notes of each slide that has any, on a page of their own after the slide.', default: false },
     hiddenSlides: { type: 'boolean', description: 'Include slides marked as hidden; by default they are skipped, as when presenting.', default: false },
     margin: { type: 'number', description: 'Page margin in points (1/72 inch).', default: 40 },
@@ -257,7 +257,7 @@ async function convertPptx(args: Args, platform: Platform, attempt: 'first' | 'w
   checkNumber(args.fontSize, 'fontSize', 4, 72);
   checkNumber(args.lineHeight, 'lineHeight', 0.8, 5);
   checkNumber(args.margin, 'margin', 0, 400);
-  const pkg = new OfficePackage(file, '.pptx', 'PowerPoint');
+  const pkg = new OfficePackage(file, '.pptx');
   const main = pkg.main('ppt/presentation.xml', 'p:presentation', '.pptx');
   const rels = pkg.rels(main.path);
   const slideSize = child(main.root, 'p:sldSz');

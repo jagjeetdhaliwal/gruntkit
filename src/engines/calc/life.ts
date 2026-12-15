@@ -1,10 +1,12 @@
 // Everyday estimates: today's date in many forms, kitchen weights and cups, savings
-// rates, a child's adult height, sleep cycles, the fertile window, shoe and ring sizes.
+// rates, a child's adult height, sleep cycles, the fertile window, shoe and ring sizes
+// (one size converted, or the whole chart).
 import { ToolError, type Engine, parseDecimal } from '../../registry.ts';
 import {
   DAY_MS, canonicalZone, dayNumber, formatDate, fromDayNumber, isLeapYear, isoWeekday, pad, parseDate, wallInZone, weekdayName, type CalendarDate,
 } from '../convert/time-core.ts';
-import { clean, need, num, out, positive, roundTo } from './util.ts';
+import { table } from '../money/fixed.ts';
+import { clean, need, num, optNum, out, positive, roundTo } from './util.ts';
 
 // ----- today's date -----
 
@@ -377,27 +379,68 @@ function lastFrom(size: number, system: string, fit: Fit): number {
 
 const half = (x: number) => Math.round(x * 2) / 2;
 
+/** One length of last in every system: the sizes as they are shown (to the nearest half), and before rounding. */
+function shoeSizes(last: number, fit: Fit) {
+  const ukOffset = fit === 'kids' ? 12 : 25;
+  const uk = last / BARLEYCORN - ukOffset;
+  const us = uk + (fit === 'women' ? 2 : 1);
+  const foot = last - TOE_ROOM;
+  return { us, uk, foot, shown: { us: half(us), uk: half(uk), eu: half(last * 1.5), jp: half(foot) } };
+}
+
+const SHOE_NOTE = 'Sizes follow the standard last-length formulas and are rounded to the nearest half size; brands differ by up to a size, so check the maker\'s own chart.';
+const FIT_WORDS: Record<Fit, string> = { men: 'Men\'s', women: 'Women\'s', kids: 'Children\'s' };
+/** Children's sizes stop at 13½: the next half size is 1 on the adult scale, which the men's chart starts with. */
+const LAST_KIDS_SIZE = 13.5;
+
+/**
+ * The chart of a fit: every US half size from UK 0 up, to the longest last the converter takes (40 cm) or, for
+ * children, to 13½. Each row is worked out as the answer for that US size is, so the two cannot disagree. A size
+ * that was asked about and is not among them (a child's size above 13½) gets its own row.
+ */
+function shoeChart(fit: Fit, given?: number): { us: number; uk: number; eu: number; jp: number }[] {
+  const row = (us: number) => shoeSizes(lastFrom(us, 'us', fit), fit).shown;
+  const rows: ReturnType<typeof row>[] = [];
+  for (let us = fit === 'women' ? 2 : 1; lastFrom(us, 'us', fit) < 40 && (fit !== 'kids' || us <= LAST_KIDS_SIZE); us += 0.5) rows.push(row(us));
+  if (given !== undefined && given > 0 && !rows.some((r) => r.us === given)) rows.push(row(given));
+  return rows.sort((a, b) => a.us - b.us);
+}
+
+/** A chart as text: one row a size, the row nearest the size asked about ending in a star. */
+function chartText(title: string, header: string[], rows: (string | number)[][], marked: number): string {
+  const starred = marked >= 0;
+  return `${title}${starred ? ' (* = nearest to the size given)' : ''}:\n${table(starred ? [...header, ''] : header, rows.map((cells, at) => (starred ? [...cells, at === marked ? '*' : ''] : cells)))}`;
+}
+
 export const shoeSize: Engine = {
   id: 'calc-shoe-size',
   params: {
-    size: num('The size you know.'),
+    size: optNum('The size you know. Leave it out for the whole chart of the fit.'),
     from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'foot-cm'], default: 'us', description: 'Sizing system of "size"; jp (and Mondopoint) is the foot length in cm, as is foot-cm.' },
     fit: { type: 'enum', values: ['men', 'women', 'kids'], default: 'men', description: 'Which size chart: men\'s, women\'s or children\'s.' },
+    chart: { type: 'boolean', default: false, description: 'After the answer for "size", also list the whole chart of the fit: every half size in US, UK, EU and Japanese, with the row nearest your size marked.' },
   },
-  run({ size, from, fit }) {
-    positive('size', size);
+  run({ size, from, fit, chart }) {
+    const listed = (given?: number) => {
+      const rows = shoeChart(fit as Fit, given);
+      const text = chartText(`${FIT_WORDS[fit as Fit]} shoe sizes`, ['US', 'UK', 'EU', 'JP (cm)'], rows.map((r) => [r.us, r.uk, r.eu, r.jp]), given === undefined ? -1 : rows.findIndex((r) => r.us === given));
+      return { rows, text };
+    };
+    if (size === undefined) {
+      const { rows, text } = listed();
+      return { text: `${text}\n\nnote: ${SHOE_NOTE}`, data: { fit, chart: rows, note: SHOE_NOTE } };
+    }
+    // UK sizes start at 0 (the first row of every chart); in the other systems a size is above 0.
+    if (!(size === 0 && from === 'uk')) positive('size', size);
     const last = lastFrom(size, from, fit as Fit);
-    const ukOffset = fit === 'kids' ? 12 : 25;
-    const uk = last / BARLEYCORN - ukOffset;
-    const us = uk + (fit === 'women' ? 2 : 1);
+    const { us, uk, foot, shown } = shoeSizes(last, fit as Fit);
     need(last > 7 && last < 40, 'That size is outside the range these charts cover');
     if (fit !== 'kids') need(uk >= 0, 'That is below the adult range; use the kids chart');
-    const foot = last - TOE_ROOM;
-    const { text, data } = out({
-      us: half(us), uk: half(uk), eu: half(last * 1.5), jp: half(foot), footLengthCm: roundTo(foot, 1), footLengthIn: roundTo(foot / CM_PER_IN, 1),
-      note: 'Sizes follow the standard last-length formulas and are rounded to the nearest half size; brands differ by up to a size, so check the maker\'s own chart.',
-    });
-    return { text, data: { ...(data as object), fit, exact: { us: roundTo(us, 2), uk: roundTo(uk, 2), eu: roundTo(last * 1.5, 2), lastCm: roundTo(last, 2) } } };
+    const { text, data } = out({ ...shown, footLengthCm: roundTo(foot, 1), footLengthIn: roundTo(foot / CM_PER_IN, 1), note: SHOE_NOTE });
+    const answer = { ...(data as object), fit, exact: { us: roundTo(us, 2), uk: roundTo(uk, 2), eu: roundTo(last * 1.5, 2), lastCm: roundTo(last, 2) } };
+    if (!chart) return { text, data: answer };
+    const whole = listed(shown.us);
+    return { text: `${text}\n\n${whole.text}`, data: { ...answer, chart: whole.rows } };
   },
 };
 
@@ -424,32 +467,67 @@ function circumferenceFromUk(text: string): number {
   return UK_A + (match[1]!.toUpperCase().charCodeAt(0) - 65 + (match[2] ? 0.5 : 0)) * UK_STEP;
 }
 
+/** One inside circumference in every system, as the answer shows it: US to the nearest quarter, UK to the half letter. */
+function ringSizes(circumference: number) {
+  const diameter = circumference / Math.PI;
+  return {
+    us: Math.round(((diameter - US_BASE) / US_STEP) * 4) / 4, uk: ukLetter(circumference), eu: Math.round(circumference), jp: circumference - 40 >= 0.5 ? Math.round(circumference - 40) : undefined,
+    diameterMm: roundTo(diameter, 2), circumferenceMm: roundTo(circumference, 2),
+  };
+}
+
+const usCircumference = (us: number) => (US_BASE + US_STEP * us) * Math.PI;
+const [MIN_RING_MM, MAX_RING_MM] = [11, 26];
+const RING_NOTE = 'US to the nearest quarter, UK to the nearest half letter, EU and Japanese to the nearest whole size; jewellers\' gauges differ slightly, so measure a ring that fits when you can.';
+
+/**
+ * The ring size chart: every US half size from 0 to the widest ring the converter takes (26 mm across), each row
+ * worked out as the answer for that US size is. A quarter size that was asked about gets its own row.
+ */
+function ringChart(given?: number): ReturnType<typeof ringSizes>[] {
+  const rows: ReturnType<typeof ringSizes>[] = [];
+  for (let us = 0; usCircumference(us) / Math.PI <= MAX_RING_MM; us += 0.5) rows.push(ringSizes(usCircumference(us)));
+  if (given !== undefined && given >= 0 && !rows.some((r) => r.us === given)) rows.push(ringSizes(usCircumference(given)));
+  return rows.sort((a, b) => a.us - b.us);
+}
+
 export const ringSize: Engine = {
   id: 'calc-ring-size',
   params: {
-    size: { type: 'string', required: true, description: 'The size or measurement you know, such as 7, N½, 54 or 17.3 (or 17,3).' },
+    size: { type: 'string', description: 'The size or measurement you know, such as 7, N½, 54 or 17.3 (or 17,3). Leave it out for the whole chart.' },
     from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.' },
+    chart: { type: 'boolean', default: false, description: 'After the answer for "size", also list the whole chart: every US half size with its UK letter, EU and Japanese size, diameter and circumference, and the row nearest your size marked.' },
   },
-  run({ size, from }) {
-    const text = String(size).trim();
+  run({ size, from, chart }) {
+    const listed = (given?: number) => {
+      const rows = ringChart(given);
+      // Beyond Z there is no UK letter, and below about US 1½ no Japanese size: the answer leaves those out, the chart shows a dash.
+      const cells = rows.map((r) => [r.us, r.uk ?? '-', r.eu, r.jp ?? '-', r.diameterMm, r.circumferenceMm]);
+      // In the data a row has only the sizes there are, as the answer does.
+      return { rows: rows.map((r) => out(r).data), text: chartText('Ring sizes', ['US', 'UK', 'EU', 'JP', 'diameter mm', 'circumference mm'], cells, given === undefined ? -1 : rows.findIndex((r) => r.us === given)) };
+    };
+    const text = size === undefined ? '' : String(size).trim();
+    if (text === '') {
+      const whole = listed();
+      return { text: `${whole.text}\n\nnote: ${RING_NOTE}`, data: { chart: whole.rows, note: RING_NOTE } };
+    }
     let circumference: number;
     if (from === 'uk') circumference = circumferenceFromUk(text);
     else {
       // A single decimal comma (17,3 mm) is read as a point: ring sizes never need a thousands separator.
       const value = parseDecimal(text.replace(/^(\d+),(\d+)$/, '$1.$2').replace(/\s*½$/, '.5').replace(/^\.5$/, '0.5')) ?? NaN;
       need(Number.isFinite(value) && value >= 0, `"size" must be a number for ${from} (got "${text.slice(0, 20)}")`);
-      circumference = from === 'us' ? (US_BASE + US_STEP * value) * Math.PI
+      circumference = from === 'us' ? usCircumference(value)
         : from === 'eu' || from === 'circumference-mm' ? value
           : from === 'jp' ? 40 + value
             : value * Math.PI;
     }
     const diameter = circumference / Math.PI;
-    need(diameter >= 11 && diameter <= 26, 'That is outside the range of ring sizes (an inside diameter of 11 to 26 mm)');
-    const us = (diameter - US_BASE) / US_STEP;
-    return out({
-      us: Math.round(us * 4) / 4, uk: ukLetter(circumference), eu: Math.round(circumference), jp: circumference - 40 >= 0.5 ? Math.round(circumference - 40) : undefined,
-      diameterMm: roundTo(diameter, 2), circumferenceMm: roundTo(circumference, 2),
-      note: 'US to the nearest quarter, UK to the nearest half letter, EU and Japanese to the nearest whole size; jewellers\' gauges differ slightly, so measure a ring that fits when you can.',
-    });
+    need(diameter >= MIN_RING_MM && diameter <= MAX_RING_MM, 'That is outside the range of ring sizes (an inside diameter of 11 to 26 mm)');
+    const sizes = ringSizes(circumference);
+    const answer = out({ ...sizes, note: RING_NOTE });
+    if (!chart) return answer;
+    const whole = listed(sizes.us);
+    return { text: `${answer.text}\n\n${whole.text}`, data: { ...(answer.data as object), chart: whole.rows } };
   },
 };

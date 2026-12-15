@@ -296,7 +296,7 @@ export const docxToHtml: Engine = {
   id: 'docx-to-html',
   outputsFiles: true,
   params: {
-    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). Older .doc files are not read.' },
+    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). An older .doc file is not read: save it as .docx in Word, LibreOffice or Google Docs first.' },
     images: imagesParam('embed', 'HTML'),
     fullPage: { type: 'boolean', default: true, description: 'Write a complete HTML page with a title and simple styles; off gives just the body content to paste into another page or a CMS.' },
   },
@@ -321,7 +321,7 @@ export const docxToMarkdown: Engine = {
   id: 'docx-to-markdown',
   outputsFiles: true,
   params: {
-    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). Older .doc files are not read.' },
+    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). An older .doc file is not read: save it as .docx in Word, LibreOffice or Google Docs first.' },
     images: imagesParam('files', 'Markdown'),
   },
   run(args): ToolResult {
@@ -342,7 +342,7 @@ export const docxToMarkdown: Engine = {
 export const docxToText: Engine = {
   id: 'docx-to-text',
   params: {
-    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). Older .doc files are not read.' },
+    input: { type: 'file', required: true, accept, description: 'The Word document (.docx). An older .doc file is not read: save it as .docx in Word, LibreOffice or Google Docs first.' },
   },
   run(args): ToolResult {
     const file = args.input as FileData;

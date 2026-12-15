@@ -131,11 +131,45 @@ export const numbersExamples: Examples = {
     { title: 'US women\'s 7', args: { size: 7, fit: 'women' }, expect: { data: { uk: 5, eu: 38 } }, source: 'by hand: last = (5 + 25) / 3 in' },
     { title: 'from EU', args: { size: 42, from: 'eu' }, expect: { data: { us: 9, uk: 8 } }, source: HAND },
     { title: 'children\'s sizes', args: { size: 13, fit: 'kids' }, expect: { data: { uk: 12, eu: 30.5 } }, source: 'by hand: last = (12 + 12) / 3 in' },
+    {
+      title: 'the men\'s chart, with your size marked', args: { size: 9, chart: true }, wholeOnPage: true,
+      expect: {
+        contains: ['us: 9\nuk: 8\neu: 42\njp: 27', 'Men\'s shoe sizes (* = nearest to the size given):\nUS      UK    EU  JP (cm)\n1        0    32       20\n', '\n9        8    42       27  *\n', '\n13      12    47     30.5\n', '\n23      22  59.5       39'],
+        data: { us: 9, uk: 8, eu: 42, jp: 27 },
+      },
+      source: 'by hand: UK 0 is a last of 25/3 in = 21.17 cm (EU 31.75, foot 20.17), UK 12 of 37/3 in = 31.33 cm (EU 46.99, foot 30.33), UK 22 of 47/3 in = 39.79 cm (EU 59.69, foot 38.79)',
+    },
+    {
+      title: 'the whole children\'s chart', args: { fit: 'kids', chart: true },
+      expect: {
+        contains: ['Children\'s shoe sizes:\nUS      UK    EU  JP (cm)\n1        0    15        9\n', '\n13      12  30.5     19.5\n13.5  12.5    31     19.5\n\nnote: '],
+        data: { fit: 'kids' },
+      },
+      source: 'by hand: UK 0 is a last of 12/3 in = 10.16 cm (EU 15.24, foot 9.16), UK 12 of 24/3 in = 20.32 cm (EU 30.48, foot 19.32)',
+    },
   ],
   'ring-size': [
     { title: 'US 7', args: { size: '7' }, expect: { data: { uk: 'N½', eu: 54, jp: 14, diameterMm: 17.32, circumferenceMm: 54.42 } }, source: 'Python (11.6332 + 0.8128 × 7) × pi' },
     { title: 'from a UK letter', args: { size: 'N½', from: 'uk' }, expect: { data: { us: 7 } }, source: HAND },
     { title: 'from an inside diameter', args: { size: '16.5', from: 'diameter-mm' }, expect: { data: { us: 6, eu: 52 } }, source: 'by hand: (16.5 - 11.6332) / 0.8128' },
+    {
+      title: 'the chart, with your size marked', args: { size: '7', chart: true }, wholeOnPage: true,
+      expect: {
+        contains: ['us: 7\nuk: N½\neu: 54\njp: 14', 'Ring sizes (* = nearest to the size given):\nUS    UK  EU  JP  diameter mm  circumference mm\n0      -  37   -        11.63             36.55\n', '\n6     L½  52  12        16.51             51.87\n', '\n7     N½  54  14        17.32             54.42  *\n', '\n17.5   -  81  41        25.86             81.23'],
+        data: { us: 7, uk: 'N½' },
+      },
+      source: 'Python (11.6332 + 0.8128 × us) × pi for us = 0, 6, 7 and 17.5; the UK letter is (circumference - 37.5) / 1.25 letters after A',
+    },
+    {
+      title: 'a quarter size gets a row of its own', args: { size: '60', from: 'eu', chart: true },
+      expect: { contains: ['us: 9.25\nuk: S\neu: 60', '\n9     R½  60  20        18.95             59.53\n9.25   S  60  20        19.15             60.17  *\n9.5   S½  61  21        19.35              60.8\n'], data: { us: 9.25 } },
+      source: 'Python (60 / pi - 11.6332) / 0.8128 = 9.18, to the nearest quarter',
+    },
+    {
+      title: 'the whole chart', args: {},
+      expect: { contains: ['Ring sizes:\nUS    UK  EU  JP  diameter mm  circumference mm\n0      -  37   -        11.63             36.55\n0.5   A½  38   -        12.04             37.82\n', '\n12.5   Z  68  28        21.79             68.47\n13     -  70  30         22.2             69.74\n'] },
+      source: 'Python (11.6332 + 0.8128 × us) × pi; UK letters stop at Z, and a Japanese size is the circumference less 40 mm, from size 1',
+    },
   ],
 
   // Home and shipping

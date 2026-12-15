@@ -173,7 +173,7 @@ export const mediaTools: Tool[] = [
     description: `Estimate the musical key of a song (such as A minor), with its Camelot code for DJ mixing, by matching how much each note sounds against major and minor key profiles. ${FFMPEG}`,
     keywords: ['key finder', 'song key', 'musical key', 'camelot', 'harmonic mixing', 'major or minor'] }),
   defineTool(chordFinder, { id: 'chord-finder', name: 'Chord Finder', category: 'media',
-    description: 'Spell any chord (C, F#m7, Bb7sus4, D/F#...) with its intervals and guitar or ukulele fingerings drawn as chord boxes, or name the chord a set of notes makes.',
+    description: 'Spell a chord (C, F#m7, Bb7sus4, D/F#...; majors and minors to sevenths, ninths and thirteenths) with its intervals and guitar or ukulele fingerings drawn as chord boxes, or name the chord a set of notes makes.',
     keywords: ['chord finder', 'guitar chords', 'ukulele chords', 'chord diagram', 'what chord is this', 'chord notes', 'name that chord'] }),
   defineTool(midiToWav, { id: 'midi-to-wav', name: 'MIDI to WAV', category: 'media',
     description: 'Play a MIDI file through a simple built-in synthesiser and save it as WAV: tempo changes, instruments by family, volume, pan and drums; transpose and speed up or slow down.',
