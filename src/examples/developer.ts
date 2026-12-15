@@ -179,17 +179,21 @@ export const developerExamples: Examples = {
     { args: { input: 'cat bat rat', pattern: '(\\w)at' }, expect: { data: { matched: true, count: 3, matches: [{ match: 'cat', index: 0, end: 3, groups: ['c'] }, { match: 'bat', index: 4, end: 7, groups: ['b'] }, { match: 'rat', index: 8, end: 11, groups: ['r'] }] } } },
     { title: 'without g only the first match', args: { input: 'Cat cat', pattern: 'cat', flags: 'i' }, expect: { data: { count: 1, matches: [{ match: 'Cat', index: 0 }] } } },
     { title: 'invalid pattern is an error', args: { input: 'x', pattern: '(' }, expect: { error: '"pattern" is not a valid regular expression: Unterminated group' } },
+    { title: 'the reason is in the same words in every browser and in Node', args: { input: 'x', pattern: '[z-a]' }, expect: { error: '"pattern" is not a valid regular expression: Range out of order in character class' } },
+    { title: 'an unknown Unicode property', args: { input: 'x', pattern: '\\p{Letters}', flags: 'gu' }, expect: { error: '"pattern" is not a valid regular expression: Invalid property name' } },
   ],
   'regex-match-extractor': [
     // The lookbehind starts a match only where a run of word characters and dots begins, so a long
     // run without an @ is scanned once rather than once from each of its characters.
     { args: { input: 'Contact ada@example.com or alan@test.org, ada@example.com', pattern: '(?<![\\w.])[\\w.]+@[\\w.]+\\w', unique: true }, expect: { text: 'ada@example.com\nalan@test.org' } },
     { title: 'a named group', args: { input: '2024-01-05 and 2023-12-31', pattern: '(?<year>\\d{4})-(\\d{2})', group: 'year' }, expect: { text: '2024\n2023' } },
+    { title: 'the same group name twice is an error', args: { input: '2024-01', pattern: '(?<n>\\d{4})-(?<n>\\d{2})', group: 'n' }, expect: { error: '"pattern" is not a valid regular expression: Duplicate capture group name' } },
   ],
   'regex-splitter': [
     { args: { input: 'a, b;c ,,d', pattern: '\\s*[,;]\\s*' }, expect: { data: { count: 5, parts: ['a', 'b', 'c', '', 'd'] } }, source: 'Python re.split' },
     { title: 'captured separators are left out', args: { input: 'a1b22c', pattern: '(\\d+)' }, expect: { text: 'a\nb\nc' } },
     { title: 'dropEmpty and limit', args: { input: 'a, b;c ,,d', pattern: '\\s*[,;]\\s*', dropEmpty: true, limit: 3 }, expect: { text: 'a\nb\nc' } },
+    { title: 'a repeat with nothing before it is an error', args: { input: 'a, b', pattern: '*,' }, expect: { error: '"pattern" is not a valid regular expression: Nothing to repeat' } },
   ],
   'regex-escape': [{ args: { input: '1+1=2? (yes) [a-z] $5.00 a/b' }, expect: { text: '1\\+1=2\\? \\(yes\\) \\[a-z\\] \\$5\\.00 a\\/b' } }],
 

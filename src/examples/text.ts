@@ -53,7 +53,7 @@ export const textExamples: Examples = {
     { title: 'whole words, any case', args: { input: 'cat scat Cat', find: 'cat', replace: 'dog', wholeWord: true, caseSensitive: false }, expect: { text: 'dog scat dog', data: { replacements: 2 } }, source: HAND },
     { title: 'regex with groups', args: { input: 'ada@example.com', find: '(\\w+)@(\\w+)\\.com', replace: '$2:$1', regex: true }, expect: { text: 'example:ada' }, source: HAND },
     { title: 'literal mode treats . as a dot', args: { input: 'abc a.c', find: 'a.c', replace: 'X' }, expect: { text: 'abc X' }, source: HAND },
-    { title: 'invalid regex is an error', args: { input: 'x', find: '(', regex: true }, expect: { error: 'not a valid regular expression' } },
+    { title: 'invalid regex is an error', args: { input: 'x', find: '(', regex: true }, expect: { error: '"find" is not a valid regular expression: Unterminated group' } },
   ],
   'line-numbers': [
     { args: { input: 'alpha\nbeta\ngamma' }, expect: { text: '1. alpha\n2. beta\n3. gamma', data: { numbered: 3 } }, source: HAND },
