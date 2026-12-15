@@ -4,13 +4,14 @@
 // Its lib.*.d.ts files are copied to /typescript-lib/<version>/ (scripts/build-catalog.ts) and each
 // is fetched from this site only when the chosen target and lib need it. Nothing else is fetched.
 import type * as TS from 'typescript-js';
+import { answered, arriving, imported, LoadFailure, unavailable } from '../../src/load-failure.ts';
 import type { TypeScriptJob, TypeScriptRun } from '../../src/platform.ts';
 import { checkWith } from './typescript-host.ts';
 
 let compiler: Promise<typeof TS> | undefined;
-const load = (): Promise<typeof TS> => (compiler ??= import('typescript-js')
+const load = (): Promise<typeof TS> => (compiler ??= imported(import('typescript-js'))
   .then((module) => ((module as { default?: typeof TS }).default ?? module) as typeof TS)
-  .catch((error: unknown) => { compiler = undefined; throw error; }));
+  .catch((error: unknown) => { compiler = undefined; throw unavailable('TypeScript', error); }));
 
 const libs = new Map<string, Promise<string | undefined>>();
 
@@ -18,12 +19,12 @@ function readLib(version: string, name: string): Promise<string | undefined> {
   if (!/^lib\.[a-z0-9.]+\.d\.ts$/.test(name)) return Promise.resolve(undefined);
   let text = libs.get(name);
   if (!text) {
-    text = fetch(`/typescript-lib/${version}/${name}`).then((response) => {
+    text = answered(fetch(`/typescript-lib/${version}/${name}`)).then((response) => {
       // A missing file may come back as the site's HTML page rather than a 404.
       if (response.status === 404 || response.headers.get('Content-Type')?.includes('text/html')) return undefined;
-      if (!response.ok) throw new Error(`TypeScript's ${name} could not be loaded (${response.status})`);
-      return response.text();
-    });
+      if (!response.ok) throw new LoadFailure({ kind: 'status', status: response.status });
+      return arriving(response.text());
+    }).catch((error: unknown) => { throw unavailable(`TypeScript's ${name}`, error); });
     text.catch(() => libs.delete(name));
     libs.set(name, text);
   }

@@ -5,6 +5,7 @@
 import { version as PYODIDE_VERSION } from '../../node_modules/pyodide/package.json';
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
 import { FONTTOOLS_LIMIT_MS, FONTTOOLS_VERSION, FONTTOOLS_WHEEL, OTF_TO_TTF_PY, fontToolsError } from '../../src/engines/design/fonttools.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { FontTools } from '../../src/platform.ts';
 import { megabytes } from './download.ts';
 import type { Reply, Request } from './fonttools-worker.ts';
@@ -47,11 +48,13 @@ function start(): Worker {
     clearTimeout(entry.timer);
     if (reply.ok) { ready = true; announce('Working…'); entry.resolve({ bytes: reply.bytes, glyphs: reply.glyphs }); }
     else if (reply.python !== undefined) { ready = true; entry.reject(fontToolsError(reply.python, entry.name)); }
+    else if (reply.load) entry.reject(new UnsupportedError(loadFailureMessage('fontTools', reply.load)));
     else entry.reject(new UnsupportedError(`This tool needs fontTools, which could not be loaded in this browser: ${reply.error}`));
   };
   created.onerror = (event) => {
     event.preventDefault();
-    stop(new ToolError(`fontTools stopped unexpectedly${event.message ? `: ${event.message}` : ''}. Try again.`));
+    // Before its first answer the worker did not arrive or start; after it, fontTools crashed. The event's own text is not shown.
+    stop(ready ? new ToolError('fontTools stopped unexpectedly. Try again.') : new UnsupportedError(loadFailureMessage('fontTools', workerProblem(event))));
   };
   worker = created;
   return created;

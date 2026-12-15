@@ -3,12 +3,15 @@
 // site, reporting progress, and starts it once.
 import * as harper from 'harper.js';
 import { harperGrammar } from '../../src/engines/language/harper.ts';
+import { problemOf, type LoadProblem } from '../../src/load-failure.ts';
 import type { Grammar, GrammarLint } from '../../src/platform.ts';
 import { download } from './download.ts';
 
 export type Request = { id: number; url: string; text: string; options: Parameters<Grammar['check']>[1] };
 export type Reply =
   | { id: number; ok: true; lints: GrammarLint[] }
+  /** Harper did not arrive or start: what kind of failure it was, for the page to put into words. */
+  | { id: number; ok: false; load: LoadProblem }
   | { id: number; ok: false; error: string }
   | { progress: { loaded: number; total: number } };
 
@@ -25,9 +28,15 @@ const load = (url: string) => (grammar ??= download(url, { onProgress: (progress
 
 scope.onmessage = async (event) => {
   const { id, url, text, options } = event.data;
+  let ready: Grammar;
   try {
-    const lints = await (await load(url)).check(text, options);
-    scope.postMessage({ id, ok: true, lints });
+    ready = await load(url);
+  } catch (error) {
+    scope.postMessage({ id, ok: false, load: problemOf(error) });
+    return;
+  }
+  try {
+    scope.postMessage({ id, ok: true, lints: await ready.check(text, options) });
   } catch (error) {
     scope.postMessage({ id, ok: false, error: error instanceof Error ? error.message : String(error) });
   }

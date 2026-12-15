@@ -916,7 +916,8 @@ test('photo-editor says clearly when the AVIF encoder cannot be loaded', async (
   await expect(status(page)).toHaveText(/^Opened halves/);
   await page.getByLabel('Format').selectOption('avif');
   await page.getByRole('button', { name: 'Export at full size' }).click();
-  await expect(status(page)).toHaveText('This browser cannot write AVIF images, and the AVIF encoder could not be loaded from this site');
+  // The one sentence for a request that got no answer (src/load-failure.ts), the same in every browser, and then what it means here.
+  await expect(status(page)).toHaveText('The AVIF encoder could not be downloaded: the connection failed; check your connection and try again. This browser cannot write AVIF images without it.');
   await expect(page.getByRole('button', { name: 'Export at full size' })).toBeEnabled();
   // The other formats are unaffected.
   await page.getByLabel('Format').selectOption('webp');

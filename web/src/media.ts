@@ -3,6 +3,7 @@
 // runs. The core (GPL-2.0-or-later) is a separate file served by this site from
 // /vendor/ffmpeg/<version>/ and is never bundled into the site's JavaScript.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { Media } from '../../src/platform.ts';
 import type { Message, Reply, Request } from './media-worker.ts';
 import { FFMPEG_CORE_VERSION } from './media-info.ts';
@@ -47,15 +48,19 @@ function start(): Worker {
     if (!entry) return;
     pending.delete(reply.id);
     clearTimeout(entry.timer);
+    // FFmpeg did not arrive or start: the worker says which kind of failure it was, and the sentence is ours.
+    if (!reply.ok && 'load' in reply) { entry.reject(new ToolError(loadFailureMessage('FFmpeg', reply.load))); return; }
     if (!ready) { ready = true; announce('Working…'); }
     if (reply.ok) entry.resolve(reply.value);
     else if (reply.error.name === 'UnsupportedError') entry.reject(new UnsupportedError(reply.error.message));
     else if (reply.error.name === 'ToolError') entry.reject(new ToolError(reply.error.message));
-    else entry.reject(new ToolError(`FFmpeg could not be loaded or run in this browser: ${reply.error.message}`));
+    // Neither a refusal nor a failed load: FFmpeg broke on this job. What it threw is the engine's text and is not shown.
+    else entry.reject(new ToolError('FFmpeg stopped without finishing this job. Try again, or try a smaller file.'));
   };
   created.onerror = (event) => {
     event.preventDefault();
-    stop(new ToolError(`FFmpeg stopped unexpectedly${event.message ? `: ${event.message}` : ''}. Try again.`));
+    // Before its first answer the worker did not arrive or start; after it, FFmpeg crashed. The event's own text is not shown.
+    stop(new ToolError(ready ? 'FFmpeg stopped unexpectedly. Try again.' : loadFailureMessage('FFmpeg', workerProblem(event))));
   };
   worker = created;
   return created;

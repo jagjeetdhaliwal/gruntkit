@@ -5,6 +5,8 @@
 // more and may only read the files the page hands it, so it never asks another site for anything.
 import * as duckdb from '@duckdb/duckdb-wasm';
 import workerUrl from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
+import { ToolError } from '../../../src/errors.ts';
+import { loadFailureMessage, problemOf } from '../../../src/load-failure.ts';
 import { download, megabytes, type Progress } from '../download.ts';
 import { PARQUET_FILE } from './duckdb-parquet.ts';
 
@@ -31,10 +33,11 @@ export function openDuck(onStatus: (text: string) => void): Promise<Duck> {
       onStatus(!now.total || all.loaded < all.total ? `Downloading DuckDB (once): ${megabytes(all)}…` : 'Starting DuckDB…');
     };
     // The extension is fetched here for its progress; LOAD below then finds it in the browser's cache.
+    // A download that fails is said in the one fixed form (src/load-failure.ts), not in the browser's words for it.
     const [bytes] = await Promise.all([
       download(`${folder}duckdb-eh.wasm.gz`, { gzip: true, onProgress: progress('engine') }),
       download(`${folder}${PARQUET_FILE}`, { onProgress: progress('parquet') }),
-    ]);
+    ]).catch((error: unknown) => { throw new ToolError(loadFailureMessage('DuckDB', problemOf(error))); });
     onStatus('Starting DuckDB…');
     const wasmUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));
     const worker = new Worker(workerUrl);

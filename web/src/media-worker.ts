@@ -1,8 +1,10 @@
 // A module worker that runs FFmpeg (ffmpeg.wasm) off the page's main thread.
 // The core's JavaScript and WebAssembly are fetched from this site on the first
 // request, the download is reported as progress, and the module is compiled once.
-import { coreMedia, fromModule, type CoreFactory } from './media-core.ts';
+import { imported, problemOf, type LoadProblem } from '../../src/load-failure.ts';
 import type { Media } from '../../src/platform.ts';
+import { download } from './download.ts';
+import { coreMedia, fromModule, type CoreFactory } from './media-core.ts';
 
 export type Message =
   | { kind: 'run'; job: Parameters<Media['run']>[0] }
@@ -11,6 +13,8 @@ export type Request = Message & { id: number; base: string };
 
 export type Reply =
   | { id: number; ok: true; value: unknown }
+  /** FFmpeg did not arrive or start: what kind of failure it was, for the page to put into words. */
+  | { id: number; ok: false; load: LoadProblem }
   | { id: number; ok: false; error: { name: string; message: string } }
   | { progress: { loaded: number; total: number } }
   /** How far the running job has got, in words ("Processing: 42%…"). */
@@ -20,33 +24,11 @@ const scope = self as unknown as { postMessage(message: Reply, transfer?: Transf
 
 let media: Promise<Media> | undefined;
 
-async function download(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`FFmpeg could not be downloaded (${response.status} ${url})`);
-  const total = Number(response.headers.get('content-length')) || 0;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let loaded = 0;
-  let last = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.length;
-    if (loaded - last > 512 * 1024) { last = loaded; scope.postMessage({ progress: { loaded, total } }); }
-  }
-  scope.postMessage({ progress: { loaded, total: total || loaded } });
-  const bytes = new Uint8Array(loaded);
-  let at = 0;
-  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
-  return bytes.buffer;
-}
-
 function load(base: string): Promise<Media> {
   return (media ??= (async () => {
     const [factory, wasm] = await Promise.all([
-      import(/* @vite-ignore */ new URL('ffmpeg-core.js', base).href).then((module) => module.default as CoreFactory),
-      download(new URL('ffmpeg-core.wasm', base).href),
+      imported(import(/* @vite-ignore */ new URL('ffmpeg-core.js', base).href)).then((module) => module.default as CoreFactory),
+      download(new URL('ffmpeg-core.wasm', base).href, { onProgress: (progress) => scope.postMessage({ progress }) }),
     ]);
     return coreMedia(fromModule(factory, await WebAssembly.compile(wasm)), (status) => scope.postMessage({ status }));
   })().catch((error: unknown) => {
@@ -57,8 +39,14 @@ function load(base: string): Promise<Media> {
 
 scope.onmessage = async (event: MessageEvent<Request>) => {
   const request = event.data;
+  let ready: Media;
   try {
-    const ready = await load(request.base);
+    ready = await load(request.base);
+  } catch (error) {
+    scope.postMessage({ id: request.id, ok: false, load: problemOf(error) });
+    return;
+  }
+  try {
     const value = request.kind === 'run' ? await ready.run(request.job) : await ready.probe(request.file, { countFrames: request.countFrames });
     const transfer = request.kind === 'run' ? (value as { bytes: Uint8Array }[]).map((file) => file.bytes.buffer as ArrayBuffer) : [];
     scope.postMessage({ id: request.id, ok: true, value }, transfer);

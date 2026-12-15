@@ -5,6 +5,7 @@
 // back, a limit against values close to the point, a definite integral against adaptive
 // Gauss-Kronrod quadrature, and a rewrite against the original at sample points. When the
 // check fails, or nerdamer finds nothing, the tool says so instead of guessing.
+import { loadFailureMessage } from '../../load-failure.ts';
 import { ToolError, type Args, type Engine, type Param, type ToolResult } from '../../registry.ts';
 import { readSuperscripts } from './exact-expr.ts';
 
@@ -103,7 +104,7 @@ function cas(): Promise<Nerdamer> {
     loading = undefined;
     // A ToolError is already in this site's words (the Node side says why a download failed); anything else is
     // the platform's own wording for a module that did not arrive.
-    throw error instanceof ToolError ? error : new ToolError('The algebra engine (nerdamer) could not be loaded, so no answer is given; in a browser this usually means the connection dropped, so reload the page and try again');
+    throw error instanceof ToolError ? error : new ToolError(loadFailureMessage('the algebra engine (nerdamer)', { kind: 'code' }));
   });
   return loading;
 }

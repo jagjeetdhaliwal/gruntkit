@@ -2,6 +2,7 @@
 // long or endless run never freezes the page and Stop ends it at once. Pyodide is served by this
 // site from /pyodide/<version>/ and downloaded (about 13 MB) the first time code runs.
 import { version as PYODIDE_VERSION } from '../../../node_modules/pyodide/package.json';
+import { loadFailureMessage, workerProblem } from '../../../src/load-failure.ts';
 import { megabytes } from '../download.ts';
 import { Scope, button, field, h, note, row, saveBlob, setStatus, statusLine } from './dom.ts';
 import { pythonPlaygroundMeta } from './meta.ts';
@@ -81,8 +82,10 @@ export const pythonPlayground: WebApp = {
             if (reply.result !== undefined) print(`→ ${reply.result}`, 'info');
             setStatus(status, `Finished in ${reply.ms} ms.`, 'ok');
           } else {
-            print(reply.error ?? 'Error', 'error');
-            setStatus(status, started ? 'Stopped with an error.' : `Python could not be loaded: ${reply.error ?? ''}`, 'error');
+            // Python that never arrived is said in the one fixed form; an error in the code is Python's own traceback.
+            const unloaded = reply.load ? loadFailureMessage('Python', reply.load) : undefined;
+            print(unloaded ?? reply.error ?? 'Error', 'error');
+            setStatus(status, unloaded ?? 'Stopped with an error.', 'error');
             // A worker that never loaded Python is ended, so the next Run starts afresh.
             if (!started) { created.terminate(); if (worker === created) worker = undefined; }
           }
@@ -91,7 +94,8 @@ export const pythonPlayground: WebApp = {
       created.onerror = (event) => {
         event.preventDefault();
         setRunning(false);
-        setStatus(status, `Python stopped unexpectedly${event.message ? `: ${event.message}` : ''}.`, 'error');
+        // Before Python has started the worker did not arrive or start; after it, Python crashed. The event's own text is not shown.
+        setStatus(status, started ? 'Python stopped unexpectedly.' : loadFailureMessage('Python', workerProblem(event)), 'error');
         created.terminate();
         if (worker === created) worker = undefined;
       };

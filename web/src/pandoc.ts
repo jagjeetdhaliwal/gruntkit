@@ -4,6 +4,7 @@
 // /vendor/pandoc/<version>/ and is never bundled into the site's JavaScript.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
 import { PANDOC_VERSION, PANDOC_WASM_FILE } from '../../src/engines/pandoc/version.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { Pandoc, PandocRun } from '../../src/platform.ts';
 import type { Reply, Request } from './pandoc-worker.ts';
 
@@ -46,16 +47,19 @@ function start(): Worker {
     if (!entry) return;
     pending.delete(reply.id);
     clearTimeout(entry.timer);
+    // The module could not be fetched or started (offline, or not on this server): say so as a missing capability.
+    if (!reply.ok && 'load' in reply) { entry.reject(new UnsupportedError(loadFailureMessage('pandoc', reply.load))); return; }
     if (!ready) { ready = true; announce('Working…'); }
     if (reply.ok) entry.resolve(reply.value);
     else if (reply.error.name === 'UnsupportedError') entry.reject(new UnsupportedError(reply.error.message));
     else if (reply.error.name === 'ToolError') entry.reject(new ToolError(reply.error.message));
-    // The module could not be fetched or started (offline, or not on this server): say so as a missing capability.
-    else entry.reject(new UnsupportedError(`This tool needs pandoc, which could not be loaded in this browser: ${reply.error.message}`));
+    // Neither a refusal nor a failed load: pandoc broke on this job. What it threw is the engine's text and is not shown.
+    else entry.reject(new ToolError('pandoc stopped without finishing this document. Try again.'));
   };
   created.onerror = (event) => {
     event.preventDefault();
-    stop(new ToolError(`pandoc stopped unexpectedly${event.message ? `: ${event.message}` : ''}. Try again.`));
+    // Before its first answer the worker did not arrive or start; after it, pandoc crashed. The event's own text is not shown.
+    stop(ready ? new ToolError('pandoc stopped unexpectedly. Try again.') : new UnsupportedError(loadFailureMessage('pandoc', workerProblem(event))));
   };
   worker = created;
   return created;

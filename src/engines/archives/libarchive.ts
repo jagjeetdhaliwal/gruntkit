@@ -8,6 +8,7 @@
 // the website build Vite emits the .wasm as its own file). Both are loaded with a
 // dynamic import on first use, so nothing is loaded until an archive is opened.
 import type { LibarchiveModule } from 'libarchive.js/src/webworker/wasm-module.js';
+import { imported, loadFailureMessage, problemOf } from '../../load-failure.ts';
 import { ToolError, type FileData } from '../../registry.ts';
 import { formatBytes } from '../files/util.ts';
 import { readXar } from './xar.ts';
@@ -58,16 +59,16 @@ let loading: Promise<LibarchiveModule> | undefined;
 
 function load(): Promise<LibarchiveModule> {
   loading ??= (async () => {
-    const [{ default: libarchive }, { WasmModule }] = await Promise.all([
+    const [{ default: libarchive }, { WasmModule }] = await imported(Promise.all([
       import('libarchive.js/src/webworker/wasm-gen/libarchive.js'),
       import('libarchive.js/src/webworker/wasm-module.js'),
-    ]);
+    ]));
     const module = await libarchive(new WasmModule());
     module.initFunctions();
     return module;
   })().catch((error: unknown) => {
     loading = undefined;
-    throw new ToolError(`The archive reader (libarchive WebAssembly) could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+    throw new ToolError(loadFailureMessage('the archive reader (libarchive WebAssembly)', problemOf(error)));
   });
   return loading;
 }

@@ -1,27 +1,40 @@
 // Fetches a large file and reports how much of it has arrived, for engines downloaded on first
-// use (Harper, the translation models, DuckDB, Pyodide). A gzipped file is unpacked with
-// DecompressionStream as it arrives, so the progress counts the bytes that really travel.
+// use (FFmpeg, pandoc, Harper, the translation and AI models, DuckDB, Pyodide). A gzipped file is
+// unpacked with DecompressionStream as it arrives, so the progress counts the bytes that really
+// travel. A download that fails is a LoadFailure (src/load-failure.ts): it says which kind of
+// failure it was, and never carries the browser's own words for it.
+import { fetchFile, LoadFailure } from '../../src/load-failure.ts';
+
 export interface Progress { loaded: number; total: number }
 
-export async function download(url: string, options: { gzip?: boolean; onProgress?: (progress: Progress) => void } = {}): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`${url} could not be downloaded (${response.status})`);
+export async function download(url: string, options: { gzip?: boolean; signal?: AbortSignal; onProgress?: (progress: Progress) => void } = {}): Promise<ArrayBuffer> {
+  const { gzip, signal, onProgress: report } = options;
+  const response = await fetchFile(url, signal ? { signal } : undefined);
+  if (!response.body) throw new LoadFailure({ kind: 'other' });
+  if (gzip && typeof DecompressionStream !== 'function') throw new LoadFailure({ kind: 'unpack' });
   const total = Number(response.headers.get('content-length')) || 0;
   let loaded = 0;
   let last = 0;
-  const report = options.onProgress;
-  const counted = response.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+  let whole = false; // every byte of the answer has come
+  let packed = true; // a gzipped file starts 1f 8b: anything else is not the file
+  let body = response.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
     transform(chunk, controller) {
+      if (loaded === 0 && chunk.length >= 2) packed = chunk[0] === 0x1f && chunk[1] === 0x8b;
       loaded += chunk.length;
       if (report && loaded - last > 256 * 1024) { last = loaded; report({ loaded, total }); }
       controller.enqueue(chunk);
     },
-    flush() { report?.({ loaded, total: total || loaded }); },
+    flush() { whole = true; report?.({ loaded, total: total || loaded }); },
   }));
-  if (!options.gzip) return new Response(counted).arrayBuffer();
-  if (typeof DecompressionStream !== 'function') throw new Error('this browser cannot unpack the download: it needs DecompressionStream (Chrome 80, Firefox 113, Safari 16.4 or later)');
-  const gunzip = new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>;
-  return new Response(counted.pipeThrough(gunzip)).arrayBuffer();
+  if (gzip) body = body.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>);
+  try {
+    return await new Response(body).arrayBuffer();
+  } catch (error) {
+    if (signal?.aborted) throw error; // Stopped by the caller, who says so in its own words.
+    // The bytes stopped arriving: a network failure. Unless all of them came, or they were never
+    // the gzipped file asked for (a web page, say): then it is what arrived that is wrong.
+    throw new LoadFailure({ kind: whole || (gzip && !packed) ? 'other' : 'network' });
+  }
 }
 
 /** "3.2 of 12.0 MB" */

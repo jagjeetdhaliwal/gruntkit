@@ -2,12 +2,15 @@
 // (copied from node_modules by scripts/build-catalog.ts). The page stops a run by ending this
 // worker and starting a new one. Pyodide fetches its own WebAssembly and standard library; the
 // fetch below counts those bytes so the page can show real download progress.
+import { imported, problemOf, type LoadProblem } from '../../../src/load-failure.ts';
+
 export type Request = { run: string; base: string };
 export type Reply =
   | { progress: { loaded: number; total: number } }
   | { ready: string }
   | { out: string; stream: 'stdout' | 'stderr' }
-  | { done: true; ok: boolean; result?: string; error?: string; ms: number };
+  /** `load`: Python did not arrive or start, and which kind of failure that was, for the page to put into words. */
+  | { done: true; ok: boolean; result?: string; error?: string; load?: LoadProblem; ms: number };
 
 interface Pyodide {
   version: string;
@@ -28,8 +31,18 @@ const report = () => {
   for (const s of sizes.values()) { loaded += s.loaded; total += s.total; }
   send({ progress: { loaded, total } });
 };
+// What a request for one of Python's own files came to when it did not bring the file. Pyodide makes those
+// requests itself and reports a failure in its own or the engine's words, so the kind is noted here.
+let failed: LoadProblem | undefined;
 self.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-  const response = await plainFetch(input, init);
+  let response: Response;
+  try {
+    response = await plainFetch(input, init);
+  } catch (error) {
+    failed ??= { kind: 'network' };
+    throw error;
+  }
+  if (!response.ok) failed ??= { kind: 'status', status: response.status };
   const url = String(input instanceof Request ? input.url : input);
   if (!/\.(wasm|zip)(\?|$)/.test(url) || !response.body) return response;
   const entry = { loaded: 0, total: Number(response.headers.get('content-length')) || 0 };
@@ -44,7 +57,8 @@ let pyodide: Promise<Pyodide> | undefined;
 
 function load(base: string): Promise<Pyodide> {
   pyodide ??= (async () => {
-    const module = await import(/* @vite-ignore */ `${base}pyodide.mjs`) as { loadPyodide(options: object): Promise<Pyodide> };
+    failed = undefined;
+    const module = await imported(import(/* @vite-ignore */ `${base}pyodide.mjs`)) as { loadPyodide(options: object): Promise<Pyodide> };
     const py = await module.loadPyodide({ indexURL: base });
     py.setStdout({ batched: (text) => send({ out: text, stream: 'stdout' }) });
     py.setStderr({ batched: (text) => send({ out: text, stream: 'stderr' }) });
@@ -77,8 +91,15 @@ export function tidyError(message: string): string {
 scope.onmessage = async (event) => {
   const { run, base } = event.data;
   const started = performance.now();
+  let py: Pyodide;
   try {
-    const py = await load(base);
+    py = await load(base);
+  } catch (error) {
+    // Python is not here to run anything: the page hears which kind of failure it was, never the engine's text.
+    send({ done: true, ok: false, load: failed ?? problemOf(error), ms: Math.round(performance.now() - started) });
+    return;
+  }
+  try {
     const value = await py.runPythonAsync(run);
     const result = value === undefined || value === null ? undefined : String(value);
     (value as { destroy?: () => void } | null)?.destroy?.();

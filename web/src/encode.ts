@@ -9,6 +9,7 @@
 // web/src/platform.ts loads this file on first use; the photo editor's worker imports it.
 import { UnsupportedError } from '../../src/errors.ts';
 import { stripJpeg, stripPng } from '../../src/engines/images/formats.ts';
+import { loadFailureMessage } from '../../src/load-failure.ts';
 import type { ImageFormat, Surface } from '../../src/platform.ts';
 
 const canvasHonoursQuality = new Map<string, Promise<boolean>>();
@@ -34,7 +35,9 @@ function canvasWrites(type: string): Promise<boolean> {
 
 async function encodeWithWasm(surface: Surface, format: ImageFormat, quality?: number): Promise<Uint8Array> {
   const wasm = await import('./wasm-encode.ts').catch(() => {
-    throw new UnsupportedError(`This browser cannot write ${format.toUpperCase()} images, and the encoder for them could not be loaded from this site`);
+    // What the engine says of an import that failed differs by browser and is not quoted.
+    const label = format === 'webp' ? 'WebP' : format.toUpperCase();
+    throw new UnsupportedError(`${loadFailureMessage(`the ${label} encoder`, { kind: 'code' })}. This browser cannot write ${label} images without it.`);
   });
   return wasm.encodeWasm(surface, format, quality);
 }

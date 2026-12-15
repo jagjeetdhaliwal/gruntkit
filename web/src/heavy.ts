@@ -4,6 +4,7 @@
 // progress goes to the tool page's status line, as FFmpeg's does.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
 import { HEAVY_LIMIT_MS, type HeavyResults, type JobOf, type Kind } from '../../src/engines/heavy/jobs.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { Heavy } from '../../src/platform.ts';
 import type { Reply, Request } from './heavy-worker.ts';
 
@@ -12,6 +13,8 @@ const announce = (text: string) => dispatchEvent(new CustomEvent('gruntkit:media
 let worker: Worker | undefined;
 let nextId = 0;
 let queue: Promise<unknown> = Promise.resolve();
+// Workers that have answered at least once, so a later error is a job failing and not the script failing to load.
+const started = new WeakSet<Worker>();
 
 function start(): Worker {
   return (worker ??= new Worker(new URL('./heavy-worker.ts', import.meta.url), { type: 'module', name: 'converter' }));
@@ -29,13 +32,15 @@ function ask(job: unknown, limitMs: number): Promise<unknown> {
     };
     const timer = setTimeout(() => stop(new ToolError(`The conversion took longer than ${Math.round(limitMs / 60_000)} minutes and was stopped`)), limitMs);
     active.onmessage = ({ data }: MessageEvent<Reply>) => {
+      started.add(active);
       if (data.id !== id) return;
       if ('progress' in data) { announce(data.progress); return; }
       clearTimeout(timer);
       if (data.ok) resolve(data.result);
       else reject(data.kind === 'unsupported' ? new UnsupportedError(data.message) : new ToolError(data.message));
     };
-    active.onerror = (event) => stop(new ToolError(`The converter failed to start: ${event.message || 'unknown error'}`));
+    // Before its first answer the worker did not arrive or start; after it, the converter crashed. The event's own text is not shown.
+    active.onerror = (event) => stop(new ToolError(started.has(active) ? 'The converter stopped unexpectedly. Try again.' : loadFailureMessage('the converter', workerProblem(event))));
     active.postMessage({ id, job: job as Request['job'] } satisfies Request);
   }));
   queue = run.catch(() => undefined);
