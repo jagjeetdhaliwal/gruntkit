@@ -6,7 +6,7 @@ import { chromium, type Page } from '@playwright/test';
 import { nodePlatform } from '../../src/node/platform.ts';
 import type { FileData, Tool } from '../../src/registry.ts';
 import { getTool } from '../../src/tools.ts';
-import { fieldLabel } from '../../web/src/labels.ts';
+import { fieldLabel, forPeople } from '../../web/src/labels.ts';
 import { buildArgs } from './inputs.ts';
 import { isUnexpected, judge, type Outcome } from './judge.ts';
 import type { CaseRun, ProbeCase } from './types.ts';
@@ -87,7 +87,8 @@ export async function submit(page: Page, limit: number): Promise<PageReply | 'ha
   return page.evaluate(async () => {
     const state = document.querySelector<HTMLElement>('.pane-head.bar')!.dataset.state as 'ok' | 'error';
     // The page shows a very long result cut short; the element keeps the whole text as fullText.
-    const output = document.querySelector<HTMLElement & { fullText?: string }>('pre.output-text');
+    // A QR code's "The code holds this text" box (pre.payload) is a check for people, not the answer.
+    const output = document.querySelector<HTMLElement & { fullText?: string }>('pre.output-text:not(.payload)');
     const text = output?.fullText ?? output?.textContent ?? '';
     const files = await Promise.all(Array.from(document.querySelectorAll<HTMLAnchorElement>('ul.downloads a[download]')).map(async (link) => {
       const blob = await (await fetch(link.href)).blob();
@@ -142,7 +143,7 @@ export async function runViaPage(jobs: Job[], options: Options = {}): Promise<Ca
         }
         const ms = Math.round(performance.now() - started);
         if (outcome === 'hang') finish({ ...base, verdict: 'hang', detail: `the page showed no result within ${limit / 1000} s`, ms });
-        else finish({ ...base, ...(await judge(test, outcome, platform, { noData: true, loose: true, trusted: job.origin === 'examples' })), ms });
+        else finish({ ...base, ...(await judge(test, outcome, platform, { noData: true, loose: true, relabel: (text) => forPeople(text, tool.params), trusted: job.origin === 'examples' })), ms });
       }
     }
   } finally {

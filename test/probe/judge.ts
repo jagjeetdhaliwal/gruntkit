@@ -88,8 +88,12 @@ export function oddOutput(text: string, data: unknown, args: Record<string, unkn
  */
 const loosely = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/["“”]/g, '').toLowerCase();
 
-export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean; loose?: boolean } = {}): Promise<Judged> {
-  const has = (message: string, part: string) => (options.loose ? loosely(message).includes(loosely(part)) : message.includes(part));
+export async function judge(test: ProbeCase, outcome: Outcome, platform: Platform, options: { noData?: boolean; noFileType?: boolean; trusted?: boolean; loose?: boolean; relabel?: (text: string) => string } = {}): Promise<Judged> {
+  // `relabel` names fields the way the page does (volumeDb as “Volume dB”, pA as “P(A)”), for labels that are
+  // more than the name split into words.
+  const has = (message: string, part: string) => (options.loose
+    ? loosely(message).includes(loosely(part)) || (options.relabel !== undefined && loosely(message).includes(loosely(options.relabel(part))))
+    : message.includes(part));
   if (outcome.kind === 'not-applicable') return { verdict: 'skipped', detail: outcome.reason };
   if (outcome.kind === 'crash') return { verdict: 'crash', detail: lines(outcome.detail), answered: false };
   // allowWords only tunes the odd-output check; a case with nothing else in expect expects nothing more.

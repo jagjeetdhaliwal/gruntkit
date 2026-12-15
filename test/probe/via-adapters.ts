@@ -136,7 +136,11 @@ async function mcpOutcome(session: McpSession, tool: Tool, args: Record<string, 
     if (reply.isError && isUnexpected(text, tool.id)) return { kind: 'crash', detail: text };
     if (reply.isError) return { kind: 'refused', message: text };
     const saved = text.split('\n').filter((line) => line.startsWith('Saved: ')).map((line) => line.slice('Saved: '.length));
-    return { kind: 'answer', result: readBack(text, undefined, saved) };
+    // The server adds a result's note after its text ("\n\nNote: …", src/mcp.ts); no tool writes such a paragraph
+    // itself, so the last one is the note and the text before it is what the case checks.
+    const at = text.lastIndexOf('\n\nNote: ');
+    const result = readBack(at === -1 ? text : text.slice(0, at), undefined, saved);
+    return { kind: 'answer', result: at === -1 ? result : { ...result, note: text.slice(at + '\n\nNote: '.length) } };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/timed out|timeout/i.test(message)) return 'hang';

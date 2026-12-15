@@ -467,7 +467,7 @@ test('a quick text tool runs as you type; a heavy one waits for Run', async ({ p
 test('health tools run in the page: due dates and CDC growth percentiles', async ({ page }) => {
   await openPage(page, '/pregnancy-week');
   await page.getByLabel('date (required)').fill('2026-03-01');
-  await page.getByLabel('As of').fill('2026-06-15');
+  await page.getByLabel('As of', { exact: true }).fill('2026-06-15');
   await expect(page.getByLabel('Output')).toContainText('due date: 2026-12-06');
   await expect(page.getByLabel('Output')).toContainText('15 weeks 1 day (week 16), second trimester');
 
@@ -476,7 +476,7 @@ test('health tools run in the page: due dates and CDC growth percentiles', async
   await page.getByLabel('Age years').fill('10');
   await page.getByLabel('Weight', { exact: true }).fill('40');
   await page.getByLabel('Height', { exact: true }).fill('140');
-  await expect(page.getByLabel('Output')).toContainText('bmiCategory: overweight (85th to under 95th)');
+  await expect(page.getByLabel('Output')).toContainText('BMI: 20.4 kg/m2, overweight (85th to under 95th)');
 });
 
 test('the baby-name data is fetched only when the baby-name tool runs, and its examples pass', async ({ page }) => {
@@ -518,7 +518,7 @@ test('the icon set is fetched only when icon-finder runs, and the brand and soci
   await expect(page.getByRole('status')).toContainText(/\b3 passed, 0 failed/, { timeout: 30_000 });
   expect(fetched).toHaveLength(1);
   // Canvas drawing (quote cards, carousels, grids) and font parsing work in the page too.
-  for (const [id, count] of [['quote-card-maker', 3], ['carousel-maker', 3], ['instagram-grid-preview', 2], ['text-to-svg', 4], ['woff-to-ttf', 4]] as const) {
+  for (const [id, count] of [['quote-card-maker', 4], ['carousel-maker', 3], ['instagram-grid-preview', 2], ['text-to-svg', 4], ['woff-to-ttf', 4]] as const) {
     await page.goto(`/selftest/${id}`);
     await expect(page.getByRole('status'), id).toContainText(new RegExp(`\\b${count} passed, 0 failed`), { timeout: 30_000 });
   }

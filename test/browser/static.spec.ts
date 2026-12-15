@@ -168,7 +168,7 @@ test('every pre-built page carries the site frame: sidebar with sections, breadc
   // A tool page shows the same call for an agent with a real worked example, and related tools.
   const tool = read('json-format.html');
   expect(tool).toContain('<h2>Use it from an AI agent</h2>');
-  expect(tool).toMatch(/<pre class="cli agent-cli"><code>\$ npx -y gruntkit json-format --input /);
+  expect(tool).toMatch(/<pre class="cli agent-cli[^"]*"><code>\$ npx -y gruntkit json-format --input /);
   expect(tool).toContain('<h2>Related</h2>');
   for (const page of ['recent.html', 'favourites.html']) expect(headOf(read(page)).noindex, page).toBe(true);
 });
