@@ -2252,9 +2252,12 @@ test('markdown-slides previews each slide, strips scripts and saves a deck', asy
   expect(fit.content).toBeLessThanOrEqual(fit.box + 1);
   expect(Math.abs(fit.font - fit.box * 0.046)).toBeLessThan(1);
   await page.getByLabel('Slides in Markdown').fill('# Hello\n\n<img src="x" onerror="window.hit=1">\n\n---\n\n## Two\n\n```\n---\n```\n\n---\n\n## Three');
+  // Clicked before the edit is drawn: the slide chosen is from the deck as typed, and stays chosen once it is drawn.
   await page.getByRole('button', { name: '← Previous' }).click();
   await expect(page.getByText('Slide 1 of 3')).toBeVisible();
   await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Hello');
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Slide 1 of 3')).toBeVisible();
   // Raw HTML is shown as text, never run.
   await expect(preview.locator('img')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { hit?: number }).hit)).toBeUndefined();

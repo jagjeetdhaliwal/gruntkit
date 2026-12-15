@@ -235,18 +235,23 @@ export const markdownSlides: WebApp = {
       prev.disabled = index === 0;
       next.disabled = index >= slides.length - 1;
     };
-    const go = (to: number) => { index = Math.max(0, Math.min(slides.length - 1, to)); draw(); };
+    let pending = 0;
+    // A slide chosen while an edit waits to be drawn is chosen from the deck as typed, and the cursor no longer decides.
+    const go = (to: number) => {
+      if (pending) { clearTimeout(pending); pending = 0; slides = splitSlides(area.value); }
+      index = Math.max(0, Math.min(slides.length - 1, to));
+      draw();
+    };
     // The preview follows the slide the cursor is in.
     const follow = () => {
       const before = area.value.slice(0, area.selectionStart);
       const at = splitSlides(`${before}\u0000`).length - 1;
       if (at !== index && at >= 0) { index = at; draw(); }
     };
-    let pending = 0;
     area.addEventListener('input', () => {
       writeSetting(KEYS.slides, area.value === SAMPLE_DECK ? null : area.value);
       clearTimeout(pending);
-      pending = window.setTimeout(() => { draw(); follow(); }, 120);
+      pending = window.setTimeout(() => { pending = 0; draw(); follow(); }, 120);
     });
     area.addEventListener('click', follow);
     area.addEventListener('keyup', follow);
