@@ -14,7 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
-import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, LIVE, ONLY_AS_BUILT, type Gap } from '../test/browser/parity.ts';
+import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, LIVE, type Gap } from '../test/browser/parity.ts';
 
 const argv = process.argv.slice(2);
 const option = (name: string) => { const at = argv.indexOf(name); return at < 0 ? undefined : argv[at + 1]; };
@@ -65,7 +65,6 @@ for (const gap of gaps) kinds.set(gap.kind, [...(kinds.get(gap.kind) ?? []), gap
 console.log(`\n${paths.length} pages compared${option('--only') ? ' (the ones named)' : `: ${sample.tools.length} tools, ${sample.apps.length} apps, ${sample.presets.length} preset pages, ${sample.otherNames.length} under another name, ${sample.hubs.length} sections, ${sample.others.length} others`}.`);
 console.log('Each was opened at its own address, and reached from another page by a link.');
 console.log(`Set aside in both renderings as live: ${Object.keys(LIVE).join(', ')}, and .agent-cli once a tool has run.`);
-console.log(`Set aside when a page is reached by a link, as what only a built page carries: ${Object.keys(ONLY_AS_BUILT).join(', ')}.`);
 if (gaps.length === 0) console.log(`No gaps${known.length ? ' but the known ones' : ''}: every page says the same before and after its script runs, however it is reached.`);
 for (const gap of known.filter((gap, at) => known.findIndex((each) => each.path === gap.path && each.kind === gap.kind) === at)) console.log(`Known, not closed: ${gap.path}: ${gap.kind} (${KNOWN_GAPS.find((each) => each.path === gap.path && each.kind === gap.kind)!.why}).`);
 for (const [kind, list] of [...kinds].sort((a, b) => b[1].length - a[1].length)) {

@@ -38,18 +38,6 @@ export const LIVE: Record<string, string> = {
  * Until a run has finished the box is compared like everything else.
  */
 const AFTER_A_RUN = '.agent-cli, .agent-box > .result-note';
-/**
- * What a tool page reached by a link does not have, set aside in both renderings of that comparison: its worked
- * examples. They are run when the site is built and travel in the built page alone (its example under the form,
- * the command in the agent box with the line that goes with it, and the section of further examples, formats,
- * limits and options).
- */
-export const ONLY_AS_BUILT: Record<string, string> = {
-  '.worked': 'the worked example under the form',
-  '.agent-cli, .agent-box > .result-note': 'the command in the agent box, which is that example until a tool runs',
-  '.details': 'the section of further examples, formats, limits and options',
-};
-
 /** What is read off one rendering of a page. */
 export interface View {
   /** "H2 Related", in order. */
@@ -87,7 +75,7 @@ export interface Gap { path: string; kind: string; detail: string }
 // ----- reading a page -----
 
 /** Runs in the page: reads both renderings with the same code. `built` is the HTML of the file built ahead of time. */
-function readBoth({ built, live, afterRun, apart = [] }: { built: string; live: string[]; afterRun: string; apart?: string[] }): { before: Compared['before']; after: Compared['after'] } {
+function readBoth({ built, live, afterRun }: { built: string; live: string[]; afterRun: string }): { before: Compared['before']; after: Compared['after'] } {
   const BLOCKS = new Set(['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'DT', 'DD', 'PRE', 'SUMMARY', 'FIGCAPTION', 'TD', 'TH', 'LABEL', 'BUTTON', 'BLOCKQUOTE', 'A']);
   const squash = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
   const view = (root: Element | null, drop: string[]): View | null => {
@@ -122,7 +110,7 @@ function readBoth({ built, live, afterRun, apart = [] }: { built: string; live: 
   // The frame is everything around <main>: the sidebar, the breadcrumb, the top bar and the footer. What the
   // browser hangs on <body> for itself (a tooltip, a line for screen readers, the search dialog) is not content.
   const around = ['main', '.side-tip', '[aria-live]', 'dialog', '.skip'];
-  const ran = [...(document.querySelector('main .workbench .bar[data-state]') ? [afterRun] : []), ...apart];
+  const ran = document.querySelector('main .workbench .bar[data-state]') ? [afterRun] : [];
   return {
     before: { main: view(file.querySelector('main .prerendered'), ran), frame: view(file.body, around), head: head(file) },
     after: { main: view(document.querySelector('main'), ran), frame: view(document.body, around), head: head(document) },
@@ -222,8 +210,8 @@ const FROM = ['/agents', '/your-data'];
 
 /**
  * Open another page of the site, follow a link from it to `path` (the site then changes the page without loading
- * a new one, and draws it from the catalogue), wait until it has come to rest, and read it against the file built
- * for `path`, less what only a built page carries (ONLY_AS_BUILT).
+ * a new one: it draws it from the catalogue, with the section of worked examples read from the page's own HTML,
+ * web/src/built-details.ts), wait until it has come to rest, and read it against the file built for `path`, whole.
  */
 export async function compareLinked(page: Page, path: string): Promise<Compared> {
   const built = builtFile(path);
@@ -247,7 +235,7 @@ export async function compareLinked(page: Page, path: string): Promise<Compared>
       return !(only?.matches('p.note') && /^Loading/.test(only.textContent ?? ''));
     }, path, { timeout: 20_000 });
     await settled(page);
-    const both = await page.evaluate(readBoth, { built, live: Object.keys(LIVE), afterRun: AFTER_A_RUN, apart: Object.keys(ONLY_AS_BUILT) });
+    const both = await page.evaluate(readBoth, { built, live: Object.keys(LIVE), afterRun: AFTER_A_RUN });
     return { path, linked: true, ...both, errors: watching.stop() };
   } finally {
     watching.stop();

@@ -9,7 +9,7 @@
 // what it says of other pages, and reached from another page by a link, where the browser draws all of it from the
 // catalogue (web/src/catalogue.ts). The second is what keeps the catalogue's drawing and the build's the same.
 import { expect, test } from '@playwright/test';
-import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, NO_SUCH_PAGE, ONLY_AS_BUILT, type Compared, type View } from './parity.ts';
+import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, NO_SUCH_PAGE, type Compared, type View } from './parity.ts';
 
 const sample = samplePages('small');
 const paths = pathsOf(sample);
@@ -46,12 +46,14 @@ for (const path of paths) {
   });
 }
 
-test('a tool page reached by a link is read against the built one in the parts that name other pages', async ({ page }) => {
-  // What is set aside for a page reached by a link is its worked examples and nothing else: the intro with its
-  // links, "Also called", Related and Presets, which only the catalogue can draw there, are all compared.
-  expect(Object.keys(ONLY_AS_BUILT)).toEqual(['.worked', '.agent-cli, .agent-box > .result-note', '.details']);
+test('a tool page reached by a link is read against the built one whole: the parts that name other pages, and its worked examples', async ({ page }) => {
+  // Nothing is set aside for a page reached by a link: the intro with its links, "Also called", Related and
+  // Presets, which the catalogue draws there, and the example, the command in the agent box and the section of
+  // further examples, which are read from the page's own HTML (web/src/built-details.ts).
   const result = await compareLinked(page, '/json-format');
   expect(result.linked).toBe(true);
+  expect(result.after.main!.headings).toContain('H2 JSON Formatter example');
+  expect(result.after.main!.headings).toEqual(result.before.main!.headings);
   expect(result.after.main!.headings).toContain('H2 Related');
   expect(result.after.main!.links.filter((link) => !/-> \/json-format$/.test(link)).length, 'links to other pages').toBeGreaterThan(5);
   expect(result.after.main!.links).toEqual(result.before.main!.links);

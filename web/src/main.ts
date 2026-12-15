@@ -11,6 +11,7 @@ import './draws.ts';
 import type { Alias } from '../../src/aliases.ts';
 import type { Tool } from '../../src/registry.ts';
 import type { WebApp } from './apps/types.ts';
+import { detailsOf } from './built-details.ts';
 import { foundIn, type Found, type Trail } from './built-page.ts';
 import { catalogue, fetchWhenIdle, known } from './catalogue-load.ts';
 import { h, setNamedTitle, setNavigator } from './dom.ts';
@@ -186,9 +187,10 @@ async function route() {
       if (!built) waiting('Loading tool…');
       let tool: Tool | undefined;
       let page: typeof import('./tool-page.ts');
+      let details: HTMLElement | undefined;
       try {
-        // The page frame and the tool's own code arrive together.
-        [tool, page] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts')]);
+        // The page frame and the tool's own code arrive together, and with them what the page was built with.
+        [tool, page, details] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts'), detailsOf(path)]);
       } catch {
         if (current()) showLoadFailure('tool');
         return;
@@ -198,7 +200,7 @@ async function route() {
       // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
       const same = alias && !alias.preset && alias.name === tool.name;
       setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
-      cleanup = page.renderTool(main, tool, alias, found.parts);
+      cleanup = page.renderTool(main, tool, alias, found.parts, details);
       trail = found.trail;
       addRecent(path);
     } else if (found.kind === 'app') {
@@ -206,10 +208,12 @@ async function route() {
       if (!built) waiting('Loading app…');
       let app: WebApp | undefined;
       let page: typeof import('./tool-page.ts');
+      let details: HTMLElement | undefined;
       try {
-        const [all, frame] = await Promise.all([appsCode(), import('./tool-page.ts')]);
+        const [all, frame, section] = await Promise.all([appsCode(), import('./tool-page.ts'), detailsOf(path)]);
         app = all.apps.find((candidate) => candidate.id === id);
         page = frame;
+        details = section;
       } catch {
         if (current()) showLoadFailure('app');
         return;
@@ -221,7 +225,7 @@ async function route() {
       setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`, false);
       afterRoute(path, found.trail);
       addRecent(path);
-      const stop = await page.renderApp(main, app, alias, current, found.parts);
+      const stop = await page.renderApp(main, app, alias, current, found.parts, details);
       if (current()) cleanup = stop;
       else stop?.();
       window.scrollTo(0, 0);

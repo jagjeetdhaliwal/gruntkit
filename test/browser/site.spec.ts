@@ -1057,3 +1057,57 @@ test('when the list of pages cannot be fetched, search and links say so, and the
   await page.getByLabel('Input (required)').pressSequentially('one two three');
   await expect(page.getByLabel('Output')).toContainText('words: 3');
 });
+
+test('a page reached by a link shows the worked example, the conversion table and the further examples its built page has', async ({ page }) => {
+  await openPage(page, '/weight-converter');
+  await page.evaluate(() => { (window as { stayed?: boolean }).stayed = true; });
+  await page.locator('main a[href="/kg-to-lbs"]').first().click();
+  await expect(page).toHaveURL('/kg-to-lbs');
+  await expect(page.locator('main h1')).toHaveText('kg to lbs Converter');
+  // What only the build can make (it runs the tool for them) is read from the page's own HTML (web/src/built-details.ts).
+  await expect(page.locator('main .worked h2')).toHaveText('kg to lbs Converter example');
+  await expect(page.locator('main .worked')).toContainText('70 kg (kilogram) = 154.323583529 lb (pound)');
+  await expect(page.getByRole('heading', { name: 'Kilograms to pounds conversion table' })).toBeVisible();
+  await expect(page.locator('main .facts-table').first()).toContainText('2.20462');
+  await expect(page.locator('main #details')).toHaveAttribute('data-path', 'kg-to-lbs');
+  await expect(page.locator('main .agent-cli')).toContainText("npx -y gruntkit weight-converter --value '70' --from 'kg' --to 'lb'");
+  // The tool on it works.
+  await page.getByLabel('Value (required)').fill('2');
+  await expect(page.getByLabel('Output')).toContainText('2 kg (kilogram) = 4.409');
+
+  // Back at the page the site was opened at, and forward again: each has its own section, and there is one of it.
+  await page.goBack();
+  await expect(page).toHaveURL('/weight-converter');
+  await expect(page.locator('main #details')).toHaveAttribute('data-path', 'weight-converter');
+  await page.goForward();
+  await expect(page).toHaveURL('/kg-to-lbs');
+  await expect(page.locator('main #details')).toHaveAttribute('data-path', 'kg-to-lbs');
+  await expect(page.locator('#details')).toHaveCount(1);
+  await expect(page.locator('main .worked')).toHaveCount(1);
+  expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed), 'no reload on the way').toBe(true);
+});
+
+test('when the HTML of a page reached by a link cannot be fetched, the page is drawn without its examples and the tool works', async ({ page, problems }) => {
+  problems.allow.push(/Failed to load resource|net::ERR/);
+  await openPage(page, '/weight-converter');
+  let refused = 0;
+  await page.route('**/kg-to-lbs', (route) => { refused += 1; return route.abort(); });
+  await page.locator('main a[href="/kg-to-lbs"]').first().click();
+  await expect(page).toHaveURL('/kg-to-lbs');
+  await expect(page.locator('main h1')).toHaveText('kg to lbs Converter');
+  await expect(page.locator('main .worked')).toHaveCount(0);
+  await expect(page.locator('main #details')).toHaveCount(0);
+  // Without an example of its own the agent box says how to ask what the tool takes.
+  await expect(page.locator('main .agent-cli')).toContainText('npx -y gruntkit describe kg-to-lbs');
+  await page.getByLabel('Value (required)').fill('2');
+  await expect(page.getByLabel('Output')).toContainText('2 kg (kilogram) = 4.409');
+  expect(refused).toBe(1);
+
+  // The failure is not remembered: the next visit asks again, and gets the page's examples.
+  await page.unroute('**/kg-to-lbs');
+  await page.goBack();
+  await expect(page).toHaveURL('/weight-converter');
+  await page.goForward();
+  await expect(page).toHaveURL('/kg-to-lbs');
+  await expect(page.locator('main .worked h2')).toHaveText('kg to lbs Converter example');
+});

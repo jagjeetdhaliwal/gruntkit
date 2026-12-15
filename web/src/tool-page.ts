@@ -24,12 +24,6 @@ import { agentCliHtml, carriedConversion, carriedExample, chanceNoteHtml, conver
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
 
-// Pages built ahead of time (scripts/prerender.ts) carry a section of worked examples
-// and options. It is kept when the live page takes over, for the page it was built for.
-const details = document.getElementById('details');
-const detailsPath = details?.dataset.path;
-const staticDetails = (pageId: string): HTMLElement | '' => (details && detailsPath === pageId ? details : '');
-
 const toFileData = async (file: File): Promise<FileData> => ({ name: file.name, type: file.type || 'application/octet-stream', bytes: new Uint8Array(await file.arrayBuffer()) });
 
 interface Field { key: string; param: Param; el: HTMLElement; control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement; read: () => unknown }
@@ -564,7 +558,12 @@ function sameAsFile(result: { data?: unknown; text: string; files?: FileData[] }
   return (result.files ?? []).some((f) => /\.svg$/i.test(f.name) && new TextDecoder().decode(f.bytes).trim() === drawn.trim());
 }
 
-export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefined, parts: PageParts): () => void {
+/**
+ * `details`: the section of worked examples, formats, limits and options the page was built with
+ * (scripts/prerender.ts; built-details.ts finds it). It is shown as it stands, and the page's example and its
+ * conversion table are drawn from what it carries.
+ */
+export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefined, parts: PageParts, details?: HTMLElement): () => void {
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
   const live = runsLive(tool);
@@ -628,7 +627,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
   copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
 
   // The same call for an agent: a worked example from the page until the visitor runs it.
-  const built = details && detailsPath === pageId ? details.dataset : undefined;
+  const built = details?.dataset;
   const example = built?.first ?? `$ npx -y gruntkit describe ${alias?.preset ? alias.id : tool.id}`;
   // The page's worked example in plain terms, under the form: what the page built ahead of time drew, read back from
   // what it carries and drawn by the same function (exampleHtml). It is the page's, and a run does not change it.
@@ -1174,7 +1173,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
         shared(toolNoticesHtml(tool, FFMPEG))),
       // Other tools from the same job group, then the whole section; then the tool's preset pages.
       shared(parts.related), shared(parts.presets)),
-    staticDetails(pageId),
+    details ?? '',
   );
   if (live && ready()) void run();
   return () => {
@@ -1185,7 +1184,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
   };
 }
 
-export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean, parts: PageParts): Promise<(() => void) | void> {
+export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean, parts: PageParts, details?: HTMLElement): Promise<(() => void) | void> {
   const pageId = alias?.id ?? app.id;
   const name = alias?.name ?? app.name;
   const root = h('div', { className: 'app' });
@@ -1195,7 +1194,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
     h('div', { className: 'app-frame' }, root),
     shared(appNotesHtml(app.id)),
     h('section', { className: 'tool-more' }, shared(parts.related), shared(parts.presets)),
-    staticDetails(pageId),
+    details ?? '',
   );
   try {
     const cleanup = await app.mount(root, alias?.preset);
