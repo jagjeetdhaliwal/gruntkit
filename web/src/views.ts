@@ -82,10 +82,10 @@ const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'or', 't
 /** "Audio and video tools" as "Audio and Video Tools". Only first letters change: PDF stays PDF. */
 const titleCase = (text: string): string => text.split(' ').map((word, i) => (i > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(' ');
 
-/** The <title> of a section page: "Free PDF Tools Online – 97 in Your Browser · Gruntkit". */
+/** The <title> of a section page: "97 Free PDF Tools Online · Gruntkit". The count comes first: every heading ends in "tools" already. */
 export function sectionTitle(section: Section): string {
   const heading = titleCase(section.heading);
-  const forms = [`Free ${heading} Online – ${sectionCount(section)} in Your Browser`, `Free ${heading} Online`, heading];
+  const forms = [`${sectionCount(section)} Free ${heading} Online`, `Free ${heading} Online`, heading];
   return branded(forms.find((form) => form.length <= TITLE_LIMIT) ?? heading);
 }
 

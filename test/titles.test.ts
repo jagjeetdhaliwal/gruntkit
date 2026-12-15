@@ -113,16 +113,16 @@ test('every tool and alias page has a title of its own within the limit, with it
 
 test('a section title names what it holds and how many, in title case', () => {
   const section = (slug: string) => SECTIONS.find((each) => each.slug === slug)!;
-  assert.equal(sectionTitle(section('pdf')), `Free PDF Tools Online – ${sectionCount(section('pdf'))} in Your Browser · Gruntkit`);
-  assert.equal(sectionTitle(section('images')), `Free Image Tools Online – ${sectionCount(section('images'))} in Your Browser · Gruntkit`);
-  // Too long for the site's name as well.
-  assert.equal(sectionTitle(section('audio-video')), `Free Audio and Video Tools Online – ${sectionCount(section('audio-video'))} in Your Browser`);
-  assert.equal(sectionTitle(section('numbers')), `Free Numbers and Everyday Tools Online – ${sectionCount(section('numbers'))} in Your Browser`);
+  assert.equal(sectionTitle(section('pdf')), `${sectionCount(section('pdf'))} Free PDF Tools Online · Gruntkit`);
+  assert.equal(sectionTitle(section('images')), `${sectionCount(section('images'))} Free Image Tools Online · Gruntkit`);
+  // The longest headings leave room for the site's name too.
+  assert.equal(sectionTitle(section('audio-video')), `${sectionCount(section('audio-video'))} Free Audio and Video Tools Online · Gruntkit`);
+  assert.equal(sectionTitle(section('numbers')), `${sectionCount(section('numbers'))} Free Numbers and Everyday Tools Online · Gruntkit`);
   const titles = SECTIONS.map(sectionTitle);
   assert.equal(new Set(titles).size, SECTIONS.length);
   for (const title of titles) {
     assert.ok(title.length <= TITLE_LIMIT, `"${title}" is ${title.length} characters`);
-    assert.match(title, /^Free [A-Z][A-Za-z ]+ Tools Online – \d+ in Your Browser(?: · Gruntkit)?$/);
+    assert.match(title, /^\d+ Free [A-Z][A-Za-z ]+ Tools Online · Gruntkit$/);
   }
 });
 
