@@ -1,9 +1,10 @@
 // The frame around every page: the sidebar (collapsible, and a slide-in menu on
 // phones), the breadcrumb in the top bar, and the favourites listed in the sidebar.
+import type { Trail } from './built-page.ts';
+import { catalogue, whenKnown } from './catalogue-load.ts';
 import { h } from './dom.ts';
-import { lookup } from './entries.ts';
 import { CHANGED, KEYS, favourites, readSetting, writeSetting } from './storage.ts';
-import { crumbHtml, sidebarHtml, totalCount } from './views.ts';
+import { crumbHtml } from './views.ts';
 
 const root = document.documentElement;
 const sidebar = document.getElementById('sidebar')!;
@@ -13,14 +14,22 @@ const menu = document.getElementById('menu-btn') as HTMLButtonElement | null;
 const crumb = document.getElementById('crumb');
 const phone = matchMedia('(max-width: 860px)');
 
+/** The starred tools under "Favourites", by name. The names are the catalogue's, so a visitor with none starred never waits for it here. */
 function drawFavourites(): void {
   const list = document.getElementById('side-favs');
   if (!list) return;
-  const ids = favourites().filter((id) => lookup(id)).slice(0, 8);
-  list.replaceChildren(...ids.map((id) => h('li', {}, h('a', { href: `/${id}`, className: 'side-fav' },
-    h('span', { className: 'fav-star', attrs: { 'aria-hidden': 'true' }, textContent: '★' }), h('span', { className: 'side-label', textContent: lookup(id)!.name })))));
-  list.hidden = ids.length === 0;
   list.setAttribute('aria-label', 'Favourite tools');
+  if (favourites().length === 0) {
+    list.replaceChildren();
+    list.hidden = true;
+    return;
+  }
+  whenKnown(({ lookup }) => {
+    const ids = favourites().filter((id) => lookup(id)).slice(0, 8);
+    list.replaceChildren(...ids.map((id) => h('li', {}, h('a', { href: `/${id}`, className: 'side-fav' },
+      h('span', { className: 'fav-star', attrs: { 'aria-hidden': 'true' }, textContent: '★' }), h('span', { className: 'side-label', textContent: lookup(id)!.name })))));
+    list.hidden = ids.length === 0;
+  });
 }
 
 function applyCollapsed(): void {
@@ -59,10 +68,16 @@ function keepFocusInMenu(event: KeyboardEvent): void {
 }
 
 export function initShell(): void {
-  // The pre-built pages already carry the sidebar; a page served by Vite in development does not.
-  if (!nav.querySelector('a')) nav.innerHTML = sidebarHtml();
-  const trigger = document.querySelector('#search-trigger .search-label');
-  if (trigger) trigger.textContent = `Search ${totalCount()} tools`;
+  // The pre-built pages already carry the sidebar and the number of tools on the search button; a page served by
+  // Vite in development carries neither, and gets them when the catalogue arrives (the first page waits for it too).
+  if (!nav.querySelector('a')) {
+    void catalogue().then(({ sidebarHtml, totalCount }) => {
+      nav.innerHTML = sidebarHtml();
+      const trigger = document.querySelector('#search-trigger .search-label');
+      if (trigger) trigger.textContent = `Search ${totalCount()} tools`;
+      drawFavourites();
+    }, () => undefined);
+  }
   drawFavourites();
   applyCollapsed();
   collapse?.addEventListener('click', () => writeSetting(KEYS.sidebar, readSetting(KEYS.sidebar) === 'collapsed' ? null : 'collapsed'));
@@ -83,14 +98,17 @@ export function initShell(): void {
   fit();
 }
 
-/** After each navigation: close the phone menu, mark the current link, set the breadcrumb. */
-export function afterRoute(path: string, trail: [string, string?][]): void {
+/**
+ * After each navigation: close the phone menu, mark the current link, set the breadcrumb. With no trail the
+ * breadcrumb stays as it is: a page taken over as built (main.ts) has its own drawn already.
+ */
+export function afterRoute(path: string, trail: Trail | undefined): void {
   if (root.classList.contains('menu-open')) setMenu(false);
   for (const link of document.querySelectorAll<HTMLAnchorElement>('#side-nav a')) {
     if (link.getAttribute('href') === `/${path}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (crumb) crumb.innerHTML = crumbHtml(trail);
+  if (crumb && trail) crumb.innerHTML = crumbHtml(trail);
 }
 
 /**

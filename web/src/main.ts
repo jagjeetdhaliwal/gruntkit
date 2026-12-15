@@ -1,22 +1,26 @@
 // The website: one page script for every address. Links inside the site change the
 // page without a reload (History API); the pages built ahead of time by
 // scripts/prerender.ts are taken over once the script has loaded.
+//
+// This script holds no list of the site's pages. The page the site was opened at says what it is and what it has to
+// say about other pages (built-page.ts), so a tool's page needs this script, the page frame and the tool's own code,
+// and no more. Every other page is looked up in the catalogue (catalogue.ts), which is fetched once the first page is
+// drawn, or the moment a link or a search asks for it (catalogue-load.ts).
 // First, before any tool's code can keep a reference to the browser's random numbers: see draws.ts.
 import './draws.ts';
-import { getAlias, type Alias } from '../../src/aliases.ts';
+import type { Alias } from '../../src/aliases.ts';
 import type { Tool } from '../../src/registry.ts';
-import { placeOf, sectionBySlug } from '../../src/taxonomy.ts';
-import { apps } from './apps/index.ts';
-import { renderCategory } from './category.ts';
+import type { WebApp } from './apps/types.ts';
+import { foundIn, type Found, type Trail } from './built-page.ts';
+import { catalogue, fetchWhenIdle, known } from './catalogue-load.ts';
 import { h, setNamedTitle, setNavigator } from './dom.ts';
-import { index, loadTool, loaders } from './entries.ts';
 import { renderHome } from './home.ts';
-import { rankScored } from './search-box.ts';
+import { loadFrom, loaders } from './loaders.ts';
 import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
-import { HOME_DESCRIPTION, NOT_FOUND_TITLE, PAGE_META, homeTitle, namedTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
+import { HOME_DESCRIPTION, NOT_FOUND_TITLE, PAGE_META, namedTitle, notFoundHtml, pageTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
 
 const main = document.getElementById('main')!;
 /** The address the site was opened at: the page built ahead of time (scripts/prerender.ts) is that address's page. */
@@ -49,14 +53,15 @@ function setToolMeta(name: string, description: string, path: string, canonical:
   setMeta(pageTitle(name, localFiles), description, path, canonical, localFiles ? 'local' : 'plain', namedTitle(name));
 }
 
-/** Breadcrumb for a tool, app or alias: its section, then its name. */
-function trailFor(id: string, name: string): [string, string?][] {
-  const section = placeOf(id)?.section;
-  return section ? [[section.title, `/${section.slug}`], [name]] : [[name]];
-}
-
 let navigation = 0;
 let cleanup: (() => void) | void;
+
+/**
+ * The browser apps: their code is one file, fetched when the first of them is opened, or ahead of that once the
+ * page the site was opened at is drawn and the catalogue is in. An app then opens from a link without a wait, and
+ * still opens when the connection has gone since the page loaded, as it did when every page began with this code.
+ */
+const appsCode = () => import('./apps/index.ts');
 
 /**
  * Says that the code of a tool, an app or one of the site's own pages did not arrive: the device is offline, or the site was updated and the files
@@ -89,6 +94,15 @@ async function pageCode<T>(load: () => Promise<T>, current: () => boolean): Prom
   }
 }
 
+/** The catalogue, or nothing when it did not arrive: the line that says so is shown if the visitor is still there. */
+const listOfPages = (current: () => boolean) => pageCode(catalogue, current);
+
+/** A line in place of the page while its code, or the list of pages, is on its way. */
+const waiting = (text: string): void => main.replaceChildren(h('p', { className: 'note', attrs: { role: 'status' }, textContent: text }));
+
+/** Takes over the page built ahead of time just as it stands: nothing in it is drawn again. */
+const keep = (built: HTMLElement): void => main.replaceChildren(...built.childNodes);
+
 async function route() {
   const path = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
   const turn = ++navigation;
@@ -97,57 +111,13 @@ async function route() {
   cleanup?.();
   cleanup = undefined;
   main.querySelector('.load-failed')?.remove();
-  const alias: Alias | undefined = getAlias(path);
-  const toolId = alias && !alias.app ? alias.target : path;
-  const app = apps.find((candidate) => candidate.id === (alias?.app ? alias.target : path));
-  const section = sectionBySlug(path);
-  let trail: [string, string?][] = [];
+  // The page built ahead of time, the first time the address the site was opened at is drawn; later, and at every
+  // other address, there is none.
+  const built = builtPage();
+  // The breadcrumb after "Home". A page taken over as built leaves it undefined: its breadcrumb is drawn already.
+  let trail: Trail | undefined = [];
 
-  if (index.some((entry) => entry.id === toolId)) {
-    // A page built ahead of time already shows the tool, so keep it until the code arrives.
-    if (!builtPage()) main.replaceChildren(h('p', { className: 'note', attrs: { role: 'status' }, textContent: 'Loading tool…' }));
-    let tool: Tool | undefined;
-    let page: typeof import('./tool-page.ts');
-    try {
-      // The page frame and the tool's own code arrive together.
-      [tool, page] = await Promise.all([loadTool(toolId), import('./tool-page.ts')]);
-    } catch {
-      if (current()) showLoadFailure('tool');
-      return;
-    }
-    if (!current()) return; // The visitor moved on while it loaded.
-    if (!tool) return renderNotFoundPage(path);
-    // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
-    const same = alias && !alias.preset && alias.name === tool.name;
-    setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
-    cleanup = page.renderTool(main, tool, alias);
-    trail = trailFor(tool.id, alias?.name ?? tool.name);
-    addRecent(path);
-  } else if (app) {
-    const same = alias && !alias.preset && alias.name === app.name;
-    // An app says nothing about what it takes in, so its page makes no claim about files.
-    setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`, false);
-    trail = trailFor(app.id, alias?.name ?? app.name);
-    afterRoute(path, trail);
-    addRecent(path);
-    let page: typeof import('./tool-page.ts');
-    try {
-      page = await import('./tool-page.ts');
-    } catch {
-      if (current()) showLoadFailure('app');
-      return;
-    }
-    if (!current()) return;
-    const stop = await page.renderApp(main, app, alias, current);
-    if (current()) cleanup = stop;
-    else stop?.();
-    window.scrollTo(0, 0);
-    return;
-  } else if (section) {
-    setMeta(sectionTitle(section), sectionDescription(section), `/${path}`);
-    renderCategory(main, section);
-    trail = [[section.title]];
-  } else if (path === 'selftest' || path.startsWith('selftest/')) {
+  if (path === 'selftest' || path.startsWith('selftest/')) {
     // Whichever tools it is asked to run, it is the one self-test page.
     setMeta(PAGE_META.selftest.title, PAGE_META.selftest.description, '/selftest');
     const selftest = await pageCode(() => import('./selftest-page.ts'), current);
@@ -165,28 +135,109 @@ async function route() {
     pages.renderAgents(main);
     trail = [['For agents']];
   } else if (path === 'recent') {
+    // The two lists a browser keeps are lists of pages by name: they wait for the catalogue.
     setMeta(PAGE_META.recent.title, PAGE_META.recent.description, '/recent');
-    const pages = await pageCode(() => import('./pages.ts'), current);
-    if (!pages || !current()) return;
-    cleanup = pages.renderRecent(main);
+    const [pages, list] = await Promise.all([pageCode(() => import('./pages.ts'), current), listOfPages(current)]);
+    if (!pages || !list || !current()) return;
+    cleanup = pages.renderRecent(main, list.lookup);
     trail = [['Recent']];
   } else if (path === 'favourites') {
     setMeta(PAGE_META.favourites.title, PAGE_META.favourites.description, '/favourites');
     trail = [['Favourites']];
     main.replaceChildren(h('p', { className: 'note', textContent: 'Loading…' }));
-    const manage = await pageCode(() => import('./manage.ts'), current);
-    if (!manage || !current()) return;
-    cleanup = manage.renderManage(main);
+    const [manage, list] = await Promise.all([pageCode(() => import('./manage.ts'), current), listOfPages(current)]);
+    if (!manage || !list || !current()) return;
+    cleanup = manage.renderManage(main, list.lookup);
   } else if (path === 'your-data') {
     setMeta(PAGE_META['your-data'].title, PAGE_META['your-data'].description, '/your-data');
     const pages = await pageCode(() => import('./pages.ts'), current);
     if (!pages || !current()) return;
     cleanup = pages.renderYourData(main);
     trail = [['Your data']];
-  } else if (path === '') {
-    setMeta(homeTitle(), HOME_DESCRIPTION, '/');
+  } else if (path === '' && built) {
+    // The home page as built, with its search box and its lists made live. Search needs the catalogue at once.
+    keep(built);
     cleanup = renderHome(main);
-  } else return renderNotFoundPage(path);
+    trail = undefined;
+  } else if (path === '') {
+    if (!known()) waiting('Loading…');
+    const list = await listOfPages(current);
+    if (!list || !current()) return;
+    setMeta(list.homeTitle(), HOME_DESCRIPTION, '/');
+    main.innerHTML = list.homeHtml(list.lookup);
+    cleanup = renderHome(main);
+  } else {
+    // A tool, an app or a section. The page built ahead of time says which it is, and what it says of other pages;
+    // for any other page the catalogue does.
+    const own = built ? foundIn(built, path) : undefined;
+    let found: Found | undefined = own;
+    let all: Awaited<ReturnType<typeof catalogue>> | undefined;
+    if (!found) {
+      // A built page that does not say what it is (the one for an address the site does not have) stays meanwhile.
+      if (!built && !known()) waiting('Loading…');
+      all = await listOfPages(current);
+      if (!all || !current()) return;
+      found = all.pageAt(path);
+      if (!found) return renderNotFoundPage(path, all);
+    }
+    if (found.kind === 'tool') {
+      const { alias } = found;
+      // A page built ahead of time already shows the tool, so keep it until the code arrives.
+      if (!built) waiting('Loading tool…');
+      let tool: Tool | undefined;
+      let page: typeof import('./tool-page.ts');
+      try {
+        // The page frame and the tool's own code arrive together.
+        [tool, page] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts')]);
+      } catch {
+        if (current()) showLoadFailure('tool');
+        return;
+      }
+      if (!current()) return; // The visitor moved on while it loaded.
+      if (!tool) return missing(path, current);
+      // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
+      const same = alias && !alias.preset && alias.name === tool.name;
+      setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
+      cleanup = page.renderTool(main, tool, alias, found.parts);
+      trail = found.trail;
+      addRecent(path);
+    } else if (found.kind === 'app') {
+      const { alias, id } = found;
+      if (!built) waiting('Loading app…');
+      let app: WebApp | undefined;
+      let page: typeof import('./tool-page.ts');
+      try {
+        const [all, frame] = await Promise.all([appsCode(), import('./tool-page.ts')]);
+        app = all.apps.find((candidate) => candidate.id === id);
+        page = frame;
+      } catch {
+        if (current()) showLoadFailure('app');
+        return;
+      }
+      if (!current()) return;
+      if (!app) return missing(path, current);
+      const same = alias && !alias.preset && alias.name === app.name;
+      // An app says nothing about what it takes in, so its page makes no claim about files.
+      setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`, false);
+      afterRoute(path, found.trail);
+      addRecent(path);
+      const stop = await page.renderApp(main, app, alias, current, found.parts);
+      if (current()) cleanup = stop;
+      else stop?.();
+      window.scrollTo(0, 0);
+      return;
+    } else if (own && built) {
+      // A section page is its list of tools and nothing else: the page as built is the page.
+      keep(built);
+      trail = undefined;
+    } else {
+      const section = all?.sectionBySlug(found.slug);
+      if (!all || !section) return;
+      setMeta(all.sectionTitle(section), all.sectionDescription(section), `/${path}`);
+      main.innerHTML = all.categoryHtml(section, all.lookup);
+      trail = [[section.title]];
+    }
+  }
   afterRoute(path, trail);
   if (!location.hash) window.scrollTo(0, 0);
 }
@@ -195,16 +246,22 @@ async function route() {
  * The page for an address the site does not have: the markup 404.html holds (notFoundHtml), then, in its marked
  * part, what only the browser can work out from the address.
  */
-function renderNotFoundPage(path: string) {
+function renderNotFoundPage(path: string, all: Awaited<ReturnType<typeof catalogue>>) {
   setMeta(NOT_FOUND_TITLE, HOME_DESCRIPTION, `/${path}`, null);
   main.innerHTML = notFoundHtml();
   // A mistyped address (/json-formater) most often means a tool with a near name: offer the closest few.
-  const near = rankScored(path.replace(/[-_/.]+/g, ' ').trim(), 5).map((match) => match.entry);
+  const near = all.rankScored(path.replace(/[-_/.]+/g, ' ').trim(), 5).map((match) => match.entry);
   if (near.length) {
     main.querySelector('.near')!.append(h('p', { textContent: 'Did you mean one of these?' }),
       h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description)}`))));
   }
   afterRoute(path, [['Not found']]);
+}
+
+/** The same page for a tool or an app that is listed and whose code does not hold it. */
+async function missing(path: string, current: () => boolean): Promise<void> {
+  const all = await listOfPages(current);
+  if (all && current()) renderNotFoundPage(path, all);
 }
 
 function go(path: string) {
@@ -232,4 +289,6 @@ setNavigator(go);
 initTheme(document.getElementById('theme-btn') as HTMLButtonElement | null);
 initShell();
 initPalette(document.getElementById('search-trigger'));
-void route();
+// The catalogue is asked for once the page the site was opened at is drawn, so it never holds that page's own code
+// up; the apps' code after it.
+void route().finally(() => fetchWhenIdle(() => void appsCode().catch(() => undefined)));

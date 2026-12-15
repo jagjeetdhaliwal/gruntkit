@@ -1,9 +1,12 @@
 // The site's own features: the ⌘K palette and AI search, the drop box, favourites,
 // recent tools, the theme, the sidebar, the Your data page, section pages and tools
 // that run as you type.
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import type { Page, Request } from '@playwright/test';
 import { writeCfb } from '../../src/engines/files/cfb.ts';
+import { LIST_FAILED, LIST_LOADING } from '../../web/src/search-box.ts';
 import { download, expect, makePdf, makePng, openPage, test } from './helpers.ts';
 
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Search tools' });
@@ -214,8 +217,8 @@ test('choosing “Describe it” asks at once, for a query of any length, and ke
   expect(calls[0]!.postDataJSON()).toEqual({ query: 'resize' });
   // Tools already among the local matches are not repeated.
   // A CSS locator: evaluateAll on the role-based one crashes Playwright's Firefox page.
-  const shown = await palette(page).locator('[role="group"] [role="option"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-id') ?? ''));
-  expect(shown.every((id) => !local.includes(id))).toBe(true);
+  const shown = await palette(page).locator('[role="group"] [role="option"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-id')));
+  expect(shown.every((id) => id !== null && !local.includes(id))).toBe(true);
   expect(shown).toContain('image-crop');
   // The answer did not move the active option.
   await expect(ask).toHaveAttribute('aria-selected', 'true');
@@ -869,4 +872,188 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
   await page.goBack();
   await expect(page).toHaveURL('/lbs-to-kg');
   await expect(page.locator('main')).toHaveText('This tool could not be loaded. Check your connection and reload the page.');
+});
+
+// ----- what a first visit downloads -----
+//
+// The script every page starts with holds no list of the site's pages. A tool's page opened at its own address is
+// taken over from its own HTML (web/src/built-page.ts) with that script, the page frame and the tool's code; the
+// catalogue (web/src/catalogue.ts: every page's name, description and search words, the sections, search) is one
+// file fetched after that. Before, all of it was in the one script: 1,072 KB, 352 KB gzipped, in front of every page.
+
+const CATALOGUE = /\/assets\/catalogue-[\w-]+\.js$/;
+const FRAME = /\/assets\/tool-page-[\w-]+\.js$/;
+const distFile = (path: string) => readFileSync(new URL(`../../web/dist${path}`, import.meta.url));
+/** A file of the built site as the host sends it: its size, and its size gzipped. */
+const sizeOf = (path: string) => { const bytes = distFile(path); return { raw: bytes.length, gzip: gzipSync(bytes).length }; };
+
+/** The path of every script the page asks for, in the order asked. */
+function watchScripts(page: Page): string[] {
+  const asked: string[] = [];
+  page.on('request', (request) => { const { pathname } = new URL(request.url()); if (pathname.endsWith('.js')) asked.push(pathname); });
+  return asked;
+}
+
+/** Holds every request matching `pattern` until `release` is called; `asked` resolves when the first one is made. */
+async function hold(page: Page, pattern: RegExp): Promise<{ asked: Promise<void>; release: () => void }> {
+  let release!: () => void;
+  let seen!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const asked = new Promise<void>((resolve) => { seen = resolve; });
+  await page.route(pattern, async (route) => { seen(); await held; await route.continue(); });
+  return { asked, release };
+}
+
+/**
+ * What a tool's page may ask for as script before it can be used, in bytes: a little above what it asks for today
+ * (/json-format 199 KB, 82 KB gzipped; /kg-to-lbs, whose tool is in a larger file, 272 KB, 112 KB gzipped). A tool
+ * added to the same file of src/tools/ raises the figure a little and may call for a higher line here; a list of
+ * the site's pages back in front of the page raises it by 700 KB, which is what this is for.
+ */
+const FIRST_SCRIPT: [path: string, raw: number, gzip: number][] = [['/json-format', 225_000, 93_000], ['/kg-to-lbs', 300_000, 124_000]];
+
+for (const [path, raw, gzip] of FIRST_SCRIPT) {
+  test(`${path} opened at its own address is ready on ${Math.round(raw / 1000)} KB of script, and the list of every page comes after`, async ({ page }) => {
+    const scripts = watchScripts(page);
+    // The page cannot be taken over until its frame arrives. While that is held back the catalogue is not asked
+    // for: nothing fetches it ahead of the page's own code.
+    const frame = await hold(page, FRAME);
+    await page.goto(path);
+    await frame.asked;
+    await page.waitForTimeout(500);
+    expect(scripts.filter((script) => CATALOGUE.test(script)), 'the catalogue, before the page is ready').toEqual([]);
+    await expect(page.locator('main > .prerendered')).toHaveCount(1);
+    frame.release();
+    await expect(page.locator('main .prerendered')).toHaveCount(0);
+
+    // Then, with nothing done by the visitor, the catalogue is fetched: one file, once.
+    await expect.poll(() => scripts.filter((script) => CATALOGUE.test(script)).length).toBe(1);
+    const first = scripts.slice(0, scripts.findIndex((script) => CATALOGUE.test(script)));
+    expect(first[0]).toMatch(/^\/assets\/index-[\w-]+\.js$/);
+    expect(first.some((script) => FRAME.test(script)), 'the page frame').toBe(true);
+    expect(first.filter((script) => /\/assets\/apps-/.test(script)), 'the browser apps, on a tool page').toEqual([]);
+    const total = first.map(sizeOf).reduce((sum, each) => ({ raw: sum.raw + each.raw, gzip: sum.gzip + each.gzip }), { raw: 0, gzip: 0 });
+    expect(total.raw, `script before ${path} is ready: ${first.join(' ')}`).toBeLessThanOrEqual(raw);
+    expect(total.gzip, `script before ${path} is ready, gzipped`).toBeLessThanOrEqual(gzip);
+    // The figures are of the whole of it: nothing weighed here is a small part of what was asked for.
+    expect(total.raw).toBeGreaterThan(100_000);
+  });
+}
+
+test('the catalogue is one file with every page in it, and the script a page starts with has none of it', () => {
+  const assets = readdirSync(new URL('../../web/dist/assets/', import.meta.url));
+  const catalogues = assets.filter((name) => CATALOGUE.test(`/assets/${name}`));
+  expect(catalogues).toHaveLength(1);
+  const catalogue = distFile(`/assets/${catalogues[0]}`).toString('utf8');
+  expect(catalogue.length).toBeGreaterThan(500_000);
+  const entries = assets.filter((name) => /^index-[\w-]+\.js$/.test(name));
+  expect(entries).toHaveLength(1);
+  const entry = distFile(`/assets/${entries[0]}`).toString('utf8');
+  expect(sizeOf(`/assets/${entries[0]}`).raw).toBeLessThan(65_000);
+  // A tool's description (web/src/generated/tools-index.json), another name's (src/aliases.ts) and a section's
+  // featured tool (src/taxonomy.ts): in the catalogue, and not in the entry script.
+  for (const text of ['Pretty-print JSON with a chosen indent', 'Convert kilograms to pounds exactly', 'Count words, characters, sentences and lines as you type.']) {
+    expect(catalogue.includes(text), `the catalogue says “${text}”`).toBe(true);
+    expect(entry.includes(text), `the entry script says “${text}”`).toBe(false);
+  }
+  // Nor does the entry script wait for the catalogue: it names it only as a file to fetch later.
+  expect(entry).not.toMatch(/^import[^;]*catalogue-/m);
+  expect(entry).not.toMatch(/from"\.\/catalogue-/);
+});
+
+test('a tool can be used, and search asked, before the list of pages has arrived; search answers the moment it does', async ({ page }) => {
+  const list = await hold(page, CATALOGUE);
+  await openPage(page, '/word-counter');
+  // The tool's own page needs none of it.
+  await page.getByLabel('Input (required)').pressSequentially('one two three');
+  await expect(page.getByLabel('Output')).toContainText('words: 3');
+  await expect(page.locator('main .related-list a').first()).toBeVisible();
+  await expect(page.locator('main .tool-head .lede')).toBeVisible();
+
+  await page.keyboard.press('Control+k');
+  const input = paletteInput(page);
+  await input.pressSequentially('json format');
+  await list.asked;
+  // One line says the list is on its way; there is nothing to choose yet.
+  await expect(palette(page).locator('.ai-status')).toHaveText(LIST_LOADING);
+  await expect(palette(page).getByRole('option')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/word-counter');
+  list.release();
+  // With no further key pressed, what was typed is searched.
+  const options = palette(page).getByRole('option');
+  await expect(options.first()).toHaveAttribute('data-id', 'json-format');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(palette(page).locator('.ai-status')).toHaveCount(0);
+  // From here on every key is answered at once, from what is in the page.
+  await input.fill('');
+  await input.pressSequentially('webp to png');
+  await expect(options.first()).toHaveAttribute('data-id', 'webp-to-png');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/webp-to-png');
+});
+
+test('a link followed before the list of pages has arrived waits for it, in the page, and back and forward work', async ({ page }) => {
+  const list = await hold(page, CATALOGUE);
+  await openPage(page, '/json-format');
+  await page.evaluate(() => { (window as { stayed?: boolean }).stayed = true; });
+  const link = page.locator('main .related-list a', { hasText: 'json-validate' });
+  await link.click();
+  // The address changes at once and a line stands in for the page; nothing is reloaded.
+  await expect(page).toHaveURL('/json-validate');
+  await expect(page.locator('main')).toHaveText('Loading…');
+  await expect(page.locator('main > p.note')).toHaveAttribute('role', 'status');
+  list.release();
+  await expect(page.locator('main h1')).toHaveText('JSON Validator');
+  await expect(page).toHaveTitle('JSON Validator – Free Online · Gruntkit');
+  await expect(page.locator('main .related-list a').first()).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('JSON Validator');
+
+  // Back at the address the site was opened at, the page is drawn from the catalogue and says what it said as built.
+  await page.goBack();
+  await expect(page).toHaveURL('/json-format');
+  await expect(page.locator('main h1')).toHaveText('JSON Formatter');
+  await expect(page.locator('main .related-list a', { hasText: 'json-validate' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('JSON Formatter');
+  await page.goForward();
+  await expect(page).toHaveURL('/json-validate');
+  await expect(page.locator('main h1')).toHaveText('JSON Validator');
+  // A section and the home page, which are the catalogue's to draw once the site is open.
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').nth(1).click();
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page).toHaveURL('/data');
+  await expect(page.locator('main .group').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Gruntkit home' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('combobox').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed), 'no reload on the way').toBe(true);
+});
+
+test('when the list of pages cannot be fetched, search and links say so, and the page already open still works', async ({ page, problems }) => {
+  problems.allow.push(/Failed to load resource|net::ERR|dynamically imported module|Importing a module script failed/);
+  await page.route(CATALOGUE, (route) => route.abort());
+  await openPage(page, '/word-counter');
+  await page.getByLabel('Input (required)').pressSequentially('one two');
+  await expect(page.getByLabel('Output')).toContainText('words: 2');
+
+  await page.keyboard.press('Control+k');
+  const input = paletteInput(page);
+  await input.pressSequentially('json');
+  await expect(palette(page).locator('.ai-status')).toHaveText(LIST_FAILED);
+  await expect(palette(page).getByRole('option')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // A link to another page: the address changes, and one line says the page could not be loaded.
+  await page.locator('main .related-list a').first().click();
+  await expect(page).not.toHaveURL('/word-counter');
+  await expect(page.locator('main')).toHaveText('This page could not be loaded. Check your connection and reload the page.');
+
+  // Back at the tool, which is drawn from the catalogue now that its built page is gone, the same line says so.
+  await page.goBack();
+  await expect(page).toHaveURL('/word-counter');
+  await expect(page.locator('main')).toHaveText('This page could not be loaded. Check your connection and reload the page.');
+  // A reload fetches the page anew, and the tool on it works as before.
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await page.getByLabel('Input (required)').pressSequentially('one two three');
+  await expect(page.getByLabel('Output')).toContainText('words: 3');
 });

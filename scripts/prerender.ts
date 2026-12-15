@@ -8,24 +8,26 @@
 // First, before any tool's code loads: the stand-ins for the clock, the dice and the network (see the file).
 import './pinned.ts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'vite';
-import { aliases, getAlias } from '../src/aliases.ts';
+import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, Tool } from '../src/registry.ts';
+import { loadApps } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
 import { pagePlatform, refusalForPage, runForPage, samplesAre, takesFixture, type Outcome, type Ran } from './page-examples.ts';
 import { format, sampleOf } from './page-samples.ts';
 import { fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
-import { hubsOf, notNamesOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type Worked, carriedConversion, conversionHtml, formulaHtml, formulasFor, type ConversionFacts } from '../web/src/views.ts';
+import { carriedAlias, saidAttribute, type PageParts, type Said } from '../web/src/built-page.ts';
+import { categoryHtml, homeHtml, homeTitle, pageParts, sectionDescription, sectionTitle, sidebarHtml, totalCount } from '../web/src/catalogue-views.ts';
+import { hubsOf, notNamesOf } from '../web/src/related.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
-import { tools } from '../src/tools.ts';
+import { groups, tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
 import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sitemapXml, PAGES_FILE, SNAPSHOT } from './page-dates.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
+import { crumbHtml, esc, outputHtml, pageTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, type Entry, type Tagline } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 
@@ -34,13 +36,7 @@ const dist = new URL(`../web/${process.env.GRUNTKIT_DIST ?? 'dist'}/`, import.me
 const template = readFileSync(new URL('index.html', dist), 'utf8');
 
 // The browser apps are only importable through Vite (they use browser-only modules).
-const server = await createServer({ root: 'web', logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' });
-let apps: WebApp[];
-try {
-  apps = ((await server.ssrLoadModule('/src/apps/index.ts')) as { apps: WebApp[] }).apps;
-} finally {
-  await server.close();
-}
+const apps = await loadApps();
 
 const flag = (key: string) => `--${key.replace(/(?<=.)[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
@@ -72,6 +68,11 @@ interface Page {
   /** What the short description ends by saying, when there is room (see snippet): tool pages only. */
   tagline?: Tagline;
   body: string;
+  /**
+   * What the page is, for the script that takes it over (web/src/built-page.ts): a tool's, app's or section's page
+   * says so, and the script then needs no list of the site's pages to draw it.
+   */
+  said?: Said;
   /** The breadcrumb after "Home". */
   trail?: [string, string?][];
   index?: boolean;
@@ -108,7 +109,7 @@ const fingerprints = new Map<string, string>();
 // its pages from the same file, so a page built here and the live one say the same.
 const facts = JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8')) as AgentsFacts;
 
-function page({ path, title, name = unbranded(title), description, tagline, body, trail = [], index = true, app, ld, canonical, address = true }: Page): string {
+function page({ path, title, name = unbranded(title), description, tagline, body, said, trail = [], index = true, app, ld, canonical, address = true }: Page): string {
   const url = `${SITE}/${path}`;
   // A page that repeats another (an alias with its target's name) describes the original in its structured data.
   const subject = canonical ?? url;
@@ -153,10 +154,11 @@ function page({ path, title, name = unbranded(title), description, tagline, body
     [/<nav class="side-nav" id="side-nav" aria-label="Main"><\/nav>/, `<nav class="side-nav" id="side-nav" aria-label="Main">${sidebar}</nav>`],
     [/<nav class="crumb" id="crumb" aria-label="Breadcrumb"><\/nav>/, `<nav class="crumb" id="crumb" aria-label="Breadcrumb">${crumbHtml(trail)}</nav>`],
     [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
-    [/<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="prerendered">${body}</div></main>`],
+    [/<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="prerendered"${said ? ` data-page="${esc(saidAttribute(said))}"` : ''}>${body}</div></main>`],
   ];
   // The page's own parts, and none of the shell every page shares (the sidebar, the scripts' file names): a build
-  // that changes nothing the page says leaves its fingerprint, and so its date in the sitemap, as they were.
+  // that changes nothing the page says leaves its fingerprint, and so its date in the sitemap, as they were. What
+  // the page tells its own script (`said`) is no part of what it says to a reader, and is left out too.
   fingerprints.set(path, fingerprint([title, short, address ? canonical ?? url : '', head, crumbHtml(trail), body]));
   let html = template;
   for (const [pattern, replacement] of swaps) {
@@ -576,17 +578,11 @@ const trailFor = (targetId: string, name: string): [string, string?][] => {
   return section ? [[section.title, `/${section.slug}`], [name]] : [[name]];
 };
 
-/** As tool-page.ts draws it. The space between a name and its id is not drawn (the link is a flex row); it keeps them apart as plain text. */
-function related(pageId: string, targetId: string): string {
-  const picked = relatedTools(pageId, targetId, (id) => entries.get(id));
-  if (!picked) return '';
-  const { items: others, section } = picked;
-  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span> <span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
-}
-
-// A tool's or app's own page says what else it is called; a page under another name already is one of those names.
-const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
-  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, lookup, pageId, toolId)}</p>${pageId === toolId ? alsoCalledHtml(lookup(toolId), lookup) : ''}${note}</div></div>`;
+// The parts of a page that name other pages (its intro, "Also called", Related, Presets) are drawn by pageParts:
+// the browser lifts them out of this page as they stand, and draws them with the same function for a page reached
+// from another (web/src/built-page.ts).
+const head = (name: string, parts: PageParts, note = '') =>
+  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1>${parts.lede}${parts.alsoCalled}${note}</div></div>`;
 
 /**
  * Where the form and result go once the script runs, so the page does not jump. Until then the Input side names the
@@ -602,20 +598,22 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
   const layout = { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans };
   const worked = carriedExample(shown.first, shown.example);
   const conversion = carriedConversion(shown.conversion);
-  return head(pageId, name, blurb, note, tool.id) + bench(pageId, name, tool)
+  const parts = pageParts(pageId, blurb, tool.id, lookup);
+  return head(name, parts, note) + bench(pageId, name, tool)
     // The first example in plain terms, drawn from what #details carries, as the browser draws it (tool-page.ts).
     + (worked ? exampleHtml(name, worked.example, worked.output, layout) : '')
     // The formula the tool works by, from its engine, and a converter's rule and table, from what #details carries.
     + formulaHtml(name, formulasFor(tool, getAlias(pageId)?.preset ?? {}))
     + (conversion ? conversionHtml(name, conversion) : '')
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${chanceNoteHtml(worked?.example.chance)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${chanceNoteHtml(worked?.example.chance)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${parts.related}${parts.presets}</section>`
     + shown.html;
 }
 
 function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
   // The frame is empty until the app's code fills it; what the page says about the app comes after it, as in the browser.
-  return head(pageId, name, blurb, note, app.id) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}`
-    + `<section class="tool-more">${related(pageId, app.id)}${presetsHtml(pageId, app.id)}</section>`;
+  const parts = pageParts(pageId, blurb, app.id, lookup);
+  return head(name, parts, note) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}`
+    + `<section class="tool-more">${parts.related}${parts.presets}</section>`;
 }
 
 const pages = new Map<string, Page>();
@@ -635,11 +633,19 @@ const searchResult = (name: string, target: Tool | WebApp): Pick<Page, 'title' |
   return { title: pageTitle(name, localFiles), name, tagline: localFiles ? 'local' : 'plain' };
 };
 
+// Which file of src/tools/ holds each tool's code: the page names it, so its script fetches that file and no list.
+const groupOf = new Map(Object.entries(groups).flatMap(([group, list]) => list.map((tool) => [tool.id, group] as const)));
+const toolSaid = (pageId: string, tool: Tool, alias?: Alias): Said => {
+  const group = groupOf.get(tool.id);
+  if (!group) throw new Error(`prerender: ${tool.id} is in no file of src/tools/ that src/tools.ts lists`);
+  return { id: pageId, tool: tool.id, group, ...(alias ? { alias: carriedAlias(alias) } : {}) };
+};
+
 for (const tool of tools) {
-  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool) });
+  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool), said: toolSaid(tool.id, tool) });
 }
 for (const app of apps) {
-  add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
+  add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app), said: { id: app.id, app: app.id } });
 }
 for (const alias of aliases) {
   const target = alias.app ? apps.find((app) => app.id === alias.target) : tools.find((tool) => tool.id === alias.target);
@@ -653,6 +659,7 @@ for (const alias of aliases) {
     path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
     body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, note),
+    said: alias.app ? { id: alias.id, app: target.id, alias: carriedAlias(alias) } : toolSaid(alias.id, target as Tool, alias),
   });
 }
 
@@ -660,7 +667,7 @@ for (const alias of aliases) {
 for (const section of SECTIONS) {
   add({
     path: section.slug, kind: 'page', title: sectionTitle(section), description: sectionDescription(section),
-    trail: [[section.title]], body: categoryHtml(section, lookup),
+    trail: [[section.title]], body: categoryHtml(section, lookup), said: { id: section.slug, section: section.slug },
     // The page is a collection, and its featured pair are its significant links. It carries no ItemList: a list
     // that gave the section's count and named two of its tools described a list it did not hold, which Google's
     // rules for list markup do not allow (every item on the page, or none), and written out in full the list was a

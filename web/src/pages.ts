@@ -1,11 +1,10 @@
 // The smaller pages, loaded when opened: For agents, Recent and Your data.
 import { agentsHtml } from './agents-view.ts';
 import { copyText, h } from './dom.ts';
-import { lookup } from './entries.ts';
 import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
 import { cachedModels, eraseModels } from './model-cache.ts';
-import { PERSONAL_PAGES, pageHeadHtml } from './views.ts';
+import { PERSONAL_PAGES, pageHeadHtml, type Lookup } from './views.ts';
 import { CHANGED, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 import { KEPT, yourDataHtml } from './your-data-view.ts';
 
@@ -29,7 +28,8 @@ export function renderAgents(main: HTMLElement): void {
   }
 }
 
-export function renderRecent(main: HTMLElement): () => void {
+/** `lookup` is the catalogue's (catalogue.ts): the list names each page, so main.ts waits for it before calling this. */
+export function renderRecent(main: HTMLElement, lookup: Lookup): () => void {
   const list = h('ul', { className: 'card-list big' });
   const clear = h('button', { type: 'button', className: 'btn', textContent: 'Clear recent' });
   clear.addEventListener('click', () => clearRecent());

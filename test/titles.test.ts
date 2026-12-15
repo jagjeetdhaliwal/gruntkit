@@ -5,7 +5,8 @@ import test from 'node:test';
 import { aliases } from '../src/aliases.ts';
 import { SECTIONS } from '../src/taxonomy.ts';
 import { getTool, tools } from '../src/tools.ts';
-import { BRAND, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, namedTitle, pageTitle, sectionCount, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles } from '../web/src/views.ts';
+import { sectionCount, sectionDescription, sectionTitle } from '../web/src/catalogue-views.ts';
+import { BRAND, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, namedTitle, pageTitle, snippet, unbranded, worksOnLocalFiles } from '../web/src/views.ts';
 
 const LOCAL = ' Free, in your browser: nothing is uploaded.';
 const PLAIN = ' Free, in your browser.';

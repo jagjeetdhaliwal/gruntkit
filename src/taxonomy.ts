@@ -317,17 +317,8 @@ export const COMMON_JOBS: { title: string; blurb: string; id: string }[] = [
   { title: 'Strip photo data', blurb: 'Remove GPS and camera details', id: 'exif-remover' },
 ];
 
-/**
- * Tools that are quick and take no files but are still too slow, or too costly, to
- * run on every keystroke (key generation, encryption with key stretching, PDF output).
- * The website gives them a Run button instead of running them as you type.
- */
-export const HEAVY = new Set([
-  'rsa-key-generator', 'ssh-key-generator', 'key-pair-generator', 'encrypt-text', 'decrypt-text',
-  'text-to-pdf', 'markdown-to-pdf', 'html-to-pdf', 'code-to-image', 'jwt-generator',
-  'rsa-encrypt', 'pgp-encrypt', 'pgp-verify', 'pgp-key-generator', 'argon2-hash', 'scrypt-hash', 'pbkdf2-hash', 'htpasswd-generator', 'csr-generator', 'self-signed-cert',
-  'grammar-checker', 'translator-offline', 'ip-geolocation-offline',
-]);
+// The tools the website gives a Run button (src/heavy-tools.ts).
+export { HEAVY } from './heavy-tools.ts';
 
 interface Placement { section: Section; group: JobGroup; label: string }
 const placements = new Map<string, Placement>();

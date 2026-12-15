@@ -4,8 +4,12 @@
 // apart more than once: licence notes only the browser drew, a "Your data" page with a different intro, an app's tab
 // title that began counting down as it opened. This holds a small sample to "the same"; `node scripts/parity.ts`
 // runs the same comparison over about 190 pages.
+//
+// Each page is held to it twice: opened at its own address, where the browser takes the built page over and keeps
+// what it says of other pages, and reached from another page by a link, where the browser draws all of it from the
+// catalogue (web/src/catalogue.ts). The second is what keeps the catalogue's drawing and the build's the same.
 import { expect, test } from '@playwright/test';
-import { compare, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, NO_SUCH_PAGE, type Compared, type View } from './parity.ts';
+import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, NO_SUCH_PAGE, ONLY_AS_BUILT, type Compared, type View } from './parity.ts';
 
 const sample = samplePages('small');
 const paths = pathsOf(sample);
@@ -30,6 +34,30 @@ for (const path of paths) {
     expect(gapsOf(result).filter((gap) => !isKnown(gap)).map((gap) => `${gap.kind}: ${gap.detail}`)).toEqual([]);
   });
 }
+
+for (const path of paths) {
+  test(`${path} reached by a link says what the page built for it says`, async ({ page }) => {
+    const result = await compareLinked(page, path);
+    expect(result.before.main?.headings.length, 'headings in the pre-built page').toBeGreaterThan(0);
+    expect(result.after.main?.text.length, 'text the browser drew').toBeGreaterThan(20);
+    // The page read is the one the link led to, not the one it was followed from.
+    expect(new URL(page.url()).pathname).toBe(path);
+    expect(gapsOf(result).filter((gap) => !isKnown(gap)).map((gap) => `${gap.kind}: ${gap.detail}`)).toEqual([]);
+  });
+}
+
+test('a tool page reached by a link is read against the built one in the parts that name other pages', async ({ page }) => {
+  // What is set aside for a page reached by a link is its worked examples and nothing else: the intro with its
+  // links, "Also called", Related and Presets, which only the catalogue can draw there, are all compared.
+  expect(Object.keys(ONLY_AS_BUILT)).toEqual(['.worked', '.agent-cli, .agent-box > .result-note', '.details']);
+  const result = await compareLinked(page, '/json-format');
+  expect(result.linked).toBe(true);
+  expect(result.after.main!.headings).toContain('H2 Related');
+  expect(result.after.main!.links.filter((link) => !/-> \/json-format$/.test(link)).length, 'links to other pages').toBeGreaterThan(5);
+  expect(result.after.main!.links).toEqual(result.before.main!.links);
+  // The breadcrumb, which a page opened at its own address keeps as built and this one draws.
+  expect(result.after.frame!.links).toEqual(result.before.frame!.links);
+});
 
 // The known gaps are still there, and are exactly these: when one is closed, its line in KNOWN_GAPS goes too.
 for (const path of [...new Set(KNOWN_GAPS.map((gap) => gap.path))]) {
@@ -57,5 +85,7 @@ test('the comparison sees a heading, a link, a sentence, a head or a second <h1>
   expect(kinds(page({ head: { ...head, h1s: 2 } }))).toEqual(['not exactly one <h1> after scripts']);
   expect(kinds(page({ head: { ...head, h1s: 2, liveH1s: 1 } }))).toEqual(['a second <h1> inside a live part after scripts']);
   expect(kinds({ ...page({}), errors: ['page error: boom'] })).toEqual(['console or page error']);
+  // A gap in a page reached by a link says so.
+  expect(gapsOf({ ...page({ main: view({ links: [] }) }), linked: true }).map((gap) => gap.detail)).toEqual([expect.stringMatching(/^reached by a link: /)]);
   expect(kinds(page({ main: null }))).toEqual(['no drawn content']);
 });

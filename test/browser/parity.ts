@@ -3,6 +3,12 @@
 // <title>, description and canonical address, and the number of <h1>. Search engines and AI crawlers read one
 // rendering or the other, so the two must say the same thing.
 //
+// Each page is read twice. Opened at its own address, the browser takes the built page over: it keeps what the
+// build drew of the pages around it (the links in the intro, "Also called", Related, Presets: web/src/built-page.ts)
+// and draws the rest itself. Reached from another page by a link, it has no built page to take over and draws
+// everything from the catalogue (web/src/catalogue.ts), with the functions the build used. The second reading is
+// what holds those two drawings to each other, so it is not a repeat of the first.
+//
 // Used over a wide sample by scripts/parity.ts and over a small one by test/browser/parity.spec.ts.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
@@ -32,6 +38,17 @@ export const LIVE: Record<string, string> = {
  * Until a run has finished the box is compared like everything else.
  */
 const AFTER_A_RUN = '.agent-cli, .agent-box > .result-note';
+/**
+ * What a tool page reached by a link does not have, set aside in both renderings of that comparison: its worked
+ * examples. They are run when the site is built and travel in the built page alone (its example under the form,
+ * the command in the agent box with the line that goes with it, and the section of further examples, formats,
+ * limits and options).
+ */
+export const ONLY_AS_BUILT: Record<string, string> = {
+  '.worked': 'the worked example under the form',
+  '.agent-cli, .agent-box > .result-note': 'the command in the agent box, which is that example until a tool runs',
+  '.details': 'the section of further examples, formats, limits and options',
+};
 
 /** What is read off one rendering of a page. */
 export interface View {
@@ -56,6 +73,8 @@ export interface Head {
 
 export interface Compared {
   path: string;
+  /** Set when the page was reached from another page by a link, and so drawn from the catalogue. */
+  linked?: boolean;
   before: { main: View | null; frame: View | null; head: Head };
   after: { main: View | null; frame: View | null; head: Head };
   /** Page errors and console errors while the page loaded and drew itself. */
@@ -68,7 +87,7 @@ export interface Gap { path: string; kind: string; detail: string }
 // ----- reading a page -----
 
 /** Runs in the page: reads both renderings with the same code. `built` is the HTML of the file built ahead of time. */
-function readBoth({ built, live, afterRun }: { built: string; live: string[]; afterRun: string }): { before: Compared['before']; after: Compared['after'] } {
+function readBoth({ built, live, afterRun, apart = [] }: { built: string; live: string[]; afterRun: string; apart?: string[] }): { before: Compared['before']; after: Compared['after'] } {
   const BLOCKS = new Set(['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'DT', 'DD', 'PRE', 'SUMMARY', 'FIGCAPTION', 'TD', 'TH', 'LABEL', 'BUTTON', 'BLOCKQUOTE', 'A']);
   const squash = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
   const view = (root: Element | null, drop: string[]): View | null => {
@@ -103,7 +122,7 @@ function readBoth({ built, live, afterRun }: { built: string; live: string[]; af
   // The frame is everything around <main>: the sidebar, the breadcrumb, the top bar and the footer. What the
   // browser hangs on <body> for itself (a tooltip, a line for screen readers, the search dialog) is not content.
   const around = ['main', '.side-tip', '[aria-live]', 'dialog', '.skip'];
-  const ran = document.querySelector('main .workbench .bar[data-state]') ? [afterRun] : [];
+  const ran = [...(document.querySelector('main .workbench .bar[data-state]') ? [afterRun] : []), ...apart];
   return {
     before: { main: view(file.querySelector('main .prerendered'), ran), frame: view(file.body, around), head: head(file) },
     after: { main: view(document.querySelector('main'), ran), frame: view(document.body, around), head: head(document) },
@@ -126,18 +145,11 @@ export const unknownPath = (path: string): boolean => {
 };
 
 /**
- * Open `path` in `page`, wait until the page script has drawn it and it has come to rest, and read both renderings.
- * `vite preview` answers an unknown address with the home page; the site's host answers it with 404.html and the
- * status 404 (wrangler.jsonc, "not_found_handling"), so that is what the browser is given here.
+ * Collects what goes wrong while a page loads and draws: page errors, console errors, and failed requests other
+ * than `expected` ones. `stop` returns them and stops listening.
  */
-export async function compare(page: Page, path: string): Promise<Compared> {
+function watch(page: Page, expected: (url: string) => boolean): { stop: () => string[] } {
   const errors: string[] = [];
-  const built = builtFile(path);
-  const missing = unknownPath(path);
-  // What `vite preview` cannot answer and the site's host does: the routes under /api/ (web/worker.js) and the
-  // large files it serves from a bucket. A failed request for one of those says nothing about the page. Nor does
-  // the 404 of an unknown address itself.
-  const expected = (url: string) => /^\/(api|vendor)\//.test(new URL(url).pathname) || (missing && new URL(url).pathname === path);
   let excused = 0;
   const onError = (error: Error) => errors.push(`page error: ${error.message}`);
   const onResponse = (response: { status(): number; url(): string }) => {
@@ -150,30 +162,95 @@ export async function compare(page: Page, path: string): Promise<Compared> {
   page.on('pageerror', onError);
   page.on('response', onResponse);
   page.on('console', onConsole);
+  return {
+    stop: () => {
+      page.off('pageerror', onError);
+      page.off('response', onResponse);
+      page.off('console', onConsole);
+      // Chromium writes one console line for each failed request, without its address: those are counted above.
+      const failedLoads = consoleErrors.filter((text) => /^Failed to load resource/.test(text));
+      const others = consoleErrors.filter((text) => !/^Failed to load resource/.test(text)).map((text) => `console error: ${text}`);
+      const unexplained = Math.max(0, failedLoads.length - excused - errors.filter((line) => line.startsWith('HTTP ')).length);
+      return [...errors, ...others, ...failedLoads.slice(0, unexplained).map((text) => `console error: ${text}`)];
+    },
+  };
+}
+
+/**
+ * What `vite preview` cannot answer and the site's host does: the routes under /api/ (web/worker.js) and the large
+ * files it serves from a bucket. A failed request for one of those says nothing about the page.
+ */
+const notServedHere = (url: string): boolean => /^\/(api|vendor)\//.test(new URL(url).pathname);
+
+/** Waits until the page on screen has come to rest: an app has mounted (or said it could not), a tool that runs as it opens has finished, and what the page asks for after it is drawn has arrived. */
+async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const app = document.querySelector('main .app-frame .app');
+    if (app && app.childElementCount === 0) return false;
+    const status = document.querySelector('main .workbench .status');
+    return !status || !/^(Working|Loading|Downloading|Starting)/.test(status.textContent ?? '');
+  }, undefined, { timeout: 20_000 });
+  // Code a page asks for after it is drawn (a preview pane, the list of downloaded models) has arrived.
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+}
+
+/**
+ * Open `path` in `page`, wait until the page script has drawn it and it has come to rest, and read both renderings.
+ * `vite preview` answers an unknown address with the home page; the site's host answers it with 404.html and the
+ * status 404 (wrangler.jsonc, "not_found_handling"), so that is what the browser is given here.
+ */
+export async function compare(page: Page, path: string): Promise<Compared> {
+  const built = builtFile(path);
+  const missing = unknownPath(path);
+  // Nor does the 404 of an unknown address itself say anything about the page.
+  const watching = watch(page, (url) => notServedHere(url) || (missing && new URL(url).pathname === path));
   if (missing) await page.route(`**${path}`, (route) => route.fulfill({ status: 404, contentType: 'text/html; charset=utf-8', body: built }));
   try {
     await page.goto(path);
     await page.locator('main .prerendered').waitFor({ state: 'detached', timeout: 20_000 });
-    // An app has mounted (or said it could not), and a tool that runs as it opens has finished.
-    await page.waitForFunction(() => {
-      const app = document.querySelector('main .app-frame .app');
-      if (app && app.childElementCount === 0) return false;
-      const status = document.querySelector('main .workbench .status');
-      return !status || !/^(Working|Loading|Downloading|Starting)/.test(status.textContent ?? '');
-    }, undefined, { timeout: 20_000 });
-    // Code a page asks for after it is drawn (a preview pane, the list of downloaded models) has arrived.
-    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+    await settled(page);
     const both = await page.evaluate(readBoth, { built, live: Object.keys(LIVE), afterRun: AFTER_A_RUN });
-    // Chromium writes one console line for each failed request, without its address: those are counted above.
-    const failedLoads = consoleErrors.filter((text) => /^Failed to load resource/.test(text));
-    const others = consoleErrors.filter((text) => !/^Failed to load resource/.test(text)).map((text) => `console error: ${text}`);
-    const unexplained = Math.max(0, failedLoads.length - excused - errors.filter((line) => line.startsWith('HTTP ')).length);
-    return { path, ...both, errors: [...errors, ...others, ...failedLoads.slice(0, unexplained).map((text) => `console error: ${text}`)] };
+    return { path, ...both, errors: watching.stop() };
   } finally {
-    page.off('pageerror', onError);
-    page.off('response', onResponse);
-    page.off('console', onConsole);
+    watching.stop();
     if (missing) await page.unroute(`**${path}`);
+  }
+}
+
+/** Where the link to a page is followed from: a page with no tool on it, so nothing of its own is left running. */
+const FROM = ['/agents', '/your-data'];
+
+/**
+ * Open another page of the site, follow a link from it to `path` (the site then changes the page without loading
+ * a new one, and draws it from the catalogue), wait until it has come to rest, and read it against the file built
+ * for `path`, less what only a built page carries (ONLY_AS_BUILT).
+ */
+export async function compareLinked(page: Page, path: string): Promise<Compared> {
+  const built = builtFile(path);
+  const watching = watch(page, notServedHere);
+  try {
+    await page.goto(FROM.find((from) => from !== path)!);
+    await page.locator('main .prerendered').waitFor({ state: 'detached', timeout: 20_000 });
+    await page.evaluate((to) => {
+      // The page being left is marked, so that its going can be waited for.
+      for (const child of document.querySelector('main')!.children) child.setAttribute('data-left', '');
+      const link = Object.assign(document.createElement('a'), { href: to, textContent: to });
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }, path);
+    // The page left is gone, and so is the line shown while the next one's code is on its way.
+    await page.waitForFunction((to) => {
+      const main = document.querySelector('main')!;
+      if (location.pathname !== to || main.querySelector(':scope > [data-left]')) return false;
+      const only = main.children.length === 1 ? main.firstElementChild! : null;
+      return !(only?.matches('p.note') && /^Loading/.test(only.textContent ?? ''));
+    }, path, { timeout: 20_000 });
+    await settled(page);
+    const both = await page.evaluate(readBoth, { built, live: Object.keys(LIVE), afterRun: AFTER_A_RUN, apart: Object.keys(ONLY_AS_BUILT) });
+    return { path, linked: true, ...both, errors: watching.stop() };
+  } finally {
+    watching.stop();
   }
 }
 
@@ -198,7 +275,7 @@ const clip = (text: string, limit = 220): string => (text.length > limit ? `${te
 /** Every difference between the two renderings of one page. An empty list means they say the same thing. */
 export function gapsOf(result: Compared): Gap[] {
   const gaps: Gap[] = [];
-  const gap = (kind: string, detail: string) => gaps.push({ path: result.path, kind, detail });
+  const gap = (kind: string, detail: string) => gaps.push({ path: result.path, kind, detail: `${result.linked ? 'reached by a link: ' : ''}${detail}` });
   const { before, after } = result;
   if (!before.main) gap('no pre-built content', 'the file has no <div class="prerendered"> in <main>');
   if (!after.main) gap('no drawn content', 'the browser left <main> empty');

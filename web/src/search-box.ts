@@ -3,17 +3,19 @@
 // arrow keys move the active option (aria-activedescendant), Enter opens it.
 // Ranking is src/search.ts, the same as the CLI's, with recently used tools nudged up.
 //
+// The box is part of the script every page starts with; what it searches (every page's name, description and search
+// words, and the ranking: search-rank.ts) is in the catalogue, which is fetched when the page is idle or when a box
+// is opened or focused, whichever is first (catalogue-load.ts). Once it has arrived every key pressed is answered
+// at once, as before. Until then the box says the list is on its way, and shows the matches the moment it is here.
+//
 // Local matches appear on every keystroke and never leave the device. When a query
 // has AI_WORDS words or more and the local matches are weak (weakMatches in
 // src/search.ts), the words are sent to our search service (palette-ai.ts) once the
 // visitor pauses for AI_PAUSE ms, and its suggestions appear in a group under the
 // local matches, in the same listbox. The last option, "Describe it, and we'll find
 // the tool", asks at once for any query.
-import { searchScored, typedWords, weakMatches, type Match } from '../../src/search.ts';
-import { COMMON_JOBS, placeOf } from '../../src/taxonomy.ts';
+import { catalogue, known } from './catalogue-load.ts';
 import { h, navigate } from './dom.ts';
-import { entries, lookup } from './entries.ts';
-import { RECENT_LIMIT, recent } from './storage.ts';
 import type { Entry } from './views.ts';
 
 export const ASK_ID = '__ask';
@@ -27,6 +29,13 @@ const AI_MORE = 4;
 export const AI_HEADING = 'Suggested by our search service';
 export const ASK_TITLE = 'Describe it, and we’ll find the tool';
 export const ASK_NOTE = 'your words go to our search service, never your files';
+/**
+ * Said in the list while the catalogue is on its way, and when it could not be fetched. The second is worded like
+ * the line for a tool whose code did not arrive (main.ts): the next key pressed does ask again, but not every
+ * browser fetches a script a second time once it has failed, and a reload always does.
+ */
+export const LIST_LOADING = 'Loading the list of tools…';
+export const LIST_FAILED = 'The list of tools could not be loaded. Check your connection and reload the page.';
 
 export interface BoxOptions {
   input: HTMLInputElement;
@@ -40,51 +49,6 @@ export interface BoxOptions {
   onOpen?: () => void;
 }
 
-const boost = () => {
-  const order = new Map(recent().map((item, i) => [item.id, i]));
-  return (id: string) => {
-    const at = order.get(id);
-    return at === undefined ? 0 : 1.5 * (1 - at / RECENT_LIMIT);
-  };
-};
-
-/**
- * The best matches, one per page that does the job: an alias page ("Merge PDFs") and the tool it opens ("Merge
- * PDF") are the same thing to a visitor, so only the better-ranked of them is listed.
- */
-export const rankScored = (query: string, limit: number): Match<Entry>[] => {
-  const seen = new Set<string>();
-  return searchScored(entries, query, { limit: limit * 3, boost: boost() }).filter((match) => {
-    const page = match.entry.target ?? match.entry.id;
-    if (seen.has(page)) return false;
-    seen.add(page);
-    return true;
-  }).slice(0, limit);
-};
-
-const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'that', 'this', 'my', 'a', 'an', 'to', 'of', 'in', 'on', 'it', 'make', 'how', 'can', 'want', 'need', 'some']);
-
-/** When the search service cannot be reached: the pages that best match the query's words taken one at a time. */
-function byWords(query: string, limit: number, leaveOut: Set<string>): Entry[] {
-  const score = new Map<string, { entry: Entry; score: number }>();
-  for (const word of query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w))) {
-    for (const match of rankScored(word, 12)) {
-      const page = match.entry.target ?? match.entry.id;
-      if (leaveOut.has(page)) continue;
-      const was = score.get(page);
-      score.set(page, { entry: was?.entry ?? match.entry, score: (was?.score ?? 0) + match.score });
-    }
-  }
-  return [...score.values()].sort((x, y) => y.score - x.score).slice(0, limit).map((item) => item.entry);
-}
-
-/** Recently used pages, else the common jobs: what a palette shows before typing. */
-export const starters = (): Entry[] => {
-  const seen = recent().map((item) => lookup(item.id)).filter((entry): entry is Entry => Boolean(entry));
-  return (seen.length ? seen : COMMON_JOBS.map((job) => lookup(job.id)).filter((entry): entry is Entry => Boolean(entry))).slice(0, 6);
-};
-
-const glyphOf = (entry: Entry) => placeOf(entry.target ?? entry.id)?.section.glyph ?? '';
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** What the search service has to show for the current query. */
@@ -132,9 +96,10 @@ export function searchBox(options: BoxOptions) {
     setActive(active < 0 ? (by > 0 ? 0 : count - 1) : (active + by + count) % count);
   };
 
+  // A row is only ever drawn for an entry of the catalogue, so the catalogue is here.
   const row = (id: string, entry: Entry, extra = '', tag?: string) =>
     h('li', { id, className: `result${extra}`, attrs: { role: 'option', 'aria-selected': 'false' }, dataset: { id: entry.id } },
-      h('span', { className: 'r-glyph', textContent: glyphOf(entry), attrs: { 'aria-hidden': 'true' } }),
+      h('span', { className: 'r-glyph', textContent: known()?.glyphOf(entry) ?? '', attrs: { 'aria-hidden': 'true' } }),
       h('span', { className: 'r-text' },
         h('span', { className: 'r-name', textContent: entry.name }),
         tag ? h('span', { className: 'ai-tag', textContent: ` ${tag}` }) : '',
@@ -194,19 +159,43 @@ export function searchBox(options: BoxOptions) {
     ai = { state: 'off' };
   }
 
+  /**
+   * Before the catalogue has arrived there is nothing to match against: with something typed the list says so in one
+   * line, and whatever the box holds by then is searched the moment the catalogue is here.
+   */
+  function awaitList(query: string) {
+    const mine = turn;
+    const line = (text: string) => {
+      items = [];
+      list.replaceChildren(...(query ? [h('li', { className: 'ai-status', attrs: { role: 'presentation' }, textContent: text })] : []));
+      input.setAttribute('aria-expanded', String(Boolean(query)));
+      if (panel) panel.hidden = !query;
+      setActive(-1);
+      announce.textContent = query ? text : '';
+    };
+    line(LIST_LOADING);
+    catalogue().then(() => { if (mine === turn) render(); }, () => { if (mine === turn) line(LIST_FAILED); });
+  }
+
   function render() {
     stop();
     const query = input.value.trim();
-    const matches = query ? rankScored(query, limit) : [];
+    const all = known();
+    if (!all) return awaitList(query);
+    const matches = query ? all.rankScored(query, limit) : [];
     items = query ? matches.map((match) => match.entry) : (options.empty?.() ?? []);
     draw(false);
     setActive(query && items.length ? 0 : -1);
     announce.textContent = query ? (items.length ? `${plural(items.length, 'matching tool')}.` : 'No tool matches on this device.') : '';
-    if (query && typedWords(query) >= AI_WORDS && weakMatches(matches, query)) timer = setTimeout(() => void ask(query, false), AI_PAUSE);
+    if (query && all.typedWords(query) >= AI_WORDS && all.weakMatches(matches, query)) timer = setTimeout(() => void ask(query, false), AI_PAUSE);
   }
 
   /** Ask the search service about `query`: after a pause, or at once when the visitor chose to. */
   async function ask(query: string, onPurpose: boolean) {
+    // Its suggestions are pages of the catalogue, which every way of asking (a pause after typing, the last row of
+    // the list) already needed.
+    const all = known();
+    if (!all) return;
     stop();
     const mine = turn;
     const controller = new AbortController();
@@ -219,7 +208,7 @@ export function searchBox(options: BoxOptions) {
       ids = await suggest(query, controller.signal, onPurpose);
     } catch {
       if (mine !== turn) return;
-      const nearby = byWords(query, AI_MORE + 1, new Set(items.map((entry) => entry.target ?? entry.id)));
+      const nearby = all.byWords(query, AI_MORE + 1, new Set(items.map((entry) => entry.target ?? entry.id)));
       ai = { state: 'failed', nearby };
       draw(true);
       announce.textContent = nearby.length ? `Our search service is unavailable; ${plural(nearby.length, 'close match')} for your words.` : 'Our search service is unavailable right now.';
@@ -232,7 +221,7 @@ export function searchBox(options: BoxOptions) {
     const shown = new Set(items.flatMap((entry) => [entry.id, entry.target ?? entry.id]));
     const found: Entry[] = [];
     for (const id of ids) {
-      const entry = lookup(id);
+      const entry = all.lookup(id);
       if (!entry || shown.has(entry.id) || shown.has(entry.target ?? entry.id)) continue;
       shown.add(entry.id);
       found.push(entry);
