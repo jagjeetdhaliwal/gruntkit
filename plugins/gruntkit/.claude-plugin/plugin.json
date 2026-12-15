@@ -12,6 +12,6 @@
   "license": "MIT",
   "keywords": ["mcp", "utilities", "hash", "encoding", "json", "pdf", "image", "converter", "calculator"],
   "network": {
-    "hosts": ["registry.npmjs.org", "gruntkit.com"]
+    "hosts": ["registry.npmjs.org", "gruntkit.com", "api.pwnedpasswords.com"]
   }
 }
