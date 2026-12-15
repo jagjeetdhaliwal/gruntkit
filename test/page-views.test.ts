@@ -10,6 +10,7 @@ import { MODELS, TOOL_MODELS } from '../src/engines/vision-ai/models.ts';
 import { listedIds } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
+import { BUDGET_BYTES } from '../web/src/offline-rules.ts';
 import { KEYS, SESSION_KEYS, formatBytes } from '../web/src/storage.ts';
 import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, limitsHtml, notFoundHtml, runsHtml, LEAVES, LIMITS_LEAD, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
@@ -129,17 +130,20 @@ test('"Your data" lists every key the site stores under, once, and says what lea
   assert.deepEqual(KEPT.map((item) => item.key).sort(), [...Object.values(KEYS), ...Object.values(SESSION_KEYS)].sort());
   assert.equal(new Set(KEPT.map((item) => item.what)).size, KEPT.length);
   const html = yourDataHtml();
-  assert.deepEqual([...html.matchAll(/<h[12][^>]*>([^<]*)<\/h[12]>/g)].map((m) => m[1]), ['Your data', 'Kept in this browser', 'Downloaded AI models', 'What leaves your device', 'Erase everything']);
+  assert.deepEqual([...html.matchAll(/<h[12][^>]*>([^<]*)<\/h[12]>/g)].map((m) => m[1]), ['Your data', 'Kept in this browser', 'Downloaded AI models', 'Pages kept for offline use', 'What leaves your device', 'Erase everything']);
   for (const item of KEPT) assert.ok(html.includes(keptRowHtml(item)), item.what);
   assert.equal(plain(keptRowHtml(KEPT[0]!)), 'Theme Light or dark, if you picked one with the header button. Header button');
   for (const [title, text] of LEAVES) assert.ok(plain(html).includes(`${title} ${text}`), title);
   // Nothing in it depends on a browser: sizes and buttons go in the parts marked for the browser to fill.
   assert.ok(!/<button|Not stored|\d+ bytes/.test(html));
-  assert.equal((html.match(/data-live/g) ?? []).length, KEPT.length + 4);
-  // "Works offline" is not claimed anywhere on the site (there is no service worker): see PROOFS in web/src/views.ts.
-  assert.ok(!/offline/i.test(html));
-  // "Erase everything" says what goes: all that the page lists, the apps' work and the downloaded models included.
-  assert.match(plain(html), /Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models\./);
+  assert.equal((html.match(/data-live/g) ?? []).length, KEPT.length + 5);
+  // Offline use is claimed only for the pages a visitor has opened, which the service worker keeps (offline-sw.ts),
+  // and the budget it states is the one the worker keeps to.
+  assert.match(plain(html), /Each page you open here is kept in this browser with the files it used/);
+  assert.match(plain(html), /Nothing is downloaded for a page you have not opened\./);
+  assert.ok(plain(html).includes(`Beyond ${BUDGET_BYTES / 2 ** 20} MB, or a third of the space this browser gives the site`));
+  // "Erase everything" says what goes: all that the page lists, the apps' work, the models and the offline copies included.
+  assert.match(plain(html), /Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, any downloaded AI models and the pages kept for offline use\./);
 });
 
 // "This is all of it" holds only while nothing stores under a name of its own. Every file of the site is read: the
@@ -155,8 +159,10 @@ test('nothing on the site stores under a name "Your data" does not list', () => 
   assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\.setItem\(\s*['"`]/), []);
   assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\[|\b(?:localStorage|sessionStorage)\.\w+\s*=[^=]/), []);
   assert.match(readFileSync(new URL('apps/games.ts', root), 'utf8'), /const SAVED = SESSION_KEYS\.bingo;/);
-  // One place opens Cache Storage, and it is not the AI tools' own code: Your data lists and erases the models without loading that.
-  assert.deepEqual(using(/\bcaches\.(?:open|delete)\(/), ['model-cache.ts']);
+  // Cache Storage is opened by the model cache, which is not the AI tools' own code (Your data lists and erases the
+  // models without loading that), and by the offline copies' service worker and the page side that lists and clears
+  // them, under names that start with CACHE_PREFIX.
+  assert.deepEqual(using(/\bcaches\.(?:open|delete)\(/), ['model-cache.ts', 'offline-sw.ts', 'offline.ts']);
   assert.doesNotMatch(readFileSync(new URL('pages.ts', root), 'utf8'), /vision-ai/);
   assert.deepEqual(using(/\bindexedDB\.open\(|document\.cookie\s*=[^=]/), []);
 });

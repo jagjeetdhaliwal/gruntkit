@@ -8,7 +8,8 @@
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
 // password checker's breach check from Have I Been Pwned, answers /api/rates
 // with whole exchange-rate tables from Frankfurter, and answers /.well-known/api-catalog with the
-// links a program follows to learn what the site offers it. Everything else is served from assets,
+// links a program follows to learn what the site offers it, and answers /sw.js with a service worker that turns itself
+// off when the variable OFFLINE is "off". Everything else is served from assets,
 // with a cache lifetime that suits each kind of file and the headers the assets do not send themselves.
 
 // ----- /vendor/<name>/<version>/<file> -----
@@ -535,6 +536,31 @@ function apiCatalog(request) {
   });
 }
 
+// ----- /sw.js: the service worker, and the switch that turns it off -----
+// The site's service worker (web/src/offline-sw.ts, built into /sw.js) keeps the pages a visitor has used for offline
+// use. A service worker outlives the deploy that installed it, so it can be turned off without a new build: with the
+// variable OFFLINE set to "off" (wrangler.jsonc "vars", or the dashboard), /sw.js is answered with SERVICE_WORKER_OFF
+// below. Browsers fetch /sw.js themselves on every visit (the page registers it with updateViaCache "none"), find it
+// changed and install it at once: it deletes every copy the worker kept and answers nothing, so every request goes to
+// the network as if there were no worker. Pages keep registering /sw.js, and get the same script again, which changes
+// nothing. Setting OFFLINE back (or removing it) serves the built worker again.
+// Rolling back to a build from before the worker needs no switch: its pages lack the marker the worker looks for
+// (<meta name="gruntkit-offline">), and a worker that reads such a page from the network deletes its copies and unregisters.
+export const SERVICE_WORKER_PATH = '/sw.js';
+export const SERVICE_WORKER_OFF = `// Gruntkit's service worker, turned off: it deletes the copies kept for offline use and answers no request.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(caches.keys()
+  .then((names) => Promise.all(names.filter((name) => name.startsWith('gruntkit-offline-')).map((name) => caches.delete(name))))
+  .then(() => self.clients.claim())));
+`;
+
+function serviceWorkerOff(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+  return new Response(request.method === 'HEAD' ? null : SERVICE_WORKER_OFF, {
+    headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' },
+  });
+}
+
 // ----- Static files -----
 // Whatever is not one of the routes above comes from the static assets, which answer every file
 // alike: "Cache-Control: public, max-age=0, must-revalidate" (ask again on every visit), a
@@ -548,7 +574,7 @@ function apiCatalog(request) {
 //   - 30 days for the fonts, whose names stay the same;
 //   - a day for the icons, the share picture, the web manifest and the data pdf.js reads (character
 //     maps, standard fonts, colour profiles), which keep their names too;
-//   - not at all (the assets' own header, left as it is) for pages, robots.txt, sitemaps, llms.txt,
+//   - not at all for /sw.js ("no-cache"), nor (the assets' own header, left as it is) for pages, robots.txt, sitemaps, llms.txt,
 //     llms-full.txt, catalog.json and anything not named above. /pdfjs/wasm/ is left out on
 //     purpose: its files are code that has to match the pdf.js in /assets/, and they keep their
 //     names when pdf.js is upgraded, so a copy kept for a day could be run by a newer pdf.js than
@@ -564,6 +590,8 @@ const ICON_OR_MANIFEST = /^\/[^/]+\.(?:png|ico|svg|webmanifest)$/;
 
 /** The Cache-Control for a static file's path, or undefined to leave the assets' own (ask every time). */
 export function cacheControl(pathname) {
+  // Checked on every visit, so a new build's service worker is found at once (browsers also cap this at a day).
+  if (pathname === SERVICE_WORKER_PATH) return 'no-cache';
   if (pathname.startsWith('/assets/') || VERSIONED_LIBRARY.test(pathname)) return KEEP_FOR_A_YEAR;
   if (pathname.startsWith('/fonts/')) return KEEP_FOR_30_DAYS;
   if (PDFJS_DATA.test(pathname) || ICON_OR_MANIFEST.test(pathname)) return KEEP_FOR_A_DAY;
@@ -639,6 +667,7 @@ async function unlisted(answer) {
 
 function route(request, env, ctx, url) {
   if (url.pathname === API_CATALOG_PATH) return apiCatalog(request);
+  if (url.pathname === SERVICE_WORKER_PATH && env.OFFLINE === 'off') return serviceWorkerOff(request);
   if (url.pathname === '/api/search') return unlisted(search(request, env, ctx));
   const range = PWNED_PATH.exec(url.pathname);
   if (range) return unlisted(pwned(request, ctx, range[1]));

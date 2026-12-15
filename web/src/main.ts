@@ -20,6 +20,7 @@ import { foundIn, type Found, type Trail } from './built-page.ts';
 import { catalogue, fetchWhenIdle, known } from './catalogue-load.ts';
 import { h, setNamedTitle, setNavigator } from './dom.ts';
 import { renderHome } from './home.ts';
+import { startOffline } from './offline.ts';
 import { loadFrom, loaders } from './loaders.ts';
 import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
@@ -316,5 +317,9 @@ initTheme(document.getElementById('theme-btn') as HTMLButtonElement | null);
 initShell();
 initPalette(document.getElementById('search-trigger'));
 // The catalogue is asked for once the page the site was opened at is drawn, so it never holds that page's own code
-// up; after it, the short list of the apps' files.
-void route().finally(() => fetchWhenIdle(() => void appFiles().catch(() => undefined)));
+// up; after it, the short list of the apps' files. The service worker that keeps used pages for offline use
+// (offline.ts) is registered once the page is drawn too.
+void route().finally(() => {
+  startOffline();
+  fetchWhenIdle(() => void appFiles().catch(() => undefined));
+});

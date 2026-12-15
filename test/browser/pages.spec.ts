@@ -494,7 +494,7 @@ test('the "Your data" page the browser draws is the page built ahead of time, pl
     };
   }, built);
   expect(before, 'the file served at /your-data is the pre-built page').not.toBeNull();
-  expect(before!.headings).toEqual(['H1 Your data', 'H2 Kept in this browser', 'H2 Downloaded AI models', 'H2 What leaves your device', 'H2 Erase everything']);
+  expect(before!.headings).toEqual(['H1 Your data', 'H2 Kept in this browser', 'H2 Downloaded AI models', 'H2 Pages kept for offline use', 'H2 What leaves your device', 'H2 Erase everything']);
   expect(before!.links.length).toBeGreaterThanOrEqual(15);
   expect(before!.text).toContain('This is all of it.');
   expect(before!.text).toContain('Theme Light or dark, if you picked one with the header button. Header button');

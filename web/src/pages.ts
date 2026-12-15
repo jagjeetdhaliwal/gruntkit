@@ -4,6 +4,8 @@ import { copyText, h } from './dom.ts';
 import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
 import { cachedModels, eraseModels } from './model-cache.ts';
+import { clearOffline, offlineKept } from './offline.ts';
+import { shortTitle } from './offline-rules.ts';
 import { PERSONAL_PAGES, pageHeadHtml, type Lookup } from './views.ts';
 import { CHANGED, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 import { KEPT, yourDataHtml } from './your-data-view.ts';
@@ -68,6 +70,8 @@ export function renderYourData(main: HTMLElement): () => void {
   const confirmBox = h('div', { className: 'confirm', hidden: true, attrs: { role: 'group', 'aria-label': 'Confirm erasing' } });
   const done = part('erase-said');
 
+  // The bytes of the downloaded models and of the offline copies, which the browser reports later than the rest.
+  const elsewhere = { models: 0, offline: 0 };
   const draw = () => {
     const all = stored();
     const size = new Map(all.map((entry) => [entry.key, entry.bytes]));
@@ -83,7 +87,7 @@ export function renderYourData(main: HTMLElement): () => void {
         h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: entry.key }), ' ', h('span', { className: 'small', textContent: entry.key.startsWith(PREFIX) ? 'Left by another version of this site.' : 'Not written by Gruntkit’s own pages.' })),
         ' ', h('span', { className: 'kept-size', textContent: formatBytes(entry.bytes) }), ' ', h('span', { className: 'kept-where', textContent: 'Erase all' })));
     }
-    const bytes = all.reduce((sum, entry) => sum + entry.bytes, 0);
+    const bytes = all.reduce((sum, entry) => sum + entry.bytes, 0) + elsewhere.models + elsewhere.offline;
     total.textContent = bytes === 0 ? 'Nothing is' : `${formatBytes(bytes)} ${bytes === 1 ? 'is' : 'are'}`;
     erase.disabled = bytes === 0;
   };
@@ -100,6 +104,8 @@ export function renderYourData(main: HTMLElement): () => void {
       h('span', { className: 'kept-size', textContent: formatBytes(file.bytes) }), h('span', { className: 'kept-where', textContent: 'Erase downloaded models' }))));
     models.hidden = files.length === 0;
     eraseModelsButton.hidden = files.length === 0;
+    elsewhere.models = files.reduce((sum, file) => sum + file.bytes, 0);
+    draw();
     return files.length;
   };
   /** Erases the models, lists what is there afterwards, and returns how many are left: none, unless the browser would not let them go. */
@@ -111,9 +117,38 @@ export function renderYourData(main: HTMLElement): () => void {
   eraseModelsButton.addEventListener('click', () => void forgetModels().then((left) => { done.textContent = left === 0 ? 'The downloaded models were erased.' : NOT_ERASED; }));
   void drawModels();
 
+  // The pages the service worker keeps for offline use, from its own index (offline.ts).
+  const offlineSaid = h('p', { className: 'small' });
+  const offline = h('div', { className: 'kept', hidden: true });
+  const clearOfflineButton = h('button', { type: 'button', className: 'btn', textContent: 'Clear offline copies', hidden: true });
+  part('kept-offline').append(offlineSaid, offline, h('div', { className: 'actions' }, clearOfflineButton));
+  /** Lists the kept pages and returns how many there are. */
+  const drawOffline = async (): Promise<number> => {
+    const kept = await offlineKept();
+    const count = kept.pages.length;
+    offlineSaid.textContent = count === 0 ? 'No pages are kept in this browser.' : `${count} page${count === 1 ? '' : 's'} kept, ${formatBytes(kept.bytes)} with the files they use.`;
+    offline.replaceChildren(...kept.pages.map((page) => h('div', { className: 'kept-row' },
+      h('div', { className: 'kept-what' }, h('a', { className: 'kept-name', href: page.path, textContent: shortTitle(page.title, page.path) }), ' ', h('span', { className: 'small', textContent: `Last opened ${when(page.at)}` })),
+      h('span', { className: 'kept-size', textContent: page.path }), h('span', { className: 'kept-where', textContent: 'Clear offline copies' }))));
+    offline.hidden = count === 0;
+    clearOfflineButton.hidden = count === 0 && kept.bytes === 0;
+    elsewhere.offline = kept.bytes;
+    draw();
+    return count;
+  };
+  const NOT_CLEARED = 'The offline copies could not all be deleted; the browser kept some. Try again, or clear this site’s data in the browser’s own settings.';
+  /** Deletes the offline copies, lists what is left, and returns whether nothing is. */
+  const forgetOffline = async (): Promise<boolean> => {
+    const gone = await clearOffline();
+    await drawOffline();
+    return gone;
+  };
+  clearOfflineButton.addEventListener('click', () => void forgetOffline().then((gone) => { done.textContent = gone ? 'The offline copies were deleted. Pages you open from now on are kept again.' : NOT_CLEARED; }));
+  void drawOffline();
+
   const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
   const no = h('button', { type: 'button', className: 'btn', textContent: 'Keep it' });
-  confirmBox.append(h('p', { textContent: 'Erase everything listed on this page from this browser: your settings, recent tools and favourites, what you made in the apps (drawings, lists, boards, decks, documents) and any downloaded AI models? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
+  confirmBox.append(h('p', { textContent: 'Erase everything listed on this page from this browser: your settings, recent tools and favourites, what you made in the apps (drawings, lists, boards, decks, documents), any downloaded AI models and the pages kept for offline use? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
   erase.addEventListener('click', () => { confirmBox.hidden = false; erase.hidden = true; no.focus(); });
   no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
   yes.addEventListener('click', () => {
@@ -121,8 +156,10 @@ export function renderYourData(main: HTMLElement): () => void {
     confirmBox.hidden = true;
     erase.hidden = false;
     erase.focus();
-    // Said once it is true: the models are erased last, and the browser is asked what it still holds.
-    void forgetModels().then((left) => { done.textContent = left === 0 ? 'Erased. This browser now keeps nothing for Gruntkit.' : `Your settings and your work were erased. ${NOT_ERASED}`; });
+    // Said once it is true: the models and the offline copies are erased last, and the browser is asked what it still holds.
+    void Promise.all([forgetModels(), forgetOffline()]).then(([left, gone]) => {
+      done.textContent = left === 0 && gone ? 'Erased. This browser now keeps nothing for Gruntkit.' : `Your settings and your work were erased. ${left === 0 ? '' : `${NOT_ERASED} `}${gone ? '' : NOT_CLEARED}`.trim();
+    });
   });
   part('erase-buttons').append(erase, confirmBox);
 

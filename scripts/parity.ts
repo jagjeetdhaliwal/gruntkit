@@ -36,7 +36,8 @@ try {
       // Opened at its own address, then reached by a link. A context of its own each time: nothing stored, so no
       // recent tools, favourites or settings from the page before.
       for (const read of [compare, compareLinked]) {
-        const context = await browser.newContext({ baseURL: `http://localhost:${port}`, permissions: ['camera', 'microphone'] });
+        // No service worker (web/src/offline-sw.ts): each page is compared as the network serves it, as in the browser tests.
+        const context = await browser.newContext({ baseURL: `http://localhost:${port}`, permissions: ['camera', 'microphone'], serviceWorkers: 'block' });
         try {
           all.push(...gapsOf(await read(await context.newPage(), path)));
         } finally {

@@ -9,7 +9,7 @@ const PORT = Number(process.env.PW_PORT ?? 4319);
 // record what reaches the AudioContext (test/browser/audio-tap.ts), which muting the output leaves alone.
 const MUTE_CHROMIUM = ['--mute-audio'];
 const MUTE_FIREFOX = { 'media.volume_scale': '0.0' };
-const DESKTOP = ['selftest', 'apps', 'audio', 'music', 'recorders', 'pages', 'site', 'documents', 'wasm-libraries', 'language', 'vision-ai'].map((name) => `${name}.spec.ts`);
+const DESKTOP = ['selftest', 'apps', 'audio', 'music', 'recorders', 'pages', 'site', 'documents', 'wasm-libraries', 'language', 'vision-ai', 'offline'].map((name) => `${name}.spec.ts`);
 
 export default defineConfig({
   testDir: 'test/browser',
@@ -24,6 +24,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // The site registers a service worker that answers its requests from kept copies (web/src/offline-sw.ts). The
+    // tests are of the site as the network serves it, and Playwright's page.route does not see a service worker's
+    // requests, so it is blocked everywhere but in offline.spec.ts, which tests the worker itself.
+    serviceWorkers: 'block',
   },
   webServer: {
     // PW_NO_BUILD=1 serves the existing web/dist instead of rebuilding it (run `npm run build:web` once first).

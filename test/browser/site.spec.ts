@@ -430,10 +430,10 @@ test('Your data lists what is stored with its real size, and erases it after ask
   await expect(row('Bingo game').locator('.kept-size')).toHaveText(`${bingo} bytes`);
   await expect(page.locator('.erase-box')).toContainText(`${favourites + theme + kanban + bingo} bytes are stored here.`);
   // What erasing removes is said before the button, and again when it asks: the apps' work goes too.
-  await expect(page.locator('.erase-box')).toContainText('Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models.');
+  await expect(page.locator('.erase-box')).toContainText('Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, any downloaded AI models and the pages kept for offline use.');
 
   await page.getByRole('button', { name: 'Erase all' }).click();
-  await expect(page.locator('.confirm')).toContainText('what you made in the apps (drawings, lists, boards, decks, documents) and any downloaded AI models');
+  await expect(page.locator('.confirm')).toContainText('what you made in the apps (drawings, lists, boards, decks, documents), any downloaded AI models and the pages kept for offline use');
   await page.getByRole('button', { name: 'Keep it' }).click();
   expect(await stored(page, 'favourites')).not.toBeNull();
   expect(await stored(page, 'kanban')).not.toBeNull();
