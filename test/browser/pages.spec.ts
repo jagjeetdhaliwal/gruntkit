@@ -119,6 +119,67 @@ test('links inside the site change the page without reloading it, and back and f
   expect(await marked(page)).toBe(false);
 });
 
+test('preset links and the "Also called" line are the same before and after the page script runs', async ({ page, request }) => {
+  // Two tools with presets, an app with presets, two preset pages (one of an app), a page under another name,
+  // a tool without presets and two section pages.
+  const paths = ['/weight-converter', '/audio-converter', '/timer', '/lbs-to-kg', '/5-minute-timer', '/json-formatter', '/image-crop', '/numbers', '/audio-video'];
+  for (const path of paths) {
+    const built = await (await request.get(path)).text();
+    await openPage(page, path);
+    // The live page has its form (or the section its groups) before it is compared.
+    await expect(page.locator('main .tool-more, main .group').first()).toBeVisible();
+    const [before, after] = await page.evaluate((html) => {
+      /** The new blocks as written, what each follows, and the headings around them. */
+      const blocks = (root: ParentNode) => ({
+        also: root.querySelector('.also-called')?.outerHTML ?? null,
+        alsoFollows: root.querySelector('.also-called')?.previousElementSibling?.className ?? null,
+        presets: root.querySelector('.presets')?.outerHTML ?? null,
+        presetsFollow: root.querySelector('.presets')?.previousElementSibling?.className ?? null,
+        underGroups: [...root.querySelectorAll('.group')].map((group) => group.querySelector('.group-presets')?.outerHTML ?? null),
+        headings: [...root.querySelectorAll('.tool-head h1, .tool-more h2, .cat-head h1, .group h2, .group h3')].map((heading) => heading.textContent),
+      });
+      const prerendered = new DOMParser().parseFromString(html, 'text/html').querySelector('main .prerendered')!;
+      return [blocks(prerendered), blocks(document.querySelector('main')!)];
+    }, built);
+    expect(after, path).toEqual(before);
+  }
+
+  // A tool's page: other names under the intro, and every preset page as a link under the related tools.
+  await openPage(page, '/weight-converter');
+  await expect(page.locator('.tool-more h2')).toHaveText(['Use it from an AI agent', 'Related', 'Presets']);
+  const presets = page.locator('.presets a');
+  await expect(presets).toHaveText(['kg to lbs Converter', 'lbs to kg Converter', 'Ounces to Grams Converter', 'Stone to kg Converter']);
+  await openPage(page, '/json-format');
+  await expect(page.locator('.tool-intro > *')).toHaveText(['JSON Format', /^Pretty-print JSON/, 'Also called: JSON Formatter, JSON Beautifier.']);
+  await expect(page.locator('.also-called a')).toHaveCount(0);
+  await expect(page.locator('.presets a')).toHaveText(['JSON Sort Keys']);
+
+  // A preset page links the other presets of its tool and not itself, reached without a reload; it has no "Also called".
+  await openPage(page, '/weight-converter');
+  await mark(page);
+  await page.locator('.presets').getByRole('link', { name: 'lbs to kg Converter' }).click();
+  await expect(page).toHaveURL('/lbs-to-kg');
+  await expect(page.locator('main h1')).toHaveText('lbs to kg Converter');
+  await expect(page.locator('.presets a')).toHaveText(['kg to lbs Converter', 'Ounces to Grams Converter', 'Stone to kg Converter']);
+  await expect(page.locator('.also-called')).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: 'weight-converter' }).first()).toHaveAttribute('href', '/weight-converter');
+
+  // A section page lists each tool's presets under its job group, and they open the preset page.
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').nth(1).click();
+  await expect(page).toHaveURL('/numbers');
+  const row = page.locator('.group-presets dl > div').filter({ has: page.locator('dt', { hasText: /^Weight Converter$/ }) });
+  await expect(row.locator('dd a')).toHaveText(['kg to lbs Converter', 'lbs to kg Converter', 'Ounces to Grams Converter', 'Stone to kg Converter']);
+  await row.getByRole('link', { name: 'Stone to kg Converter' }).click();
+  await expect(page).toHaveURL('/stone-to-kg');
+  await expect(page.getByLabel('value (required)')).toBeVisible();
+  expect(await marked(page), 'no reload while following preset links').toBe(true);
+
+  // An app's presets are listed on the app's page and on each of them.
+  await openPage(page, '/5-minute-timer');
+  await expect(page.locator('.presets a')).toHaveText(['10 Minute Timer', '30 Minute Timer', '1 Hour Timer', 'Meditation Timer']);
+  await expect(page.locator('.tool-more h2')).toHaveText(['Related', 'Presets']);
+});
+
 test('an app left for another page stops what it was doing', async ({ page }) => {
   await page.clock.install();
   await openPage(page, '/timer');

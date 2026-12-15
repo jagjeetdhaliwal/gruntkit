@@ -1,4 +1,6 @@
-// Which tools a page lists as Related, and in what order.
+// Which tools a page lists as Related, and in what order; which preset pages it lists; and the other names
+// it is known by.
+import { aliases, type Alias } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 /** A page's name, search words and, for a preset of a general tool, that tool's id. */
 export type Find = (id: string) => { name: string; keywords: readonly string[]; hub?: string } | undefined;
@@ -154,3 +156,159 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
 /** The link under Related: "All PDF tools", "All image tools", from the section's own heading. */
 export const sectionLink = (heading: string): string =>
   `All ${/^[A-Z][a-z]/.test(heading) ? heading[0]!.toLowerCase() + heading.slice(1) : heading} →`;
+
+// ----- preset pages -----
+
+const presetPages = new Map<string, Alias[]>();
+const otherNames = new Map<string, string[]>();
+for (const alias of aliases) {
+  if (alias.preset) presetPages.set(alias.target, [...(presetPages.get(alias.target) ?? []), alias]);
+  else otherNames.set(alias.target, [...(otherNames.get(alias.target) ?? []), alias.name]);
+}
+
+/**
+ * The preset pages of a tool or app: the addresses that open it with its options set for one job (lbs-to-kg for
+ * weight-converter, 5-minute-timer for timer), in the order src/aliases.ts lists them. A name the tool merely
+ * also goes by (json-formatter for json-format) sets no option and is not one of them.
+ */
+export const presetsOf = (targetId: string): readonly Alias[] => presetPages.get(targetId) ?? [];
+
+/** The presets a page lists: every preset of its tool or app, but for the page itself. */
+export const presetLinks = (pageId: string, targetId: string): { id: string; name: string }[] =>
+  presetsOf(targetId).filter((alias) => alias.id !== pageId).map(({ id, name }) => ({ id, name }));
+
+// ----- other names -----
+
+/** How many names the "Also called" line holds at most. */
+const MOST_NAMES = 6;
+
+const singular = (word: string): string =>
+  word.length > 3 ? word.replace(/ies$/, 'y').replace(/(ss|x|ch|sh|z)es$/, '$1').replace(/([^s])s$/, '$1') : word;
+/** The words of a name for comparing: lower case, split at hyphens and other marks, simple plurals cut, articles dropped. */
+const wordsOf = (text: string): string[] =>
+  text.toLowerCase().replace(/['’]/g, '').split(/[^\p{L}\p{N}]+/u).filter((word) => word && !/^(a|an|the)$/.test(word)).map(singular);
+
+/** Whether the words stand together in the text, in order. Written as one word they still match (time zone, timezone). */
+function within(words: string[], text: string[]): boolean {
+  const joined = words.join('');
+  for (let start = 0; start < text.length; start++) {
+    let run = '';
+    for (let at = start; at < text.length && run.length < joined.length; at++) run += text[at];
+    if (run === joined) return true;
+  }
+  return false;
+}
+
+/** Whether the words all stand in the text in that order, with others between or not (fit to gpx in "FIT and TCX to GPX"). */
+function inOrder(words: string[], text: string[]): boolean {
+  let at = 0;
+  for (const word of text) if (word === words[at]) at++;
+  return at === words.length;
+}
+
+/** The last word of a search phrase that names a tool (a "json beautifier", a "height converter", a "typing test"). */
+const KINDS = new Set(['analyser', 'analyzer', 'balancer', 'beautifier', 'booster', 'builder', 'calculator', 'changer', 'checker', 'chopper',
+  'cleaner', 'clock', 'compiler', 'compressor', 'converter', 'counter', 'creator', 'cropper', 'cutter', 'decoder', 'detector', 'diff', 'editor',
+  'encoder', 'eraser', 'estimator', 'evaluator', 'explorer', 'extractor', 'filler', 'finder', 'formatter', 'generator', 'grader', 'identifier',
+  'inspector', 'interpreter', 'joiner', 'lookup', 'maker', 'merger', 'minifier', 'mockup', 'optimiser', 'optimizer', 'organiser', 'organizer',
+  'parser', 'picker', 'planner', 'player', 'playground', 'preview', 'quiz', 'reader', 'recorder', 'remover', 'resizer', 'ruler', 'sandbox',
+  'scanner', 'sequencer', 'simulator', 'solver', 'sorter', 'splitter', 'stitcher', 'synthesizer', 'test', 'tester', 'timer', 'tracker',
+  'translator', 'trimmer', 'tuner', 'validator', 'verifier', 'viewer', 'writer']);
+/** Phrases that end like a tool's name and name something else: what reads a page aloud, what a 3D print is for. */
+const OTHER_THINGS = new Set(['screen reader', 'cookie cutter']);
+/** The first word of a search phrase that says the job again with another verb ("combine pdf" for Merge PDFs). */
+const VERBS = new Set(['add', 'analyse', 'analyze', 'beautify', 'build', 'calculate', 'change', 'check', 'clean', 'combine', 'compare', 'compress',
+  'count', 'create', 'crop', 'cut', 'decode', 'decrypt', 'delete', 'detect', 'edit', 'encode', 'encrypt', 'export', 'extract', 'find',
+  'fix', 'flip', 'format', 'generate', 'identify', 'join', 'make', 'merge', 'minify', 'open', 'optimise', 'optimize', 'parse', 'read', 'reduce',
+  'remove', 'rename', 'reorder', 'repair', 'replace', 'resize', 'reverse', 'rotate', 'scale', 'shrink', 'sort', 'split', 'strip', 'trim',
+  'unlock', 'unzip', 'validate', 'verify', 'view']);
+/** Words that tie a phrase together and name nothing. */
+const SMALL = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'from', 'as', 'for', 'with', 'and', 'or', 'to', 'into', 'by']);
+/** After "to", these make a purpose or an order (minutes to read, last to first, round to nearest), not a conversion. */
+const NOT_A_FORMAT = new Set(['attend', 'be', 'buy', 'cook', 'do', 'drink', 'eat', 'email', 'first', 'get', 'go', 'have', 'know', 'last', 'learn',
+  'make', 'meet', 'nearest', 'pay', 'read', 'say', 'see', 'send', 'skip', 'take', 'use', 'watch', 'write']);
+const QUESTION = /^(how|what|when|where|which|why|who|whose|is|are|can|do|does|should|will)\b/;
+
+/**
+ * Whether a search word reads as a name for the tool. Keywords were written as hints for the search box, and most
+ * are a subject, a feature or a file type (crop, aspect ratio, 16:9), which is not what the tool is called. Three
+ * kinds are names: one ending in what the tool is (json beautifier), a conversion (jpeg to png), and another verb
+ * with the words of the tool's own names (combine pdf for Merge PDFs). Single words, questions and everything
+ * else are left out.
+ */
+function readsAsName(keyword: string, named: Set<string>): boolean {
+  const phrase = keyword.trim().toLowerCase();
+  const words = phrase.split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.length > 5 || QUESTION.test(phrase) || OTHER_THINGS.has(phrase)) return false;
+  if (KINDS.has(words.at(-1)!)) return true;
+  const to = words.indexOf('to');
+  if (to > 0 && to < words.length - 1) return !NOT_A_FORMAT.has(words[to + 1]!) && !words.includes('from');
+  return VERBS.has(words[0]!) && words.slice(1).every((word) => SMALL.has(word) || wordsOf(word).every((part) => named.has(part)));
+}
+
+/** How the page itself writes a word with capitals after its first letter: PDF, WebP, iPhone. */
+function spellings(texts: readonly string[]): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const text of texts) {
+    for (const [word] of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+      if (/\p{Lu}/u.test(word.slice(1)) && !found.has(word.toLowerCase())) found.set(word.toLowerCase(), word);
+    }
+  }
+  return found;
+}
+
+/** Every page's name and address as compared words, with the tool or app each belongs to. */
+let named: Map<string, string> | undefined;
+function pageNames(find: Find): Map<string, string> {
+  if (named) return named;
+  named = new Map();
+  const key = (text: string) => wordsOf(text).join(' ');
+  for (const section of SECTIONS) for (const group of section.groups) for (const { id } of group.items) {
+    named.set(key(id), id);
+    const name = find(id)?.name;
+    if (name) named.set(key(name), id);
+  }
+  // A preset page is a page of its own; another name for a tool belongs to that tool.
+  for (const alias of aliases) for (const text of [alias.id, alias.name]) named.set(key(text), alias.preset ? alias.id : alias.target);
+  return named;
+}
+
+/**
+ * The other names a tool or app goes by, for the "Also called" line under its intro: the names of the pages that
+ * are only another name for it (JSON Formatter for JSON Format), then those of its search words that read as a
+ * name. Anything its own name or intro already says is left out, as are a name that only repeats one already
+ * taken and the name of another page; the list stops at six, and is empty when nothing is left.
+ */
+export function alsoCalled(page: { id: string; name: string; description: string; keywords: readonly string[] }, find: Find): string[] {
+  const names = otherNames.get(page.id) ?? [];
+  const nameWords = wordsOf(page.name);
+  // The empty word keeps a phrase from matching across the end of the name into the intro.
+  const pageWords = [...nameWords, '', ...wordsOf(page.description)];
+  const ownWords = new Set([...nameWords, ...names.flatMap(wordsOf)]);
+  const spelt = spellings([page.name, ...names, ...presetsOf(page.id).map((alias) => alias.name), page.description]);
+  const asWritten = (keyword: string) => keyword.trim().replace(/[\p{L}\p{N}]+/gu, (word) => {
+    const lower = word.toLowerCase();
+    return spelt.get(lower) ?? (lower.endsWith('s') && spelt.has(lower.slice(0, -1)) ? `${spelt.get(lower.slice(0, -1))}s` : word);
+  });
+  const others = pageNames(find);
+  const taken: { text: string; words: string[] }[] = [];
+  const offer = (text: string, searchWord = false) => {
+    if (taken.length >= MOST_NAMES) return;
+    const words = wordsOf(text);
+    if (words.length === 0 || within(words, pageWords)) return;
+    // A conversion names a direction (hex to rgb, rgb to hex), so it repeats the title only with the title's
+    // words in the title's order; as a search word it may start "convert" and still be the title (convert word to
+    // markdown). Any other name with only the title's words, or only those of a name already taken, says nothing
+    // new (format json, pretty print json after json pretty print).
+    const ordered = words.includes('to');
+    const said = searchWord && words[0] === 'convert' ? words.slice(1) : words;
+    if (ordered ? inOrder(said, nameWords) : words.every((word) => nameWords.includes(word))) return;
+    if (taken.some((other) => within(words, other.words) || (!ordered && words.every((word) => other.words.includes(word))))) return;
+    // The name of another page (PSD Viewer on the PSD to PNG page) would send a reader to the wrong one.
+    if ((others.get(words.join(' ')) ?? page.id) !== page.id) return;
+    taken.push({ text, words });
+  };
+  for (const other of names) offer(other);
+  for (const keyword of page.keywords) if (readsAsName(keyword, ownWords)) offer(asWritten(keyword), true);
+  return taken.map((entry) => entry.text);
+}

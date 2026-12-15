@@ -2,8 +2,9 @@
 // web server in playwright.config.ts builds the site before this runs.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
-import { SECTIONS } from '../../src/taxonomy.ts';
+import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
+import { presetsOf } from '../../web/src/related.ts';
 import { homeTitle, snippet, totalCount } from '../../web/src/views.ts';
 import { expect, test } from '@playwright/test';
 
@@ -262,6 +263,72 @@ test('each section has a pre-built page listing every tool in it once, with its 
   }
   expect(all.length).toBe(new Set(all).size);
   expect(all.length).toBe(tools.length + APP_IDS.length);
+});
+
+/** The addresses a block of a pre-built page links to, in order. */
+const linksIn = (html: string | undefined) => [...(html ?? '').matchAll(/<a [^>]*href="\/([^"#]*)"/g)].map((m) => m[1]!);
+/** A tool page's Presets block, and the lists of presets under the job groups of a section page. */
+const presetsBlock = (html: string) => html.match(/<div class="presets"><h2>Presets<\/h2> <ul class="preset-list">([\s\S]*?)<\/ul><\/div>/)?.[1];
+const groupPresets = (html: string) => [...html.matchAll(/<div class="group-presets"><h3 class="eyebrow">Presets<\/h3> <dl>([\s\S]*?)<\/dl><\/div>/g)].map((m) => m[1]!).join('');
+
+test('every preset page is linked from its tool, from the other presets of that tool and from its section', () => {
+  const presets = aliases.filter((alias) => alias.preset);
+  expect(presets.length).toBeGreaterThan(250);
+  const targets = [...new Set(presets.map((alias) => alias.target))];
+  for (const target of targets) {
+    const family = presetsOf(target).map((alias) => alias.id);
+    // The tool's or app's own page lists all of them, in the order src/aliases.ts gives.
+    expect(linksIn(presetsBlock(read(`${target}.html`))), target).toEqual(family);
+    // Each preset page lists the others, and never itself.
+    for (const id of family) expect(linksIn(presetsBlock(read(`${id}.html`))), id).toEqual(family.filter((other) => other !== id));
+    // So does the section page, under the job group the tool is in.
+    const section = placeOf(target)!.section;
+    expect(linksIn(groupPresets(read(`${section.slug}.html`))), `${target} on /${section.slug}`).toEqual(expect.arrayContaining(family));
+  }
+  // The lists hold preset pages only, each once on its section page: a page that is only another name for a tool is not in them.
+  const presetIds = new Set(presets.map((alias) => alias.id));
+  const onSections = SECTIONS.flatMap((section) => linksIn(groupPresets(read(`${section.slug}.html`))));
+  expect([...onSections].sort()).toEqual([...presetIds].sort());
+  for (const alias of aliases.filter((entry) => !entry.preset)) {
+    // Under another name the tool's page still lists the tool's presets.
+    expect(linksIn(presetsBlock(read(`${alias.id}.html`))), alias.id).toEqual(presetsOf(alias.target).map((entry) => entry.id));
+  }
+  // A tool without presets has no block, and a preset link reads as the preset's own name.
+  expect(read('image-crop.html')).not.toContain('class="presets"');
+  expect(read('weight-converter.html')).toContain('<li><a class="chip" href="/lbs-to-kg">lbs to kg Converter</a></li>');
+  expect(read('timer.html')).toMatch(/<section class="tool-more"><div class="related">[\s\S]*?<\/div><div class="presets"><h2>Presets<\/h2> <ul/);
+  // Read as plain text, the heading, each tool's name and each preset's name stand apart.
+  expect(plain(presetsBlock(read('weight-converter.html'))!)).toBe('kg to lbs Converter lbs to kg Converter Ounces to Grams Converter Stone to kg Converter');
+  expect(plain(read('weight-converter.html').match(/<div class="presets">[\s\S]*?<\/ul>/)![0])).toMatch(/^Presets kg to lbs Converter lbs to kg Converter /);
+  // On the section page the presets sit under their tool's name, outside the grid that lists the tools themselves.
+  expect(plain(groupPresets(read('numbers.html')))).toContain(' Weight Converter kg to lbs Converter, lbs to kg Converter, Ounces to Grams Converter, Stone to kg Converter Area Converter ');
+  expect(plain(read('numbers.html').match(/<div class="group-presets">[\s\S]*?<\/dl>/)![0])).toMatch(/^Presets \S/);
+});
+
+test('a tool or app page says what else it is called, in plain text, and a page under another name does not', () => {
+  const line = (file: string) => read(file).match(/<p class="note also-called">([\s\S]*?)<\/p>/)?.[1];
+  // The names of the pages that are only another name for the tool, straight after the intro.
+  expect(read('json-format.html')).toMatch(/<p class="lede">[^<]*<\/p><p class="note also-called">Also called: JSON Formatter, JSON Beautifier\.<\/p><\/div>/);
+  expect(unescape(line('text-stats.html')!)).toBe('Also called: Word Counter, Character Counter, Line Counter.');
+  // Search words that read as a name, spelt as the page spells them; a name with a comma makes the list use semicolons.
+  expect(unescape(line('audio-joiner.html')!)).toBe('Also called: join audio, merge audio, mp3 joiner.');
+  expect(unescape(line('image-to-png.html')!)).toContain('JPEG to PNG');
+  expect(unescape(line('statistics-calculator.html')!)).toBe('Also called: Standard Deviation Calculator; Mean, Median and Mode Calculator.');
+  expect(unescape(line('timer.html')!)).toBe('Also called: Online Timer, egg timer.');
+  // Search words that name a subject or a feature (crop, aspect ratio, 16:9) are not names: no line at all.
+  expect(line('image-crop.html')).toBeUndefined();
+  let withLine = 0;
+  for (const id of [...tools.map((tool) => tool.id), ...APP_IDS]) {
+    const text = line(`${id}.html`);
+    if (text === undefined) continue;
+    withLine += 1;
+    // Plain text, never links; at most six names; ended like a sentence.
+    expect(text, id).toMatch(/^Also called: [^<>]+[.!?]$/);
+    expect(unescape(text).slice('Also called: '.length).split(/[;,] /).length, id).toBeLessThanOrEqual(text.includes(';') ? 6 : 12);
+  }
+  expect(withLine).toBeGreaterThan(300);
+  // An alias page is itself one of the other names, so it carries no such line.
+  for (const alias of aliases) expect(read(`${alias.id}.html`), alias.id).not.toContain('also-called');
 });
 
 test('every pre-built page carries the site frame: sidebar with sections, breadcrumb and footer', () => {
