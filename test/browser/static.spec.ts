@@ -7,7 +7,8 @@ import { tools } from '../../src/tools.ts';
 import { presetsOf } from '../../web/src/related.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, homeTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { openingFields } from '../../web/src/labels.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, esc, exampleHtml, homeTitle, keepsLines, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
@@ -664,6 +665,52 @@ test('the agent box of every tool page shows its worked example whole, read as p
   }
   expect(boxes).toBeGreaterThan(1000);
   expect(read('csv-to-parquet.html')).toMatch(/<span class="(kept|wrap)-block[^"]*">[^<]*\n<\/span><span class="(kept|wrap)-block/);
+});
+
+test('every tool page names the fields of its form, and carries its worked example for the browser to draw the same block', () => {
+  const toolPages = [
+    ...tools.map((tool) => ({ id: tool.id, name: tool.name, tool, preset: {} as Record<string, unknown> })),
+    ...aliases.flatMap((alias) => {
+      const tool = alias.app ? undefined : tools.find((each) => each.id === alias.target);
+      return tool ? [{ id: alias.id, name: alias.name, tool, preset: (alias.preset ?? {}) as Record<string, unknown> }] : [];
+    }),
+  ];
+  let blocks = 0;
+  let withFiles = 0;
+  for (const { id, name, tool, preset } of toolPages) {
+    const html = read(`${id}.html`);
+    // Under "Input", until the form is drawn there: the labels the form will show, not a line of filler.
+    expect(html, id).not.toContain('The options and worked examples for this tool are listed below.');
+    const pane = html.match(/<div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input<\/span><\/div><div class="pane-body">(.*?)<\/div><\/div><div class="pane pane-out">/)![1]!;
+    expect([...pane.matchAll(/<li>(.*?)<\/li>/g)].map((item) => unescape(item[1]!)), id).toEqual(openingFields(tool.params, preset).map((field) => field.label));
+    // The headings of the section below say whose they are.
+    if (Object.keys(tool.params).length) expect(html, id).toContain(`<h2>${esc(name)} options</h2>`);
+    expect(html, id).not.toMatch(/<h2>(Options|More examples|Another example)<\/h2>/);
+    // The example block is exampleHtml of what #details carries: the browser, given the same two attributes, draws the same.
+    const carried = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)">/);
+    const block = html.match(/<section class="worked">.*?<\/section>/s)?.[0];
+    if (!carried) {
+      expect(block, id).toBeUndefined();
+      expect(html, id).not.toContain('data-first=');
+      continue;
+    }
+    const held = carriedExample(unescape(carried[1]!), unescape(carried[2]!));
+    expect(held, id).toBeDefined();
+    expect(block, id).toBe(exampleHtml(name, held!.example, held!.output, { keep: keepsLines(tool, id), sans: !!tool.engine.display?.sans }));
+    // It comes straight after the form and before the agent box, and is the page's only one.
+    expect(html.split('<section class="worked">').length, id).toBe(2);
+    expect(html, id).toContain(`</section>${block}<section class="tool-more">`);
+    // A result that follows random numbers says so wherever it is shown.
+    expect(plain(block!).includes(ONE_POSSIBLE_RESULT), id).toBe(unescape(carried[1]!).endsWith(ONE_POSSIBLE_RESULT));
+    blocks += 1;
+    if (held!.example.files?.length) withFiles += 1;
+  }
+  // Most tool pages have one, and the tools that work on files are among them (they had none before).
+  expect(blocks).toBeGreaterThan(1500);
+  expect(withFiles).toBeGreaterThan(300);
+  // A tool that works on files says what its fields take, from the list its file picker is given.
+  expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');
+  expect(read('word-counter.html')).not.toContain('formats</h2>');
 });
 
 test('the pre-built "Your data" page is the whole page: what is kept, what leaves the device, and nothing a browser must fill in', () => {

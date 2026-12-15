@@ -568,6 +568,127 @@ export function agentCliHtml(text: string, { keep = false, sans = false }: { kee
   return `<pre class="cli agent-cli${keep || out.keep ? ' keep-lines' : ''}${sans ? ' sans-text' : ''}"><code>${esc(cut < 0 ? text : text.slice(0, cut))}${cut < 0 ? '' : `\n${out.html}`}</code></pre>`;
 }
 
+// ----- worked examples -----
+//
+// A tool page shows one worked example in plain terms, under the form: what goes in and what comes out. The page
+// built ahead of time draws it with exampleHtml and carries what it drew in two attributes of its #details section
+// (data-first: the command and its output, as the agent box shows them; data-example: the title, the inputs and the
+// files that came out); the browser reads them back and draws the same block with the same function.
+
+/** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
+export const capitalFirst = (text: string): string => {
+  // A word written with a capital inside (iPhone, eBay, macOS) keeps its own spelling.
+  if (/^\p{Ll}+\p{Lu}/u.test(text)) return text;
+  const up = text.charAt(0).toUpperCase();
+  return (up.length === 1 ? up : text.charAt(0)) + text.slice(1);
+};
+
+/** A size as a result's download says it: decimal units, as the tools' own results give sizes (735.1 kB is 735,100 bytes). */
+export const fileSize = (bytes: number): string => (bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
+
+/** A file in a worked example: its name, what its content is, its size, and what else is cheap to say and true (pages, pixels, seconds). */
+export interface FileNote { name: string; kind: string; bytes: number; facts?: string[] }
+
+/** "sample.pdf (PDF document, 2.2 kB, 3 pages)". */
+export const fileNoteText = (file: FileNote): string => `${file.name} (${[file.kind, fileSize(file.bytes), ...(file.facts ?? [])].filter(Boolean).join(', ')})`;
+
+/** A result up to this long is shown whole in a worked example. */
+export const WHOLE_RESULT = 1200;
+/** About how much of a longer one is shown: its first lines. */
+const EXCERPT = 700;
+
+/**
+ * A long result cut to its first lines, with a last line that says how much was left out. Cut at the end of a
+ * line when one is near, so a table loses whole rows, and never inside a character.
+ */
+export function excerpt(text: string, whole = WHOLE_RESULT, kept = EXCERPT): string {
+  if (text.length <= whole) return text;
+  const lineEnd = text.lastIndexOf('\n', kept);
+  let cut = lineEnd > kept * 0.5 ? lineEnd : kept;
+  if (cut !== lineEnd && /[\uDC00-\uDFFF]/.test(text[cut] ?? '')) cut -= 1; // never split a surrogate pair
+  const shown = text.slice(0, cut).trimEnd();
+  const left = text.length - cut - (cut === lineEnd ? 1 : 0);
+  return `${shown}\n… and ${left.toLocaleString('en')} more characters, not shown here.`;
+}
+
+/**
+ * Said under a worked example whose tool draws random numbers. The page was built with a fixed sequence in their
+ * place (scripts/page-examples.ts), so it shows the same result on every build, and says that the result is one of many.
+ */
+export const ONE_POSSIBLE_RESULT = '(One possible result: this tool uses random numbers, so every run gives another. This run used a fixed sequence in their place.)';
+
+/** How a value an example sets reads beside its field's label: a tick box as the form shows it, an empty text said in words. */
+export const exampleValue = (value: unknown, param?: Pick<Param, 'type' | 'valueLabels'>): string => {
+  if (typeof value === 'boolean') return value ? 'ticked' : 'unticked';
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  if (text === '') return '(empty)';
+  return param?.type === 'enum' ? param.valueLabels?.[text] ?? text : text;
+};
+
+/** What a worked example carries beside its command and output: its title, what went in, and the files that came out. */
+export interface Worked {
+  /** What the example shows, in the tool's own words. */
+  title?: string;
+  /** Each value that went in, under the label of its form field; a file as fileNoteText gives it. */
+  input: [label: string, value: string][];
+  /** The files that came out, each as fileNoteText gives it. */
+  files?: string[];
+  /** How many lines the command takes in data-first, when a value in it runs over several (line ends counted as carriedExample reads them): the output starts after them. */
+  commandLines?: number;
+}
+
+/**
+ * The worked example of a tool page: what goes in, under the labels the form uses, and what comes out. `output` is
+ * the text the agent box shows under the command. `keep` and `sans` lay the result out as the page's results are
+ * (see agentCliHtml). The spaces between its parts are not drawn; they keep the parts apart as plain text.
+ */
+export function exampleHtml(name: string, example: Worked, output: string, { keep = false, sans = false }: { keep?: boolean; sans?: boolean } = {}): string {
+  const out = keep ? { html: esc(output), keep: true } : outputHtml(output);
+  const rows = example.input.map(([label, value]) => `<div><dt>${esc(label)}</dt> <dd>${esc(value)}</dd></div>`).join(' ');
+  const files = example.files?.length ? ` <ul class="worked-files">${example.files.map((file) => `<li>${esc(file)}</li>`).join(' ')}</ul>` : '';
+  return `<section class="worked"><h2>${esc(name)} example</h2>${example.title ? ` <p class="worked-title">${esc(capitalFirst(example.title))}.</p>` : ''}`
+    + ` <div class="worked-io"><div class="worked-in"><p class="eyebrow">Input</p>${rows ? ` <dl>${rows}</dl>` : ''}</div>`
+    + ` <div class="worked-out"><p class="eyebrow">Result</p>${output ? ` <pre class="worked-text${keep || out.keep ? ' keep-lines' : ''}${sans ? ' sans-text' : ''}"><code>${out.html}</code></pre>` : ''}${files}</div></div></section>`;
+}
+
+/**
+ * The worked example a page built ahead of time carries in its #details section, read back: undefined when the
+ * page has none, or when what it carries cannot be read. The build draws its block from this too, so the two are
+ * one drawing. Line ends are read as a browser reads them out of a page (a carriage return, alone or before a
+ * line feed, is a line feed): the text of an attribute reaches the script that way, whatever was written.
+ */
+export function carriedExample(first: string | undefined, carried: string | undefined): { example: Worked; output: string } | undefined {
+  if (first === undefined || carried === undefined) return undefined;
+  try {
+    const example = JSON.parse(carried) as Worked;
+    if (!Array.isArray(example.input)) return undefined;
+    return { example, output: first.replace(/\r\n?/g, '\n').split('\n').slice(example.commandLines ?? 1).join('\n') };
+  } catch {
+    return undefined;
+  }
+}
+
+/** What a file field's accept list offers, in words: `image/*` and its like as kinds of file, extensions as they are. */
+export const KINDS_OF_FILE: Record<string, string> = { image: 'image files', audio: 'audio files', video: 'video files', font: 'font files', text: 'text files' };
+/** Media types written the way their formats are: image/svg+xml is SVG. */
+const formatName = (mime: string): string => {
+  const name = mime.slice(mime.indexOf('/') + 1).replace(/^(x-|vnd\.)/, '').replace(/\+.*$/, '').toUpperCase();
+  return name === 'WEBP' ? 'WebP' : name;
+};
+
+/**
+ * The formats a file field accepts, from the tool's own list (the `accept` of its parameter, which is also what the
+ * form's file picker offers): "image files, .svg", ".pdf", "GIF, PNG, APNG, WebP", or "any file type" when the tool
+ * names none. An exact media type is left out when the list also gives extensions, which say the same more plainly.
+ */
+export function acceptedText(accept: readonly string[] | undefined): string {
+  if (!accept?.length) return 'any file type';
+  const kinds = accept.filter((item) => item.endsWith('/*')).map((item) => KINDS_OF_FILE[item.slice(0, -2)] ?? item);
+  const extensions = accept.filter((item) => item.startsWith('.'));
+  const types = extensions.length ? [] : accept.filter((item) => item.includes('/') && !item.endsWith('/*')).map(formatName);
+  return [...new Set([...kinds, ...extensions, ...types])].join(', ');
+}
+
 /**
  * The heading and intro of the two pages that list what this browser holds (/recent and /favourites), as the page
  * built ahead of time and the browser both show them. The lists themselves, and their buttons, are the browser's.

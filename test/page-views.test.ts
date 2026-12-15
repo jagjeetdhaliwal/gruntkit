@@ -11,7 +11,8 @@ import { listedIds } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
 import { KEYS, SESSION_KEYS } from '../web/src/storage.ts';
-import { agentCliHtml, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, type Entry } from '../web/src/views.ts';
+import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedExample, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 
 /** HTML read as a reader without styles gets it: tags dropped, entities read, white space run together. */
@@ -178,4 +179,138 @@ test('the page for a missing address has one heading, one sentence, a place for 
   assert.deepEqual(linksOf(html), ['See every tool -> /']);
   assert.equal((html.match(/<h1/g) ?? []).length, 1);
   assert.match(html, /<div class="near" data-live><\/div>/);
+});
+
+// ----- the worked example under a tool's form, and what a page says of a tool's files -----
+
+test('a long result is cut at the end of a line and says how many characters it leaves out', () => {
+  assert.equal(excerpt('short'), 'short');
+  assert.equal(excerpt('x'.repeat(WHOLE_RESULT)), 'x'.repeat(WHOLE_RESULT), 'a result at the limit is shown whole');
+  const rows = Array.from({ length: 200 }, (_, i) => `row ${i},value ${i}`).join('\n');
+  const cut = excerpt(rows);
+  const lines = cut.split('\n');
+  const last = lines.pop()!;
+  assert.match(last, /^… and [\d,]+ more characters, not shown here\.$/);
+  // Whole rows, the first ones, and the count is exact: what is shown plus what is counted is the whole text.
+  assert.ok(rows.startsWith(`${lines.join('\n')}\n`));
+  assert.match(lines.at(-1)!, /^row \d+,value \d+$/);
+  const left = Number(/and ([\d,]+) more/.exec(last)![1]!.replaceAll(',', ''));
+  assert.equal(lines.join('\n').length + 1 + left, rows.length);
+  // One long line has no line end to cut at: it is cut where the limit falls, never inside a character.
+  const emoji = '😀'.repeat(1000);
+  const one = excerpt(emoji).split('\n')[0]!;
+  assert.ok(emoji.startsWith(one) && !/[\uD800-\uDBFF]$/.test(one), 'no half of a surrogate pair is left at the cut');
+  assert.equal(one.length + Number(/and ([\d,]+) more/.exec(excerpt(emoji))![1]!.replaceAll(',', '')), emoji.length);
+  // The same text gives the same excerpt: a page built twice says the same.
+  assert.equal(excerpt(rows), cut);
+});
+
+test('a file in an example reads as its name, what it is, its size in decimal units and what else is known', () => {
+  assert.deepEqual([0, 999, 1000, 735_100, 999_949, 1_000_000, 12_345_678].map(fileSize), ['0 B', '999 B', '1.0 kB', '735.1 kB', '999.9 kB', '1.0 MB', '12.3 MB']);
+  assert.equal(fileNoteText({ name: 'sample.pdf', kind: 'PDF document', bytes: 2203, facts: ['3 pages'] }), 'sample.pdf (PDF document, 2.2 kB, 3 pages)');
+  assert.equal(fileNoteText({ name: 'data.bin', kind: '', bytes: 12 }), 'data.bin (12 B)', 'a file of no known kind says only its size');
+});
+
+test('a value in an example reads as the form shows it', () => {
+  assert.equal(exampleValue(true), 'ticked');
+  assert.equal(exampleValue(false), 'unticked');
+  assert.equal(exampleValue(''), '(empty)');
+  assert.equal(exampleValue(12.5), '12.5');
+  assert.equal(exampleValue('bold', { type: 'enum', valueLabels: { bold: 'Bold (𝐀𝐛𝐜)' } }), 'Bold (𝐀𝐛𝐜)');
+  assert.equal(exampleValue('bold', { type: 'enum' }), 'bold');
+  assert.equal(exampleValue('bold', { type: 'string', valueLabels: { bold: 'Bold' } }), 'bold', 'only a list has labels for its values');
+  assert.equal(capitalFirst('iPhone sizes'), 'iPhone sizes');
+  assert.equal(capitalFirst('counts words'), 'Counts words');
+});
+
+test('the example block is drawn the same from what a built page carries as from the run itself', () => {
+  const worked: Worked = { title: 'two files joined', input: [['PDF files', 'a.pdf (PDF document, 1.1 kB, 1 page)'], ['PDF files', 'b.pdf (PDF document, 1.3 kB, 2 pages)'], ['Keep bookmarks', 'ticked']], files: ['merged.pdf (PDF document, 2.0 kB, 3 pages)'] };
+  const output = 'Merged 2 PDFs into merged.pdf: 3 pages.';
+  const command = "$ npx -y gruntkit pdf-merge --inputs 'a.pdf' --inputs 'b.pdf' --bookmarks";
+  const built = exampleHtml('Merge PDF', worked, output);
+  // What the page carries: data-first (the command, then the output) and data-example (the rest), as attributes.
+  const read = carriedExample(`${command}\n${output}`, JSON.stringify(worked))!;
+  assert.equal(exampleHtml('Merge PDF', read.example, read.output), built);
+  assert.equal(plain(built), 'Merge PDF example Two files joined. Input PDF files a.pdf (PDF document, 1.1 kB, 1 page) PDF files b.pdf (PDF document, 1.3 kB, 2 pages) Keep bookmarks ticked Result Merged 2 PDFs into merged.pdf: 3 pages. merged.pdf (PDF document, 2.0 kB, 3 pages)');
+  assert.equal((built.match(/<h2>/g) ?? []).length, 1);
+  assert.doesNotMatch(built, /npx|gruntkit/, 'the block is in plain terms: the command stays in the agent box');
+  // A command that runs over several lines (a value with line ends in it) does not leak into the result.
+  const long: Worked = { input: [['Text', 'one\ntwo']], commandLines: 2 };
+  assert.equal(carriedExample("$ npx -y gruntkit word-count --input 'one\ntwo'\n2 words", JSON.stringify(long))!.output, '2 words');
+  // Line ends inside a command are counted as a browser hands them to the script: a page written with "a\r\nb\rc"
+  // in an attribute is read back as "a\nb\nc", and the result still starts where the command stops.
+  const returns: Worked = { input: [['Text', 'a\r\nb\rc']], commandLines: 3 };
+  for (const written of ["$ x --input 'a\r\nb\rc'\nA\r\nB", "$ x --input 'a\nb\nc'\nA\nB"]) assert.equal(carriedExample(written, JSON.stringify(returns))!.output, 'A\nB');
+  // An example with files and no text has an empty result text, and one with text and no title has no title line.
+  assert.equal(carriedExample('$ npx -y gruntkit x', JSON.stringify({ input: [] }))!.output, '');
+  assert.doesNotMatch(exampleHtml('X', { input: [] }, ''), /worked-title|<pre|<dl/);
+  // Markup in a value or a result is text, never HTML.
+  assert.match(exampleHtml('X', { input: [['HTML', '<b>&']] }, '<script>'), /<dd>&lt;b&gt;&amp;<\/dd>.*<code>&lt;script&gt;<\/code>/);
+  // No example on the page, or one that cannot be read: nothing is drawn.
+  assert.equal(carriedExample(undefined, undefined), undefined);
+  assert.equal(carriedExample('$ x\ny', undefined), undefined);
+  assert.equal(carriedExample('$ x\ny', '{not json'), undefined);
+  assert.equal(carriedExample('$ x\ny', '{"title":"t"}'), undefined);
+  // A result that keeps its lines, or is set in the text face, is marked as the page's results are.
+  assert.match(exampleHtml('X', { input: [] }, 'a\n  b', { keep: true, sans: true }), /<pre class="worked-text keep-lines sans-text">/);
+  assert.match(ONE_POSSIBLE_RESULT, /^\(One possible result: .*\)$/);
+});
+
+test('the formats of a file field are read from the list its file picker is given', () => {
+  assert.equal(acceptedText(undefined), 'any file type');
+  assert.equal(acceptedText([]), 'any file type');
+  assert.equal(acceptedText(['.pdf']), '.pdf');
+  assert.equal(acceptedText(['image/*']), 'image files');
+  assert.equal(acceptedText(['image/*', '.heic', '.heif']), 'image files, .heic, .heif');
+  assert.equal(acceptedText(['audio/*', 'video/*']), 'audio files, video files');
+  assert.equal(acceptedText(['image/gif', 'image/png', 'image/webp', 'image/svg+xml']), 'GIF, PNG, WebP, SVG');
+  assert.equal(acceptedText(['application/pdf', '.pdf']), '.pdf', 'an extension says what its media type would say again');
+  // Every list a tool gives reads as something: no empty text, nothing left as a raw pattern.
+  for (const tool of tools) {
+    for (const [key, param] of Object.entries(tool.params)) {
+      if (param.type !== 'file') continue;
+      const text = acceptedText(param.accept);
+      assert.ok(text.length > 0 && !text.includes('/*') && !/^, |, $|, ,/.test(text), `${tool.id} ${key}: "${text}"`);
+    }
+  }
+});
+
+test('a built page names the fields its form opens with, under the labels the form gives them', () => {
+  const params = {
+    input: { type: 'file', description: 'The PDF', required: true, label: 'PDF file' },
+    mode: { type: 'enum', description: 'How', values: ['fast', 'small'], default: 'fast' },
+    quality: { type: 'number', description: 'JPEG quality, with mode small.' },
+    keepMetadata: { type: 'boolean', description: 'Keep the metadata' },
+    check: { type: 'boolean', description: 'Ask the breach list', online: true },
+    table: { type: 'text', description: 'A table to use', agentOnly: true },
+  } as const;
+  const labels = openingFields(params).map((field) => field.label);
+  assert.ok(labels.includes('PDF file (required)') && labels.includes('Keep metadata'));
+  assert.ok(!labels.some((label) => /breach|table/i.test(label)), 'an option that goes online or is for agents has no field');
+  assert.equal(paramName('input', params.input), 'PDF file');
+  assert.equal(paramName('keepMetadata', params.keepMetadata), 'Keep metadata');
+  assert.equal(fieldLabel('input', params.input), 'PDF file (required)');
+  // Across the site: the list is the form's own rule (fieldCondition) read for the value each list opens on.
+  for (const tool of tools) {
+    const fields = openingFields(tool.params);
+    const keys = new Set(fields.map((field) => field.key));
+    for (const [key, param] of Object.entries(tool.params)) {
+      if (param.online || param.agentOnly) { assert.ok(!keys.has(key), `${tool.id} ${key}`); continue; }
+      if (!fieldCondition(key, param, tool.params)) assert.ok(keys.has(key), `${tool.id}: ${key} is always on the form, so the built page names it`);
+    }
+    for (const field of fields) assert.ok(field.label.trim().length > 0, `${tool.id} ${field.key}`);
+  }
+  // A page under another name opens with what that name sets.
+  for (const alias of aliases) {
+    const tool = alias.app || !alias.preset ? undefined : tools.find((each) => each.id === alias.target);
+    if (tool) assert.ok(openingFields(tool.params, alias.preset as Record<string, unknown>).length > 0, alias.id);
+  }
+});
+
+test('a refusal is worded for a page as the form words it', () => {
+  const params = { input: { type: 'file', description: 'The PDF', label: 'PDF file' }, pageRange: { type: 'string', description: 'Pages' } } as const;
+  assert.equal(refusalText('pdf-split', 'pdf-split: this PDF is encrypted', params), 'pdf-split: this PDF is encrypted');
+  assert.equal(refusalText('pdf-split', 'pdf-split: "input" is required', params, { key: 'input', empty: true }), 'Choose a file for “PDF file”.');
+  assert.equal(refusalText('pdf-split', 'pdf-split: "pageRange" is required', params, { key: 'pageRange', empty: true }), 'Enter a value for “Page range”.');
+  assert.equal(refusalText('pdf-split', 'pdf-split: page 9 is past the end', params, { key: 'pageRange', empty: false }), 'Page 9 is past the end');
 });

@@ -4,7 +4,7 @@
 import { relatedTools, sectionLink } from './related.ts';
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
-import { fieldCondition, fieldLabel, forPeople, humanName } from './labels.ts';
+import { fieldCondition, fieldLabel, forPeople, humanName, refusalText } from './labels.ts';
 import { ParamError, UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY, placeOf } from '../../src/taxonomy.ts';
@@ -15,7 +15,7 @@ import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION 
 import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { agentCliHtml, alsoCalledHtml, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
+import { agentCliHtml, alsoCalledHtml, carriedExample, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
@@ -640,7 +640,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   copyJson.addEventListener('click', () => void copyText(JSON.stringify({ ok: true, tool: tool.id, text: last?.text ?? '', ...(last?.data === undefined ? {} : { data: last.data }) }, null, 2), copyJson));
 
   // The same call for an agent: a worked example from the page until the visitor runs it.
-  const example = (details && detailsPath === pageId ? details.dataset.first : undefined) ?? `$ npx -y gruntkit describe ${alias?.preset ? alias.id : tool.id}`;
+  const built = details && detailsPath === pageId ? details.dataset : undefined;
+  const example = built?.first ?? `$ npx -y gruntkit describe ${alias?.preset ? alias.id : tool.id}`;
+  // The page's worked example in plain terms, under the form: what the page built ahead of time drew, read back from
+  // what it carries and drawn by the same function (exampleHtml). It is the page's, and a run does not change it.
+  const worked = carriedExample(built?.first, built?.example);
   // Drawn as the page built ahead of time draws it (agentCliHtml), so the box reads the same before and after this script runs.
   const agentBox = sharedElement(agentCliHtml(example, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans }));
   const agentCode = agentBox.querySelector('code')!;
@@ -673,8 +677,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
       objectUrls.push(url);
       // Decimal units, as the tools' own results give sizes (735.1 kB is 735,100 bytes).
-      const n = file.bytes.length;
-      const size = n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`;
+      const size = fileSize(file.bytes.length);
       const picture = file.type === 'image/svg+xml' ? svgPicture(url, file) : file.type.startsWith('image/') && (showable(file.type) || !shownElsewhere) && resultPicture(url, file.name, tool.engine.display?.crisp);
       const sizeNote = h('span', { className: 'hint', textContent: size });
       // A picture says its size in pixels; a tiny one (a 16 px icon) is drawn larger with square pixels, so it can be seen.
@@ -922,7 +925,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     } catch (error) {
       // A bug rather than a refusal still ends the run: show it as an error instead of "Working…" forever.
       if (!(error instanceof ToolError)) console.error(error);
-      const message = error instanceof ToolError ? forPeople(error.message, tool.params) : unexpectedMessage(tool.id, error);
+      const message = error instanceof ToolError ? refusalText(tool.id, error.message, tool.params) : unexpectedMessage(tool.id, error);
       if (turn !== runs) return;
       last = undefined;
       showText(outputText, error instanceof ParamError ? fieldProblem(error) : message);
@@ -947,13 +950,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
 
   // A refusal of one field, said about the field as the form shows it: no tool id in front, and an empty box asks
   // for a value rather than saying it is not a number.
-  const fieldProblem = (error: ParamError): string => {
-    const param = tool.params[error.key];
-    const label = `“${param?.label ?? humanName(error.key)}”`;
-    if (error.empty) return param?.type === 'file' ? `Choose a file for ${label}.` : `Enter a value for ${label}.`;
-    const text = forPeople(error.message.replace(`${tool.id}: `, ''), tool.params);
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  };
+  // (refusalText in labels.ts: the page built ahead of time quotes a tool's refusals in the same words.)
+  const fieldProblem = (error: ParamError): string => refusalText(tool.id, error.message, tool.params, { key: error.key, empty: error.empty });
 
   const ready = () => fields.every((f) => !f.param.required || f.param.type === 'file' || f.control.value !== '');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1154,6 +1152,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         bar,
         h('div', { className: 'pane-body' }, tileBox, preview, outputText, printBox, downloads),
         h('div', { className: 'pane-foot' }, copyResult, copyJson, copyParts))),
+    worked ? shared(exampleHtml(name, worked.example, worked.output, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans })) : '',
     h('section', { className: 'tool-more' },
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
