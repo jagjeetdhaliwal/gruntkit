@@ -2,6 +2,7 @@
 // "For agents" page states.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts';
+import { pageBlurb } from '../src/needs.ts';
 import { groups, tools } from '../src/tools.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { agentsFacts } from './agents-facts.ts';
@@ -18,7 +19,7 @@ writeFileSync(new URL('llms-full.txt', out), buildLlmsFullTxt());
 // A tool's inputs are not in the index, so what they rule out as a name for it (notNames) is.
 const hubs = hubsOf(tools);
 const notNames = notNamesOf(tools);
-const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}), ...(notNames.has(id) ? { notNames: notNames.get(id) } : {}) })));
+const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords, needs }) => ({ id, name, description: pageBlurb({ description, needs }), ...(needs ? { needs } : {}), category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}), ...(notNames.has(id) ? { notNames: notNames.get(id) } : {}) })));
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');

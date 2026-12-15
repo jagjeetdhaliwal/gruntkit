@@ -2,6 +2,7 @@
 // The website passes browser apps and alias pages as well as tools, and a small
 // boost for tools the visitor used recently; the ranking is otherwise the same.
 import { aliases } from './aliases.ts';
+import { NEED_NOTES, type Need } from './needs.ts';
 
 /** What search needs to know about a tool, app or alias page. */
 export interface Searchable {
@@ -10,6 +11,8 @@ export interface Searchable {
   description: string;
   category?: string;
   keywords?: readonly string[];
+  /** A program the tool needs (needs.ts). Its sentence counts as part of the description, whether or not the description given ends with it. */
+  needs?: Need;
 }
 
 // Other names people use for a tool ("word counter" for text-stats) count like its own
@@ -28,7 +31,7 @@ export function scoreEntry(entry: Searchable, terms: string[]): number {
   const id = words(entry.id);
   const name = [entry.name, ...(aliasNames.get(entry.id) ?? [])].flatMap(words);
   const keywords = [...(entry.keywords ?? []), ...(aliasKeywords.get(entry.id) ?? [])].flatMap(words);
-  const description = words(entry.description);
+  const description = words(entry.needs ? `${entry.description} ${NEED_NOTES[entry.needs]}` : entry.description);
   let total = 0;
   for (const term of terms) {
     const hit = (list: string[]) => (list.includes(term) ? 1 : list.some((word) => word.startsWith(term) || (term.length > 3 && term.startsWith(word) && word.length > 3)) ? 0.6 : 0);

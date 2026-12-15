@@ -114,10 +114,10 @@ test('each licence note belongs to an engine or app the site has, and a tool get
     assert.ok(notes(id).includes(`This tool runs ${MODELS[model].title.replace(/&/g, '&amp;')}, licensed`), id);
     assert.ok(notes(id).includes(`<a href="${MODELS[model].source}">`), id);
   }
-  // Every media tool that says it needs FFmpeg carries FFmpeg's note, and no tool outside the media section does.
+  // Every tool that needs FFmpeg carries FFmpeg's note, and no other tool does.
   for (const tool of tools) {
     const says = toolNoticesHtml(tool, ffmpeg).includes('media tools run FFmpeg');
-    assert.equal(says, tool.category === 'media' && tool.description.includes('FFmpeg'), tool.id);
+    assert.equal(says, tool.needs === 'ffmpeg', tool.id);
   }
   // An app's page says it runs only in the browser, then its own notes.
   assert.equal(appNotesHtml('stopwatch'), `<p class="note">${APP_NOTE}</p>`);

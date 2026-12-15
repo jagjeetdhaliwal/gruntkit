@@ -11,13 +11,17 @@
 // a page's heading and intro go in a <div>, never a <header>, which the markdown version leaves out; and the
 // parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
+import type { Need } from '../../src/needs.ts';
 import type { Args, ConversionStep, Formula, Param, UnitRelation, UnitWords } from '../../src/registry.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
 export interface Entry {
   id: string;
   name: string;
+  /** What the page says the tool does: for a tool, its description without the sentence for command-line users (pageBlurb in src/needs.ts). */
   description: string;
+  /** For a tool, a program it needs when run from the command line; search counts its sentence as part of the description. */
+  needs?: Need;
   category: string;
   keywords: readonly string[];
   kind: 'tool' | 'app' | 'alias';

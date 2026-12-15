@@ -9,6 +9,7 @@
 // First, before any tool's code can keep a reference to the browser's random numbers: see draws.ts.
 import './draws.ts';
 import type { Alias } from '../../src/aliases.ts';
+import { pageBlurb } from '../../src/needs.ts';
 import type { Tool } from '../../src/registry.ts';
 import type { WebApp } from './apps/types.ts';
 import { detailsOf } from './built-details.ts';
@@ -209,7 +210,7 @@ async function route() {
       if (!tool) return missing(path, current);
       // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
       const same = alias && !alias.preset && alias.name === tool.name;
-      setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
+      setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? pageBlurb(tool), `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
       cleanup = page.renderTool(main, tool, alias, found.parts, details);
       trail = found.trail;
       addRecent(path);

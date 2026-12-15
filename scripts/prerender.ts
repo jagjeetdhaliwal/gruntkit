@@ -11,6 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, Tool } from '../src/registry.ts';
+import { pageBlurb } from '../src/needs.ts';
 import { loadApps } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
 import { pagePlatform, refusalForPage, runForPage, samplesAre, takesFixture, type Outcome, type Ran } from './page-examples.ts';
@@ -45,7 +46,7 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 const entries = new Map<string, Entry>();
 const hubs = hubsOf(tools);
 const notNames = notNamesOf(tools);
-for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}), ...(notNames.has(tool.id) ? { notNames: notNames.get(tool.id) } : {}) });
+for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: pageBlurb(tool), ...(tool.needs ? { needs: tool.needs } : {}), category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}), ...(notNames.has(tool.id) ? { notNames: notNames.get(tool.id) } : {}) });
 for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' });
 for (const alias of aliases) {
   const target = entries.get(alias.target);
@@ -642,7 +643,7 @@ const toolSaid = (pageId: string, tool: Tool, alias?: Alias): Said => {
 };
 
 for (const tool of tools) {
-  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool), said: toolSaid(tool.id, tool) });
+  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: pageBlurb(tool), app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, pageBlurb(tool), tool), said: toolSaid(tool.id, tool) });
 }
 for (const app of apps) {
   add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app), said: { id: app.id, app: app.id } });

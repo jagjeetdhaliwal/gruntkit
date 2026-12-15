@@ -10,6 +10,7 @@ import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts
 import { LIBREDWG_SOURCE, LIBREDWG_VERSION, SOUNDFONT_CREDIT, SOUNDFONT_LICENCE_URL } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
+import type { Need } from '../../src/needs.ts';
 import { esc } from './views.ts';
 
 /**
@@ -20,7 +21,7 @@ import { esc } from './views.ts';
 export interface FfmpegFacts { version: string; source: string; core: string; coreSource: string }
 
 /** What decides a tool's notes: its id (which model), its section and description (FFmpeg) and its engine. */
-export interface NoticeSubject { id: string; category: string; description: string; engine: { id: string } }
+export interface NoticeSubject { id: string; needs?: Need; engine: { id: string } }
 
 /** A note: plain text (escaped here) and links, in order. */
 const note = (...parts: (string | { href: string; text: string })[]) =>
@@ -135,7 +136,7 @@ const usesPandoc = (engineId: string): boolean => engineId === 'document-convert
 export function toolNoticesHtml(tool: NoticeSubject, ffmpeg: FfmpegFacts): string {
   const model = TOOL_MODELS[tool.id];
   return [
-    tool.category === 'media' && tool.description.includes('FFmpeg') ? ffmpegNoticeHtml(ffmpeg) : '',
+    tool.needs === 'ffmpeg' ? ffmpegNoticeHtml(ffmpeg) : '',
     usesPandoc(tool.engine.id) ? pandocNoticeHtml() : '',
     ENGINE_NOTICES[tool.engine.id]?.() ?? '',
     model ? aiModelNoticeHtml(MODELS[model]) : '',

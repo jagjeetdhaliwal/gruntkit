@@ -1,4 +1,5 @@
 import { ParamError, pdfjsError, ToolError, UnsupportedError } from './errors.ts';
+import { withNeed, type Need } from './needs.ts';
 import type { Platform } from './platform.ts';
 
 export { ParamError, ToolError, UnsupportedError };
@@ -192,9 +193,15 @@ export interface ToolSpec {
   preset?: Args;
   /** Descriptions of engine params rewritten for this tool, where the engine's own text covers other modes. */
   paramDescriptions?: Record<string, string>;
+  /**
+   * A program the tool needs on the machine when it is run from the command line or the MCP server (needs.ts).
+   * The tool's description then ends with the sentence that says so, which a web page leaves out.
+   */
+  needs?: Need;
 }
 
-export interface Tool extends Required<Omit<ToolSpec, 'paramDescriptions'>> {
+export interface Tool extends Required<Omit<ToolSpec, 'paramDescriptions' | 'needs'>> {
+  needs?: Need;
   engine: Engine;
   /** Engine params minus the ones the preset fixes. */
   params: Record<string, Param>;
@@ -206,13 +213,13 @@ export function defineTool(engine: Engine, spec: ToolSpec): Tool {
   for (const key of Object.keys(preset)) {
     if (!(key in engine.params)) throw new Error(`${spec.id}: preset key "${key}" is not a param of ${engine.id}`);
   }
-  const { paramDescriptions = {}, ...rest } = spec;
+  const { paramDescriptions = {}, needs, ...rest } = spec;
   for (const key of Object.keys(paramDescriptions)) {
     if (!(key in engine.params) || key in preset) throw new Error(`${spec.id}: described param "${key}" is not a param of ${engine.id} it offers`);
   }
   const params = Object.fromEntries(Object.entries(engine.params).filter(([key]) => !(key in preset))
     .map(([key, param]) => [key, key in paramDescriptions ? { ...param, description: paramDescriptions[key]! } : param]));
-  return { keywords: [], ...rest, preset, engine, params };
+  return { keywords: [], ...rest, description: withNeed(spec.description, needs), ...(needs ? { needs } : {}), preset, engine, params };
 }
 
 /**

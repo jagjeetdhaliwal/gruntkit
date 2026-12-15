@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 import { examples } from '../../src/examples/index.ts';
+import { NEED_NOTES, pageBlurb } from '../../src/needs.ts';
 import { tools } from '../../src/tools.ts';
 import { presetsOf } from '../../web/src/related.ts';
 import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
@@ -911,3 +912,21 @@ test('the pre-built "Your data" page is the whole page: what is kept, what leave
   expect([...body.matchAll(/<(\w+)[^>]*\bdata-live\b[^>]*>([^<]*)</g)].map((m) => m[2])).toEqual(Array.from({ length: KEPT.length + 4 }, () => ''));
 });
 
+
+test('no page says a tool needs FFmpeg installed, which is for the command line; the catalog and llms-full.txt do', () => {
+  const note = NEED_NOTES.ffmpeg;
+  const needing = tools.filter((tool) => tool.needs === 'ffmpeg');
+  expect(needing.length).toBeGreaterThanOrEqual(60);
+  for (const file of pageFiles()) expect(read(file).includes('Needs FFmpeg'), file).toBe(false);
+  for (const tool of needing) {
+    const html = read(`${tool.id}.html`);
+    // The intro and the structured data say what the tool does, whole, without the sentence.
+    expect(plain(html.match(/<p class="lede">([\s\S]*?)<\/p>/)![1]!)).toBe(pageBlurb(tool));
+    expect(ldOf(`${tool.id}.html`).some((node) => node.description === pageBlurb(tool)), tool.id).toBe(true);
+    // The page still says the site runs FFmpeg, with its version and source (web/src/notices.ts).
+    expect(html, tool.id).toContain('media tools run FFmpeg');
+  }
+  const catalog = JSON.parse(read('catalog.json')) as { tools: { id: string; description: string }[] };
+  for (const tool of needing) expect(catalog.tools.find((each) => each.id === tool.id)!.description.endsWith(note), tool.id).toBe(true);
+  expect(read('llms-full.txt').split(note).length - 1).toBe(needing.length);
+});
