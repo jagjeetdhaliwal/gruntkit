@@ -314,6 +314,26 @@ test('an alias page starts from the options its name implies', async ({ page }) 
   await expect(page.getByLabel('format')).toHaveValue('csv');
 });
 
+// A page's example of a tool that draws random numbers is one result of many, and the page says so beside the
+// result, never inside the box that shows what the command printed. Once the visitor's own run is in the agent box
+// the line under it goes: that result is theirs, not the page's.
+test('a random tool says its example is one possible result, beside the output, until the visitor runs it', async ({ page }) => {
+  await openPage(page, '/random-picker');
+  const note = 'One possible result: this tool uses random numbers, so every run gives another. This run used a fixed sequence in their place.';
+  await expect(page.locator('.worked .worked-out .result-note')).toHaveText(note);
+  await expect(page.locator('.agent-box > .result-note')).toHaveText(note);
+  await expect(page.locator('.worked pre, .agent-box pre').filter({ hasText: 'One possible result' })).toHaveCount(0);
+  await page.getByLabel('input (required)').fill('one\ntwo\nthree');
+  await expect(page.getByRole('status')).toHaveText(/Done/);
+  await expect(page.locator('.agent-cli code')).toHaveText(/^\$ npx -y gruntkit random-picker --input 'one\ntwo\nthree'\n(one|two|three)$/);
+  await expect(page.locator('.agent-box > .result-note')).toHaveCount(0);
+  // The example under the form is the page's, and keeps its line.
+  await expect(page.locator('.worked .worked-out .result-note')).toHaveText(note);
+  // A tool that draws nothing has no such line anywhere.
+  await openPage(page, '/json-format');
+  await expect(page.locator('.result-note')).toHaveCount(0);
+});
+
 test('a tool run on its page gives the same output as the command line', async ({ page }) => {
   const text = 'Hello world, hello again.\nSecond line.';
   await openPage(page, '/text-stats');

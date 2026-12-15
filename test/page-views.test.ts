@@ -12,7 +12,7 @@ import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
 import { KEYS, SESSION_KEYS } from '../web/src/storage.ts';
 import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
-import { acceptedText, agentCliHtml, capitalFirst, carriedExample, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 
 /** HTML read as a reader without styles gets it: tags dropped, entities read, white space run together. */
@@ -253,7 +253,14 @@ test('the example block is drawn the same from what a built page carries as from
   assert.equal(carriedExample('$ x\ny', '{"title":"t"}'), undefined);
   // A result that keeps its lines, or is set in the text face, is marked as the page's results are.
   assert.match(exampleHtml('X', { input: [] }, 'a\n  b', { keep: true, sans: true }), /<pre class="worked-text keep-lines sans-text">/);
-  assert.match(ONE_POSSIBLE_RESULT, /^\(One possible result: .*\)$/);
+  // A result that follows random numbers is said to be one of many beside the result, not inside it: the <pre>
+  // holds what was printed and nothing else.
+  const byChance = exampleHtml('X', { input: [], chance: true }, 'heads');
+  assert.match(byChance, /<pre class="worked-text"><code>heads<\/code><\/pre> <p class="result-note">One possible result: [^<]*<\/p><\/div>/);
+  assert.doesNotMatch(exampleHtml('X', { input: [] }, 'heads'), /result-note/);
+  assert.equal(chanceNoteHtml(true), `<p class="result-note">${ONE_POSSIBLE_RESULT}</p>`);
+  assert.equal(chanceNoteHtml(false), '');
+  assert.equal(chanceNoteHtml(undefined), '');
 });
 
 test('the formats of a file field are read from the list its file picker is given', () => {

@@ -16,7 +16,7 @@ import { pagePlatform, refusalForPage, runForPage, samplesOf, takesFixture, type
 import { fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, notNamesOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, exampleValue, excerpt, fileNoteText, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, ONE_POSSIBLE_RESULT, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type FileNote, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type FileNote, type Worked } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -269,7 +269,7 @@ interface Shown {
   title?: string;
   /** The call an agent or a person at a terminal makes. */
   command: string;
-  /** What it prints: the tool's text, cut if long, and marked if it is one of many possible. */
+  /** What it prints: the tool's text, cut if long. */
   output: string;
   /** The same in plain terms, for the block under the form. */
   worked: Worked;
@@ -297,14 +297,15 @@ function shownAs(tool: Tool, command: string, title: string | undefined, args: R
   }
   const line = parts.join(' ');
   if (line.length > longest) return undefined;
-  // A result that follows the dice says so, wherever the page shows it; its title says what the tool's test
-  // checks ("random: checks shape only"), which is nothing a visitor needs.
-  const output = ran.chance ? `${excerpt(ran.text)}\n${ONE_POSSIBLE_RESULT}` : excerpt(ran.text);
+  // A result that follows the dice says so beside it, wherever the page shows it (chance, drawn by chanceNoteHtml):
+  // the output is what the command printed and no more. Its title says what the tool's test checks ("random:
+  // checks shape only"), which is nothing a visitor needs.
+  const output = excerpt(ran.text);
   // Counted as a browser will read the command back out of the page (see carriedExample).
   const lines = line.replace(/\r\n?/g, '\n').split('\n').length;
   return {
     ...(title && !ran.chance ? { title } : {}), command: line, output, ran,
-    worked: { ...(title && !ran.chance ? { title } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}) },
+    worked: { ...(title && !ran.chance ? { title } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}), ...(ran.chance ? { chance: true } : {}) },
   };
 }
 
@@ -446,7 +447,7 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
   const firstText = first && `$ ${first.command}${first.output ? `\n${first.output}` : ''}`;
   const more = shown.slice(1).map((example) => {
     const out = outputHtml(example.output);
-    return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}${example.output ? `\n${out.html}` : ''}</code></pre>`
+    return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}${example.output ? `\n${out.html}` : ''}</code></pre>${chanceNoteHtml(example.worked.chance)}`
       + exampleFiles('Input', Object.values(example.ran.inputs).flat().map(fileNoteText)) + exampleFiles('Result', example.ran.outputs.map(fileNoteText)) + '</div>';
   }).join('');
   const fileFields = params.filter(([, param]) => param.type === 'file');
@@ -499,7 +500,7 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
   return head(pageId, name, blurb, note, tool.id) + bench(pageId, name, tool)
     // The first example in plain terms, drawn from what #details carries, as the browser draws it (tool-page.ts).
     + (worked ? exampleHtml(name, worked.example, worked.output, layout) : '')
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${chanceNoteHtml(worked?.example.chance)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
     + shown.html;
 }
 
@@ -672,9 +673,9 @@ if (live) {
     if (shown.length) withOne += 1; else none.set(why!, (none.get(why!) ?? 0) + 1);
     // Held here as well as by test/page-examples.test.ts: nothing a page shows reached the network or drew
     // randomness that was not from the fixed sequence, and a result drawn with random numbers says it is one of many.
-    for (const { ran, output } of shown) {
+    for (const { ran, worked } of shown) {
       if (ran.uses.network || ran.uses.unpinned) throw new Error(`prerender: /${pageId} shows an example that was not pinned: ${JSON.stringify(ran.uses)}`);
-      if (ran.chance !== output.endsWith(ONE_POSSIBLE_RESULT)) throw new Error(`prerender: /${pageId} shows a result that follows random numbers without saying so`);
+      if (ran.chance !== !!worked.chance) throw new Error(`prerender: /${pageId} shows a result that follows random numbers without saying so`);
     }
     return { page: pageId, tool: tool.id, section: placeOf(tool.id)?.section.title, shown: shown.length, ...(why ? { why } : {}), uses: shown.map(({ ran }) => ({ ...ran.uses, chance: ran.chance })), files: shown.some(({ ran }) => Object.keys(ran.inputs).length + ran.outputs.length > 0), limits: pageLimits.get(pageId)!.length };
   });

@@ -617,7 +617,12 @@ export function excerpt(text: string, whole = WHOLE_RESULT, kept = EXCERPT): str
  * Said under a worked example whose tool draws random numbers. The page was built with a fixed sequence in their
  * place (scripts/page-examples.ts), so it shows the same result on every build, and says that the result is one of many.
  */
-export const ONE_POSSIBLE_RESULT = '(One possible result: this tool uses random numbers, so every run gives another. This run used a fixed sequence in their place.)';
+export const ONE_POSSIBLE_RESULT = 'One possible result: this tool uses random numbers, so every run gives another. This run used a fixed sequence in their place.';
+/**
+ * The line as the page shows it: beside the result, never inside it. The box above it holds what the command
+ * printed and nothing else, so a reader (or an agent reading the page) does not take the line for the tool's output.
+ */
+export const chanceNoteHtml = (chance: boolean | undefined): string => (chance ? `<p class="result-note">${esc(ONE_POSSIBLE_RESULT)}</p>` : '');
 
 /** How a value an example sets reads beside its field's label: a tick box as the form shows it, an empty text said in words. */
 export const exampleValue = (value: unknown, param?: Pick<Param, 'type' | 'valueLabels'>): string => {
@@ -635,6 +640,8 @@ export interface Worked {
   input: [label: string, value: string][];
   /** The files that came out, each as fileNoteText gives it. */
   files?: string[];
+  /** True when the result follows random numbers, so the page says it is one of many (chanceNoteHtml). */
+  chance?: boolean;
   /** How many lines the command takes in data-first, when a value in it runs over several (line ends counted as carriedExample reads them): the output starts after them. */
   commandLines?: number;
 }
@@ -650,7 +657,7 @@ export function exampleHtml(name: string, example: Worked, output: string, { kee
   const files = example.files?.length ? ` <ul class="worked-files">${example.files.map((file) => `<li>${esc(file)}</li>`).join(' ')}</ul>` : '';
   return `<section class="worked"><h2>${esc(name)} example</h2>${example.title ? ` <p class="worked-title">${esc(capitalFirst(example.title))}.</p>` : ''}`
     + ` <div class="worked-io"><div class="worked-in"><p class="eyebrow">Input</p>${rows ? ` <dl>${rows}</dl>` : ''}</div>`
-    + ` <div class="worked-out"><p class="eyebrow">Result</p>${output ? ` <pre class="worked-text${keep || out.keep ? ' keep-lines' : ''}${sans ? ' sans-text' : ''}"><code>${out.html}</code></pre>` : ''}${files}</div></div></section>`;
+    + ` <div class="worked-out"><p class="eyebrow">Result</p>${output ? ` <pre class="worked-text${keep || out.keep ? ' keep-lines' : ''}${sans ? ' sans-text' : ''}"><code>${out.html}</code></pre>` : ''}${files}${example.chance ? ` ${chanceNoteHtml(true)}` : ''}</div></div></section>`;
 }
 
 /**

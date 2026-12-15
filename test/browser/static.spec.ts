@@ -9,7 +9,7 @@ import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { openingFields } from '../../web/src/labels.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, esc, exampleHtml, homeTitle, keepsLines, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, homeTitle, keepsLines, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
@@ -653,8 +653,10 @@ test('the licence and credit notes of a tool or app are in its pre-built page, a
     for (const id of pages) {
       const box = agentBox(`${id}.html`);
       expect(box, `${id}.html has an agent box`).toContain('<pre class="cli agent-cli');
-      // Everything after the box of code is the notes, and nothing else.
-      expect(box.slice(box.indexOf('</pre>') + '</pre>'.length), `${id}.html`).toBe(notes);
+      // Everything after the box of code is the notes and nothing else, but for the line that says a result
+      // drawn with random numbers is one of many (the test of the worked examples holds where that line stands).
+      const after = box.slice(box.indexOf('</pre>') + '</pre>'.length);
+      expect(after.startsWith(chanceNoteHtml(true)) ? after.slice(chanceNoteHtml(true).length) : after, `${id}.html`).toBe(notes);
     }
     if (notes) { withNotes += pages.length; kinds.add(notes); }
   }
@@ -704,6 +706,7 @@ test('every tool page names the fields of its form, and carries its worked examp
   ];
   let blocks = 0;
   let withFiles = 0;
+  let chances = 0;
   for (const { id, name, tool, preset } of toolPages) {
     const html = read(`${id}.html`);
     // Under "Input", until the form is drawn there: the labels the form will show, not a line of filler.
@@ -727,13 +730,23 @@ test('every tool page names the fields of its form, and carries its worked examp
     // It comes straight after the form and before the agent box, and is the page's only one.
     expect(html.split('<section class="worked">').length, id).toBe(2);
     expect(html, id).toContain(`</section>${block}<section class="tool-more">`);
-    // A result that follows random numbers says so wherever it is shown.
-    expect(plain(block!).includes(ONE_POSSIBLE_RESULT), id).toBe(unescape(carried[1]!).endsWith(ONE_POSSIBLE_RESULT));
+    // A result that follows random numbers says so wherever it is shown: in the block and under the agent box,
+    // beside the result and never inside it, since the command prints no such line.
+    const chance = !!held!.example.chance;
+    const note = chanceNoteHtml(true);
+    expect(block!.includes(note), id).toBe(chance);
+    const agentBox = html.match(/<pre class="cli agent-cli[^"]*"><code>[\s\S]*?<\/code><\/pre>(<p class="result-note">[^<]*<\/p>)?/)!;
+    expect(agentBox[1], id).toBe(chance ? note : undefined);
+    expect(unescape(carried[1]!), id).not.toContain(ONE_POSSIBLE_RESULT);
+    expect([...html.matchAll(/<pre[\s\S]*?<\/pre>/g)].filter((box) => box[0].includes('One possible result')), id).toEqual([]);
+    if (chance) chances += 1;
     blocks += 1;
     if (held!.example.files?.length) withFiles += 1;
   }
   // Most tool pages have one, and the tools that work on files are among them (they had none before).
   expect(blocks).toBeGreaterThan(1500);
+  // The pickers, dice and shufflers among them.
+  expect(chances).toBeGreaterThan(10);
   expect(withFiles).toBeGreaterThan(300);
   // A tool that works on files says what its fields take, from the list its file picker is given.
   expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');

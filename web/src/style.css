@@ -424,6 +424,9 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .worked-text { margin: 10px 0 0; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .worked-text.keep-lines { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
 .worked-text.sans-text { font-family: var(--sans); }
+/* Said beside a result that follows random numbers: prose, not part of what was printed. */
+.result-note { margin: 10px 0 0; font: 13px/1.5 var(--sans); color: var(--text-2); max-width: 72ch; }
+.details .example .result-note { margin: 8px 0 0; }
 .worked-files { margin: 10px 0 0; padding: 0; list-style: none; font: 13px/1.6 var(--mono); overflow-wrap: anywhere; }
 /* Before the script draws the form: the names of the fields it will hold, set as the form sets its labels. */
 .field-names { margin: 0; padding: 0; list-style: none; }

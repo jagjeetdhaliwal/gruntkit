@@ -15,7 +15,7 @@ import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION 
 import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { agentCliHtml, alsoCalledHtml, carriedExample, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
+import { agentCliHtml, alsoCalledHtml, carriedExample, chanceNoteHtml, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
@@ -648,6 +648,10 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   // Drawn as the page built ahead of time draws it (agentCliHtml), so the box reads the same before and after this script runs.
   const agentBox = sharedElement(agentCliHtml(example, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans }));
   const agentCode = agentBox.querySelector('code')!;
+  // Under the box while it holds the page's example of a tool that draws random numbers: that result is one of
+  // many. Taken away with the example, when the visitor's own run goes into the box (ownRun).
+  const agentNote = worked?.example.chance ? sharedElement(chanceNoteHtml(true)) : undefined;
+  const ownRun = (text: string) => { agentNote?.remove(); agentCode.textContent = text; };
   // A laid-out answer in the agent box (a times table, a two-column list) keeps its lines like the result does.
   const agentLayout = () => {
     const text = agentCode.textContent ?? '';
@@ -833,7 +837,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     };
     try { random = text !== undefined && (await still()) !== (await still()); } catch { random = false; }
     again.hidden = !random || seeded(args);
-    if (random && last) { agentCode.textContent = agentText(args, last.text); sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout(); }
+    if (random && last) { ownRun(agentText(args, last.text)); sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout(); }
   };
   // A TOTP code for "now" changes every period: it is worked out again each second while it is on screen.
   let tick: ReturnType<typeof setInterval> | undefined;
@@ -915,7 +919,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       bar.dataset.state = 'ok';
       copyResult.disabled = copyJson.disabled = false;
       again.hidden = !random || seeded(args);
-      agentCode.textContent = agentText(args, result.text);
+      ownRun(agentText(args, result.text));
       sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
       void checkRandom(args, result.text);
       if (tool.id === 'totp-generator') {
@@ -943,7 +947,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       // The run on opening, before anything is typed, leaves the worked example in place: a refusal of the
       // empty form is no example of how to call the tool.
       if (!touched) return;
-      agentCode.textContent = error instanceof UnsupportedError ? `$ ${cliCommand(tool, args)}` : `$ ${cliCommand(tool, args)}\n${message}`;
+      ownRun(error instanceof UnsupportedError ? `$ ${cliCommand(tool, args)}` : `$ ${cliCommand(tool, args)}\n${message}`);
       sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout();
     }
   }
@@ -1157,7 +1161,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
-        agentBox,
+        agentBox, agentNote ?? '',
         shared(toolNoticesHtml(tool, FFMPEG))),
       related(pageId, tool.id), shared(presetsHtml(pageId, tool.id))),
     staticDetails(pageId),
