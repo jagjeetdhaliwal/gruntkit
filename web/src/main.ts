@@ -14,7 +14,7 @@ import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
-import { HOME_DESCRIPTION, NOT_FOUND_TITLE, homeTitle, namedTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
+import { HOME_DESCRIPTION, NOT_FOUND_TITLE, PAGE_META, homeTitle, namedTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
 
 const main = document.getElementById('main')!;
 /** The address the site was opened at: the page built ahead of time (scripts/prerender.ts) is that address's page. */
@@ -146,6 +146,8 @@ async function route() {
     renderCategory(main, section);
     trail = [[section.title]];
   } else if (path === 'selftest' || path.startsWith('selftest/')) {
+    // Whichever tools it is asked to run, it is the one self-test page.
+    setMeta(PAGE_META.selftest.title, PAGE_META.selftest.description, '/selftest');
     const selftest = await pageCode(() => import('./selftest-page.ts'), current);
     if (!selftest || !current()) return;
     const { renderSelftest } = selftest;
@@ -155,26 +157,26 @@ async function route() {
     await renderSelftest(main, loadAll, path.split('/')[1]?.split(','));
     return;
   } else if (path === 'agents') {
-    setMeta('For agents · Gruntkit', 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', '/agents');
+    setMeta(PAGE_META.agents.title, PAGE_META.agents.description, '/agents');
     const pages = await pageCode(() => import('./pages.ts'), current);
     if (!pages || !current()) return;
     pages.renderAgents(main);
     trail = [['For agents']];
   } else if (path === 'recent') {
-    setMeta('Recent · Gruntkit', 'The tools you opened lately, kept in this browser only.', '/recent');
+    setMeta(PAGE_META.recent.title, PAGE_META.recent.description, '/recent');
     const pages = await pageCode(() => import('./pages.ts'), current);
     if (!pages || !current()) return;
     cleanup = pages.renderRecent(main);
     trail = [['Recent']];
   } else if (path === 'favourites') {
-    setMeta('Favourites · Gruntkit', 'Your starred tools: reorder them, remove them, or export them to another browser.', '/favourites');
+    setMeta(PAGE_META.favourites.title, PAGE_META.favourites.description, '/favourites');
     trail = [['Favourites']];
     main.replaceChildren(h('p', { className: 'note', textContent: 'Loading…' }));
     const manage = await pageCode(() => import('./manage.ts'), current);
     if (!manage || !current()) return;
     cleanup = manage.renderManage(main);
   } else if (path === 'your-data') {
-    setMeta('Your data · Gruntkit', 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', '/your-data');
+    setMeta(PAGE_META['your-data'].title, PAGE_META['your-data'].description, '/your-data');
     const pages = await pageCode(() => import('./pages.ts'), current);
     if (!pages || !current()) return;
     cleanup = pages.renderYourData(main);

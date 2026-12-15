@@ -67,6 +67,9 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     },
     { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
     { path: '/agents', h1: 'For agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
+    // The two lists that live in this browser only: their head is the site's, whatever the lists hold.
+    { path: '/recent', h1: 'Recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.' },
+    { path: '/favourites', h1: 'Favourites', title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.' },
     { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main .lede')).toHaveText('There is no page at this address.') },
   ];
   for (const entry of cases) {
@@ -91,6 +94,13 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     // The page's own code has arrived and drawn it before the next one is asked for.
     await expect(page.locator('main h1')).toHaveText(entry.h1);
   }
+  // The self-test, reached from a tool's page, has its own title, description and address, not that tool's.
+  await openPage(page, '/pdf-merge');
+  await page.evaluate(() => { const link = document.createElement('a'); link.href = '/selftest/base64-encode'; link.textContent = 'go'; document.querySelector('main')!.append(link); link.click(); });
+  await expect(page).toHaveURL('/selftest/base64-encode');
+  await expect.poll(async () => { const now = await head(page); return { title: now.title, description: now.description, canonical: now.canonical }; }, 'the self-test by a link')
+    .toEqual({ title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.', canonical: `${SITE}/selftest` });
+  await expect(page.locator('main h1')).toHaveText('Self-test');
   // The home page: only what will survive its redesign.
   await openPage(page, '/');
   await expect(page).toHaveTitle(homeTitle());

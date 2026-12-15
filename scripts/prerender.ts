@@ -13,7 +13,7 @@ import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { agentCliHtml, alsoCalledHtml, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, NOT_FOUND_TITLE, PERSONAL_PAGES } from '../web/src/views.ts';
+import { agentCliHtml, alsoCalledHtml, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -390,19 +390,19 @@ writeFileSync(new URL('index.html', dist), page(home));
 // (the version, the counts, the size of the MCP listing), so the page built here and the live one are the same.
 const { agentsHtml } = await import('../web/src/agents-view.ts');
 add({
-  path: 'agents', kind: 'page', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
+  path: 'agents', kind: 'page', ...PAGE_META.agents, trail: [['For agents']],
   body: agentsHtml(facts),
 });
 // Your data: the body is made by the function the browser uses (web/src/your-data-view.ts); the browser then fills in
 // the sizes and the buttons, which only it can.
 add({
-  path: 'your-data', kind: 'page', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
+  path: 'your-data', kind: 'page', ...PAGE_META['your-data'], trail: [['Your data']],
   body: yourDataHtml(),
 });
 // Personal lists: they exist only in the visitor's browser, so they are not for search engines.
-add({ path: 'recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.', index: false, trail: [['Recent']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.recent.title, PERSONAL_PAGES.recent.lede)}</div>` });
-add({ path: 'favourites', title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.', index: false, trail: [['Favourites']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.favourites.title, PERSONAL_PAGES.favourites.lede)}</div>` });
-add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.', index: false, trail: [['Self-test']], body: '<h1 class="tool-title">Self-test</h1>' });
+add({ path: 'recent', ...PAGE_META.recent, index: false, trail: [['Recent']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.recent.title, PERSONAL_PAGES.recent.lede)}</div>` });
+add({ path: 'favourites', ...PAGE_META.favourites, index: false, trail: [['Favourites']], body: `<div class="prose">${pageHeadHtml(PERSONAL_PAGES.favourites.title, PERSONAL_PAGES.favourites.lede)}</div>` });
+add({ path: 'selftest', ...PAGE_META.selftest, index: false, trail: [['Self-test']], body: '<h1 class="tool-title">Self-test</h1>' });
 
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
 // The page for an address the site does not have, served with status 404 at whatever was asked for: it has no

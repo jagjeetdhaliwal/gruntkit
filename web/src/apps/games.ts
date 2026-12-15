@@ -1,7 +1,7 @@
 // Game-night apps: a tally counter, a scoreboard, a chess clock and a bingo caller.
 // Counts and scores are kept in this browser only; draws use the device's secure
 // random generator; nothing is sent anywhere.
-import { KEYS, PREFIX, readSetting, writeSetting } from '../storage.ts';
+import { KEYS, SESSION_KEYS, readSetting, writeSetting } from '../storage.ts';
 import { Scope, button, check, clock, controlKeys, field, h, note, numberInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
 import { bingoCallerMeta, chessClockMeta, scoreboardMeta, tallyCounterMeta } from './games-meta.ts';
 import { makeChime, titleKeeper } from './timers.ts';
@@ -309,7 +309,7 @@ export const bingoCaller: WebApp = {
     let stopAuto: (() => void) | undefined;
     const cells = new Map<number, HTMLElement>();
     // The game in progress outlives a reload of this tab (sessionStorage: gone when the tab closes).
-    const SAVED = `${PREFIX}bingo`;
+    const SAVED = SESSION_KEYS.bingo;
     const save = () => {
       try { sessionStorage.setItem(SAVED, JSON.stringify({ balls, called })); } catch { /* storage off: just forget */ }
     };

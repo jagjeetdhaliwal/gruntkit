@@ -3,14 +3,14 @@
 // licence notes, the "Your data" page and the page for a missing address. test/browser/parity.spec.ts compares the
 // two renderings in a browser; these hold the functions themselves to their rules.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { aliases } from '../src/aliases.ts';
 import { MODELS, TOOL_MODELS } from '../src/engines/vision-ai/models.ts';
 import { listedIds } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
-import { KEYS } from '../web/src/storage.ts';
+import { KEYS, SESSION_KEYS } from '../web/src/storage.ts';
 import { agentCliHtml, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, type Entry } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 
@@ -125,7 +125,7 @@ test('each licence note belongs to an engine or app the site has, and a tool get
 });
 
 test('"Your data" lists every key the site stores under, once, and says what leaves the device', () => {
-  assert.deepEqual(KEPT.map((item) => item.key).sort(), Object.values(KEYS).sort());
+  assert.deepEqual(KEPT.map((item) => item.key).sort(), [...Object.values(KEYS), ...Object.values(SESSION_KEYS)].sort());
   assert.equal(new Set(KEPT.map((item) => item.what)).size, KEPT.length);
   const html = yourDataHtml();
   assert.deepEqual([...html.matchAll(/<h[12][^>]*>([^<]*)<\/h[12]>/g)].map((m) => m[1]), ['Your data', 'Kept in this browser', 'Downloaded AI models', 'What leaves your device', 'Erase everything']);
@@ -137,9 +137,39 @@ test('"Your data" lists every key the site stores under, once, and says what lea
   assert.equal((html.match(/data-live/g) ?? []).length, KEPT.length + 4);
   // "Works offline" is not claimed anywhere on the site (there is no service worker): see PROOFS in web/src/views.ts.
   assert.ok(!/offline/i.test(html));
-  // Every key an app or page writes is one of the listed ones: nothing stores under a name of its own.
-  const stray = readFileSync(new URL('../web/src/storage.ts', import.meta.url), 'utf8').match(/localStorage\.setItem\(['"`]/g);
-  assert.equal(stray, null);
+  // "Erase everything" says what goes: all that the page lists, the apps' work and the downloaded models included.
+  assert.match(plain(html), /Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models\./);
+});
+
+// "This is all of it" holds only while nothing stores under a name of its own. Every file of the site is read: the
+// two that write to the browser's stores are storage.ts (localStorage, under KEYS) and the bingo caller
+// (sessionStorage, under SESSION_KEYS), no key is written as a literal, the model cache is the only use of the Cache
+// API, and nothing uses IndexedDB or sets a cookie.
+test('nothing on the site stores under a name "Your data" does not list', () => {
+  const root = new URL('../web/src/', import.meta.url);
+  const files = (readdirSync(root, { recursive: true }) as string[]).filter((name) => name.endsWith('.ts') && !name.startsWith('generated'));
+  assert.ok(files.length > 100, 'the site\'s own code was read');
+  const using = (pattern: RegExp) => files.filter((name) => pattern.test(readFileSync(new URL(name, root), 'utf8'))).sort();
+  assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\.setItem\(/), ['apps/games.ts', 'storage.ts']);
+  assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\.setItem\(\s*['"`]/), []);
+  assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\[|\b(?:localStorage|sessionStorage)\.\w+\s*=[^=]/), []);
+  assert.match(readFileSync(new URL('apps/games.ts', root), 'utf8'), /const SAVED = SESSION_KEYS\.bingo;/);
+  assert.deepEqual(using(/\bcaches\.open\(/), ['vision-ai.ts']);
+  assert.deepEqual(using(/\bindexedDB\.open\(|document\.cookie\s*=[^=]/), []);
+});
+
+// "What leaves your device" names every request the site's own server answers for a tool: a route added to
+// web/worker.js without a line there fails here. (The other lines are requests to this site's files, and to
+// addresses the visitor types.)
+test('every request a tool makes to the site\'s server has a line under "What leaves your device"', () => {
+  const worker = readFileSync(new URL('../web/worker.js', import.meta.url), 'utf8');
+  const routes = [...new Set([...worker.matchAll(/\/api\/([a-z]+)/g)].map((m) => m[1]!))].sort();
+  const lines: Record<string, string> = { pwned: 'Breach checks.', rates: 'Exchange rates.', search: 'Search suggestions.' };
+  assert.deepEqual(routes, Object.keys(lines).sort());
+  const titles = LEAVES.map(([title]) => title);
+  for (const route of routes) assert.ok(titles.includes(lines[route]!), route);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const [title, text] of LEAVES) assert.ok(title.endsWith('.') && text.endsWith('.') && text.length > 40, title);
 });
 
 test('the page for a missing address has one heading, one sentence, a place for suggestions and a way home', () => {

@@ -110,7 +110,7 @@ export function renderYourData(main: HTMLElement): () => void {
 
   const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
   const no = h('button', { type: 'button', className: 'btn', textContent: 'Keep it' });
-  confirmBox.append(h('p', { textContent: 'Erase your theme, sidebar setting, recent tools and favourites from this browser? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
+  confirmBox.append(h('p', { textContent: 'Erase everything listed on this page from this browser: your settings, recent tools and favourites, what you made in the apps (drawings, lists, boards, decks, documents) and any downloaded AI models? This cannot be undone.' }), h('div', { className: 'actions' }, yes, no));
   erase.addEventListener('click', () => { confirmBox.hidden = false; erase.hidden = true; no.focus(); });
   no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
   yes.addEventListener('click', () => {

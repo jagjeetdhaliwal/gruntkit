@@ -1,4 +1,5 @@
-// Everything the site keeps in this browser, under one versioned key prefix.
+// Everything the site keeps in this browser, under one versioned key prefix: KEYS in localStorage, and
+// SESSION_KEYS in sessionStorage, which the browser empties when the tab closes.
 // The "Your data" page lists these keys and their sizes; nothing else is stored here. (The AI image tools keep
 // their downloaded models in the Cache API, which that page lists and erases too: see web/src/vision-ai.ts.)
 
@@ -24,6 +25,11 @@ export const KEYS = {
   latex: `${PREFIX}latex`,
   soundMeter: `${PREFIX}sound-meter`,
   epubReader: `${PREFIX}epub-reader`,
+} as const;
+
+/** Kept only until the tab closes (sessionStorage): a game in progress that should outlive a reload, no longer. */
+export const SESSION_KEYS = {
+  bingo: `${PREFIX}bingo`,
 } as const;
 
 export const RECENT_LIMIT = 20;
@@ -109,28 +115,41 @@ export function toggleFavourite(id: string): boolean {
 
 export interface StoredEntry { key: string; bytes: number }
 
-/** Every localStorage entry on this site, with its size as UTF-8 (key plus value). */
+/** The two places a page can keep text in this browser: one lasts, the other goes when the tab closes. */
+const stores = (): Storage[] => {
+  const out: Storage[] = [];
+  for (const get of [() => localStorage, () => sessionStorage]) {
+    try { out.push(get()); } catch { /* storage switched off: nothing is kept there */ }
+  }
+  return out;
+};
+
+/** Every entry this site has in localStorage and sessionStorage, with its size as UTF-8 (key plus value). */
 export function stored(): StoredEntry[] {
   const out: StoredEntry[] = [];
-  try {
-    const encoder = new TextEncoder();
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key === null) continue;
-      out.push({ key, bytes: encoder.encode(key).length + encoder.encode(localStorage.getItem(key) ?? '').length });
+  const encoder = new TextEncoder();
+  for (const store of stores()) {
+    try {
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key === null) continue;
+        out.push({ key, bytes: encoder.encode(key).length + encoder.encode(store.getItem(key) ?? '').length });
+      }
+    } catch {
+      // Storage switched off: nothing is stored.
     }
-  } catch {
-    // Storage switched off: nothing is stored.
   }
   return out.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** Remove everything this site keeps in the browser. */
+/** Remove everything this site keeps in the browser's storage, what lasts and what would go with the tab alike. */
 export function eraseAll(): void {
-  try {
-    localStorage.clear();
-  } catch {
-    // Nothing to clear.
+  for (const store of stores()) {
+    try {
+      store.clear();
+    } catch {
+      // Nothing to clear.
+    }
   }
   dispatchEvent(new CustomEvent(CHANGED, { detail: '*' }));
 }

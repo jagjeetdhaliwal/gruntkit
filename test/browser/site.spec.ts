@@ -406,6 +406,9 @@ test('Your data lists what is stored with its real size, and erases it after ask
   await page.evaluate(() => {
     localStorage.setItem('gruntkit:v1:favourites', JSON.stringify(['text-stats']));
     localStorage.setItem('gruntkit:v1:theme', 'dark');
+    // Something made in an app, and the one thing kept only until the tab closes: both are listed, and both go.
+    localStorage.setItem('gruntkit:v1:kanban', '{"columns":[]}');
+    sessionStorage.setItem('gruntkit:v1:bingo', '{"balls":75,"called":[7]}');
   });
   page.on('dialog', () => { throw new Error('Your data must not use a browser dialog'); });
   await openPage(page, '/your-data');
@@ -416,16 +419,25 @@ test('Your data lists what is stored with its real size, and erases it after ask
   await expect(row('Favourites').locator('.kept-size')).toHaveText(`${favourites} bytes`);
   await expect(row('Theme').locator('.kept-size')).toHaveText(`${theme} bytes`);
   await expect(row('Recently visited tools').locator('.kept-size')).toHaveText('Not stored');
-  await expect(page.locator('.erase-box')).toContainText(`${favourites + theme} bytes are stored here.`);
+  const kanban = bytes('gruntkit:v1:kanban', '{"columns":[]}');
+  const bingo = bytes('gruntkit:v1:bingo', '{"balls":75,"called":[7]}');
+  await expect(row('Kanban board').locator('.kept-size')).toHaveText(`${kanban} bytes`);
+  await expect(row('Bingo game').locator('.kept-size')).toHaveText(`${bingo} bytes`);
+  await expect(page.locator('.erase-box')).toContainText(`${favourites + theme + kanban + bingo} bytes are stored here.`);
+  // What erasing removes is said before the button, and again when it asks: the apps' work goes too.
+  await expect(page.locator('.erase-box')).toContainText('Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models.');
 
   await page.getByRole('button', { name: 'Erase all' }).click();
+  await expect(page.locator('.confirm')).toContainText('what you made in the apps (drawings, lists, boards, decks, documents) and any downloaded AI models');
   await page.getByRole('button', { name: 'Keep it' }).click();
   expect(await stored(page, 'favourites')).not.toBeNull();
+  expect(await stored(page, 'kanban')).not.toBeNull();
   await page.getByRole('button', { name: 'Erase all' }).click();
   await page.getByRole('button', { name: 'Yes, erase everything' }).click();
   await expect(page.locator('.erase-box')).toContainText('Nothing is stored here.');
   await expect(page.getByText('Erased. This browser now keeps nothing for Gruntkit.')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  await expect(row('Bingo game').locator('.kept-size')).toHaveText('Not stored');
   await expect(page.getByRole('button', { name: 'Erase all' })).toBeDisabled();
   // The theme went back to following the device.
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);

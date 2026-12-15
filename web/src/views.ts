@@ -361,8 +361,14 @@ const PROOF_ICONS = {
 export const LEAVES: [title: string, text: string][] = [
   ['Search suggestions.', 'When you describe a job in a few words that match no tool well, or choose “Describe it, and we’ll find the tool”, the words you typed go to our search service so it can suggest tools. Short searches stay on your device, and files are never sent. Our search service runs on Cloudflare, which hosts this site.'],
   ['Breach checks.', 'Only if you press “Check against known breaches” on the password checker: the first 5 characters of the password’s SHA-1 fingerprint go to our server, which asks Have I Been Pwned’s Pwned Passwords for every fingerprint starting with them, and your browser looks for the password’s own fingerprint in that list. The password itself, and the rest of its fingerprint, never leave your device.'],
-  ['Requests you send with the HTTP client.', 'They go to the address you enter, as you wrote them.'],
-  ['Page requests.', 'Like any web host, Cloudflare sees which pages are loaded.'],
+  // src/engines/money/rates-fetch.ts (RATES_PATH is every request there is) and /api/rates in web/worker.js.
+  ['Exchange rates.', 'The currency tools get their rates from our server, which gets them from Frankfurter, a free service that publishes central banks’ reference rates. The request names only the table wanted: the latest rates, one day’s, or one currency’s history. The amounts you enter never leave your device.'],
+  // src/engines/developer/dbip.ts and web/src/ip-tables.ts: the country table whole, the city table in blocks.
+  ['IP address lookups.', 'The IP geolocation tool finds a country in a table it downloads whole, so nothing about the address is sent. A city lookup also fetches two small pieces of a larger table: the piece that covers the address (one of about 1,800) and the piece that holds its city (a group of about 500 places). Our host sees which pieces were read, never the address itself.'],
+  // web/src/apps/gpx-viewer.ts: the basemap is one file on this site, read with range requests.
+  ['Map pieces.', 'The GPX viewer draws your track on a world map kept on this site and fetches only the pieces of the map it shows. Our host sees which pieces, so roughly which part of the world is on screen. The track itself is never sent.'],
+  ['Requests you send with the HTTP client or the WebSocket tester.', 'They go to the address you enter, as you wrote them.'],
+  ['Page requests.', 'Like any web host, Cloudflare sees which pages are loaded, and which files a tool downloads to do its work, such as an AI model or one language’s dictionary.'],
 ];
 
 // Each one checked: tools run in the page (no uploads); there are no accounts or
@@ -569,6 +575,17 @@ export function agentCliHtml(text: string, { keep = false, sans = false }: { kee
 export const PERSONAL_PAGES = {
   recent: { title: 'Recent', lede: 'The last 20 tools you opened, kept in this browser only. Search ranks them a little higher.' },
   favourites: { title: 'Favourites', lede: 'The tools you starred, in the order they appear on the home page and in the sidebar. They are kept in this browser only; export them to move them to another.' },
+} as const;
+/**
+ * The <title> and description of the site's own pages, written once: scripts/prerender.ts puts them in the page
+ * built ahead of time and web/src/main.ts sets them when the page is reached from another.
+ */
+export const PAGE_META = {
+  agents: { title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
+  'your-data': { title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
+  recent: { title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.' },
+  favourites: { title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.' },
+  selftest: { title: 'Self-test · Gruntkit', description: 'Runs every tool’s worked examples in this browser.' },
 } as const;
 export const pageHeadHtml = (title: string, lede: string): string =>
   `<div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>`;

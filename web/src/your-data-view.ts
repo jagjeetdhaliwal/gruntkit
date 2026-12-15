@@ -3,9 +3,11 @@
 // compares them. What only a browser can know is left to it, in the parts marked data-live: how many bytes each
 // thing takes here, anything else found in this site's storage, the models downloaded, and the buttons that erase.
 //
-// Every statement was checked against the code: KEPT against the keys of web/src/storage.ts (test/your-data.test.ts
-// fails when a key has no row), and "What leaves your device" is LEAVES in web/src/views.ts.
-import { KEYS } from './storage.ts';
+// Every statement was checked against the code: KEPT against the keys of web/src/storage.ts (test/page-views.test.ts
+// fails when a key has no row, or when a page or app stores under a name that is not one of them), and "What leaves
+// your device" is LEAVES in web/src/views.ts. "Erase all" empties both of the browser's stores and the model cache
+// (eraseAll in storage.ts, then eraseModels), so what it says it removes is everything the page lists.
+import { KEYS, SESSION_KEYS } from './storage.ts';
 import { LEAVES, esc } from './views.ts';
 
 /** One thing the site keeps in this browser: its storage key, what it is, why it is kept, and where to clear it. */
@@ -31,6 +33,8 @@ export const KEPT: Kept[] = [
   { key: KEYS.latex, what: 'LaTeX document', why: 'Your document, when it differs from the sample.', where: 'Clear it in the LaTeX editor', href: '/latex-editor' },
   { key: KEYS.epubReader, what: 'EPUB reader', why: 'Your text size and page colours, and the section you reached in each book (by its title, not its text).', where: 'Open the EPUB reader', href: '/epub-reader' },
   { key: KEYS.soundMeter, what: 'Sound meter calibration', why: 'The level you set for your microphone, when it is not the standard 100.', where: 'Set it back to 100 in the sound meter', href: '/sound-meter' },
+  // The one thing kept in sessionStorage: the browser drops it when the tab closes.
+  { key: SESSION_KEYS.bingo, what: 'Bingo game', why: 'The numbers called so far, so a reload does not lose the game. The browser drops it when you close the tab.', where: 'Start a new game in the bingo caller', href: '/bingo-caller' },
 ];
 
 /**
@@ -52,6 +56,6 @@ export function yourDataHtml(): string {
     + '<div data-live id="kept-models"></div></section>'
     + `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`
     + '<section class="erase-box"><div><h2>Erase everything</h2>'
-    + '<p><span data-live id="kept-total"></span> Erasing resets the theme and sidebar and removes your history and favourites.</p><p class="small" aria-live="polite" data-live id="erase-said"></p></div>'
+    + '<p><span data-live id="kept-total"></span> Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models.</p><p class="small" aria-live="polite" data-live id="erase-said"></p></div>'
     + '<div data-live id="erase-buttons"></div></section></div>';
 }
