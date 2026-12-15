@@ -801,11 +801,13 @@ test('every tool page names the fields of its form, and carries its worked examp
   expect(withFiles).toBeGreaterThan(300);
   // The calculators whose formula a test holds to the code, and the converters that work from the table of units.
   expect(formulaPages).toBeGreaterThanOrEqual(80);
-  expect(conversionPages).toBeGreaterThanOrEqual(30);
+  expect(conversionPages).toBeGreaterThanOrEqual(31);
+  // The converter for any unit fixes no pair and no kind, so it lists the kinds it converts and the units of each.
+  expect(read('unit-converter.html')).toContain('<h2>Unit Converter units</h2> <dl class="formula-where"><div><dt>Length</dt> <dd>metre (m), kilometre (km), ');
   expect(read('kg-to-lbs.html')).toContain('<h2>Kilograms to pounds formula</h2> <p class="formula">1 kg ≈ 2.20462 lb</p>');
   expect(read('celsius-to-fahrenheit.html')).toContain('<p class="formula">°F = °C × 9/5 + 32</p>');
   expect(read('loan-calculator.html')).toContain('<h2>Loan Calculator formula</h2> <p class="formula">M = P × r ÷ (1 − (1 + r)^−n)</p>');
-  expect(read('unit-converter.html')).not.toContain('class="facts"');
+  expect(read('word-counter.html')).not.toContain('class="facts"');
   // A tool that works on files says what its fields take, from the list its file picker is given.
   expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');
   expect(read('word-counter.html')).not.toContain('formats</h2>');

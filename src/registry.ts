@@ -151,6 +151,8 @@ export interface Conversion {
   units?: { base: UnitWords; rows: (ConversionRun & { unit: UnitWords })[] };
   /** Every pair of a kind whose units do not start at the same zero (temperature), as rules. */
   rules?: UnitRelation[];
+  /** For a converter whose arguments fix neither a pair nor a kind: every kind of unit it converts, with the units of each. */
+  kinds?: { kind: string; units: UnitWords[] }[];
   /** Reads a run's `data`: the converted figure, and a note to put beside it (π/6 for 0.523599 rad). */
   read(data: unknown): { result: string; exact: boolean; note?: string };
 }

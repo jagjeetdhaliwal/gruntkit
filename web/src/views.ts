@@ -549,7 +549,13 @@ export interface ConversionFacts {
   units?: { base: UnitWords; rows: [name: string, symbol: string, result: string][] };
   /** Every pair of a kind whose scales start at different zeros. */
   rules?: UnitRelation[];
+  /** Every kind of unit a converter for any unit takes, and the units of each as "name (sign)". */
+  kinds?: [kind: string, units: string][];
 }
+
+/** A converter's kinds of unit as its page carries them: each kind with its units as "metre (m), kilometre (km)". */
+export const kindRows = (kinds: { kind: string; units: UnitWords[] }[]): [kind: string, units: string][] =>
+  kinds.map(({ kind, units }) => [kind, units.map((unit) => `${unit.name} (${unit.sign})`).join(', ')]);
 
 const STEP_WORDS: Record<ConversionStep['op'], string> = { '×': 'multiply by', '÷': 'divide by', '+': 'add', '−': 'subtract' };
 
@@ -574,8 +580,9 @@ const tableHtml = (head: string[], rows: string[][], classes = 'facts-table'): s
 
 /**
  * The conversion block of a converter page: for a pair of units its rule and a table of common values, for a kind
- * of unit its units (or, for temperature, the formula of every pair). `name` is the page's; a pair is headed by
- * its own units ("Kilograms to pounds formula").
+ * of unit its units (or, for temperature, the formula of every pair), and for the converter of any unit the kinds
+ * it converts with the units of each. `name` is the page's; a pair is headed by its own units ("Kilograms to
+ * pounds formula").
  */
 export function conversionHtml(name: string, facts: ConversionFacts): string {
   let html = '';
@@ -599,6 +606,10 @@ export function conversionHtml(name: string, facts: ConversionFacts): string {
     // Two columns, the first free to wrap, so a phone shows the formula without scrolling the table sideways.
     html += `<h2>${esc(name)} formulas</h2> ` + tableHtml(['Conversion', 'Formula'], facts.rules.map((rule) => [`${capitalFirst(rule.from.plural)} to ${rule.to.plural}`, ruleFormula(rule)]), 'facts-table facts-rules');
   }
+  if (facts.kinds) {
+    html += `<h2>${esc(name)} units</h2> <dl class="formula-where">${facts.kinds.map(([kind, units]) => `<div><dt>${esc(capitalFirst(kind))}</dt> <dd>${esc(units)}</dd></div>`).join(' ')}</dl>`
+      + ` <p class="note">A value converts between two units of the same kind.</p>`;
+  }
   return html ? `<section class="facts">${html}</section>` : '';
 }
 
@@ -607,7 +618,7 @@ export function carriedConversion(carried: string | undefined): ConversionFacts 
   if (carried === undefined) return undefined;
   try {
     const facts = JSON.parse(carried) as ConversionFacts;
-    return typeof facts.figures === 'number' && (facts.pair || facts.units || facts.rules) ? facts : undefined;
+    return typeof facts.figures === 'number' && (facts.pair || facts.units || facts.rules || facts.kinds) ? facts : undefined;
   } catch {
     return undefined;
   }

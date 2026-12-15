@@ -9,7 +9,7 @@ import { aliases } from '../src/aliases.ts';
 import { ROUNDED_FIGURES, UNIT_CATEGORIES } from '../src/engines/convert/units.ts';
 import { runTool, type Conversion, type Tool, type UnitRelation } from '../src/registry.ts';
 import { tools } from '../src/tools.ts';
-import { carriedConversion, conversionHtml, ruleFormula, ruleSentence, type ConversionFacts } from '../web/src/views.ts';
+import { carriedConversion, conversionHtml, kindRows, ruleFormula, ruleSentence, type ConversionFacts } from '../web/src/views.ts';
 import { evaluate } from './formula-eval.ts';
 
 const tool = (id: string): Tool => tools.find((each) => each.id === id)!;
@@ -158,6 +158,7 @@ async function factsFor(target: Tool, preset: Record<string, unknown>): Promise<
     facts.units = { base: plan.units.base, rows };
   }
   if (plan.rules) facts.rules = plan.rules;
+  if (plan.kinds) facts.kinds = kindRows(plan.kinds);
   return facts;
 }
 
@@ -168,7 +169,7 @@ const converterPages = [
 ];
 
 test('every converter page that fixes a pair or a kind of unit has its rule and a table, each figure the tool’s own', async () => {
-  const kinds = { pair: 0, units: 0, rules: 0, none: [] as string[] };
+  const kinds = { pair: 0, units: 0, rules: 0, kinds: [] as string[], none: [] as string[] };
   for (const page of converterPages) {
     const facts = await factsFor(page.target, page.preset);
     if (!facts) { kinds.none.push(page.id); continue; }
@@ -199,12 +200,35 @@ test('every converter page that fixes a pair or a kind of unit has its rule and 
       assert.match(html, new RegExp(`<h2>${page.name} units</h2>`));
     }
     if (facts.rules) kinds.rules += 1;
+    if (facts.kinds) kinds.kinds.push(page.id);
+    assert.equal([facts.pair, facts.units, facts.rules, facts.kinds].filter(Boolean).length, 1, `${page.id} has one block`);
   }
-  // The general converter fixes neither a pair nor a kind of unit: there is no one rule to give.
-  assert.deepEqual(kinds.none, ['unit-converter']);
+  // The general converter fixes neither a pair nor a kind of unit: there is no one rule to give, so it lists what it converts.
+  assert.deepEqual(kinds.kinds, ['unit-converter']);
+  assert.deepEqual(kinds.none, []);
   assert.ok(kinds.pair >= 22, `${kinds.pair} pair pages`);
   assert.equal(kinds.units, 7);
   assert.equal(kinds.rules, 1);
+});
+
+test('the converter for any unit lists every kind it converts, with the units each kind’s own page gives', async () => {
+  const facts = (await factsFor(general, {}))!;
+  assert.deepEqual(facts.kinds!.map(([kind]) => kind), UNIT_CATEGORIES);
+  for (const [kind, units] of facts.kinds!) {
+    const words = wordsOf(kind);
+    assert.equal(units, words.map((unit) => `${unit.name} (${unit.sign})`).join(', '), kind);
+    // The general converter takes each unit as the list writes it, and converts it to the first of its kind.
+    for (const unit of words) {
+      const { data } = await runTool(general, { value: 300, from: unit.sign, to: words[0]!.sign });
+      assert.equal((data as { category: string }).category, kind, `${unit.sign} is read as a unit of ${kind}`);
+    }
+  }
+  const text = plain(conversionHtml('Unit Converter', facts));
+  assert.match(text, /^Unit Converter units Length metre \(m\), kilometre \(km\), centimetre \(cm\), .* Temperature kelvin \(K\), degree Celsius \(°C\), .* A value converts between two units of the same kind\.$/);
+  // A page that fixes a unit, or a kind, gives that one's rule or units and not the whole list.
+  assert.equal(general.engine.conversion!({ from: 'kg' })?.kinds, undefined);
+  assert.equal(general.engine.conversion!({ category: 'length' })?.kinds, undefined);
+  assert.equal(tool('length-converter').engine.conversion!({ ...tool('length-converter').preset })?.kinds, undefined);
 });
 
 test('a pair’s block reads as it should: the rule, whether it is exact, and the table', async () => {

@@ -356,9 +356,10 @@ function piFactor(factor: Rational): string | undefined {
   return undefined;
 }
 
+const wordsOf = (unit: Unit): UnitWords => ({ symbol: unit.symbol, sign: SIGNS[unit.symbol] ?? unit.symbol, name: unit.name, plural: unit.plural });
+
 /** How one unit becomes another, in the steps a page gives: see UnitRelation. */
 function relate(source: Unit, target: Unit): UnitRelation {
-  const words = (unit: Unit): UnitWords => ({ symbol: unit.symbol, sign: SIGNS[unit.symbol] ?? unit.symbol, name: unit.name, plural: unit.plural });
   const factor = reduced(div(source.scale, target.scale));
   // target = source × factor + shift
   const shift = reduced(sub(mul(source.shift, factor), target.shift));
@@ -397,7 +398,7 @@ function relate(source: Unit, target: Unit): UnitRelation {
     steps.push(add(reduced(div(shift, factor))));
     if (scaled) steps.push(scaled);
   }
-  return { from: words(source), to: words(target), steps, exact };
+  return { from: wordsOf(source), to: wordsOf(target), steps, exact };
 }
 
 /** Engine.conversion for the converters that work from the table of units. `multiplesOfPi`: the converter reads π/6 as a value. */
@@ -417,6 +418,10 @@ function conversionOf(args: Args, multiplesOfPi: boolean): Conversion | undefine
     // "1 kg = 2.20462 lb" is the rule only where one unit is a fixed number of the other: 1 °C is not 33.8 °F a degree.
     const plain = relation.steps.every((step) => step.op === '×' || step.op === '÷');
     return { figures: ROUNDED_FIGURES, pair: { ...relation, ...(plain ? { one: run(1, ROUNDED_FIGURES) } : {}), rows: values.map((value) => run(value, ROUNDED_FIGURES)) }, read };
+  }
+  // No pair and no kind fixed (the converter for any unit): there is no one rule to give, so the page lists what it converts.
+  if (category === 'any' && args.from === undefined && args.to === undefined) {
+    return { figures: ROUNDED_FIGURES, kinds: UNIT_CATEGORIES.map((kind) => ({ kind, units: UNITS.filter((unit) => unit.category === kind).map(wordsOf) })), read };
   }
   if (!(category in TABLE)) return undefined;
   const all = UNITS.filter((unit) => unit.category === category);
