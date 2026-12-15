@@ -53,7 +53,7 @@ export const concrete: Engine = {
       withoutWasteCubicMetres: roundTo(net, 3),
       bags: metric ? bagsKg : bagsLb,
       otherBags: metric ? bagsLb : bagsKg,
-      note: 'Bags are pre-mixed concrete at about 0.6 cubic feet per 80 lb (0.0118 m³ per 25 kg); check the yield printed on the bag.',
+      note: `Bags are pre-mixed concrete at about 0.6 cubic feet per 80 lb (${roundTo(25 / MIX_KG_PER_M3, 4)} m³ per 25 kg); check the yield printed on the bag.`,
     });
     // Sizes typed in the wrong unit give a believable but wrong answer, so they are pointed out.
     const warnings: string[] = [];
