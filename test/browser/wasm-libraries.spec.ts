@@ -123,9 +123,8 @@ if (HAVE_DJVU) {
   });
 }
 
-declare global {
-  interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
-}
+// window.gruntkitSelftest is declared where the page sets it.
+import type {} from '../../web/src/selftest-page.ts';
 
 // The converters on larger libraries (src/engines/heavy/): Assimp, Open CASCADE, LibreDWG, RNNoise and
 // SpessaSynth, run in a worker. LibreDWG and the SoundFont come from /vendor/ (vendor-build/ here, after
@@ -169,9 +168,10 @@ test('the converter pages load no library until a tool runs, and name the librar
   for (const path of ['/fbx-to-glb', '/step-to-glb', '/dwg-to-dxf', '/noise-reduction', '/midi-to-mp3']) await openPage(page, path);
   expect(fetched.filter((path) => /assimp|occt|libredwg|rnnoise|spessasynth|soundfont|heavy-worker/i.test(path))).toEqual([]);
   await openPage(page, '/dwg-to-dxf');
-  await expect(page.getByText(/LibreDWG \(GPL-3\.0-or-later\)/)).toBeVisible();
+  // The licence note under the agent box: the page's worked example may name the library too, in its result.
+  await expect(page.locator('.agent-box .note').filter({ hasText: /LibreDWG \(GPL-3\.0-or-later\)/ })).toBeVisible();
   await openPage(page, '/midi-to-mp3');
-  await expect(page.getByText(/FluidR3Mono GM 2\.305 SoundFont/)).toBeVisible();
+  await expect(page.locator('.agent-box .note').filter({ hasText: /FluidR3Mono GM 2\.305 SoundFont/ })).toBeVisible();
 });
 
 // otf-to-ttf loads Pyodide and the fontTools wheel from this site, and ip-geolocation-offline the DB-IP

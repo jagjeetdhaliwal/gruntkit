@@ -32,7 +32,7 @@ test('fontToolsError: markers and the last line of a traceback', () => {
 function withServer(body: Uint8Array | undefined) {
   const asked: string[] = [];
   const original = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => { asked.push(String(input)); return body ? new Response(body) : new Response('Not found', { status: 404 }); }) as typeof fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => { asked.push(String(input)); return body ? new Response(body as BodyInit) : new Response('Not found', { status: 404 }); }) as typeof fetch;
   const cache = mkdtempSync(join(tmpdir(), 'gruntkit-vendor-'));
   const before = process.env.XDG_CACHE_HOME;
   process.env.XDG_CACHE_HOME = cache;
@@ -84,7 +84,7 @@ test('the country table: last range starting at or below the address', () => {
 
 test('city blocks: ranges, places and checksums', async () => {
   const body: number[] = [];
-  for (const [delta, place] of [[0, 7], [256, 8], [1024, 9]]) { putVarint(body, delta); putVarint(body, place); }
+  for (const [delta, place] of [[0, 7], [256, 8], [1024, 9]] as const) { putVarint(body, delta); putVarint(body, place); }
   const block = Uint8Array.from(body);
   assert.equal(placeInBlock(block, 0x0a000000, 0x0a000000), 7);
   assert.equal(placeInBlock(block, 0x0a000000, 0x0a0001ff), 8);

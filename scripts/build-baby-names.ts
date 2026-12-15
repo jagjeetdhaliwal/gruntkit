@@ -42,7 +42,7 @@ for (const year of years) {
     if (line.trim() === '') continue;
     const m = /^([A-Za-z]+),([FM]),(\d+)$/.exec(line.trim());
     if (!m) throw new Error(`yob${year}.txt: cannot read "${line}"`);
-    const [, name, sex, n] = m as unknown as [string, 'F' | 'M', string];
+    const [, name, sex, n] = m as unknown as [string, string, 'F' | 'M', string];
     const count = Number(n);
     const key = `${name}|${sex}`;
     // The files list each sex by count, highest first, so the first TOP lines of a sex are its top TOP.

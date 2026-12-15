@@ -52,7 +52,7 @@
     "catalog": "node scripts/build-catalog.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:browser": "playwright test",
-    "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit && tsc -p tsconfig.tests.json",
     "dev": "npm run catalog && vite web",
     "build:web": "npm run catalog && vite build web && node scripts/prerender.ts",
     "pages:snapshot": "node scripts/pages-snapshot.ts",

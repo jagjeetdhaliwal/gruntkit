@@ -261,7 +261,7 @@ test('rtf-to-html: encapsulated HTML keeps its formatting but loses scripts, han
     + '<script>alert(1)</script><iframe src="https://e.com"></iframe><svg><script>alert(2)</script></svg><scr<script>ipt>x</p>';
   const rtf = `{\\rtf1\\ansi\\fromhtml1 {\\*\\htmltag ${html.replace(/[{}\\]/g, '\\$&')}}}`;
   const result = await call('rtf-to-html', { input: { name: 'evil.rtf', type: 'application/rtf', bytes: bytes(rtf) }, save: true });
-  assert.equal(result.data!.source, 'html');
+  assert.equal((result.data as { source: string }).source, 'html');
   assert.ok(!/<script|<iframe|<svg|onclick|onerror|javascript:|url\(/i.test(result.text!), result.text);
   assert.ok(result.text!.includes('<a href="https://e.com/?a=1&amp;b=2">b</a>'), result.text);
   assert.ok(result.text!.includes('<span style="color:red">c</span><span>d</span>'), result.text);

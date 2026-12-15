@@ -4,6 +4,7 @@ import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
 import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
+import { cachedModels, eraseModels } from './model-cache.ts';
 import { PERSONAL_PAGES, pageHeadHtml } from './views.ts';
 import { CHANGED, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 import { KEPT, yourDataHtml } from './your-data-view.ts';
@@ -91,21 +92,23 @@ export function renderYourData(main: HTMLElement): () => void {
   const models = h('div', { className: 'kept', hidden: true });
   const eraseModelsButton = h('button', { type: 'button', className: 'btn', textContent: 'Erase downloaded models', hidden: true });
   part('kept-models').append(models, h('div', { className: 'actions' }, eraseModelsButton));
-  const drawModels = async () => {
-    const { cachedModels } = await import('./vision-ai.ts');
+  /** Lists the models and returns how many there are. */
+  const drawModels = async (): Promise<number> => {
     const files = await cachedModels().catch(() => []);
     models.replaceChildren(...files.map((file) => h('div', { className: 'kept-row' },
       h('div', { className: 'kept-what' }, h('span', { className: 'kept-name', textContent: decodeURIComponent(new URL(file.url).pathname.replace(/^\/vendor\//, '')) })),
       h('span', { className: 'kept-size', textContent: formatBytes(file.bytes) }), h('span', { className: 'kept-where', textContent: 'Erase downloaded models' }))));
     models.hidden = files.length === 0;
     eraseModelsButton.hidden = files.length === 0;
+    return files.length;
   };
-  const forgetModels = async () => {
-    const { eraseModels } = await import('./vision-ai.ts');
+  /** Erases the models, lists what is there afterwards, and returns how many are left: none, unless the browser would not let them go. */
+  const forgetModels = async (): Promise<number> => {
     await eraseModels();
-    await drawModels();
+    return drawModels();
   };
-  eraseModelsButton.addEventListener('click', () => void forgetModels().then(() => { done.textContent = 'The downloaded models were erased.'; }));
+  const NOT_ERASED = 'The downloaded models could not be erased; the browser kept them. Try again, or clear this site’s data in the browser’s own settings.';
+  eraseModelsButton.addEventListener('click', () => void forgetModels().then((left) => { done.textContent = left === 0 ? 'The downloaded models were erased.' : NOT_ERASED; }));
   void drawModels();
 
   const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
@@ -115,11 +118,11 @@ export function renderYourData(main: HTMLElement): () => void {
   no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
   yes.addEventListener('click', () => {
     eraseAll();
-    void forgetModels();
     confirmBox.hidden = true;
     erase.hidden = false;
-    done.textContent = 'Erased. This browser now keeps nothing for Gruntkit.';
     erase.focus();
+    // Said once it is true: the models are erased last, and the browser is asked what it still holds.
+    void forgetModels().then((left) => { done.textContent = left === 0 ? 'Erased. This browser now keeps nothing for Gruntkit.' : `Your settings and your work were erased. ${NOT_ERASED}`; });
   });
   part('erase-buttons').append(erase, confirmBox);
 

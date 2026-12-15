@@ -54,7 +54,7 @@ function serve(tarballs: Record<string, Uint8Array>): void {
   globalThis.fetch = (async (url: string) => {
     requests.push(String(url));
     const name = Object.keys(tarballs).find((key) => String(url).endsWith(`/${key}`));
-    return name ? new Response(tarballs[name]) : new Response('missing', { status: 404 });
+    return name ? new Response(tarballs[name] as BodyInit) : new Response('missing', { status: 404 });
   }) as typeof fetch;
 }
 

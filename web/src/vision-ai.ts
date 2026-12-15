@@ -13,9 +13,9 @@ import { MODELS, ORT_WASM, vendorPath, type AiModel, type ModelFile } from '../.
 import ortWasmUrl from '../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url';
 import { loadFailureMessage, unavailable, workerProblem } from '../../src/load-failure.ts';
 import { download } from './download.ts';
+import { openModelCache as openCache } from './model-cache.ts';
 import type { Init } from './onnx-serve.ts';
 
-export const MODEL_CACHE = 'gruntkit-models';
 
 /** What a page hears: the news, and a way to stop the download or run it is about. */
 export interface AiNews { text: string; cancel: () => void }
@@ -36,14 +36,6 @@ const fetchBytes = async (url: string, gzip: boolean | undefined, signal: AbortS
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function openCache(): Promise<Cache | undefined> {
-  try {
-    return typeof caches === 'object' ? await caches.open(MODEL_CACHE) : undefined;
-  } catch {
-    return undefined; // Cache Storage can be off (private windows in some browsers): download each time.
-  }
 }
 
 type Pinned = Pick<ModelFile, 'size' | 'sha256' | 'gzip'>;
@@ -187,20 +179,3 @@ const client = inferenceClient({
 });
 
 export const browserInference: AiInference = client;
-
-/** The models kept in Cache Storage, for the Your data page: each URL and its size in bytes. */
-export async function cachedModels(): Promise<{ url: string; bytes: number }[]> {
-  const cache = await openCache();
-  if (!cache) return [];
-  const out: { url: string; bytes: number }[] = [];
-  for (const request of await cache.keys()) {
-    const response = await cache.match(request);
-    out.push({ url: request.url, bytes: Number(response?.headers.get('Content-Length')) || 0 });
-  }
-  return out;
-}
-
-/** Erases every downloaded model from this browser. */
-export async function eraseModels(): Promise<void> {
-  if (typeof caches === 'object') await caches.delete(MODEL_CACHE).catch(() => undefined);
-}

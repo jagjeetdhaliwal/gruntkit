@@ -126,14 +126,14 @@ test('shoe-size chart: each row is the answer for that size alone, in half sizes
   assert.equal((await data('shoe-size', { size: 14, fit: 'kids' })).exact.lastCm, (await data('shoe-size', { size: 1, fit: 'men' })).exact.lastCm);
 
   // With a size: the answer first and unchanged, then the same chart with the row nearest that size marked.
-  for (const [args, us] of [[{ size: 9 }, 9], [{ size: 43, from: 'eu', fit: 'women' }, 11], [{ size: 16.2, from: 'foot-cm', fit: 'kids' }, 9.5], [{ size: 23.2 }, 23], [{ size: 1, from: 'us' }, 1]] as const) {
+  for (const [args, us] of [[{ size: 9 }, 9], [{ size: 43, from: 'eu', fit: 'women' }, 11], [{ size: 16.2, from: 'foot-cm', fit: 'kids' }, 9.5], [{ size: 23.2 }, 23], [{ size: 1, from: 'us' }, 1]] as [{ size: number; from?: string; fit?: string }, number][]) {
     const alone = await run('shoe-size', args);
     const both = await run('shoe-size', { ...args, chart: true });
     assert.ok(both.text.startsWith(`${alone.text}\n\n`), 'the answer comes first, as it is without the chart');
     const { chart, ...answer } = both.data as Record<string, any>;
     assert.deepEqual(answer, alone.data);
     assert.equal(answer.us, us);
-    assert.deepEqual(chart, ((await run('shoe-size', { fit: (args as { fit?: string }).fit ?? 'men' })).data as Record<string, any>).chart);
+    assert.deepEqual(chart, ((await run('shoe-size', { fit: args.fit ?? 'men' })).data as Record<string, any>).chart);
     const table = printed(both.text, /^US +UK +EU +JP \(cm\)$/);
     assert.deepEqual(table.starred.map((at) => table.cells[at]![0]), [String(us)], 'one row is marked: the answer\'s US size');
   }

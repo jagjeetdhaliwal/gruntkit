@@ -263,7 +263,7 @@ test('lower-priority items: ascii-table hex forms, basic auth with nothing in it
   const pem = await text('self-signed-cert', { commonName: 'broken.test' });
   const block = /-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----/.exec(pem)![1]!;
   const der = Uint8Array.from(atob(block.replace(/\s/g, '')), (c) => c.charCodeAt(0));
-  der[der.length - 1] ^= 1;
+  der[der.length - 1]! ^= 1;
   const broken = `-----BEGIN CERTIFICATE-----\n${btoa(String.fromCharCode(...der))}\n-----END CERTIFICATE-----`;
   const info = await call('x509-decoder', { input: broken });
   assert.equal((info.data as Record<string, unknown>).selfSignatureValid, false);

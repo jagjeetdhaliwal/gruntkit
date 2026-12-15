@@ -214,7 +214,7 @@ test('choosing “Describe it” asks at once, for a query of any length, and ke
   expect(calls[0]!.postDataJSON()).toEqual({ query: 'resize' });
   // Tools already among the local matches are not repeated.
   // A CSS locator: evaluateAll on the role-based one crashes Playwright's Firefox page.
-  const shown = await palette(page).locator('[role="group"] [role="option"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-id')));
+  const shown = await palette(page).locator('[role="group"] [role="option"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-id') ?? ''));
   expect(shown.every((id) => !local.includes(id))).toBe(true);
   expect(shown).toContain('image-crop');
   // The answer did not move the active option.
@@ -442,6 +442,49 @@ test('Your data lists what is stored with its real size, and erases it after ask
   await expect(page.getByRole('button', { name: 'Erase all' })).toBeDisabled();
   // The theme went back to following the device.
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+});
+
+test('Your data lists the downloaded models and erases them, without loading the AI tools\' code', async ({ page }) => {
+  await openPage(page, '/');
+  // The test's browsers keep nothing on disk, and WebKit then keeps a cache's entries only for as long as the page
+  // holds the cache. So the page holds it here, and the test moves within the site instead of loading pages.
+  const keep = () => page.evaluate(async () => {
+    const cache = await caches.open('gruntkit-models');
+    await cache.put('/vendor/models/test/model.onnx', new Response(new Uint8Array(3 * 1024 * 1024), { headers: { 'Content-Length': String(3 * 1024 * 1024) } }));
+    (window as unknown as { held: Cache }).held = cache;
+  });
+  const kept = () => page.evaluate(async () => (await caches.has('gruntkit-models')) ? (await (await caches.open('gruntkit-models')).keys()).length : 0);
+  const yourData = async () => {
+    await page.locator('a[href="/your-data"]').first().click();
+    await expect(page.locator('main h1')).toHaveText('Your data');
+  };
+  await keep();
+  const fetched: string[] = [];
+  page.on('request', (request) => fetched.push(new URL(request.url()).pathname));
+  await yourData();
+  const row = page.locator('.kept-row').filter({ hasText: 'models/test/model.onnx' });
+  await expect(row.locator('.kept-size')).toHaveText('3.0 MB');
+  // The list is read with what the page already has: ONNX Runtime and the tools that use it are not asked for.
+  expect(fetched.filter((path) => /vision-ai|onnx|ort-/i.test(path))).toEqual([]);
+  await page.getByRole('button', { name: 'Erase downloaded models' }).click();
+  await expect(page.getByText('The downloaded models were erased.')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Erase downloaded models' })).toBeHidden();
+  expect(await kept()).toBe(0);
+
+  // Erase all takes them too, and says so only once they are gone.
+  await keep();
+  await page.evaluate(() => localStorage.setItem('gruntkit:v1:theme', 'dark'));
+  await page.locator('a[href="/"]').first().click();
+  await expect(page.locator('main h1')).not.toHaveText('Your data');
+  await yourData();
+  await expect(row).toBeVisible();
+  await page.getByRole('button', { name: 'Erase all' }).click();
+  await page.getByRole('button', { name: 'Yes, erase everything' }).click();
+  await expect(page.getByText('Erased. This browser now keeps nothing for Gruntkit.')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  expect(await kept()).toBe(0);
+  expect(fetched.filter((path) => /vision-ai|onnx|ort-/i.test(path))).toEqual([]);
 });
 
 test('a section page groups its tools by job, with jump links and a featured pair', async ({ page }) => {

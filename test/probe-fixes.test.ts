@@ -49,7 +49,7 @@ test('XML: deep nesting is refused, Unicode and prefixed names round-trip, contr
 });
 
 test('jsonl-to-json ignores a byte order mark', async () => {
-  assert.equal((await call('jsonl-to-json', { input: '﻿{"a":1}\n{"a":2}' })).data!.lines, 2);
+  assert.equal(((await call('jsonl-to-json', { input: '﻿{"a":1}\n{"a":2}' })).data as { lines: number }).lines, 2);
 });
 
 // ------------------------------------------------------------ geography

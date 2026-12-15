@@ -84,9 +84,8 @@ test('the typescript-check page runs TypeScript 5.9 and says so', async ({ page 
   await expect(page.getByLabel('Output')).toHaveText("1 error in 1 file (TypeScript 5.9.3, strict)\n\ninput.ts:1:7 error TS2322: Type 'string' is not assignable to type 'number'.", { timeout: 45_000 });
 });
 
-declare global {
-  interface Window { gruntkitSelftest?: { done: boolean; results: unknown[] } }
-}
+// window.gruntkitSelftest is declared where the page sets it.
+import type {} from '../../web/src/selftest-page.ts';
 
 test('the symbolic maths, SQL and jq tools pass their worked examples here, in workers and WebAssembly', async ({ page }) => {
   test.setTimeout(120_000);

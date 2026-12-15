@@ -100,7 +100,7 @@ test('borders: conflicts resolve the CSS way (hidden, then width, then double > 
   const red = solid(1, [1, 0, 0]);
   const blue = solid(1, [0, 0, 1]);
   assert.equal(resolveBorder(red, blue), red, 'a full tie keeps the first (the cell to the left or above)');
-  assert.equal(resolveBorder(solid(1), solid(2)).width, 2, 'the wider wins');
+  assert.equal(resolveBorder(solid(1), solid(2))!.width, 2, 'the wider wins');
   assert.equal(resolveBorder({ width: 1, style: 'dotted', color: [0, 0, 0] }, { width: 1, style: 'double', color: [0, 0, 0] })!.style, 'double');
   assert.equal(resolveBorder({ width: 1, style: 'dashed', color: [0, 0, 0] }, red), red, 'solid beats dashed at the same width');
   assert.equal(resolveBorder(solid(5), { width: 1, style: 'hidden', color: [0, 0, 0] }), undefined, 'hidden suppresses the line');

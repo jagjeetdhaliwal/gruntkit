@@ -10,7 +10,7 @@ import { MODELS, TOOL_MODELS } from '../src/engines/vision-ai/models.ts';
 import { listedIds } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
-import { KEYS, SESSION_KEYS } from '../web/src/storage.ts';
+import { KEYS, SESSION_KEYS, formatBytes } from '../web/src/storage.ts';
 import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
@@ -155,7 +155,9 @@ test('nothing on the site stores under a name "Your data" does not list', () => 
   assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\.setItem\(\s*['"`]/), []);
   assert.deepEqual(using(/\b(?:localStorage|sessionStorage)\[|\b(?:localStorage|sessionStorage)\.\w+\s*=[^=]/), []);
   assert.match(readFileSync(new URL('apps/games.ts', root), 'utf8'), /const SAVED = SESSION_KEYS\.bingo;/);
-  assert.deepEqual(using(/\bcaches\.open\(/), ['vision-ai.ts']);
+  // One place opens Cache Storage, and it is not the AI tools' own code: Your data lists and erases the models without loading that.
+  assert.deepEqual(using(/\bcaches\.(?:open|delete)\(/), ['model-cache.ts']);
+  assert.doesNotMatch(readFileSync(new URL('pages.ts', root), 'utf8'), /vision-ai/);
   assert.deepEqual(using(/\bindexedDB\.open\(|document\.cookie\s*=[^=]/), []);
 });
 
@@ -320,4 +322,10 @@ test('a refusal is worded for a page as the form words it', () => {
   assert.equal(refusalText('pdf-split', 'pdf-split: "input" is required', params, { key: 'input', empty: true }), 'Choose a file for “PDF file”.');
   assert.equal(refusalText('pdf-split', 'pdf-split: "pageRange" is required', params, { key: 'pageRange', empty: true }), 'Enter a value for “Page range”.');
   assert.equal(refusalText('pdf-split', 'pdf-split: page 9 is past the end', params, { key: 'pageRange', empty: false }), 'Page 9 is past the end');
+});
+
+test('a size is written in the largest unit that fits: bytes, KB, MB, GB', () => {
+  const cases: [number, string][] = [[0, '0 bytes'], [1, '1 byte'], [1023, '1023 bytes'], [1024, '1.0 KB'], [2048, '2.0 KB'], [1024 ** 2 - 1, '1.0 MB'], [1024 ** 2, '1.0 MB'],
+    [133_169_152, '127.0 MB'], [1024 ** 3 - 1, '1.00 GB'], [1024 ** 3, '1.00 GB'], [5 * 1024 ** 3 + 512 * 1024 ** 2, '5.50 GB']];
+  for (const [bytes, text] of cases) assert.equal(formatBytes(bytes), text, String(bytes));
 });

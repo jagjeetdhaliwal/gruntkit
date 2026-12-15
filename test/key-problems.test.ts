@@ -3,7 +3,7 @@
 // requirements", Chrome nothing at all) and none names the cause. Many of these keys are taken by Node and
 // refused by a browser, so the reader is tested on its own as well as through the tools.
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { test } from 'node:test';
 import { algorithmMismatch, derKeyProblem, importFailure, jwkKeyProblem, NO_REASON, rsaModulusBits, spkiKeyProblem, type KeyKindLike } from '../src/engines/auth/key-problems.ts';
 import { normaliseBlock } from '../src/engines/auth/keys.ts';
@@ -19,7 +19,8 @@ const EC_OID = '1.2.840.10045.2.1';
 const P256_OID = '1.2.840.10045.3.1.7';
 
 const pair = (type: string, options: Record<string, unknown> = {}) => {
-  const { publicKey, privateKey } = generateKeyPairSync(type as 'rsa', options as never);
+  // The kind of key is a string here, which none of generateKeyPairSync's signatures (one for each kind) takes.
+  const { publicKey, privateKey } = (generateKeyPairSync as unknown as (type: string, options: object) => { publicKey: KeyObject; privateKey: KeyObject })(type, options);
   return {
     spki: new Uint8Array(publicKey.export({ type: 'spki', format: 'der' })),
     pkcs8: new Uint8Array(privateKey.export({ type: 'pkcs8', format: 'der' })),
@@ -201,9 +202,9 @@ test('the key tools refuse a damaged key in their own words', async () => {
   await refuses('rsa-encrypt', { ...rsaArgs, action: 'sign', key: pem('PRIVATE KEY', medium.pkcs8), hash: 'SHA-512', scheme: 'pss' }, 'A 1024-bit RSA key is too short for RSA-PSS with SHA-512, which needs a key of at least 1034 bits; use a longer key or a shorter hash');
   await refuses('rsa-encrypt', { ...rsaArgs, action: 'verify', key: pem('PUBLIC KEY', short.spki), hash: 'SHA-512' }, 'A 512-bit RSA key is too short for RSA PKCS #1 v1.5 with SHA-512, which needs a key of at least 745 bits; use a longer key or a shorter hash');
   // The same keys where they do fit.
-  assert.equal((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'sign', key: pem('PRIVATE KEY', short.pkcs8), hash: 'SHA-256' })).data.bytes, 64);
-  assert.equal((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'sign', key: pem('PRIVATE KEY', medium.pkcs8), hash: 'SHA-512' })).data.bytes, 128);
-  assert.equal((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'encrypt', key: pem('PUBLIC KEY', medium.spki), hash: 'SHA-256' })).data.bytes, 128);
+  assert.equal(((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'sign', key: pem('PRIVATE KEY', short.pkcs8), hash: 'SHA-256' })).data as { bytes: number }).bytes, 64);
+  assert.equal(((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'sign', key: pem('PRIVATE KEY', medium.pkcs8), hash: 'SHA-512' })).data as { bytes: number }).bytes, 128);
+  assert.equal(((await runTool(getTool('rsa-encrypt')!, { ...rsaArgs, action: 'encrypt', key: pem('PUBLIC KEY', medium.spki), hash: 'SHA-256' })).data as { bytes: number }).bytes, 128);
   await refuses('rsa-encrypt', { ...rsaArgs, action: 'encrypt', key: pem('PUBLIC KEY', seq(seq(oid(RSA_OID), NULL), bitString(Uint8Array.of(4, 2, 1, 2)))) }, 'The RSA key could not be used to encrypt: the key inside it is not an RSA public key (a SEQUENCE of two INTEGERs: the modulus and the public exponent)');
 
   // jwt-verify: a key of the wrong kind for the token's algorithm is named, in every engine, before the import.

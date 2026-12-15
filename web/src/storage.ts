@@ -154,5 +154,13 @@ export function eraseAll(): void {
   dispatchEvent(new CustomEvent(CHANGED, { detail: '*' }));
 }
 
-export const formatBytes = (bytes: number): string =>
-  bytes < 1024 ? `${bytes} byte${bytes === 1 ? '' : 's'}` : `${(bytes / 1024).toFixed(1)} KB`;
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} byte${bytes === 1 ? '' : 's'}`;
+  // In the largest unit that keeps the number under 1,024 as it is written: a downloaded model is tens of megabytes.
+  let size = bytes / 1024;
+  for (const unit of ['KB', 'MB']) {
+    if (Number(size.toFixed(1)) < 1024) return `${size.toFixed(1)} ${unit}`;
+    size /= 1024;
+  }
+  return `${size.toFixed(2)} GB`;
+}

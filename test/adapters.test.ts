@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { isUnexpected, judge, oddOutput } from './probe/judge.ts';
+import type { ProbeCase } from './probe/types.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'gruntkit-adapters-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -84,12 +85,12 @@ test('a case can mark words such as "undefined" as meant, and expect nothing els
 });
 
 test('with outcome "either", expect grades only an answer, and error only a refusal', async () => {
-  const either = { id: 'x', kind: 'breaking', title: 'x', args: {}, outcome: 'either', expect: { contains: ['50%'] } } as const;
+  const either: ProbeCase = { id: 'x', kind: 'breaking', title: 'x', args: {}, outcome: 'either', expect: { contains: ['50%'] } };
   const refusal = { kind: 'refused', message: 'Too many tries; give at most 1000' } as const;
   assert.equal((await judge(either, refusal, {})).verdict, 'pass');
   assert.equal((await judge(either, { kind: 'answer', result: { text: 'chance: 50%', data: {} } }, {})).verdict, 'pass');
   assert.equal((await judge(either, { kind: 'answer', result: { text: 'chance: 49%', data: {} } }, {})).verdict, 'wrong');
-  const withError = { ...either, expect: { contains: ['50%'], error: 'at most' } } as const;
+  const withError: ProbeCase = { ...either, expect: { contains: ['50%'], error: 'at most' } };
   assert.equal((await judge(withError, refusal, {})).verdict, 'pass');
   assert.equal((await judge(withError, { kind: 'refused', message: 'Something else' }, {})).verdict, 'wrong');
   assert.equal((await judge(withError, { kind: 'answer', result: { text: 'chance: 50%', data: {} } }, {})).verdict, 'pass');

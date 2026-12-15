@@ -60,7 +60,7 @@ test('HCL expressions become Terraform template strings', () => {
 });
 
 test('JSON Schema keywords from several drafts', () => {
-  const errs = (schema: unknown, value: unknown) => validateSchema(schema, value, { formats: true }).length;
+  const errs = (schema: unknown, value: unknown) => validateSchema(schema as Parameters<typeof validateSchema>[0], value, { formats: true }).length;
   assert.equal(errs({ $defs: { n: { type: 'integer' } }, items: { $ref: '#/$defs/n' } }, [1, 2]), 0);
   assert.equal(errs({ $defs: { n: { type: 'integer' } }, items: { $ref: '#/$defs/n' } }, [1, 'x']), 1);
   assert.equal(errs({ prefixItems: [{ const: 1 }], items: false }, [1, 2]), 1);
@@ -77,7 +77,8 @@ test('GraphQL formatting keeps the tokens', () => {
 
 test('robots.txt: the longest match wins, and Allow wins a tie', async () => {
   const robots = 'User-agent: *\nDisallow: /a\nAllow: /a$\nDisallow: /*.pdf$\nAllow: /b/\nDisallow: /b/\n';
-  const run = async (url: string) => (await robotsTest.run({ robots, url, userAgent: 'x' }, nodePlatform)).text.split(':')[0];
+  const platform = await nodePlatform();
+  const run = async (url: string) => (await robotsTest.run({ robots, url, userAgent: 'x' }, platform)).text.split(':')[0];
   assert.equal(await run('/a'), 'ALLOWED');
   assert.equal(await run('/ab'), 'BLOCKED');
   assert.equal(await run('/x/doc.pdf'), 'BLOCKED');

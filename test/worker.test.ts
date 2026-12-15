@@ -5,13 +5,13 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
-// @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
 import { MODELS as AI_MODELS, storedFiles, type AiModel } from '../src/engines/vision-ai/models.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy/vendor.ts';
 import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
+// @ts-expect-error The worker is plain JavaScript without type declarations.
 import worker, { API_CATALOG, API_CATALOG_PATH, cacheControl, canonicalUrl, DISCOVERY_LINKS, MACHINE_FILES, MAX_QUERY, MAX_RESULTS, NOT_FOUND_PAGE, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, SITE, toolIdOf, VENDOR_FILES } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
@@ -1019,7 +1019,7 @@ test('the not-found page asked for by its own name is answered as not found, in 
     assert.deepEqual(asked, ['/404'], address);
   }
   // A browser that holds a copy asks "unless I have it"; the answer is still the page and a 404, never a 304 or a part.
-  for (const headers of [{ 'If-None-Match': '"/404"' }, { Range: 'bytes=0-3' }, { 'If-None-Match': '"/404"', Range: 'bytes=0-3' }]) {
+  for (const headers of [{ 'If-None-Match': '"/404"' }, { Range: 'bytes=0-3' }, { 'If-None-Match': '"/404"', Range: 'bytes=0-3' }] as Record<string, string>[]) {
     const response = await get('https://gruntkit.com/404', site, { headers });
     assert.equal(response.status, 404, JSON.stringify(headers));
     assert.equal(await response.text(), 'file /404');

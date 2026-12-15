@@ -1,0 +1,21 @@
+{
+  // The scripts, the tests and the browser tests: code that Node runs as written, with its types stripped, so a
+  // mistake in a type costs nothing until it is a wrong test. `npm run typecheck` checks it with the other two.
+  // It reaches into src and web/src through what it imports, so the declarations those two projects rely on are listed.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["scripts", "test", "playwright.config.ts", "src/**/*.d.ts", "web/src/**/*.d.ts"]
+}
