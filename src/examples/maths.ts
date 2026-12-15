@@ -225,6 +225,19 @@ export const mathsExamples: Examples = {
     { title: '2e+x is twice e, plus x', args: { expression: '2e+x' }, expect: { data: { input: '2*e+x', result: '1' } }, source: HAND },
     { title: 'a number in scientific notation stays one', args: { expression: '2e+3*x' }, expect: { data: { result: '2000' } }, source: HAND },
     { title: 'no derivative where the formula divides by zero', args: { expression: '1/x', at: '0' }, expect: { error: 'The derivative, -1/x^2, is not defined at x = 0: it divides by zero there' } },
+    { title: 'sinx is not taken for a variable called sinx', args: { expression: 'sinx' }, expect: { error: 'The expression is not a well-formed expression: "sinx" would be read as a single name, not as sin(x); write sin(x) if that is what it means, or use a different name' } },
+    { title: 'x run into a function and its argument', args: { expression: 'xlnx' }, expect: { error: '"xlnx" would be read as a single name, not as x*ln(x); write x*ln(x) if that is what it means, or use a different name' } },
+    { title: 'with t as the variable, cost is cos(t)', args: { expression: 'cost', variable: 't' }, expect: { error: '"cost" would be read as a single name, not as cos(t); write cos(t) if that is what it means, or use a different name' } },
+    { title: 'with x as the variable, cost is a name, and so is tangent', args: { expression: 'cost*x^2+tangent*x' }, expect: { data: { result: 'tangent+2cost*x' } }, source: 'd/dx (c x² + k x) = 2 c x + k' },
+    { title: 'a decimal to the power 0 is 1', args: { expression: '0.5^0*x^2' }, expect: { data: { input: '0.5^0*x^2', result: '2x' } }, source: '0.5^0 = 1, and d/dx x² = 2x' },
+    { title: 'the slope of 0.5^x where it crosses 1', args: { expression: '0.5^x', at: '0' }, expect: { data: { value: '-ln(2)', decimal: -0.69314718056 } }, source: 'd/dx a^x = a^x ln a, so at 0 it is ln 0.5 = -ln 2' },
+    {
+      title: 'atanh inside a power',
+      args: { expression: 'e^atanh(x)' },
+      expect: { text: 'd/dx [e^atanh(x)] = e^atanh(x)/(-x^2+1)\nLaTeX: \\frac{d}{dx}\\left[e^{\\operatorname{artanh}\\left(x\\right)}\\right] = \\frac{e^{\\operatorname{artanh}\\left(x\\right)}}{-x^{2}+1}\nExact, by nerdamer, and checked numerically at 4 points.' },
+      source: 'chain rule: d/dx atanh x = 1/(1 - x²)',
+    },
+    { title: 'a power with atanh in it and a base that is not e', args: { expression: '2^atanh(x)' }, expect: { data: { result: '2^atanh(x)*ln(2)/(-x^2+1)' } }, source: 'd/dx 2^u = 2^u ln 2 · u′, with u′ = 1/(1 - x²)' },
   ],
   'integral-calculator': [
     {
@@ -245,6 +258,14 @@ export const mathsExamples: Examples = {
     { title: 'a divergent integral gets no value', args: { expression: '1/x', lower: '-1', upper: '1' }, expect: { error: 'probably diverges' } },
     { title: 'two operators together are refused', args: { expression: 'x+*2' }, expect: { error: 'The expression is not a well-formed expression: "+*" has two operators with no value between them' } },
     { title: 'a limit of integration that is not a value', args: { expression: 'x', lower: '0', upper: '(1' }, expect: { error: 'The upper limit is not a well-formed expression: a "(" is never closed' } },
+    { title: 'cos2x is not taken for a variable called cos2x', args: { expression: 'cos2x' }, expect: { error: '"cos2x" would be read as a single name, not as cos(2x); write cos(2x) if that is what it means, or use a different name' } },
+    { title: 'a decimal to the power 0 is 1, under an integral too', args: { expression: '2.5^0*x', lower: '0', upper: '2' }, expect: { data: { result: '2' } }, source: '2.5^0 = 1, and ∫₀² x dx = 2²/2 = 2' },
+    {
+      title: 'atanh in a power, written as the logarithm it is when the engine cannot integrate it as atanh',
+      args: { expression: 'e^atanh(x)' },
+      expect: { data: { found: false, input: 'e^(ln((1+x)/(1-x))/2)' }, contains: ['no closed form found', 'atanh(u) was written as ln((1+u)/(1-u))/2, which is the same function'] },
+      source: 'atanh u = ln((1+u)/(1-u))/2 for -1 < u < 1',
+    },
   ],
   'limit-calculator': [
     {
@@ -259,6 +280,9 @@ export const mathsExamples: Examples = {
     { title: 'an oscillating function: no answer is guessed', args: { expression: 'sin(1/x)', approaches: '0' }, expect: { data: { found: false }, contains: ['no limit found'] }, source: 'sin(1/x) oscillates between -1 and 1 near 0' },
     { title: 'an unclosed bracket is refused', args: { expression: '(x', approaches: '0' }, expect: { error: 'The expression is not a well-formed expression: a "(" is never closed' } },
     { title: 'a word the algebra engine keeps for itself', args: { expression: 'x in y', approaches: '0' }, expect: { error: '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name' } },
+    { title: 'sin2x is not taken for a variable called sin2x', args: { expression: 'sin2x/x', approaches: '0' }, expect: { error: '"sin2x" would be read as a single name, not as sin(2x); write sin(2x) if that is what it means, or use a different name' } },
+    { title: 'a decimal base whose power goes to 0', args: { expression: '(x+0.5)^x', approaches: '0' }, expect: { data: { result: '1' } }, source: '0.5^0 = 1, and the function is continuous at 0' },
+    { title: 'atanh inside a power', args: { expression: 'e^atanh(x)', approaches: '0' }, expect: { data: { result: '1' } }, source: 'atanh 0 = 0 and e^0 = 1' },
   ],
   'simplify-expression': [
     {
@@ -275,6 +299,11 @@ export const mathsExamples: Examples = {
     { title: 'division by zero is undefined', args: { expression: '1/0' }, expect: { error: 'The expression is undefined: it divides by zero' } },
     { title: 'a function where it has no value', args: { expression: 'csc(0)+x' }, expect: { error: 'The expression is undefined: a function in it is used where it has no value, as tan is at pi/2 or a factorial at -1' } },
     { title: 'empty brackets', args: { expression: 'sin()', operation: 'expand' }, expect: { error: 'The expression is not a well-formed expression: the brackets "sin()" have nothing in them' } },
+    { title: 'sinx and cosx are not taken for two variables', args: { expression: 'sinx^2+cosx^2' }, expect: { error: 'The expression is not a well-formed expression: "sinx" would be read as a single name, not as sin(x); write sin(x) if that is what it means, or use a different name' } },
+    { title: 'words that only start like a function are names', args: { expression: 'sink*cost/sink+login-login' }, expect: { data: { result: 'cost' } }, source: 'k·c/k + l − l = c' },
+    { title: 'a decimal to the power 0 is 1', args: { expression: '2.5^0+x' }, expect: { data: { result: 'x+1' } }, source: 'a^0 = 1 for any a that is not 0' },
+    { title: 'a bracket with a decimal in it, to the power 0', args: { expression: '3*(0.5*x)^0' }, expect: { data: { result: '3' } }, source: 'u^0 = 1 wherever u is not 0' },
+    { title: '0 to the power 0 stays undefined, however the 0 is written', args: { expression: '0.0^0' }, expect: { error: 'The expression is undefined: it raises 0 to the power 0' } },
     { title: 'a function of the engine that this tool does not offer', args: { expression: 'not x' }, expect: { error: '"not" cannot stand before a value in the expression: the algebra engine reads it as a function or operator of its own; write not*... to multiply, or use another name' } },
   ],
 };

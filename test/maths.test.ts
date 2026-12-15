@@ -5,7 +5,7 @@ import { qText } from '../src/engines/calc/exact.ts';
 import { factorise } from '../src/engines/calc/numeric.ts';
 import { normalCdf, normalQuantile, normalSf } from '../src/engines/calc/probability.ts';
 import { getTool, runTool, ToolError } from '../src/index.ts';
-import { normalise, quadrature, SYMBOLIC_STOPPED, syntaxProblem } from '../src/engines/calc/cas.ts';
+import { exactDecimals, normalise, quadrature, runTogether, SYMBOLIC_STOPPED, syntaxProblem } from '../src/engines/calc/cas.ts';
 import { nodeSymbolic } from '../src/node/symbolic.ts';
 
 const data = async (id: string, args: Record<string, unknown>) => (await runTool(getTool(id)!, args)).data as Record<string, any>;
@@ -177,7 +177,6 @@ test('symbolic maths: nothing the algebra library says or throws is passed on', 
     ['integral-calculator', { expression: 'tan(atanh(-1))' }, NO_VALUE],
     ['limit-calculator', { expression: 'atanh(cos(0))', variable: 't', approaches: 'sin(1)', direction: 'right' }, NO_VALUE],
     ['simplify-expression', { expression: '(-1)!' }, NO_VALUE],
-    ['simplify-expression', { expression: 'ln(csc(0.5^0))', operation: 'factor' }, 'The algebra engine could not work with the expression as it is written; writing it another way may help, such as 1/2 for 0.5'],
     ['integral-calculator', { expression: '100in-f-x', variable: 'a' }, '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name'],
     ['derivative-calculator', { expression: 'x in y' }, '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name'],
     ['derivative-calculator', { expression: 'not x' }, OWN('not')],
@@ -201,6 +200,98 @@ test('symbolic maths: nothing the algebra library says or throws is passed on', 
   assert.equal((await data('derivative-calculator', { expression: 'sin x' })).result, 'cos(x)');
   assert.equal((await data('derivative-calculator', { expression: '2e+x' })).result, '1');
   assert.equal((await data('derivative-calculator', { expression: '2 pi x' })).input, '2 pi x');
+});
+
+test('symbolic maths: a function name run into what it applies to is refused, and a word that only starts like one is a name', async () => {
+  const said = (name: string, meant: string) => `"${name}" would be read as a single name, not as ${meant}; write ${meant} if that is what it means, or use a different name`;
+  // Refused: the function's name, then digits and at most one letter, pi or the variable in use; the variable may come in front.
+  const refused: [name: string, variable: string | undefined, meant: string][] = [
+    ['sinx', 'x', 'sin(x)'], ['cosx', 'x', 'cos(x)'], ['lnx', 'x', 'ln(x)'], ['sqrtx', 'x', 'sqrt(x)'], ['sinhx', 'x', 'sinh(x)'], ['arcsinx', 'x', 'arcsin(x)'], ['log10x', 'x', 'log10(x)'],
+    ['sin2x', 'x', 'sin(2x)'], ['sin2', 'x', 'sin(2)'], ['cbrt8', 'x', 'cbrt(8)'], ['tanpi', 'x', 'tan(pi)'], ['sin2pi', 'x', 'sin(2pi)'],
+    ['sina', 'x', 'sin(a)'], ['cosB', 'x', 'cos(B)'], ['sintheta', 'theta', 'sin(theta)'], ['xlnx', 'x', 'x*ln(x)'], ['xsin2x', 'x', 'x*sin(2x)'], ['pix', 'x', 'pi*x'],
+    // With no variable in use (simplify, and a point or a bound), the rule is the same without its two clauses about the variable.
+    ['sinx', undefined, 'sin(x)'], ['ln2', undefined, 'ln(2)'],
+    // An English word is a name until its last letter is the variable in use.
+    ['cost', 't', 'cos(t)'], ['sink', 'k', 'sin(k)'], ['logs', 's', 'log(s)'],
+  ];
+  for (const [name, variable, meant] of refused) {
+    assert.equal(runTogether(name, variable), meant, `${name} with ${variable}`);
+    assert.equal(syntaxProblem(`2*${name} + 1`, variable), said(name, meant), name);
+  }
+  // Names: a function's own name, a longer tail, a word, and a name that has a function's letters inside it.
+  const names: [name: string, variable: string | undefined][] = [
+    ['sink', 'x'], ['cost', 'x'], ['tangent', 'x'], ['login', 'x'], ['cost', undefined], ['logs', 'x'], ['tank', 't'], ['expo', 'x'], ['cosine', 'x'], ['sinxy', 'x'], ['sintheta', 'x'],
+    ['sinh', 'x'], ['log10', 'x'], ['ln', 'x'], ['pi', 'x'], ['e', 'x'], ['alpha', 'x'], ['x1', 'x'], ['sin_x', 'x'], ['casino', 'x'], ['using', 'x'], ['pix', 't'], ['pie', 'x'],
+  ];
+  for (const [name, variable] of names) {
+    assert.equal(runTogether(name, variable), undefined, `${name} with ${variable}`);
+    if (!['sinh', 'log10', 'ln'].includes(name)) assert.equal(syntaxProblem(`2*${name} + 1`, variable), undefined, name);
+  }
+  // In the tools: the wrong answer (d/dx of sinx was 0) is a refusal that offers what was meant, and names still work.
+  const P = 'The expression is not a well-formed expression: ';
+  const refusals: [id: string, args: Record<string, unknown>, message: string][] = [
+    ['derivative-calculator', { expression: 'sinx' }, P + said('sinx', 'sin(x)')],
+    ['derivative-calculator', { expression: 'x^2*lnx' }, P + said('lnx', 'ln(x)')],
+    ['derivative-calculator', { expression: 'cost + t', variable: 't' }, P + said('cost', 'cos(t)')],
+    ['integral-calculator', { expression: 'xcosx' }, P + said('xcosx', 'x*cos(x)')],
+    ['integral-calculator', { expression: 'x', lower: '0', upper: 'sqrt2' }, `The upper limit is not a well-formed expression: ${said('sqrt2', 'sqrt(2)')}`],
+    ['limit-calculator', { expression: 'sin2x/x', approaches: '0' }, P + said('sin2x', 'sin(2x)')],
+    ['simplify-expression', { expression: 'sinx^2 + cosx^2' }, P + said('sinx', 'sin(x)')],
+  ];
+  for (const [id, args, message] of refusals) {
+    await assert.rejects(runTool(getTool(id)!, args), (error: unknown) => error instanceof ToolError && error.message === message, `${id} ${JSON.stringify(args)}`);
+  }
+  assert.equal((await data('derivative-calculator', { expression: 'sink*x + cost' })).result, 'sink');
+  assert.equal((await data('derivative-calculator', { expression: 'tangent*t^2 + login', variable: 't' })).result, '2t*tangent');
+  assert.equal((await data('derivative-calculator', { expression: 'sin x + sinh(x)' })).result, 'cos(x)+cosh(x)');
+  assert.equal((await data('simplify-expression', { expression: 'cost + cost' })).result, '2cost');
+});
+
+test('symbolic maths: the two bugs of the algebra library that refused valid input are stepped round, and 0^0 stays undefined', async () => {
+  // A decimal is the exact fraction it is written as; nothing else in the text is touched.
+  const exact: [string, string][] = [
+    ['0.5', '(1/2)'], ['2.50', '(5/2)'], ['.5', '(1/2)'], ['5.', '5'], ['1.0', '1'], ['0.0', '0'], ['1.5e-3', '(3/2000)'], ['1e3', '1000'], ['2.5e2', '250'], ['3.14159', '(314159/100000)'],
+    ['12', '12'], ['x1 + log10(x)', 'x1 + log10(x)'], ['2e+x', '2e+x'], ['0.1+0.2*x^0.5', '(1/10)+(1/5)*x^(1/2)'], ['-0.5^0', '-(1/2)^0'],
+  ];
+  for (const [text, fraction] of exact) assert.equal(exactDecimals(text), fraction, text);
+
+  // nerdamer throws a TypeError for a base with a decimal in it raised to a power that comes to 0. Each is 1 (by hand: a^0 = 1 for a ≠ 0).
+  const simplified: [string, string][] = [
+    ['0.5^0', '1'], ['2.5^0+x', 'x+1'], ['-0.5^0', '-1'], ['2^0.5^0', '2'], ['0.5^(x-x)', '1'], ['3*(0.5*x)^0', '3'], ['sqrt(0.25)^0', '1'], ['(x+0.5)^(1-1)', '1'], ['5e-1^0*y', 'y'],
+  ];
+  for (const [expression, result] of simplified) assert.equal((await data('simplify-expression', { expression })).result, result, expression);
+  assert.equal((await data('simplify-expression', { expression: 'ln(csc(0.5^0))', operation: 'factor' })).result, 'ln(csc(1))');
+  // What was typed is still what is shown, and decimals that never met the bug are left as they were.
+  const typed = await data('derivative-calculator', { expression: '0.5^0*x^2' });
+  assert.deepEqual([typed.input, typed.result], ['0.5^0*x^2', '2x']);
+  assert.equal((await data('derivative-calculator', { expression: '0.5*x^2' })).result, 'x');
+  // The same bug inside the engine's own working: the slope of 0.5^x at 0 is ln 0.5, and was reported as not defined there.
+  const slope = await data('derivative-calculator', { expression: '0.5^x', at: '0' });
+  assert.equal(slope.value, '-ln(2)');
+  assert.ok(Math.abs(slope.decimal - Math.log(0.5)) < 1e-11);
+  assert.equal((await data('limit-calculator', { expression: '(x+0.5)^x', approaches: '0' })).result, '1');
+  assert.equal((await data('integral-calculator', { expression: '2.5^0*x', lower: '0', upper: '2' })).result, '2');
+  // 0^0 has no value however its 0 is written, and stays refused.
+  for (const expression of ['0.0^0', '0^0.0', '(0.5-0.5)^0', '0.0^(1-1)+x']) {
+    await assert.rejects(runTool(getTool('simplify-expression')!, { expression }), { name: 'ToolError', message: 'The expression is undefined: it raises 0 to the power 0' }, expression);
+  }
+
+  // nerdamer cannot write LaTeX for a power with atanh of a variable in its exponent. The answers, by the chain rule with d/dx atanh x = 1/(1 - x²):
+  const first = await runTool(getTool('derivative-calculator')!, { expression: 'e^atanh(x)' });
+  assert.equal(first.text, 'd/dx [e^atanh(x)] = e^atanh(x)/(-x^2+1)\nLaTeX: \\frac{d}{dx}\\left[e^{\\operatorname{artanh}\\left(x\\right)}\\right] = \\frac{e^{\\operatorname{artanh}\\left(x\\right)}}{-x^{2}+1}\nExact, by nerdamer, and checked numerically at 4 points.');
+  assert.equal((await data('derivative-calculator', { expression: '2^atanh(x)' })).result, '2^atanh(x)*ln(2)/(-x^2+1)');
+  assert.equal((await data('derivative-calculator', { expression: 'x^atanh(x)' })).result, 'x^atanh(x)(ln(x)/(-x^2+1)+atanh(x)/x)');
+  assert.equal((await data('derivative-calculator', { expression: 'e^(2*artanh(x))' })).result, '2e^(2atanh(x))/(-x^2+1)');
+  assert.equal((await data('limit-calculator', { expression: 'e^atanh(x)', approaches: '0' })).result, '1');
+  assert.equal((await data('simplify-expression', { expression: 'e^atanh(x)*e^atanh(x)' })).result, 'e^(2atanh(x))');
+  // atanh where the library always could write it is printed as before, and an expression with another inverse hyperbolic function in it too.
+  assert.equal((await data('derivative-calculator', { expression: 'atanh(x)' })).latex, '\\frac{1}{-x^{2}+1}');
+  assert.equal((await data('derivative-calculator', { expression: 'e^atanh(x)+asinh(x)' })).result, '1/sqrt(x^2+1)+e^atanh(x)/(-x^2+1)');
+  // Where it stops inside its own working (it cannot integrate such a power), the job is run on atanh written as the logarithm it is, and says so.
+  const integral = await runTool(getTool('integral-calculator')!, { expression: 'e^atanh(x)' });
+  assert.equal((integral.data as { input: string; found: boolean }).input, 'e^(ln((1+x)/(1-x))/2)');
+  assert.equal((integral.data as { found: boolean }).found, false);
+  assert.match(integral.text!, /no closed form found[\s\S]*\natanh\(u\) was written as ln\(\(1\+u\)\/\(1-u\)\)\/2, which is the same function: the algebra engine could not work with atanh here\.$/);
 });
 
 test('symbolic maths: the quadrature check is accurate and refuses what does not settle', () => {
