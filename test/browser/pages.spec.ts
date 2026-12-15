@@ -87,6 +87,8 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     await page.evaluate((path) => { const link = document.createElement('a'); link.href = path; link.textContent = 'go'; document.querySelector('main')!.append(link); link.click(); }, entry.path);
     await expect(page).toHaveURL(entry.path);
     await expect.poll(async () => { const now = await head(page); return { title: now.title, description: now.description }; }, `${entry.path} by a link`).toEqual({ title: entry.title, description: snippet(entry.description, entry.says) });
+    // The page's own code has arrived and drawn it before the next one is asked for.
+    await expect(page.locator('main h1')).toHaveText(entry.h1);
   }
   // The home page: only what will survive its redesign.
   await openPage(page, '/');

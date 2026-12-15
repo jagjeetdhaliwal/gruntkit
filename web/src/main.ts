@@ -48,13 +48,13 @@ let navigation = 0;
 let cleanup: (() => void) | void;
 
 /**
- * Says that a tool's or app's code did not arrive: the device is offline, or the site was updated and the files
+ * Says that the code of a tool, an app or one of the site's own pages did not arrive: the device is offline, or the site was updated and the files
  * this page's script asks for are gone. The page built ahead of time stays, with the line under its heading, so
  * a visitor still has the description, options and examples, and a search engine that draws the page with stale
  * scripts reads the tool's own text and not an error in its place. Reached from another page there is nothing
  * built to keep, and the line stands alone.
  */
-function showLoadFailure(what: 'tool' | 'app'): void {
+function showLoadFailure(what: 'tool' | 'app' | 'page'): void {
   // A <div> with data-nosnippet: search engines honour it on div, span and section, and leave the line out of results.
   const notice = h('div', { className: 'load-failed', attrs: { role: 'alert', 'data-nosnippet': '' }, textContent: `This ${what} could not be loaded. Check your connection and reload the page.` });
   const built = builtPage();
@@ -62,6 +62,20 @@ function showLoadFailure(what: 'tool' | 'app'): void {
   const head = built.querySelector('.tool-head');
   if (head) head.after(notice);
   else built.prepend(notice);
+}
+
+/**
+ * The code of one of the site's own pages (For agents, Your data, Recent, Favourites, the self-test), or nothing
+ * when it did not arrive. Leaving the page while the code is on its way ends the request, which Firefox and Safari
+ * report as a failed import: it is caught here like any other, and the line is shown only if the visitor is still there.
+ */
+async function pageCode<T>(load: () => Promise<T>, current: () => boolean): Promise<T | undefined> {
+  try {
+    return await load();
+  } catch {
+    if (current()) showLoadFailure('page');
+    return undefined;
+  }
 }
 
 async function route() {
@@ -123,7 +137,9 @@ async function route() {
     renderCategory(main, section);
     trail = [[section.title]];
   } else if (path === 'selftest' || path.startsWith('selftest/')) {
-    const { renderSelftest } = await import('./selftest-page.ts');
+    const selftest = await pageCode(() => import('./selftest-page.ts'), current);
+    if (!selftest || !current()) return;
+    const { renderSelftest } = selftest;
     const loadAll = async () => (await Promise.all(Object.values(loaders).map((load) => load()))).flatMap((module) => (Object.values(module).filter(Array.isArray) as Tool[][]).flat());
     trail = [['Self-test']];
     afterRoute(path, trail);
@@ -131,28 +147,28 @@ async function route() {
     return;
   } else if (path === 'agents') {
     setMeta('For agents · Gruntkit', 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', '/agents');
-    const { renderAgents } = await import('./pages.ts');
-    if (!current()) return;
-    renderAgents(main);
+    const pages = await pageCode(() => import('./pages.ts'), current);
+    if (!pages || !current()) return;
+    pages.renderAgents(main);
     trail = [['For agents']];
   } else if (path === 'recent') {
     setMeta('Recent · Gruntkit', 'The tools you opened lately, kept in this browser only.', '/recent');
-    const { renderRecent } = await import('./pages.ts');
-    if (!current()) return;
-    cleanup = renderRecent(main);
+    const pages = await pageCode(() => import('./pages.ts'), current);
+    if (!pages || !current()) return;
+    cleanup = pages.renderRecent(main);
     trail = [['Recent']];
   } else if (path === 'favourites') {
     setMeta('Favourites · Gruntkit', 'Your starred tools: reorder them, remove them, or export them to another browser.', '/favourites');
     trail = [['Favourites']];
     main.replaceChildren(h('p', { className: 'note', textContent: 'Loading…' }));
-    const { renderManage } = await import('./manage.ts');
-    if (!current()) return;
-    cleanup = renderManage(main);
+    const manage = await pageCode(() => import('./manage.ts'), current);
+    if (!manage || !current()) return;
+    cleanup = manage.renderManage(main);
   } else if (path === 'your-data') {
     setMeta('Your data · Gruntkit', 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', '/your-data');
-    const { renderYourData } = await import('./pages.ts');
-    if (!current()) return;
-    cleanup = renderYourData(main);
+    const pages = await pageCode(() => import('./pages.ts'), current);
+    if (!pages || !current()) return;
+    cleanup = pages.renderYourData(main);
     trail = [['Your data']];
   } else if (path === '') {
     setMeta(homeTitle(), HOME_DESCRIPTION, '/');
