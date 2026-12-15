@@ -1,21 +1,20 @@
 // /favourites: the starred tools, to reorder, remove, and carry to another browser
 // as a small JSON file. Loaded only when the page is opened.
 import { h } from './dom.ts';
-import { lookup } from './entries.ts';
 import { CHANGED, favourites, setFavourites } from './storage.ts';
-import { PERSONAL_PAGES } from './views.ts';
+import { PERSONAL_PAGES, type Lookup } from './views.ts';
 
 const FORMAT = 'gruntkit-favourites';
 
-/** Read an exported file: the current format, or a bare list of ids. */
-export function parseFavourites(text: string): string[] {
+/** Read an exported file: the current format, or a bare list of ids. `lookup` is the catalogue's: an id the site has no page for is left out. */
+export function parseFavourites(text: string, lookup: Lookup): string[] {
   const value: unknown = JSON.parse(text);
   const list = Array.isArray(value) ? value : (value as { format?: string; favourites?: unknown }).format === FORMAT ? (value as { favourites: unknown }).favourites : null;
   if (!Array.isArray(list)) throw new Error('This is not a Gruntkit favourites file. Choose the gruntkit-favourites.json you saved with “Export as a file”.');
   return list.filter((id): id is string => typeof id === 'string' && lookup(id) !== undefined);
 }
 
-export function renderManage(main: HTMLElement): () => void {
+export function renderManage(main: HTMLElement, lookup: Lookup): () => void {
   const list = h('ol', { className: 'manage-list' });
   const message = h('p', { className: 'small', attrs: { 'aria-live': 'polite' } });
   const say = (text: string) => { message.textContent = text; };
@@ -74,7 +73,7 @@ export function renderManage(main: HTMLElement): () => void {
     picker.value = '';
     if (!file) return;
     try {
-      const incoming = parseFavourites(await file.text());
+      const incoming = parseFavourites(await file.text(), lookup);
       const before = favourites();
       const added = incoming.filter((id) => !before.includes(id));
       setFavourites([...before, ...added]);

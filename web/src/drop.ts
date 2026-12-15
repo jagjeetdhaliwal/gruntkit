@@ -2,8 +2,8 @@
 // type (drop-suggest.ts, loaded when a file arrives). Choosing one opens the tool
 // with the file already loaded, handed over in memory: it is never uploaded, stored
 // or put in the address.
+import { catalogue } from './catalogue-load.ts';
 import { h, handOver, navigate } from './dom.ts';
-import { lookup } from './entries.ts';
 import { formatBytes } from './storage.ts';
 
 export function initDrop(box: HTMLElement): () => void {
@@ -13,8 +13,9 @@ export function initDrop(box: HTMLElement): () => void {
 
   async function take(file: File) {
     out.replaceChildren(h('span', { className: 'small', textContent: `Looking at ${file.name}…` }));
-    const { suggest } = await import('./drop-suggest.ts');
-    const { kind, picks: list, note } = await suggest(file);
+    // What is offered is a list of the site's tools by name: the catalogue's, which the home page has asked for already.
+    const [{ suggest }, { lookup }] = await Promise.all([import('./drop-suggest.ts'), catalogue()]);
+    const { kind, picks: list, note } = await suggest(file, lookup);
     const chips = list.map(([id, label]) => {
       const button = h('button', { type: 'button', className: 'chip', textContent: label, title: lookup(id)?.name ?? id });
       button.addEventListener('click', () => {

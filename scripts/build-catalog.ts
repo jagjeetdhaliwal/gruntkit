@@ -5,6 +5,7 @@ import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts'
 import { groups, tools } from '../src/tools.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { agentsFacts } from './agents-facts.ts';
+import { loadApps } from './load-apps.ts';
 
 const out = new URL('../web/public/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -21,10 +22,14 @@ const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, 
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
+// The same for the browser apps, so that listing and finding them takes none of their code either: an app's code is
+// fetched when its page is opened (web/src/apps/index.ts).
+const apps = (await loadApps()).map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords: keywords ?? [] }));
+writeFileSync(new URL('apps-index.json', generated), JSON.stringify(apps) + '\n');
 
 // The figures the "For agents" page states, for the page built ahead of time and the one the browser draws.
 writeFileSync(new URL('agents-facts.json', generated), JSON.stringify(await agentsFacts(), null, 2) + '\n');
-console.log(`catalog: ${buildCatalog().tools.length} tools`);
+console.log(`catalog: ${buildCatalog().tools.length} tools, ${apps.length} apps`);
 
 // pdf.js reads fonts, character maps, colour profiles and decoders from these folders at run time.
 // They are copied from the installed pdfjs-dist so they always match its version.

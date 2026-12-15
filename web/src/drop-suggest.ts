@@ -3,7 +3,7 @@
 // as the file-type-detector tool, never guessed from its name alone.
 import { oldOfficeAdvice } from '../../src/engines/files/cfb.ts';
 import { detect } from '../../src/engines/files/detect.ts';
-import { lookup } from './entries.ts';
+import type { Lookup } from './views.ts';
 
 export type Pick = [id: string, label: string];
 
@@ -71,7 +71,8 @@ async function sniff(file: File): Promise<Kind> {
   return found ?? { label: 'File of unknown type', mime: 'application/octet-stream', extensions: [] };
 }
 
-export async function suggest(file: File): Promise<{ kind: Kind; picks: Pick[]; note?: string }> {
+/** `lookup` is the catalogue's (catalogue.ts): a tool is offered only if the site has it. */
+export async function suggest(file: File, lookup: Lookup): Promise<{ kind: Kind; picks: Pick[]; note?: string }> {
   const kind = await sniff(file);
   const note = advice(kind);
   // Only tools: they can take the file straight away. Browser apps open their own picker.

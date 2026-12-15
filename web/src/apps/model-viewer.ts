@@ -5,7 +5,9 @@
 import { gltfMesh, readGlb } from '../../../src/engines/cad/gltf.ts';
 import { measure, readMesh, type Mesh } from '../../../src/engines/cad/mesh.ts';
 import { runTool, type FileData } from '../../../src/registry.ts';
-import { getTool } from '../../../src/tools.ts';
+// The two converters are in src/tools/cad.ts. (Imported from src/tools.ts, the whole registry, they brought every
+// tool on the site with them: opening this page fetched 5 MB of script.)
+import { cadTools } from '../../../src/tools/cad.ts';
 import { browserPlatform } from '../platform.ts';
 import { Scope, button, check, filePicker, h, setStatus, statusLine } from './dom.ts';
 import { modelViewerMeta, stepViewerMeta } from './files-meta.ts';
@@ -53,7 +55,7 @@ void main() { vec3 n = normalize(vNormal); float light = 0.35 + 0.65 * max(dot(n
 /** Runs a converter tool on a file and returns the model file it makes (GLB, or STL for CAD files, kept in millimetres). */
 async function convertModel(toolId: string, file: File, args: Record<string, unknown>): Promise<FileData> {
   const data: FileData = { name: file.name, type: file.type || 'application/octet-stream', bytes: new Uint8Array(await file.arrayBuffer()) };
-  const tool = getTool(toolId)!;
+  const tool = cadTools.find((each) => each.id === toolId)!;
   const key = Object.keys(tool.params).find((k) => tool.params[k]!.type === 'file')!;
   const result = await runTool(tool, { ...args, [key]: tool.params[key]!.multiple ? [data] : data }, browserPlatform);
   return result.files![0]!;

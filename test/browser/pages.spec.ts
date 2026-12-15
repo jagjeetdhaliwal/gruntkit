@@ -6,7 +6,8 @@ import { aliases } from '../../src/aliases.ts';
 import { sectionBySlug } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
 import { fieldCondition } from '../../web/src/labels.ts';
-import { HOME_DESCRIPTION, homeTitle, sectionCount, snippet, type Tagline } from '../../web/src/views.ts';
+import { homeTitle, sectionCount } from '../../web/src/catalogue-views.ts';
+import { HOME_DESCRIPTION, snippet, type Tagline } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
@@ -117,7 +118,14 @@ test('each kind of page, loaded directly, has the right heading, title, descript
 // A full self-test is thousands of examples, some of which load FFmpeg or a model: a visitor who leaves it is not
 // left running them behind whatever page they went to. (Leaving while its code is still loading is the other half:
 // the test above does that, and the shared fixture fails it on the uncaught error Firefox and Safari used to raise.)
-test('leaving the self-test stops it', async ({ page }) => {
+test('leaving the self-test stops it', async ({ page, problems }) => {
+  // Two seconds in, the self-test reaches tools whose data the site's host serves from a bucket and `vite preview`
+  // does not have (/vendor/). Whether it gets that far before this test has seen 20 results and left depends on how
+  // busy the machine is: on a loaded one it does, and the test failed on those 404s. They say nothing about
+  // stopping, so they are let through; a failed request for anything else still fails the test.
+  problems.allow.push(/^console error: Failed to load resource: the server responded with a status of 404/);
+  const failed: string[] = [];
+  page.on('response', (response) => { if (response.status() >= 400) failed.push(new URL(response.url()).pathname); });
   await page.goto('/selftest');
   const count = () => page.evaluate(() => window.gruntkitSelftest?.results.length ?? 0);
   await expect.poll(count, { timeout: 60_000 }).toBeGreaterThan(20);
@@ -130,6 +138,7 @@ test('leaving the self-test stops it', async ({ page }) => {
   await page.waitForTimeout(1500);
   expect(await count()).toBe(left);
   expect(await page.evaluate(() => window.gruntkitSelftest?.done)).toBe(false);
+  expect(failed.filter((path) => !path.startsWith('/vendor/')), 'failed requests for files this server has').toEqual([]);
 });
 
 test('links inside the site change the page without reloading it, and back and forward work', async ({ page }) => {

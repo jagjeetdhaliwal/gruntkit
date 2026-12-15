@@ -2,8 +2,9 @@
 // ⌘K / Ctrl+K or "/", or the search field in the top bar. Matches are ranked on
 // this device as you type; for a described job, search-box.ts adds suggestions
 // from our search service under them.
+import { catalogue, known } from './catalogue-load.ts';
 import { h } from './dom.ts';
-import { searchBox, starters } from './search-box.ts';
+import { searchBox } from './search-box.ts';
 
 let dialog: HTMLDialogElement | undefined;
 let box: ReturnType<typeof searchBox> | undefined;
@@ -30,7 +31,8 @@ function build(): HTMLDialogElement {
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
   });
   document.body.append(el);
-  box = searchBox({ input, list, limit: 8, empty: starters, onOpen: () => el.close() });
+  // Before anything is typed: recently used pages, else the common jobs (starters in search-rank.ts).
+  box = searchBox({ input, list, limit: 8, empty: () => known()?.starters() ?? [], onOpen: () => el.close() });
   return el;
 }
 
@@ -51,6 +53,11 @@ export const closePalette = (): void => dialog?.close();
 /** ⌘K / Ctrl+K and "/" open the palette from anywhere. */
 export function initPalette(trigger: HTMLElement | null): void {
   trigger?.addEventListener('click', () => openPalette());
+  // Pointing at the search button, or tabbing to it, is reason enough to fetch what it searches: by the click the
+  // list is here or nearly so. (Opened from the keyboard, the box asks for it itself: search-box.ts.)
+  const fetchList = () => void catalogue().catch(() => undefined);
+  trigger?.addEventListener('pointerenter', fetchList);
+  trigger?.addEventListener('focus', fetchList);
   addEventListener('keydown', (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
       event.preventDefault();

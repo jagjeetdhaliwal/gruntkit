@@ -9,7 +9,8 @@ import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { openingFields } from '../../web/src/labels.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, homeTitle, keepsLines, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { homeTitle, sectionDescription, sectionTitle, totalCount } from '../../web/src/catalogue-views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, keepsLines, notFoundHtml, pageTitle, snippet, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
@@ -77,7 +78,7 @@ function expectPage(id: string, name: string, description: string, localFiles: b
   expect(title.includes('No Upload'), file).toBe(localFiles);
   expect(sharedAs(html), file).toEqual({ ogTitle: unbranded(title), ogDescription: short, appName: name });
   // The heading sits in the page's own HTML, ahead of any script.
-  expect(html, file).toMatch(/<div class="prerendered">[\s\S]*?<h1 class="tool-title">/);
+  expect(html, file).toMatch(/<div class="prerendered"[^>]*>[\s\S]*?<h1 class="tool-title">/);
 }
 
 test('every tool has a pre-built page with its title, description, canonical and heading', () => {

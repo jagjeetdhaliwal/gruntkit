@@ -1,12 +1,13 @@
-// The home page: the markup comes from views.ts (shared with the pre-built page);
-// this adds the live parts: the hero search, the drop box and the two lists kept in
-// this browser (recently used and favourites).
+// The home page: the markup comes from catalogue-views.ts (shared with the pre-built page) and is in <main> already,
+// as built or as main.ts drew it; this adds the live parts: the hero search, the drop box and the two lists kept in
+// this browser (recently used and favourites). The search and the names in the lists are the catalogue's, which is
+// asked for at once (catalogue-load.ts); the page built ahead of time shows both lists empty until it is here.
+import { catalogue, known } from './catalogue-load.ts';
 import { h } from './dom.ts';
 import { initDrop } from './drop.ts';
-import { lookup } from './entries.ts';
 import { searchBox } from './search-box.ts';
 import { CHANGED, clearRecent, favourites, recent, removeRecent } from './storage.ts';
-import { homeHtml } from './views.ts';
+import type { Lookup } from './views.ts';
 
 /** "Today", "Yesterday", a weekday within the week, else a date. */
 export function when(at: number, now = Date.now()): string {
@@ -19,7 +20,7 @@ export function when(at: number, now = Date.now()): string {
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-function fillRecent(list: HTMLElement, clear: HTMLButtonElement): void {
+function fillRecent(list: HTMLElement, clear: HTMLButtonElement, lookup: Lookup): void {
   const items = recent().filter((item) => lookup(item.id)).slice(0, 5);
   clear.hidden = items.length === 0;
   if (items.length === 0) {
@@ -36,7 +37,7 @@ function fillRecent(list: HTMLElement, clear: HTMLButtonElement): void {
   }));
 }
 
-export function favouriteRows(list: HTMLElement, limit = 6): void {
+export function favouriteRows(list: HTMLElement, lookup: Lookup, limit = 6): void {
   const ids = favourites().filter((id) => lookup(id)).slice(0, limit);
   if (ids.length === 0) {
     list.replaceChildren(h('li', { className: 'empty-row', textContent: 'No favourites yet.' }));
@@ -50,7 +51,6 @@ export function favouriteRows(list: HTMLElement, limit = 6): void {
 }
 
 export function renderHome(main: HTMLElement): () => void {
-  main.innerHTML = homeHtml(lookup);
   const input = main.querySelector<HTMLInputElement>('#ask')!;
   const box = searchBox({
     input,
@@ -85,12 +85,17 @@ export function renderHome(main: HTMLElement): () => void {
   clear.addEventListener('click', () => clearRecent());
   const favList = main.querySelector<HTMLElement>('#fav-list')!;
   const redraw = () => {
-    fillRecent(recentList, clear);
-    favouriteRows(favList);
+    const all = known();
+    if (!all) return;
+    fillRecent(recentList, clear, all.lookup);
+    favouriteRows(favList, all.lookup);
   };
   redraw();
+  let left = false;
+  if (!known()) void catalogue().then(() => { if (!left) redraw(); }, () => undefined);
   addEventListener(CHANGED, redraw);
   return () => {
+    left = true;
     removeEventListener(CHANGED, redraw);
     box.stop();
     stopDrop();

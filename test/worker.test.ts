@@ -571,6 +571,8 @@ const SITE_FILES: Record<string, string> = {
   '/': 'text/html', '/pdf-compress': 'text/html', '/agents': 'text/html',
   '/robots.txt': 'text/plain', '/sitemap.xml': 'application/xml', '/llms.txt': 'text/plain', '/llms-full.txt': 'text/plain', '/catalog.json': 'application/json',
   '/assets/index-BkzYGkJP.js': 'text/javascript', '/assets/index-CW6fSUdB.css': 'text/css', '/assets/avif_enc-Co4TcJko.wasm': 'application/wasm',
+  // The list of every page, which a page fetches after it is drawn (web/src/catalogue.ts): a script like any other.
+  '/assets/catalogue-DWXgVH15.js': 'text/javascript',
   '/pyodide/314.0.8/pyodide.asm.wasm': 'application/wasm', '/typescript-lib/5.9.3/lib.dom.d.ts': 'video/mp2t', '/bergamot/0.4.9/translator-worker.js': 'text/javascript',
   '/fonts/inter.woff2': 'font/woff2', '/fonts/LICENSE-inter.txt': 'text/plain',
   '/pdfjs/cmaps/78-EUC-V.bcmap': '', '/pdfjs/standard_fonts/FoxitSerif.pfb': 'application/x-font-type1', '/pdfjs/iccs/CGATS001Compat-v2-micro.icc': 'application/vnd.iccprofile',
@@ -715,6 +717,7 @@ test('a file whose address changes with its content is kept for a year, a font f
   const { env: site } = fakeSite();
   for (const [path, lifetime] of [
     ['/assets/index-BkzYGkJP.js', YEAR], ['/assets/index-CW6fSUdB.css', YEAR], ['/assets/avif_enc-Co4TcJko.wasm', YEAR],
+    ['/assets/catalogue-DWXgVH15.js', YEAR],
     ['/pyodide/314.0.8/pyodide.asm.wasm', YEAR], ['/typescript-lib/5.9.3/lib.dom.d.ts', YEAR], ['/bergamot/0.4.9/translator-worker.js', YEAR],
     ['/fonts/inter.woff2', MONTH], ['/fonts/LICENSE-inter.txt', MONTH],
     ['/pdfjs/cmaps/78-EUC-V.bcmap', DAY], ['/pdfjs/standard_fonts/FoxitSerif.pfb', DAY], ['/pdfjs/iccs/CGATS001Compat-v2-micro.icc', DAY],

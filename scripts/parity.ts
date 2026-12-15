@@ -1,7 +1,9 @@
 // Compares pages as built ahead of time with the same pages once the browser has drawn them, over a wide spread of
 // the site, and lists every way the two differ: headings, links (text and address), text, the <title>, description
-// and canonical address, the number of <h1>, and errors in the console. test/browser/parity.ts does the comparing;
-// test/browser/parity.spec.ts runs it over a small sample with the browser tests.
+// and canonical address, the number of <h1>, and errors in the console. Each page is drawn twice: opened at its own
+// address, where the browser takes the built page over, and reached from another page by a link, where it draws the
+// page from the catalogue. test/browser/parity.ts does the comparing; test/browser/parity.spec.ts runs it over a
+// small sample with the browser tests.
 //
 //   npm run build:web
 //   node scripts/parity.ts [--small] [--only /path,/path] [--port 4396] [--json gaps.json] [--quiet]
@@ -12,7 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
-import { compare, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, LIVE, type Gap } from '../test/browser/parity.ts';
+import { compare, compareLinked, gapsOf, isKnown, pathsOf, samplePages, KNOWN_GAPS, LIVE, ONLY_AS_BUILT, type Gap } from '../test/browser/parity.ts';
 
 const argv = process.argv.slice(2);
 const option = (name: string) => { const at = argv.indexOf(name); return at < 0 ? undefined : argv[at + 1]; };
@@ -29,11 +31,18 @@ const known: Gap[] = [];
 const failed: string[] = [];
 try {
   for (const [index, path] of paths.entries()) {
-    // A context of its own: nothing stored, so no recent tools, favourites or settings from the page before.
-    const context = await browser.newContext({ baseURL: `http://localhost:${port}`, permissions: ['camera', 'microphone'] });
-    const page = await context.newPage();
+    const all: Gap[] = [];
     try {
-      const all = gapsOf(await compare(page, path));
+      // Opened at its own address, then reached by a link. A context of its own each time: nothing stored, so no
+      // recent tools, favourites or settings from the page before.
+      for (const read of [compare, compareLinked]) {
+        const context = await browser.newContext({ baseURL: `http://localhost:${port}`, permissions: ['camera', 'microphone'] });
+        try {
+          all.push(...gapsOf(await read(await context.newPage(), path)));
+        } finally {
+          await context.close();
+        }
+      }
       const found = all.filter((gap) => !isKnown(gap));
       gaps.push(...found);
       known.push(...all.filter(isKnown));
@@ -43,8 +52,6 @@ try {
       failed.push(path);
       gaps.push({ path, kind: 'could not be compared', detail: (error as Error).message.split('\n')[0]! });
       console.log(`${String(index + 1).padStart(3)}/${paths.length} ${path}: could not be compared: ${(error as Error).message.split('\n')[0]}`);
-    } finally {
-      await context.close();
     }
   }
 } finally {
@@ -56,9 +63,11 @@ try {
 const kinds = new Map<string, Gap[]>();
 for (const gap of gaps) kinds.set(gap.kind, [...(kinds.get(gap.kind) ?? []), gap]);
 console.log(`\n${paths.length} pages compared${option('--only') ? ' (the ones named)' : `: ${sample.tools.length} tools, ${sample.apps.length} apps, ${sample.presets.length} preset pages, ${sample.otherNames.length} under another name, ${sample.hubs.length} sections, ${sample.others.length} others`}.`);
+console.log('Each was opened at its own address, and reached from another page by a link.');
 console.log(`Set aside in both renderings as live: ${Object.keys(LIVE).join(', ')}, and .agent-cli once a tool has run.`);
-if (gaps.length === 0) console.log(`No gaps${known.length ? ' but the known ones' : ''}: every page says the same before and after its script runs.`);
-for (const gap of known) console.log(`Known, not closed: ${gap.path}: ${gap.kind} (${KNOWN_GAPS.find((each) => each.path === gap.path && each.kind === gap.kind)!.why}).`);
+console.log(`Set aside when a page is reached by a link, as what only a built page carries: ${Object.keys(ONLY_AS_BUILT).join(', ')}.`);
+if (gaps.length === 0) console.log(`No gaps${known.length ? ' but the known ones' : ''}: every page says the same before and after its script runs, however it is reached.`);
+for (const gap of known.filter((gap, at) => known.findIndex((each) => each.path === gap.path && each.kind === gap.kind) === at)) console.log(`Known, not closed: ${gap.path}: ${gap.kind} (${KNOWN_GAPS.find((each) => each.path === gap.path && each.kind === gap.kind)!.why}).`);
 for (const [kind, list] of [...kinds].sort((a, b) => b[1].length - a[1].length)) {
   const pages = [...new Set(list.map((gap) => gap.path))];
   console.log(`\n${kind}: ${list.length} on ${pages.length} page${pages.length === 1 ? '' : 's'} (${pages.slice(0, 6).join(', ')}${pages.length > 6 ? ', …' : ''})`);

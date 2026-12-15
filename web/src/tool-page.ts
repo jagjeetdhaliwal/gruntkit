@@ -1,22 +1,25 @@
 // A tool's page: its form and result side by side, the same call for an AI agent,
 // related tools, and the worked examples built into the page ahead of time.
 // Quick text tools run as you type; the others keep a Run button.
-import { relatedTools, sectionLink } from './related.ts';
+//
+// What the page says about other pages (the links in its intro, "Also called", Related, Presets) is handed to it as
+// markup (PageParts in built-page.ts): this file never imports the list of every page, so a tool opened directly is
+// ready without it.
 import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldCondition, fieldLabel, forPeople, humanName, refusalText } from './labels.ts';
 import { ParamError, UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
-import { HEAVY, placeOf } from '../../src/taxonomy.ts';
+import { HEAVY } from '../../src/heavy-tools.ts';
 import type { WebApp } from './apps/types.ts';
+import type { PageParts } from './built-page.ts';
 import { copyText, h, namedPageTitle, takeHandoff, type Child } from './dom.ts';
-import { lookup } from './entries.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
 import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { draws } from './draws.ts';
-import { agentCliHtml, alsoCalledHtml, carriedExample, chanceNoteHtml, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
+import { agentCliHtml, carriedExample, chanceNoteHtml, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, runsHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
@@ -364,13 +367,6 @@ function shareButton(): HTMLButtonElement {
   return button;
 }
 
-/** The intro, with page ids it mentions (use pdf-digital-sign) as links: the markup the pre-built page has (ledeHtml). */
-function lede(pageId: string, blurb: string, toolId: string): HTMLElement {
-  const intro = h('p', { className: 'lede' });
-  intro.innerHTML = ledeHtml(blurb, lookup, pageId, toolId);
-  return intro;
-}
-
 /** Markup the pre-built page shares (views.ts), as nodes: what the page shows is then the same before and after this script runs. */
 function shared(html: string): DocumentFragment | '' {
   if (!html) return '';
@@ -385,26 +381,14 @@ function sharedElement(html: string): HTMLElement {
   return holder.content.firstElementChild as HTMLElement;
 }
 
-/** The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out <header>. */
-function header(pageId: string, name: string, blurb: string, note: Child, toolId = pageId): HTMLElement {
+/**
+ * The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out
+ * <header>. The intro (with the page ids it mentions as links) and the "Also called" line are the page's parts.
+ */
+function header(pageId: string, name: string, parts: PageParts, note: Child): HTMLElement {
   return h('div', { className: 'tool-head' },
-    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb, toolId),
-      // A tool's or app's own page says what else it is called; a page under another name already is one of those names.
-      pageId === toolId ? shared(alsoCalledHtml(lookup(toolId), lookup)) : '', note),
+    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), shared(parts.lede), shared(parts.alsoCalled), note),
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
-}
-
-/** Other tools from the same job group, then the whole section (see related.ts). */
-function related(pageId: string, targetId: string): HTMLElement | '' {
-  const picked = relatedTools(pageId, targetId, lookup);
-  if (!picked) return '';
-  const { items: others, section } = picked;
-  return h('div', { className: 'related' },
-    h('h2', { textContent: 'Related' }),
-    h('ul', { className: 'related-list' }, ...others.map((item) => h('li', {}, h('a', { href: `/${item.id}` },
-      // The space is not drawn (the link is a flex row); it keeps the name and the id apart as plain text.
-      h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), ' ', h('span', { className: 'tid dim', textContent: item.id }))))),
-    h('a', { href: `/${section.slug}`, className: 'small-link', textContent: sectionLink(section.heading) }));
 }
 
 /** Tile labels a key's name cannot give: short codes in one engine's data. */
@@ -580,7 +564,7 @@ function sameAsFile(result: { data?: unknown; text: string; files?: FileData[] }
   return (result.files ?? []).some((f) => /\.svg$/i.test(f.name) && new TextDecoder().decode(f.bytes).trim() === drawn.trim());
 }
 
-export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => void {
+export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefined, parts: PageParts): () => void {
   const pageId = alias?.id ?? tool.id;
   const name = alias?.name ?? tool.name;
   const live = runsLive(tool);
@@ -1166,8 +1150,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   }
 
   main.replaceChildren(
-    header(pageId, name, alias?.blurb ?? tool.description,
-      alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : '', tool.id),
+    header(pageId, name, parts,
+      alias ? h('p', { className: 'note' }, 'This is the ', h('a', { href: `/${tool.id}`, textContent: tool.id }), ' tool', alias.preset ? ' with its options set for this job' : '', '.') : ''),
     h('section', { className: 'workbench', attrs: { 'aria-label': `${name} tool` } },
       h('div', { className: 'pane pane-in' },
         h('div', { className: 'pane-head' }, h('span', { className: 'eyebrow', textContent: 'Input' }), h('span', { className: 'pane-tools' }, ...inputTools)),
@@ -1183,7 +1167,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         h('p', {}, 'Same tool, same answer. Agents call it as ', h('code', { className: 'tid', textContent: tool.id }), ' over MCP or the command line.'),
         agentBox, agentNote ?? '',
         shared(toolNoticesHtml(tool, FFMPEG))),
-      related(pageId, tool.id), shared(presetsHtml(pageId, tool.id))),
+      // Other tools from the same job group, then the whole section; then the tool's preset pages.
+      shared(parts.related), shared(parts.presets)),
     staticDetails(pageId),
   );
   if (live && ready()) void run();
@@ -1195,16 +1180,16 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
   };
 }
 
-export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean): Promise<(() => void) | void> {
+export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean, parts: PageParts): Promise<(() => void) | void> {
   const pageId = alias?.id ?? app.id;
   const name = alias?.name ?? app.name;
   const root = h('div', { className: 'app' });
   main.replaceChildren(
-    header(pageId, name, alias?.blurb ?? app.description,
-      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : '', app.id),
+    header(pageId, name, parts,
+      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
     h('div', { className: 'app-frame' }, root),
     shared(appNotesHtml(app.id)),
-    h('section', { className: 'tool-more' }, related(pageId, app.id), shared(presetsHtml(pageId, app.id))),
+    h('section', { className: 'tool-more' }, shared(parts.related), shared(parts.presets)),
     staticDetails(pageId),
   );
   try {
