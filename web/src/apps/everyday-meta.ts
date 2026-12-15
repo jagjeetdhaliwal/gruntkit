@@ -1,5 +1,5 @@
 // Names and descriptions of the symbol picker, the speed tests, flashcards and the
-// periodic table, kept apart from their code and data (see lazy.ts).
+// periodic table, kept apart from their code and data (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const symbolsMeta: AppMeta = {

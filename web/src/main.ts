@@ -2,10 +2,12 @@
 // page without a reload (History API); the pages built ahead of time by
 // scripts/prerender.ts are taken over once the script has loaded.
 //
-// This script holds no list of the site's pages. The page the site was opened at says what it is and what it has to
-// say about other pages (built-page.ts), so a tool's page needs this script, the page frame and the tool's own code,
-// and no more. Every other page is looked up in the catalogue (catalogue.ts), which is fetched once the first page is
-// drawn, or the moment a link or a search asks for it (catalogue-load.ts).
+// This script holds no list of the site's pages and no app. The page the site was opened at says what it is and
+// what it has to say about other pages (built-page.ts), so a tool's page needs this script, the frame of a tool's
+// page (tool-page.ts) and the tool's own code; an app's page this script, the frame of an app's page (app-page.ts)
+// and the one file that holds the app (app-files.ts); and no more. Every other page is looked up in the catalogue
+// (catalogue.ts), which is fetched once the first page is drawn, or the moment a link or a search asks for it
+// (catalogue-load.ts).
 // First, before any tool's code can keep a reference to the browser's random numbers: see draws.ts.
 import './draws.ts';
 import type { Alias } from '../../src/aliases.ts';
@@ -69,11 +71,11 @@ let navigation = 0;
 let cleanup: (() => void) | void;
 
 /**
- * The browser apps: their code is one file, fetched when the first of them is opened, or ahead of that once the
- * page the site was opened at is drawn and the catalogue is in. An app then opens from a link without a wait, and
- * still opens when the connection has gone since the page loaded, as it did when every page began with this code.
+ * Which file holds each browser app's code, with the fetching of it (app-files.ts): asked for by the first app
+ * opened, or ahead of that once the page the site was opened at is drawn and the catalogue is in, so that an app
+ * reached by a link is then one fetch away, as a tool is. No app's own code is fetched ahead.
  */
-const appsCode = () => import('./apps/index.ts');
+const appFiles = () => import('./app-files.ts');
 
 /**
  * Says that the code of a tool, an app or one of the site's own pages did not arrive: the device is offline, or the site was updated and the files
@@ -223,16 +225,14 @@ async function route() {
       trail = found.trail;
       addRecent(path);
     } else if (found.kind === 'app') {
-      const { alias, id } = found;
+      const { alias } = found;
       if (!built) waiting('Loading app…');
       let app: WebApp | undefined;
-      let page: typeof import('./tool-page.ts');
+      let page: typeof import('./app-page.ts');
       let made: Built;
       try {
-        const [all, frame, built] = await Promise.all([appsCode(), import('./tool-page.ts'), builtOf(path)]);
-        app = all.apps.find((candidate) => candidate.id === id);
-        page = frame;
-        made = built;
+        // As for a tool: the page's frame and the code of this app, from the one file that holds it.
+        [app, page, made] = await Promise.all([appFiles().then((files) => files.loadApp(found.file, found.id)), import('./app-page.ts'), builtOf(path)]);
       } catch {
         if (current()) showLoadFailure('app');
         return;
@@ -313,5 +313,5 @@ initTheme(document.getElementById('theme-btn') as HTMLButtonElement | null);
 initShell();
 initPalette(document.getElementById('search-trigger'));
 // The catalogue is asked for once the page the site was opened at is drawn, so it never holds that page's own code
-// up; the apps' code after it.
-void route().finally(() => fetchWhenIdle(() => void appsCode().catch(() => undefined)));
+// up; after it, the short list of the apps' files.
+void route().finally(() => fetchWhenIdle(() => void appFiles().catch(() => undefined)));

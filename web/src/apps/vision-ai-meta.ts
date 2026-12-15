@@ -1,4 +1,4 @@
-// Names and descriptions of the AI image apps, kept apart from their code (see lazy.ts).
+// Names and descriptions of the AI image apps, kept apart from their code (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const removeObjectMeta: AppMeta = {

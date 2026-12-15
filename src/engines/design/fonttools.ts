@@ -5,8 +5,9 @@
 // The website serves it from /vendor/fonttools/<version>/ (R2 in production, vendor-build/ under
 // vite dev and preview); the command line downloads it from there once into its cache.
 import { ToolError } from '../../registry.ts';
+import { FONTTOOLS_VERSION } from './fonttools-version.ts';
 
-export const FONTTOOLS_VERSION = '4.62.1';
+export { FONTTOOLS_VERSION } from './fonttools-version.ts';
 /** The wheel, as listed in pyodide-lock.json of Pyodide 314.0.8 (the same SHA-256 there). */
 export const FONTTOOLS_WHEEL = { name: `fonttools-${FONTTOOLS_VERSION}-py3-none-any.whl`, size: 1152647, sha256: '0d1516e073fd0a8d8e6d9af46417b6a26209a42518024a18f7085e72d2599605' };
 export const FONTTOOLS_URL = `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/${FONTTOOLS_WHEEL.name}`;

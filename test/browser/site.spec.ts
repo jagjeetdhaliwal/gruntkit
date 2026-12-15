@@ -842,7 +842,8 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
   // What a visitor (or a search engine drawing the page) gets when the site was updated under an open page: the
   // files its script asks for are gone.
   problems.allow.push(/Failed to load resource|net::ERR|dynamically imported module|Importing a module script failed/);
-  await page.route(/\/assets\/tool-page-[\w-]+\.js$/, (route) => route.abort());
+  // The frame of a tool's page and the frame of an app's.
+  await page.route(/\/assets\/(?:tool|app)-page-[\w-]+\.js$/, (route) => route.abort());
   for (const [path, name, what] of [['/word-counter', 'Word Counter', 'tool'], ['/stopwatch', 'Stopwatch', 'app'], ['/lbs-to-kg', 'lbs to kg Converter', 'tool']] as const) {
     await page.goto(path);
     const notice = page.locator('main .load-failed');
@@ -876,16 +877,34 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
 
 // ----- what a first visit downloads -----
 //
-// The script every page starts with holds no list of the site's pages. A tool's page opened at its own address is
-// taken over from its own HTML (web/src/built-page.ts) with that script, the page frame and the tool's code; the
-// catalogue (web/src/catalogue.ts: every page's name, description and search words, the sections, search) is one
-// file fetched after that. Before, all of it was in the one script: 1,072 KB, 352 KB gzipped, in front of every page.
+// The script every page starts with holds no list of the site's pages and no app. A tool's page opened at its own
+// address is taken over from its own HTML (web/src/built-page.ts) with that script, the frame of a tool's page and
+// the tool's code; an app's page with that script, the frame of an app's page and the one file of apps that holds
+// the app. The catalogue (web/src/catalogue.ts: every page's name, description and search words, the sections,
+// search) is one file fetched after that. Before, all of it was in the one script: 1,072 KB, 352 KB gzipped, in
+// front of every page; and then every app's page asked for the code of all 92 apps, 452 KB of script.
 
 const CATALOGUE = /\/assets\/catalogue-[\w-]+\.js$/;
 const FRAME = /\/assets\/tool-page-[\w-]+\.js$/;
+const APP_FRAME = /\/assets\/app-page-[\w-]+\.js$/;
+/** Which file holds which app, with the fetching of it (web/src/app-files.ts): a small file of its own. */
+const APP_FILES = /\/assets\/app-files-[\w-]+\.js$/;
+const ENTRY = /^\/assets\/index-[\w-]+\.js$/;
 const distFile = (path: string) => readFileSync(new URL(`../../web/dist${path}`, import.meta.url));
 /** A file of the built site as the host sends it: its size, and its size gzipped. */
 const sizeOf = (path: string) => { const bytes = distFile(path); return { raw: bytes.length, gzip: gzipSync(bytes).length }; };
+const weigh = (paths: string[]) => paths.map(sizeOf).reduce((sum, each) => ({ raw: sum.raw + each.raw, gzip: sum.gzip + each.gzip }), { raw: 0, gzip: 0 });
+
+/** The built files of the apps' code, one per file of web/src/apps/ that holds apps: what the list of them fetches each as. */
+function appCode(): string[] {
+  const assets = readdirSync(new URL('../../web/dist/assets/', import.meta.url));
+  const lists = assets.filter((name) => APP_FILES.test(`/assets/${name}`));
+  expect(lists, 'one list of the apps’ files').toHaveLength(1);
+  const files = [...distFile(`/assets/${lists[0]}`).toString('utf8').matchAll(/import\([`"']\.\/([\w.-]+\.js)[`"']\)/g)].map((match) => `/assets/${match[1]}`);
+  expect(files.length, 'files of apps').toBeGreaterThan(30);
+  return files;
+}
+
 
 /** The path of every script the page asks for, in the order asked. */
 function watchScripts(page: Page): string[] {
@@ -915,41 +934,135 @@ async function openMeanwhile(page: Page, path: string): Promise<void> {
 }
 
 /**
+ * Opens a page with its frame held back, lets it go, and returns the scripts asked for before the catalogue, which
+ * is asked for once the page is ready and the browser idle. While the frame is held the page cannot be taken over,
+ * and the catalogue is not asked for: nothing fetches it ahead of the page's own code.
+ */
+async function scriptsBeforeReady(page: Page, path: string, frame: RegExp): Promise<string[]> {
+  const scripts = watchScripts(page);
+  const held = await hold(page, frame);
+  // Not until the page has loaded: Safari counts the page as loading for as long as a script it asked for is held back.
+  await page.goto(path, { waitUntil: 'commit' });
+  await held.asked;
+  await page.waitForTimeout(500);
+  expect(scripts.filter((script) => CATALOGUE.test(script)), 'the catalogue, before the page is ready').toEqual([]);
+  await expect(page.locator('main > .prerendered')).toHaveCount(1);
+  held.release();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  // Then, with nothing done by the visitor, the catalogue is fetched: one file, once.
+  await expect.poll(() => scripts.filter((script) => CATALOGUE.test(script)).length).toBe(1);
+  const first = scripts.slice(0, scripts.findIndex((script) => CATALOGUE.test(script)));
+  expect(first[0]).toMatch(ENTRY);
+  // Each file once.
+  expect(first.filter((script, at) => first.indexOf(script) !== at), 'scripts asked for twice').toEqual([]);
+  return first;
+}
+
+/**
  * What a tool's page may ask for as script before it can be used, in bytes: a little above what it asks for today
- * (/json-format 199 KB, 82 KB gzipped; /kg-to-lbs, whose tool is in a larger file, 272 KB, 112 KB gzipped). A tool
+ * (/json-format 181 KB, 74 KB gzipped; /kg-to-lbs, whose tool is in a larger file, 257 KB, 105 KB gzipped). A tool
  * added to the same file of src/tools/ raises the figure a little and may call for a higher line here; a list of
  * the site's pages back in front of the page raises it by 700 KB, which is what this is for.
  */
-const FIRST_SCRIPT: [path: string, raw: number, gzip: number][] = [['/json-format', 225_000, 93_000], ['/kg-to-lbs', 300_000, 124_000]];
+const FIRST_SCRIPT: [path: string, raw: number, gzip: number][] = [['/json-format', 200_000, 82_000], ['/kg-to-lbs', 280_000, 115_000]];
 
 for (const [path, raw, gzip] of FIRST_SCRIPT) {
   test(`${path} opened at its own address is ready on ${Math.round(raw / 1000)} KB of script, and the list of every page comes after`, async ({ page }) => {
-    const scripts = watchScripts(page);
-    // The page cannot be taken over until its frame arrives. While that is held back the catalogue is not asked
-    // for: nothing fetches it ahead of the page's own code.
-    const frame = await hold(page, FRAME);
-    // Not until the page has loaded: Safari counts the page as loading for as long as a script it asked for is held back.
-    await page.goto(path, { waitUntil: 'commit' });
-    await frame.asked;
-    await page.waitForTimeout(500);
-    expect(scripts.filter((script) => CATALOGUE.test(script)), 'the catalogue, before the page is ready').toEqual([]);
-    await expect(page.locator('main > .prerendered')).toHaveCount(1);
-    frame.release();
-    await expect(page.locator('main .prerendered')).toHaveCount(0);
-
-    // Then, with nothing done by the visitor, the catalogue is fetched: one file, once.
-    await expect.poll(() => scripts.filter((script) => CATALOGUE.test(script)).length).toBe(1);
-    const first = scripts.slice(0, scripts.findIndex((script) => CATALOGUE.test(script)));
-    expect(first[0]).toMatch(/^\/assets\/index-[\w-]+\.js$/);
+    const first = await scriptsBeforeReady(page, path, FRAME);
     expect(first.some((script) => FRAME.test(script)), 'the page frame').toBe(true);
-    expect(first.filter((script) => /\/assets\/apps-/.test(script)), 'the browser apps, on a tool page').toEqual([]);
-    const total = first.map(sizeOf).reduce((sum, each) => ({ raw: sum.raw + each.raw, gzip: sum.gzip + each.gzip }), { raw: 0, gzip: 0 });
+    const apps = appCode();
+    expect(first.filter((script) => APP_FRAME.test(script) || APP_FILES.test(script) || apps.includes(script)), 'the browser apps, on a tool page').toEqual([]);
+    const total = weigh(first);
     expect(total.raw, `script before ${path} is ready: ${first.join(' ')}`).toBeLessThanOrEqual(raw);
     expect(total.gzip, `script before ${path} is ready, gzipped`).toBeLessThanOrEqual(gzip);
     // The figures are of the whole of it: nothing weighed here is a small part of what was asked for.
     expect(total.raw).toBeGreaterThan(100_000);
   });
 }
+
+/**
+ * The same for an app's page: a little above today's figures (/stopwatch, a small app in a file of three, 84 KB,
+ * 33 KB gzipped; /pdf-editor, whose file needs the page organiser's as well, 125 KB, 49 KB gzipped). When every
+ * app's code was one file these were 456 KB and 499 KB. `own` is how many files of apps the page may ask for.
+ */
+const FIRST_APP_SCRIPT: [path: string, raw: number, gzip: number, own: number][] = [['/stopwatch', 95_000, 37_000, 1], ['/pdf-editor', 140_000, 56_000, 2]];
+
+for (const [path, raw, gzip, own] of FIRST_APP_SCRIPT) {
+  test(`${path} opened at its own address is ready on ${Math.round(raw / 1000)} KB of script: its own app's code and no other app's`, async ({ page }) => {
+    const first = await scriptsBeforeReady(page, path, APP_FRAME);
+    expect(first.filter((script) => APP_FRAME.test(script) || APP_FILES.test(script)), 'the app frame and the list of the apps’ files').toHaveLength(2);
+    expect(first.filter((script) => FRAME.test(script)), 'the frame of a tool’s page, on an app’s page').toEqual([]);
+    expect(first.filter((script) => appCode().includes(script)), 'files of apps').toHaveLength(own);
+    const total = weigh(first);
+    expect(total.raw, `script before ${path} is ready: ${first.join(' ')}`).toBeLessThanOrEqual(raw);
+    expect(total.gzip, `script before ${path} is ready, gzipped`).toBeLessThanOrEqual(gzip);
+    expect(total.raw).toBeGreaterThan(60_000);
+    // The app is there to use, under the heading the page was built with.
+    await expect(page.locator('main .app-frame .app > *').first()).toBeVisible();
+  });
+}
+
+test('a page left alone fetches the list of pages, then which file holds each app, and no app’s code', async ({ page }) => {
+  const scripts = watchScripts(page);
+  await openPage(page, '/json-format');
+  await expect.poll(() => scripts.filter((script) => APP_FILES.test(script)).length).toBe(1);
+  expect(scripts.findIndex((script) => CATALOGUE.test(script)), 'the catalogue first').toBeLessThan(scripts.findIndex((script) => APP_FILES.test(script)));
+  await page.waitForTimeout(700);
+  const apps = appCode();
+  expect(scripts.filter((script) => apps.includes(script) || APP_FRAME.test(script)), 'app code fetched ahead of a visit').toEqual([]);
+  expect(scripts.filter((script) => CATALOGUE.test(script) || APP_FILES.test(script))).toHaveLength(2);
+});
+
+test('an app reached by a link is fetched when the link is followed: the page waits for it, and says so if it cannot be fetched', async ({ page, problems }) => {
+  problems.allow.push(/Failed to load resource|net::ERR|dynamically imported module|Importing a module script failed|Unable to preload CSS/);
+  const apps = appCode();
+  const scripts = watchScripts(page);
+  // A section page: it lists the stopwatch, and is ready on the first script alone.
+  await openPage(page, '/numbers');
+  await expect.poll(() => scripts.filter((script) => APP_FILES.test(script)).length).toBe(1);
+  expect(scripts.filter((script) => apps.includes(script))).toEqual([]);
+  await page.evaluate(() => { (window as { stayed?: boolean }).stayed = true; });
+
+  // The app's own file is held back: the address changes at once and one line stands in for the page.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const timers = (script: string) => apps.includes(script) && /\/timers-/.test(script);
+  await page.route((url) => timers(url.pathname), async (route) => { await held; await route.continue(); });
+  await page.locator('main a[href="/stopwatch"]').first().click();
+  await expect(page).toHaveURL('/stopwatch');
+  await expect(page.locator('main')).toHaveText('Loading app…');
+  await expect(page.locator('main > p.note')).toHaveAttribute('role', 'status');
+  release();
+  await expect(page.locator('main h1')).toHaveText('Stopwatch');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(page).toHaveTitle('Stopwatch – Free Online · Gruntkit');
+  // One file of apps was fetched for it, and the frame of an app's page; none of a tool's page.
+  expect(scripts.filter((script) => apps.includes(script))).toHaveLength(1);
+  expect(scripts.filter((script) => APP_FRAME.test(script))).toHaveLength(1);
+  expect(scripts.filter((script) => FRAME.test(script))).toEqual([]);
+  // The other two apps of the same file open from what is already here.
+  await page.unroute((url) => timers(url.pathname));
+  const before = scripts.length;
+  await page.locator('main .related-list a[href="/timer"]').first().click();
+  await expect(page.locator('main h1')).toHaveText('Countdown Timer');
+  expect(scripts.slice(before).filter((script) => apps.includes(script)), 'files of apps fetched for the second timer').toEqual([]);
+
+  expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed), 'no reload on the way').toBe(true);
+
+  // An app in a file that cannot be fetched: its address, and one line saying so.
+  const checks = (url: URL) => apps.includes(url.pathname) && /\/checks-/.test(url.pathname);
+  let refused = 0;
+  await page.route(checks, (route) => { refused += 1; return route.abort(); });
+  await page.evaluate(() => { history.pushState(null, '', '/reaction-time-test'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.locator('main')).toHaveText('This app could not be loaded. Check your connection and reload the page.');
+  expect(refused).toBeGreaterThan(0);
+  // A reload, as the line asks, fetches the page anew and the app on it opens.
+  await page.unroute(checks);
+  await page.reload();
+  await expect(page.locator('main h1')).toHaveText('Reaction Time Test');
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page.locator('main .app-frame .app > *').first()).toBeVisible();
+});
 
 test('the catalogue is one file with every page in it, and the script a page starts with has none of it', () => {
   const assets = readdirSync(new URL('../../web/dist/assets/', import.meta.url));

@@ -10,6 +10,7 @@ import { NEED_NOTES, pageBlurb, withNeed } from '../src/needs.ts';
 import { defineTool } from '../src/registry.ts';
 import { searchScored } from '../src/search.ts';
 import { tools } from '../src/tools.ts';
+import { listed, type Index } from '../web/src/index-rows.ts';
 
 const needing = tools.filter((tool) => tool.needs);
 
@@ -48,7 +49,7 @@ test('the catalog and llms.txt keep the sentence, and the list the website searc
   const catalog = buildCatalog();
   for (const tool of needing) assert.ok(catalog.tools.find((each) => each.id === tool.id)!.description.endsWith(NEED_NOTES.ffmpeg), tool.id);
   assert.ok(buildLlmsTxt().includes('FFmpeg'));
-  const index = JSON.parse(readFileSync(new URL('../web/src/generated/tools-index.json', import.meta.url), 'utf8')) as { id: string; description: string; needs?: string }[];
+  const index = listed(JSON.parse(readFileSync(new URL('../web/src/generated/tools-index.json', import.meta.url), 'utf8')) as Index);
   assert.equal(index.filter((each) => each.needs === 'ffmpeg').length, needing.length);
   for (const each of index) assert.ok(!each.description.includes(NEED_NOTES.ffmpeg), each.id);
 });

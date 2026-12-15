@@ -12,7 +12,7 @@ import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, PageTable, Tool } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
-import { loadApps } from './load-apps.ts';
+import { loadApps, type ListedApp } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
 import { pagePlatform, refusalForPage, runForPage, samplesAre, takesFixture, type Outcome, type Ran } from './page-examples.ts';
 import { format, sampleOf } from './page-samples.ts';
@@ -26,7 +26,6 @@ import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
 import { groups, tools } from '../src/tools.ts';
-import type { WebApp } from '../web/src/apps/types.ts';
 import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sitemapXml, PAGES_FILE, SNAPSHOT } from './page-dates.ts';
 import { crumbHtml, esc, outputHtml, pageTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, type Entry, type Tagline } from '../web/src/views.ts';
 
@@ -46,11 +45,10 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 const entries = new Map<string, Entry>();
 const hubs = hubsOf(tools);
 const notNames = notNamesOf(tools);
-for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: pageBlurb(tool), ...(tool.needs ? { needs: tool.needs } : {}), category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}), ...(notNames.has(tool.id) ? { notNames: notNames.get(tool.id) } : {}) });
-for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' });
+for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: pageBlurb(tool), ...(tool.needs ? { needs: tool.needs } : {}), keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}), ...(notNames.has(tool.id) ? { notNames: notNames.get(tool.id) } : {}) });
+for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, keywords: app.keywords ?? [], kind: 'app' });
 for (const alias of aliases) {
-  const target = entries.get(alias.target);
-  if (target) entries.set(alias.id, { id: alias.id, name: alias.name, description: alias.blurb, category: target.category, keywords: alias.keywords ?? [], kind: 'alias', target: alias.target });
+  if (entries.has(alias.target)) entries.set(alias.id, { id: alias.id, name: alias.name, description: alias.blurb, keywords: alias.keywords ?? [], kind: 'alias', target: alias.target });
 }
 const lookup = (id: string) => entries.get(id);
 
@@ -729,7 +727,7 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
     + shown.html;
 }
 
-function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
+function appPage(pageId: string, name: string, blurb: string, app: ListedApp, note = ''): string {
   // The frame is empty until the app's code fills it; what the page says about the app comes after it, as in the browser.
   const parts = pageParts(pageId, blurb, app.id, lookup);
   const shown = appDetails(pageId, name);
@@ -767,7 +765,7 @@ const add = (entry: Page) => {
  * the rules). Only a tool that works on the visitor's own files says "No Upload"; an app says nothing about what it
  * takes in, so its page makes no claim about files.
  */
-const searchResult = (name: string, target: Tool | WebApp): Pick<Page, 'title' | 'name' | 'tagline'> => {
+const searchResult = (name: string, target: Tool | ListedApp): Pick<Page, 'title' | 'name' | 'tagline'> => {
   const localFiles = 'params' in target && worksOnLocalFiles(target.params);
   return { title: pageTitle(name, localFiles), name, tagline: localFiles ? 'local' : 'plain' };
 };
@@ -784,7 +782,7 @@ for (const tool of tools) {
   add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: pageBlurb(tool), app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, pageBlurb(tool), tool), said: toolSaid(tool.id, tool) });
 }
 for (const app of apps) {
-  add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app), said: { id: app.id, app: app.id } });
+  add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app), said: { id: app.id, app: app.id, file: app.file } });
 }
 for (const alias of aliases) {
   const target = alias.app ? apps.find((app) => app.id === alias.target) : tools.find((tool) => tool.id === alias.target);
@@ -799,8 +797,8 @@ for (const alias of aliases) {
   add({
     path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
-    body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, note),
-    said: alias.app ? { id: alias.id, app: target.id, alias: carriedAlias(alias) } : toolSaid(alias.id, target as Tool, alias),
+    body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as ListedApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, note),
+    said: alias.app ? { id: alias.id, app: target.id, file: (target as ListedApp).file, alias: carriedAlias(alias) } : toolSaid(alias.id, target as Tool, alias),
   });
 }
 

@@ -22,7 +22,6 @@ export interface Entry {
   description: string;
   /** For a tool, a program it needs when run from the command line; search counts its sentence as part of the description. */
   needs?: Need;
-  category: string;
   keywords: readonly string[];
   kind: 'tool' | 'app' | 'alias';
   /** For an alias, the tool or app it opens. */

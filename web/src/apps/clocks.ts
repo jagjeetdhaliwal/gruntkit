@@ -4,7 +4,7 @@
 import { canonicalZone, instantFromWall } from '../../../src/engines/convert/time-core.ts';
 import { alarmClockMeta, eventCountdownMeta, fullscreenClockMeta, intervalTimerMeta } from './clocks-meta.ts';
 import { Scope, button, check, clock, copyButton, field, h, note, numberInput, readNumber, row, setStatus, statusLine } from './dom.ts';
-import { makeChime, titleKeeper } from './timers.ts';
+import { makeChime, titleKeeper } from './chime.ts';
 import type { WebApp } from './types.ts';
 import './clocks.css';
 

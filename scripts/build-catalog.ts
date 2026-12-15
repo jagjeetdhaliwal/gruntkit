@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { groups, tools } from '../src/tools.ts';
+import { packed, type Listed } from '../web/src/index-rows.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { agentsFacts } from './agents-facts.ts';
 import { loadApps } from './load-apps.ts';
@@ -14,19 +15,21 @@ writeFileSync(new URL('catalog.json', out), JSON.stringify(buildCatalog(), null,
 writeFileSync(new URL('llms.txt', out), buildLlmsTxt());
 writeFileSync(new URL('llms-full.txt', out), buildLlmsFullTxt());
 
-// What the website needs to list and find tools without loading their code.
+// What the website needs to list and find tools without loading their code: each tool's id, name, description and
+// search words, under the file of src/tools/ that holds it (web/src/index-rows.ts has the shape). Nothing the site
+// does not read is written: a tool's category is in its code and in catalog.json.
 // A preset tool names its general tool (hub), so Related can link Markdown to Word to Document Converter.
 // A tool's inputs are not in the index, so what they rule out as a name for it (notNames) is.
 const hubs = hubsOf(tools);
 const notNames = notNamesOf(tools);
-const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords, needs }) => ({ id, name, description: pageBlurb({ description, needs }), ...(needs ? { needs } : {}), category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}), ...(notNames.has(id) ? { notNames: notNames.get(id) } : {}) })));
+const index: Listed[] = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, keywords, needs }) => ({ id, name, description: pageBlurb({ description, needs }), keywords: [...keywords], group, ...(needs ? { needs } : {}), ...(hubs.has(id) ? { hub: hubs.get(id)! } : {}), ...(notNames.has(id) ? { notNames: notNames.get(id)! } : {}) })));
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
-writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
+writeFileSync(new URL('tools-index.json', generated), JSON.stringify(packed(index)) + '\n');
 // The same for the browser apps, so that listing and finding them takes none of their code either: an app's code is
-// fetched when its page is opened (web/src/apps/index.ts).
-const apps = (await loadApps()).map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords: keywords ?? [] }));
-writeFileSync(new URL('apps-index.json', generated), JSON.stringify(apps) + '\n');
+// fetched when its page is opened, from the file of web/src/apps/ it is listed under (web/src/app-files.ts).
+const apps: Listed[] = (await loadApps()).map(({ id, name, description, keywords, file }) => ({ id, name, description, keywords: keywords ?? [], group: file }));
+writeFileSync(new URL('apps-index.json', generated), JSON.stringify(packed(apps)) + '\n');
 
 // The figures the "For agents" page states, for the page built ahead of time and the one the browser draws.
 writeFileSync(new URL('agents-facts.json', generated), JSON.stringify(await agentsFacts(), null, 2) + '\n');

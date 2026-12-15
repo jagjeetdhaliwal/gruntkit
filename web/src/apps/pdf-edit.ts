@@ -10,7 +10,7 @@ import type { RenderTask } from 'pdfjs-dist';
 import type { PDFFont, PDFImage, PDFOperator } from 'pdf-lib';
 import type { WebApp } from './types.ts';
 import { Scope, button, check, field, h, note, numberInput, readNumber, saveBlob, select, setStatus, statusLine } from './dom.ts';
-import { MAX_CANVAS_PIXELS, PdfOpenError, filesInput, isPdfFile, loadPdfLib, mountOrganizer, openPdf, outputStem, pdfOrganizer } from './pdf-organize.ts';
+import { MAX_CANVAS_PIXELS, PdfOpenError, filesInput, isPdfFile, loadPdfLib, mountOrganizer, openPdf, outputStem } from './pdf-organize.ts';
 import type { HandOff, Mounted, OpenedPdf, PdfLib } from './pdf-organize.ts';
 import './pdf-edit.css';
 
@@ -1099,5 +1099,3 @@ export const pdfStudio: WebApp = {
   },
 };
 
-export { pdfOrganizer };
-export const pdfEditApps: WebApp[] = [pdfOrganizer, pdfEditor, pdfAnnotate, pdfStudio];

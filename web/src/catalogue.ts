@@ -13,7 +13,7 @@ import { getAlias } from '../../src/aliases.ts';
 import { placeOf, sectionBySlug } from '../../src/taxonomy.ts';
 import type { Found, Trail } from './built-page.ts';
 import { pageParts } from './catalogue-views.ts';
-import { groupOf, lookup } from './entries.ts';
+import { appFileOf, groupOf, lookup } from './entries.ts';
 
 export { typedWords, weakMatches } from '../../src/search.ts';
 export { sectionBySlug } from '../../src/taxonomy.ts';
@@ -37,12 +37,13 @@ export function pageAt(path: string): Found | undefined {
   const id = alias ? alias.target : path;
   const entry = lookup(id);
   const group = groupOf(id);
+  const file = appFileOf(id);
   // An alias says which it stands for: a tool, or (with `app`) a browser app.
-  const kind = entry?.kind === 'tool' && group && !alias?.app ? 'tool' : entry?.kind === 'app' && (!alias || alias.app) ? 'app' : undefined;
+  const kind = entry?.kind === 'tool' && group && !alias?.app ? 'tool' : entry?.kind === 'app' && file && (!alias || alias.app) ? 'app' : undefined;
   if (entry && kind) {
     const parts = pageParts(path, alias?.blurb ?? entry.description, id, lookup);
     const trail = trailFor(id, alias?.name ?? entry.name);
-    return kind === 'tool' ? { kind, id, group: group!, alias, parts, trail } : { kind, id, alias, parts, trail };
+    return kind === 'tool' ? { kind, id, group: group!, alias, parts, trail } : { kind, id, file: file!, alias, parts, trail };
   }
   return sectionBySlug(path) ? { kind: 'section', slug: path } : undefined;
 }

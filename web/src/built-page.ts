@@ -1,8 +1,8 @@
 // What a page built ahead of time (scripts/prerender.ts) carries for the script that takes it over, so that a
 // visitor who opens the site at a tool's page gets the tool without the list of every other page arriving first.
 //
-// Two things. On the page's wrapper, what the page is: which tool, app or section, which file of src/tools/ holds
-// the tool's code, and the other name the page goes by, if it has one (saidAttribute writes it). And in the page
+// Two things. On the page's wrapper, what the page is: which tool, app or section, which file holds the tool's or
+// the app's code, and the other name the page goes by, if it has one (saidAttribute writes it). And in the page
 // itself, the parts that name other pages: the intro with their ids as links, "Also called", Related and Presets
 // (PageParts). The build draws those with pageParts (catalogue-views.ts). The browser lifts them out of the page as
 // they stand (foundIn); it draws them itself, with the same pageParts, only for a page reached from another page
@@ -15,7 +15,7 @@ export type Trail = [label: string, href?: string][];
 /** What a built page says it is. `id` is the page's own address, so a page served at another address is not believed. */
 export type Said = { id: string } & (
   | { tool: string; /** The file of src/tools/ with the tool's code (loaders.ts). */ group: string; alias?: Alias }
-  | { app: string; alias?: Alias }
+  | { app: string; /** The file of web/src/apps/ with the app's code (app-files.ts). */ file: string; alias?: Alias }
   | { section: string }
 );
 
@@ -41,7 +41,7 @@ export const saidAttribute = (said: Said): string => JSON.stringify(said);
  */
 export type Found =
   | { kind: 'tool'; id: string; group: string; alias?: Alias; parts: PageParts; trail?: Trail }
-  | { kind: 'app'; id: string; alias?: Alias; parts: PageParts; trail?: Trail }
+  | { kind: 'app'; id: string; file: string; alias?: Alias; parts: PageParts; trail?: Trail }
   | { kind: 'section'; slug: string };
 
 /** What the built page in `built` holds, when it was built for the address `path` and says what it is. */
@@ -56,5 +56,5 @@ export function foundIn(built: HTMLElement, path: string): Found | undefined {
   if ('section' in said) return { kind: 'section', slug: said.section };
   const part = (selector: string) => built.querySelector(selector)?.outerHTML ?? '';
   const parts: PageParts = { lede: part('.tool-intro > .lede'), alsoCalled: part('.tool-intro > .also-called'), related: part('.tool-more > .related'), presets: part('.tool-more > .presets') };
-  return 'tool' in said ? { kind: 'tool', id: said.tool, group: said.group, alias: said.alias, parts } : { kind: 'app', id: said.app, alias: said.alias, parts };
+  return 'tool' in said ? { kind: 'tool', id: said.tool, group: said.group, alias: said.alias, parts } : { kind: 'app', id: said.app, file: said.file, alias: said.alias, parts };
 }
