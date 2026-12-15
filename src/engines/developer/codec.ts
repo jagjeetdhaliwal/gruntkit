@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../../registry.ts';
+import { maxOf } from '../extremes.ts';
 import { fromUtf8, toHex, utf8, wellFormed } from './util.ts';
 
 const CODECS = ['hex', 'binary', 'octal', 'decimal', 'unicode-escape', 'codepoints', 'base32', 'rot13', 'morse'] as const;
@@ -284,7 +285,7 @@ function characterName(cp: number): string | null {
 
 /** Lines of a table with each column padded to its widest cell; the last column is not padded. */
 function table(rows: string[][]): string {
-  const widths = rows[0]!.map((_, i) => Math.max(...rows.map((row) => row[i]!.length)));
+  const widths = rows[0]!.map((_, i) => maxOf(rows.map((row) => row[i]!.length)));
   return rows.map((row) => row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i]!))).join('  ').trimEnd()).join('\n');
 }
 

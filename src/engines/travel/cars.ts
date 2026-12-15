@@ -214,6 +214,7 @@ export const carDepreciation: Engine = {
   },
   run({ price, years, firstYearPercent, yearlyPercent }) {
     positive('price', price);
+    need(price <= 1e12, '"price" must be at most 1,000,000,000,000');
     need(Number.isInteger(years) && years >= 1 && years <= 30, '"years" must be a whole number from 1 to 30');
     for (const [name, v] of [['firstYearPercent', firstYearPercent], ['yearlyPercent', yearlyPercent]] as const) need(v >= 0 && v < 100, `"${name}" must be from 0 to under 100`);
     let value = price;

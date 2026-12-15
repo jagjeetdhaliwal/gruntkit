@@ -353,7 +353,7 @@ function codePieces(element: HTMLElement, text: string, svgShown: boolean): bool
  */
 function tokenRows(element: HTMLElement, text: string): void {
   const lines = text.split('\n');
-  if (lines.length < 2 || lines.some((line) => line === '' || /\s/.test(line)) || Math.max(...lines.map((line) => line.length)) <= 40) return;
+  if (lines.length < 2 || lines.some((line) => line === '' || /\s/.test(line)) || lines.reduce((most, line) => Math.max(most, line.length), 0) <= 40) return;
   element.replaceChildren(...lines.map((line) => h('span', { className: 'token-row', textContent: line })));
 }
 
@@ -931,7 +931,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       // The widest line kept whole: all of them, or those of the tables among prose.
       const layout = layoutRuns(result.text);
       const keptText = kept ? result.text : Array.isArray(layout) ? layout.filter((run) => run.kept).map((run) => run.text).join('\n') : '';
-      const widest = Math.max(0, ...keptText.split('\n').map((line) => line.length));
+      const widest = keptText.split('\n').reduce((most, line) => Math.max(most, line.length), 0); // no spread: 200,000 lines overflow the stack
       // So does a wide chart (a currency chart 760 wide): squeezed into the side pane its labels can't be read.
       const svg = (result.data as { svg?: unknown } | undefined)?.svg;
       const box = typeof svg === 'string' ? /viewBox="[\d.\s-]+?\s([\d.]+)\s+([\d.]+)"/.exec(svg) : null;

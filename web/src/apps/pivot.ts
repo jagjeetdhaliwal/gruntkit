@@ -77,7 +77,7 @@ export const pivotTableApp: WebApp = {
         return setStatus(status, (error as Error).message, 'error');
       }
       const first = parsed.shift() ?? [];
-      const width = Math.max(first.length, ...parsed.map((r) => r.length));
+      const width = parsed.reduce((most, r) => Math.max(most, r.length), first.length); // no spread: a big file overflows the stack
       header = Array.from({ length: width }, (_, i) => first[i]?.trim() || `column ${i + 1}`);
       rows = parsed.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
       // Start on the first text column for rows, the second for columns and the last numeric one for values.

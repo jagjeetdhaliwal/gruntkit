@@ -131,6 +131,9 @@ export function openWorkspace(sqlite: SqlJs, inputs: { files?: FileData[]; data?
     if (databases.includes(file)) continue;
     load(file.name, new TextDecoder().decode(file.bytes), tableNameFor(file.name));
   }
+  // A name with a broken character (half of an emoji's surrogate pair) is stored by SQLite with a replacement
+  // character, so a query naming it would never find the table.
+  if (inputs.tableName !== undefined && /\p{Cs}/u.test(inputs.tableName)) throw new ToolError('"tableName" has a broken character (half of an emoji); type the name again');
   if (inputs.data?.trim()) load('the pasted data', inputs.data, (inputs.tableName ?? '').trim() || 'data');
   return { db, loaded, warnings };
 }

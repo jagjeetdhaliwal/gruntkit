@@ -40,6 +40,7 @@ function areaOf(length: number | undefined, width: number | undefined, area: num
   }
   need(length !== undefined && width !== undefined, `Give the ${what}'s "length" and "width", or its "area"`);
   positive('length', length); positive('width', width);
+  need(Number.isFinite(length * width), `The ${what}'s "length" times "width" is too large to work with`);
   return length * width;
 }
 
@@ -60,6 +61,7 @@ export const flooring: Engine = {
     waste(wastePercent);
     const floor = areaOf(length, width, area, 'room');
     const total = floor * (1 + wastePercent / 100);
+    need(Number.isFinite(total), 'The floor area is too large to work with');
     const metric = system === 'metric';
     const unit = metric ? 'm2' : 'ft2';
     let boxes: number | undefined;

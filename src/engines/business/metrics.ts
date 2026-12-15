@@ -528,7 +528,7 @@ export const meetingCost: Engine = {
     meetingsPerYear: optNum('How often it happens in a year (52 for weekly), for the yearly cost.'),
   },
   run({ attendees, payIs, minutes, hoursPerYear, overheadPercent, meetingsPerYear }) {
-    need(minutes > 0 && minutes <= 24 * 60, '"minutes" must be above 0 and at most 1440');
+    need(minutes >= 0.01 && minutes <= 24 * 60, '"minutes" must be from 0.01 to 1440');
     need(hoursPerYear > 0, '"hoursPerYear" must be greater than 0');
     need(overheadPercent >= 0 && overheadPercent <= 500, '"overheadPercent" must be from 0 to 500');
     let people = 0;
