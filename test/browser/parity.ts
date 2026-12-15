@@ -28,9 +28,10 @@ export const LIVE: Record<string, string> = {
 /**
  * One more, decided as the page is read: the command in a tool's agent box (`.agent-cli`) once the tool has run.
  * A tool with nothing to fill in runs as it opens, and the box then shows that run and its result in place of the
- * worked example. Until a run has finished the box is compared like everything else.
+ * worked example; the line under the box that says the example was one possible result goes with the example.
+ * Until a run has finished the box is compared like everything else.
  */
-const AFTER_A_RUN = '.agent-cli';
+const AFTER_A_RUN = '.agent-cli, .agent-box > .result-note';
 
 /** What is read off one rendering of a page. */
 export interface View {

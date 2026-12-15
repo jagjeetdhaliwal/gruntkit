@@ -325,13 +325,57 @@ test('a random tool says its example is one possible result, beside the output, 
   await expect(page.locator('.worked pre, .agent-box pre').filter({ hasText: 'One possible result' })).toHaveCount(0);
   await page.getByLabel('input (required)').fill('one\ntwo\nthree');
   await expect(page.getByRole('status')).toHaveText(/Done/);
-  await expect(page.locator('.agent-cli code')).toHaveText(/^\$ npx -y gruntkit random-picker --input 'one\ntwo\nthree'\n(one|two|three)$/);
+  // The box holds the visitor's call now. It does not repeat their result, which an agent making the call would not get.
+  await expect(page.locator('.agent-cli code')).toHaveText("$ npx -y gruntkit random-picker --input 'one\ntwo\nthree'\n(prints a new random value each time it runs)");
   await expect(page.locator('.agent-box > .result-note')).toHaveCount(0);
   // The example under the form is the page's, and keeps its line.
   await expect(page.locator('.worked .worked-out .result-note')).toHaveText(note);
   // A tool that draws nothing has no such line anywhere.
   await openPage(page, '/json-format');
   await expect(page.locator('.result-note')).toHaveCount(0);
+});
+
+// The page once ran a tool twice and called it random if the two results differed. A coin lands the same way twice
+// half the time, so on half of all visits the coin was taken for a tool that always answers the same: no
+// "Generate again", and one flip shown in the agent box as the answer. The page now counts the random numbers a
+// run draws (draws.ts), and a tool that drew some is run until a result differs.
+test('a tool whose result follows random numbers is known as one, however alike two of its results are', async ({ page }) => {
+  // Opened eight times: by the old rule all eight came out right once in 256 runs of this test.
+  for (let visit = 0; visit < 8; visit++) {
+    await openPage(page, '/coin-flip');
+    await expect(page.getByRole('status')).toHaveText(/Done/);
+    await expect(page.getByRole('button', { name: 'Generate again' })).toBeVisible();
+    await expect(page.locator('.agent-cli code')).toHaveText('$ npx -y gruntkit coin-flip\n(prints a new random value each time it runs)');
+  }
+  // Generate again makes a new flip each time: over twenty, both faces turn up.
+  const faces = new Set<string>();
+  for (let flip = 0; flip < 20; flip++) {
+    await page.getByRole('button', { name: 'Generate again' }).click();
+    await expect(page.getByRole('status')).toHaveText(/Done/);
+    faces.add((await page.getByLabel('Output').innerText()).trim().split('\n')[0]!);
+  }
+  expect(faces.size).toBeGreaterThan(1);
+  // Counting changes no number: a UUID is still a new, well-formed one each time.
+  await openPage(page, '/uuid-generator');
+  await expect(page.getByRole('status')).toHaveText(/Done/);
+  const one = (await page.getByLabel('Output').innerText()).trim();
+  await page.getByRole('button', { name: 'Generate again' }).click();
+  await expect(page.getByLabel('Output')).not.toHaveText(one);
+  expect(one).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  // A tool that draws none is not one: no button, and its answer is in the agent box.
+  await openPage(page, '/text-stats');
+  await page.getByLabel('input (required)').fill('two words');
+  await expect(page.getByRole('status')).toHaveText(/Done/);
+  await expect(page.locator('.agent-cli code')).toContainText('words: 2');
+  await expect(page.getByRole('button', { name: 'Generate again' })).toBeHidden();
+  // A seed makes a random tool repeatable: the box shows that result, and nothing offers another. Its first run
+  // on this visit was the unseeded one the page opens with, so the tool is already known to be random; a seed
+  // given later still quiets the button.
+  await openPage(page, '/answer-ball');
+  await expect(page.getByRole('button', { name: 'Generate again' })).toBeVisible();
+  await page.getByLabel('seed').fill('abc');
+  await expect(page.locator('.agent-cli code')).toHaveText("$ npx -y gruntkit answer-ball --seed 'abc'\nAsk me after lunch.\n\n(maybe; seed: abc. For fun only.)");
+  await expect(page.getByRole('button', { name: 'Generate again' })).toBeHidden();
 });
 
 test('a tool run on its page gives the same output as the command line', async ({ page }) => {

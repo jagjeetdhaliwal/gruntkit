@@ -15,6 +15,7 @@ import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION 
 import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
+import { draws } from './draws.ts';
 import { agentCliHtml, alsoCalledHtml, carriedExample, chanceNoteHtml, exampleHtml, fileSize, ICONS, keepsLines, layoutRuns, ledeHtml, presetsHtml, runsHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
@@ -218,6 +219,9 @@ function sizeClass(element: Element | null, text: string): void {
 const SHOWN_TEXT = 50_000;
 /** The agent box shows what a command prints, so a few lines are enough: a whole Base64 photo made the page 17,000 px long. */
 const AGENT_TEXT = 1_500;
+/** How many runs, at most, decide whether a tool that drew random numbers shows a result that follows them, and how long they may take in all (see checkRandom). */
+const RANDOM_RUNS = 13;
+const RANDOM_MS = 400;
 function shortened(text: string, limit = SHOWN_TEXT): string {
   // A little over is shown whole: hiding the last 36 characters saves nothing and cuts a row in half.
   if (text.length <= limit * 1.1) return text;
@@ -809,7 +813,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     });
   }
 
-  // Whether the tool gives a new value on each run (a password, a UUID): found by running it twice once. A random
+  // Whether the tool gives a new value on each run (a password, a UUID, a coin): found once, by checkRandom. A random
   // result gets a Generate again button, and the agent box does not repeat a secret the agent would not get anyway.
   let random: boolean | undefined;
   const again = h('button', { type: 'button', className: 'btn-fill', textContent: 'Generate again', hidden: true });
@@ -821,10 +825,11 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
     : `$ ${cliCommand(tool, args)}\n${shortened(text, AGENT_TEXT)}`;
   const checkRandom = async (args: Args, text: string) => {
     // Pages with a Run button already make a new value on each run; only a new key needs the agent box quiet.
-    if (random !== undefined || !live) return;
+    // A run with a seed is repeatable and says nothing of the tool: the check waits for a run without one.
+    if (random !== undefined || !live || seeded(args)) return;
     random = false;
-    // Two runs with the clock held still: a tool reading the time ("now") gives the same text both times, while a
-    // random one still differs.
+    // Runs with the clock held still: a tool reading the time ("now") gives the same text each time, while a
+    // random one differs sooner or later.
     const still = async (): Promise<string> => {
       const Real = Date;
       const at = Real.now();
@@ -835,7 +840,22 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
       globalThis.Date = Fixed as DateConstructor;
       try { return (await runTool(tool, args, browserPlatform)).text; } finally { globalThis.Date = Real; }
     };
-    try { random = text !== undefined && (await still()) !== (await still()); } catch { random = false; }
+    try {
+      if (text !== undefined) {
+        const before = draws();
+        const first = await still();
+        const drew = draws() > before;
+        // Two runs alike settle it for a tool that drew no random numbers. One that drew some can still come out
+        // the same twice (a coin does half the time, one pick from three a third of the time), so it is run until
+        // a result differs: up to RANDOM_RUNS in all, by when a coin has landed the same way every time once in
+        // 4,000 visits, or until RANDOM_MS have gone. A result still the same does not follow the numbers drawn:
+        // a salt, an id inside a file.
+        let differs = (await still()) !== first;
+        const until = performance.now() + RANDOM_MS;
+        for (let runs = 2; drew && !differs && runs < RANDOM_RUNS && performance.now() < until; runs++) differs = (await still()) !== first;
+        random = differs;
+      }
+    } catch { random = false; }
     again.hidden = !random || seeded(args);
     if (random && last) { ownRun(agentText(args, last.text)); sizeClass(agentCode.parentElement, agentCode.textContent); agentLayout(); }
   };

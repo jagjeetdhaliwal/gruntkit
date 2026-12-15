@@ -1,6 +1,8 @@
 // The website: one page script for every address. Links inside the site change the
 // page without a reload (History API); the pages built ahead of time by
 // scripts/prerender.ts are taken over once the script has loaded.
+// First, before any tool's code can keep a reference to the browser's random numbers: see draws.ts.
+import './draws.ts';
 import { getAlias, type Alias } from '../../src/aliases.ts';
 import type { Tool } from '../../src/registry.ts';
 import { placeOf, sectionBySlug } from '../../src/taxonomy.ts';
