@@ -177,9 +177,10 @@ test('links inside the site change the page without reloading it, and back and f
 
 test('preset links and the "Also called" line are the same before and after the page script runs', async ({ page, request }) => {
   // Two tools with presets, an app with presets, two preset pages (one of an app), a page under another name,
-  // a tool without presets, two section pages, and a tool and an app whose line is made from search words.
+  // a tool without presets, two section pages, a tool and an app whose line is made from search words, and two tools
+  // whose inputs rule a search word out as a name (the page script knows that only from the index).
   const paths = ['/weight-converter', '/audio-converter', '/timer', '/lbs-to-kg', '/5-minute-timer', '/json-formatter', '/image-crop', '/numbers', '/audio-video',
-    '/eml-to-pdf', '/ruler', '/horsepower-torque'];
+    '/eml-to-pdf', '/ruler', '/horsepower-torque', '/docx-to-pdf', '/csv-to-vcf'];
   for (const path of paths) {
     const built = await (await request.get(path)).text();
     await openPage(page, path);
@@ -215,6 +216,9 @@ test('preset links and the "Also called" line are the same before and after the 
   await expect(page.locator('.also-called')).toHaveText('Also called: MSG to PDF Converter, EML to PDF, Outlook to PDF.');
   await openPage(page, '/horsepower-torque');
   await expect(page.locator('.also-called')).toHaveText('Also called: hp to Torque, Torque to Horsepower, kW to Nm.');
+  // A search word for a file the tool does not take ("doc to pdf" where only .docx is read) is not a name here either.
+  await openPage(page, '/docx-to-pdf');
+  await expect(page.locator('.also-called')).toHaveText('Also called: Word to PDF Converter.');
 
   // A preset page links the other presets of its tool and not itself, reached without a reload; it has no "Also called".
   await openPage(page, '/weight-converter');

@@ -6,12 +6,14 @@ import { createServer, type ViteDevServer } from 'vite';
 import { aliases } from '../src/aliases.ts';
 import { placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
-import { alsoCalled, presetLinks, presetsOf, writtenAsName } from '../web/src/related.ts';
+import { alsoCalled, notNamesOf, presetLinks, presetsOf, writtenAsName } from '../web/src/related.ts';
 
-interface Page { id: string; name: string; description: string; keywords: readonly string[] }
+interface Page { id: string; name: string; description: string; keywords: readonly string[]; notNames?: readonly string[] }
 // As on the site, a page is a tool or a browser app. The apps can only be loaded through Vite, as scripts/prerender.ts
-// does; how a word is written is read from the names and intros of them all.
-const byId = new Map<string, Page>(tools.map((tool) => [tool.id, tool]));
+// does; how a word is written is read from the names and intros of them all. A tool's page carries what its inputs
+// rule out as a name for it, as the catalogue and the pre-built pages do.
+const untaken = notNamesOf(tools);
+const byId = new Map<string, Page>(tools.map((tool) => [tool.id, { id: tool.id, name: tool.name, description: tool.description, keywords: tool.keywords, ...(untaken.has(tool.id) ? { notNames: untaken.get(tool.id) } : {}) }]));
 let server: ViteDevServer;
 let pages: Page[] = [];
 before(async () => {
@@ -159,7 +161,7 @@ test('a conversion the other way round is not another name for the tool', () => 
   // "spaces to tabs" under Tabs to Spaces Converter names another job; with nothing else to say there is no line.
   assert.deepEqual(also('tabs-to-spaces'), []);
   assert.deepEqual(also('pem-jwk-converter'), []);
-  assert.deepEqual(also('csv-to-geojson'), ['Excel to Map']);
+  assert.deepEqual(also('csv-to-geojson'), []);
   assert.deepEqual(also('shapefile-to-geojson'), ['SHP to GeoJSON', 'GIS Converter']);
   // The name's own direction is found among its other words (Hours and Minutes to Decimal, not "decimal to hours").
   assert.deepEqual(also('hours-to-decimal'), ['Time to Decimal']);
@@ -217,4 +219,74 @@ test('what the name or intro already says, a subject, a question and the name of
     }
   }
   assert.ok(withNames > 400, `${withNames} tools and apps have other names`);
+});
+
+test('a name that claims what the tool does not do is left out, and stays a search word', () => {
+  // The rule, on made-up tools. A conversion is judged when one word each side of "to" names a kind of file.
+  const found = (params: Record<string, { type: string; accept?: readonly string[] }>, keywords: string[], description = '') =>
+    notNamesOf([{ id: 'made-up', description, keywords, params }]).get('made-up') ?? [];
+  // Only .docx is read: an old .doc is another file. Word and DOCX name the one it takes, with "convert" or "converter" or without.
+  assert.deepEqual(found({ input: { type: 'file', accept: ['.docx'] } }, ['doc to pdf', 'docx to pdf', 'word to pdf', 'convert word to pdf', 'doc to pdf converter']), ['doc to pdf', 'doc to pdf converter']);
+  // A workbook, a Word file and a PDF cannot be pasted into a text box; a CSV can, beside a file input for something else too.
+  assert.deepEqual(found({ input: { type: 'text' } }, ['excel to pdf', 'xlsx to pdf', 'csv to pdf', 'pdf to docx'], 'Reads .csv text.'), ['excel to pdf', 'xlsx to pdf', 'pdf to docx']);
+  assert.deepEqual(found({ template: { type: 'file', accept: ['.pdf'] }, data: { type: 'text' } }, ['csv to pdf', 'excel to pdf'], 'Reads .csv text.'), ['excel to pdf']);
+  // Without a text box, a file the inputs do not list is not taken, text or not.
+  assert.deepEqual(found({ input: { type: 'file', accept: ['.pdf'] } }, ['csv to pdf', 'pdf to docx'], 'Not .csv files.'), ['csv to pdf']);
+  // "image/*" is the pictures the platform decodes, which leaves HEIC out; a MIME type names its own extension, and JPG is JPEG.
+  assert.deepEqual(found({ input: { type: 'file', accept: ['image/*'] } }, ['jpg to pdf', 'webp to pdf', 'heic to pdf'], 'Not .heic or .webp.'), ['heic to pdf']);
+  assert.deepEqual(found({ input: { type: 'file', accept: ['image/jpeg', 'image/svg+xml'] } }, ['jpg to pdf', 'svg to pdf', 'png to pdf'], 'Not .svg or .png.'), ['png to pdf']);
+  // "audio/*" beside extensions means those extensions; alone it cannot be told, and neither can an input with no list.
+  assert.deepEqual(found({ input: { type: 'file', accept: ['audio/*', '.mp3'] } }, ['mp3 to pdf', 'wav to pdf'], 'Not .wav.'), ['wav to pdf']);
+  assert.deepEqual(found({ input: { type: 'file', accept: ['audio/*'] } }, ['wav to pdf'], 'Any sound, .wav too.'), []);
+  assert.deepEqual(found({ input: { type: 'file' } }, ['doc to pdf', 'excel to pdf']), []);
+  // Not judged: a side that names no kind of file (a map, a square), though "fit" is also a file type.
+  assert.deepEqual(found({ input: { type: 'file', accept: ['.pdf'] } }, ['excel to map', 'fit to square', 'word to binary', 'pdf form to excel'], 'Not .fit files.'), []);
+
+  // On the site: Word to PDF reads only .docx, and CSV to VCF and CSV to ICS take pasted text, so "doc to pdf",
+  // "excel to vcf" and "excel to ics" find the page and are not what it is called.
+  const keywords = (id: string) => tools.find((tool) => tool.id === id)!.keywords;
+  assert.ok(keywords('docx-to-pdf').includes('doc to pdf'));
+  assert.deepEqual(also('docx-to-pdf'), ['Word to PDF Converter']);
+  assert.ok(keywords('csv-to-vcf').includes('excel to vcf') && !also('csv-to-vcf').some((name) => /excel/i.test(name)));
+  assert.ok(keywords('csv-to-ics').includes('excel to ics') && !also('csv-to-ics').some((name) => /excel/i.test(name)));
+  // The name of a page that is only another name is held to the same: PowerPoint to PDF reads .pptx, not .ppt.
+  assert.deepEqual(untaken.get('pptx-to-pdf'), ['PPT to PDF Converter']);
+  assert.deepEqual(also('pptx-to-pdf'), []);
+  // What no input shows is listed by hand (NOT_NAMES in related.ts): a type checker writes no JavaScript, and a
+  // clock with one plain face is no flip clock. The words still find the page.
+  assert.ok(keywords('typescript-check').includes('typescript compiler'));
+  assert.deepEqual(also('typescript-check'), []);
+  assert.deepEqual(also('fullscreen-clock'), ['Big Clock', 'Desk Clock', 'Digital Clock', 'Online Clock']);
+  assert.ok(byId.get('fullscreen-clock')!.keywords.includes('flip clock'));
+
+  // On every tool's page, read from its inputs and not from the rule: a name that starts from an Office file or a
+  // PDF is on a tool with a file input that lists such a file (or lists nothing, and takes any).
+  const office: Record<string, string[]> = {
+    excel: ['.xlsx', '.xls'], xlsx: ['.xlsx'], xls: ['.xls'], word: ['.docx', '.doc'], docx: ['.docx'], doc: ['.doc'],
+    powerpoint: ['.pptx', '.ppt'], pptx: ['.pptx'], ppt: ['.ppt'], pdf: ['.pdf'],
+  };
+  let checked = 0;
+  for (const tool of tools) {
+    const lists = Object.values(tool.params).filter((param) => param.type === 'file').map((param) => param.accept);
+    for (const name of also(tool.id)) {
+      const from = /^(?:convert )?(\S+) to /.exec(name.toLowerCase())?.[1];
+      const files = from === undefined ? undefined : office[from];
+      if (!files) continue;
+      checked += 1;
+      assert.ok(lists.some((list) => !list || list.some((entry) => entry === '*' || files.includes(entry.toLowerCase()))), `${tool.id}: "${name}", and no file input takes ${files.join(' or ')}`);
+    }
+  }
+  assert.ok(checked > 20, `${checked} names that start from an Office file or a PDF`);
+
+  // "X to Excel" is how people ask for a table they can open in Excel. Where the tool writes CSV and no workbook,
+  // the name may stand only if the page's own name or intro says CSV.
+  let toExcel = 0;
+  for (const page of pages) {
+    for (const name of alsoCalled(page, find)) {
+      if (!/ to (excel|xlsx|xls)$/i.test(name)) continue;
+      toExcel += 1;
+      assert.ok(/\b(csv|xlsx|excel)\b/i.test(`${page.name} ${page.description}`), `${page.id}: "${name}", and the page says neither Excel nor CSV`);
+    }
+  }
+  assert.ok(toExcel > 5, `${toExcel} names that end in Excel`);
 });

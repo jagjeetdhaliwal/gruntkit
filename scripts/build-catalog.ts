@@ -3,7 +3,7 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts';
 import { groups, tools } from '../src/tools.ts';
-import { hubsOf } from '../web/src/related.ts';
+import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { agentsFacts } from './agents-facts.ts';
 
 const out = new URL('../web/public/', import.meta.url);
@@ -14,8 +14,10 @@ writeFileSync(new URL('llms-full.txt', out), buildLlmsFullTxt());
 
 // What the website needs to list and find tools without loading their code.
 // A preset tool names its general tool (hub), so Related can link Markdown to Word to Document Converter.
+// A tool's inputs are not in the index, so what they rule out as a name for it (notNames) is.
 const hubs = hubsOf(tools);
-const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}) })));
+const notNames = notNamesOf(tools);
+const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, name, description, category, keywords }) => ({ id, name, description, category, keywords, group, ...(hubs.has(id) ? { hub: hubs.get(id) } : {}), ...(notNames.has(id) ? { notNames: notNames.get(id) } : {}) })));
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
