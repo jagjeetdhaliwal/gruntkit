@@ -651,8 +651,10 @@ test('the phone number tools fetch libphonenumber-js only when one runs, and pas
 });
 
 test('the SCSS, Less, TypeScript and WOFF2 compilers load only when their tool runs, and pass their examples', async ({ page }) => {
+  // Every request counts, whatever its type: WebKit reports what a worker imports as "xhr", not "script", and each
+  // compiler is told apart by its file name.
   const scripts: string[] = [];
-  page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
+  page.on('request', (request) => { scripts.push(new URL(request.url()).pathname); });
   const loaded = (name: RegExp) => scripts.filter((path) => name.test(path));
   const SASS = /\/assets\/sass\.default-[\w-]+\.js$/;
   const LESS = /\/assets\/less-[\w-]+\.js$/;
