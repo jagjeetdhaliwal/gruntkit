@@ -102,7 +102,7 @@ export interface Workbook { pkg: OfficePackage; shared: string[]; formats: (stri
 
 /** Open an .xlsx package: its shared strings, cell formats and sheet list. */
 export function openWorkbook(file: FileData): Workbook {
-  const pkg = new OfficePackage(file, '.xlsx', 'Excel');
+  const pkg = new OfficePackage(file, '.xlsx');
   const main = pkg.main('xl/workbook.xml', 'x:workbook', '.xlsx');
   const rels = pkg.rels(main.path);
   const date1904 = ['1', 'true'].includes(child(main.root, 'x:workbookPr')?.attrs.date1904 ?? '');
@@ -144,7 +144,7 @@ export function loadSheet(file: FileData, book: Workbook, entry: ListedSheet, no
 }
 
 const params: Record<string, Param> = {
-  input: { type: 'file', description: 'The Excel workbook (.xlsx or .xlsm). Older .xls files and password-protected files are rejected.', required: true, accept: ['.xlsx', '.xlsm'] },
+  input: { type: 'file', description: 'The Excel workbook (.xlsx or .xlsm). An older .xls file is not read (convert it with xls-to-xlsx first), nor is one protected with a password.', required: true, accept: ['.xlsx', '.xlsm'] },
   sheets: { type: 'string', description: 'Sheets to include, as comma-separated names or 1-based positions, in the order wanted; empty means every visible sheet in workbook order.', default: '' },
   headerRow: { type: 'boolean', description: 'Treat the first used row of each sheet as a header: set it in bold and repeat it at the top of every page.', default: true },
   pageSize: { type: 'enum', values: PAPER_NAMES, description: 'Paper size.', default: 'a4' },

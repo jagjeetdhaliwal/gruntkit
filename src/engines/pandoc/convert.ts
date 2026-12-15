@@ -5,11 +5,14 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData, type Param } from '../../registry.ts';
 import { need, type PandocJob } from '../../platform.ts';
+import { oldOfficeRefusal, type OfficeKind } from '../files/cfb.ts';
 import { describeSize } from '../files/util.ts';
 import { FORMATS, INPUT_FORMATS, OUTPUT_FORMATS, formatOfName, formatOfText, isBinary } from './formats.ts';
 import { MEDIA_ZIP } from './wasm.ts';
 import { pushAll } from '../extremes.ts';
 
+/** The formats whose older form is a compound file (.doc, .xls, .ppt). */
+const OLDER: Record<string, OfficeKind> = { docx: 'word', xlsx: 'excel', pptx: 'powerpoint' };
 const isZip = (bytes: Uint8Array) => bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 const stemOf = (name: string) => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim() || 'document';
 const extensions = (ids: readonly string[]) => [...new Set(ids.flatMap((id) => FORMATS[id]!.ext))].map((ext) => `.${ext}`);
@@ -300,7 +303,14 @@ async function convert(args: Record<string, unknown>, platform: Parameters<Engin
   const source = FORMATS[from]!;
   const target = FORMATS[to]!;
   if (!file && source.binary) throw new ToolError(`${source.label} documents must be given as a file (.${source.ext[0]}), not as text`);
-  if (file && source.binary && !isZip(file.bytes)) throw new ToolError(`${file.name} is not a ${source.label} file (.${source.ext[0]}): it is not a zip package`);
+  const wanted = `${/^[AEIOU]/.test(source.label) ? 'an' : 'a'} ${source.label} file (.${source.ext[0]})`;
+  // An old .doc, .xls or .ppt where a newer Office file is read (or where the format was left to the file's name,
+  // which an old name does not settle): say which older format it is and how to save it anew.
+  if (file && (source.binary || args.from === 'auto')) {
+    const older = oldOfficeRefusal(file, source.binary ? { kinds: OLDER[from] ? [OLDER[from]] : [], wanted } : { kinds: Object.values(OLDER), wanted: 'a document this tool reads' });
+    if (older) throw new ToolError(older);
+  }
+  if (file && source.binary && !isZip(file.bytes)) throw new ToolError(`${file.name} is not ${wanted}: it is not a zip package`);
   // A Word, ODT or other zip package (or any file with NUL bytes) given where text is read: say so, not pandoc's "received binary data".
   if (file && !source.binary && (isZip(file.bytes) || file.bytes.subarray(0, 8192).includes(0))) {
     throw new ToolError(`${file.name} is a binary file, not ${source.label} text${args.from === 'auto' ? '; set "from" to its format' : '; this tool reads text only (the document-converter tool reads Word, ODT and EPUB files)'}`);

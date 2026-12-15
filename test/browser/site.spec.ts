@@ -476,6 +476,46 @@ test('a quick text tool runs as you type; a heavy one waits for Run', async ({ p
   await expect(page.getByLabel('Output')).toHaveText('');
 });
 
+test('the size chart pages open on the chart, mark the size given, and the converters answer one size', async ({ page }) => {
+  const output = page.getByLabel('Output');
+  // The page named for the chart: nothing typed, so the men's chart with no row marked; the chart option is on.
+  await openPage(page, '/shoe-size-converter');
+  await expect(output).toContainText('Men\'s shoe sizes: US UK EU JP (cm) 1 0 32 20 1.5 0.5 32.5 20.5');
+  await expect(output).not.toContainText('*');
+  await expect(page.getByLabel('Chart', { exact: true })).toBeChecked();
+  await page.getByLabel('Fit', { exact: true }).selectOption('kids');
+  await expect(output).toContainText('Children\'s shoe sizes: US UK EU JP (cm) 1 0 15 9');
+  await expect(output).toContainText('13.5 12.5 31 19.5 note:');
+  // A size: its answer first, then the chart of the fit with that size's row marked.
+  await page.getByLabel('Fit', { exact: true }).selectOption('women');
+  await page.getByLabel('Size', { exact: true }).fill('38');
+  await page.getByLabel('From', { exact: true }).selectOption('eu');
+  await expect(output).toContainText('us: 7 uk: 5 eu: 38 jp: 24.5');
+  await expect(output).toContainText('Women\'s shoe sizes (* = nearest to the size given): US UK EU JP (cm) 2 0 32 20');
+  await expect(output).toContainText('6.5 4.5 37.5 24 7 5 38 24.5 * 7.5 5.5 38.5 25');
+
+  // The converter itself: the chart while no size is given, one size alone once it is, and both when asked.
+  await openPage(page, '/shoe-size');
+  await expect(page.getByLabel('Chart', { exact: true })).not.toBeChecked();
+  await expect(output).toContainText('Men\'s shoe sizes: US UK EU JP (cm)');
+  await page.getByLabel('Size', { exact: true }).fill('9');
+  await expect(output).toContainText('us: 9 uk: 8 eu: 42 jp: 27');
+  await expect(output).not.toContainText('shoe sizes');
+  await page.getByLabel('Chart', { exact: true }).check();
+  await expect(output).toContainText('8.5 7.5 41.5 26.5 9 8 42 27 * 9.5 8.5 42.5 27.5');
+
+  await openPage(page, '/ring-size-converter');
+  await expect(output).toContainText('Ring sizes: US UK EU JP diameter mm circumference mm 0 - 37 - 11.63 36.55 0.5 A½ 38 - 12.04 37.82');
+  await page.getByLabel('Size', { exact: true }).fill('17.3');
+  await page.getByLabel('From', { exact: true }).selectOption('diameter-mm');
+  await expect(output).toContainText('us: 7 uk: N½ eu: 54 jp: 14');
+  await expect(output).toContainText('6.5 M½ 53 13 16.92 53.14 7 N½ 54 14 17.32 54.42 * 7.5 O½ 56 16 17.73 55.7');
+
+  // Their worked examples, the charts among them, pass in this browser.
+  await page.goto('/selftest/shoe-size,ring-size');
+  await expect(page.getByRole('status')).toContainText(/\b12 passed, 0 failed/, { timeout: 30_000 });
+});
+
 test('health tools run in the page: due dates and CDC growth percentiles', async ({ page }) => {
   await openPage(page, '/pregnancy-week');
   await page.getByLabel('date (required)').fill('2026-03-01');
@@ -607,7 +647,7 @@ test('currency pages fetch one whole rate table from this site, credit Frankfurt
   await page.route('**/api/rates**', (route) => {
     const path = new URL(route.request().url()).pathname;
     asked.push(path);
-    if (path === '/api/rates') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ source: 'Frankfurter', base: 'EUR', date: '2026-12-11', rates: { EUR: 1, USD: 1.17, INR: 105.3 } }) });
+    if (path === '/api/rates') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ source: 'Frankfurter', base: 'EUR', date: '2026-12-11', rates: { EUR: 1, USD: 1.17, INR: 105.3, CAD: 1.6 } }) });
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ source: 'Frankfurter', base: 'USD', group: 'day', from: '2026-11-11', to: '2026-12-11', dates: ['2026-12-01', '2026-12-02', '2026-12-03'], rates: { INR: [88, 89, 90] } }) });
   });
   await page.goto('/usd-to-inr');
@@ -618,6 +658,14 @@ test('currency pages fetch one whole rate table from this site, credit Frankfurt
   await expect(page.getByLabel('rates', { exact: true })).toHaveCount(0);
   await page.getByLabel('Amount', { exact: true }).fill('250');
   await expect(output).toContainText('250 USD = 22,500.00 INR');
+  // A currency goes by its name or sign too; a name two currencies in the table share is not guessed at.
+  await page.getByLabel('From', { exact: true }).fill('dollar');
+  await expect(output).toHaveText('"dollar" fits 2 currencies in the rate table: USD (US dollar), CAD (Canadian dollar). Say which one by its three-letter code.');
+  await page.getByLabel('From', { exact: true }).fill('Canadian dollars');
+  await page.getByLabel('To', { exact: true }).fill('₹');
+  await expect(output).toContainText('250 CAD = 16,453.13 INR');
+  await page.getByLabel('From', { exact: true }).fill('€');
+  await expect(output).toContainText('250 EUR = 26,325.00 INR');
   expect(asked).toEqual(['/api/rates']);
 
   await page.goto('/currency-chart');
@@ -698,6 +746,18 @@ test('Open file puts a Word file in the file field instead of pouring its bytes 
   await (await chooser).setFiles({ name: 'report.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('PK\u0003\u0004 not really a document') });
   await expect(page.locator('.open-note')).toHaveText('report.docx is not plain text, so it was put in the file field instead.');
   expect(await page.locator('form.tool-form textarea').first().inputValue()).not.toContain('PK');
+});
+
+test('an old .ppt given to the PowerPoint converter is refused with how to save it anew', async ({ page }) => {
+  // The picker lists only .pptx; a file dragged onto the field, or chosen under "All files", still arrives.
+  await openPage(page, '/ppt-to-pdf');
+  const field = page.locator('form.tool-form input[type=file]').first();
+  await expect(field).toHaveAttribute('accept', '.pptx,.ppsx');
+  await expect(page.locator('form.tool-form .hint').first()).toContainText('An older .ppt file is not read (save it as .pptx in PowerPoint, LibreOffice or Google Slides first)');
+  // The first bytes of every old Office file.
+  await field.setInputFiles({ name: 'deck.ppt', mimeType: 'application/vnd.ms-powerpoint', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]) });
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.getByLabel('Output')).toHaveText('deck.ppt is in the older PowerPoint format (.ppt), which this tool cannot read. Open it in PowerPoint, LibreOffice or Google Slides and save it as .pptx; that copy can be read here.');
 });
 
 test('a tool or app whose code cannot be fetched keeps its pre-built page, with one line saying so', async ({ page, problems }) => {

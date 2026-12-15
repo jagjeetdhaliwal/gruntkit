@@ -249,7 +249,11 @@ async function runForPage(tool: Tool, example: Example, platform: Awaited<Return
       const result = await at(Date.now());
       if (result !== undefined && await at(Date.now() - 3 * 86_400_000) !== result) return undefined;
       const text = result?.trimEnd();
-      return text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD') ? text : undefined;
+      return text && fitsPage(example, text) && !text.startsWith('<svg') && !text.includes('\uFFFD') ? text : undefined;
+}
+/** True when a result is short enough to show on a page: 1,200 characters, or 4,000 for an example that asks to be shown whole. */
+function fitsPage(example: Example, text: string): boolean {
+  return text.length <= (example.wholeOnPage ? 4000 : 1200);
 }
 await runUnwrittenExamples();
 
@@ -264,7 +268,7 @@ function shownExamples(pageId: string, tool: Tool, command: string, preset: Reco
     .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
     .map(({ example }) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
     // A private key printed on a public page is everyone's key: such examples are not shown.
-    .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"') && !/PRIVATE KEY/.test(example.text))
+    .filter((example) => !example.expect.error && example.text !== undefined && fitsPage(example, example.text) && !JSON.stringify(example.args).includes('"fixture"') && !/PRIVATE KEY/.test(example.text))
     .slice(0, 3)
     .map((example) => {
       const parts = ['npx -y gruntkit', command];

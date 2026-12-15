@@ -69,6 +69,11 @@ export interface Example {
   then?: { args: Record<string, unknown>; into: string; expect: Expect };
   /** Where the expected value comes from when it was checked against something independent (e.g. "RFC 6238 vector", "shasum"). */
   source?: string;
+  /**
+   * Show this example on the tool's page though its result is long. A result over 1,200 characters is otherwise
+   * left off the page; this is for the one that is the page's whole job, such as a size chart on a page named for it.
+   */
+  wholeOnPage?: boolean;
 }
 
 /** Examples for one group, keyed by tool id. */

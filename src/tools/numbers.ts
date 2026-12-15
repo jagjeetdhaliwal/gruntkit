@@ -51,10 +51,10 @@ export const numbersTools: Tool[] = [
     description: 'Convert a nominal annual rate (APR) to the annual percentage yield, APY = (1 + APR/n)^n - 1, or back, for any compounding from yearly to continuous, with the APY at each frequency.',
     keywords: ['annual percentage yield', 'apr to apy', 'effective annual rate', 'ear', 'compounding', 'savings rate'] }),
   defineTool(shoeSize, { id: 'shoe-size', name: 'Shoe Size Converter', category: 'utilities',
-    description: 'Convert a shoe size between US, UK, EU and Japanese (foot length in cm) for men, women or children, by the standard last-length formulas, rounded to the nearest half size.',
+    description: 'Convert a shoe size between US, UK, EU and Japanese (foot length in cm) for men, women or children, by the standard last-length formulas, rounded to the nearest half size; or list the whole size chart of a fit, with your size marked.',
     keywords: ['shoe size chart', 'us to eu', 'uk to us', 'eu to uk', 'mondopoint', 'foot length', 'kids shoe size'] }),
   defineTool(ringSize, { id: 'ring-size', name: 'Ring Size Converter', category: 'utilities',
-    description: 'Convert a ring size between US, UK letters, EU and Japanese sizes, and to and from the inside diameter or circumference in millimetres.',
+    description: 'Convert a ring size between US, UK letters, EU and Japanese sizes, and to and from the inside diameter or circumference in millimetres; or list the whole ring size chart, with your size marked.',
     keywords: ['ring size chart', 'finger size', 'ring diameter', 'ring circumference', 'uk ring size', 'us ring size'] }),
 
   // Home and shipping

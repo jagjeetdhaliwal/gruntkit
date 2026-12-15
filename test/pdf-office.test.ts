@@ -144,7 +144,7 @@ test('docx-to-pdf: Greek letters and arrows are drawn with the embedded font; em
 
 test('docx-to-pdf: wrong inputs', async () => {
   await rejects('docx-to-pdf', { input: { name: 'x.docx', type: '', bytes: strToU8('hello') } }, /is not a Word document \(\.docx\): it holds plain text/);
-  await rejects('docx-to-pdf', { input: { name: 'old.doc', type: '', bytes: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]) } }, /older binary Word file/);
+  await rejects('docx-to-pdf', { input: { name: 'old.doc', type: '', bytes: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]) } }, /^old\.doc is in the older Word format \(\.doc\), which this tool cannot read\. Open it in Word, LibreOffice or Google Docs and save it as \.docx; that copy can be read here\.$/);
   await rejects('docx-to-pdf', { input: zip('x.docx', { 'readme.txt': 'hi' }) }, /no document\.xml part/);
 });
 

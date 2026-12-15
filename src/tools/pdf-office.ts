@@ -14,11 +14,11 @@ import { xpsToPdf } from '../engines/office/xps.ts';
 export const pdfOfficeTools: Tool[] = [
   defineTool(docxToPdf, { id: 'docx-to-pdf', name: 'Word to PDF', category: 'pdf',
     description: 'Make a clean PDF of a Word (.docx) file: its text, headings, lists, tables and pictures. It does not copy Word\'s exact layout; page breaks fall where this tool\'s own layout puts them.',
-    paramDescriptions: { input: `The Word document (.docx). Older .doc files and password-protected files are refused. ${DOCX_NOTES}` },
+    paramDescriptions: { input: `The Word document (.docx). An older .doc file is not read (save it as .docx in Word, LibreOffice or Google Docs first), nor is one protected with a password. ${DOCX_NOTES}` },
     keywords: ['word', 'docx', 'document', 'convert', 'office', 'doc to pdf'] }),
   defineTool(xlsxToPdf, { id: 'xlsx-to-pdf', name: 'Excel to PDF', category: 'pdf',
     description: 'Print an Excel workbook (.xlsx) as plain tables, one per sheet, with numbers in their number format and the first row repeated on every page. It is not a copy of how Excel prints: fonts, colours, borders, charts and pictures are left out.',
-    paramDescriptions: { input: 'The Excel workbook (.xlsx or .xlsm). Older .xls files and password-protected files are refused. '
+    paramDescriptions: { input: 'The Excel workbook (.xlsx or .xlsm). An older .xls file is not read (convert it with xls-to-xlsx first), nor is one protected with a password. '
       + 'Carried over: text, numbers, booleans, error values and the stored results of formulas, from the first to the last used cell of each sheet; empty rows and columns inside that range are kept. '
       + 'Numbers use their number format where it can be applied exactly: digit, decimal and thousands places, percent, scientific notation, literal text and currency symbols, separate positive/negative/zero sections, and date and time formats including elapsed [h]:mm:ss, with English month and day names, "." as decimal point and "," for thousands. '
       + 'The locale-dependent short date (built-in formats 14 and 22) is written yyyy-mm-dd. Cells without a format show the stored number to 15 significant digits. Fraction formats, conditional sections, engineering notation and locale-dependent built-in currency formats are not applied: those cells show the stored value and are counted in the result. '
@@ -27,7 +27,7 @@ export const pdfOfficeTools: Tool[] = [
     keywords: ['excel', 'xlsx', 'spreadsheet', 'workbook', 'sheet', 'table', 'convert', 'office'] }),
   defineTool(pptxToPdf, { id: 'pptx-to-pdf', name: 'PowerPoint to PDF', category: 'pdf',
     description: 'Make a PDF of a PowerPoint (.pptx) deck with one page per slide: each slide\'s title, text, tables and pictures in reading order, with speaker notes if you want them. It is an outline of each slide, not a picture of it.',
-    paramDescriptions: { input: 'The PowerPoint presentation (.pptx). Older .ppt files and password-protected files are refused. Pages are the slide\'s own size (landscape for ordinary decks). '
+    paramDescriptions: { input: 'The PowerPoint presentation (.pptx). An older .ppt file is not read (save it as .pptx in PowerPoint, LibreOffice or Google Slides first), nor is one protected with a password. Pages are the slide\'s own size (landscape for ordinary decks). '
       + 'Carried over: the slide title as a heading, then the text of every placeholder and text box in reading order (top to bottom, left to right for shapes side by side, using positions inherited from the layout and master where the slide gives none), '
       + 'bullet levels as indents, bullets and automatic numbers where the slide, layout or master turns them on (every bullet character is drawn as a round bullet), bold, italic, underline, strikethrough, superscript and subscript, tables, and pictures (PNG and JPEG as they are, other formats if this environment can decode them), scaled to fit. '
       + 'Dropped: positions and sizes of shapes, fonts, font sizes, colours, backgrounds, themes, drawn shapes and connectors, charts, SmartArt, video and audio, animations, transitions, slide numbers, dates and footers. '

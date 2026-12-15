@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ToolError, runTool } from '../src/registry.ts';
 import { getTool } from '../src/tools.ts';
-import { cachedRates, fetchRates, readDayTable, readSeriesTable, money, rateText } from '../src/engines/money/currency.ts';
+import { cachedRates, currenciesCalled, fetchRates, readDayTable, readSeriesTable, money, rateText } from '../src/engines/money/currency.ts';
 import { findEconomy, parseCpi, priceFactor } from '../src/engines/money/inflation-country.ts';
 import { trackStats } from '../src/engines/geo/track.ts';
 import { RATES_PATH } from '../src/engines/money/rates-fetch.ts';
@@ -37,6 +37,65 @@ test('the converter fetches the latest table when none is given, and names the p
   assert.match(result.text, /Rates for 2026-12-10: mid-market/);
   assert.match(result.text, /Exchange rates: Frankfurter \(frankfurter\.dev\)\.$/);
   assert.deepEqual((result.data as { results: { date: string }[] }).results.map((r) => r.date), ['2026-12-10']);
+});
+
+// Names and signs for the currencies a table holds. One that several of them share is never settled by a guess.
+test('a currency is found by its name or sign, and one that several share is answered with the list', async () => {
+  // A table as an agent gives it, without names: the built-in ones apply to the currencies it holds.
+  const bare = { rates: { EUR: 1, USD: 1.1, GBP: 0.85, JPY: 160.5, INR: 94.12, CAD: 1.5, AUD: 1.65, CNY: 7.8, MXN: 19, PHP: 62, SEK: 11, NOK: 11.5 } };
+  // A table as the site serves it, with Frankfurter's names, including currencies the built-in list does not have.
+  const named = {
+    rates: { EUR: 1, USD: 1.1, GBP: 0.85, JPY: 160.5, INR: 94.12, CAD: 1.5, EGP: 52, PKR: 310, BSD: 1.1, GIP: 0.85, CNY: 7.8, IDR: 17000 },
+    names: { EUR: 'Euro', USD: 'United States Dollar', GBP: 'British Pound', JPY: 'Japanese Yen', INR: 'Indian Rupee', CAD: 'Canadian Dollar', EGP: 'Egyptian Pound', PKR: 'Pakistani Rupee', BSD: 'Bahamian Dollar', GIP: 'Gibraltar Pound', CNY: 'Chinese Renminbi Yuan', IDR: 'Indonesian Rupiah' },
+  };
+  const both = (typed: string, codes: string[]) => { for (const table of [bare, named]) assert.deepEqual(currenciesCalled(table, typed), codes, typed); };
+  // One currency answers: the code in any case, a name, a plural, a sign.
+  both('usd', ['USD']); both(' Eur ', ['EUR']);
+  both('euro', ['EUR']); both('Euros', ['EUR']); both('€', ['EUR']);
+  both('yen', ['JPY']); both('japanese yen', ['JPY']);
+  both('US dollar', ['USD']); both('U.S. Dollars', ['USD']); both('US$', ['USD']); both('C$', ['CAD']); both('canadian', ['CAD']);
+  both('sterling', ['GBP']); both('British pound', ['GBP']); both('₹', ['INR']); both('Indian rupees', ['INR']);
+  both('yuan', ['CNY']); both('rmb', ['CNY']);
+  // Shared by two: both, whatever order the table lists them in, the most traded first.
+  both('¥', ['JPY', 'CNY']);
+  // A dollar is whichever dollars the table has, and $ is also the sign of the pesos written with it.
+  assert.deepEqual(currenciesCalled(bare, 'dollar'), ['USD', 'CAD', 'AUD']);
+  assert.deepEqual(currenciesCalled(bare, '$'), ['USD', 'CAD', 'AUD', 'MXN']);
+  assert.deepEqual(currenciesCalled(named, 'dollars'), ['USD', 'CAD', 'BSD']);
+  assert.deepEqual(currenciesCalled(named, '$'), ['USD', 'CAD', 'BSD']);
+  assert.deepEqual(currenciesCalled(bare, 'peso'), ['MXN', 'PHP']);
+  assert.deepEqual(currenciesCalled(bare, 'kr'), ['NOK', 'SEK']);
+  // "pound", "£" and "rupee" are one currency in a table with one of them, and a choice in a table with more.
+  for (const typed of ['pound', 'pounds', '£']) { assert.deepEqual(currenciesCalled(bare, typed), ['GBP'], typed); assert.deepEqual(currenciesCalled(named, typed), ['GBP', 'EGP', 'GIP'], typed); }
+  assert.deepEqual(currenciesCalled(bare, 'rupee'), ['INR']);
+  assert.deepEqual(currenciesCalled(named, 'rupees'), ['INR', 'PKR']);
+  // Part of a name, as before: "ind" is the Indian rupee or the Indonesian rupiah.
+  assert.deepEqual(currenciesCalled(named, 'ind'), ['INR', 'IDR']);
+  // Nothing by that name, and words that are not names at all.
+  for (const typed of ['bitcoin', 'xyz', 'us', '', 'constructor', '__proto__', 'toString']) both(typed, []);
+  // A currency the table does not hold is not found by its name either.
+  assert.deepEqual(currenciesCalled({ rates: { EUR: 1, USD: 1.1 } }, 'yen'), []);
+  assert.deepEqual(currenciesCalled({ rates: { EUR: 1, USD: 1.1 } }, 'dollar'), ['USD']);
+
+  // In the tools: the name converts, the shared one is refused with every match named, and nothing is picked.
+  const convert = (args: Record<string, unknown>, table: object) => runTool(tool('currency-converter'), { amount: 100, ...args, rates: JSON.stringify({ base: 'EUR', date: '2026-01-02', ...table }) }, {});
+  const says = (pattern: RegExp) => (error: Error) => error instanceof ToolError && pattern.test(error.message);
+  const pair = async (args: Record<string, unknown>, table: object) => { const { from, results } = (await convert(args, table)).data as { from: string; results: { to: string }[] }; return `${from}>${results.map((r) => r.to).join(',')}`; };
+  assert.equal(await pair({ from: 'US dollars', to: 'euro' }, named), 'USD>EUR');
+  assert.equal(await pair({ from: '€', to: '₹' }, bare), 'EUR>INR');
+  assert.equal(await pair({ from: 'yen', to: 'Indian rupee, pound sterling, usd' }, named), 'JPY>INR,GBP,USD');
+  assert.equal(await pair({ from: 'eur', to: 'usd gbp jpy' }, bare), 'EUR>USD,GBP,JPY');
+  assert.equal(await pair({ from: 'dollar', to: 'eur' }, { rates: { USD: 1.1 } }), 'USD>EUR');
+  await assert.rejects(convert({ from: 'dollar', to: 'EUR' }, named), (error: Error) => error instanceof ToolError
+    && error.message === '"dollar" fits 3 currencies in the rate table: USD (United States Dollar), CAD (Canadian Dollar), BSD (Bahamian Dollar). Say which one by its three-letter code.');
+  await assert.rejects(convert({ from: 'EUR', to: '$' }, bare), says(/^"\$" fits 4 currencies in the rate table: USD \(US dollar\), CAD \(Canadian dollar\), AUD \(Australian dollar\), MXN \(Mexican peso\)\. Say which one/));
+  await assert.rejects(convert({ from: '£', to: 'EUR' }, named), says(/^"£" fits 3 currencies in the rate table: GBP \(British Pound\), EGP \(Egyptian Pound\), GIP \(Gibraltar Pound\)\./));
+  await assert.rejects(convert({ from: '¥', to: 'EUR' }, bare), says(/^"¥" fits 2 currencies in the rate table: JPY \(Japanese yen\), CNY \(Chinese yuan\)\./));
+  await assert.rejects(convert({ from: 'bitcoin', to: 'EUR' }, named), says(/^"bitcoin" is not a currency in the rate table\. Use a three-letter code such as USD, EUR or INR\.$/));
+  // The other two currency tools read a currency the same way.
+  const past = await runTool(tool('historical-exchange-rates'), { date: '2026-01-02', from: 'sterling', to: 'US dollar', rates: JSON.stringify({ base: 'EUR', date: '2026-01-02', ...named }) }, {});
+  assert.equal((past.data as { from: string }).from, 'GBP');
+  await assert.rejects(runTool(tool('currency-chart'), { from: 'dollar', to: 'euro', rates: JSON.stringify({ base: 'EUR', dates: ['2026-01-01', '2026-02-01'], rates: { USD: [1.1, 1.12], CAD: [1.5, 1.51] } }) }, {}), says(/^"dollar" fits 2 currencies in the rate table: USD \(US dollar\), CAD \(Canadian dollar\)\./));
 });
 
 test('a past day asks for that day\'s table only, and the website form leaves the table field out', async () => {

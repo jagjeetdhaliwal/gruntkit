@@ -253,3 +253,62 @@ export function writeCfb(tree: CfbInput): Uint8Array {
   for (const node of big) out.set(node.data!, at(node.start));
   return out;
 }
+
+// ----- an old Office file given to a tool that reads the newer format -----
+
+/** The three Office programs whose older files (.doc, .xls, .ppt) are compound files and whose newer ones are zipped XML. */
+export type OfficeKind = 'word' | 'excel' | 'powerpoint';
+
+const OFFICE: Record<OfficeKind, { product: string; a: string; old: string; now: string; apps: string; streams: readonly string[]; names: RegExp }> = {
+  word: { product: 'Word', a: 'a Word document', old: '.doc', now: '.docx', apps: 'Word, LibreOffice or Google Docs', streams: ['worddocument'], names: /\.(doc|dot)$/i },
+  excel: { product: 'Excel', a: 'an Excel workbook', old: '.xls', now: '.xlsx', apps: 'Excel, LibreOffice or Google Sheets', streams: ['workbook', 'book'], names: /\.(xls|xlt|xla)$/i },
+  powerpoint: { product: 'PowerPoint', a: 'a PowerPoint presentation', old: '.ppt', now: '.pptx', apps: 'PowerPoint, LibreOffice or Google Slides', streams: ['powerpoint document'], names: /\.(ppt|pps|pot)$/i },
+};
+const KINDS = Object.keys(OFFICE) as OfficeKind[];
+/** The newer names: a compound file under one of these is that program's file with a password on it, or an old file renamed. */
+const NEWER: Record<OfficeKind, RegExp> = { word: /\.(docx|docm|dotx)$/i, excel: /\.(xlsx|xlsm|xltx)$/i, powerpoint: /\.(pptx|pptm|ppsx|potx)$/i };
+
+/** What a compound file is, from the streams it holds: an old Office file, a newer one locked with a password, an Outlook message, or unknown. */
+function compoundKind(bytes: Uint8Array): OfficeKind | 'protected' | 'message' | undefined {
+  let names: string[];
+  try { names = readCfb(bytes).children.map((entry) => entry.name.toLowerCase()); } catch { return undefined; }
+  // A password-protected .docx, .xlsx or .pptx is a compound file holding the real one, encrypted.
+  if (names.includes('encryptedpackage')) return 'protected';
+  const kind = KINDS.find((each) => OFFICE[each].streams.some((stream) => names.includes(stream)));
+  return kind ?? (names.includes('__properties_version1.0') ? 'message' : undefined);
+}
+
+/**
+ * What to say when a tool that reads the newer Office formats is given a compound file (it starts with the bytes
+ * D0 CF 11 E0): which older format it is, and that saving it in the newer one makes it readable. One wording for
+ * every tool that meets the case. `reads` says which newer formats the tool takes (none, for a tool that reads
+ * something else, such as .odt) and names what it wanted ("a Word document (.docx)"). Undefined for any other file.
+ *
+ * The streams inside say what the file is. When they cannot be read (a cut-off file) the name's extension does;
+ * failing that, the file is one of two things a tool can do nothing with, and the sentence says both.
+ */
+export function oldOfficeRefusal(file: { name: string; bytes: Uint8Array }, reads: { kinds: readonly OfficeKind[]; wanted: string }): string | undefined {
+  const { name, bytes } = file;
+  if (!SIGNATURE.slice(0, 4).every((b, i) => bytes[i] === b)) return undefined;
+  const inside = compoundKind(bytes);
+  if (inside === 'message') return `${name} is an Outlook message (.msg), not ${reads.wanted}`;
+  const unlocked = (kind: OfficeKind | undefined) => `Open it in ${kind ? OFFICE[kind].apps : 'the program that made it'} with its password, save a copy without the password and give that copy.`;
+  if (inside === 'protected') {
+    const kind = KINDS.find((each) => NEWER[each].test(name)) ?? (reads.kinds.length === 1 ? reads.kinds[0] : undefined);
+    return `${name} is protected with a password, so it cannot be read here. ${unlocked(kind)}`;
+  }
+  const kind = inside ?? KINDS.find((each) => OFFICE[each].names.test(name));
+  if (kind) {
+    const { product, a, old, now, apps } = OFFICE[kind];
+    if (!reads.kinds.includes(kind)) return `${name} is ${a} in the older ${old} format, not ${reads.wanted}`;
+    // Old spreadsheets are read by the spreadsheet tools here, so one of them can do the saving.
+    const here = kind === 'excel' ? ', or convert it here with xls-to-xlsx' : '';
+    return `${name} is in the older ${product} format (${old}), which this tool cannot read. Open it in ${apps} and save it as ${now}${here}; that copy can be read here.`;
+  }
+  // Neither the streams nor the name say which: an old file under a newer name, or a newer one with a password.
+  if (reads.kinds.length === 1) {
+    const { product, old, now, apps } = OFFICE[reads.kinds[0]!];
+    return `${name} is not ${reads.wanted} that can be read: it is either in the older ${product} format (${old}) or protected with a password. Open it in ${apps} and save it as ${now} without a password; that copy can be read here.`;
+  }
+  return `${name} is not ${reads.wanted}: it is in an older Microsoft Office format (.doc, .xls or .ppt) or protected with a password${reads.kinds.length ? '. Open it in the program that made it and save it as .docx, .xlsx or .pptx without a password; that copy can be read here.' : ''}`;
+}

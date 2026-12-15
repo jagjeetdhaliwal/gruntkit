@@ -481,9 +481,6 @@ const NOT_NAMES: Record<string, readonly string[]> = {
   'random-country': ['geography quiz'],
   // The clock has one face, plain digits.
   'fullscreen-clock': ['flip clock'],
-  // One size is converted at a time and no chart is drawn (the names of the pages shoe-size-converter and ring-size-converter).
-  'shoe-size': ['shoe size chart'],
-  'ring-size': ['ring size chart'],
 };
 
 /** What a word for a kind of file means as extensions, where it is more than the extension itself. */

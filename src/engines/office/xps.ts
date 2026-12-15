@@ -401,7 +401,7 @@ export const xpsToPdf: Engine = {
   },
   async run({ input }, platform) {
     const file = input as FileData;
-    const pkg = new OfficePackage(file, '.xps', 'Windows (Microsoft XPS Document Writer)');
+    const pkg = new OfficePackage(file, '.xps');
     const doc = await newPdf();
     const fonts = { regular: doc.embedStandardFont(StandardFonts.Helvetica), bold: doc.embedStandardFont(StandardFonts.HelveticaBold) };
     const counts: Counts = { paths: 0, glyphRuns: 0, images: 0, imagesSkipped: 0, gradients: 0, replaced: 0 };

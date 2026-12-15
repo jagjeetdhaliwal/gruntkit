@@ -305,7 +305,7 @@ const OTHER_PACKAGES: [string, string, string][] = [
 ];
 
 function openOdf(file: FileData, extension: string, mime: string): OfficePackage {
-  const pkg = new OfficePackage(file, extension, 'LibreOffice or OpenOffice');
+  const pkg = new OfficePackage(file, extension);
   const declared = pkg.bytes('mimetype');
   const type = declared ? new TextDecoder().decode(declared).trim() : '';
   const wanted = ODF_KINDS[mime]!.what;
