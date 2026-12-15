@@ -112,6 +112,24 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   await expect.poll(async () => { const now = await head(page); return { title: now.title, description: now.description }; }).toEqual({ title: homeTitle(), description: HOME_DESCRIPTION });
 });
 
+// A full self-test is thousands of examples, some of which load FFmpeg or a model: a visitor who leaves it is not
+// left running them behind whatever page they went to. (Leaving while its code is still loading is the other half:
+// the test above does that, and the shared fixture fails it on the uncaught error Firefox and Safari used to raise.)
+test('leaving the self-test stops it', async ({ page }) => {
+  await page.goto('/selftest');
+  const count = () => page.evaluate(() => window.gruntkitSelftest?.results.length ?? 0);
+  await expect.poll(count, { timeout: 60_000 }).toBeGreaterThan(20);
+  await page.evaluate(() => { const link = document.createElement('a'); link.href = '/'; link.textContent = 'go'; document.querySelector('main')!.append(link); link.click(); });
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('main h1')).toBeVisible();
+  // The example that was running when the visitor left may still finish; none is started after it.
+  await page.waitForTimeout(300);
+  const left = await count();
+  await page.waitForTimeout(1500);
+  expect(await count()).toBe(left);
+  expect(await page.evaluate(() => window.gruntkitSelftest?.done)).toBe(false);
+});
+
 test('links inside the site change the page without reloading it, and back and forward work', async ({ page }) => {
   await openPage(page, '/word-counter');
   await mark(page);

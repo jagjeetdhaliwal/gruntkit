@@ -157,9 +157,14 @@ export async function runExample(tool: Tool, example: Example, platform: Platfor
   return undefined;
 }
 
-export async function selftest(tools: Tool[], platform: Platform, onResult?: (result: CaseResult) => void): Promise<CaseResult[]> {
+/**
+ * Runs every example of the tools given, in order. `stopped` is asked before each example: once it answers true
+ * no more are run, and the results so far are returned (the website's self-test page stops when it is left).
+ */
+export async function selftest(tools: Tool[], platform: Platform, onResult?: (result: CaseResult) => void, stopped?: () => boolean): Promise<CaseResult[]> {
   const results: CaseResult[] = [];
   for (const tool of tools) {
+    if (stopped?.()) break;
     const list = examples[tool.id] ?? [];
     if (list.length === 0) {
       const result = { tool: tool.id, index: 0, ok: false, problem: 'no examples', ms: 0 };
@@ -168,6 +173,7 @@ export async function selftest(tools: Tool[], platform: Platform, onResult?: (re
       continue;
     }
     for (const [index, example] of list.entries()) {
+      if (stopped?.()) return results;
       const started = performance.now();
       const problem = await runExample(tool, example, platform);
       const result: CaseResult = { tool: tool.id, index, title: example.title, ok: problem === undefined, problem, ms: Math.round(performance.now() - started) };

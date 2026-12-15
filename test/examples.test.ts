@@ -22,3 +22,18 @@ test('every example passes', async () => {
 test('every tool has an example', () => {
   assert.deepEqual(tools.filter((tool) => !examples[tool.id]?.length).map((tool) => tool.id), []);
 });
+
+test('a self-test that is told to stop runs no further example, and returns what it had', async () => {
+  const some = ['base64-encode', 'text-stats', 'json-format'].map((id) => getTool(id)!);
+  const total = some.reduce((sum, tool) => sum + examples[tool.id]!.length, 0);
+  assert.ok(total > 4);
+  const seen: string[] = [];
+  // Asked before each example: true once three have reported.
+  const results = await selftest(some, await nodePlatform(), (result) => seen.push(result.tool), () => seen.length >= 3);
+  assert.equal(results.length, 3);
+  assert.equal(seen.length, 3);
+  // Stopped from the start: nothing runs.
+  assert.deepEqual(await selftest(some, await nodePlatform(), undefined, () => true), []);
+  // Not asked to stop: every example runs.
+  assert.equal((await selftest(some, await nodePlatform())).length, total);
+});

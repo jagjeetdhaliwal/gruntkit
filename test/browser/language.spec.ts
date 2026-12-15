@@ -115,8 +115,13 @@ test('translator-offline downloads a pair\'s model with progress and translates 
   expect(net.elsewhere).toEqual([]);
 });
 
-test('python-playground runs Python in a worker, and Stop ends an endless loop', async ({ page, baseURL }) => {
+test('python-playground runs Python in a worker, and Stop ends an endless loop', async ({ page, baseURL, browserName, problems }) => {
   test.setTimeout(150_000);
+  // Stop ends the worker: with no shared memory there is nothing else to interrupt a Python loop with. Firefox now
+  // and then reports the unwinding of a worker cut off inside Python as an uncaught exception from the Pyodide file,
+  // in the console only (one stop in eight when measured). The page cannot see it, since nothing reaches an ended
+  // worker's onerror, and what the page says and does after Stop is checked below.
+  if (browserName === 'firefox') problems.allow.push(/^console error: \[JavaScript Error: "uncaught exception: undefined" \{file: "[^"]*\/pyodide\/[^"/]+\/pyodide\.asm\.mjs" line: \d+\}\]$/);
   const net = watch(page, baseURL!);
   await openPage(page, '/python-playground');
   const status = page.locator('.app .wa-status');

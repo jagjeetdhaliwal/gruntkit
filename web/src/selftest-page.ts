@@ -26,11 +26,28 @@ function base64(bytes: Uint8Array): string {
   return btoa(out);
 }
 
+/**
+ * The code the page needs (the self-test and every tool), or undefined when some of it did not arrive: the page
+ * then says so. Leaving the page while the code is on its way ends the requests, which Firefox and Safari report
+ * as failed imports; that is caught here like any other failure, and the line goes to a page nobody is looking at.
+ */
+async function arrived<T>(status: HTMLElement, load: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await load();
+  } catch {
+    status.textContent = 'The tools could not be loaded. Check your connection and reload the page.';
+    status.dataset.state = 'error';
+    return undefined;
+  }
+}
+
 /** /selftest/probe: no examples run; the page waits for a test harness to call window.gruntkitProbe. */
 async function exposeProbe(status: HTMLElement, loadAll: () => Promise<Tool[]>): Promise<void> {
-  const [all, { buildArgs }, { runTool }, { ToolError, UnsupportedError }] = await Promise.all([
+  const code = await arrived(status, () => Promise.all([
     loadAll(), import('../../test/probe/inputs.ts'), import('../../src/registry.ts'), import('../../src/errors.ts'),
-  ]);
+  ]));
+  if (!code) return;
+  const [all, { buildArgs }, { runTool }, { ToolError, UnsupportedError }] = code;
   const byId = new Map(all.map((tool) => [tool.id, tool]));
   window.gruntkitProbe = async (id, raw) => {
     const tool = byId.get(id);
@@ -54,7 +71,11 @@ async function exposeProbe(status: HTMLElement, loadAll: () => Promise<Tool[]>):
   status.textContent = `Ready to probe ${all.length} tools.`;
 }
 
-export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<Tool[]>, only?: string[]): Promise<void> {
+/**
+ * `current` answers whether the visitor is still on this page: once they have left, no further example is run (a
+ * full run is thousands of them, some loading FFmpeg or a model) and nothing more is written.
+ */
+export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<Tool[]>, only: string[] | undefined, current: () => boolean): Promise<void> {
   document.title = 'Self-test · Gruntkit';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -86,7 +107,9 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
 
   const state = { done: false, results: [] as CaseResult[] };
   window.gruntkitSelftest = state;
-  const [{ selftest }, all] = await Promise.all([import('../../src/selftest.ts'), loadAll()]);
+  const code = await arrived(status, () => Promise.all([import('../../src/selftest.ts'), loadAll()]));
+  if (!code || !current()) return;
+  const [{ selftest }, all] = code;
   const tools = only?.length ? all.filter((tool) => only.includes(tool.id)) : all;
   let passed = 0;
   let failed = 0;
@@ -110,7 +133,9 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
       failures.append(item);
     }
     status.textContent = `${reached.size} of ${tools.length} tools: ${passed} passed, ${failed} failed, ${skipped} skipped…`;
-  });
+  }, () => !current());
+  // Left before the end: the run stopped where it was, and is not reported as a finished one.
+  if (!current()) return;
   status.textContent = `${passed} passed, ${failed} failed, ${skipped} skipped (${tools.length} tools).`;
   state.done = true;
 }

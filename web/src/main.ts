@@ -154,7 +154,7 @@ async function route() {
     const loadAll = async () => (await Promise.all(Object.values(loaders).map((load) => load()))).flatMap((module) => (Object.values(module).filter(Array.isArray) as Tool[][]).flat());
     trail = [['Self-test']];
     afterRoute(path, trail);
-    await renderSelftest(main, loadAll, path.split('/')[1]?.split(','));
+    await renderSelftest(main, loadAll, path.split('/')[1]?.split(','), current);
     return;
   } else if (path === 'agents') {
     setMeta(PAGE_META.agents.title, PAGE_META.agents.description, '/agents');
