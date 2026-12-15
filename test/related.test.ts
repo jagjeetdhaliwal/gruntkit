@@ -6,7 +6,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { aliases } from '../src/aliases.ts';
 import { placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
-import { alsoCalled, notNamesOf, presetLinks, presetsOf, writtenAsName } from '../web/src/related.ts';
+import { alsoCalled, copiesOf, notNamesOf, presetLinks, presetsOf, writtenAsName } from '../web/src/related.ts';
 
 interface Page { id: string; name: string; description: string; keywords: readonly string[]; notNames?: readonly string[] }
 // As on the site, a page is a tool or a browser app. The apps can only be loaded through Vite, as scripts/prerender.ts
@@ -31,7 +31,8 @@ const written = (id: string, keyword: string) => writtenAsName(keyword, byId.get
 const lower = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 test('a tool lists every preset page of its own, and each preset page lists the others', () => {
-  const presets = aliases.filter((alias) => alias.preset);
+  // A preset page that is a copy of another (Alias.copyOf) is listed nowhere.
+  const presets = aliases.filter((alias) => alias.preset && !alias.copyOf);
   assert.ok(presets.length > 250);
   const targets = [...new Set(aliases.map((alias) => alias.target))];
   // Every preset page is listed once, under its own tool or app, in the order of src/aliases.ts.
@@ -45,6 +46,10 @@ test('a tool lists every preset page of its own, and each preset page lists the 
   assert.deepEqual(presetsOf('json-format').map((alias) => alias.id), ['json-sort-keys']);
   assert.ok(!presetsOf('text-stats').some((alias) => alias.id === 'word-counter'));
   assert.deepEqual(presetsOf('image-crop'), []);
+  // A copy is another name for the page it copies, on that page's "Also called" line.
+  assert.ok(!presetsOf('image-compress').some((alias) => alias.id === 'jpg-size-reducer'));
+  assert.deepEqual(copiesOf('jpg-compress'), ['JPG Size Reducer']);
+  assert.ok(also('matrix-calculator').includes('Determinant Calculator'));
 
   const weights = presetsOf('weight-converter').map((alias) => alias.id);
   assert.ok(weights.includes('lbs-to-kg') && weights.length >= 4);
@@ -206,7 +211,7 @@ test('what the name or intro already says, a subject, a question and the name of
   // No name on any page is another page's name or address, and none repeats the page's own or another on the line.
   const owner = new Map<string, string>();
   for (const page of pages) { owner.set(lower(page.name), page.id); owner.set(lower(page.id), page.id); }
-  for (const alias of aliases) for (const text of [alias.name, alias.id]) owner.set(lower(text), alias.preset ? alias.id : alias.target);
+  for (const alias of aliases) for (const text of [alias.name, alias.id]) owner.set(lower(text), alias.copyOf ?? (alias.preset ? alias.id : alias.target));
   let withNames = 0;
   for (const page of pages) {
     const names = alsoCalled(page, find);

@@ -42,7 +42,9 @@ test('a preset page has data of its own only when no other page of its tool show
   assert.deepEqual({ example: row('lbs-to-kg').example, sharedWith: row('lbs-to-kg').sharedWith, own: row('lbs-to-kg').own }, { example: 'shared', sharedWith: [converter], own: false });
   assert.deepEqual({ example: row('cm-to-inches').example, own: row('cm-to-inches').own }, { example: 'none', own: false });
   // Every page that fixes options is audited, and each is in one family.
-  assert.equal(rows.length, aliases.filter((alias) => alias.preset).length);
+  // A copy of another page (Alias.copyOf) is that page under another name, and is not audited.
+  assert.equal(rows.length, aliases.filter((alias) => alias.preset && !alias.copyOf).length);
+  assert.ok(!rows.some((each) => aliases.find((alias) => alias.id === each.id)!.copyOf));
   assert.equal(byFamily(rows).reduce((sum, family) => sum + family.pages, 0), rows.length);
   assert.deepEqual(byFamily(rows).find((family) => family.family === 'unit pairs')!.own, 1);
 });
@@ -65,5 +67,6 @@ test('the pages listed as without data of their own are preset pages, each liste
   const listed = Object.values(WITHOUT).flatMap((group) => group.pages);
   assert.equal(new Set(listed).size, listed.length);
   for (const id of listed) assert.ok(aliases.find((alias) => alias.id === id)?.preset, `${id} is a page that fixes options`);
+  for (const id of listed) assert.ok(!aliases.find((alias) => alias.id === id)!.copyOf, `${id} is a page of its own, not a copy of another`);
   for (const group of Object.values(WITHOUT)) assert.ok(group.why.length > 20 && group.pages.length > 0);
 });

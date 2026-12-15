@@ -1,6 +1,6 @@
 // Which tools a page lists as Related, and in what order; which preset pages it lists; and the other names
 // it is known by.
-import { aliases, type Alias } from '../../src/aliases.ts';
+import { aliases, getAlias, type Alias } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 /** A page's name, intro, search words and, for a preset of a general tool, that tool's id. */
 export type Find = (id: string) => { name: string; description?: string; keywords: readonly string[]; hub?: string } | undefined;
@@ -162,16 +162,22 @@ export const sectionLink = (heading: string): string =>
 const presetPages = new Map<string, Alias[]>();
 const otherNames = new Map<string, string[]>();
 for (const alias of aliases) {
-  if (alias.preset) presetPages.set(alias.target, [...(presetPages.get(alias.target) ?? []), alias]);
+  // A preset page that is a copy of another (Alias.copyOf) is another name for that page, as a name with no preset is for its tool.
+  if (alias.copyOf) otherNames.set(alias.copyOf, [...(otherNames.get(alias.copyOf) ?? []), alias.name]);
+  else if (alias.preset) presetPages.set(alias.target, [...(presetPages.get(alias.target) ?? []), alias]);
   else otherNames.set(alias.target, [...(otherNames.get(alias.target) ?? []), alias.name]);
 }
 
 /**
  * The preset pages of a tool or app: the addresses that open it with its options set for one job (lbs-to-kg for
  * weight-converter, 5-minute-timer for timer), in the order src/aliases.ts lists them. A name the tool merely
- * also goes by (json-formatter for json-format) sets no option and is not one of them.
+ * also goes by (json-formatter for json-format) sets no option and is not one of them, and nor is a preset page
+ * that is a copy of another (Alias.copyOf): no list links to it.
  */
 export const presetsOf = (targetId: string): readonly Alias[] => presetPages.get(targetId) ?? [];
+
+/** The names of the preset pages that are copies of a preset page (Alias.copyOf), for its "Also called" line. */
+export const copiesOf = (pageId: string): string[] => (getAlias(pageId)?.preset ? otherNames.get(pageId) ?? [] : []);
 
 /** The presets a page lists: every preset of its tool or app, but for the page itself. */
 export const presetLinks = (pageId: string, targetId: string): { id: string; name: string }[] =>
@@ -429,8 +435,8 @@ function pageNames(find: Find): Map<string, string> {
     const name = find(id)?.name;
     if (name) named.set(key(name), id);
   }
-  // A preset page is a page of its own; another name for a tool belongs to that tool.
-  for (const alias of aliases) for (const text of [alias.id, alias.name]) named.set(key(text), alias.preset ? alias.id : alias.target);
+  // A preset page is a page of its own; another name for a tool belongs to that tool, and a copy to the page it copies.
+  for (const alias of aliases) for (const text of [alias.id, alias.name]) named.set(key(text), alias.copyOf ?? (alias.preset ? alias.id : alias.target));
   return named;
 }
 

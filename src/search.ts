@@ -16,12 +16,15 @@ export interface Searchable {
 }
 
 // Other names people use for a tool ("word counter" for text-stats) count like its own
-// name, and their search phrases like its keywords. Ids are unique across tools and apps.
+// name, and their search phrases like its keywords. Ids are unique across tools and apps. A preset page that is a
+// copy of another (Alias.copyOf) counts towards that page as well, which is the one search lists.
 const aliasNames = new Map<string, string[]>();
 const aliasKeywords = new Map<string, string[]>();
 for (const alias of aliases) {
-  aliasNames.set(alias.target, [...(aliasNames.get(alias.target) ?? []), alias.id]);
-  aliasKeywords.set(alias.target, [...(aliasKeywords.get(alias.target) ?? []), alias.name, ...(alias.keywords ?? [])]);
+  for (const id of new Set([alias.target, alias.copyOf ?? alias.target])) {
+    aliasNames.set(id, [...(aliasNames.get(id) ?? []), alias.id]);
+    aliasKeywords.set(id, [...(aliasKeywords.get(id) ?? []), alias.name, ...(alias.keywords ?? [])]);
+  }
 }
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);

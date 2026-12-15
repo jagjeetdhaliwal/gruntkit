@@ -29,6 +29,26 @@ test('every alias is a fresh id that points at something real', () => {
   }
 });
 
+test('a preset page that is a copy of another runs the same tool with the same options as that page', () => {
+  const copies = aliases.filter((alias) => alias.copyOf);
+  assert.ok(copies.length >= 6);
+  for (const alias of copies) {
+    const tool = getTool(alias.target)!;
+    assert.ok(alias.preset && !alias.app, `${alias.id} is a preset page of a tool`);
+    const of = aliases.find((other) => other.id === alias.copyOf);
+    if (of) {
+      // Another preset page of the same tool, which is a page of its own: a copy of a copy would have no original.
+      assert.equal(of.target, alias.target, alias.id);
+      assert.ok(of.preset && !of.copyOf, `${alias.id}: ${of.id} is a preset page of its own`);
+      assert.deepEqual(alias.preset, of.preset, alias.id);
+    } else {
+      // The tool's own page: every option the copy sets is the tool's default.
+      assert.equal(alias.copyOf, tool.id, alias.id);
+      for (const [key, value] of Object.entries(alias.preset!)) assert.equal(tool.params[key]!.default, value, `${alias.id}: ${key}`);
+    }
+  }
+});
+
 test('every jellykit name is a tool, an app or an alias', () => {
   const parity = ['data', 'developer', 'text', 'calc', 'convert', 'design', 'pdf', 'files', 'images', 'compose', 'apps', 'media'].flatMap((name) => {
     try { return JSON.parse(readFileSync(new URL(`../parity/${name}.json`, import.meta.url), 'utf8')) as { ref: string; status: string }[]; } catch { return []; }
@@ -161,6 +181,11 @@ test('searching by an alias name finds the tool', () => {
   assert.equal(searchTools(tools, 'word counter')[0]?.id, 'text-stats');
   assert.equal(searchTools(tools, 'webp to png')[0]?.id, 'image-to-png');
   assert.equal(searchTools(tools, 'emi calculator')[0]?.id, 'loan-calculator');
+  // The name of a copy (Alias.copyOf) finds the page it copies, which the website lists in its place.
+  assert.equal(searchTools(tools, 'determinant calculator')[0]?.id, 'matrix-calculator');
+  const pages = [...tools, ...aliases.filter((alias) => !alias.copyOf).map((alias) => ({ id: alias.id, name: alias.name, description: alias.blurb, keywords: alias.keywords }))];
+  assert.equal(searchTools(pages, 'jpg size reducer')[0]?.id, 'jpg-compress');
+  assert.equal(searchTools(pages, 'resize image to 100kb')[0]?.id, 'compress-image-to-100kb');
 });
 
 test('page descriptions start where the text starts', () => {

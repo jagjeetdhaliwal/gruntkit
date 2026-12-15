@@ -5,7 +5,7 @@
 // reach the browser as part of the catalogue (catalogue.ts) and not with the script a page starts with.
 import { COMMON_JOBS, SECTIONS, type Section } from '../../src/taxonomy.ts';
 import type { PageParts } from './built-page.ts';
-import { alsoCalled, presetLinks, presetsOf, relatedTools, sectionLink } from './related.ts';
+import { alsoCalled, copiesOf, presetLinks, presetsOf, relatedTools, sectionLink } from './related.ts';
 import { branded, esc, ledeHtml, ICONS, TITLE_LIMIT, type Entry, type Lookup } from './views.ts';
 
 // ----- titles and counts -----
@@ -147,7 +147,10 @@ npx -y gruntkit word-counter "one two three"</code></pre>
  * Calculator) makes the list use semicolons.
  */
 export function alsoCalledHtml(entry: Entry | undefined, lookup: Lookup): string {
-  const names = entry ? alsoCalled(entry, lookup) : [];
+  return namesHtml(entry ? alsoCalled(entry, lookup) : []);
+}
+
+function namesHtml(names: string[]): string {
   if (names.length === 0) return '';
   const list = names.join(names.some((name) => name.includes(',')) ? '; ' : ', ');
   return `<p class="note also-called">Also called: ${esc(list)}${/[.!?]$/.test(list) ? '' : '.'}</p>`;
@@ -181,12 +184,14 @@ export function relatedHtml(pageId: string, targetId: string, lookup: Lookup): s
  * The parts of a tool's or app's page that name other pages, for the page `pageId` of the tool or app `targetId`
  * (the same id unless the page is another name for it). scripts/prerender.ts builds every page with these; the
  * browser draws them again only for a page reached from another (see built-page.ts). A tool's or app's own page
- * says what else it is called; a page under another name already is one of those names.
+ * says what else it is called, and a preset page the names of its copies; any other page under another name
+ * already is one of those names.
  */
 export function pageParts(pageId: string, blurb: string, targetId: string, lookup: Lookup): PageParts {
   return {
     lede: `<p class="lede">${ledeHtml(blurb, lookup, pageId, targetId)}</p>`,
-    alsoCalled: pageId === targetId ? alsoCalledHtml(lookup(targetId), lookup) : '',
+    // A preset page's line names only the pages that are copies of it (Alias.copyOf).
+    alsoCalled: pageId === targetId ? alsoCalledHtml(lookup(targetId), lookup) : namesHtml(copiesOf(pageId)),
     related: relatedHtml(pageId, targetId, lookup),
     presets: presetsHtml(pageId, targetId),
   };

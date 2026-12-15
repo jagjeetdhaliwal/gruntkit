@@ -102,7 +102,7 @@ test('every tool has a pre-built page with its title, description, canonical and
 test('every alias has a pre-built page under its own name', () => {
   for (const alias of aliases) {
     const tool = alias.app ? undefined : tools.find((each) => each.id === alias.target);
-    expectPage(alias.id, alias.name, alias.blurb, tool ? worksOnLocalFiles(tool.params) : false, sameAsTarget(alias) ? alias.target : alias.id);
+    expectPage(alias.id, alias.name, alias.blurb, tool ? worksOnLocalFiles(tool.params) : false, foldedInto(alias) ?? alias.id);
     // The page links to the tool or app that does the work.
     expect(read(`${alias.id}.html`), alias.id).toContain(`href="/${alias.target}"`);
   }
@@ -131,6 +131,34 @@ const sameAsTarget = (alias: (typeof aliases)[number]) => {
   const target = new Set(madeOn(alias.target));
   return madeOn(alias.id, alias.target).every((made) => target.has(made));
 };
+
+/** The page an alias's page names as the original: a copy's (Alias.copyOf), or its target's when it repeats it; undefined for a page of its own. */
+const foldedInto = (alias: (typeof aliases)[number]): string | undefined => alias.copyOf ?? (sameAsTarget(alias) ? alias.target : undefined);
+
+test('a preset page that is a copy of another names it as the original, and no page links to it', () => {
+  const copies = aliases.filter((alias) => alias.copyOf);
+  expect(copies.map((alias) => alias.id)).toEqual(expect.arrayContaining(['jpg-size-reducer', 'resize-image-to-100kb', 'determinant-calculator']));
+  const ids = new Set(copies.map((alias) => alias.id));
+  // Every page the build wrote, read once: none links to a copy, though the copy's own page links out as any page does.
+  const linking = new Map<string, string[]>();
+  for (const file of readdirSync(dist).filter((name) => name.endsWith('.html'))) {
+    for (const found of read(file).matchAll(/href="\/([a-z0-9-]+)"/g)) {
+      if (ids.has(found[1]!)) linking.set(found[1]!, [...(linking.get(found[1]!) ?? []), file]);
+    }
+  }
+  expect(Object.fromEntries(linking)).toEqual({});
+  for (const alias of copies) {
+    const html = read(`${alias.id}.html`);
+    const original = `${SITE}/${alias.copyOf}`;
+    expect(headOf(html).canonical, alias.id).toBe(original);
+    expect(html, alias.id).toContain(`<meta property="og:url" content="${original}">`);
+    // The structured data describes the original: the WebApplication's url and the breadcrumb's last item.
+    expect(typed(`${alias.id}.html`, 'WebApplication')[0], alias.id).toMatchObject({ name: alias.name, url: original });
+    expect(typed(`${alias.id}.html`, 'BreadcrumbList')[0]!.itemListElement.at(-1), alias.id).toMatchObject({ item: original });
+    // Its name stays on the page it copies, in the "Also called" line under the intro.
+    expect(read(`${alias.copyOf}.html`).match(/<p class="note also-called">[^<]*<\/p>/)?.[0] ?? '', alias.id).toContain(alias.name);
+  }
+});
 
 test('a page under another name is its own page only when it shows something its tool page does not', () => {
   const plain = aliases.filter((alias) => !alias.preset);
@@ -168,7 +196,7 @@ const at = (paths: string[]) => paths.map((path) => `${SITE}/${path}`);
 
 test('the sitemap lists exactly the pages to index, and robots.txt points at it', () => {
   const sitemap = locs('sitemap.xml');
-  const expected = at(['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']);
+  const expected = at(['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !foldedInto(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']);
   expect(new Set(sitemap).size, 'no address twice').toBe(sitemap.length);
   expect([...sitemap].sort()).toEqual([...expected].sort());
   // Crawlers are told what the pages may be used for; the search service's crawler needs search and ai-input allowed.
@@ -180,7 +208,7 @@ test('the same pages are also listed by kind, once each, under a sitemap index',
   const byKind = {
     'sitemap-tools.xml': at(tools.map((t) => t.id)),
     'sitemap-apps.xml': at(APP_IDS),
-    'sitemap-aliases.xml': at(aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id)),
+    'sitemap-aliases.xml': at(aliases.filter((a) => !foldedInto(a)).map((a) => a.id)),
     'sitemap-pages.xml': at(['', ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']),
   };
   // The files sit at the top of the site: a sitemap only counts for addresses under its own folder.
@@ -381,7 +409,8 @@ const presetsBlock = (html: string) => html.match(/<div class="presets"><h2>Pres
 const groupPresets = (html: string) => [...html.matchAll(/<div class="group-presets"><h3 class="eyebrow">Presets<\/h3> <dl>([\s\S]*?)<\/dl><\/div>/g)].map((m) => m[1]!).join('');
 
 test('every preset page is linked from its tool, from the other presets of that tool and from its section', () => {
-  const presets = aliases.filter((alias) => alias.preset);
+  // All but a copy of another page (Alias.copyOf), which no page links to.
+  const presets = aliases.filter((alias) => alias.preset && !alias.copyOf);
   expect(presets.length).toBeGreaterThan(250);
   const targets = [...new Set(presets.map((alias) => alias.target))];
   for (const target of targets) {
@@ -449,8 +478,12 @@ test('a tool or app page says what else it is called, in plain text, and a page 
     expect(unescape(text).slice('Also called: '.length).split(/[;,] /).length, id).toBeLessThanOrEqual(text.includes(';') ? 6 : 12);
   }
   expect(withLine).toBeGreaterThan(300);
-  // An alias page is itself one of the other names, so it carries no such line.
-  for (const alias of aliases) expect(read(`${alias.id}.html`), alias.id).not.toContain('also-called');
+  // An alias page is itself one of the other names, so it carries no such line; a preset page names only its copies (Alias.copyOf).
+  for (const alias of aliases) {
+    const copies = aliases.filter((other) => other.copyOf === alias.id).map((other) => other.name);
+    if (copies.length) expect(unescape(line(`${alias.id}.html`)!), alias.id).toBe(`Also called: ${copies.join(', ')}.`);
+    else expect(read(`${alias.id}.html`), alias.id).not.toContain('also-called');
+  }
 });
 
 test('every pre-built page carries the site frame: sidebar with sections, breadcrumb and footer', () => {
@@ -660,9 +693,9 @@ test('structured data on every page parses, refers only to what the page defines
 test('every link inside the site leads to a page or file the build wrote; none leads to the not-found page or to a page that names another as its original', () => {
   const files = pageFiles();
   const canonicalOf = new Map(files.map((file) => [file.slice(0, -5), read(file).match(/<link rel="canonical" href="([^"]*)">/)?.[1]]));
-  // The pages that say "the original is elsewhere": a name that repeats its tool. Linking to one sends a reader, and a crawler, round by the copy.
+  // The pages that say "the original is elsewhere": a name that repeats its tool, or a copy of another page. Linking to one sends a reader, and a crawler, round by the copy.
   const copies = new Set([...canonicalOf].filter(([name, canonical]) => canonical !== undefined && canonical !== `${SITE}/${name === 'index' ? '' : name}`).map(([name]) => name));
-  expect([...copies].sort()).toEqual(aliases.filter(sameAsTarget).map((alias) => alias.id).sort());
+  expect([...copies].sort()).toEqual(aliases.filter(foldedInto).map((alias) => alias.id).sort());
   // One list of what is wrong, checked once at the end: there are over 60,000 links.
   const wrong: string[] = [];
   const built = new Map<string, boolean>();
@@ -924,7 +957,7 @@ test('a limit a tool page lists is the tool\'s own sentence and nothing else, an
 
 test('every preset page shows data of its own, or is listed with the reason it does not', () => {
   const rows = auditPresets((id) => (existsSync(new URL(`${id}.html`, dist)) ? read(`${id}.html`) : undefined));
-  expect(rows.length).toBe(aliases.filter((alias) => alias.preset).length);
+  expect(rows.length).toBe(aliases.filter((alias) => alias.preset && !alias.copyOf).length);
   const listed = new Map(Object.entries(WITHOUT).flatMap(([reason, group]) => group.pages.map((id) => [id, reason] as const)));
   // A page that shows nothing of its own is a copy of its tool's page under another name: each is known, with its reason.
   expect(rows.filter((row) => !row.own && !listed.has(row.id)).map((row) => row.id)).toEqual([]);

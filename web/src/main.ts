@@ -61,10 +61,12 @@ function setToolMeta(name: string, description: string, path: string, canonical:
 /**
  * The canonical address of a tool's or app's page: the one the page was built with (a page under another name is
  * its tool's page unless it shows something of its own, which only the build can tell). Without the built page, the
- * rule that needs no build: a page under the tool's own name and no preset is the tool's page.
+ * rules that need no build: a preset page that is a copy of another names that page (Alias.copyOf), and a page under
+ * the tool's own name and no preset is the tool's page.
  */
 function canonicalOf(made: Built, path: string, alias: Alias | undefined, target: { id: string; name: string }): string {
   if (made.canonical) return made.canonical;
+  if (alias?.copyOf) return `/${alias.copyOf}`;
   return alias && !alias.preset && alias.name === target.name ? `/${target.id}` : `/${path}`;
 }
 

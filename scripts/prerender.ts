@@ -819,10 +819,13 @@ for (const alias of aliases) {
   // A page under another name and no preset is its target's page unless it shows something of its own: it then
   // names its target as canonical and is left out of the sitemap. Its address keeps working.
   // One with its target's very name is its target's page whatever it shows: two pages cannot share a title.
+  // A preset page that is a copy of another (Alias.copyOf) names that page, in the same way.
   const same = !alias.preset && (alias.name === target.name || !ownPage(alias.id, target.id));
+  if (alias.copyOf && (!entries.has(alias.copyOf) || getAlias(alias.copyOf)?.copyOf)) throw new Error(`prerender: /${alias.id} is a copy of ${alias.copyOf}, which is no page of its own`);
+  const original = alias.copyOf ?? (same ? target.id : undefined);
   add({
     path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
-    ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
+    ...(original ? { canonical: `${SITE}/${original}` } : {}),
     body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as ListedApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, note),
     said: alias.app ? { id: alias.id, app: target.id, file: (target as ListedApp).file, alias: carriedAlias(alias) } : toolSaid(alias.id, target as Tool, alias),
   });

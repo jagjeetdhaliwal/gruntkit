@@ -96,7 +96,8 @@ export function familyOf(alias: Alias): string {
 
 /**
  * The audit of every preset page. `read` gives the built HTML of a page by its id, or undefined when the build
- * wrote none.
+ * wrote none. A preset page that is a copy of another (Alias.copyOf) is that page under another name, not a page of
+ * its own: it is neither audited nor compared with.
  */
 export function auditPresets(read: (id: string) => string | undefined): Audited[] {
   const names = new Map<string, string>([...tools.map((each) => [each.id, each.name] as const), ...aliases.map((each) => [each.id, each.name] as const)]);
@@ -110,9 +111,9 @@ export function auditPresets(read: (id: string) => string | undefined): Audited[
     }
     return found;
   };
-  return aliases.filter((alias) => alias.preset).map((alias) => {
+  return aliases.filter((alias) => alias.preset && !alias.copyOf).map((alias) => {
     const page = data(alias.id);
-    const pagesOf = (target: string, app: boolean) => [target, ...aliases.filter((each) => each.target === target && !!each.app === app).map((each) => each.id)];
+    const pagesOf = (target: string, app: boolean) => [target, ...aliases.filter((each) => each.target === target && !!each.app === app && !each.copyOf).map((each) => each.id)];
     const others = [...pagesOf(alias.target, !!alias.app), ...(alias.shows ? pagesOf(alias.shows.tool, false) : [])].filter((id) => id !== alias.id);
     const holders = (block: string) => others.filter((id) => data(id).examples.includes(block) || data(id).facts.includes(block));
     const sharedWith = page.first ? holders(page.examples[0]!) : [];
@@ -131,11 +132,11 @@ export function auditPresets(read: (id: string) => string | undefined): Audited[
 export const WITHOUT: Record<string, { why: string; pages: string[] }> = {
   twins: {
     why: 'the same options under two names, so the two pages show the same runs',
-    pages: ['jpg-compress', 'jpg-size-reducer', 'resize-image-to-100kb', 'compress-image-to-100kb', 'compress-video-for-email', 'compress-video-to-25mb', 'passport-photo-sheet', 'schengen-visa-photo', 'mp4-converter', 'gif-to-mp4'],
+    pages: ['compress-video-for-email', 'compress-video-to-25mb', 'passport-photo-sheet', 'schengen-visa-photo', 'mp4-converter', 'gif-to-mp4'],
   },
   toolsFirst: {
     why: 'its options are the tool\'s defaults, or the ones the tool\'s first example sets, so its example is the one the tool\'s page leads with',
-    pages: ['mock-csv', 'wav-to-mp3', 'mp4-to-webm', 'mp4-to-wav', 'determinant-calculator', 'pinterest-pin-image', 'echo-effect', 'guitar-chord-finder', 'days-until-christmas', 'apa-citation-generator', 'dwg-viewer', 'pgp-decrypt'],
+    pages: ['mock-csv', 'wav-to-mp3', 'mp4-to-webm', 'mp4-to-wav', 'pinterest-pin-image', 'days-until-christmas', 'dwg-viewer', 'pgp-decrypt'],
   },
   toolsOther: {
     why: 'its one example is also on the tool\'s page, which has no other to show in its place, and the tool\'s other examples under this page\'s options give no new run',
@@ -177,6 +178,8 @@ if (import.meta.main) {
       console.log(`${family.padEnd(28)} ${String(own).padStart(3)} of ${String(pages).padStart(3)} with data of their own${without.length ? `; without: ${without.join(', ')}` : ''}`);
     }
     console.log(`${'all preset pages'.padEnd(28)} ${String(rows.filter((row) => row.own).length).padStart(3)} of ${String(rows.length).padStart(3)}`);
+    const copies = aliases.filter((alias) => alias.copyOf);
+    console.log(`copies of another page, not audited: ${copies.length} (${copies.map((alias) => `${alias.id} of ${alias.copyOf}`).join(', ')})`);
     const listed = new Set(Object.values(WITHOUT).flatMap((group) => group.pages));
     const unlisted = rows.filter((row) => !row.own && !listed.has(row.id)).map((row) => row.id);
     const gained = rows.filter((row) => row.own && listed.has(row.id)).map((row) => row.id);
