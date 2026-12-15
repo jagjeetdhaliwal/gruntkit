@@ -339,10 +339,37 @@ const FROM_PARAM: Param = { type: 'string', default: 'USD', description: 'The cu
 const TO_PARAM: Param = { type: 'string', default: 'EUR', description: 'The currency you want, by code, name or sign, or several separated by commas (EUR, GBP, JPY).' };
 const AMOUNT_PARAM: Param = { type: 'number', default: 1, description: 'How much of the "from" currency to convert.' };
 
+/** The amounts a pair's page tabulates. */
+export const COMMON_AMOUNTS = [1, 5, 10, 20, 50, 100, 250, 500, 1000, 5000, 10000];
+
 export const currencyConvert: Engine = {
   id: 'currency-convert',
   network: true,
   params: { amount: AMOUNT_PARAM, from: FROM_PARAM, to: TO_PARAM, rates: RATES_PARAM },
+  /**
+   * A page for one pair of currencies carries its worked example on: the same table of rates, given as an
+   * argument, at common amounts. With no such example there is no table, for a rate fetched while the page is
+   * built would be another on every build.
+   */
+  tables(fixed, example) {
+    const { from, to } = fixed;
+    const code = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+    if (!code(from) || !code(to) || !example || typeof example.rates !== 'string' || !example.rates || example.from !== from || example.to !== to) return undefined;
+    const { rates } = example;
+    return [{
+      runs: COMMON_AMOUNTS.map((amount) => ({ amount, from, to, rates })),
+      read(data) {
+        const runs = data as { amount: number; results: { amount: number; rate: number; date: string }[] }[];
+        const { rate, date } = runs[0]!.results[0]!;
+        return {
+          title: `${from} to ${to} on ${date}`,
+          head: [from, to],
+          rows: runs.map((run) => [money(run.amount, from), money(run.results[0]!.amount, to)]),
+          note: `1 ${from} = ${rateText(rate)} ${to} on ${date}, a mid-market reference rate from central banks, not a bank's buy or sell price. Each row is this converter’s own answer at that rate; the converter above fetches the latest one.`,
+        };
+      },
+    }];
+  },
   async run(args, platform) {
     const table = await dayTable(args, platform, '');
     const amount = Number(args.amount);

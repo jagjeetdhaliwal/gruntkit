@@ -89,6 +89,48 @@ export function stepBox(a: number, b: number, c: number, name: string): string {
 }
 addFixture('step-box', text('box.step', 'model/step', stepBox(20, 10, 5, 'Block')));
 
+/**
+ * An IGES file for an a x b x c mm box with a corner at the origin, written line by line: six flat faces, each a
+ * surface of its own (entity 128, a B-spline surface of degree 1 by 1 through its four corners). IGES is text in
+ * 80 columns: the 73rd says which section a line is in (S, G, D, P, T) and the last seven count the lines of it.
+ */
+export function igesBox(a: number, b: number, c: number): string {
+  const line = (body: string, section: string, n: number) => `${body.padEnd(72)}${section}${String(n).padStart(7)}`;
+  const field = (value: string | number) => String(value).padStart(8);
+  // A record is broken after a comma, never inside a number.
+  const wrap = (record: string, width: number): string[] => {
+    const rows: string[] = [];
+    let row = '';
+    for (const part of record.split(/(?<=[,;])/)) {
+      if (row.length + part.length > width) { rows.push(row); row = ''; }
+      row += part;
+    }
+    return row ? [...rows, row] : rows;
+  };
+  const start = [line('A box of six flat faces, written entity by entity.', 'S', 1)];
+  // Comma and semicolon as the separators, the names, 32-bit numbers, millimetres (unit 2), version 5.3 (11).
+  const global = wrap(`1H,,1H;,3Hbox,8Hbox.iges,8HGruntkit,8HGruntkit,32,38,6,308,15,3Hbox,1.0,2,2HMM,1,0.01,15H20260115.000000,0.001,${Math.max(a, b, c)}.0,,,11,0,15H20260115.000000;`, 72)
+    .map((row, index) => line(row, 'G', index + 1));
+  const corners = [[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0], [0, 0, c], [a, 0, c], [a, b, c], [0, b, c]];
+  // Each face by its corners at (u0 v0), (u1 v0), (u0 v1), (u1 v1), turned so that it faces out of the box.
+  const faces = [[0, 3, 1, 2], [4, 5, 7, 6], [0, 1, 4, 5], [1, 2, 5, 6], [2, 3, 6, 7], [3, 0, 7, 4]];
+  const directory: string[] = [];
+  const parameters: string[] = [];
+  faces.forEach((face, index) => {
+    const entry = index * 2 + 1;
+    // Degree 1 in both directions, not closed, polynomial, not periodic; two knots a side, weights of 1, the four corners, and the span 0 to 1 each way.
+    const rows = wrap(`128,1,1,1,1,0,0,1,0,0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,${face.flatMap((corner) => corners[corner]!).map((value) => `${value}.0`).join(',')},0.0,1.0,0.0,1.0;`, 64);
+    const first = parameters.length + 1;
+    for (const row of rows) parameters.push(`${row.padEnd(64)} ${String(entry).padStart(7)}P${String(parameters.length + 1).padStart(7)}`);
+    directory.push(`${field(128)}${field(first)}${field(0).repeat(6)}00000000D${String(entry).padStart(7)}`);
+    directory.push(`${field(128)}${field(0)}${field(0)}${field(rows.length)}${field(0)}${field('')}${field('')}${field('FACE')}${field(index + 1)}D${String(entry + 1).padStart(7)}`);
+  });
+  const count = (section: string, lines: string[]) => `${section}${String(lines.length).padStart(7)}`;
+  const end = line(count('S', start) + count('G', global) + count('D', directory) + count('P', parameters), 'T', 1);
+  return [...start, ...global, ...directory, ...parameters, end].join('\n') + '\n';
+}
+addFixture('iges-box', text('box.iges', 'model/iges', igesBox(20, 10, 5)));
+
 // A 100 x 50 plate outline (four LINEs), two circles of radius 10 and the text PLATE, saved as an
 // AutoCAD 2000 (AC1015) DWG by LibreDWG's dwgadd from those instructions.
 const PLATE_DWG = 'QUMxMDE1AAAAAAAPAQAAAAAXAB4ABgAAAABhAAAA5gEAAAFHAgAAvgAAAAKhDAAAYQAAAAMAAAAAAAAAAAQCDQAABAAAAAUGDQAAewAAAA+VlaBOKJmCGuVe'
@@ -161,6 +203,12 @@ export const cadModelExamples: Examples = {
       args: { input: { fixture: 'step-box' }, to: 'stl' },
       expect: { contains: ['box.step (STEP) -> box.stl, 684 bytes'], data: { name: 'box.stl', volume: 1000 }, files: { count: 1, type: 'model/stl' } },
       source: 'binary STL: 84-byte header and 50 bytes for each of 12 triangles',
+    },
+    {
+      title: 'an IGES file of six separate faces',
+      args: { input: { fixture: 'iges-box' }, to: 'stl' },
+      expect: { contains: ['box.iges (IGES) -> box.stl, 684 bytes', '6 bodies', 'size: 20 x 10 x 5 mm'], data: { format: 'IGES', triangles: 12, size: [20, 10, 5] }, files: { count: 1, type: 'model/stl' } },
+      source: 'the same box written as IGES: six flat faces, each a surface of its own, of two triangles each',
     },
     { title: 'not a CAD file', args: { input: { fixture: 'txt' } }, expect: { error: 'is not a STEP file' } },
   ],

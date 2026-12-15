@@ -10,7 +10,7 @@ import './pinned.ts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import type { ConversionRun, Tool } from '../src/registry.ts';
+import type { ConversionRun, PageTable, Tool } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { loadApps } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
@@ -21,7 +21,7 @@ import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { carriedAlias, saidAttribute, type PageParts, type Said } from '../web/src/built-page.ts';
 import { categoryHtml, homeHtml, homeTitle, pageParts, sectionDescription, sectionTitle, sidebarHtml, totalCount } from '../web/src/catalogue-views.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
-import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -257,12 +257,13 @@ async function resolve(tool: Tool, args: Record<string, unknown>, data = false):
 
 /**
  * True when an example does what the preset page promises: each preset option set, or defaulted, the same way.
- * A page that opens on the current time ("now": /pst-to-est) is the one exception: no worked example can show the
- * current time, so an example at a stated time does that page's job.
+ * A page that opens on the current time or date ("now": /pst-to-est, "today": /30-days-from-today) is the one
+ * exception: no worked example can show the current time, so an example at a stated time does that page's job.
  */
 function fitsPreset(tool: Tool, preset: Record<string, unknown>, args: Record<string, unknown>): boolean {
+  const current = (key: string) => (preset[key] === 'now' || preset[key] === 'today') && typeof args[key] === 'string' && args[key] !== 'now' && args[key] !== 'today';
   // An example that leaves a preset option out ran with the tool's default, so the default is what it shows.
-  return Object.keys(preset).every((key) => (preset[key] === 'now' && typeof args[key] === 'string') || (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
+  return Object.keys(preset).every((key) => current(key) || (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
 }
 
 /**
@@ -283,9 +284,17 @@ for (const id of [...tools.map((tool) => tool.id), ...aliases.map((alias) => ali
   const made = /-to-([a-z0-9]+)$/.exec(id)?.[1];
   if (made && !(made.replace(/s$/, '') in KINDS_OF_FILE)) FORMATS.add(format(made));
 }
+/**
+ * Pages whose name or blurb says what they take in without "-to-": an MP3 cutter cuts an MP3, and a page for any
+ * video or audio into one format, which shares its tool with the pages for one format into it (/video-to-mp3 with
+ * /mp4-to-mp3), shows a format none of those is for. /ppt-to-pdf is here for its tool, which reads the
+ * .pptx a PowerPoint of today saves and says so on the page: no file of the older .ppt format is shown, for
+ * nothing here opens one.
+ */
+const TAKES: Record<string, string> = { 'mp3-cutter': 'mp3', 'ppt-to-pdf': 'pptx', 'mp3-converter': 'aiff', 'video-to-mp3': 'mov', 'video-to-mov': 'mkv' };
 /** The format a page under another name says it takes in ("webp" for /webp-to-jpg), or undefined when its name says none. */
 function sourceFormat(pageId: string, toolId: string): string | undefined {
-  const from = pageId === toolId ? undefined : /^([a-z0-9]+)-to-/.exec(pageId)?.[1];
+  const from = pageId === toolId ? undefined : TAKES[pageId] ?? /^([a-z0-9]+)-to-/.exec(pageId)?.[1];
   return from && FORMATS.has(format(from)) ? format(from) : undefined;
 }
 
@@ -318,6 +327,8 @@ interface Shown {
   /** The same in plain terms, for the block under the form. */
   worked: Worked;
   ran: Ran;
+  /** What the tool was run with. */
+  args: Record<string, unknown>;
 }
 
 /** The longest command a page shows; LONG_COMMAND for a page that would otherwise have no example at all. */
@@ -352,7 +363,7 @@ function shownAs(tool: Tool, command: string, title: string | undefined, args: R
   // So does a title that says what the test checks of any other result ("seeded: checks shape only").
   const caption = title && !ran.chance && !TEST_NOTE.test(title) ? title : undefined;
   return {
-    ...(caption ? { title: caption } : {}), command: line, output, ran,
+    ...(caption ? { title: caption } : {}), command: line, output, ran, args,
     worked: { ...(caption ? { title: caption } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}), ...(ran.chance ? { chance: true } : {}) },
   };
 }
@@ -371,27 +382,56 @@ const COSTLY = /^(media|heavy|fontTools)\b/;
 interface PageExamples { shown: Shown[]; /** Why there is none, when there is none. */ why?: string }
 const pageExamples = new Map<string, PageExamples>();
 
-/**
- * The examples of one page, in the order their author wrote them. On a preset page (lbs-to-kg) an example doing
- * another job (kg to lb) is left out, and the ones that set the most preset options come first; with none left,
- * the tool's first examples are run with the preset laid over them and shown if they work.
- */
-async function examplesFor(pageId: string, tool: Tool, command: string, preset: Record<string, unknown>): Promise<PageExamples> {
-  const list = (examples[tool.id] ?? []).filter((example) => example.expect.error === undefined);
-  if (list.length === 0) return { shown: [], why: 'the tool has no worked example' };
+type Listed = NonNullable<(typeof examples)[string]>[number];
+/** A tool's examples that do a preset's job, the ones that set the most of its options first, then in the order their author wrote them. */
+function fittingFor(tool: Tool, preset: Record<string, unknown>): Listed[] {
   const keys = Object.keys(preset);
   const matched = (args: Record<string, unknown>) => keys.filter((key) => args[key] === preset[key]).length;
-  const fitting = list
-    .filter((example) => fitsPreset(tool, preset, example.args as Record<string, unknown>))
+  return (examples[tool.id] ?? [])
+    .filter((example) => example.expect.error === undefined && fitsPreset(tool, preset, example.args as Record<string, unknown>))
     .map((example, index) => ({ example, index }))
     .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
     .map(({ example }) => example);
+}
+/**
+ * The example each preset page leads with, by the page's id: the first that does its job. Another page of the
+ * same tool, the tool's own among them, leaves such an example to that page where it has others to show after
+ * its first: a preset page then shows a run no other page of its tool does. A page's first example is never
+ * moved, and no page shows fewer examples for it.
+ */
+const leads = new Map<string, Listed>();
+for (const alias of aliases) {
+  const tool = alias.app || !alias.preset ? undefined : tools.find((each) => each.id === alias.target);
+  const lead = tool && fittingFor(tool, alias.preset as Record<string, unknown>)[0];
+  if (lead) leads.set(alias.id, lead);
+}
+/** The examples of a tool that some other page than `pageId` leads with. */
+function ledElsewhere(tool: Tool, pageId: string): Set<Listed> {
+  return new Set(aliases.filter((alias) => alias.target === tool.id && alias.id !== pageId && leads.has(alias.id)).map((alias) => leads.get(alias.id)!));
+}
+
+/**
+ * The examples of one page, in the order their author wrote them. On a preset page (lbs-to-kg) an example doing
+ * another job (kg to lb) is left out, and the ones that set the most preset options come first; with none left,
+ * or one, the tool's first examples are run with the preset laid over them and shown if they work (not with `overlay`
+ * off: a page that opens an app shows only the examples written for its part of it).
+ */
+async function examplesFor(pageId: string, tool: Tool, command: string, preset: Record<string, unknown>, overlay = true): Promise<PageExamples> {
+  const list = (examples[tool.id] ?? []).filter((example) => example.expect.error === undefined);
+  if (list.length === 0) return { shown: [], why: 'the tool has no worked example' };
+  const keys = Object.keys(preset);
+  const inOrder = fittingFor(tool, preset);
+  // After its first, a page shows the examples no other page of the tool leads with, and those only when it has no others.
+  const taken = ledElsewhere(tool, pageId);
+  const fitting = [...inOrder.slice(0, 1), ...inOrder.slice(1).filter((example) => !taken.has(example)), ...inOrder.slice(1).filter((example) => taken.has(example))];
   const shown: Shown[] = [];
   const whys: string[] = [];
   const from = sourceFormat(pageId, tool.id);
   // Two of a tool's examples that differ only in their sample are one example once the page's own sample is in both.
   const considered = new Set<string>();
-  const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND): Promise<Shown | undefined> => {
+  // `held`: options the run must be seen to keep. Where the tool's result names one of them with another value
+  // (a width and height given beside a platform make the size "custom"), the run did another job and is not shown.
+  const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND, held?: Record<string, unknown>): Promise<Shown | undefined> => {
     let given = args as Record<string, unknown>;
     if (from && takesFixture(given)) {
       const fit = await forFormat(tool, given, from);
@@ -402,8 +442,13 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
     const key = `${longest} ${JSON.stringify(given)}`;
     if (considered.has(key)) return undefined;
     considered.add(key);
-    const got = await resolve(tool, given);
+    const got = await resolve(tool, given, !!held);
     if (!got.ran) { whys.push(got.why); return undefined; }
+    const result = got.ran.data;
+    if (held && result && typeof result === 'object' && Object.entries(held).some(([key, value]) => key in result && (result as Record<string, unknown>)[key] !== value)) {
+      whys.push('its other options overrule the one this page sets');
+      return undefined;
+    }
     const as = shownAs(tool, command, title, given, got.ran, longest, wholeOnPage);
     if (!as) whys.push(`its command is over ${longest.toLocaleString('en')} characters`);
     return as;
@@ -435,15 +480,23 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   // preset like from: cm is the page's own job, and so is a number base, which a tool reads or refuses.)
   const document = Object.values(tool.params).some((param) => param.type === 'text' || param.type === 'file');
   const namesFormat = (key: string) => /^(from|syntax|inputFormat|language)$/.test(key) && tool.params[key]?.type !== 'number';
-  if (shown.length === 0 && keys.length > 0 && !(document && keys.some(namesFormat))) {
+  // The same is done for a page with one example of its own job, where a run costs little: the tool's page may
+  // show that one too, and the tool's first examples with this page's options are runs no other page shows. Not
+  // where the page has a table of its own to show (a converter's, or one its engine plans): it needs no second.
+  const costly = shown.some((each) => each.ran.uses.via?.some((what) => COSTLY.test(what)));
+  const tabled = !!tool.engine.conversion?.({ ...preset, ...tool.preset }) || !!tool.engine.tables;
+  if (overlay && shown.length < 2 && !(shown.length && (costly || tabled)) && keys.length > 0 && !(document && keys.some(namesFormat))) {
     const tried = new Set<string>();
     for (const example of list.slice(0, 4)) {
       if (shown.length >= 2) break;
       const args = { ...example.args, ...preset } as Record<string, unknown>;
+      // An example the preset changes nothing in is the tool's own, shown on its page.
+      if (shown.length && JSON.stringify(args) === JSON.stringify(example.args)) continue;
       if (tried.has(JSON.stringify(args))) continue;
       tried.add(JSON.stringify(args));
       // No title: the example's own says what it showed before the preset was laid over it.
-      const as = await consider({ args, wholeOnPage: example.wholeOnPage });
+      // A second example must be seen to keep the page's options; a page with no other example shows what the tool gives.
+      const as = await consider({ args, wholeOnPage: example.wholeOnPage }, COMMAND, shown.length ? preset : undefined);
       if (as) shown.push(as);
     }
   }
@@ -526,6 +579,30 @@ async function conversionFor(pageId: string, tool: Tool, preset: Record<string, 
   return facts;
 }
 
+// ----- tables -----
+//
+// A tool whose engine plans tables (Engine.tables) shows, on a page that fixes enough of its options, the tool's
+// answers for them: a currency pair at common amounts on the day its example's rates are for, a pair of time zones
+// through a day on two stated dates, every symbol of a group. The runs are made here like a conversion's, and a
+// run that fails or follows the clock, the dice or the network stops the build.
+const pageTables = new Map<string, PageTable[]>();
+
+async function tablesFor(pageId: string, tool: Tool, preset: Record<string, unknown>, example?: Record<string, unknown>): Promise<PageTable[]> {
+  const plans = tool.engine.tables?.({ ...preset, ...tool.preset }, example) ?? [];
+  const tables: PageTable[] = [];
+  for (const plan of plans) {
+    const data: unknown[] = [];
+    for (const args of plan.runs) {
+      const got = await resolve(tool, args as Record<string, unknown>, true);
+      if (!got.ran) throw new Error(`prerender: /${pageId} cannot show its table: ${tool.id} with ${JSON.stringify(args)} ${got.why}${got.detail ? ` (${got.detail})` : ''}`);
+      if (got.ran.chance || got.ran.uses.network || got.ran.uses.unpinned) throw new Error(`prerender: /${pageId} would show a table that is not the same on every build: ${tool.id} with ${JSON.stringify(args)}`);
+      data.push(got.ran.data);
+    }
+    tables.push(plan.read(data));
+  }
+  return tables;
+}
+
 // Every tool page and every page under another name: its examples and its limits, before any page is written.
 const toolPages: { pageId: string; tool: Tool; command: string; preset: Record<string, unknown> }[] = [
   ...tools.map((tool) => ({ pageId: tool.id, tool, command: tool.id, preset: {} })),
@@ -539,23 +616,42 @@ for (const { pageId, tool, command, preset } of toolPages) {
   pageLimits.set(pageId, await limitsFor(tool, preset));
   const conversion = await conversionFor(pageId, tool, preset);
   if (conversion) pageConversions.set(pageId, conversion);
+  const tables = await tablesFor(pageId, tool, preset, pageExamples.get(pageId)!.shown[0]?.args);
+  if (tables.length) pageTables.set(pageId, tables);
+}
+// A page that opens a browser app on one part of what it holds, where a tool works from the same data (Alias.shows):
+// that tool's tables and its examples for that part.
+const shownBy = new Map<string, Tool>();
+for (const alias of aliases) {
+  if (!alias.shows) continue;
+  const tool = tools.find((each) => each.id === alias.shows!.tool);
+  if (!alias.app || !tool) throw new Error(`prerender: /${alias.id} says it shows ${alias.shows.tool}, ${tool ? 'but it does not open an app' : 'which is no tool'}`);
+  const args = alias.shows.args as Record<string, unknown>;
+  shownBy.set(alias.id, tool);
+  pageExamples.set(alias.id, await examplesFor(alias.id, tool, tool.id, args, false));
+  const tables = await tablesFor(alias.id, tool, args);
+  if (tables.length) pageTables.set(alias.id, tables);
+  if (!tables.length && !pageExamples.get(alias.id)!.shown.length) throw new Error(`prerender: /${alias.id} says it shows ${tool.id} with ${JSON.stringify(args)}, and the tool has no table and no example for that`);
 }
 cache.save();
 
 const exampleFiles = (label: string, files: string[]) => (files.length ? `<p class="example-files">${label}: ${files.map(esc).join('; ')}</p>` : '');
 
-function details(pageId: string, name: string, tool: Tool): { html: string; first?: string; example?: string; conversion?: string } {
+/** One example under "More examples": its title, the call with what it printed, and the files that went in and came out. */
+function exampleBlock(example: Shown): string {
+  const out = outputHtml(example.output);
+  return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}${example.output ? `\n${out.html}` : ''}</code></pre>${chanceNoteHtml(example.worked.chance)}`
+    + exampleFiles('Input', Object.values(example.ran.inputs).flat().map(fileNoteText)) + exampleFiles('Result', example.ran.outputs.map(fileNoteText)) + '</div>';
+}
+
+function details(pageId: string, name: string, tool: Tool): { html: string; first?: string; example?: string; conversion?: string; tables?: string } {
   const preset: Record<string, unknown> = getAlias(pageId)?.preset ?? {};
   const shown = pageExamples.get(pageId)?.shown ?? [];
   // On a preset page the option's value there is the default a visitor gets.
   const params = Object.entries(tool.params).map(([key, param]) => [key, key in preset ? { ...param, default: preset[key] as typeof param.default } : param] as const);
   const first = shown[0];
   const firstText = first && `$ ${first.command}${first.output ? `\n${first.output}` : ''}`;
-  const more = shown.slice(1).map((example) => {
-    const out = outputHtml(example.output);
-    return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}${example.output ? `\n${out.html}` : ''}</code></pre>${chanceNoteHtml(example.worked.chance)}`
-      + exampleFiles('Input', Object.values(example.ran.inputs).flat().map(fileNoteText)) + exampleFiles('Result', example.ran.outputs.map(fileNoteText)) + '</div>';
-  }).join('');
+  const more = shown.slice(1).map(exampleBlock).join('');
   const fileFields = params.filter(([, param]) => param.type === 'file');
   const limits = pageLimits.get(pageId) ?? [];
   // The page script puts the first example back in the agent box and the example block it rebuilds, so it travels
@@ -564,7 +660,9 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
   // A converter's rule and table travel the same way, in data-conversion (see conversionHtml).
   const facts = pageConversions.get(pageId);
   const conversion = facts && JSON.stringify(facts);
-  const html = `<section class="details" id="details" data-path="${esc(pageId)}"${first ? ` data-first="${esc(firstText!)}" data-example="${esc(example!)}"` : ''}${conversion ? ` data-conversion="${esc(conversion)}"` : ''}>`
+  // So do the tables of the tool's answers for the options the page fixes, in data-tables (see tablesHtml).
+  const tables = pageTables.has(pageId) ? JSON.stringify(pageTables.get(pageId)) : undefined;
+  const html = `<section class="details" id="details" data-path="${esc(pageId)}"${first ? ` data-first="${esc(firstText!)}" data-example="${esc(example!)}"` : ''}${conversion ? ` data-conversion="${esc(conversion)}"` : ''}${tables ? ` data-tables="${esc(tables)}"` : ''}>`
     // The first example is the one under the form and in the agent box above, so the list starts with the next one.
     + (more ? `<h2>${shown.length > 2 ? `More ${esc(name)} examples` : `Another ${esc(name)} example`}</h2>${more}` : '')
     // What a file field takes, from the same list its file picker offers.
@@ -572,7 +670,23 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
     + limitsHtml(name, limits)
     + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
-  return { html, first: firstText, example, conversion };
+  return { html, first: firstText, example, conversion, tables };
+}
+
+/**
+ * The section of a page that opens a browser app on one part of what it holds (Alias.shows): the examples of the
+ * tool that works from the same data, and, in data-tables, that tool's tables, which the page draws above it as a
+ * tool page does (tablesHtml). The browser shows the section as it stands and draws the tables from it (renderApp).
+ */
+function appDetails(pageId: string, name: string): { html: string; tables?: string } {
+  const tool = shownBy.get(pageId);
+  if (!tool) return { html: '' };
+  const shown = pageExamples.get(pageId)?.shown ?? [];
+  const tables = pageTables.has(pageId) ? JSON.stringify(pageTables.get(pageId)) : undefined;
+  const html = `<section class="details" id="details" data-path="${esc(pageId)}"${tables ? ` data-tables="${esc(tables)}"` : ''}>`
+    + (shown.length ? `<h2>${esc(name)} ${shown.length > 1 ? 'examples' : 'example'}</h2>${shown.map(exampleBlock).join('')}` : '')
+    + `<p class="note">${tables ? 'The table above is' : shown.length > 1 ? 'These are' : 'This is'} the answer of the <a href="/${esc(tool.id)}">${esc(tool.name)}</a> tool, which agents can call over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
+  return { html, tables };
 }
 
 /** Breadcrumb after "Home": the section, then the page. */
@@ -601,6 +715,7 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
   const layout = { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans };
   const worked = carriedExample(shown.first, shown.example);
   const conversion = carriedConversion(shown.conversion);
+  const tables = carriedTables(shown.tables);
   const parts = pageParts(pageId, blurb, tool.id, lookup);
   return head(name, parts, note) + bench(pageId, name, tool)
     // The first example in plain terms, drawn from what #details carries, as the browser draws it (tool-page.ts).
@@ -608,6 +723,8 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
     // The formula the tool works by, from its engine, and a converter's rule and table, from what #details carries.
     + formulaHtml(name, formulasFor(tool, getAlias(pageId)?.preset ?? {}))
     + (conversion ? conversionHtml(name, conversion) : '')
+    // The tool's answers for the options the page fixes, as tables, from what #details carries.
+    + tablesHtml(tables)
     + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${chanceNoteHtml(worked?.example.chance)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${parts.related}${parts.presets}</section>`
     + shown.html;
 }
@@ -615,18 +732,21 @@ function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note 
 function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
   // The frame is empty until the app's code fills it; what the page says about the app comes after it, as in the browser.
   const parts = pageParts(pageId, blurb, app.id, lookup);
+  const shown = appDetails(pageId, name);
   return head(name, parts, note) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}`
-    + `<section class="tool-more">${parts.related}${parts.presets}</section>`;
+    + tablesHtml(carriedTables(shown.tables))
+    + `<section class="tool-more">${parts.related}${parts.presets}</section>` + shown.html;
 }
 
-/** What the build made for a page that a reader can compare: each example's command and result, and the conversion block. */
+/** What the build made for a page that a reader can compare: each example's command and result, the conversion block and each table. */
 const madeFor = (pageId: string, as = pageId): string[] => [
   // A page's commands call the tool by the page's own address ("gruntkit word-counter"), which is no difference.
   ...(pageExamples.get(pageId)?.shown ?? []).map((example) => JSON.stringify([example.command.replace(`gruntkit ${pageId} `, `gruntkit ${as} `), example.output])),
   ...(pageConversions.has(pageId) ? [JSON.stringify(pageConversions.get(pageId))] : []),
+  ...(pageTables.get(pageId) ?? []).map((table) => JSON.stringify(table)),
 ];
 /**
- * Whether a page under another name shows something its target's page does not: an example or a conversion block
+ * Whether a page under another name shows something its target's page does not: an example, a conversion block or a table
  * of its own (a WebP going into the JPG converter on /webp-to-jpg). A page with nothing of its own is a copy of its
  * target's under another name, and search engines are told so.
  */
@@ -804,19 +924,23 @@ if (live) {
 {
   const none = new Map<string, number>();
   let withOne = 0;
-  const report = toolPages.map(({ pageId, tool }) => {
-    const { shown, why } = pageExamples.get(pageId)!;
-    if (shown.length) withOne += 1; else none.set(why!, (none.get(why!) ?? 0) + 1);
-    // Held here as well as by test/page-examples.test.ts: nothing a page shows reached the network or drew
-    // randomness that was not from the fixed sequence, and a result drawn with random numbers says it is one of many.
-    for (const { ran, worked } of shown) {
+  // Held here as well as by test/page-examples.test.ts: nothing a page shows reached the network or drew
+  // randomness that was not from the fixed sequence, and a result drawn with random numbers says it is one of many.
+  const pinned = (pageId: string) => {
+    for (const { ran, worked } of pageExamples.get(pageId)!.shown) {
       if (ran.uses.network || ran.uses.unpinned) throw new Error(`prerender: /${pageId} shows an example that was not pinned: ${JSON.stringify(ran.uses)}`);
       if (ran.chance !== !!worked.chance) throw new Error(`prerender: /${pageId} shows a result that follows random numbers without saying so`);
     }
+  };
+  for (const pageId of shownBy.keys()) pinned(pageId);
+  const report = toolPages.map(({ pageId, tool }) => {
+    const { shown, why } = pageExamples.get(pageId)!;
+    if (shown.length) withOne += 1; else none.set(why!, (none.get(why!) ?? 0) + 1);
+    pinned(pageId);
     return { page: pageId, tool: tool.id, section: placeOf(tool.id)?.section.title, shown: shown.length, ...(why ? { why } : {}), uses: shown.map(({ ran }) => ({ ...ran.uses, chance: ran.chance })), files: shown.some(({ ran }) => Object.keys(ran.inputs).length + ran.outputs.length > 0), limits: pageLimits.get(pageId)!.length };
   });
   const withFormula = toolPages.filter(({ pageId, tool }) => formulasFor(tool, getAlias(pageId)?.preset ?? {}).length > 0).length;
-  console.log(`prerender: ${withFormula} tool pages show a formula, ${pageConversions.size} a conversion rule or table`);
+  console.log(`prerender: ${withFormula} tool pages show a formula, ${pageConversions.size} a conversion rule or table, ${pageTables.size} pages a table of the tool's answers`);
   // How many of the runs were made by this build, and how many were read from an earlier one's (scripts/page-cache.ts).
   const from = state ? `${tally.made} made in ${(tally.ms / 1000).toFixed(1)} s, ${tally.runs - tally.made} read from .cache/page-examples/${state.key}.json` : `all made, in ${(tally.ms / 1000).toFixed(1)} s, with no cache`;
   console.log(`prerender: ${withOne} of ${toolPages.length} tool pages show a worked example (${tally.runs} runs: ${from}); ${toolPages.length - withOne} show none: ${[...none].sort((a, b) => b[1] - a[1]).map(([why, count]) => `${count} ${why}`).join('; ')}`);

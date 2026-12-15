@@ -12,7 +12,7 @@
 // parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
 import type { Need } from '../../src/needs.ts';
-import type { Args, ConversionStep, Formula, Param, UnitRelation, UnitWords } from '../../src/registry.ts';
+import type { Args, ConversionStep, Formula, PageTable, Param, UnitRelation, UnitWords } from '../../src/registry.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
 export interface Entry {
@@ -610,6 +610,27 @@ export function carriedConversion(carried: string | undefined): ConversionFacts 
     return typeof facts.figures === 'number' && (facts.pair || facts.units || facts.rules) ? facts : undefined;
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * The tables a page shows under its example, formula and conversion (Engine.tables), each under its heading and
+ * over its note: the tool's own answers for the options the page fixes, run when the page is built and carried in
+ * the data-tables attribute of its #details section. A page that opens a browser app shows the tables of the tool
+ * that works from the same data (Alias.shows) the same way.
+ */
+export const tablesHtml = (tables: PageTable[]): string => (tables.length
+  ? `<section class="facts">${tables.map((table) => `<h2>${esc(table.title)}</h2> ${tableHtml(table.head, table.rows)}${table.note ? ` <p class="note">${esc(table.note)}</p>` : ''}`).join(' ')}</section>`
+  : '');
+
+/** The tables a page built ahead of time carries in its #details section, read back: none when it has none, or they cannot be read. */
+export function carriedTables(carried: string | undefined): PageTable[] {
+  if (carried === undefined) return [];
+  try {
+    const tables = JSON.parse(carried) as PageTable[];
+    return Array.isArray(tables) && tables.every((table) => typeof table.title === 'string' && Array.isArray(table.head) && Array.isArray(table.rows)) ? tables : [];
+  } catch {
+    return [];
   }
 }
 

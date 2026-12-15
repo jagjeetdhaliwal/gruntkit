@@ -1,5 +1,5 @@
 import { PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
-import { addFixture } from './fixtures.ts';
+import { addFixture, grainyJpeg } from './fixtures.ts';
 import type { Examples } from './types.ts';
 
 // The shared "pdf" fixture is three US Letter pages (612 x 792 pt) reading "Page one", "Page two" and
@@ -78,6 +78,19 @@ addFixture('pdf-scan', async () => {
   page.node.setXObject(PDFName.of('Scan'), image);
   page.node.addContentStream(doc.context.register(doc.context.flateStream('q 72 0 0 54 72 600 cm /Scan Do Q')));
   return { name: 'scan.pdf', type: 'application/pdf', bytes: await doc.save({ useObjectStreams: false }) };
+});
+
+// Two A4 pages, each a photograph over the whole sheet at 150 pixels per inch (1240 x 1754 px), with a line of
+// text: a scan of about 2 MB, so a target of 100 KB to 1 MB has work to do.
+addFixture('pdf-scan-a4', async (platform) => {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const number of [1, 2]) {
+    const page = doc.addPage([595.28, 841.89]);
+    page.drawImage(await doc.embedJpg(await grainyJpeg(platform, 1240, 1754, number)), { x: 0, y: 0, width: 595.28, height: 841.89 });
+    page.drawText(`Scanned page ${number}`, { x: 72, y: 780, size: 18, font });
+  }
+  return { name: 'scanned.pdf', type: 'application/pdf', bytes: await doc.save({ useObjectStreams: false }) };
 });
 
 const PDF = { fixture: 'pdf' };
@@ -249,6 +262,14 @@ export const pdfExamples: Examples = {
       expect: { contains: ['Pictures: 1 of 1 re-encoded as JPEG quality 70 at up to 150 pixels per inch', 'not turned into pictures'], data: { file: 'scan-compressed.pdf', pages: 1, level: 'balanced', imagesFound: 1, imagesChanged: 1, changed: true, dpi: 150, quality: 70 }, files: { ...ONE_PDF, pdfPages: 1, pdfText: ['Scanned page'] } },
       source: '400 x 300 px drawn 72 x 54 pt is 400 ppi; at 150 ppi it needs 150 x 113 px (pdfimages -list); 360,000 bytes of noise as Flate cannot beat a JPEG of 17,000 pixels' },
     { title: 'lossless only re-packs the structure', args: { input: PDF, level: 'lossless' }, expect: { contains: ['Lossless: the file structure was re-packed'], data: { level: 'lossless', imagesFound: 0, changed: true }, files: { ...ONE_PDF, pdfPages: 3 } } },
+    { title: 'strong: two scanned pages at up to 100 pixels per inch', args: { input: { fixture: 'pdf-scan-a4' }, level: 'strong' },
+      expect: { contains: ['Pictures: 2 of 2 re-encoded as JPEG quality 50 at up to 100 pixels per inch'], data: { file: 'scanned-compressed.pdf', pages: 2, level: 'strong', imagesFound: 2, imagesChanged: 2, dpi: 100, quality: 50 }, files: { ...ONE_PDF, pdfPages: 2 } },
+      source: 'each page\'s picture is 1240 px across 8.27 inches, 150 ppi; at 100 ppi it needs 827 px' },
+    ...[1000, 200, 100].map((targetKb) => ({
+      title: `two scanned pages brought under ${targetKb === 1000 ? '1 MB' : `${targetKb} KB`}`, args: { input: { fixture: 'pdf-scan-a4' }, targetKb },
+      expect: { contains: [`Within the target of ${targetKb} KB (${targetKb * 1000} bytes).`, 'Pictures: 2 of 2 re-encoded as JPEG quality'], data: { pages: 2, imagesChanged: 2, fits: true, targetBytes: targetKb * 1000 }, files: { ...ONE_PDF, pdfPages: 2 } },
+      source: 'two pages of noise are about 2 MB as JPEG at quality 92; the settings are stepped down until the file fits, and at the last step (quality 25, 50 ppi) two pictures of 413 x 585 px are a few tens of KB in every encoder',
+    })),
     { title: 'a target needs pictures to change', args: { input: PDF, level: 'lossless', targetKb: 10 }, expect: { error: 'needs pictures to be recompressed' } },
   ],
 

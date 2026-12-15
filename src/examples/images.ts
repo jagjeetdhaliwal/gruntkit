@@ -138,6 +138,11 @@ export const imagesExamples: Examples = {
       expect: { ...sized(64, 48, 'image/jpeg'), data: { name: 'sample-compressed.jpg', format: 'jpeg', quality: 95, width: 64, height: 48, resized: false, inRange: true, maxBytes: 5000 } },
       source: 'a 64x48 picture of three flat colours is 1-3 KB as JPEG at quality 95 in every encoder (headers and Huffman tables are about 600 bytes), so the binary search ends at its top, 95; the limit is 5 x 1000 bytes' },
     { title: 'WebP output', args: { input: { fixture: 'png' }, maxKb: 5, format: 'webp' }, expect: { ...sized(64, 48, 'image/webp'), data: { format: 'webp', quality: 95, inRange: true } }, source: 'as above: flat colours make a WebP far under 5000 bytes' },
+    ...[200, 100, 50, 20].map((maxKb) => ({
+      title: `a 1024 x 768 photo brought under ${maxKb} KB`, args: { input: { fixture: 'photo' }, maxKb },
+      expect: { contains: [`Within the limit of at most ${maxKb} KB (at most ${maxKb * 1000} bytes).`, '(from photo.jpg: '], data: { format: 'jpeg', inRange: true, maxBytes: maxKb * 1000 }, files: { count: 1, type: 'image/jpeg' } },
+      source: 'the photo sample is noise over slow waves of colour, over 300 KB as JPEG at quality 92 in every encoder, so each limit needs a lower quality or a smaller picture; which of the two, and by how much, is the encoder\'s',
+    })),
     { title: 'a range it cannot reach without enlarging is reported, not padded', args: { input: { fixture: 'jpeg' }, maxKb: 50, minKb: 20 },
       expect: { contains: ['Outside the limit of 20 to 50 KB (20480 to 50000 bytes)', 'below the 20 KB minimum'], data: { quality: 95, width: 64, height: 48, inRange: false, minBytes: 20480 } },
       source: 'the minimum counts 1024 bytes per KB (20 x 1024 = 20480); the picture is a few KB at most at quality 95' },

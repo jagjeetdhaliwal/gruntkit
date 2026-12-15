@@ -268,9 +268,48 @@ function rateEncoder(format: VideoFormat, videoKbps: number, audioKbps: number):
     : ['-c:v', 'libvpx', ...rate, '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', ...audio];
 }
 
+/**
+ * The bit rates a size leaves a video of a length: the whole budget, less the margin, spread over the length. The
+ * sound takes its share first, and gives part of it up when too little is left for the picture.
+ */
+export function ratesFor(targetBytes: number, seconds: number, audioKbps: number): { videoKbps: number; audioKbps: number; capped: boolean; audioLowered: boolean } {
+  const totalKbps = (targetBytes * 8 * MARGIN) / seconds / 1000;
+  let videoKbps = Math.floor(totalKbps - audioKbps);
+  const capped = videoKbps > MAX_VIDEO_KBPS;
+  if (capped) videoKbps = MAX_VIDEO_KBPS;
+  let audioLowered = false;
+  if (videoKbps < 64 && audioKbps > 32) { audioKbps = 32; audioLowered = true; videoKbps = Math.floor(totalKbps - audioKbps); }
+  return { videoKbps, audioKbps, capped, audioLowered };
+}
+
+/** The lengths a size's page tabulates, in seconds. */
+export const TABLE_LENGTHS: [seconds: number, label: string][] = [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes'], [1200, '20 minutes'], [1800, '30 minutes'], [3600, '1 hour']];
+
 export const videoCompressToSize: Engine = {
   id: 'video-compress-to-size',
   outputsFiles: true,
+  /**
+   * A page for one size says what the size leaves a video of each length: the bit rates this tool sets before it
+   * encodes, with the sound at its default. No run is behind the table, for a video long enough to need the size
+   * is too large to keep as a sample: the figures are ratesFor's, which run() works by.
+   */
+  tables(fixed) {
+    const target = Number(fixed.targetMb);
+    if (!(target > 0)) return undefined;
+    const sound = typeof fixed.audioKbps === 'number' ? fixed.audioKbps : 96;
+    return [{
+      runs: [],
+      read: () => ({
+        title: `The bit rates ${num(target)} MB leaves`,
+        head: ['Length of the video', 'Picture', 'Sound'],
+        rows: TABLE_LENGTHS.map(([seconds, label]) => {
+          const rates = ratesFor(Math.floor(target * MB), seconds, sound);
+          return [label, rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`, rates.audioKbps ? `${rates.audioKbps} kbit/s` : 'none'];
+        }),
+        note: `What this tool sets before it encodes: ${MARGIN * 100}% of ${num(target)} MB (1,000,000 bytes each) spread over the length, less the sound’s share. The picture is made smaller when its bit rate is too low for its size.`,
+      }),
+    }];
+  },
   params: {
     input: inputParam,
     targetMb: { type: 'number', required: true, description: 'Largest file size wanted, in MB (1,000,000 bytes each, so the file also fits a limit counted in 1,048,576-byte megabytes).' },
@@ -306,12 +345,10 @@ export const videoCompressToSize: Engine = {
     }
 
     // The whole budget, less the margin, spread over the length; the sound takes its share first.
-    const totalKbps = (targetBytes * 8 * MARGIN) / duration / 1000;
-    let videoKbps = Math.floor(totalKbps - audioKbps);
-    const capped = videoKbps > MAX_VIDEO_KBPS;
-    if (capped) videoKbps = MAX_VIDEO_KBPS;
-    let audioLowered = false;
-    if (videoKbps < 64 && audioKbps > 32) { audioKbps = 32; audioLowered = true; videoKbps = Math.floor(totalKbps - audioKbps); }
+    const rates = ratesFor(targetBytes, duration, audioKbps);
+    let { videoKbps } = rates;
+    const { capped, audioLowered } = rates;
+    audioKbps = rates.audioKbps;
     if (videoKbps < 16) {
       const needed = ((16 + audioKbps) * 1000 * duration) / 8 / MARGIN / MB;
       throw new ToolError(`${target} MB is too small for ${num(round3(duration))} s of video: that leaves ${Math.max(0, videoKbps)} kbit/s for the picture. Aim for at least ${Math.ceil(needed * 100) / 100} MB${audioKbps ? ', or set audioKbps to 0' : ''}`);

@@ -33,7 +33,7 @@ export const format = (word: string): string => SAME_FORMAT[word.toLowerCase()] 
 // ----- where a sample of a format comes from -----
 
 /** Formats a sample of the examples already is: the fixture's name. */
-export const FIXTURES: Record<string, string> = { png: 'png', jpg: 'jpeg', webp: 'webp', svg: 'svg', gif: 'gif-animated', mp3: 'media-mp3', csv: 'csv', otf: 'font-otf' };
+export const FIXTURES: Record<string, string> = { png: 'png', jpg: 'jpeg', webp: 'webp', svg: 'svg', gif: 'gif-animated', mp3: 'media-mp3', csv: 'csv', otf: 'font-otf', iges: 'iges-box' };
 
 const tool = (id: string) => {
   const found = tools.find((each) => each.id === id);
@@ -67,6 +67,20 @@ export const MADE: Record<string, { how: string; make(platform: Platform): Promi
       const images = bytes[4]! | (bytes[5]! << 8);
       for (let entry = 6; entry < 6 + images * 16; entry += 16) bytes.fill(0, entry + 4, entry + 8);
       return { name: 'pointer.cur', type: 'application/octet-stream', bytes };
+    },
+  },
+  amr: {
+    // An AMR file is "#!AMR" and a line feed, then a frame for every 20 ms: one byte that says which of the eight
+    // bit rates the frame is coded at (and that it is a good one), then its bits. Nothing here writes the format
+    // (FFmpeg only reads it), so the sample is the plainest file there is: fifty frames at 4.75 kbit/s, 12 bytes
+    // each, with every bit 0, which a decoder plays as a second of near silence.
+    how: 'written here byte by byte: the header and fifty frames of the 4.75 kbit/s mode with every bit 0, one second of near silence',
+    make: async () => {
+      const header = new TextEncoder().encode('#!AMR\n');
+      const bytes = new Uint8Array(header.length + 50 * 13);
+      bytes.set(header);
+      for (let frame = 0; frame < 50; frame++) bytes[header.length + frame * 13] = 0x04;
+      return { name: 'silence.amr', type: 'audio/amr', bytes };
     },
   },
 };
@@ -157,6 +171,8 @@ const CARRIED: Record<string, { inside: string; opens?: RegExp }> = {
   gpx: { inside: 'xml', opens: /<gpx[\s>]/ }, fb2: { inside: 'xml', opens: /<FictionBook[\s>]/ },
   csv: { inside: 'txt' }, md: { inside: 'txt' }, obj: { inside: 'txt', opens: /^(#.*\n|\s)*(v|vn|vt|o|g|mtllib|f) /m },
   step: { inside: 'txt', opens: /^ISO-10303-21;/ }, vcf: { inside: 'txt', opens: /^BEGIN:VCARD/i },
+  // The first line of an IGES file: 72 columns of text, S for the start section, and 1 at the end of the 80.
+  iges: { inside: 'txt', opens: /^.{72}S {6}1\r?\n/ },
 };
 
 /**

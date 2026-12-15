@@ -143,6 +143,39 @@ export const kitchen: Engine = {
     to: { type: 'enum', values: KITCHEN_UNITS, default: 'cup', description: 'Unit to convert to.' },
     ingredient: { type: 'enum', values: Object.keys(GRAMS_PER_CUP), default: 'all-purpose-flour', description: 'What is being measured; sets how many grams fill a cup.' },
   },
+  /**
+   * A page that fixes a measure and a weight (/cups-to-grams) lists one of the measure for every ingredient; a
+   * page that fixes the ingredient (/butter-converter) lists one of every unit of it in grams.
+   */
+  tables(fixed) {
+    const { from, to } = fixed;
+    const ingredient = typeof fixed.ingredient === 'string' && fixed.ingredient in GRAMS_PER_CUP ? fixed.ingredient : undefined;
+    const words = (name: string) => name.replace(/-/g, ' ');
+    const answer = (data: unknown) => (data as { result: number }).result;
+    if (ingredient && from === undefined && to === undefined) {
+      const units = KITCHEN_UNITS.filter((unit) => unit !== 'g' && (unit !== 'stick' || ingredient === 'butter'));
+      return [{
+        runs: units.map((unit) => ({ amount: 1, from: unit, to: 'g', ingredient })),
+        read: (data) => ({
+          title: `One of each unit of ${words(ingredient)}, in grams`,
+          head: ['Amount', 'Grams'],
+          rows: units.map((unit, index) => [`1 ${unit}`, `${answer(data[index])} g`]),
+          note: `Each figure is this converter’s own answer, at ${GRAMS_PER_CUP[ingredient]} g per level US cup of ${words(ingredient)}.`,
+        }),
+      }];
+    }
+    if (ingredient || typeof from !== 'string' || typeof to !== 'string' || from === 'stick' || to === 'stick' || !KITCHEN_UNITS.includes(from) || !KITCHEN_UNITS.includes(to) || (from in MASS_G) === (to in MASS_G)) return undefined;
+    const ingredients = Object.keys(GRAMS_PER_CUP);
+    return [{
+      runs: ingredients.map((each) => ({ amount: 1, from, to, ingredient: each })),
+      read: (data) => ({
+        title: `1 ${from} of each ingredient, in ${to}`,
+        head: ['Ingredient', `1 ${from} in ${to}`],
+        rows: ingredients.map((each, index) => [words(each), `${answer(data[index])} ${to}`]),
+        note: 'Each figure is this converter’s own answer, from the grams it counts in a level US cup of the ingredient; cup weights vary, so weigh it if it matters.',
+      }),
+    }];
+  },
   run({ amount, from, to, ingredient }) {
     positive('amount', amount);
     need((from !== 'stick' && to !== 'stick') || ingredient === 'butter', 'A stick is a measure of butter: set "ingredient" to butter');

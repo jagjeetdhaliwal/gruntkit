@@ -42,6 +42,17 @@ test('a file is told by its bytes, not by its name', async () => {
   assert.equal(sampleIs('png', { name: 'table.png', bytes: words }), false, 'text called .png is no PNG');
   assert.equal(sampleIs('step', { name: 'part.step', bytes: words }), false, 'a STEP file opens with ISO-10303-21');
   assert.equal(sampleIs('step', { name: 'part.step', bytes: new TextEncoder().encode('ISO-10303-21;\nHEADER;\n') }), true);
+  // An IGES file is text in lines of 80 columns, the 73rd of the first an S; its last line counts the lines of each section.
+  const iges = new TextDecoder().decode((await sampleFile('iges-box', platform)).bytes).trimEnd().split('\n');
+  assert.ok(iges.every((line) => line.length === 80));
+  assert.equal(iges.at(-1), `${'S      1G      2D     12P     18'.padEnd(72)}T      1`);
+  assert.deepEqual(['S', 'G', 'D', 'P', 'T'].map((section) => iges.filter((line) => line[72] === section).length), [1, 2, 12, 18, 1]);
+  assert.equal(sampleIs('iges', { name: 'part.iges', bytes: words }), false, 'text called .iges is no IGES file');
+  // The AMR sample is its header and fifty frames of 13 bytes, each opening with the byte for the 4.75 kbit/s mode.
+  const amr = (await sampleFile(sampleOf('amr')!.fixture, platform)).bytes;
+  assert.equal(amr.length, 6 + 50 * 13);
+  assert.deepEqual([...amr.subarray(0, 7)], [...new TextEncoder().encode('#!AMR\n'), 0x04]);
+  assert.equal(sampleIs('amr', png), false);
   // An icon is no cursor, though the two differ in one byte of the header; and the MP3 sample is not AAC.
   const icon = await sampleFile('ico', platform);
   assert.equal(sampleIs('cur', icon), false);
@@ -85,9 +96,15 @@ test('a page named for a format has a sample of it, or is one of the few known t
     assert.ok(named.includes(word), `a page is named ${word}-to-…`);
     assert.ok(sampleOf(word), `and there is a sample of ${word}`);
   }
-  // No sample, and why: a camera's raw file and an IGES model are formats nothing in the project writes; FFmpeg as
-  // installed here has no AMR encoder; and the tool behind /ppt-to-pdf refuses .ppt (it reads .pptx).
-  for (const word of ['cr2', 'nef', 'arw', 'iges', 'amr', 'ppt']) assert.equal(sampleOf(word), undefined, word);
+  // Two that no program here encodes are written out by the project itself: an IGES box, line by line
+  // (src/examples/cad-models.ts), and an AMR file of fifty silent frames, byte by byte (MADE).
+  for (const word of ['iges', 'amr']) {
+    assert.ok(named.includes(word), `a page is named ${word}-to-…`);
+    assert.ok(sampleOf(word), `and there is a sample of ${word}`);
+  }
+  // No sample, and why: a camera's raw file is a format nothing in the project writes, and the tool behind
+  // /ppt-to-pdf refuses .ppt (it reads .pptx, which is what its page shows going in).
+  for (const word of ['cr2', 'nef', 'arw', 'ppt']) assert.equal(sampleOf(word), undefined, word);
 });
 
 test('a tool run on the page sample of a format works, and says the same on a second run', async () => {

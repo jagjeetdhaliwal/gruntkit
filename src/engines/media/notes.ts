@@ -138,6 +138,26 @@ export const frequencyToNote: Engine = {
     a4: { type: 'number', default: 440, description: 'Reference pitch of A4 in hertz (400 to 480); 440 is the usual concert pitch.' },
     tuning: { type: 'enum', values: ['none', ...TUNINGS.map((tuning) => tuning.id)], default: 'none', description: `Also name the nearest string of this tuning and how far off it is: ${TUNINGS.map((tuning) => `${tuning.id} (${tuning.strings.join(' ')})`).join(', ')}.` },
   },
+  /**
+   * A page for one tuning lists its strings: the tool is asked for the string nearest each open string's own
+   * pitch, and answers with the string's number, its note and its frequency.
+   */
+  tables(fixed) {
+    const tuning = typeof fixed.tuning === 'string' ? tuningById(fixed.tuning) : undefined;
+    if (!tuning) return undefined;
+    return [{
+      runs: tuning.strings.map((note) => ({ hz: round2(midiToHz(noteMidi(note))), tuning: tuning.id })),
+      read(data) {
+        const strings = (data as { a4: number; string: { number: number; note: string; targetHz: number } }[]);
+        return {
+          title: `${tuning.label}: the open strings`,
+          head: ['String', 'Note', 'Frequency'],
+          rows: strings.map(({ string }) => [String(string.number), string.note, `${string.targetHz} Hz`]),
+          note: `From the lowest string to the highest, in equal temperament with A4 = ${strings[0]!.a4} Hz.`,
+        };
+      },
+    }];
+  },
   run(args) {
     const hz = Number(args.hz);
     if (!(hz >= 8 && hz <= 20000)) throw new ToolError('hz must be a number from 8 to 20000');

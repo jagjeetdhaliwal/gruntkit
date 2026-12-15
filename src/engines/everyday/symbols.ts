@@ -455,6 +455,22 @@ export const symbolSearch: Engine = {
     group: { type: 'enum', values: ['all', ...SYMBOL_GROUPS], description: 'Only look in one group.', default: 'all' },
     limit: { type: 'number', description: 'The most results to return (1-500).', default: 50 },
   },
+  /** A page for one group lists it whole: each symbol with its name and its code point, as a search of the group finds them. */
+  tables(fixed) {
+    const { group } = fixed;
+    if (typeof group !== 'string' || !(SYMBOL_GROUPS as readonly string[]).includes(group)) return undefined;
+    return [{
+      runs: [{ group, limit: 500 }],
+      read([data]) {
+        const { symbols } = data as { symbols: { char: string; codePoints: string; name: string }[] };
+        return {
+          title: `All ${symbols.length} symbols in “${group}”`,
+          head: ['Symbol', 'Name', 'Code point'],
+          rows: symbols.map((symbol) => [symbol.char, symbol.name, symbol.codePoints]),
+        };
+      },
+    }];
+  },
   run({ query, group, limit }) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new ToolError('"limit" must be a whole number from 1 to 500');
     // The same character can sit in two groups (♥ is a heart and a card suit); show it once.

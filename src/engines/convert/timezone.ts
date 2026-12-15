@@ -65,10 +65,52 @@ function report(ms: number, zones: string[], extra: Record<string, unknown>, not
   };
 }
 
+/**
+ * The two days a pair's page tabulates: one in the northern winter and one in its summer, so a zone that changes
+ * its clocks is shown on both. They are stated in the table, which never reads the clock.
+ */
+export const TABLE_DAYS = ['2026-01-15', '2026-07-15'];
+
 export const timezoneConvert: Engine = {
   id: 'timezone-convert',
   // The result is a table in columns: wrapping would break the timestamps mid-token.
   display: { pre: true },
+  /**
+   * A page for one zone and another: every hour of the day in the first as the second has it, on each of
+   * TABLE_DAYS. The difference between two zones changes when either changes its clocks, so each column is headed
+   * by its date and the note says how long it holds.
+   */
+  tables(fixed) {
+    const { from, to } = fixed;
+    if (typeof from !== 'string' || !from.trim() || typeof to !== 'string' || !to.trim() || /[,\n]/.test(to.trim())) return undefined;
+    const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
+    return [{
+      runs: TABLE_DAYS.flatMap((day) => hours.map((hour) => ({ input: `${day}T${hour}:00`, from, to }))),
+      read(data) {
+        type Zone = { readable: string; abbreviation: string; date: string };
+        const runs = (data as { zones: [Zone, Zone] }[]).map((run) => run.zones);
+        // "Thu 15 Jan 2026, 1:30 pm IST": the day, and the time of day without the zone's letters.
+        const day = (zone: Zone) => zone.readable.slice(zone.readable.indexOf(' ') + 1, zone.readable.indexOf(', '));
+        const clock = (zone: Zone) => {
+          const time = zone.readable.slice(zone.readable.indexOf(', ') + 2);
+          return time.endsWith(` ${zone.abbreviation}`) ? time.slice(0, -zone.abbreviation.length - 1) : time;
+        };
+        const there = ([here, other]: [Zone, Zone]) => `${clock(other)}${other.date > here.date ? ' (next day)' : other.date < here.date ? ' (previous day)' : ''}`;
+        const days = TABLE_DAYS.map((_, index) => runs.slice(index * hours.length, (index + 1) * hours.length));
+        const pair = (list: [Zone, Zone][]) => `${list[0]![0].abbreviation} to ${list[0]![1].abbreviation}`;
+        const same = days.every((list) => pair(list) === pair(days[0]!) && list.every((run, row) => there(run) === there(days[0]![row]!)));
+        const dates = days.map((list) => day(list[0]![0]));
+        return {
+          title: `${pair(days[0]!)}, hour by hour`,
+          head: same ? [days[0]![0]![0].abbreviation, days[0]![0]![1].abbreviation] : ['Time', ...days.map((list, index) => `${pair(list)}, ${dates[index]}`)],
+          rows: days[0]!.map((run, row) => [clock(run[0]), ...(same ? [there(run)] : days.map((list) => there(list[row]!)))]),
+          note: same
+            ? `Each row is this converter’s own answer, the same for ${dates.join(' and for ')}.`
+            : `Each row is this converter’s own answer for ${dates.join(' and for ')}. A column holds for as long as both zones keep the clocks they had on its date.`,
+        };
+      },
+    }];
+  },
   params: {
     input: { type: 'string', description: 'The time to convert: ISO 8601 such as 2026-03-08T14:30 (wall-clock time in the "from" zone), a time of day such as 9am, 9:30 pm or 21:30 (today in the "from" zone), or with Z / +HH:MM, a Unix timestamp or "now" (then "from" is ignored).', required: true },
     from: { type: 'string', description: 'IANA time zone the input is in, such as America/New_York, or UTC, GMT or an offset such as +05:30. Common abbreviations (EST, PST, BST, CET, AEST…) are read as the zone people mean, with daylight saving, and a note says so; ambiguous ones (IST, CST) are refused with the choices.', default: 'UTC' },

@@ -155,6 +155,29 @@ export interface Conversion {
   read(data: unknown): { result: string; exact: boolean; note?: string };
 }
 
+/**
+ * A table a page shows under its example: figures the tool gives for the options the page fixes (a currency pair
+ * at common amounts, a pair of time zones through a day, every symbol of a group). See Engine.tables.
+ */
+export interface PageTable {
+  /** The table's heading, which says what its rows are and, where they hold for a time only, for when. */
+  title: string;
+  head: string[];
+  rows: string[][];
+  /** One sentence under the table: where its figures come from and what they hold for. */
+  note?: string;
+}
+
+/**
+ * How a page's table is made: the runs of the tool it is read from, and how. Every cell is read from the `data`
+ * of those runs, made when the page is built, so the table is the tool's own answer and nothing is typed in.
+ */
+export interface TablePlan {
+  runs: Args[];
+  /** The table, from the `data` of each run in the order of `runs`. */
+  read(data: unknown[]): PageTable;
+}
+
 export interface Engine {
   id: string;
   params: Record<string, Param>;
@@ -176,6 +199,12 @@ export interface Engine {
   formula?: Formula | Formula[];
   /** For a converter with a table of units: what a page says of the conversion these arguments fix, if they fix one. See Conversion. */
   conversion?(args: Args): Conversion | undefined;
+  /**
+   * The tables a page shows for the options it fixes (`fixed`: a page's preset, with the tool's own), if they fix
+   * enough to make one. `example` is the arguments of the page's first worked example, for a table that carries
+   * it on (the same dated rates for other amounts). See TablePlan.
+   */
+  tables?(fixed: Args, example?: Args): TablePlan[] | undefined;
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }

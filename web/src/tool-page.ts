@@ -19,7 +19,7 @@ import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { draws } from './draws.ts';
-import { agentCliHtml, carriedConversion, carriedExample, chanceNoteHtml, conversionHtml, exampleHtml, fileSize, formulaHtml, formulasFor, ICONS, keepsLines, layoutRuns, runsHtml } from './views.ts';
+import { agentCliHtml, carriedConversion, carriedExample, carriedTables, chanceNoteHtml, conversionHtml, exampleHtml, fileSize, formulaHtml, formulasFor, ICONS, keepsLines, layoutRuns, runsHtml, tablesHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
@@ -634,6 +634,8 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
   const worked = carriedExample(built?.first, built?.example);
   // A converter's rule and table of common values, carried the same way and drawn by the same function (conversionHtml).
   const conversion = carriedConversion(built?.conversion);
+  // The tables of the tool's answers for the options this page fixes, carried and drawn the same way (tablesHtml).
+  const tables = carriedTables(built?.tables);
   // Drawn as the page built ahead of time draws it (agentCliHtml), so the box reads the same before and after this script runs.
   const agentBox = sharedElement(agentCliHtml(example, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans }));
   const agentCode = agentBox.querySelector('code')!;
@@ -1165,6 +1167,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
     // The formula the tool works by is the engine's own, so it is drawn on every visit, as the page built ahead of time has it.
     shared(formulaHtml(name, formulasFor(tool, alias?.preset ?? {}))),
     conversion ? shared(conversionHtml(name, conversion)) : '',
+    shared(tablesHtml(tables)),
     h('section', { className: 'tool-more' },
       h('div', { className: 'agent-box' },
         h('h2', { textContent: 'Use it from an AI agent' }),
@@ -1193,6 +1196,8 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
       alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
     h('div', { className: 'app-frame' }, root),
     shared(appNotesHtml(app.id)),
+    // The tables of the tool whose answers this page shows (Alias.shows), from what its built section carries.
+    shared(tablesHtml(carriedTables(details?.dataset.tables))),
     h('section', { className: 'tool-more' }, shared(parts.related), shared(parts.presets)),
     details ?? '',
   );

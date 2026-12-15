@@ -12,8 +12,9 @@ import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { openingFields } from '../../web/src/labels.ts';
 import { homeTitle, sectionDescription, sectionTitle, totalCount } from '../../web/src/catalogue-views.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, LIMITS_LEAD, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedConversion, carriedExample, chanceNoteHtml, conversionHtml, esc, exampleHtml, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageTitle, snippet, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, LIMITS_LEAD, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedConversion, carriedExample, carriedTables, chanceNoteHtml, conversionHtml, esc, exampleHtml, formulaHtml, formulasFor, keepsLines, tablesHtml, limitsHtml, notFoundHtml, pageTitle, snippet, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
+import { auditPresets, byFamily, WITHOUT } from '../../scripts/preset-audit.ts';
 import { expect, test } from '@playwright/test';
 
 const SITE = 'https://gruntkit.com';
@@ -709,7 +710,10 @@ test('the licence and credit notes of a tool or app are in its pre-built page, a
   expect(appsWithNotices().sort()).toEqual(['model-viewer-3d', 'remove-object', 'step-viewer', 'webcam-virtual-background']);
   for (const id of APP_IDS) {
     for (const page of [id, ...aliases.filter((alias) => alias.app && alias.target === id).map((alias) => alias.id)]) {
-      expect(mainOf(read(`${page}.html`)), `${page}.html`).toContain(`<div class="app-frame"><div class="app"></div></div>${appNotesHtml(id)}<section class="tool-more">`);
+      // A page that shows the tables of a tool (Alias.shows) has them next, before the links to other pages.
+      const main = mainOf(read(`${page}.html`));
+      const tables = main.match(/<section class="facts">.*?<\/section>/s)?.[0] ?? '';
+      expect(main, `${page}.html`).toContain(`<div class="app-frame"><div class="app"></div></div>${appNotesHtml(id)}${tables}<section class="tool-more">`);
     }
     expect(appNotesHtml(id).startsWith(`<p class="note">${APP_NOTE}</p>`), id).toBe(true);
     expect(appNotesHtml(id).includes('<a href="https://'), `${id} has a note of its own`).toBe(appsWithNotices().includes(id));
@@ -745,17 +749,25 @@ test('every tool page names the fields of its form, and carries its worked examp
   let chances = 0;
   let formulaPages = 0;
   let conversionPages = 0;
+  let tablePages = 0;
   for (const { id, name, tool, preset } of toolPages) {
     const html = read(`${id}.html`);
     // The formulas are formulaHtml of the tool's own definition, and the conversion rule and table conversionHtml of
     // what #details carries in data-conversion: the browser, given the same, draws the same. They follow the worked
     // example (or the form, where a page has none) and come before the agent box, and a page has no other such block.
-    const conversion = html.match(/<section class="details" id="details" [^>]*? data-conversion="([^"]*)">/);
+    const conversion = html.match(/<section class="details" id="details" [^>]*? data-conversion="([^"]*)"(?: data-tables="[^"]*")?>/);
     const facts = conversion ? carriedConversion(unescape(conversion[1]!)) : undefined;
     if (conversion) expect(facts, id).toBeDefined();
     expect(!!conversion, id).toBe(!!tool.engine.conversion?.({ ...preset, ...tool.preset }));
     const formulas = formulaHtml(name, formulasFor(tool, preset));
-    const factBlocks = formulas + (facts ? conversionHtml(name, facts) : '');
+    // So do the tables of the tool's answers for the options the page fixes, from data-tables: a page has them
+    // exactly when its tool plans some for those options (a currency pair, when the page fixes both currencies).
+    const carriedAsTables = html.match(/<section class="details" id="details" [^>]*? data-tables="([^"]*)">/);
+    const tables = carriedTables(carriedAsTables ? unescape(carriedAsTables[1]!) : undefined);
+    const planned = tool.id === 'currency-converter' ? typeof preset.from === 'string' && typeof preset.to === 'string' : !!tool.engine.tables?.({ ...preset, ...tool.preset })?.length;
+    expect(tables.length > 0, id).toBe(planned);
+    if (tables.length) tablePages += 1;
+    const factBlocks = formulas + (facts ? conversionHtml(name, facts) : '') + tablesHtml(tables);
     expect(html.match(/<section class="facts">.*?<\/section>/gs)?.join('') ?? '', id).toBe(factBlocks);
     expect(html, id).toContain(`</section>${factBlocks}<section class="tool-more">`);
     if (formulas) formulaPages += 1;
@@ -768,7 +780,7 @@ test('every tool page names the fields of its form, and carries its worked examp
     if (Object.keys(tool.params).length) expect(html, id).toContain(`<h2>${esc(name)} options</h2>`);
     expect(html, id).not.toMatch(/<h2>(Options|More examples|Another example)<\/h2>/);
     // The example block is exampleHtml of what #details carries: the browser, given the same two attributes, draws the same.
-    const carried = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)"(?: data-conversion="[^"]*")?>/);
+    const carried = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)"(?: data-conversion="[^"]*")?(?: data-tables="[^"]*")?>/);
     const block = html.match(/<section class="worked">.*?<\/section>/s)?.[0];
     if (!carried) {
       expect(block, id).toBeUndefined();
@@ -802,6 +814,11 @@ test('every tool page names the fields of its form, and carries its worked examp
   // The calculators whose formula a test holds to the code, and the converters that work from the table of units.
   expect(formulaPages).toBeGreaterThanOrEqual(80);
   expect(conversionPages).toBeGreaterThanOrEqual(30);
+  // The pairs of currencies and of time zones, the video sizes and the two kitchen pages.
+  expect(tablePages).toBeGreaterThanOrEqual(20);
+  expect(read('usd-to-inr.html')).toContain('<section class="facts"><h2>USD to INR on 2024-01-02</h2> <div class="facts-scroll"><table class="facts-table"><thead><tr><th scope="col">USD</th> <th scope="col">INR</th></tr></thead>');
+  expect(read('pst-to-est.html')).toContain('<th scope="col">PST to EST, 15 Jan 2026</th> <th scope="col">PDT to EDT, 15 Jul 2026</th>');
+  expect(read('currency-converter.html')).not.toContain('data-tables=');
   expect(read('kg-to-lbs.html')).toContain('<h2>Kilograms to pounds formula</h2> <p class="formula">1 kg ≈ 2.20462 lb</p>');
   expect(read('celsius-to-fahrenheit.html')).toContain('<p class="formula">°F = °C × 9/5 + 32</p>');
   expect(read('loan-calculator.html')).toContain('<h2>Loan Calculator formula</h2> <p class="formula">M = P × r ÷ (1 − (1 + r)^−n)</p>');
@@ -864,10 +881,49 @@ test('a limit a tool page lists is the tool\'s own sentence and nothing else, an
   expect(read('image-convert.html')).not.toContain('Unknown format is an error');
 });
 
+test('every preset page shows data of its own, or is listed with the reason it does not', () => {
+  const rows = auditPresets((id) => (existsSync(new URL(`${id}.html`, dist)) ? read(`${id}.html`) : undefined));
+  expect(rows.length).toBe(aliases.filter((alias) => alias.preset).length);
+  const listed = new Map(Object.entries(WITHOUT).flatMap(([reason, group]) => group.pages.map((id) => [id, reason] as const)));
+  // A page that shows nothing of its own is a copy of its tool's page under another name: each is known, with its reason.
+  expect(rows.filter((row) => !row.own && !listed.has(row.id)).map((row) => row.id)).toEqual([]);
+  // And the list holds no page that has since gained something of its own.
+  expect(rows.filter((row) => row.own && listed.has(row.id)).map((row) => row.id)).toEqual([]);
+  // The families whose pages each show a table of their own: every pair of units, of currencies and of time zones.
+  const families = new Map(byFamily(rows).map((family) => [family.family, family]));
+  for (const family of ['unit pairs', 'currency pairs', 'time-zone pairs']) expect(families.get(family)!.own, family).toBe(families.get(family)!.pages);
+  expect(rows.filter((row) => row.own).length).toBeGreaterThanOrEqual(240);
+  // A page for a file size shows that size reached on a file that was over it, not a file that already fitted.
+  const sizes = aliases.filter((each) => typeof each.preset?.maxKb === 'number' || typeof each.preset?.targetKb === 'number');
+  expect(sizes.length).toBeGreaterThanOrEqual(8);
+  for (const alias of sizes) {
+    const page = read(`${alias.id}.html`);
+    const limit = (alias.preset!.maxKb ?? alias.preset!.targetKb) as number;
+    expect(page, alias.id).toContain(alias.target === 'pdf-compress' ? `Within the target of ${limit} KB (${limit * 1000} bytes).` : `Within the limit of at most ${limit} KB (at most ${limit * 1000} bytes).`);
+    expect(page.match(/data-first="[^"]*"/)![0], alias.id).not.toMatch(/unchanged|already/);
+  }
+  // A page that opens an app on one part of it shows the answers of the tool that works from the same data,
+  // carried in its own section; the app's other pages have none.
+  for (const alias of aliases.filter((each) => each.shows)) {
+    const page = read(`${alias.id}.html`);
+    const section = page.match(/<section class="details" id="details" data-path="([^"]*)"(?: data-tables="([^"]*)")?>(.*?)<\/section>/s);
+    expect(section?.[1], alias.id).toBe(alias.id);
+    const tables = carriedTables(section![2] === undefined ? undefined : unescape(section![2]));
+    expect(page.match(/<section class="facts">.*?<\/section>/gs)?.join('') ?? '', alias.id).toBe(tablesHtml(tables));
+    expect(tables.length + (section![3]!.match(/<div class="example">/g)?.length ?? 0), alias.id).toBeGreaterThan(0);
+    expect(section![3], alias.id).toContain(`<a href="/${alias.shows!.tool}">`);
+  }
+  expect(read('star-symbols.html')).toContain('<td>★</td> <td>black star</td> <td>U+2605</td>');
+  expect(read('bass-tuner.html')).toContain('<td>4</td> <td>E1</td> <td>41.2 Hz</td>');
+  expect(read('line-graph-maker.html')).toContain('line chart of visits by month (chart.svg):');
+  expect(read('timer.html')).not.toContain('id="details"');
+  expect(read('5-minute-timer.html')).not.toContain('id="details"');
+});
+
 test('a page named for a format shows a file of that format going in, and a page for a pair of zones, currencies or subtitle formats shows that pair', () => {
   /** What the example block of a page says goes in and comes out, or undefined when the page has no example. */
   const shown = (id: string) => {
-    const carried = read(`${id}.html`).match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)">/);
+    const carried = read(`${id}.html`).match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)"(?: data-conversion="[^"]*")?(?: data-tables="[^"]*")?>/);
     if (!carried) return undefined;
     const held = carriedExample(unescape(carried[1]!), unescape(carried[2]!))!;
     return { input: held.example.input.map(([, value]) => value), files: held.example.files ?? [], output: held.output, title: held.example.title, command: unescape(carried[1]!).split('\n')[0]! };
@@ -886,6 +942,8 @@ test('a page named for a format shows a file of that format going in, and a page
     'csv-to-excel': /^table\.csv \(Plain text, /, 'otf-to-woff2': /^Sample\.otf \(OpenType font/,
     // And the pages that had one before, whose sample is still their own.
     'heic-to-jpg': /^halves\.heic \(/, 'dng-to-jpg': /^test-sensor\.dng \(/, 'tga-to-jpg': /^texture\.tga \(/, 'cbr-to-pdf': /\.cbr \(/, 'obj-to-stl': /\.obj \(/,
+    // Two written out by the build itself, for no program here writes them: an IGES box, and an AMR file of one silent second.
+    'iges-to-stl': /^box\.iges \(/, 'amr-to-mp3': /^silence\.amr \(/,
   };
   for (const [id, sample] of Object.entries(takes)) {
     const block = shown(id);
@@ -896,9 +954,19 @@ test('a page named for a format shows a file of that format going in, and a page
     for (const value of block!.input.filter((each) => /^\S+\.\w+ \(/.test(each))) expect(value.split(' (')[0]!.toLowerCase(), id).toMatch(new RegExp(`\\.${from === 'jpg' ? 'jpe?g' : from}$`));
     expect(block!.files.length + block!.output.length, id).toBeGreaterThan(0);
   }
-  // No sample of these, so no example: a camera's raw file and an IGES model are formats nothing here writes,
-  // there is no AMR encoder, and the tool behind /ppt-to-pdf reads .pptx only.
-  for (const id of ['cr2-to-jpg', 'nef-to-jpg', 'arw-to-jpg', 'iges-to-stl', 'amr-to-mp3', 'ppt-to-pdf']) expect(shown(id), id).toBeUndefined();
+  expect(shown('iges-to-stl')!.output).toContain('size: 20 x 10 x 5 mm');
+  expect(shown('amr-to-mp3')!.output).toContain('From amr_nb (8000 Hz, mono) to MP3');
+  // No sample of these, so no example: a camera's raw file is a format nothing here writes.
+  for (const id of ['cr2-to-jpg', 'nef-to-jpg', 'arw-to-jpg']) expect(shown(id), id).toBeUndefined();
+  // The tool behind /ppt-to-pdf reads .pptx only and its page says so: it shows a .pptx, never a file called .ppt.
+  expect(shown('ppt-to-pdf')!.input).toEqual([expect.stringMatching(/^deck\.pptx \(PowerPoint presentation/)]);
+  // A page whose name says what it takes without "-to-" shows that going in, and a page for any video or audio
+  // into one format shows another format than the pages for one format into it.
+  expect(shown('mp3-cutter')!.input[0]).toMatch(/^tone\.mp3 \(MP3 audio/);
+  expect(shown('video-to-mp3')!.input[0]).toMatch(/^clip\.mov \(QuickTime movie/);
+  expect(shown('mp4-to-mp3')!.input[0]).toMatch(/^clip\.mp4 \(MPEG-4 video/);
+  expect(shown('video-to-mov')!.input[0]).toMatch(/^clip\.mkv \(Matroska video/);
+  expect(shown('mp3-converter')!.input[0]).toMatch(/^tone\.aiff \(AIFF audio/);
 
   // A page that opens on the current time shows an example at a stated one, for its own two zones.
   for (const alias of aliases.filter((each) => each.preset?.input === 'now')) {
@@ -909,6 +977,15 @@ test('a page named for a format shows a file of that format going in, and a page
     expect(block!.output.split('\n').map((line) => line.split(/\s/)[0]), alias.id).toEqual([alias.preset!.from, alias.preset!.to]);
   }
   expect(aliases.filter((each) => each.preset?.input === 'now').length).toBe(6);
+  // So does a page that opens on today's date and adds a number of days: its example starts from a stated day.
+  const fromToday = aliases.filter((each) => each.preset?.input === 'today' && typeof each.preset.amount === 'number');
+  for (const alias of fromToday) {
+    const page = read(`${alias.id}.html`);
+    expect(page, alias.id).not.toContain("--input 'today'");
+    expect(page, alias.id).toContain(`>${alias.preset!.amount} days from 15 January 2026.</p>`);
+    expect(page, alias.id).toContain(`--input '2026-01-15' --amount '${alias.preset!.amount}'`);
+  }
+  expect(fromToday.length).toBe(5);
   // A currency page shows its own pair from a dated table of published rates, and says the table was given.
   for (const alias of aliases.filter((each) => each.target === 'currency-converter')) {
     const block = shown(alias.id);

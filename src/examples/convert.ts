@@ -88,6 +88,8 @@ export const convertExamples: Examples = {
     { args: { input: '2026-12-10', amount: 30 }, expect: { text: '2027-01-09 (Saturday)' }, source: 'Python date + timedelta(30)' },
     { title: 'month steps clamp to the month end', args: { input: '2024-01-31', amount: 1, unit: 'months' }, expect: { text: '2024-02-29 (Thursday)' }, source: 'Python date(2024, 2, 29).strftime("%A")' },
     { args: { input: '2026-03-01', amount: -2, unit: 'weeks' }, expect: { data: { date: '2026-02-15', weekday: 'Sunday' } }, source: 'by hand' },
+    ...([[30, '2026-02-14 (Saturday)'], [45, '2026-03-01 (Sunday)'], [60, '2026-03-16 (Monday)'], [90, '2026-04-15 (Wednesday)'], [180, '2026-07-14 (Tuesday)']] as const).map(([amount, text]) => (
+      { title: `${amount} days from 15 January 2026`, args: { input: '2026-01-15', amount }, expect: { text }, source: 'Python date(2026, 1, 15) + timedelta(days)' })),
   ],
   'duration-calculator': [
     {

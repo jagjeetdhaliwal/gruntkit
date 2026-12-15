@@ -18,6 +18,34 @@ async function picture(platform: Platform, format: 'png' | 'jpeg' | 'webp', name
   return { name, type: `image/${format}`, bytes: await graphics.encode(surface, format, 0.92) };
 }
 
+/**
+ * A picture with the grain of a photograph, as a JPEG at quality 92: three slow waves of colour under noise from
+ * a fixed sequence. Noise does not compress, so 1024 x 768 pixels of it are several hundred kilobytes in every
+ * encoder, and a limit on the file's size has work to do.
+ */
+export async function grainyJpeg(platform: Platform, width: number, height: number, seed = 1): Promise<Uint8Array> {
+  const graphics = need(platform, 'graphics');
+  const surface = graphics.create(width, height);
+  const image = surface.context.createImageData(width, height);
+  const wave = (level: number, swing: number, turns: number, grain: number) => Math.max(0, Math.min(255, Math.round(level + swing * Math.sin(2 * Math.PI * turns) + 60 * grain)));
+  let state = seed;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      const grain = ((state >>> 16) & 0xff) / 255 - 0.5;
+      const u = x / width;
+      const v = y / height;
+      const at = (y * width + x) * 4;
+      image.data[at] = wave(120, 100, u * 1.5 + v, grain);
+      image.data[at + 1] = wave(130, 90, v * 2 - u * 0.7, grain);
+      image.data[at + 2] = wave(110, 100, (u + v * 0.3) * 2 + 0.25, grain);
+      image.data[at + 3] = 255;
+    }
+  }
+  surface.context.putImageData(image, 0, 0);
+  return graphics.encode(surface, 'jpeg', 0.92);
+}
+
 async function pdf(name: string, pages: string[]): Promise<FileData> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -38,6 +66,7 @@ export const fixtures: Record<string, (platform: Platform) => Promise<FileData>>
   png: (p) => picture(p, 'png', 'sample.png'),
   jpeg: (p) => picture(p, 'jpeg', 'sample.jpg'),
   webp: (p) => picture(p, 'webp', 'sample.webp'),
+  photo: async (p) => ({ name: 'photo.jpg', type: 'image/jpeg', bytes: await grainyJpeg(p, 1024, 768) }),
   svg: async () => text('sample.svg', 'image/svg+xml', SVG),
   pdf: () => pdf('sample.pdf', ['Page one', 'Page two', 'Page three']),
   'pdf-b': () => pdf('other.pdf', ['Other page']),
