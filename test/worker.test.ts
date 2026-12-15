@@ -12,7 +12,7 @@ import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy
 import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
-import worker, { API_CATALOG, API_CATALOG_PATH, cacheControl, canonicalUrl, DISCOVERY_LINKS, MACHINE_FILES, MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, SITE, toolIdOf, VENDOR_FILES } from '../web/worker.js';
+import worker, { API_CATALOG, API_CATALOG_PATH, cacheControl, canonicalUrl, DISCOVERY_LINKS, MACHINE_FILES, MAX_QUERY, MAX_RESULTS, NOT_FOUND_PAGE, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, SITE, toolIdOf, VENDOR_FILES } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -962,7 +962,7 @@ test('/.well-known/api-catalog is an RFC 9727 set of links to what the site offe
 
 test('every page carries a short Link header to the API catalog, the tool catalogue and llms.txt; other files and the 404 page do not', async () => {
   const { env: site } = fakeSite();
-  const expected = '</.well-known/api-catalog>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain"';
+  const expected = '</.well-known/api-catalog>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain", </llms.txt>; rel="describedby"';
   assert.equal(DISCOVERY_LINKS, expected);
   assert.ok(expected.length < 200, `${expected.length} bytes`);
   for (const path of ['/', '/pdf-compress', '/agents']) {
@@ -972,7 +972,11 @@ test('every page carries a short Link header to the API catalog, the tool catalo
   }
   // Each link has a registered relation type and a target the site serves, from any page.
   const links = [...expected.matchAll(/<([^>]+)>; rel="([^"]+)"(?:; type="([^"]+)")?(?:, |$)/g)].map(([, target, rel, type]) => ({ target: target!, rel: rel!, type }));
-  assert.deepEqual(links.map((link) => link.rel), ['api-catalog', 'service-desc', 'service-doc']);
+  assert.deepEqual(links.map((link) => link.rel), ['api-catalog', 'service-desc', 'service-doc', 'describedby']);
+  // llms.txt is named twice: as the site's documentation for programs (RFC 8631), and as the llms.txt that covers
+  // the page, in the form https://llmstxt.org gives for the header: `</docs/llms.txt>; rel="describedby"`.
+  assert.ok(expected.endsWith(', </llms.txt>; rel="describedby"'));
+  assert.deepEqual(links.filter((link) => link.target === '/llms.txt').map((link) => link.rel), ['service-doc', 'describedby']);
   for (const link of links) {
     assert.ok(REGISTERED_RELATIONS.includes(link.rel), link.rel);
     const served = await get(new URL(link.target, 'https://gruntkit.com/pdf-compress').href, site);
@@ -990,6 +994,61 @@ test('every page carries a short Link header to the API catalog, the tool catalo
   // A Link header the assets send themselves is kept beside it.
   const preloading = { ASSETS: { fetch: async () => new Response('<h1>Home</h1>', { headers: { 'Content-Type': 'text/html', Link: '</fonts/inter.woff2>; rel="preload"; as="font"' } }) } };
   assert.equal((await get('https://gruntkit.com/', preloading)).headers.get('Link'), `</fonts/inter.woff2>; rel="preload"; as="font", ${expected}`);
+});
+
+// The page shown for a missing address is a file of the site (404.html), which the assets serve at /404 like
+// any page: asked for by name it answered 200, a page that exists. It is no page of the site.
+test('the not-found page asked for by its own name is answered as not found, in every spelling, and never as a page', async () => {
+  assert.equal(NOT_FOUND_PAGE, '/404');
+  const { env: site, asked } = fakeSite({ ...SITE_FILES, '/404': 'text/html' });
+  for (const address of [
+    'https://gruntkit.com/404', 'https://gruntkit.com/404.html', 'https://gruntkit.com/404/', 'https://gruntkit.com//404.html/', 'https://gruntkit.com/404?x=1',
+    'http://gruntkit.com/404', 'https://www.gruntkit.com/404.html', 'http://localhost:8787/404', 'http://localhost:8787/404.html',
+  ]) {
+    asked.length = 0;
+    const response = await get(address, site);
+    assert.equal(response.status, 404, address);
+    // Not moved to another address first, which would then answer 404: one answer.
+    assert.equal(response.headers.get('Location'), null, address);
+    assert.equal(await response.text(), 'file /404', address);
+    assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8', address);
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff', address);
+    // It is not a page of the site: it does not point programs at the catalogue, and is not kept.
+    assert.equal(response.headers.get('Link'), null, address);
+    assert.equal(response.headers.get('Cache-Control'), REVALIDATE, address);
+    assert.deepEqual(asked, ['/404'], address);
+  }
+  // A browser that holds a copy asks "unless I have it"; the answer is still the page and a 404, never a 304 or a part.
+  for (const headers of [{ 'If-None-Match': '"/404"' }, { Range: 'bytes=0-3' }, { 'If-None-Match': '"/404"', Range: 'bytes=0-3' }]) {
+    const response = await get('https://gruntkit.com/404', site, { headers });
+    assert.equal(response.status, 404, JSON.stringify(headers));
+    assert.equal(await response.text(), 'file /404');
+  }
+  const head = await get('https://gruntkit.com/404.html', site, { method: 'HEAD' });
+  assert.equal(head.status, 404);
+  assert.equal(await head.text(), '');
+  const posted = await get('https://gruntkit.com/404', site, { method: 'POST', body: 'x' });
+  assert.equal(posted.status, 404);
+  // Only on gruntkit.com over https does the answer promise https, as for any other address.
+  assert.equal((await get('https://gruntkit.com/404', site)).headers.get('Strict-Transport-Security'), 'max-age=31536000');
+  assert.equal((await get('http://localhost:8787/404', site)).headers.get('Strict-Transport-Security'), null);
+
+  // Any other missing address is answered as before, by the assets: their 404 page, with status 404.
+  const missing = await get('https://gruntkit.com/no-such-page', site);
+  assert.equal(missing.status, 404);
+  assert.equal(await missing.text(), '<h1>Not found</h1>');
+  // Names that only look like it are ordinary addresses, and real pages still answer 200.
+  for (const path of ['/4040', '/404s', '/a/404', '/404.htm']) {
+    asked.length = 0;
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.status, 404, path);
+    assert.deepEqual(asked, [path], path);
+  }
+  assert.equal((await get('https://gruntkit.com/pdf-compress', site)).status, 200);
+  assert.equal((await get('https://gruntkit.com/', site)).status, 200);
+  // Were the build ever to leave 404.html out, the assets' own answer is passed on as it is.
+  const { env: bare } = fakeSite();
+  assert.equal((await get('https://gruntkit.com/404', bare)).status, 404);
 });
 
 test('the module wrangler loads exports the handler and nothing else', async () => {

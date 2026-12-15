@@ -577,15 +577,39 @@ export const MACHINE_FILES = ['/catalog.json', '/llms.txt', '/llms-full.txt'];
 const LLMS_FILES = ['/llms.txt', '/llms-full.txt'];
 // Sent with every page, so a program finds these without reading the HTML (RFC 8288): the API
 // catalog (RFC 9727), then the site's machine-readable description and its documentation (RFC 8631).
-export const DISCOVERY_LINKS = `<${API_CATALOG_PATH}>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain"`;
+// The last says the same file is the llms.txt that covers the page, in the words of https://llmstxt.org
+// (read 15 December 2026): 'rel="describedby" points to the llms.txt file that covers it', given as an
+// HTTP Link header or a <link> element (web/index.html has the element), and written there as
+// `</docs/llms.txt>; rel="describedby"`. An llms.txt covers every page under its folder; ours is at the root.
+export const DISCOVERY_LINKS = `<${API_CATALOG_PATH}>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain", </llms.txt>; rel="describedby"`;
 // Statuses whose answer never has a body.
 const BODILESS = [204, 205, 304];
+// A request's headers without the ones that ask for "the file, unless I have it" or for a part of it.
+function unconditional(headers) {
+  const copy = new Headers(headers);
+  for (const name of ['If-None-Match', 'If-Modified-Since', 'If-Match', 'If-Unmodified-Since', 'If-Range', 'Range']) copy.delete(name);
+  return copy;
+}
+
+// The page shown for an address the site does not have is a file of the site like any other
+// (404.html), so asked for by its own name the assets served it as a page that exists: /404 answered
+// 200. It is not a page of the site, so its name gets what every other missing address gets: the
+// page, with status 404. That holds for every spelling of the name (/404.html, /404/, on www or over
+// http): none is first moved to another address that would then answer 404.
+export const NOT_FOUND_PAGE = '/404';
 
 async function staticFile(request, env, url) {
-  const found = await env.ASSETS.fetch(request);
+  const missing = url.pathname === NOT_FOUND_PAGE;
+  // The not-found page is asked for without the conditions a browser sends for a copy it holds
+  // (If-None-Match, If-Modified-Since) or a Range, so the assets answer with the whole page and not
+  // with a 304 or a 206, which cannot say "not found".
+  const asked = missing ? new Request(url, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', headers: unconditional(request.headers) }) : request;
+  const found = await env.ASSETS.fetch(asked);
   // A copy, because the headers of the assets' own answer cannot be changed. An answer that must
   // not have a body (a 304 above all) is copied without one, or making the copy would fail.
-  const response = new Response(BODILESS.includes(found.status) ? null : found.body, found);
+  const response = missing && found.status === 200
+    ? new Response(found.body, { status: 404, headers: found.headers })
+    : new Response(BODILESS.includes(found.status) ? null : found.body, found);
   const { headers } = response;
   // No guessing a file's type from its bytes, and other sites are told the origin they were reached
   // from, not the page. Nothing here restricts what a page may load or run: the tools need that.
@@ -600,7 +624,8 @@ async function staticFile(request, env, url) {
   const keep = [200, 206, 304].includes(found.status) ? cacheControl(url.pathname) : undefined;
   if (keep) headers.set('Cache-Control', keep);
   if (MACHINE_FILES.includes(url.pathname)) headers.set('X-Robots-Tag', 'noindex');
-  if (page && (found.status === 200 || found.status === 304)) headers.append('Link', DISCOVERY_LINKS);
+  // (Not the not-found page: it is no page of the site, whatever status the assets gave its file.)
+  if (page && !missing && (found.status === 200 || found.status === 304)) headers.append('Link', DISCOVERY_LINKS);
   return response;
 }
 
@@ -629,7 +654,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const canonical = canonicalUrl(url);
-    const response = canonical === url.href ? await route(request, env, ctx, url) : moved(canonical, request.method);
+    // Every spelling of the not-found page's own name is answered as a missing page, not moved first.
+    const named404 = new URL(canonical).pathname === NOT_FOUND_PAGE;
+    const response = named404 ? await staticFile(request, env, new URL(NOT_FOUND_PAGE, url))
+      : canonical === url.href ? await route(request, env, ctx, url) : moved(canonical, request.method);
     if (url.protocol === 'https:' && url.hostname === SITE_HOST) response.headers.set('Strict-Transport-Security', HSTS);
     return response;
   },
