@@ -448,15 +448,22 @@ test('websocket-tester connects, sends text and JSON, and logs the replies', asy
   expect(saved.bytes.toString()).toContain('received 11B\techo: hello');
 });
 
-test('websocket-tester says plainly when nothing answers', async ({ page, problems }) => {
-  // The browser itself logs the refused connection; the page's own message is what is checked.
-  problems.allow.push(/WebSocket connection to 'ws:\/\/127\.0\.0\.1:47613\/' failed/);
+test('websocket-tester says plainly when nothing answers', async ({ page, problems, browserName }) => {
+  // The browser itself logs the refused connection, each engine in its own words; the page's own message is what
+  // is checked, and it is the same in all three.
+  problems.allow.push(browserName === 'firefox'
+    ? /Firefox can’t establish a connection to the server at ws:\/\/127\.0\.0\.1:47613\/\./
+    : /WebSocket connection to 'ws:\/\/127\.0\.0\.1:47613\/' failed/);
   await openPage(page, '/websocket-tester');
   // A local port with, almost surely, nothing listening.
   await page.getByLabel('Address').fill('ws://127.0.0.1:47613/');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(status(page)).toHaveText('Could not connect to 127.0.0.1:47613 (refused, wrong address, bad certificate, or not a WebSocket endpoint).');
   await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+  // The log says what happened in the page's words too: the error, then the close without a close frame.
+  const log = page.getByRole('list', { name: 'Message log' });
+  await expect(log.locator('li').filter({ hasText: 'Error. The browser gives no detail' })).toHaveCount(1);
+  await expect(log.locator('li').filter({ hasText: 'Closed (1006 closed without a close frame)' })).toHaveCount(1);
 });
 
 // ----- timers, on a fake clock -----
