@@ -74,6 +74,14 @@ input[type="text"], input[type="password"], input[type="number"], input[type="se
   border: 1px solid var(--line-2); padding: 9px 11px; border-radius: 0;
 }
 textarea { min-height: 160px; resize: vertical; line-height: 1.55; }
+/* A drop-down draws its own arrow, inset from the edge like the text is, in the theme's colour. */
+select:not([multiple]):not([size]) {
+  appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+select:not([multiple]):not([size]):hover { border-color: var(--text-2); }
 input[type="file"] { width: 100%; font: 13px var(--sans); color: var(--dim); padding: 10px 11px; background: var(--panel-2); border: 1px dashed var(--dash); }
 .field { margin-bottom: 16px; }
 .field label, .field .legend { display: block; font: 600 12px var(--mono); letter-spacing: 0.04em; color: var(--text-2); margin-bottom: 6px; }
@@ -323,7 +331,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .pane-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); min-height: 44px; }
 .pane-tools { display: flex; gap: 12px; align-items: center; }
 .pane-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-.pane-in .pane-body { padding-bottom: 4px; }
+.pane-in .pane-body { padding-bottom: 20px; }
+.pane-body > :last-child { margin-bottom: 0; }
 .pane-foot { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line); }
 .status { font: 12px var(--mono); color: var(--dim); }
 .bar[data-state="ok"] .status { color: var(--ok); }
@@ -592,9 +601,18 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 .output-text .gap, pre.cli .gap, .worked-text .gap { margin-top: 1.55em; }
 
 /* A colour or date field with the browser's own picker beside it. */
-.with-picker { display: flex; gap: 8px; align-items: stretch; }
+.with-picker { display: flex; gap: 0; align-items: stretch; }
 .with-picker > input[type="text"] { flex: 1; min-width: 0; }
-.swatch-pick { flex: none; width: 44px; min-height: 40px; padding: 2px; border: 1px solid var(--line-2); background: var(--panel); cursor: pointer; }
+/* The colour chooser: the chosen colour, ringed by the colour wheel so it reads as a picker, joined to its text box. */
+.swatch-pick {
+  flex: none; width: 46px; min-height: 40px; padding: 4px; border: 1px solid var(--line-2); border-left: 0; cursor: pointer;
+  background: var(--panel) padding-box; -webkit-appearance: none; appearance: none;
+  background-image: conic-gradient(#f43 0deg, #fc3 60deg, #3c6 120deg, #3cf 180deg, #36f 240deg, #c3f 300deg, #f43 360deg);
+}
+.swatch-pick:hover { border-color: var(--text-2); }
+.swatch-pick::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch-pick::-webkit-color-swatch { border: 2px solid var(--panel); border-radius: 0; }
+.swatch-pick::-moz-color-swatch { border: 2px solid var(--panel); border-radius: 0; }
 .date-pick { flex: none; width: auto; font: 14px var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--line-2); padding: 6px 8px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatch { display: flex; align-items: flex-end; width: 76px; height: 56px; border: 1px solid var(--line-2); }
