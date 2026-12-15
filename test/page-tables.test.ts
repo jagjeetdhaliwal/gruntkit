@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { aliases, type Alias } from '../src/aliases.ts';
 import { COMMON_AMOUNTS } from '../src/engines/money/currency.ts';
 import { TABLE_DAYS } from '../src/engines/convert/timezone.ts';
-import { EMAIL_LIMITS, ratesFor, TABLE_LENGTHS } from '../src/engines/media/video.ts';
+import { attachedFileMb, EMAIL_LIMITS, ratesFor, TABLE_LENGTHS } from '../src/engines/media/video.ts';
 import { TUNINGS } from '../src/engines/media/notes.ts';
 import { examples } from '../src/examples/index.ts';
 import { fixtures } from '../src/examples/fixtures.ts';
@@ -207,18 +207,19 @@ test('the email page lists each service’s limit, the target the tool takes fro
   const email = aliases.find((alias) => alias.id === 'compress-video-for-email')!;
   assert.deepEqual(email.preset, { service: 'gmail' });
   const [limits, rates] = await tablesOf(compress, email.preset!);
-  assert.deepEqual(limits!.table.rows, [['Gmail', '25 MB', '25,000,000 bytes'], ['Outlook.com', '20 MB', '20,000,000 bytes'], ['Yahoo Mail', '25 MB', '25,000,000 bytes']]);
+  // By hand: (25,000,000 − 65,536) × 76/78 × 3/4 is 18,221,339 bytes; (20,000,000 − 65,536) × 76/78 × 3/4 is 14,567,493.
+  assert.deepEqual(limits!.table.rows, [['Gmail', '25 MB', '18.22 MB'], ['Outlook.com', '20 MB', '14.56 MB'], ['Yahoo Mail', '25 MB', '18.22 MB']]);
   assert.deepEqual(rates!.table.head, ['Length of the video', 'Gmail and Yahoo Mail (25 MB)', 'Outlook.com (20 MB)']);
-  // By hand: 20,000,000 bytes × 8 × 0.95 over 60 s is 2,533.33 kbit/s; less 96 for the sound, 2,437 for the picture.
-  assert.deepEqual(rates!.table.rows[1], ['1 minute', '3,070 kbit/s', '2,437 kbit/s']);
+  // By hand: 14,560,000 bytes × 8 × 0.95 over 60 s is 1,844.27 kbit/s; less 96 for the sound, 1,748 for the picture.
+  assert.deepEqual(rates!.table.rows[1], ['1 minute', '2,211 kbit/s', '1,748 kbit/s']);
   // Each target in the table is the one the tool takes when the service is chosen, and says so.
   for (const service of EMAIL_LIMITS) {
     const [made] = await tablesOf(compress, { service: service.id });
-    assert.equal(made!.table.rows.find((row) => row[0] === service.name)![2], `${(service.mb * 1_000_000).toLocaleString('en')} bytes`);
+    assert.equal(made!.table.rows.find((row) => row[0] === service.name)![2], `${attachedFileMb(service.mb)} MB`);
   }
   // The tool's worked example with a service sets that service's limit as the target (the examples' test runs it).
   const outlook = examples['video-compress-to-size']!.find((example) => example.args.service === 'outlook')!;
-  assert.equal((outlook.expect.data as { targetBytes: number }).targetBytes, EMAIL_LIMITS.find((each) => each.id === 'outlook')!.mb * 1_000_000);
+  assert.equal((outlook.expect.data as { targetBytes: number }).targetBytes, Math.floor(attachedFileMb(EMAIL_LIMITS.find((each) => each.id === 'outlook')!.mb) * 1_000_000));
   // The page's intro names the same limits.
   for (const service of EMAIL_LIMITS) assert.match(email.blurb, new RegExp(`${service.mb} MB for [^.]*${service.name.replace('.', '\\.')}`));
 });

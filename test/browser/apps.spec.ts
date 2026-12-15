@@ -540,6 +540,37 @@ test('timer alias pages start at their own length', async ({ page }) => {
   await expect(display).toHaveText('05:00');
 });
 
+test('meditation-timer rings a bell to begin, at each interval and three times at the end', async ({ page }) => {
+  // The page counts the bells it is asked to ring; the timer's own clock is sped up so a sitting takes seconds.
+  await page.addInitScript(() => {
+    const bells: number[] = [];
+    (window as unknown as { bells: number[] }).bells = bells;
+    const started = Date.now();
+    const realNow = Date.now.bind(Date);
+    Date.now = () => started + (realNow() - started) * 600;
+    const create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function (this: AudioContext) {
+      const osc = create.call(this);
+      const start = osc.start.bind(osc);
+      osc.start = (when?: number) => { if (osc.frequency.value === 432) bells.push(when ?? 0); start(when); };
+      return osc;
+    };
+  });
+  await openPage(page, '/meditation-timer');
+  const display = page.getByRole('timer', { name: 'Time left' });
+  await expect(display).toHaveText('15:00');
+  await expect(page.getByLabel('Interval bell')).toHaveValue('5');
+  await expect(page.getByLabel('Bells')).toBeChecked();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.app [role=status]').first()).toHaveText('Time is up.', { timeout: 20_000 });
+  // One to begin, one at 5 and at 10 minutes, three at the end: six.
+  expect(await page.evaluate(() => (window as unknown as { bells: number[] }).bells.length)).toBe(6);
+  // The plain timer has no interval bell.
+  await openPage(page, '/10-minute-timer');
+  await expect(page.getByLabel('Interval bell')).toHaveCount(0);
+  await expect(page.getByLabel('Sound when it ends')).toBeChecked();
+});
+
 test('chart alias pages start with their own kind of chart', async ({ page }) => {
   await openPage(page, '/line-graph-maker');
   await expect(page.getByLabel('Chart', { exact: true })).toHaveValue('line');

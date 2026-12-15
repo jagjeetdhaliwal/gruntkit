@@ -170,7 +170,7 @@ test('time aliases open with an answer in the visitor\'s terms', async () => {
 
 test('app aliases preset only settings their app reads', () => {
   // Apps are browser-only, so the keys each one reads are listed here; test/browser checks the pages.
-  const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds'], 'csv-chart': ['kind'], 'guitar-tuner': ['tuning'], 'symbols-copy-paste': ['group'], 'interval-timer': ['work', 'rest', 'rounds', 'prepare'], 'alarm-clock': ['minutes'], 'comic-reader': ['manga'], 'diagram-editor': ['template'], 'json-studio': ['sample'] };
+  const reads: Record<string, string[]> = { timer: ['hours', 'minutes', 'seconds', 'bell', 'every'], 'csv-chart': ['kind'], 'guitar-tuner': ['tuning'], 'symbols-copy-paste': ['group'], 'interval-timer': ['work', 'rest', 'rounds', 'prepare'], 'alarm-clock': ['minutes'], 'comic-reader': ['manga'], 'diagram-editor': ['template'], 'json-studio': ['sample'] };
   for (const alias of aliases.filter((entry) => entry.app && entry.preset)) {
     assert.ok(reads[alias.target], `${alias.id}: ${alias.target} does not read presets`);
     for (const key of Object.keys(alias.preset!)) assert.ok(reads[alias.target]!.includes(key), `${alias.id}: ${alias.target} ignores "${key}"`);

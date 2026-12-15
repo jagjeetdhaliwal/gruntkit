@@ -2,7 +2,7 @@
 // from counting ticks, so a throttled background tab does not make them drift.
 import type { WebApp } from './types.ts';
 import { makeChime, titleKeeper } from './chime.ts';
-import { Scope, button, check, clock, copyButton, field, h, note, numberInput, readNumber, row, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, clock, copyButton, field, h, note, numberInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
 
 /** Counts down to a wall-clock deadline. */
 function makeCountdown(scope: Scope, onTick: (remaining: number) => void, onDone: () => void) {
@@ -143,14 +143,29 @@ export const timer: WebApp = {
     const hours = numberInput(start('hours', 0, 99), 0, 99);
     const minutes = numberInput(start('minutes', named ? 0 : 5, 59), 0, 59);
     const seconds = numberInput(start('seconds', 0, 59), 0, 59);
-    const sound = check('Sound when it ends', true);
+    // A page for sitting (/meditation-timer) rings a soft bell at the start, at each interval and three times at the end.
+    const sitting = preset.bell === 'bell';
+    const sound = check(sitting ? 'Bells' : 'Sound when it ends', true);
+    const everyValue = typeof preset.every === 'number' && [0, 1, 2, 3, 5, 10, 15].includes(preset.every) ? String(preset.every) : '0';
+    const every = select([['0', 'Off'], ['1', 'Every minute'], ['2', 'Every 2 minutes'], ['3', 'Every 3 minutes'], ['5', 'Every 5 minutes'], ['10', 'Every 10 minutes'], ['15', 'Every 15 minutes']], everyValue);
+    let lastRung = 0;
+    let total = 0;
     const chosen = () => (readNumber(hours, 0, 0, 99) * 3600 + readNumber(minutes, 0, 0, 5999) * 60 + readNumber(seconds, 0, 0, 359_999)) * 1000;
 
     const countdown = makeCountdown(scope, (remaining) => {
       display.textContent = clock(remaining);
       if (countdown?.running) setTitle(clock(remaining));
+      // An interval bell rings each time another whole interval has passed since the start, not at the end itself.
+      const step = Number(every.value) * 60_000;
+      if (sitting && countdown?.running && step && remaining > 0) {
+        const rung = Math.floor((total - remaining) / step);
+        if (rung > lastRung) {
+          lastRung = rung;
+          if (sound.input.checked) chime.bell(1);
+        }
+      }
     }, () => {
-      if (sound.input.checked) chime.play();
+      if (sound.input.checked) { if (sitting) chime.bell(3); else chime.play(); }
       setTitle('Time is up');
       setStatus(status, 'Time is up.', 'ok');
       sync();
@@ -162,10 +177,17 @@ export const timer: WebApp = {
         setTitle(null);
         setStatus(status, 'Paused.');
       } else {
-        if (pristine || countdown.remaining === 0) countdown.set(chosen());
+        // A start from the set length (not a resume) rings the opening bell and counts intervals from here.
+        const fresh = pristine || countdown.remaining === 0;
+        if (fresh) countdown.set(chosen());
         if (countdown.remaining === 0) return setStatus(status, 'Set a time longer than zero.', 'error');
         pristine = false;
         chime.arm();
+        if (sitting && fresh) {
+          lastRung = 0;
+          total = countdown.remaining;
+          if (sound.input.checked) chime.bell(1);
+        }
         countdown.start();
         setStatus(status, 'Counting down.');
       }
@@ -198,7 +220,7 @@ export const timer: WebApp = {
       status,
       h('div', { className: 'wa-row end' }, field('Hours', hours), field('Minutes', minutes), field('Seconds', seconds)),
       h('div', { className: 'wa-row', attrs: { role: 'group', 'aria-label': 'Quick lengths' } }, ...presets),
-      row(sound.el),
+      sitting ? h('div', { className: 'wa-row end' }, field('Interval bell', every), sound.el) : row(sound.el),
     );
     return scope.dispose;
   },

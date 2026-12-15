@@ -286,14 +286,27 @@ export function ratesFor(targetBytes: number, seconds: number, audioKbps: number
 export const TABLE_LENGTHS: [seconds: number, label: string][] = [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes'], [1200, '20 minutes'], [1800, '30 minutes'], [3600, '1 hour']];
 
 /**
- * Email services and the most each lets a message carry in attachments, in MB, as each says in its own help: the
- * target the option `service` sets. A bigger file goes as a link to the service's cloud storage, not as an attachment.
+ * Email services and the most each lets a message carry in attachments, in MB, as each says in its own help. A bigger
+ * file goes as a link to the service's cloud storage, not as an attachment.
  */
 export const EMAIL_LIMITS: readonly { id: string; name: string; mb: number }[] = [
   { id: 'gmail', name: 'Gmail', mb: 25 },
   { id: 'outlook', name: 'Outlook.com', mb: 20 },
   { id: 'yahoo', name: 'Yahoo Mail', mb: 25 },
 ];
+/** Room left in a message for its headers and its text, in bytes. */
+const MESSAGE_ROOM = 65_536;
+
+/**
+ * The largest file, in MB to two places, that still fits a message limit of `limitMb` once attached: email carries a
+ * file as base64 (4 bytes for every 3) in lines of 76 characters and a line break, and the message needs room for its
+ * headers and text. The target the option `service` sets, so the video arrives as an attachment.
+ */
+export function attachedFileMb(limitMb: number): number {
+  const room = limitMb * MB - MESSAGE_ROOM;
+  return Math.floor((room * (76 / 78) * (3 / 4)) / 10_000) / 100;
+}
+
 const listed = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0] ?? '');
 
 export const videoCompressToSize: Engine = {
@@ -314,9 +327,9 @@ export const videoCompressToSize: Engine = {
         runs: [],
         read: () => ({
           title: 'The attachment limit of each email service',
-          head: ['Service', 'Attachment limit', 'Target this tool sets'],
-          rows: EMAIL_LIMITS.map((each) => [each.name, `${num(each.mb)} MB`, `${(each.mb * MB).toLocaleString('en')} bytes`]),
-          note: 'Choose the service under Service: its limit becomes the target. A megabyte here is 1,000,000 bytes, so the file fits whichever way the service counts.',
+          head: ['Service', 'Message limit', 'Target this tool sets'],
+          rows: EMAIL_LIMITS.map((each) => [each.name, `${num(each.mb)} MB`, `${num(attachedFileMb(each.mb))} MB`]),
+          note: 'Choose the service under Service. Email sends a file about a third larger than it is (base64), so the target is the largest file whose message still fits the limit. The service the recipient uses has a limit too: aim for the smaller of the two. A megabyte here is 1,000,000 bytes.',
         }),
       }, {
         runs: [],
@@ -324,10 +337,10 @@ export const videoCompressToSize: Engine = {
           title: 'The picture bit rate each limit leaves',
           head: ['Length of the video', ...limits.map(named)],
           rows: TABLE_LENGTHS.map(([seconds, label]) => [label, ...limits.map((mb) => {
-            const rates = ratesFor(Math.floor(mb * MB), seconds, sound);
+            const rates = ratesFor(Math.floor(attachedFileMb(mb) * MB), seconds, sound);
             return rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`;
           })]),
-          note: `What this tool sets before it encodes: ${MARGIN * 100}% of the limit spread over the length, less the sound’s share (${sound} kbit/s, or 32 where the picture needs the room).`,
+          note: `What this tool sets before it encodes: ${MARGIN * 100}% of the target spread over the length, less the sound’s share (${sound} kbit/s, or 32 where the picture needs the room).`,
         }),
       }];
     }
@@ -349,18 +362,18 @@ export const videoCompressToSize: Engine = {
   params: {
     input: inputParam,
     targetMb: { type: 'number', description: 'Largest file size wanted, in MB (1,000,000 bytes each, so the file also fits a limit counted in 1,048,576-byte megabytes). Leave it empty when an email service is chosen.' },
-    service: { type: 'enum', values: ['', ...EMAIL_LIMITS.map((each) => each.id)], default: '', description: `Email service the video will be attached to: its attachment limit becomes the target (${EMAIL_LIMITS.map((each) => `${each.id}: ${each.name}, ${num(each.mb)} MB`).join('; ')}). Leave it empty and give targetMb instead` },
+    service: { type: 'enum', values: ['', ...EMAIL_LIMITS.map((each) => each.id)], default: '', description: `Email service the video will be attached to: the target becomes the largest file that fits its message limit once encoded for email (${EMAIL_LIMITS.map((each) => `${each.id}: ${each.name}, ${num(each.mb)} MB, so ${num(attachedFileMb(each.mb))} MB`).join('; ')}). Leave it empty and give targetMb instead` },
     audioKbps: { type: 'number', default: 96, description: 'Audio bit rate in kbit/s (32 to 320), or 0 to drop the sound. Lowered to 32 when the target leaves too little for the picture.' },
     maxSide: { type: 'number', default: 0, description: 'Longest side in pixels; 0 chooses it from the bit rate the target allows (the largest of 1920, 1280, 960, 854, 640, 480... that keeps enough detail per pixel). Never enlarged.' },
     format: formatParam,
   },
   async run(args, platform) {
     const service = EMAIL_LIMITS.find((each) => each.id === args.service);
-    if (service && args.targetMb !== undefined) throw new ToolError(`Give either targetMb or service, not both: ${service.name} sets the target to ${num(service.mb)} MB`);
+    if (service && args.targetMb !== undefined) throw new ToolError(`Give either targetMb or service, not both: ${service.name} sets the target to ${num(attachedFileMb(service.mb))} MB`);
     if (!service && args.targetMb === undefined) throw new ToolError('Give targetMb, the largest size wanted in MB, or the email service the video is for (service)');
-    const target = service ? service.mb : Number(args.targetMb);
+    const target = service ? attachedFileMb(service.mb) : Number(args.targetMb);
     if (!(target > 0 && target <= 100_000)) throw new ToolError('targetMb must be more than 0 and at most 100000');
-    const forService = service ? [`Target: ${num(target)} MB, the attachment limit of ${service.name}.`] : [];
+    const forService = service ? [`Target: ${num(target)} MB, the largest file that fits ${service.name}'s ${num(service.mb)} MB message limit once encoded for email.`] : [];
     const targetBytes = Math.floor(target * MB);
     const src = await load(platform, args.input);
     const format = args.format as VideoFormat;
