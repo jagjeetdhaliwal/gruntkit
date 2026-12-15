@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
 import { sectionBySlug } from '../../src/taxonomy.ts';
+import { tools } from '../../src/tools.ts';
+import { fieldCondition } from '../../web/src/labels.ts';
 import { HOME_DESCRIPTION, homeTitle, sectionCount, snippet, type Tagline } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
@@ -269,6 +271,28 @@ test('old #/ addresses move to the real ones', async ({ page }) => {
   await expect(page.locator('main h1')).toHaveText('PDF Screenshot');
   // The redirect replaces the old address rather than adding a step to the history.
   expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(3);
+});
+
+test('the fields a built page names under "Input" are the fields its form opens with', async ({ page, request }) => {
+  // Until the script draws the form, the Input side of a built page lists the form's labels (openingFields in
+  // web/src/labels.ts). The form decides for itself which fields to show; this holds the list to what it shows:
+  // a text tool, a file tool, a page whose name sets options, and tools and preset pages whose forms hide the
+  // fields that do nothing for the choice they open on.
+  const conditional = tools.filter((tool) => Object.entries(tool.params).some(([key, param]) => { const when = fieldCondition(key, param, tool.params); return when && !('never' in when); }));
+  const presets = aliases.filter((each) => each.preset && conditional.some((tool) => tool.id === each.target));
+  const paths = ['word-counter', 'pdf-compress', 'lbs-to-kg', ...conditional.slice(0, 8).map((tool) => tool.id), ...presets.slice(0, 6).map((each) => each.id)];
+  expect(paths.length).toBeGreaterThan(12);
+  for (const path of paths) {
+    const built = [...(await (await request.get(`/${path}`)).text()).match(/<ul class="field-names">(.*?)<\/ul>/)![1]!.matchAll(/<li>(.*?)<\/li>/g)]
+      .map((item) => item[1]!.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    await page.goto(`/${path}`);
+    await expect(page.locator('.workbench .pane-foot'), path).toBeVisible();
+    const live = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.workbench .pane-in .field')]
+      .filter((field) => field.offsetParent !== null).map((field) => (field.querySelector('label, .legend')?.textContent ?? '').trim()).filter(Boolean));
+    expect(built, path).toEqual(live);
+    // The form opens empty: the page's worked example is beside it, never typed into it.
+    if (path === 'word-counter') await expect(page.locator('.workbench .pane-in textarea').first()).toHaveValue('');
+  }
 });
 
 test('an alias page starts from the options its name implies', async ({ page }) => {

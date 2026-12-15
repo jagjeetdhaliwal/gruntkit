@@ -401,6 +401,33 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .details .opt-meta { color: var(--dim); }
 .details dd code, .details .note code { font: 12.5px var(--mono); white-space: nowrap; }
 .details dd { margin: 0; color: var(--text-2); }
+/* An option under the name its form field has, with the name agents and the command line use beneath it. */
+.details dl.options dt, .details dl.formats dt { font: 600 14px/1.5 var(--sans); }
+.details dl.options dt code { display: block; font: 400 12.5px/1.5 var(--mono); color: var(--dim); }
+.details .limits { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--text-2); max-width: 72ch; }
+.details .limits li + li { margin-top: 6px; }
+.details .example-files { font: 13px/1.6 var(--mono); margin: 6px 0 0; overflow-wrap: anywhere; }
+/* The worked example under the form: what goes in beside what comes out, laid out as the form's two sides are,
+   in a lighter box than the form's own. */
+.worked { margin: 0 0 32px; }
+.worked h2 { margin: 0 0 8px; font: 600 22px var(--head); }
+.worked-title { margin: 0 0 12px; font-size: 14px; color: var(--text-2); max-width: 72ch; }
+/* The line between the two sides is the gap, so it is there whether they sit side by side or one over the other. */
+.worked-io { display: flex; flex-wrap: wrap; gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.worked-in, .worked-out { padding: 12px 16px 16px; min-width: 0; background: var(--panel); }
+.worked-in { flex: 3 1 420px; }
+.worked-out { flex: 2 1 300px; }
+.worked dl { margin: 10px 0 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px 16px; font-size: 14px; line-height: 1.5; align-items: baseline; }
+.worked dl > div { display: contents; }
+.worked dt { color: var(--dim); }
+.worked dd { margin: 0; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20em; overflow-y: auto; }
+.worked-text { margin: 10px 0 0; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.worked-text.keep-lines { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.worked-text.sans-text { font-family: var(--sans); }
+.worked-files { margin: 10px 0 0; padding: 0; list-style: none; font: 13px/1.6 var(--mono); overflow-wrap: anywhere; }
+/* Before the script draws the form: the names of the fields it will hold, set as the form sets its labels. */
+.field-names { margin: 0; padding: 0; list-style: none; }
+.field-names li { font: 600 12px var(--mono); letter-spacing: 0.04em; color: var(--text-2); margin-bottom: 16px; }
 .selftest-failures { font: 13px var(--mono); color: var(--dim); display: grid; gap: 6px; padding-left: 18px; }
 
 /* ----- your data, favourites ----- */
@@ -492,6 +519,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
   .result .tid { display: none; }
   .kept-where { text-align: left; }
   .details dl { grid-template-columns: 1fr; }
+  .worked dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .worked dd { margin-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -530,9 +559,9 @@ code, pre, kbd, samp, textarea, input, .tid { font-variant-ligatures: none; font
 /* A result whose laid-out lines are too wide for the side pane goes under the input, full width. */
 .workbench.wide-out .pane-out { flex-basis: 100%; }
 .workbench.wide-out .pane-in { border-right: 0; border-bottom: 1px solid var(--line); }
-.output-text .kept-block, pre.cli .kept-block { display: block; white-space: pre; overflow-x: auto; overflow-wrap: normal; }
-.output-text .wrap-block, pre.cli .wrap-block { display: block; }
-.output-text .gap, pre.cli .gap { margin-top: 1.55em; }
+.output-text .kept-block, pre.cli .kept-block, .worked-text .kept-block { display: block; white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.output-text .wrap-block, pre.cli .wrap-block, .worked-text .wrap-block { display: block; }
+.output-text .gap, pre.cli .gap, .worked-text .gap { margin-top: 1.55em; }
 
 /* A colour or date field with the browser's own picker beside it. */
 .with-picker { display: flex; gap: 8px; align-items: stretch; }

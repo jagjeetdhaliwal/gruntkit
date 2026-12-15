@@ -5,15 +5,18 @@
 //
 // The heading and intro of a page sit in a <div>, never a <header>: the host's markdown version of a page
 // (asked for with Accept: text/markdown) leaves out everything inside <header>. The site's top bar stays one.
+// First, before any tool's code loads: the stand-ins for the clock, the dice and the network (see the file).
+import './pinned.ts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { aliases, getAlias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import { runTool, type Args, type Tool } from '../src/registry.ts';
-import type { Example } from '../src/examples/types.ts';
+import { ParamError, type Tool } from '../src/registry.ts';
+import { pagePlatform, refusalForPage, runForPage, samplesOf, takesFixture, type Ran } from './page-examples.ts';
+import { fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, notNamesOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { agentCliHtml, alsoCalledHtml, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, exampleValue, excerpt, fileNoteText, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, ONE_POSSIBLE_RESULT, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type FileNote, type Worked } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -23,13 +26,6 @@ import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sit
 import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
-/** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
-const capitalFirst = (text: string): string => {
-  // A word written with a capital inside (iPhone, eBay, macOS) keeps its own spelling.
-  if (/^\p{Ll}+\p{Lu}/u.test(text)) return text;
-  const up = text.charAt(0).toUpperCase();
-  return (up.length === 1 ? up : text.charAt(0)) + text.slice(1);
-};
 
 // GRUNTKIT_DIST names another build folder under web/ (a build made beside the one being served, then swapped in).
 const dist = new URL(`../web/${process.env.GRUNTKIT_DIST ?? 'dist'}/`, import.meta.url);
@@ -168,55 +164,64 @@ function page({ path, title, name = unbranded(title), description, tagline, body
   return html;
 }
 
-/** Worked examples that read well on a page: plain arguments and a short exact result. */
+// ----- worked examples -----
+//
+// Every example a page shows is run here, by the tool itself, with the clock, the dice and the network held still
+// (scripts/page-examples.ts), so the same source builds the same page every time. What a page shows of a run: the
+// tool's text (a long one cut to its first lines, saying how much is left out), and, of each file that went in or
+// came out, its name, what it is, its size and what is cheap and true to say of it. Nothing is written by hand.
+//
+// Not shown: an example that reaches the network, one whose answer depends on the date, one with a private key in
+// it or a secret made by chance (a password a page prints is everyone's), one the build has no runtime for, and
+// one whose result is not text a person can read (the source of a picture, bytes that are not characters).
+const platform = await pagePlatform();
 /**
- * Worked examples whose expectation is not the exact text (a pattern, data fields) are run here once, so their
- * pages can show real output too. Each gets a few seconds; one that fails, is slow or prints nothing is left out.
+ * GRUNTKIT_CHECK_EXAMPLES=1: every example that calls a program or a worker thread (FFmpeg, pandoc), where the
+ * clock and the dice cannot be counted, is run twice, and the build stops if the two differ in what a page shows.
+ * It about doubles the time the examples take, so it is asked for, not done on every build.
  */
-const ranText = new Map<Example, string>();
-async function runUnwrittenExamples(): Promise<void> {
-  const { nodePlatform } = await import('../src/node/platform.ts');
-  const platform = await nodePlatform();
-  for (const tool of tools) {
-    const list = examples[tool.id] ?? [];
-    // Run the examples without written text, enough to fill the page's three alongside those with it.
-    const written = list.filter((example) => !example.expect.error && example.expect.text !== undefined).length;
-    const unwritten = list.filter((each) => !each.expect.error && each.expect.text === undefined && !JSON.stringify(each.args).includes('"fixture"'));
-    for (const example of unwritten.slice(0, Math.max(0, 3 - written))) {
-      const text = await runForPage(tool, example, platform);
-      if (text) ranText.set(example, text);
-    }
-  }
-  // A preset page (binary-to-decimal) whose tool has no example doing its job gets one: the tool's first
-  // examples with the preset laid over them, run here and shown only if they work.
-  for (const alias of aliases) {
-    const tool = alias.app || !alias.preset ? undefined : tools.find((each) => each.id === alias.target);
-    if (!tool) continue;
-    const preset = alias.preset as Record<string, unknown>;
-    const list = examples[tool.id] ?? [];
-    const fitting = list.filter((example) => !example.expect.error && fitsPreset(tool, preset, example.args as Record<string, unknown>));
-    if (fitting.some((example) => example.expect.text !== undefined || ranText.has(example))) continue;
-    // Fitting examples checked by data alone have not been run yet: run them first.
-    let ran = 0;
-    for (const example of fitting.filter((each) => !JSON.stringify(each.args).includes('"fixture"')).slice(0, 3)) {
-      const text = await runForPage(tool, example, platform);
-      if (text) { ranText.set(example, text); ran += 1; }
-    }
-    if (ran) continue;
-    // A preset that says what the input is written in (from: latex, syntax: sass) can't be laid over samples
-    // written in something else: the result would be the sample mangled, not an example.
-    if (Object.keys(preset).some((key) => /^(from|syntax|inputFormat|language)$/.test(key))) continue;
-    const made: Example[] = [];
-    for (const example of list.filter((each) => !each.expect.error && !JSON.stringify(each.args).includes('"fixture"')).slice(0, 4)) {
-      const args = { ...example.args, ...preset } as Example['args'];
-      if (made.some((done) => JSON.stringify(done.args) === JSON.stringify(args))) continue;
-      const tried: Example = { args, expect: {} } as Example;
-      const text = await runForPage(tool, tried, platform);
-      if (text) { ranText.set(tried, text); made.push(tried); }
-      if (made.length === 2) break;
-    }
-    if (made.length) madeForAlias.set(alias.id, made);
-  }
+const CHECKED = process.env.GRUNTKIT_CHECK_EXAMPLES === '1';
+
+/** Tools outside the security section whose random result is a secret all the same (a PKCE verifier). */
+const SECRETS_BY_CHANCE = new Set(['pkce-generator']);
+
+/** An example a page can show, or why it cannot. */
+type Resolved = { ran: Ran; why?: undefined } | { why: string; detail?: string; ran?: undefined };
+const resolved = new Map<string, Resolved>();
+/** How many runs were made, and how long they took, for the build's last line. */
+const tally = { runs: 0, ms: 0 };
+const took = new Map<string, number>();
+
+/** Runs one example of a tool for the pages (once, whichever pages ask), and says whether a page can show it. */
+async function resolve(tool: Tool, args: Record<string, unknown>): Promise<Resolved> {
+  const key = `${tool.id} ${JSON.stringify(args)}`;
+  const known = resolved.get(key);
+  if (known) return known;
+  const decide = async (): Promise<Resolved> => {
+    if (Object.entries(args).some(([name, value]) => tool.params[name]?.online && value)) return { why: 'reaches the network' };
+    // A private key printed on a public page is everyone's key: such examples are not shown.
+    if (/PRIVATE KEY/.test(JSON.stringify(args))) return { why: 'holds a private key' };
+    const started = performance.now();
+    const done = await runForPage(tool, args, platform, { twice: CHECKED });
+    if (CHECKED && done.skip === 'not the same on every run') throw new Error(`prerender: ${key.slice(0, 300)} is not the same on every run (${done.detail}), so a page built with it would differ from build to build`);
+    tally.runs += 1;
+    tally.ms += performance.now() - started;
+    took.set(key, Math.round(performance.now() - started));
+    if (done.skip) return { why: done.skip, detail: done.detail };
+    const { ran } = done;
+    if (/PRIVATE KEY/.test(ran.text)) return { why: 'holds a private key' };
+    // What a generator of passwords, keys and tokens makes is a secret; one shown here would be public, and a
+    // visitor might still use it.
+    if (ran.chance && (tool.category === 'security' || SECRETS_BY_CHANCE.has(tool.id))) return { why: 'makes a secret by chance, which a page must not print' };
+    if (ran.text.includes('\uFFFD')) return { why: 'its result is not readable text' };
+    // The source of a picture is shown whole or not at all: its first lines are neither the picture nor its source.
+    if (ran.text.startsWith('<svg') && ran.text.length > WHOLE_RESULT) return { why: 'its result is the source of a picture, too long to show whole' };
+    if (!ran.text && ran.outputs.length === 0) return { why: 'it prints nothing' };
+    return { ran };
+  };
+  const out = await decide();
+  resolved.set(key, out);
+  return out;
 }
 
 /** True when an example does what the preset page promises: each preset option set, or defaulted, the same way. */
@@ -225,72 +230,239 @@ function fitsPreset(tool: Tool, preset: Record<string, unknown>, args: Record<st
   return Object.keys(preset).every((key) => (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
 }
 
-const madeForAlias = new Map<string, Example[]>();
-
-/** The example's text, or undefined when it fails, is slow, prints nothing usable or depends on the date. */
-async function runForPage(tool: Tool, example: Example, platform: Awaited<ReturnType<typeof import('../src/node/platform.ts')['nodePlatform']>>): Promise<string | undefined> {
-      if (Object.entries(example.args).some(([key, value]) => tool.params[key]?.online && value)) return undefined;
-      // Run on two different days with the clock held still: an example whose text depends on the date (today
-      // in a zone) would be stale on the built page, so it is not shown.
-      const at = async (when: number) => {
-        const Real = Date;
-        class Fixed extends Real {
-          constructor(...given: unknown[]) { if (given.length) super(...(given as [number])); else super(when); }
-          static override now() { return when; }
-        }
-        globalThis.Date = Fixed as DateConstructor;
-        try {
-          return await Promise.race([
-            runTool(tool, example.args as Args, platform).then((done) => done.text, () => undefined),
-            new Promise<undefined>((resolve) => setTimeout(resolve, 4000).unref()),
-          ]);
-        } finally { globalThis.Date = Real; }
-      };
-      const result = await at(Date.now());
-      if (result !== undefined && await at(Date.now() - 3 * 86_400_000) !== result) return undefined;
-      const text = result?.trimEnd();
-      return text && text.length <= 1200 && !text.startsWith('<svg') && !text.includes('\uFFFD') ? text : undefined;
+/** File endings that name one format. */
+const SAME_FORMAT: Record<string, string> = { jpeg: 'jpg', tif: 'tiff', htm: 'html', yml: 'yaml', markdown: 'md', text: 'txt', word: 'docx', excel: 'xlsx', powerpoint: 'pptx', midi: 'mid', vcard: 'vcf', aif: 'aiff' };
+const format = (word: string) => SAME_FORMAT[word] ?? word;
+/**
+ * The words that name a file format, from the site's own data: every ending and media type a file field accepts,
+ * and every word a page's name ends on after "-to-" (/image-to-avif), less the words for a whole kind of file
+ * (image, video). "screenshot" and "landscape" are in neither, so /screenshot-to-pdf is not held to a format.
+ */
+const FORMATS = new Set<string>();
+for (const tool of tools) {
+  for (const param of Object.values(tool.params)) {
+    for (const item of param.accept ?? []) {
+      if (item.startsWith('.')) FORMATS.add(format(item.slice(1).toLowerCase()));
+      else if (!item.endsWith('/*')) FORMATS.add(format(item.slice(item.indexOf('/') + 1).replace(/^(x-|vnd\.)/, '').replace(/\+.*$/, '').toLowerCase()));
+    }
+  }
 }
-await runUnwrittenExamples();
+for (const id of [...tools.map((tool) => tool.id), ...aliases.map((alias) => alias.id)]) {
+  const made = /-to-([a-z0-9]+)$/.exec(id)?.[1];
+  if (made && !(made.replace(/s$/, '') in KINDS_OF_FILE)) FORMATS.add(format(made));
+}
+/**
+ * False for a sample file that is not what a page named "<format> to <something>" takes in: /heic-to-jpg must not
+ * show a PNG turned into a JPG, though the tool behind it would do that too.
+ */
+async function sampleFitsPage(pageId: string, toolId: string, args: Record<string, unknown>): Promise<boolean> {
+  const from = pageId === toolId ? undefined : /^([a-z0-9]+)-to-/.exec(pageId)?.[1];
+  if (!from || !FORMATS.has(format(from)) || !takesFixture(args)) return true;
+  // Asked before the tool is run: a sample of the wrong kind costs no run.
+  let files: FileNote[];
+  try { files = Object.values(await samplesOf(args, platform)).flat(); } catch { return true; /* resolve() says why the sample cannot be made */ }
+  return files.some((file) => format(file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()) === format(from));
+}
 
-function shownExamples(pageId: string, tool: Tool, command: string, preset: Record<string, unknown> = {}) {
-  // On a preset page (lbs-to-kg) an example doing another job (kg to lb) is left out, and the ones that set
-  // the most preset options come first; with none left, the ones made for the page are shown.
+/** An example as a page shows it. */
+interface Shown {
+  title?: string;
+  /** The call an agent or a person at a terminal makes. */
+  command: string;
+  /** What it prints: the tool's text, cut if long, and marked if it is one of many possible. */
+  output: string;
+  /** The same in plain terms, for the block under the form. */
+  worked: Worked;
+  ran: Ran;
+}
+
+/** The longest command a page shows; LONG_COMMAND for a page that would otherwise have no example at all. */
+const COMMAND = 600;
+const LONG_COMMAND = 1500;
+
+function shownAs(tool: Tool, command: string, title: string | undefined, args: Record<string, unknown>, ran: Ran, longest = COMMAND): Shown | undefined {
+  const parts = ['npx -y gruntkit', command];
+  const input: Worked['input'] = [];
+  for (const [key, value] of Object.entries(args)) {
+    const param = tool.params[key];
+    const label = param ? paramName(key, param) : key;
+    const files = ran.inputs[key];
+    if (files) {
+      for (const file of files) { parts.push(flag(key), quote(file.name)); input.push([label, fileNoteText(file)]); }
+    } else {
+      if (typeof value === 'boolean') parts.push(value ? flag(key) : `--no-${flag(key).slice(2)}`);
+      else parts.push(flag(key), quote(typeof value === 'string' ? value : JSON.stringify(value)));
+      input.push([label, exampleValue(value, param)]);
+    }
+  }
+  const line = parts.join(' ');
+  if (line.length > longest) return undefined;
+  // A result that follows the dice says so, wherever the page shows it; its title says what the tool's test
+  // checks ("random: checks shape only"), which is nothing a visitor needs.
+  const output = ran.chance ? `${excerpt(ran.text)}\n${ONE_POSSIBLE_RESULT}` : excerpt(ran.text);
+  // Counted as a browser will read the command back out of the page (see carriedExample).
+  const lines = line.replace(/\r\n?/g, '\n').split('\n').length;
+  return {
+    ...(title && !ran.chance ? { title } : {}), command: line, output, ran,
+    worked: { ...(title && !ran.chance ? { title } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}) },
+  };
+}
+
+/** The most examples one page shows: the first under the form, the others under "More examples". */
+const EXAMPLES_A_PAGE = 3;
+/**
+ * What makes an example costly to run: FFmpeg, the heavy libraries (speech, stems, 3D, fonts) and Python. Such a run
+ * takes from a tenth of a second to several seconds, where the others take a few thousandths, and three on each
+ * of their pages put a quarter of a minute on every build. Their pages show one example.
+ */
+const COSTLY = /^(media|heavy|fontTools)\b/;
+
+interface PageExamples { shown: Shown[]; /** Why there is none, when there is none. */ why?: string }
+const pageExamples = new Map<string, PageExamples>();
+
+/**
+ * The examples of one page, in the order their author wrote them. On a preset page (lbs-to-kg) an example doing
+ * another job (kg to lb) is left out, and the ones that set the most preset options come first; with none left,
+ * the tool's first examples are run with the preset laid over them and shown if they work.
+ */
+async function examplesFor(pageId: string, tool: Tool, command: string, preset: Record<string, unknown>): Promise<PageExamples> {
+  const list = (examples[tool.id] ?? []).filter((example) => example.expect.error === undefined);
+  if (list.length === 0) return { shown: [], why: 'the tool has no worked example' };
   const keys = Object.keys(preset);
   const matched = (args: Record<string, unknown>) => keys.filter((key) => args[key] === preset[key]).length;
-  return (madeForAlias.get(pageId) ?? examples[tool.id] ?? [])
+  const fitting = list
     .filter((example) => fitsPreset(tool, preset, example.args as Record<string, unknown>))
     .map((example, index) => ({ example, index }))
     .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
-    .map(({ example }) => ({ ...example, text: example.expect.text ?? ranText.get(example) }))
-    // A private key printed on a public page is everyone's key: such examples are not shown.
-    .filter((example) => !example.expect.error && example.text !== undefined && example.text.length <= 1200 && !JSON.stringify(example.args).includes('"fixture"') && !/PRIVATE KEY/.test(example.text))
-    .slice(0, 3)
-    .map((example) => {
-      const parts = ['npx -y gruntkit', command];
-      for (const [key, value] of Object.entries(example.args as Args)) {
-        if (typeof value === 'boolean') parts.push(value ? flag(key) : `--no-${flag(key).slice(2)}`);
-        else parts.push(flag(key), quote(typeof value === 'string' ? value : JSON.stringify(value)));
-      }
-      return { title: example.title, command: parts.join(' '), output: example.text! };
-    })
-    .filter((example) => example.command.length <= 600);
+    .map(({ example }) => example);
+  const shown: Shown[] = [];
+  const whys: string[] = [];
+  const consider = async (title: string | undefined, args: Record<string, unknown>, longest = COMMAND): Promise<Shown | undefined> => {
+    if (!await sampleFitsPage(pageId, tool.id, args)) { whys.push('its sample file is not the kind this page is for'); return undefined; }
+    const got = await resolve(tool, args);
+    if (!got.ran) { whys.push(got.why); return undefined; }
+    const as = shownAs(tool, command, title, args, got.ran, longest);
+    if (!as) whys.push(`its command is over ${longest.toLocaleString('en')} characters`);
+    return as;
+  };
+  let next = 0;
+  for (; next < fitting.length && shown.length < EXAMPLES_A_PAGE; next++) {
+    const as = await consider(fitting[next]!.title, fitting[next]!.args as Record<string, unknown>);
+    if (as) shown.push(as);
+    // One example where each costs a run of FFmpeg, a heavy library or Python: see COSTLY.
+    if (as?.ran.uses.via?.some((what) => COSTLY.test(what))) { next += 1; break; }
+  }
+  // The example under the form is an answer, where the tool has one to give: if the first is one result of many
+  // (a random pick), the first of the tool's examples that is not goes before it.
+  if (shown[0]?.ran.chance) {
+    let sure = shown.find((each) => !each.ran.chance);
+    for (; !sure && next < fitting.length; next++) {
+      const as = await consider(fitting[next]!.title, fitting[next]!.args as Record<string, unknown>);
+      if (as && !as.ran.chance) sure = as;
+    }
+    if (sure) shown.splice(0, shown.length, sure, ...shown.filter((each) => each !== sure).slice(0, EXAMPLES_A_PAGE - 1));
+  }
+  // With none short enough, the first whose command still fits a page is shown, alone.
+  for (let i = 0; shown.length === 0 && i < fitting.length; i++) {
+    const as = await consider(fitting[i]!.title, fitting[i]!.args as Record<string, unknown>, LONG_COMMAND);
+    if (as) shown.push(as);
+  }
+  // A preset that says what a document is written in (from: latex, syntax: sass) can't be laid over samples
+  // written in something else: the result would be the sample mangled, not an example. (Laid over a number, a
+  // preset like from: cm is the page's own job, and so is a number base, which a tool reads or refuses.)
+  const document = Object.values(tool.params).some((param) => param.type === 'text' || param.type === 'file');
+  const namesFormat = (key: string) => /^(from|syntax|inputFormat|language)$/.test(key) && tool.params[key]?.type !== 'number';
+  if (shown.length === 0 && keys.length > 0 && !(document && keys.some(namesFormat))) {
+    const tried = new Set<string>();
+    for (const example of list.slice(0, 4)) {
+      if (shown.length >= 2) break;
+      const args = { ...example.args, ...preset } as Record<string, unknown>;
+      if (tried.has(JSON.stringify(args))) continue;
+      tried.add(JSON.stringify(args));
+      // No title: the example's own says what it showed before the preset was laid over it.
+      const as = await consider(undefined, args);
+      if (as) shown.push(as);
+    }
+  }
+  if (shown.length > 0) return { shown };
+  if (fitting.length === 0 && whys.length === 0) return { shown, why: 'no example of the tool does this page\'s job' };
+  // The reason most of its examples share.
+  const counts = new Map<string, number>();
+  for (const why of whys) counts.set(why, (counts.get(why) ?? 0) + 1);
+  return { shown, why: [...counts].sort((a, b) => b[1] - a[1])[0]![0] };
 }
 
-function details(pageId: string, tool: Tool, command: string): { html: string; first?: string } {
+/** A limit a page quotes: what one of the tool's own examples shows it refusing, and the words it refuses with. */
+interface Limit { title?: string; says: string }
+const pageLimits = new Map<string, Limit[]>();
+const LIMITS_A_PAGE = 4;
+
+/**
+ * The limits of a tool that works on files, from its own examples of what it refuses: each is run here, and the
+ * page quotes what the tool then says, worded as its form words it (refusalText). Nothing is added to them.
+ */
+async function limitsFor(tool: Tool, preset: Record<string, unknown>): Promise<Limit[]> {
+  const limits: Limit[] = [];
+  if (!Object.values(tool.params).some((param) => param.type === 'file')) return limits;
+  for (const example of examples[tool.id] ?? []) {
+    if (limits.length === LIMITS_A_PAGE) break;
+    const args = example.args as Record<string, unknown>;
+    if (example.expect.error === undefined || !fitsPreset(tool, preset, args) || /PRIVATE KEY/.test(JSON.stringify(args))) continue;
+    if (Object.entries(args).some(([name, value]) => tool.params[name]?.online && value)) continue;
+    const key = `${tool.id} ${JSON.stringify(args)}`;
+    if (!refusals.has(key)) {
+      const error = await refusalForPage(tool, args, platform);
+      refusals.set(key, error && refusalText(tool.id, error.message, tool.params, error instanceof ParamError ? { key: error.key, empty: error.empty } : undefined));
+    }
+    const says = refusals.get(key);
+    if (!says || says.length > 300 || /PRIVATE KEY/.test(says) || limits.some((limit) => limit.says === says)) continue;
+    limits.push({ ...(example.title ? { title: example.title } : {}), says });
+  }
+  return limits;
+}
+const refusals = new Map<string, string | undefined>();
+
+// Every tool page and every page under another name: its examples and its limits, before any page is written.
+const toolPages: { pageId: string; tool: Tool; command: string; preset: Record<string, unknown> }[] = [
+  ...tools.map((tool) => ({ pageId: tool.id, tool, command: tool.id, preset: {} })),
+  ...aliases.flatMap((alias) => {
+    const tool = alias.app ? undefined : tools.find((each) => each.id === alias.target);
+    return tool ? [{ pageId: alias.id, tool, command: alias.preset ? tool.id : alias.id, preset: (alias.preset ?? {}) as Record<string, unknown> }] : [];
+  }),
+];
+for (const { pageId, tool, command, preset } of toolPages) {
+  pageExamples.set(pageId, await examplesFor(pageId, tool, command, preset));
+  pageLimits.set(pageId, await limitsFor(tool, preset));
+}
+
+const exampleFiles = (label: string, files: string[]) => (files.length ? `<p class="example-files">${label}: ${files.map(esc).join('; ')}</p>` : '');
+
+function details(pageId: string, name: string, tool: Tool): { html: string; first?: string; example?: string } {
   const preset: Record<string, unknown> = getAlias(pageId)?.preset ?? {};
-  const shown = shownExamples(pageId, tool, command, preset);
+  const shown = pageExamples.get(pageId)?.shown ?? [];
   // On a preset page the option's value there is the default a visitor gets.
   const params = Object.entries(tool.params).map(([key, param]) => [key, key in preset ? { ...param, default: preset[key] as typeof param.default } : param] as const);
   const first = shown[0];
-  const firstText = first && `$ ${first.command}\n${first.output}`;
-  // The page script puts the first example back in the agent box it rebuilds, so it travels with the section.
-  const html = `<section class="details" id="details" data-path="${esc(pageId)}"${firstText ? ` data-first="${esc(firstText)}"` : ''}>`
-    // The first example is the one in the agent box above, so the list starts with the next one.
-    + (shown.length > 1 ? `<h2>${shown.length > 2 ? 'More examples' : 'Another example'}</h2>` + shown.slice(1).map((example) => { const out = outputHtml(example.output); return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}\n${out.html}</code></pre></div>`; }).join('') : '')
-    + (params.length ? `<h2>Options</h2><dl>${params.map(([key, param]) => `<dt>${esc(key)}</dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
+  const firstText = first && `$ ${first.command}${first.output ? `\n${first.output}` : ''}`;
+  const more = shown.slice(1).map((example) => {
+    const out = outputHtml(example.output);
+    return `<div class="example">${example.title ? `<p>${esc(capitalFirst(example.title))}.</p>` : ''}<pre class="cli${out.keep ? ' keep-lines' : ''}"><code>$ ${esc(example.command)}${example.output ? `\n${out.html}` : ''}</code></pre>`
+      + exampleFiles('Input', Object.values(example.ran.inputs).flat().map(fileNoteText)) + exampleFiles('Result', example.ran.outputs.map(fileNoteText)) + '</div>';
+  }).join('');
+  const fileFields = params.filter(([, param]) => param.type === 'file');
+  const limits = pageLimits.get(pageId) ?? [];
+  // The page script puts the first example back in the agent box and the example block it rebuilds, so it travels
+  // with the section: the command and its output in data-first, the rest of the block in data-example.
+  const example = first && JSON.stringify(first.worked);
+  const html = `<section class="details" id="details" data-path="${esc(pageId)}"${first ? ` data-first="${esc(firstText!)}" data-example="${esc(example!)}"` : ''}>`
+    // The first example is the one under the form and in the agent box above, so the list starts with the next one.
+    + (more ? `<h2>${shown.length > 2 ? `More ${esc(name)} examples` : `Another ${esc(name)} example`}</h2>${more}` : '')
+    // What a file field takes, from the same list its file picker offers.
+    + (fileFields.length ? `<h2>${esc(name)} formats</h2><dl class="formats">${fileFields.map(([key, param]) => `<dt>${esc(fieldLabel(key, param))}</dt><dd>${param.multiple ? 'One or more files' : 'One file'}. Accepts: ${esc(acceptedText(param.accept))}.</dd>`).join('')}</dl>` : '')
+    + (limits.length ? `<h2>${esc(name)} limits</h2><ul class="limits">${limits.map((limit) => `<li>${limit.title ? `${esc(capitalFirst(limit.title))}: ` : ''}“${esc(limit.says)}”</li>`).join('')}</ul>` : '')
+    + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
-  return { html, first: firstText };
+  return { html, first: firstText, example };
 }
 
 /** Breadcrumb after "Home": the section, then the page. */
@@ -311,13 +483,23 @@ function related(pageId: string, targetId: string): string {
 const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
   `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, lookup, pageId, toolId)}</p>${pageId === toolId ? alsoCalledHtml(lookup(toolId), lookup) : ''}${note}</div></div>`;
 
-/** Where the form and result go once the script runs, so the page does not jump. */
-const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
+/**
+ * Where the form and result go once the script runs, so the page does not jump. Until then the Input side names the
+ * fields the form will open with, under the labels it gives them (openingFields).
+ */
+function bench(pageId: string, name: string, tool: Tool): string {
+  const fields = openingFields(tool.params, getAlias(pageId)?.preset ?? {});
+  return `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body">${fields.length ? `<ul class="field-names">${fields.map((field) => `<li>${esc(field.label)}</li>`).join('')}</ul>` : ''}</div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
+}
 
-function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
-  const shown = details(pageId, tool, command);
-  return head(pageId, name, blurb, note, tool.id) + bench(name)
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans })}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
+function toolPage(pageId: string, name: string, blurb: string, tool: Tool, note = ''): string {
+  const shown = details(pageId, name, tool);
+  const layout = { keep: keepsLines(tool, pageId), sans: !!tool.engine.display?.sans };
+  const worked = carriedExample(shown.first, shown.example);
+  return head(pageId, name, blurb, note, tool.id) + bench(pageId, name, tool)
+    // The first example in plain terms, drawn from what #details carries, as the browser draws it (tool-page.ts).
+    + (worked ? exampleHtml(name, worked.example, worked.output, layout) : '')
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentCliHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`, layout)}${toolNoticesHtml(tool, facts.ffmpeg)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
     + shown.html;
 }
 
@@ -345,7 +527,7 @@ const searchResult = (name: string, target: Tool | WebApp): Pick<Page, 'title' |
 };
 
 for (const tool of tools) {
-  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
+  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool) });
 }
 for (const app of apps) {
   add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
@@ -361,7 +543,7 @@ for (const alias of aliases) {
   add({
     path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
-    body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, alias.preset ? target.id : alias.id, note),
+    body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, note),
   });
 }
 
@@ -479,6 +661,29 @@ if (live) {
   const moved = indexed.filter((path) => live.pages[path]?.hash !== record.pages[path]!.hash).length;
   console.log(`prerender: ${moved} of ${indexed.length} pages differ from the live site's record and are dated today; ${dated} pages carry a date in the sitemaps`);
 } else console.log('prerender: no record of the live site (npm run pages:snapshot saves one), so the sitemaps carry no dates');
+
+// Worked examples: how many tool pages show one, and why the others show none. GRUNTKIT_EXAMPLES_REPORT names a
+// file to write the whole list to (each page, what it shows and what each shown run used).
+{
+  const none = new Map<string, number>();
+  let withOne = 0;
+  const report = toolPages.map(({ pageId, tool }) => {
+    const { shown, why } = pageExamples.get(pageId)!;
+    if (shown.length) withOne += 1; else none.set(why!, (none.get(why!) ?? 0) + 1);
+    // Held here as well as by test/page-examples.test.ts: nothing a page shows reached the network or drew
+    // randomness that was not from the fixed sequence, and a result drawn with random numbers says it is one of many.
+    for (const { ran, output } of shown) {
+      if (ran.uses.network || ran.uses.unpinned) throw new Error(`prerender: /${pageId} shows an example that was not pinned: ${JSON.stringify(ran.uses)}`);
+      if (ran.chance !== output.endsWith(ONE_POSSIBLE_RESULT)) throw new Error(`prerender: /${pageId} shows a result that follows random numbers without saying so`);
+    }
+    return { page: pageId, tool: tool.id, section: placeOf(tool.id)?.section.title, shown: shown.length, ...(why ? { why } : {}), uses: shown.map(({ ran }) => ({ ...ran.uses, chance: ran.chance })), files: shown.some(({ ran }) => Object.keys(ran.inputs).length + ran.outputs.length > 0), limits: pageLimits.get(pageId)!.length };
+  });
+  console.log(`prerender: ${withOne} of ${toolPages.length} tool pages show a worked example (${tally.runs} runs, ${(tally.ms / 1000).toFixed(1)} s); ${toolPages.length - withOne} show none: ${[...none].sort((a, b) => b[1] - a[1]).map(([why, count]) => `${count} ${why}`).join('; ')}`);
+  if (process.env.GRUNTKIT_EXAMPLES_REPORT) {
+    const left = [...resolved].flatMap(([key, got]) => (got.ran ? [] : [{ example: key.slice(0, 300), why: got.why, detail: got.detail?.slice(0, 300) }]));
+    writeFileSync(process.env.GRUNTKIT_EXAMPLES_REPORT, JSON.stringify({ pages: report, left, runs: [...took].sort((a, b) => b[1] - a[1]).map(([key, ms]) => ({ ms, example: key.slice(0, 160), why: resolved.get(key)?.why, uses: resolved.get(key)?.ran?.uses })) }, null, 1));
+  }
+}
 
 /** Ends a description with a full stop, so the notes after it read as separate sentences. */
 function sentence(text: string): string {

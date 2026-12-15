@@ -20,9 +20,12 @@ export function humanName(key: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** A parameter's name as the form shows it: its own label when it has one, otherwise its key read as words. */
+export const paramName = (key: string, param: Param): string => param.label ?? humanName(key);
+
 /** The label of a form field: the readable name, marked when the tool cannot run without it. */
 export const fieldLabel = (key: string, param: Param): string => {
-  const name = param.label ?? humanName(key);
+  const name = paramName(key, param);
   return param.required ? `${name} (required)` : name;
 };
 
@@ -79,4 +82,39 @@ export function forPeople(text: string, params: Record<string, { type: string; l
   out = out.replace(/(?<![\p{L}\p{N}“"])([a-z]+[A-Z][A-Za-z0-9]*)(?![\p{L}\p{N}"”])/gu, (whole, key: string) => (key in params ? `“${params[key]?.label ?? humanName(key)}”` : whole));
   if (checkbox) out = out.replace(/\b(when|if) (true|false)\b/gi, (_, word: string, value: string) => `${word} ${value.toLowerCase() === 'true' ? 'ticked' : 'unticked'}`);
   return out;
+}
+
+/**
+ * The fields a tool's form shows as its page opens, in order, each under the label it has there: what a page built
+ * ahead of time lists under "Input" until the form itself is drawn in that place. Options that send something over
+ * the network or are for agents only have no field; a field that does nothing for the choice the form opens with is
+ * hidden (see fieldCondition). `preset` is what the page's name sets (an alias page starts from those values).
+ */
+export function openingFields(params: Record<string, Param>, preset: Record<string, unknown> = {}): { key: string; label: string }[] {
+  const onForm = (param: Param) => !param.online && !param.agentOnly;
+  return Object.entries(params).filter(([key, param]) => {
+    if (!onForm(param)) return false;
+    const when = fieldCondition(key, param, params);
+    if (!when) return true;
+    if ('never' in when) return false;
+    const choice = params[when.on];
+    if (!choice || !onForm(choice)) return true;
+    // A list opens on the value the page sets, else the tool's default, else its first choice.
+    const set = preset[when.on] ?? choice.default;
+    const value = choice.values?.includes(String(set)) ? String(set) : choice.values?.[0] ?? '';
+    return when.show ? when.show.includes(value) : !when.hide!.includes(value);
+  }).map(([key, param]) => ({ key, label: param.type === 'boolean' ? paramName(key, param) : fieldLabel(key, param) }));
+}
+
+/**
+ * A refusal as the page words it for a person: the tool's own message with option names as the form labels them,
+ * and, for a refusal of one field, without the tool's id in front and with a capital first letter.
+ */
+export function refusalText(toolId: string, message: string, params: Record<string, Param>, field?: { key: string; empty: boolean }): string {
+  if (!field) return forPeople(message, params);
+  const param = params[field.key];
+  const label = `“${param ? paramName(field.key, param) : humanName(field.key)}”`;
+  if (field.empty) return param?.type === 'file' ? `Choose a file for ${label}.` : `Enter a value for ${label}.`;
+  const text = forPeople(message.replace(`${toolId}: `, ''), params);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

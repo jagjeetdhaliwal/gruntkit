@@ -721,7 +721,10 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
     // The title the page was built with (none of the three works on files, so each has the plain wording).
     await expect(page, path).toHaveTitle(`${name} – Free Online · Gruntkit`);
   }
-  await expect(page.locator('main > .prerendered #details')).toContainText('Options');
+  // What the page was built with stays whole: the fields its form would have, its worked example, its options by name.
+  await expect(page.locator('main > .prerendered .workbench .field-names li').first()).toHaveText('Value (required)');
+  await expect(page.locator('main > .prerendered .worked h2')).toHaveText('lbs to kg Converter example');
+  await expect(page.locator('main > .prerendered #details')).toContainText('lbs to kg Converter options');
   // From there to another tool: the first tool's page is not left under the second tool's address.
   await page.locator('.related-list a').first().click();
   await expect(page).not.toHaveURL('/lbs-to-kg');
