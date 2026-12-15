@@ -9,7 +9,7 @@ import type { Entry } from './views.ts';
 export { index };
 
 export const entries: Entry[] = [
-  ...index.map((tool): Entry => ({ id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...('hub' in tool && typeof tool.hub === 'string' ? { hub: tool.hub } : {}) })),
+  ...index.map((tool): Entry => ({ id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...('hub' in tool && typeof tool.hub === 'string' ? { hub: tool.hub } : {}), ...('notNames' in tool && Array.isArray(tool.notNames) ? { notNames: tool.notNames as string[] } : {}) })),
   ...apps.map((app): Entry => ({ id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' })),
 ];
 const base = new Map(entries.map((entry) => [entry.id, entry]));

@@ -12,7 +12,7 @@ import { examples } from '../src/examples/index.ts';
 import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
-import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
+import { hubsOf, notNamesOf, relatedTools, sectionLink } from '../web/src/related.ts';
 import { agentCliHtml, alsoCalledHtml, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
@@ -49,7 +49,8 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 // Every page the site can show, for names in lists and links.
 const entries = new Map<string, Entry>();
 const hubs = hubsOf(tools);
-for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}) });
+const notNames = notNamesOf(tools);
+for (const tool of tools) entries.set(tool.id, { id: tool.id, name: tool.name, description: tool.description, category: tool.category, keywords: tool.keywords, kind: 'tool', ...(hubs.has(tool.id) ? { hub: hubs.get(tool.id) } : {}), ...(notNames.has(tool.id) ? { notNames: notNames.get(tool.id) } : {}) });
 for (const app of apps) entries.set(app.id, { id: app.id, name: app.name, description: app.description, category: app.category, keywords: app.keywords ?? [], kind: 'app' });
 for (const alias of aliases) {
   const target = entries.get(alias.target);

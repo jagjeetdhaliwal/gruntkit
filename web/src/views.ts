@@ -23,6 +23,8 @@ export interface Entry {
   target?: string;
   /** For a preset tool, the general tool on the same engine. */
   hub?: string;
+  /** For a tool, the search words and other names that claim a conversion it does not do (notNamesOf in related.ts). */
+  notNames?: readonly string[];
 }
 
 export type Lookup = (id: string) => Entry | undefined;

@@ -371,7 +371,11 @@ test('a tool or app page says what else it is called, in plain text, and a page 
   expect(unescape(line('ruler.html')!)).toBe('Also called: Online Ruler, Actual Size Ruler, cm Ruler, Inch Ruler, mm Ruler.');
   // The same conversion the other way round is another job: "spaces to tabs" is not what Tabs to Spaces Converter is called.
   expect(line('tabs-to-spaces.html')).toBeUndefined();
-  expect(unescape(line('csv-to-geojson.html')!)).toBe('Also called: Excel to Map.');
+  // A name is a claim. Word to PDF reads .docx and no .doc, PowerPoint to PDF no .ppt, and CSV to GeoJSON takes
+  // pasted CSV and draws no map: "doc to pdf", the page PPT to PDF Converter and "excel to map" are not on the line.
+  expect(unescape(line('docx-to-pdf.html')!)).toBe('Also called: Word to PDF Converter.');
+  expect(line('pptx-to-pdf.html')).toBeUndefined();
+  expect(line('csv-to-geojson.html')).toBeUndefined();
   // Search words that name a subject or a feature (crop, aspect ratio, 16:9) are not names: no line at all.
   expect(line('image-crop.html')).toBeUndefined();
   let withLine = 0;

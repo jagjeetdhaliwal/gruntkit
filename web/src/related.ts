@@ -434,14 +434,133 @@ function pageNames(find: Find): Map<string, string> {
   return named;
 }
 
+// ----- what a page is not called -----
+//
+// A name under "Also called" is a claim: Excel to VCF says the tool takes a workbook, TypeScript Compiler that it
+// writes JavaScript. A search word may promise less (it only has to find the page), so one that reads as a name
+// and claims what the tool does not do stays a search word and is kept off the line, in one of two ways.
+
+/**
+ * Search words, and names of pages that are only another name, that claim what the tool or app does not do; each
+ * was checked by running it or by reading its code. A conversion from a file the tool does not take needs no
+ * entry here: notNamesOf finds it from the tool's inputs.
+ */
+const NOT_NAMES: Record<string, readonly string[]> = {
+  // Takes pasted CSV text, not a workbook, and makes GeoJSON: no map is drawn.
+  'csv-to-geojson': ['excel to map'],
+  // Stamps a QR code as a picture; the PDF gets no link to click.
+  'pdf-add-qr': ['add link to pdf'],
+  // Reads the wrong way round: it takes JSON and writes a workbook.
+  'json-to-excel': ['export json'],
+  // Makes an EPUB and nothing else, and the page says nothing of Kindle.
+  'markdown-to-epub': ['markdown to kindle'],
+  // Its result is a WebP, not a smaller GIF.
+  'gif-to-webp': ['gif compressor'],
+  // Removes one flat colour; the intro itself says it is not for photos.
+  'remove-background': ['background remover'],
+  // "A hint for closer looks, not proof": it maps what a resave changes and detects nothing.
+  'error-level-analysis': ['photoshopped detector'],
+  // Converters: the PDF is a download, and no page of the document is shown.
+  'xps-to-pdf': ['xps viewer'],
+  'djvu-to-pdf': ['djvu reader'],
+  // Reads OpenType fonts with CFF outlines; a PostScript Type 1 font (.pfb) is refused.
+  'otf-to-ttf': ['postscript font to ttf'],
+  // Reports type errors and writes no JavaScript.
+  'typescript-check': ['typescript compiler'],
+  // Shows a curve that is typed in; there is nothing to drag, which is why its name became Checker.
+  'cubic-bezier-editor': ['cubic bezier editor'],
+  // Makes the file; the upload is tried somewhere else.
+  'dummy-file-generator': ['upload limit test'],
+  // Converts a time that is typed in; no clock runs.
+  'military-time': ['24-hour clock'],
+  // The capacity in mAh is what it is given; it works out the hours.
+  'battery-life': ['mah calculator'],
+  // One sum from the figures typed in; nothing is kept from one visit to the next.
+  'net-worth-calculator': ['net worth tracker'],
+  // Picks a country; it asks nothing and marks no answer.
+  'random-country': ['geography quiz'],
+  // The clock has one face, plain digits.
+  'fullscreen-clock': ['flip clock'],
+  // One size is converted at a time and no chart is drawn (the names of the pages shoe-size-converter and ring-size-converter).
+  'shoe-size': ['shoe size chart'],
+  'ring-size': ['ring size chart'],
+};
+
+/** What a word for a kind of file means as extensions, where it is more than the extension itself. */
+const FILE_WORDS = new Map([['excel', ['xlsx', 'xls']], ['word', ['docx', 'doc']], ['powerpoint', ['pptx', 'ppt']], ['jpg', ['jpg', 'jpeg']], ['jpeg', ['jpg', 'jpeg']]]);
+/**
+ * Office files, PDFs and e-books are packages: they cannot be typed or pasted, and "Open file" over a text box
+ * refuses them (tool-page.ts). The old .doc and .ppt are here though no tool lists them, which is the point.
+ */
+const PACKAGES = new Set(['xlsx', 'xlsm', 'xls', 'ods', 'docx', 'doc', 'odt', 'pptx', 'ppt', 'pdf', 'epub']);
+/** What "image/*" stands for in a file input: the pictures the platform itself decodes. A HEIC, PSD or TGA is refused (engines/images/io.ts). */
+const PICTURES = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'bmp', 'gif', 'svg', 'ico'];
+
+/** Whether a file input takes one of these kinds of file: by extension, by MIME type, or as a picture; with no list it takes any file. */
+function takes(accept: readonly string[] | undefined, kinds: readonly string[]): boolean {
+  if (!accept) return true;
+  return accept.some((entry) => {
+    const pattern = entry.toLowerCase();
+    if (pattern === '*' || pattern === '*/*') return true;
+    if (pattern.startsWith('.')) return kinds.includes(pattern.slice(1));
+    const [family, type = ''] = pattern.split('/');
+    // "audio/*" and the like stand beside the extensions they mean, and those decide; alone, it cannot be told.
+    if (type === '*') return family === 'image' ? kinds.some((kind) => PICTURES.includes(kind)) : !accept.some((other) => other.startsWith('.'));
+    // image/webp is .webp, audio/x-midi .midi, image/svg+xml .svg.
+    return kinds.includes(type.replace(/^(x-|vnd\.)/, '').replace(/\+.*$/, ''));
+  });
+}
+
+/**
+ * For each tool, those of its search words and other names that are a conversion from a file it does not take:
+ * "doc to pdf" where only .docx is read, "excel to vcf" where a CSV is pasted. A phrase is judged only when one
+ * word on each side of "to" names a kind of file: an extension some tool's file input lists or some intro writes
+ * with its dot (.ics), or a word for one (Excel). The tool takes the file when one of its file inputs lists it;
+ * a kind that is text may also be typed or pasted, into a text box or where there is no file input at all. What
+ * a tool makes is not declared anywhere, so the other side of the conversion is not judged here.
+ *
+ * The site's pages hold no inputs, so this is worked out when the catalogue and the pages are built and carried
+ * as each page's notNames.
+ */
+export function notNamesOf(list: readonly { id: string; description: string; keywords: readonly string[]; params: Record<string, { type: string; accept?: readonly string[] }> }[]): Map<string, string[]> {
+  const kinds = new Set<string>(PACKAGES);
+  for (const tool of list) {
+    for (const param of Object.values(tool.params)) for (const entry of param.accept ?? []) if (entry.startsWith('.')) kinds.add(entry.slice(1).toLowerCase());
+    for (const { word, dotted } of wordsIn(tool.description)) if (dotted && /^[a-z0-9]{2,5}$/.test(word)) kinds.add(word);
+  }
+  const kindOf = (side: string[]): string[] | undefined =>
+    side.length === 1 ? FILE_WORDS.get(side[0]!) ?? (kinds.has(side[0]!) ? [side[0]!] : undefined) : undefined;
+  const found = new Map<string, string[]>();
+  for (const tool of list) {
+    const inputs = Object.values(tool.params);
+    const files = inputs.filter((param) => param.type === 'file');
+    const untaken = [...tool.keywords, ...(otherNames.get(tool.id) ?? [])].filter((phrase) => {
+      const words = phrase.trim().toLowerCase().split(/\s+/);
+      const to = words.indexOf('to');
+      if (to < 1) return false;
+      const from = kindOf(words.slice(words[0] === 'convert' ? 1 : 0, to));
+      if (!from || !kindOf(words.slice(to + 1, KINDS.has(words.at(-1)!) ? -1 : undefined))) return false;
+      if (files.some((param) => takes(param.accept, from))) return false;
+      const pasted = !from.every((kind) => PACKAGES.has(kind)) && (files.length === 0 || inputs.some((param) => param.type === 'text'));
+      return !pasted;
+    });
+    if (untaken.length) found.set(tool.id, untaken);
+  }
+  return found;
+}
+
+/** A page as the "Also called" line needs it; notNames is what notNamesOf found for a tool. */
+interface Named { id: string; name: string; description: string; keywords: readonly string[]; notNames?: readonly string[] }
+
 /**
  * The other names a tool or app goes by, for the "Also called" line under its intro: the names of the pages that
  * are only another name for it (JSON Formatter for JSON Format), then those of its search words that read as a
  * name, written as names (asName). Anything its own name or intro already says is left out, as are a name that
- * only repeats one already taken, the name of another page, and a search word that is the tool's conversion the
- * other way round; the list stops at six, and is empty when nothing is left.
+ * only repeats one already taken, the name of another page, a search word that is the tool's conversion the
+ * other way round, and a name that claims what the tool does not do (NOT_NAMES, notNamesOf); the list stops at
+ * six, and is empty when nothing is left.
  */
-export function alsoCalled(page: { id: string; name: string; description: string; keywords: readonly string[] }, find: Find): string[] {
+export function alsoCalled(page: Named, find: Find): string[] {
   return otherNamesOf(page, find).map((entry) => entry.text);
 }
 
@@ -451,7 +570,7 @@ export function writtenAsName(keyword: string, page: { id: string; name: string;
   return asName(keyword, spellings([page.name, ...names, ...presetsOf(page.id).map((alias) => alias.name)], page.description), writtenBy(find));
 }
 
-function otherNamesOf(page: { id: string; name: string; description: string; keywords: readonly string[] }, find: Find): { text: string; words: string[]; name: boolean }[] {
+function otherNamesOf(page: Named, find: Find): { text: string; words: string[]; name: boolean }[] {
   const names = otherNames.get(page.id) ?? [];
   const nameWords = wordsOf(page.name);
   // The empty word keeps a phrase from matching across the end of the name into the intro.
@@ -483,7 +602,9 @@ function otherNamesOf(page: { id: string; name: string; description: string; key
     if ((others.get(words.join(' ')) ?? page.id) !== page.id) return;
     taken.push({ text, words, name: !searchWord });
   };
-  for (const other of names) offer(other);
-  for (const keyword of page.keywords) if (readsAsName(keyword, ownWords)) offer(asName(keyword, spelt, all), true);
+  const claimed = (phrase: string) => phrase.trim().toLowerCase();
+  const untrue = new Set([...(NOT_NAMES[page.id] ?? []), ...(page.notNames ?? [])].map(claimed));
+  for (const other of names) if (!untrue.has(claimed(other))) offer(other);
+  for (const keyword of page.keywords) if (!untrue.has(claimed(keyword)) && readsAsName(keyword, ownWords)) offer(asName(keyword, spelt, all), true);
   return taken;
 }
