@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, degrees } from 'pdf-lib';
-import { SVG, download, expect, makePdf, makePng, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
+import { SVG, download, expect, makePdf, makePng, nextControlKey, onPage, openPage, pngPixel, pngSize, test, wholePage } from './helpers.ts';
 import { pdfColours, pdfText } from './pdf-read.ts';
 import { rar5 } from '../../src/examples/rar-samples.ts';
 import { stepBox } from '../../src/examples/cad-models.ts';
@@ -435,7 +435,8 @@ test('websocket-tester connects, sends text and JSON, and logs the replies', asy
 
   await page.getByLabel('Message', { exact: true }).fill('{oops');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+  // Why it is not JSON is in the page's own words, the same in every browser.
+  await expect(status(page)).toHaveText('Not valid JSON: expected a property name in double quotes at line 1, column 2, found "o"');
 
   await page.getByLabel('Send as').selectOption('text');
   await page.getByLabel('Message', { exact: true }).fill('bye');
@@ -447,15 +448,22 @@ test('websocket-tester connects, sends text and JSON, and logs the replies', asy
   expect(saved.bytes.toString()).toContain('received 11B\techo: hello');
 });
 
-test('websocket-tester says plainly when nothing answers', async ({ page, problems }) => {
-  // The browser itself logs the refused connection; the page's own message is what is checked.
-  problems.allow.push(/WebSocket connection to 'ws:\/\/127\.0\.0\.1:47613\/' failed/);
+test('websocket-tester says plainly when nothing answers', async ({ page, problems, browserName }) => {
+  // The browser itself logs the refused connection, each engine in its own words; the page's own message is what
+  // is checked, and it is the same in all three.
+  problems.allow.push(browserName === 'firefox'
+    ? /Firefox can’t establish a connection to the server at ws:\/\/127\.0\.0\.1:47613\/\./
+    : /WebSocket connection to 'ws:\/\/127\.0\.0\.1:47613\/' failed/);
   await openPage(page, '/websocket-tester');
   // A local port with, almost surely, nothing listening.
   await page.getByLabel('Address').fill('ws://127.0.0.1:47613/');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(status(page)).toHaveText('Could not connect to 127.0.0.1:47613 (refused, wrong address, bad certificate, or not a WebSocket endpoint).');
   await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+  // The log says what happened in the page's words too: the error, then the close without a close frame.
+  const log = page.getByRole('list', { name: 'Message log' });
+  await expect(log.locator('li').filter({ hasText: 'Error. The browser gives no detail' })).toHaveCount(1);
+  await expect(log.locator('li').filter({ hasText: 'Closed (1006 closed without a close frame)' })).toHaveCount(1);
 });
 
 // ----- timers, on a fake clock -----
@@ -1138,15 +1146,16 @@ async function drag(page: Page, from: [number, number], to: [number, number]): P
   await page.mouse.up();
 }
 
-test('pdf-editor adds text, drawing and shapes and writes them into the PDF', async ({ page }) => {
+test('pdf-editor adds text, drawing and shapes and writes them into the PDF', async ({ page, browserName }) => {
   await openPage(page, '/pdf-editor');
   await page.getByLabel('PDF file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: await pages3() });
   await expect(status(page)).toHaveText(/^letter\.pdf: 3 pages\./);
   await wholePage(page);
-  // Tab from the page does not stop on the drawing layer, which takes no keys.
+  // Tab from the page does not stop on the drawing layer, which takes no keys: it goes on to the save button.
   await page.locator('.pe-stage').focus();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextControlKey(browserName));
   expect(await page.evaluate(() => document.activeElement?.classList.contains('pe-layer'))).toBe(false);
+  await expect(page.getByRole('button', { name: 'Save as a new PDF' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   const point = await onPage(page, 100, 300);
@@ -2008,9 +2017,9 @@ test('todo-list adds, ticks, filters and keeps tasks after a reload', async ({ p
   await expect(tasks).toHaveValue('Post the letter');
 });
 
-test('todo-list keeps keyboard focus in place when a task is ticked, edited or deleted', async ({ page }) => {
+test('todo-list keeps keyboard focus in place when a task is ticked, edited or deleted', async ({ page, browserName }) => {
   await openPage(page, '/todo-list');
-  for (const task of ['Buy milk', 'Post the letter']) {
+  for (const task of ['Buy milk', 'Post the letter', 'Water the plants']) {
     await page.getByLabel('New task').fill(task);
     await page.getByLabel('New task').press('Enter');
   }
@@ -2018,13 +2027,38 @@ test('todo-list keeps keyboard focus in place when a task is ticked, edited or d
   await page.keyboard.press('Space');
   await expect(page.getByLabel('Done: Buy milk')).toBeChecked();
   await expect(page.getByLabel('Done: Buy milk')).toBeFocused();
-  const first = page.getByRole('textbox', { name: 'Task', exact: true }).first();
-  await first.fill('Buy bread');
-  await page.keyboard.press('Tab');
+  const tasks = page.getByRole('textbox', { name: 'Task', exact: true });
+  const texts = () => tasks.evaluateAll((boxes) => boxes.map((box) => (box as HTMLInputElement).value));
+  // An edit renames the row in place, so the key that moves on lands on the row's next control.
+  const next = nextControlKey(browserName);
+  await tasks.first().fill('Buy bread');
+  await page.keyboard.press(next);
   await expect(page.getByRole('button', { name: 'Move up: Buy bread' })).toBeFocused();
+  // Safari's plain Tab goes from text box to text box, and an edit keeps it there too.
+  if (next !== 'Tab') {
+    await tasks.first().fill('Buy rye bread');
+    await page.keyboard.press('Tab');
+    await expect(tasks.nth(1)).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Move up: Buy rye bread' })).toHaveCount(1);
+    await tasks.first().fill('Buy bread');
+    await page.keyboard.press(next);
+    await expect(page.getByRole('button', { name: 'Move up: Buy bread' })).toBeFocused();
+  }
+  // Moving a task keeps focus on the button that moved it, in its new row.
+  await page.keyboard.press(next);
+  await expect(page.getByRole('button', { name: 'Move down: Buy bread' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Move down: Buy bread' })).toBeFocused();
+  expect(await texts()).toEqual(['Post the letter', 'Buy bread', 'Water the plants']);
+  // Deleting a task puts focus on the task that takes its place.
   await page.getByRole('button', { name: 'Delete: Buy bread' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Done: Post the letter')).toBeFocused();
+  await expect(page.getByLabel('Done: Water the plants')).toBeFocused();
+  // Emptying a task deletes it once focus has moved on, and focus stays with the next task.
+  await tasks.first().fill('');
+  await page.keyboard.press(next);
+  await expect.poll(texts).toEqual(['Water the plants']);
+  await expect(page.getByLabel('Done: Water the plants')).toBeFocused();
 });
 
 test('kanban-board adds a card, moves it along and remembers the board', async ({ page }) => {

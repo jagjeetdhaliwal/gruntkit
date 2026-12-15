@@ -32,6 +32,7 @@ export const coreExamples: Examples = {
     { title: 'quotes fields containing commas', args: { input: '[{"a":1,"b":"x,y"}]' }, expect: { text: 'a,b\n1,"x,y"' } },
     { title: 'nested objects become dotted columns; arrays stay as JSON', args: { input: '[{"id":1,"user":{"name":"Zoë","tags":["a","b"]}}]' }, expect: { text: 'id,user.name,user.tags\n1,Zoë,"[""a"",""b""]"' }, source: 'Python csv.writer over a recursive flatten' },
         { title: 'a record with one empty field is written as "", not as a blank line', args: { input: '[{"a":"x"},{"a":""}]' }, expect: { text: 'a\nx\n""', data: { rows: 2 } }, source: 'Python csv.writer writes a lone empty field as ""' },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'base64-encode': [{ args: { input: 'héllo' }, expect: { text: 'aMOpbGxv' }, source: 'base64(1)' }],
   'base64-decode': [{ args: { input: 'aMOpbGxv' }, expect: { text: 'héllo' } }],

@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { maxOf, minOf } from '../extremes.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 
 // Network captures (HAR 1.2) and web server access logs (Common and Combined
 // Log Format, as Apache and nginx write by default), summarised locally.
@@ -144,7 +145,7 @@ export const harView: Engine = {
   },
   run({ input, output, filter }) {
     let har: { log?: { entries?: HarEntry[]; creator?: { name?: string; version?: string }; pages?: unknown[] } };
-    try { har = JSON.parse(input); } catch (error) { throw new ToolError(`The input is not JSON: ${(error as Error).message}`); }
+    try { har = JSON.parse(input); } catch (error) { throw new ToolError(`The input is not JSON: ${describeJsonError(input) ?? (error as Error).message}`); }
     const all = har.log?.entries;
     if (!Array.isArray(all)) throw new ToolError('This JSON is not a HAR file: it has no log.entries list');
     const needle = filter.trim().toLowerCase();

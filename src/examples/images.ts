@@ -1,5 +1,7 @@
+import { zlibSync } from 'fflate';
 import type { Examples } from './types.ts';
 import { addFixture, fixtures } from './fixtures.ts';
+import { pngChunk } from '../engines/images/formats.ts';
 
 // The "png", "jpeg" and "webp" fixtures are 64 x 48: red left half, blue right
 // half, a white 8 x 8 square at (4, 4). Expected sizes below are worked out by
@@ -80,6 +82,28 @@ addFixture('images-photo', async (platform) => {
   return { name: 'landscape.png', type: 'image/png', bytes: await graphics.encode(surface, 'png') };
 });
 
+// 640 x 480 of one colour, written here byte for byte (one palette entry at 1 bit a pixel, the rows deflated), so it
+// is the same 100-odd bytes in every engine: the canvas PNG encoders differ, and a sample one of them wrote is a
+// different file in each browser. Lossy WebP cannot be smaller than this file. A VP8 key frame names the two
+// prediction modes of every 16 x 16 macroblock from probabilities the format fixes (RFC 6386, sections 8.1 and 8.2):
+// at best DC for luma (bits 1, 0, 0 at 145, 156 and 163 in 256) and DC for chroma (bit 0 at 142 in 256), which is
+// 3.42 bits a block, so the 1200 blocks here take over 513 bytes before any header or pixel data.
+export const FLAT_PNG = { width: 640, height: 480, colour: [0x1f, 0x6f, 0xeb] } as const;
+addFixture('images-flat-png', async () => {
+  const header = new Uint8Array(13);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, FLAT_PNG.width);
+  view.setUint32(4, FLAT_PNG.height);
+  header.set([1, 3, 0, 0, 0], 8); // 1 bit a pixel, palette colour, deflate, standard filters, not interlaced
+  // Each row: filter type 0, then one bit for each pixel, all naming palette entry 0.
+  const rows = new Uint8Array(FLAT_PNG.height * (1 + FLAT_PNG.width / 8));
+  const parts = [Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), pngChunk('IHDR', header), pngChunk('PLTE', Uint8Array.from(FLAT_PNG.colour)), pngChunk('IDAT', zlibSync(rows, { level: 9 })), pngChunk('IEND', new Uint8Array(0))];
+  const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  return { name: 'banner.png', type: 'image/png', bytes };
+});
+
 const png = { fixture: 'png' };
 const cutout = { fixture: 'images-cutout' };
 const sized = (width: number, height: number, type = 'image/png') => ({ files: { count: 1, type, image: { width, height } } });
@@ -124,8 +148,9 @@ export const imagesExamples: Examples = {
     { title: 'a photo saved as PNG made into a much smaller WebP at the same size', args: { input: { fixture: 'images-photo' } },
       expect: { ...sized(480, 320, 'image/webp'), data: { name: 'landscape-compressed.webp', format: 'webp', smaller: true }, contains: ['% smaller'] },
       source: 'a 480 x 320 picture of gradients and grain is several hundred KB as PNG and a few tens of KB as WebP at quality 80; under 2560 px it is not resized' },
-    { title: 'a small flat-colour PNG that WebP cannot beat comes back as it was', args: { input: png },
-      expect: { ...sized(64, 48), data: { name: 'sample-compressed.png', keptOriginal: true }, contains: ['the original PNG is returned unchanged'] } },
+    { title: 'a flat-colour PNG that WebP cannot beat comes back as it was', args: { input: { fixture: 'images-flat-png' } },
+      expect: { ...sized(FLAT_PNG.width, FLAT_PNG.height), data: { name: 'banner-compressed.png', keptOriginal: true, bytes: 132, source: { bytes: 132 } }, contains: ['the original PNG is returned unchanged'] },
+      source: 'the PNG is 132 bytes; a lossy WebP of 640 x 480 spends at least 3.42 bits on each of its 1200 macroblocks, over 513 bytes, so it cannot be smaller' },
   ],
   'image-resize': [
     { args: { input: png, width: 32 }, expect: { ...sized(32, 24), data: { width: 32, height: 24, limitedBySource: false } }, source: HAND },

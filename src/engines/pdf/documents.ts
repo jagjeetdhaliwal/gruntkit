@@ -2,6 +2,7 @@ import { rgb } from 'pdf-lib';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 import { ToolError, type Engine } from '../../registry.ts';
 import { impossibleDate } from '../iso-date.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 import { wrapText } from './flow.ts';
 import { PAPER, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
@@ -287,7 +288,7 @@ function readItems(input: string, table: TableKind): { items: Record<string, unk
     try {
       parsed = JSON.parse(text);
     } catch (error) {
-      throw new ToolError(`"input" is not valid JSON (${(error as Error).message}); ${howToWrite(table)}`);
+      throw new ToolError(`"input" is not valid JSON (${describeJsonError(text) ?? (error as Error).message}); ${howToWrite(table)}`);
     }
     if (!Array.isArray(parsed) || parsed.length === 0) throw new ToolError(`"input" must be a non-empty JSON array of line items: ${ITEM_SHAPES[table]}`);
   } else {

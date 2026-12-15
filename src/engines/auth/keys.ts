@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { fromBase64Url, toBase64, toBase64Url, utf8 } from '../convert/bytes.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 import { Asn1Error, child, content, NULL, oid, parseDer, raw, readCertificate, readOid, seq, smallInt, tlv, type Asn1 } from '../pdf/der.ts';
 
 // Public and private keys between PEM (SPKI, PKCS #8, PKCS #1, SEC 1, certificates) and JWK (RFC 7517),
@@ -198,7 +199,7 @@ function parseJson(text: string): Record<string, unknown> {
     const value = JSON.parse(text);
     if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
   } catch (error) {
-    throw new ToolError(`The input looks like JSON but does not parse: ${(error as Error).message}`);
+    throw new ToolError(`The input looks like JSON but does not parse: ${describeJsonError(text) ?? (error as Error).message}`);
   }
   throw new ToolError('A JWK must be a JSON object');
 }

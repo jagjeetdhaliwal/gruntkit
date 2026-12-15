@@ -730,6 +730,35 @@ test('a JSON syntax error is described in the same words in every JavaScript eng
   await assert.rejects(call('jsonl-to-json', { input: '{"id":1}\n{id:2}\n' }), { message: 'Line 2: Invalid JSON: expected a property name in double quotes at line 1, column 2, found "i"' });
 });
 
+test('every tool that reads JSON says why it is not JSON in those words, not the engine\'s', async () => {
+  // Each of these used to pass JSON.parse's own message on, which V8, SpiderMonkey and JavaScriptCore word differently.
+  const bad = '{"a": 1,}';
+  const why = 'expected a property name in double quotes at line 1, column 9, found "}"';
+  const refusals: [id: string, args: Record<string, unknown>, message: string][] = [
+    ['json-to-csv', { input: bad }, `Invalid JSON: ${why}`],
+    ['json-to-typescript', { input: bad }, `Invalid JSON: ${why}`],
+    ['json-schema', { input: bad }, `Invalid JSON: ${why}`],
+    ['json-to-go', { input: bad }, `Invalid JSON: ${why}`],
+    ['json-to-markdown-table', { input: bad }, `Invalid JSON: ${why}`],
+    ['json-to-excel', { input: bad }, `Invalid JSON: ${why}`],
+    ['csp-builder', { input: bad, mode: 'build' }, `input is not valid JSON: ${why}`],
+    ['pem-jwk-converter', { input: bad }, `The input looks like JSON but does not parse: ${why}`],
+    ['design-tokens-converter', { input: bad }, `The input is not valid JSON: ${why}`],
+    ['jq-filter', { input: '{}', filter: '.', variables: bad }, `variables must be a JSON object such as {"min": 3}: ${why}`],
+    ['jwt-generator', { input: bad, secret: 'x' }, `input is not valid JSON: ${why}`],
+    ['jwt-generator', { input: '{}', header: bad, secret: 'x' }, `header is not valid JSON: ${why}`],
+    ['wkt-to-geojson', { input: bad }, `The GeoJSON is not valid JSON: ${why}`],
+    ['har-viewer', { input: bad }, `The input is not JSON: ${why}`],
+  ];
+  for (const [id, args, message] of refusals) await assert.rejects(call(id, args), (error: unknown) => error instanceof ToolError && error.message === message, id);
+  // A long number in the text does not move where json-to-excel says the mistake is.
+  await assert.rejects(call('json-to-excel', { input: '[{"id": 12345678901234567890, "n": }]' }), { message: 'Invalid JSON: expected a value at line 1, column 36, found "}"' });
+  for (const id of ['invoice-generator', 'payslip-generator']) {
+    await assert.rejects(call(id, { input: bad }), (error: unknown) => error instanceof ToolError && error.message.startsWith(`"${id === 'payslip-generator' ? 'earnings' : 'input'}" is not valid JSON (${why}); write `), id);
+  }
+  assert.equal(await text('geojson-validator', { input: bad }), `invalid: not JSON (${why})`);
+});
+
 test('json-to-swift, -dart, -zod and -php keep integers beyond 64 bits exact', async () => {
   const input = '{"id":12345678901234567890,"n":1,"ids":[1,-9223372036854775809,null],"rows":[{"big":[[18446744073709551616]],"x":[1.5,12345678901234567890]},{}],"weird\\"key":123456789012345678901234567890}';
   // Swift: the decoder quotes only the integers at the paths the sample had big ones at, so other numbers stay numbers.

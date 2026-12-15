@@ -108,6 +108,7 @@ export const authExamples: Examples = {
     { title: 'PEM public key to JWK', args: { input: ED_PUB, alg: 'EdDSA', use: 'sig' }, expect: { text: '{\n  "kty": "OKP",\n  "crv": "Ed25519",\n  "x": "Rpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6OqY",\n  "use": "sig",\n  "alg": "EdDSA",\n  "kid": "F-sfEuASW-EAk7VH62roy_YBVWz3q0Mm0uAr0Wqyj-o"\n}' }, source: "Node crypto.createPublicKey(...).export({ format: 'jwk' })" },
     { title: 'an EC private key keeps d', args: { input: EC_KEY, kid: false }, expect: { text: '{\n  "kty": "EC",\n  "crv": "P-256",\n  "x": "GoCkUXEoJeZ0tCVA8KBKhEPD2lVI2FzzmJWKRMtl9hA",\n  "y": "d74hYLS9gSOD2hUyRpWfFj1BgQ5O_0EeVytl__Fko-s",\n  "d": "4XJy84fR8FYpwZkNUHezv8Esp1mcYw_vxWPJZIrdUjA"\n}' }, source: "Node crypto.createPrivateKey(...).export({ format: 'jwk' })" },
     { title: 'JWK to PEM', args: { input: '{"kty":"OKP","crv":"Ed25519","x":"Rpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6OqY"}' }, expect: { text: ED_PUB.trim() }, source: 'openssl pkey -pubout' },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'The input looks like JSON but does not parse: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'x509-decoder': [
     {
@@ -204,5 +205,6 @@ export const authExamples: Examples = {
       args: { input: 'default-src self\nscript-src self cdn.example.com nonce-r4nd0m\nobject-src none\nbase-uri none\nframe-ancestors none', mode: 'build' },
       expect: { text: 'Content-Security-Policy: default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'; frame-ancestors \'none\'\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' cdn.example.com \'nonce-r4nd0m\'; object-src \'none\'; base-uri \'none\'">\nnote: frame-ancestors is left out of the meta tag because browsers ignore it there; send it as a header' },
     },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}', mode: 'build' }, expect: { error: 'input is not valid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
 };

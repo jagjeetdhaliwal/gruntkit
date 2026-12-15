@@ -4,6 +4,7 @@ import { zipSync } from 'fflate';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { writeCsv } from '../data/csv.ts';
 import { assertJsonDepth } from '../json-deep.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 import { repeatedKeys, repeatNote } from '../json.ts';
 import { serialToIso } from './xlsx-data.ts';
 import { isDateFormat, formatGeneral } from './numfmt.ts';
@@ -205,7 +206,7 @@ export const dataToExcel: Engine = {
       try {
         parsed = JSON.parse(keepLongNumbers(source));
       } catch (error) {
-        throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
+        throw new ToolError(`Invalid JSON: ${describeJsonError(source) ?? (error as Error).message}`);
       }
       // Flattening recurses: refuse nesting that would overflow the call stack.
       assertJsonDepth(parsed);

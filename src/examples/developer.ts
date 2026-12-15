@@ -87,6 +87,7 @@ export const developerExamples: Examples = {
     { args: { input: '{"sub":"42","iat":1700000000}', secret: 'secret' }, expect: { text: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTcwMDAwMDAwMH0.Z2qnSP7sApIkJB3d-pw3tUjOYH83ic5Cr0Ec8vceQW0' }, source: 'Python hmac + base64.urlsafe_b64encode' },
     { title: 'HS512, Base64 secret, extra header field', args: { input: '{"sub":"1"}', secret: 'c2VjcmV0', secretEncoding: 'base64', algorithm: 'HS512', header: '{"kid":"k1"}' }, expect: { text: 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiIxIn0.pFz9D1RMWeMKlBy3Mn4nUf6ZPPYWmmFKOCOCW469Ph45ljnI6716cLffzMyZnTEUtcbxYDmuXDnAfT04zknQWA' }, source: 'Python hmac (sha512, key b"secret") with header {"alg","typ","kid"}' },
     { title: 'the payload must be an object', args: { input: '[1]', secret: 's' }, expect: { error: 'JSON object' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}', secret: 's' }, expect: { error: 'input is not valid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'cron-helper': [
     { title: 'weekday business hours', args: { input: '*/15 9-17 * * 1-5', count: 3, from: '2024-01-01T00:00:00Z' }, expect: { data: { fields: { minute: [0, 15, 30, 45], hour: [9, 10, 11, 12, 13, 14, 15, 16, 17], dayOfWeek: [1, 2, 3, 4, 5] }, nextRunsUtc: ['2024-01-01T09:00:00Z', '2024-01-01T09:15:00Z', '2024-01-01T09:30:00Z'] } }, source: '2024-01-01 is a Monday (Python datetime)' },
@@ -178,17 +179,21 @@ export const developerExamples: Examples = {
     { args: { input: 'cat bat rat', pattern: '(\\w)at' }, expect: { data: { matched: true, count: 3, matches: [{ match: 'cat', index: 0, end: 3, groups: ['c'] }, { match: 'bat', index: 4, end: 7, groups: ['b'] }, { match: 'rat', index: 8, end: 11, groups: ['r'] }] } } },
     { title: 'without g only the first match', args: { input: 'Cat cat', pattern: 'cat', flags: 'i' }, expect: { data: { count: 1, matches: [{ match: 'Cat', index: 0 }] } } },
     { title: 'invalid pattern is an error', args: { input: 'x', pattern: '(' }, expect: { error: '"pattern" is not a valid regular expression: Unterminated group' } },
+    { title: 'the reason is in the same words in every browser and in Node', args: { input: 'x', pattern: '[z-a]' }, expect: { error: '"pattern" is not a valid regular expression: Range out of order in character class' } },
+    { title: 'an unknown Unicode property', args: { input: 'x', pattern: '\\p{Letters}', flags: 'gu' }, expect: { error: '"pattern" is not a valid regular expression: Invalid property name' } },
   ],
   'regex-match-extractor': [
     // The lookbehind starts a match only where a run of word characters and dots begins, so a long
     // run without an @ is scanned once rather than once from each of its characters.
     { args: { input: 'Contact ada@example.com or alan@test.org, ada@example.com', pattern: '(?<![\\w.])[\\w.]+@[\\w.]+\\w', unique: true }, expect: { text: 'ada@example.com\nalan@test.org' } },
     { title: 'a named group', args: { input: '2024-01-05 and 2023-12-31', pattern: '(?<year>\\d{4})-(\\d{2})', group: 'year' }, expect: { text: '2024\n2023' } },
+    { title: 'the same group name twice is an error', args: { input: '2024-01', pattern: '(?<n>\\d{4})-(?<n>\\d{2})', group: 'n' }, expect: { error: '"pattern" is not a valid regular expression: Duplicate capture group name' } },
   ],
   'regex-splitter': [
     { args: { input: 'a, b;c ,,d', pattern: '\\s*[,;]\\s*' }, expect: { data: { count: 5, parts: ['a', 'b', 'c', '', 'd'] } }, source: 'Python re.split' },
     { title: 'captured separators are left out', args: { input: 'a1b22c', pattern: '(\\d+)' }, expect: { text: 'a\nb\nc' } },
     { title: 'dropEmpty and limit', args: { input: 'a, b;c ,,d', pattern: '\\s*[,;]\\s*', dropEmpty: true, limit: 3 }, expect: { text: 'a\nb\nc' } },
+    { title: 'a repeat with nothing before it is an error', args: { input: 'a, b', pattern: '*,' }, expect: { error: '"pattern" is not a valid regular expression: Nothing to repeat' } },
   ],
   'regex-escape': [{ args: { input: '1+1=2? (yes) [a-z] $5.00 a/b' }, expect: { text: '1\\+1=2\\? \\(yes\\) \\[a-z\\] \\$5\\.00 a\\/b' } }],
 

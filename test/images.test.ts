@@ -252,6 +252,33 @@ test('image-compress and image-optimizer: sizes are reported and quality matters
   await assert.rejects(call('image-compress', { input, maxSide: -1 }), ToolError);
 });
 
+test('image-optimizer: the worked example\'s flat PNG is fixed bytes that no lossy WebP of its size can beat', async () => {
+  const { fixtures } = await import('../src/examples/fixtures.ts');
+  const { FLAT_PNG } = await import('../src/examples/images.ts');
+  const flat = await fixtures['images-flat-png']!(platform);
+  // Written byte for byte, not by this platform's PNG encoder, so the same file in Node and every browser.
+  assert.equal(Buffer.from(flat.bytes).toString('base64'), 'iVBORw0KGgoAAAANSUhEUgAAAoAAAAHgAQMAAAAPH06nAAAAA1BMVEUfb+tlvZUPAAAAPElEQVR42u3AAQ0AAADCIPunNsc3GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEHZfgAAGZJKovAAAAAElFTkSuQmCC');
+  const picture = await decode(flat.bytes);
+  assert.deepEqual([picture.width, picture.height], [FLAT_PNG.width, FLAT_PNG.height]);
+  for (const [x, y] of [[0, 0], [639, 0], [320, 240], [0, 479], [639, 479]] as const) assert.deepEqual(picture.rgb(x, y), [...FLAT_PNG.colour]);
+  // The least a VP8 key frame can spend: DC prediction for luma and for chroma in every macroblock, at the
+  // probabilities RFC 6386 fixes for key frames (bits 1, 0, 0 at 145, 156 and 163 in 256, then bit 0 at 142 in 256).
+  const bitsPerBlock = -Math.log2(1 - 145 / 256) - Math.log2(156 / 256) - Math.log2(163 / 256) - Math.log2(142 / 256);
+  const floor = Math.ceil((FLAT_PNG.width / 16) * (FLAT_PNG.height / 16) * bitsPerBlock / 8);
+  assert.equal(floor, 514);
+  assert.ok(flat.bytes.length < floor, `${flat.bytes.length} bytes of PNG against at least ${floor} of WebP`);
+  // This platform's own WebP of the picture is above that floor, as every lossy WebP must be.
+  const webp = await graphics.encode(await graphics.decode(flat.bytes), 'webp', 0.8);
+  const frame = webpChunks(webp).find((chunk) => chunk.type === 'VP8 ')!;
+  assert.ok(frame.dataEnd - frame.dataStart >= floor, `the VP8 frame is ${frame.dataEnd - frame.dataStart} bytes`);
+  // So the optimizer hands the PNG back, byte for byte.
+  const optimised = await output('image-optimizer', { input: flat });
+  assert.deepEqual(optimised.out.bytes, flat.bytes);
+  assert.equal(optimised.out.name, 'banner-compressed.png');
+  assert.equal(optimised.info.keptOriginal, true);
+  assert.match(optimised.result.text, /^banner-compressed\.png: 640 x 480 PNG, 132 bytes \(from banner\.png: 640 x 480 PNG, 132 bytes\)\. As WebP it came out no smaller than the original, so the original PNG is returned unchanged/);
+});
+
 test('image-rotate and image-flip move pixels exactly', async () => {
   const input = await png([[R, G], [B, W]]);
   const grid = async (id: string, args: Record<string, unknown>) => {

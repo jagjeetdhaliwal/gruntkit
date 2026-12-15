@@ -2,7 +2,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { fontInspect, openFont } from '../files/font.ts';
 import { unwrapWoff2 } from '../files/woff2.ts';
 import { cssString, cssValue } from './preview.ts';
-import { setOwn } from '../data/json-tools.ts';
+import { describeJsonError, setOwn } from '../data/json-tools.ts';
 
 // @font-face rules from font files, and design tokens in CSS, Sass, JS or Tailwind form.
 
@@ -256,7 +256,7 @@ export const designTokens: Engine = {
   },
   run({ input, format: outputFormat, prefix, selector, references }) {
     let parsed: unknown;
-    try { parsed = JSON.parse(String(input)); } catch (error) { throw new ToolError(`The input is not valid JSON: ${(error as Error).message}`); }
+    try { parsed = JSON.parse(String(input)); } catch (error) { throw new ToolError(`The input is not valid JSON: ${describeJsonError(String(input)) ?? (error as Error).message}`); }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ToolError('The tokens must be a JSON object of groups and tokens');
     const tokens: Token[] = [];
     collect(parsed, [], undefined, tokens);

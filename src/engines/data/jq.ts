@@ -3,6 +3,7 @@
 // WebAssembly placeholders, and modules cannot be imported.
 import { ToolError, type Engine, type ToolResult } from '../../registry.ts';
 import { need, type Platform } from '../../platform.ts';
+import { describeJsonError } from './json-tools.ts';
 
 export interface JqOptions { raw?: boolean; compact?: boolean; slurp?: boolean; nullInput?: boolean; sortKeys?: boolean; tab?: boolean; variables?: string }
 
@@ -21,7 +22,7 @@ export function jqFlags(options: JqOptions): string[] {
     try {
       parsed = JSON.parse(text);
     } catch (error) {
-      throw new ToolError(`variables must be a JSON object such as {"min": 3}: ${(error as Error).message}`);
+      throw new ToolError(`variables must be a JSON object such as {"min": 3}: ${describeJsonError(text) ?? (error as Error).message}`);
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ToolError('variables must be a JSON object such as {"min": 3, "name": "Ada"}');
     for (const [name, value] of Object.entries(parsed)) {

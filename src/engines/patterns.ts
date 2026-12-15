@@ -1,12 +1,19 @@
 import { ToolError } from '../errors.ts';
 import { REGEX_LIMIT_MS, type Platform, type RegexJob } from '../platform.ts';
+import { regexSyntaxError } from './regex-syntax.ts';
 
 // Patterns that come from the caller: regular expressions and simple globs.
 
-/** The reason in a V8 "Invalid regular expression: /source/flags: reason" message, without the (possibly huge) source. */
+/**
+ * The engine's own reason for refusing a pattern, without the (possibly huge) source: V8 says
+ * "Invalid regular expression: /source/flags: reason", JavaScriptCore "Invalid regular expression: reason",
+ * SpiderMonkey the reason alone.
+ */
 function reasonOf(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (!message.startsWith('Invalid regular expression: /')) return message;
+  const lead = 'Invalid regular expression: ';
+  if (!message.startsWith(lead)) return message;
+  if (message[lead.length] !== '/') return message.slice(lead.length);
   const at = message.lastIndexOf(': ');
   return at < 0 ? message : message.slice(at + 2);
 }
@@ -16,6 +23,10 @@ function reasonOf(error: unknown): string {
  * (such as `"pattern"`) and saying why it is invalid. The engine compiles lazily, on the first
  * match, so the expression is run once on an empty string here: a pattern too large to compile
  * fails now, not halfway through the tool.
+ *
+ * The engine decides whether the pattern is valid; why it is not is read from the pattern itself
+ * (regexSyntaxError), so the message is the same in Node and in every browser. The engine's own
+ * wording is used only where that finds nothing to say.
  */
 export function userRegExp(source: string, flags: string, what: string): RegExp {
   let regex: RegExp;
@@ -29,7 +40,7 @@ export function userRegExp(source: string, flags: string, what: string): RegExp 
     if (!(error instanceof SyntaxError) || /too large/i.test(reason)) {
       throw new ToolError(`${what} is too long to search for: the regular-expression engine cannot compile a pattern this large; shorten it or split it into several smaller ones`);
     }
-    throw new ToolError(`${what} is not a valid regular expression: ${reason}`);
+    throw new ToolError(`${what} is not a valid regular expression: ${regexSyntaxError(source, flags) ?? reason}`);
   }
   return regex;
 }

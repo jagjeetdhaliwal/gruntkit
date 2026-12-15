@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { empty, JS_BUILTINS, JS_KEYWORDS, observe, parseWithLiterals, type Shape } from './json-infer.ts';
+import { describeJsonError } from './json-tools.ts';
 import { maxOf } from '../extremes.ts';
 
 // Types for other languages from a sample JSON document. The shape inference is the one
@@ -1221,7 +1222,7 @@ export const jsonToCode: Engine = {
       parsed = parseWithLiterals(input);
     } catch (error) {
       if (error instanceof ToolError) throw error;
-      throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
+      throw new ToolError(`Invalid JSON: ${describeJsonError(input) ?? (error as Error).message}`);
     }
     const shape = empty();
     observe(shape, parsed);

@@ -242,3 +242,17 @@ export function bursts(samples: Float64Array, rate: number, threshold = 0.02): [
   if (open !== undefined) found.push([open, samples.length]);
   return found;
 }
+
+/**
+ * Where each hit in a train of them begins, as sample indexes. `ring` is how long one hit can go on sounding, in
+ * seconds: a burst that close to the start of a hit is the same hit ringing on (a drum's falling pitch dips under
+ * the threshold and comes back), and a hit in the first `ring` seconds is left out, because it may have begun before
+ * the recording did. Counting the point where the recording cut into such a hit as its start would put it late.
+ */
+export function onsets(samples: Float64Array, rate: number, threshold: number, ring: number): number[] {
+  const starts: number[] = [];
+  for (const [from] of bursts(samples, rate, threshold)) {
+    if (starts.length === 0 || from - starts.at(-1)! > ring * rate) starts.push(from);
+  }
+  return starts.filter((from) => from >= ring * rate);
+}

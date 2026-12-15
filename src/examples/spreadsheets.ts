@@ -84,6 +84,7 @@ export const spreadsheetExamples: Examples = {
       args: { input: '{"orders":[{"id":1,"id":2}],"meta":{"v":1}}' },
       expect: { contains: ['orders: 1 row x 1 column', 'Other fields: 1 row x 1 column', 'columns: meta.v', '"id" (lines 1, 1)'], data: { sheets: [{ name: 'orders', rows: 1, columns: ['id'] }, { name: 'Other fields', rows: 1, columns: ['meta.v'] }] } },
     },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'xml-to-excel': [
     {
@@ -167,6 +168,7 @@ export const spreadsheetExamples: Examples = {
       expect: { text: '| name | born | note |\n| :--- | ---: | :--- |\n| Ada  | 1815 | a\\|b |\n| Alan | 1912 |      |' },
     },
     { title: 'from CSV', args: { input: 'x,y\n1,2', from: 'csv', align: 'none', pad: false }, expect: { text: '| x | y |\n| --- | --- |\n| 1 | 2 |' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-to-html-table': [
     {

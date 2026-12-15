@@ -2,7 +2,7 @@
 // audio-tap.ts and analysed; the microphone apps get a fake microphone that
 // plays a known tone.
 import type { Page } from '@playwright/test';
-import { bursts, listen, peaks, rms, tapAudio } from './audio-tap.ts';
+import { listen, onsets, peaks, rms, tapAudio } from './audio-tap.ts';
 import { expect, openPage, test } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -100,13 +100,17 @@ test('drum-machine plays the pattern at the set tempo and steps can be toggled',
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.getByRole('status')).toHaveText('Playing.');
   await page.waitForTimeout(200);
-  const sound = await listen(page, 2200);
+  const sound = await listen(page, 3200);
   await page.getByRole('button', { name: 'Stop' }).click();
-  // A kick rings for 0.4 s and its falling pitch can dip under the threshold, so bursts within 0.25 s of a hit belong to it.
-  const hits = bursts(sound.left, sound.rate, 0.05).filter(([from], i, all) => i === 0 || from - all[i - 1]![0] > 0.25 * sound.rate);
-  expect(hits.length).toBeGreaterThanOrEqual(3);
-  const gaps = hits.slice(1).map(([from], i) => (from - hits[i]![0]) / sound.rate);
-  for (const gap of gaps) near(gap, 0.5, 0.03);
+  // The steps are placed on the audio clock, so the gap between kicks is the same wherever in a beat the recording
+  // happens to begin: it is measured from every starting point across one beat. A kick rings for 0.4 s and its
+  // falling pitch can dip under the threshold, so bursts within 0.25 s of a hit belong to it, and a kick already
+  // ringing when the recording begins is not counted (see onsets).
+  for (let skip = 0; skip < 0.5; skip += 0.01) {
+    const hits = onsets(sound.left.subarray(Math.round(skip * sound.rate)), sound.rate, 0.05, 0.25);
+    expect(hits.length, `hits when the recording begins ${skip.toFixed(2)} s later`).toBeGreaterThanOrEqual(4);
+    for (const [i, from] of hits.slice(1).entries()) near((from - hits[i]!) / sound.rate, 0.5, 0.03);
+  }
 });
 
 test('hearing-test steps up through the tones and reports the highest heard', async ({ page }) => {
