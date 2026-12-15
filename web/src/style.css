@@ -298,6 +298,14 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .tool-grid a:hover { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); }
 .tool-name { font-weight: 600; font-size: 14px; }
 .tool-grid .tid { color: var(--dim); }
+/* Under a group's tools: each tool that has preset pages, with them as links in a line. */
+.group-presets { display: flex; flex-direction: column; gap: 8px; }
+.group-presets dl { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; }
+.group-presets dl > div { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.group-presets dt { flex: 0 0 220px; font-weight: 600; }
+.group-presets dd { flex: 1 1 320px; min-width: 0; margin: 0; color: var(--dim); }
+.group-presets dd a { color: var(--text-2); }
+.group-presets dd a:hover { color: var(--accent); }
 
 /* ----- tool page ----- */
 .tool-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
@@ -371,13 +379,17 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .downloads .hint { font-size: 13px; }
 .tool-more { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 24px; }
 .agent-box { flex: 3 1 460px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.agent-box h2, .related h2 { margin: 0; font: 600 22px var(--head); }
+.agent-box h2, .related h2, .presets h2 { margin: 0; font: 600 22px var(--head); }
 .agent-box p { margin: 0; font-size: 14px; color: var(--text-2); }
 .related { flex: 2 1 300px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .related-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .related-list a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; font-size: 14px; }
 .related-list a:hover { border-color: var(--text); color: var(--text); }
 .related-name { font-weight: 600; }
+/* The preset pages of the tool, across the whole row under the agent box and the related tools. */
+.presets { flex: 1 1 100%; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.preset-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-list li { display: flex; max-width: 100%; }
 .app-frame { margin-bottom: 16px; }
 .app { margin-bottom: 8px; }
 .details { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -462,6 +474,8 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
   .home { gap: 40px; }
   .job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Preset links wrap over several lines on a phone: more room between the lines, so a finger finds the right one. */
+  .group-presets dd { line-height: 2; }
   .featured { grid-template-columns: minmax(0, 1fr); }
   .pane-in { border-right: 0; border-bottom: 1px solid var(--line); }
   .agents-band { padding: 24px; }

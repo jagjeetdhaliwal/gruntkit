@@ -9,6 +9,7 @@
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
 import type { Param } from '../../src/registry.ts';
 import { COMMON_JOBS, SECTIONS, type Section } from '../../src/taxonomy.ts';
+import { alsoCalled, presetLinks, presetsOf } from './related.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
 export interface Entry {
@@ -415,6 +416,32 @@ npx -y gruntkit word-counter "one two three"</code></pre>
 </div>`;
 }
 
+// ----- tool page -----
+
+/**
+ * The line under a tool's or app's intro with the other names it goes by (see alsoCalled in related.ts): plain
+ * text, not links, and nothing at all when there are none. A name with a comma in it (Mean, Median and Mode
+ * Calculator) makes the list use semicolons.
+ */
+export function alsoCalledHtml(entry: Entry | undefined, lookup: Lookup): string {
+  const names = entry ? alsoCalled(entry, lookup) : [];
+  if (names.length === 0) return '';
+  const list = names.join(names.some((name) => name.includes(',')) ? '; ' : ', ');
+  return `<p class="note also-called">Also called: ${esc(list)}${/[.!?]$/.test(list) ? '' : '.'}</p>`;
+}
+
+/**
+ * The preset pages of a page's tool or app, as links: on the tool's own page all of them, on a preset page the
+ * others. Nothing when there are none. No other page linked to these before, so each was reachable only from
+ * the sitemap. The spaces between the heading and the links are not drawn (each box is a flex box); they keep
+ * the names apart for whoever reads the page as plain text.
+ */
+export function presetsHtml(pageId: string, targetId: string): string {
+  const links = presetLinks(pageId, targetId);
+  if (links.length === 0) return '';
+  return `<div class="presets"><h2>Presets</h2> <ul class="preset-list">${links.map((link) => `<li><a class="chip" href="/${esc(link.id)}">${esc(link.name)}</a></li>`).join(' ')}</ul></div>`;
+}
+
 // ----- category -----
 
 export function categoryHtml(section: Section, lookup: Lookup): string {
@@ -423,9 +450,15 @@ export function categoryHtml(section: Section, lookup: Lookup): string {
     const entry = lookup(item.id);
     return `<a class="feature${i === 0 ? ' feature-dark' : ''}" href="/${esc(item.id)}"><span class="eyebrow">${esc(item.kicker)}</span> <span class="feature-name">${esc(entry?.name ?? item.id)}</span> <span class="feature-text">${esc(item.blurb)}</span></a>`;
   }).join('');
+  // Under a group's tools, the preset pages of each tool that has some: its name, then theirs as links in a line.
+  const presets = (items: Section['groups'][number]['items']) => {
+    const rows = items.filter((item) => presetsOf(item.id).length > 0).map((item) =>
+      `<div><dt>${esc(lookup(item.id)?.name ?? item.id)}</dt> <dd>${presetsOf(item.id).map((alias) => `<a href="/${esc(alias.id)}">${esc(alias.name)}</a>`).join(', ')}</dd></div>`);
+    return rows.length ? `\n<div class="group-presets"><h3 class="eyebrow">Presets</h3> <dl>${rows.join(' ')}</dl></div>` : '';
+  };
   const groups = section.groups.map((group) => `<section class="group" id="${esc(group.id)}" aria-labelledby="g-${esc(group.id)}">
 <div class="sec-head"><h2 id="g-${esc(group.id)}">${esc(group.title)}</h2><span class="count">${plural(group.items.length, 'tool')}</span></div>
-<ul class="tool-grid">${group.items.map((item) => `<li><a href="/${esc(item.id)}" title="${esc(lookup(item.id)?.description ?? '')}"><span class="tool-name">${esc(name(item.id, item.label))}</span> <span class="tid">${esc(item.id)}</span></a></li>`).join('')}</ul>
+<ul class="tool-grid">${group.items.map((item) => `<li><a href="/${esc(item.id)}" title="${esc(lookup(item.id)?.description ?? '')}"><span class="tool-name">${esc(name(item.id, item.label))}</span> <span class="tid">${esc(item.id)}</span></a></li>`).join('')}</ul>${presets(group.items)}
 </section>`).join('\n');
   return `<div class="category">
 <div class="cat-head">

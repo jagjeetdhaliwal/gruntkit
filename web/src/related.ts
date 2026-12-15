@@ -1,7 +1,9 @@
-// Which tools a page lists as Related, and in what order.
+// Which tools a page lists as Related, and in what order; which preset pages it lists; and the other names
+// it is known by.
+import { aliases, type Alias } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
-/** A page's name, search words and, for a preset of a general tool, that tool's id. */
-export type Find = (id: string) => { name: string; keywords: readonly string[]; hub?: string } | undefined;
+/** A page's name, intro, search words and, for a preset of a general tool, that tool's id. */
+export type Find = (id: string) => { name: string; description?: string; keywords: readonly string[]; hub?: string } | undefined;
 
 /**
  * For each preset tool (Markdown to Word), the general tool on the same engine with nothing fixed (Document
@@ -154,3 +156,334 @@ export function relatedTools(pageId: string, targetId: string, find: Find): { it
 /** The link under Related: "All PDF tools", "All image tools", from the section's own heading. */
 export const sectionLink = (heading: string): string =>
   `All ${/^[A-Z][a-z]/.test(heading) ? heading[0]!.toLowerCase() + heading.slice(1) : heading} →`;
+
+// ----- preset pages -----
+
+const presetPages = new Map<string, Alias[]>();
+const otherNames = new Map<string, string[]>();
+for (const alias of aliases) {
+  if (alias.preset) presetPages.set(alias.target, [...(presetPages.get(alias.target) ?? []), alias]);
+  else otherNames.set(alias.target, [...(otherNames.get(alias.target) ?? []), alias.name]);
+}
+
+/**
+ * The preset pages of a tool or app: the addresses that open it with its options set for one job (lbs-to-kg for
+ * weight-converter, 5-minute-timer for timer), in the order src/aliases.ts lists them. A name the tool merely
+ * also goes by (json-formatter for json-format) sets no option and is not one of them.
+ */
+export const presetsOf = (targetId: string): readonly Alias[] => presetPages.get(targetId) ?? [];
+
+/** The presets a page lists: every preset of its tool or app, but for the page itself. */
+export const presetLinks = (pageId: string, targetId: string): { id: string; name: string }[] =>
+  presetsOf(targetId).filter((alias) => alias.id !== pageId).map(({ id, name }) => ({ id, name }));
+
+// ----- other names -----
+
+/** How many names the "Also called" line holds at most. */
+const MOST_NAMES = 6;
+
+const singular = (word: string): string =>
+  word.length > 3 ? word.replace(/ies$/, 'y').replace(/(ss|x|ch|sh|z)es$/, '$1').replace(/([^s])s$/, '$1') : word;
+/** The words of a name for comparing: lower case, split at hyphens and other marks, simple plurals cut, articles dropped. */
+const wordsOf = (text: string): string[] =>
+  text.toLowerCase().replace(/['’]/g, '').split(/[^\p{L}\p{N}]+/u).filter((word) => word && !/^(a|an|the)$/.test(word)).map(singular);
+
+/** Whether the words stand together in the text, in order. Written as one word they still match (time zone, timezone). */
+function within(words: string[], text: string[]): boolean {
+  const joined = words.join('');
+  for (let start = 0; start < text.length; start++) {
+    let run = '';
+    for (let at = start; at < text.length && run.length < joined.length; at++) run += text[at];
+    if (run === joined) return true;
+  }
+  return false;
+}
+
+/** Whether the words all stand in the text in that order, with others between or not (fit to gpx in "FIT and TCX to GPX"). */
+function inOrder(words: string[], text: string[]): boolean {
+  let at = 0;
+  for (const word of text) if (word === words[at]) at++;
+  return at === words.length;
+}
+
+/** The last word of a search phrase that names a tool (a "json beautifier", a "height converter", a "typing test"). */
+const KINDS = new Set(['analyser', 'analyzer', 'balancer', 'beautifier', 'booster', 'builder', 'calculator', 'changer', 'checker', 'chopper',
+  'cleaner', 'clock', 'compiler', 'compressor', 'converter', 'counter', 'creator', 'cropper', 'cutter', 'decoder', 'detector', 'diff', 'editor',
+  'encoder', 'eraser', 'estimator', 'evaluator', 'explorer', 'extractor', 'filler', 'finder', 'formatter', 'generator', 'grader', 'identifier',
+  'inspector', 'interpreter', 'joiner', 'lookup', 'maker', 'merger', 'minifier', 'mockup', 'optimiser', 'optimizer', 'organiser', 'organizer',
+  'parser', 'picker', 'planner', 'player', 'playground', 'preview', 'quiz', 'reader', 'recorder', 'remover', 'resizer', 'ruler', 'sandbox',
+  'scanner', 'sequencer', 'simulator', 'solver', 'sorter', 'splitter', 'stitcher', 'synthesizer', 'test', 'tester', 'timer', 'tracker',
+  'translator', 'trimmer', 'tuner', 'validator', 'verifier', 'viewer', 'writer']);
+/** Phrases that end like a tool's name and name something else: what reads a page aloud, what a 3D print is for. */
+const OTHER_THINGS = new Set(['screen reader', 'cookie cutter']);
+/** The first word of a search phrase that says the job again with another verb ("combine pdf" for Merge PDFs). */
+const VERBS = new Set(['add', 'analyse', 'analyze', 'beautify', 'build', 'calculate', 'change', 'check', 'clean', 'combine', 'compare', 'compress',
+  'count', 'create', 'crop', 'cut', 'decode', 'decrypt', 'delete', 'detect', 'edit', 'encode', 'encrypt', 'export', 'extract', 'find',
+  'fix', 'flip', 'format', 'generate', 'identify', 'join', 'make', 'merge', 'minify', 'open', 'optimise', 'optimize', 'parse', 'read', 'reduce',
+  'remove', 'rename', 'reorder', 'repair', 'replace', 'resize', 'reverse', 'rotate', 'scale', 'shrink', 'sort', 'split', 'strip', 'trim',
+  'unlock', 'unzip', 'validate', 'verify', 'view']);
+/** Words that tie a phrase together and name nothing. A name writes them in lower case unless it starts with one. */
+const SMALL = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'from', 'as', 'at', 'for', 'with', 'and', 'or', 'to', 'into', 'by', 'per', 'vs']);
+/** After "to", these make a purpose or an order (minutes to read, last to first, round to nearest), not a conversion. */
+const NOT_A_FORMAT = new Set(['attend', 'be', 'buy', 'cook', 'do', 'drink', 'eat', 'email', 'first', 'get', 'go', 'have', 'know', 'last', 'learn',
+  'make', 'meet', 'nearest', 'pay', 'read', 'say', 'see', 'send', 'skip', 'take', 'use', 'watch', 'write']);
+const QUESTION = /^(how|what|when|where|which|why|who|whose|is|are|can|do|does|should|will)\b/;
+
+/**
+ * Whether a search word reads as a name for the tool. Keywords were written as hints for the search box, and most
+ * are a subject, a feature or a file type (crop, aspect ratio, 16:9), which is not what the tool is called. Three
+ * kinds are names: one ending in what the tool is (json beautifier), a conversion (jpeg to png), and another verb
+ * with the words of the tool's own names (combine pdf for Merge PDFs). Single words, questions and everything
+ * else are left out.
+ */
+function readsAsName(keyword: string, named: Set<string>): boolean {
+  const phrase = keyword.trim().toLowerCase();
+  const words = phrase.split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.length > 5 || QUESTION.test(phrase) || OTHER_THINGS.has(phrase)) return false;
+  if (KINDS.has(words.at(-1)!)) return true;
+  const to = words.indexOf('to');
+  if (to > 0 && to < words.length - 1) return !NOT_A_FORMAT.has(words[to + 1]!) && !words.includes('from');
+  return VERBS.has(words[0]!) && words.slice(1).every((word) => SMALL.has(word) || wordsOf(word).every((part) => named.has(part)));
+}
+
+// A search word is typed in lower case (eml to pdf, group maker); under "Also called" it stands beside real names
+// (MSG to PDF Converter) and is written as one. How a word is written is read from the names and intros of the
+// pages themselves; only four spellings that none of them shows are listed (UNWRITTEN).
+
+const capitals = (word: string): number => word.replace(/[^\p{Lu}]/gu, '').length;
+const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+/** A capital after the first letter: PDF, WebP, iPhone, kW. A capital only in front may just start a sentence or a name. */
+const innerCapital = (word: string): boolean => /\p{Lu}/u.test(word.slice(1));
+const PLAIN_START = /^\p{Lu}[^\p{Lu}]*$/u;
+
+/**
+ * The words of a name as it writes them, without the brackets and commas around them: "(KB)" is KB, and mmol/L is
+ * two. Words joined by a hyphen or a dot stay one (kebab-case, clip-path, robots.txt): their parts are not words
+ * of the name.
+ */
+const tokensOf = (name: string): string[] =>
+  name.split(/[\s/]+/).map((token) => token.replace(/^[^\p{L}\p{N}.]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+const JOINED = /[^\p{L}\p{N}]/u;
+
+/** Each word of a sentence as written, and whether it starts a sentence (where a capital says nothing). */
+function* wordsIn(text: string): Generator<{ word: string; starts: boolean; dotted: boolean }> {
+  for (const match of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const before = text.slice(0, match.index).trimEnd();
+    yield {
+      word: match[0],
+      starts: before === '' || /[.!?:]$/.test(before),
+      // ".docx" after a space or a bracket is a file extension.
+      dotted: /(^|[\s(,/])\.$/.test(text.slice(Math.max(0, match.index - 2), match.index)),
+    };
+  }
+}
+
+/**
+ * The spelling most often counted for each word; of two counted equally, the one with more capitals. Lower case
+ * wins only when it is written at least twice as often as any capital, a capital at the front of a name included:
+ * "cm" and "jq" stay as they are, "case" (Sentence case, but Title Case Converter) and "docker" (docker run to
+ * Compose, but Docker Compose Validator) do not.
+ */
+function mostWritten(counts: Map<string, Map<string, number>>, fronts = new Map<string, number>()): Map<string, string> {
+  const best = new Map<string, string>();
+  for (const [key, forms] of counts) {
+    const ranked = [...forms].sort((a, b) => b[1] - a[1] || capitals(b[0]) - capitals(a[0]));
+    const [top, times] = ranked[0]!;
+    const withCapital = ranked.filter(([form]) => capitals(form) > 0);
+    const capital = withCapital.reduce((sum, [, n]) => sum + n, 0) + (fronts.get(key) ?? 0);
+    best.set(key, capitals(top) === 0 && times < 2 * capital ? withCapital[0]?.[0] ?? capitalised(top) : top);
+  }
+  return best;
+}
+function count(counts: Map<string, Map<string, number>>, spelling: string): void {
+  const key = spelling.toLowerCase();
+  const forms = counts.get(key) ?? new Map<string, number>();
+  counts.set(key, forms.set(spelling, (forms.get(spelling) ?? 0) + 1));
+}
+
+interface Written {
+  /** How the names of the site's pages write a word, or words joined by a mark: Excel, PDF, kg, kebab-case, km/h. */
+  names: Map<string, string>;
+  /** How the intros write a word in mid-sentence: API, Hz, ft, and every ordinary word in lower case. */
+  texts: Map<string, string>;
+  /** What the intros write after a dot: file extensions (.docx, .eml). */
+  extensions: Set<string>;
+}
+let written: Written | undefined;
+/** How the site's own names and intros write each word, counted once over every tool, app and other name. */
+function writtenBy(find: Find): Written {
+  if (written) return written;
+  const [names, texts] = [new Map<string, Map<string, number>>(), new Map<string, Map<string, number>>()];
+  const fronts = new Map<string, number>();
+  const extensions = new Set<string>();
+  const pages = SECTIONS.flatMap((section) => section.groups.flatMap((group) => group.items.map((item) => find(item.id))));
+  for (const name of [...pages.map((page) => page?.name ?? ''), ...aliases.map((alias) => alias.name)]) {
+    tokensOf(name).forEach((token, at) => {
+      // A name starts with a capital whatever the word, so "Merge" in front says little; "cm" or "PDF" in front does.
+      if (at > 0 || !PLAIN_START.test(token)) count(names, token);
+      else fronts.set(token.toLowerCase(), (fronts.get(token.toLowerCase()) ?? 0) + 1);
+      // Of words joined by a hyphen, the parts in capitals are words of their own: PDF in PDF-to-Word.
+      if (JOINED.test(token)) for (const part of token.split(/[^\p{L}\p{N}]+/u)) if (innerCapital(part)) count(names, part);
+    });
+  }
+  for (const page of pages) {
+    for (const { word, starts, dotted } of wordsIn(page?.description ?? '')) {
+      if (dotted && /^[a-z0-9]{2,5}$/.test(word)) extensions.add(word);
+      else if (!starts || innerCapital(word)) count(texts, word);
+    }
+  }
+  written = { names: mostWritten(names, fronts), texts: mostWritten(texts), extensions };
+  return written;
+}
+
+/**
+ * A search word written as a name. Each word is spelt by the first of these that applies: as the page itself writes
+ * it with a capital (vCard, Nm, English), or in any case when it is a symbol of up to three letters with no vowel
+ * (hp, cc); a small word (to, and, of) in lower case unless it comes first; as the page's own name writes it
+ * (mmol); as the names of the site's pages write it (Excel, EML, kg, kebab-case), though a file type that most
+ * intros write as a plain word is the plain word (Fit to Square); a number with its unit (50KB, 144Hz); letters
+ * with a number in capitals (PS5, ID3); as the intros write an abbreviation (API) or a file extension (DOCX, from
+ * ".docx"); a symbol as the intros write it (ft, rpm, Hz), else in capitals (SSL, DMS); two letters that are no
+ * word, and three that no page writes and that are one whole side of a conversion, in capitals (OG, IGS to STL);
+ * and any other word with a capital in front.
+ */
+function asName(keyword: string, own: Own, all: Written): string {
+  const spell = (word: string, first: boolean, part: boolean, side: boolean): string => {
+    const key = word.toLowerCase();
+    const mine = own.names.get(key) ?? own.intro.get(key);
+    const symbol = key.length <= 3 && !/[aeiouy]/.test(key);
+    if (mine && (capitals(mine) > 0 || symbol)) return mine;
+    // A small word stands between others; in front, or joined to another by a mark (PDF/A), it has its capital.
+    if (SMALL.has(key)) return first || part ? capitalised(key) : key;
+    // In its own name the page may write a word in lower case (mmol, cm): a unit or a piece of code.
+    if (own.names.has(key)) return own.names.get(key)!;
+    if (UNWRITTEN.has(key)) return UNWRITTEN.get(key)!;
+    const text = all.texts.get(key);
+    const named = all.names.get(key);
+    // FIT and STEP are file types in some names and plain words in most intros: on a page that does not write
+    // the file type, the plain word is meant (fit to square, step sequencer).
+    if (named && innerCapital(named) && text && capitals(text) === 0) return capitalised(key);
+    if (named) return named;
+    if (/^\d+$/.test(key)) return word;
+    // A letter on its own is a name (F test, V scale), as "x" between two numbers is not.
+    if (key.length === 1) return key.toUpperCase();
+    // A number with its unit takes the unit's spelling (50KB, 144Hz); with one letter it stays as typed (1080p, 2x).
+    const unit = /^(\d+)([a-z]{2,})$/.exec(key);
+    if (unit) {
+      const spelt = own.names.get(unit[2]!) ?? own.intro.get(unit[2]!) ?? all.names.get(unit[2]!) ?? all.texts.get(unit[2]!);
+      return spelt ? `${unit[1]}${spelt}` : word;
+    }
+    if (/^\d/.test(key)) return word;
+    if (/^[a-z]{1,4}\d[a-z0-9]*$/.test(key)) return key.toUpperCase();
+    if (text && innerCapital(text)) return text;
+    if (all.extensions.has(key)) return key.toUpperCase();
+    // The page writes PDF or GIF; a search word may say PDFs or GIFs.
+    const one = key.endsWith('s') && !text ? own.names.get(key.slice(0, -1)) ?? own.intro.get(key.slice(0, -1)) ?? all.names.get(key.slice(0, -1)) : undefined;
+    if (one && innerCapital(one)) return `${one}s`;
+    if (symbol) return text ?? key.toUpperCase();
+    // Two letters are an abbreviation (OG, EZ, AB) unless they are a word; three that no page writes are one when
+    // they are all there is on one side of a conversion (IGS to STL, GPA to percentage).
+    if ((key.length === 2 && !TWO_LETTERS.has(key)) || (key.length === 3 && !text && side)) return key.toUpperCase();
+    return capitalised(word);
+  };
+  const tokens = keyword.trim().split(/\s+/);
+  const to = tokens.findIndex((token) => token.toLowerCase() === 'to');
+  return tokens.map((token, at) => {
+    // Words joined by a mark that the names write as one: kebab-case, T-Shirt.
+    const joined = JOINED.test(token) ? own.names.get(token.toLowerCase()) ?? all.names.get(token.toLowerCase()) : undefined;
+    // Letters with stops between them are an abbreviation typed as it is written (e.g.).
+    if (joined || /^(\p{L}\.)+$/u.test(token)) return joined ?? token;
+    const side = (to === 1 && at === 0) || (to > 0 && to === tokens.length - 2 && at === tokens.length - 1);
+    return token.replace(/[\p{L}\p{N}]+/gu, (word, offset: number) => spell(word, at === 0 && offset === 0, JOINED.test(token), side));
+  }).join(' ');
+}
+
+/** How the page itself writes each word: in its names wherever the word stands, and in its intro in mid-sentence. */
+interface Own { names: Map<string, string>; intro: Map<string, string> }
+function spellings(names: readonly string[], intro: string): Own {
+  const own: Own = { names: new Map(), intro: new Map() };
+  const note = (found: Map<string, string>, word: string) => { if (!found.has(word.toLowerCase())) found.set(word.toLowerCase(), word); };
+  for (const name of names) {
+    tokensOf(name).forEach((token, at) => {
+      if (at > 0 || !PLAIN_START.test(token)) note(own.names, token);
+      if (JOINED.test(token)) for (const part of token.split(/[^\p{L}\p{N}]+/u)) if (innerCapital(part)) note(own.names, part);
+    });
+  }
+  for (const { word, starts } of wordsIn(intro)) if (!starts || innerCapital(word)) note(own.intro, word);
+  return own;
+}
+
+/** Spellings no name or intro on the site shows. */
+const UNWRITTEN = new Map([['gcode', 'G-code'], ['gis', 'GIS'], ['guid', 'GUID'], ['mysqldump', 'mysqldump']]);
+/** Words of two letters that are words, not abbreviations. */
+const TWO_LETTERS = new Set(['am', 'be', 'do', 'go', 'he', 'if', 'is', 'it', 'me', 'my', 'no', 'ok', 're', 'so', 'up', 'us', 'we']);
+
+/** Every page's name and address as compared words, with the tool or app each belongs to. */
+let named: Map<string, string> | undefined;
+function pageNames(find: Find): Map<string, string> {
+  if (named) return named;
+  named = new Map();
+  const key = (text: string) => wordsOf(text).join(' ');
+  for (const section of SECTIONS) for (const group of section.groups) for (const { id } of group.items) {
+    named.set(key(id), id);
+    const name = find(id)?.name;
+    if (name) named.set(key(name), id);
+  }
+  // A preset page is a page of its own; another name for a tool belongs to that tool.
+  for (const alias of aliases) for (const text of [alias.id, alias.name]) named.set(key(text), alias.preset ? alias.id : alias.target);
+  return named;
+}
+
+/**
+ * The other names a tool or app goes by, for the "Also called" line under its intro: the names of the pages that
+ * are only another name for it (JSON Formatter for JSON Format), then those of its search words that read as a
+ * name, written as names (asName). Anything its own name or intro already says is left out, as are a name that
+ * only repeats one already taken, the name of another page, and a search word that is the tool's conversion the
+ * other way round; the list stops at six, and is empty when nothing is left.
+ */
+export function alsoCalled(page: { id: string; name: string; description: string; keywords: readonly string[] }, find: Find): string[] {
+  return otherNamesOf(page, find).map((entry) => entry.text);
+}
+
+/** A search word as the page's "Also called" line would write it, whether or not the line takes it. */
+export function writtenAsName(keyword: string, page: { id: string; name: string; description: string }, find: Find): string {
+  const names = otherNames.get(page.id) ?? [];
+  return asName(keyword, spellings([page.name, ...names, ...presetsOf(page.id).map((alias) => alias.name)], page.description), writtenBy(find));
+}
+
+function otherNamesOf(page: { id: string; name: string; description: string; keywords: readonly string[] }, find: Find): { text: string; words: string[]; name: boolean }[] {
+  const names = otherNames.get(page.id) ?? [];
+  const nameWords = wordsOf(page.name);
+  // The empty word keeps a phrase from matching across the end of the name into the intro.
+  const pageWords = [...nameWords, '', ...wordsOf(page.description)];
+  const ownWords = new Set([...nameWords, ...names.flatMap(wordsOf)]);
+  const spelt = spellings([page.name, ...names, ...presetsOf(page.id).map((alias) => alias.name)], page.description);
+  const all = writtenBy(find);
+  const others = pageNames(find);
+  const taken: { text: string; words: string[]; name: boolean }[] = [];
+  const offer = (text: string, searchWord = false) => {
+    if (taken.length >= MOST_NAMES) return;
+    const words = wordsOf(text);
+    if (words.length === 0 || within(words, pageWords)) return;
+    // A conversion names a direction (hex to rgb, rgb to hex), so it repeats the title only with the title's
+    // words in the title's order; as a search word it may start "convert" and still be the title (convert word to
+    // markdown). Any other name with only the title's words, or only those of a name already taken, says nothing
+    // new (format json, pretty print json after json pretty print).
+    const ordered = words.includes('to');
+    const said = searchWord && words[0] === 'convert' ? words.slice(1) : words;
+    if (ordered ? inOrder(said, nameWords) : words.every((word) => nameWords.includes(word))) return;
+    if (taken.some((other) => within(words, other.words) || (!ordered && words.every((word) => other.words.includes(word))))) return;
+    // The other way round is another job: the search word "spaces to tabs" does not name Tabs to Spaces Converter,
+    // nor "png to jpg" a tool also called JPG to PNG Converter. What the tool is (converter) is no part of either side.
+    const to = words.indexOf('to');
+    const end = KINDS.has(words.at(-1)!) ? words.length - 1 : words.length;
+    const back = searchWord && to > 0 && to < end - 1 ? [...words.slice(to + 1, end), 'to', ...words.slice(0, to)] : undefined;
+    if (back && (inOrder(back, nameWords) || taken.some((other) => other.name && inOrder(back, other.words)))) return;
+    // The name of another page (PSD Viewer on the PSD to PNG page) would send a reader to the wrong one.
+    if ((others.get(words.join(' ')) ?? page.id) !== page.id) return;
+    taken.push({ text, words, name: !searchWord });
+  };
+  for (const other of names) offer(other);
+  for (const keyword of page.keywords) if (readsAsName(keyword, ownWords)) offer(asName(keyword, spelt, all), true);
+  return taken;
+}

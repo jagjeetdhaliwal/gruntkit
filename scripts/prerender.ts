@@ -13,6 +13,7 @@ import { runTool, type Args, type Tool } from '../src/registry.ts';
 import type { Example } from '../src/examples/types.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
+import { alsoCalledHtml, presetsHtml } from '../web/src/views.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
 import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, LEAVES, TITLE_LIMIT, sectionCount, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
@@ -291,8 +292,9 @@ function related(pageId: string, targetId: string): string {
   return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span> <span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
 }
 
+// A tool's or app's own page says what else it is called; a page under another name already is one of those names.
 const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
-  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${note}</div></div>`;
+  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${pageId === toolId ? alsoCalledHtml(lookup(toolId), lookup) : ''}${note}</div></div>`;
 
 /** Where the form and result go once the script runs, so the page does not jump. */
 const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
@@ -300,13 +302,13 @@ const bench = (name: string) => `<section class="workbench" aria-label="${esc(na
 function toolPage(pageId: string, name: string, blurb: string, tool: Tool, command: string, note = ''): string {
   const shown = details(pageId, tool, command);
   return head(pageId, name, blurb, note, tool.id) + bench(name)
-    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentBoxHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</div>${related(pageId, tool.id)}</section>`
+    + `<section class="tool-more"><div class="agent-box"><h2>Use it from an AI agent</h2><p>Same tool, same answer. Agents call it as <code class="tid">${esc(tool.id)}</code> over MCP or the command line.</p>${agentBoxHtml(shown.first ?? `$ npx -y gruntkit describe ${getAlias(pageId)?.preset ? pageId : tool.id}`)}</div>${related(pageId, tool.id)}${presetsHtml(pageId, tool.id)}</section>`
     + shown.html;
 }
 
 function appPage(pageId: string, name: string, blurb: string, app: WebApp, note = ''): string {
   return head(pageId, name, blurb, note, app.id) + `<div class="app-frame"><div class="app"><p class="note">Interactive, and runs only in your browser. Nothing you open is uploaded.</p></div></div>`
-    + `<section class="tool-more">${related(pageId, app.id)}</section>`;
+    + `<section class="tool-more">${related(pageId, app.id)}${presetsHtml(pageId, app.id)}</section>`;
 }
 
 const pages = new Map<string, Page>();

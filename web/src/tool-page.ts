@@ -20,7 +20,7 @@ import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
 import { browserPlatform } from './platform.ts';
 import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
-import { ICONS, ID_IN_TEXT, layoutRuns } from './views.ts';
+import { alsoCalledHtml, ICONS, ID_IN_TEXT, layoutRuns, presetsHtml } from './views.ts';
 
 /** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
 export function ffmpegNotice(): HTMLElement {
@@ -425,10 +425,20 @@ function lede(pageId: string, blurb: string, toolId: string): HTMLElement {
   return h('p', { className: 'lede' }, ...parts, blurb.slice(at));
 }
 
+/** Markup the pre-built page shares (views.ts), as nodes: what the page shows is then the same before and after this script runs. */
+function shared(html: string): Child {
+  if (!html) return '';
+  const holder = document.createElement('template');
+  holder.innerHTML = html;
+  return holder.content;
+}
+
 /** The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out <header>. */
 function header(pageId: string, name: string, blurb: string, note: Child, toolId = pageId): HTMLElement {
   return h('div', { className: 'tool-head' },
-    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb, toolId), note),
+    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb, toolId),
+      // A tool's or app's own page says what else it is called; a page under another name already is one of those names.
+      pageId === toolId ? shared(alsoCalledHtml(lookup(toolId), lookup)) : '', note),
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
 }
 
@@ -1213,7 +1223,7 @@ export function renderTool(main: HTMLElement, tool: Tool, alias?: Alias): () => 
         tool.engine.id === 'ip-geolocation' ? dbipNotice() : '',
         tool.engine.id === 'otf-to-ttf' ? fontToolsNotice() : '',
         TOOL_MODELS[tool.id] ? aiModelNotice(MODELS[TOOL_MODELS[tool.id]!]) : ''),
-      related(pageId, tool.id)),
+      related(pageId, tool.id), shared(presetsHtml(pageId, tool.id))),
     staticDetails(pageId),
   );
   if (live && ready()) void run();
@@ -1234,7 +1244,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
       alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : '', app.id),
     h('div', { className: 'app-frame' }, root),
     h('p', { className: 'note', textContent: 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.' }),
-    h('section', { className: 'tool-more' }, related(pageId, app.id)),
+    h('section', { className: 'tool-more' }, related(pageId, app.id), shared(presetsHtml(pageId, app.id))),
     staticDetails(pageId),
   );
   try {
