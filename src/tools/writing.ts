@@ -19,7 +19,7 @@ export const writingTools: Tool[] = [
   defineTool(kaomoji, { id: 'kaomoji', name: 'Kaomoji', category: 'text',
     description: 'Japanese-style text faces to copy, such as ¯\\_(ツ)_/¯ and (╯°□°）╯︵ ┻━┻, grouped by feeling (happy, love, sad, angry, shrug, table flip, animals and more) and searchable by word.',
     keywords: ['text faces', 'japanese emoticons', 'shrug', 'table flip', 'lenny face', 'emoticon'] }),
-  defineTool(asciiBanner, { id: 'ascii-art-text', name: 'ASCII Art Text', category: 'text',
+  defineTool(asciiBanner, { id: 'ascii-art-text', name: 'ASCII Art Text Generator', category: 'text',
     description: 'Write text in big letters made of characters (#, █ or with a shadow) for READMEs, code comments and terminals, using built-in 5-row letters or a FIGlet font (.flf) you provide.',
     keywords: ['figlet', 'banner', 'big text', 'text art', 'ascii banner', 'readme header'] }),
   defineTool(invisibleText, { id: 'invisible-text', name: 'Invisible Character', category: 'text',
@@ -103,7 +103,7 @@ export const writingTools: Tool[] = [
     keywords: ['handwriting', 'handwritten notes', 'assignment', 'notebook', 'svg'] }),
 
   // Spelling out
-  defineTool(natoAlphabet, { id: 'nato-alphabet', name: 'NATO Phonetic Alphabet', category: 'text',
+  defineTool(natoAlphabet, { id: 'nato-alphabet', name: 'NATO Phonetic Alphabet Translator', category: 'text',
     description: 'Spell text in the NATO (ICAO) phonetic alphabet, Alfa Bravo Charlie, for reading codes over the phone, or turn code words back into text.',
     keywords: ['phonetic alphabet', 'spelling alphabet', 'alpha bravo charlie', 'radio alphabet', 'icao'] }),
   defineTool(brailleTranslator, { id: 'braille-translator', name: 'Braille Translator', category: 'text',

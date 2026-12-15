@@ -241,7 +241,7 @@ export const utmBuild: Engine = {
       if (value) added[`utm_${field}`] = value;
     }
     if (!added.utm_source) throw new ToolError('source must not be empty: it becomes utm_source (for example "newsletter")');
-    // Keys compare case-insensitively, as UTM Clean does, so UTM_SOURCE=old is replaced too.
+    // Keys compare case-insensitively, as UTM Cleaner does, so UTM_SOURCE=old is replaced too.
     dropPairs(url, (key) => Object.hasOwn(added, key.toLowerCase()));
     const extra = Object.entries(added).map(([key, value]) => `${key}=${encodeComponent(value, `"${key.slice(4)}"`)}`).join('&');
     url.search = url.search.length > 1 ? `${url.search}&${extra}` : extra;

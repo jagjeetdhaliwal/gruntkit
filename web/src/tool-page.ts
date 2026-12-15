@@ -532,7 +532,7 @@ async function readText(file: Blob): Promise<{ text: string; legacy: boolean }> 
 
 /** Text tools whose files go to a sibling tool: where Open file sends someone who picked a binary file. */
 const FILE_TOOLS: Record<string, { id: string; name: string }> = {
-  'hash-generator': { id: 'file-hash', name: 'File Hash' },
+  'hash-generator': { id: 'file-hash', name: 'File Hash Calculator' },
   'base64-encode': { id: 'file-to-base64', name: 'File to Base64' },
 };
 

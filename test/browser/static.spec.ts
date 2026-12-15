@@ -85,7 +85,7 @@ test('every tool has a pre-built page with its title, description, canonical and
   for (const tool of tools) expectPage(tool.id, tool.name, tool.description, worksOnLocalFiles(tool.params));
   // Written out once, so a change to the wording shows here.
   expect(headOf(read('pdf-merge.html')).title).toBe('Merge PDFs Online – Free, No Upload · Gruntkit');
-  expect(headOf(read('json-format.html')).title).toBe('JSON Format – Free Online · Gruntkit');
+  expect(headOf(read('json-format.html')).title).toBe('JSON Formatter – Free Online · Gruntkit');
   expect(headOf(read('json-format.html')).description).toBe('Pretty-print JSON with a chosen indent, optionally sorting keys. Free, in your browser.');
   // The breach check goes over the network and the rates are fetched: neither page says nothing is uploaded.
   for (const id of ['password-strength-checker', 'currency-converter']) {
@@ -382,8 +382,10 @@ test('every preset page is linked from its tool, from the other presets of that 
 test('a tool or app page says what else it is called, in plain text, and a page under another name does not', () => {
   const line = (file: string) => read(file).match(/<p class="note also-called">([\s\S]*?)<\/p>/)?.[1];
   // The names of the pages that are only another name for the tool, straight after the intro.
-  expect(read('json-format.html')).toMatch(/<p class="lede">[^<]*<\/p><p class="note also-called">Also called: JSON Formatter, JSON Beautifier\.<\/p><\/div>/);
-  expect(unescape(line('text-stats.html')!)).toBe('Also called: Word Counter, Character Counter, Line Counter.');
+  expect(read('json-format.html')).toMatch(/<p class="lede">[^<]*<\/p><p class="note also-called">Also called: JSON Beautifier\.<\/p><\/div>/);
+  expect(unescape(line('image-compress.html')!)).toBe('Also called: Image Compressor, Photo Compressor.');
+  // A name the tool's own name already says is left out: Word Counter and Character Counter, of Word and Character Counter.
+  expect(unescape(line('text-stats.html')!)).toBe('Also called: Line Counter.');
   // Search words that read as a name, written as one in the spelling the site's names and intros use; a name with
   // a comma makes the list use semicolons.
   expect(unescape(line('audio-joiner.html')!)).toBe('Also called: Join Audio, Merge Audio, MP3 Joiner.');

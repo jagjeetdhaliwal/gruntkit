@@ -51,7 +51,7 @@ const call = async (request: Request, env: object) => {
 };
 
 const CHUNKS = [
-  { id: 'a', score: 0.91, text: 'Image Compress', item: { key: 'https://gruntkit.com/image-compress', metadata: {} } },
+  { id: 'a', score: 0.91, text: 'Compress Image', item: { key: 'https://gruntkit.com/image-compress', metadata: {} } },
   { id: 'b', score: 0.85, text: 'more of the same page', item: { key: 'https://gruntkit.com/image-compress', metadata: {} } },
   { id: 'c', score: 0.7, text: 'Resize', item: { key: 'gruntkit.com/image-resize.html', metadata: {} } },
   { id: 'd', score: 0.6, text: 'odd', item: { key: 'https://gruntkit.com/a/b<script>', metadata: {} } },

@@ -58,9 +58,11 @@ test('a tool lists every preset page of its own, and each preset page lists the 
 });
 
 test('the other names of a tool: its alias names first, then the search words that read as a name', () => {
-  // Pages that are only another name for the tool.
-  assert.deepEqual(also('json-format'), ['JSON Formatter', 'JSON Beautifier']);
-  assert.deepEqual(also('text-stats'), ['Word Counter', 'Character Counter', 'Line Counter']);
+  // Pages that are only another name for the tool. A name the tool's own name already says is left out:
+  // JSON Formatter is the tool's name now, and Word Counter and Character Counter are both in "Word and Character Counter".
+  assert.deepEqual(also('json-format'), ['JSON Beautifier']);
+  assert.deepEqual(also('image-compress'), ['Image Compressor', 'Photo Compressor']);
+  assert.deepEqual(also('text-stats'), ['Line Counter']);
   // A search word ending in what the tool is, a conversion, and another verb with the words of the tool's names.
   assert.deepEqual(also('big-number-calculator'), ['Large Number Calculator', 'Exact Calculator']);
   assert.deepEqual(also('audio-joiner'), ['Join Audio', 'Merge Audio', 'MP3 Joiner']);

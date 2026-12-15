@@ -246,7 +246,7 @@ export const svgViewer: WebApp = {
         h('div', {}, field('SVG code', source), picker),
         h('div', {}, view.controls, view.stage, status, h('div', { className: 'wa-row end' }, field('PNG scale', scale), savePng, saveSvg))),
       info,
-      h('p', { className: 'wa-note' }, 'To shrink a file or list its contents as text, use ', h('a', { href: '/svg-optimizer', textContent: 'SVG Optimize' }), ' and ', h('a', { href: '/svg-inspector', textContent: 'SVG Inspect' }), '.'),
+      h('p', { className: 'wa-note' }, 'To shrink a file or list its contents as text, use ', h('a', { href: '/svg-optimizer', textContent: 'SVG Optimizer' }), ' and ', h('a', { href: '/svg-inspector', textContent: 'SVG Inspector' }), '.'),
     );
     void render();
     return scope.dispose;

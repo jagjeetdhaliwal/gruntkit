@@ -111,7 +111,7 @@ test('a described job asks once after a pause, and shows suggestions under the l
   expect(calls[0]!.method()).toBe('POST');
   expect(calls[0]!.postDataJSON()).toEqual({ query });
   // Best match first; unknown ids are dropped.
-  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Compress\s*Best match.*image-compress/, /Image Resize.*image-resize/, /EXIF Remover.*exif-remover/]);
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Compress Image\s*Best match.*image-compress/, /Resize Image.*image-resize/, /EXIF Remover.*exif-remover/]);
   await expect(page.getByRole('status').filter({ hasText: 'suggestions' })).toHaveText('3 suggestions from our search service.');
   // The "describe it" row stays last.
   await expect(page.locator('#ask-list').getByRole('option').last()).toHaveText(/Describe it/);
@@ -123,7 +123,7 @@ test('a described job asks once after a pause, and shows suggestions under the l
   await page.waitForTimeout(300);
   expect(calls).toHaveLength(1);
 
-  await suggestions(page).getByRole('option', { name: /Image Compress/ }).click();
+  await suggestions(page).getByRole('option', { name: /Compress Image/ }).click();
   await expect(page).toHaveURL('/image-compress');
 });
 
@@ -133,7 +133,7 @@ test('of up to 8 ids from the search service, pages that are not tools are dropp
   await openPage(page, '/');
   await hero(page).fill('my holiday photo is too big to email');
   await expect(suggestions(page).getByRole('option')).toHaveText([
-    /Image Compress\s*Best match.*image-compress/, /Image Resize.*image-resize/, /EXIF Remover.*exif-remover/, /Image to WebP.*image-to-webp/, /Remove Metadata.*remove-metadata/,
+    /Compress Image\s*Best match.*image-compress/, /Resize Image.*image-resize/, /EXIF Remover.*exif-remover/, /Image to WebP.*image-to-webp/, /Remove Metadata.*remove-metadata/,
   ]);
   // Only five even when more tools come back.
   await page.unroute('**/api/search');
@@ -162,10 +162,10 @@ test('only the latest query’s suggestions are shown', async ({ page }) => {
   await expect.poll(() => calls.length).toBe(1);
   await expect(palette(page).getByText('Searching…')).toBeVisible();
   await paletteInput(page).fill('second quick question about nothing');
-  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Crop/]);
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Crop Image/]);
   release();
   await page.waitForTimeout(500);
-  await expect(suggestions(page).getByRole('option')).toHaveText([/Image Crop/]);
+  await expect(suggestions(page).getByRole('option')).toHaveText([/Crop Image/]);
   expect(calls).toHaveLength(2);
 });
 
@@ -304,34 +304,34 @@ test('favourites: star a tool, keep it after a reload, and manage, export and im
   await page.reload();
   await expect(page.getByRole('button', { name: 'In favourites' })).toHaveAttribute('aria-pressed', 'true');
   // Listed under Favourites in the sidebar, and on the home page.
-  await expect(page.locator('#side-favs').getByRole('link', { name: 'Text Stats' })).toHaveAttribute('href', '/text-stats');
+  await expect(page.locator('#side-favs').getByRole('link', { name: 'Word and Character Counter' })).toHaveAttribute('href', '/text-stats');
   await openPage(page, '/json-formatter');
   await page.getByRole('button', { name: 'Add to favourites' }).click();
   await openPage(page, '/uuid-generator');
   await page.getByRole('button', { name: 'Add to favourites' }).click();
   await openPage(page, '/');
-  await expect(page.locator('#fav-list').getByRole('link')).toHaveText([/Text Stats/, /JSON Formatter/, /UUID Generator/]);
+  await expect(page.locator('#fav-list').getByRole('link')).toHaveText([/Word and Character Counter/, /JSON Formatter/, /UUID Generator/]);
 
   await page.getByRole('link', { name: 'Manage →' }).click();
   await expect(page).toHaveURL('/favourites');
   const rows = page.locator('.manage-row .row-name');
-  await expect(rows).toHaveText(['Text Stats', 'JSON Formatter', 'UUID Generator']);
-  await page.getByRole('button', { name: 'Move Text Stats down' }).click();
-  await expect(rows).toHaveText(['JSON Formatter', 'Text Stats', 'UUID Generator']);
+  await expect(rows).toHaveText(['Word and Character Counter', 'JSON Formatter', 'UUID Generator']);
+  await page.getByRole('button', { name: 'Move Word and Character Counter down' }).click();
+  await expect(rows).toHaveText(['JSON Formatter', 'Word and Character Counter', 'UUID Generator']);
   await page.getByRole('button', { name: 'Move UUID Generator up' }).click();
-  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Text Stats']);
+  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Word and Character Counter']);
   expect(JSON.parse((await stored(page, 'favourites'))!)).toEqual(['json-formatter', 'uuid-generator', 'text-stats']);
 
   const saved = await download(page, () => page.getByRole('button', { name: 'Export as a file' }).click());
   expect(saved.name).toBe('gruntkit-favourites.json');
   expect(JSON.parse(saved.bytes.toString('utf8'))).toMatchObject({ format: 'gruntkit-favourites', favourites: ['json-formatter', 'uuid-generator', 'text-stats'] });
 
-  for (const name of ['JSON Formatter', 'UUID Generator', 'Text Stats']) await page.getByRole('button', { name: `Remove ${name} from favourites` }).click();
+  for (const name of ['JSON Formatter', 'UUID Generator', 'Word and Character Counter']) await page.getByRole('button', { name: `Remove ${name} from favourites` }).click();
   await expect(page.locator('.manage-list')).toContainText('No favourites yet');
   expect(await stored(page, 'favourites')).toBeNull();
   await page.getByLabel('Favourites file to import').setInputFiles({ name: 'gruntkit-favourites.json', mimeType: 'application/json', buffer: saved.bytes });
   await expect(page.getByText('Imported 3 new favourites from gruntkit-favourites.json.')).toBeVisible();
-  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Text Stats']);
+  await expect(rows).toHaveText(['JSON Formatter', 'UUID Generator', 'Word and Character Counter']);
   // A file that is not a favourites export is refused with a reason.
   await page.getByLabel('Favourites file to import').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
   await expect(page.getByText('This is not a Gruntkit favourites file.')).toBeVisible();
@@ -342,14 +342,14 @@ test('recently used: newest first, one removed with ×, all removed with Clear, 
   for (const path of ['/text-stats', '/stopwatch', '/json-formatter']) await openPage(page, path);
   await openPage(page, '/');
   const list = page.locator('#recent-list');
-  await expect(list.getByRole('link')).toHaveText([/JSON Formatter\s*Today/, /Stopwatch\s*Today/, /Text Stats\s*Today/]);
+  await expect(list.getByRole('link')).toHaveText([/JSON Formatter\s*Today/, /Stopwatch\s*Today/, /Word and Character Counter\s*Today/]);
   // The palette shows them before anything is typed.
   await page.keyboard.press('Control+k');
   await expect(palette(page).getByRole('option').first()).toHaveAttribute('data-id', 'json-formatter');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Remove Stopwatch from recent' }).click();
-  await expect(list.getByRole('link')).toHaveText([/JSON Formatter/, /Text Stats/]);
+  await expect(list.getByRole('link')).toHaveText([/JSON Formatter/, /Word and Character Counter/]);
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(list).toHaveText('Tools you open appear here.');
   expect(await stored(page, 'recent')).toBeNull();

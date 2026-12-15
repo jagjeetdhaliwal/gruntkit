@@ -138,8 +138,8 @@ test('links inside the site change the page without reloading it, and back and f
 
   await page.locator('main').getByRole('link', { name: 'text-stats' }).first().click();
   await expect(page).toHaveURL('/text-stats');
-  await expect(page.locator('main h1')).toHaveText('Text Stats');
-  await expect(page).toHaveTitle('Text Stats – Free Online · Gruntkit');
+  await expect(page.locator('main h1')).toHaveText('Word and Character Counter');
+  await expect(page).toHaveTitle('Word and Character Counter – Free Online · Gruntkit');
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'For agents' }).click();
   await expect(page).toHaveURL('/agents');
@@ -164,7 +164,7 @@ test('links inside the site change the page without reloading it, and back and f
   await expect(page.locator('main h1')).toHaveText('For agents');
   await page.goBack();
   await expect(page).toHaveURL('/text-stats');
-  await expect(page).toHaveTitle('Text Stats – Free Online · Gruntkit');
+  await expect(page).toHaveTitle('Word and Character Counter – Free Online · Gruntkit');
   await expect.poll(async () => (await head(page)).canonical).toBe(`${SITE}/text-stats`);
   await page.goForward();
   await expect(page).toHaveURL('/agents');
@@ -210,7 +210,7 @@ test('preset links and the "Also called" line are the same before and after the 
   const presets = page.locator('.presets a');
   await expect(presets).toHaveText(['kg to lbs Converter', 'lbs to kg Converter', 'Ounces to Grams Converter', 'Stone to kg Converter']);
   await openPage(page, '/json-format');
-  await expect(page.locator('.tool-intro > *')).toHaveText(['JSON Format', /^Pretty-print JSON/, 'Also called: JSON Formatter, JSON Beautifier.']);
+  await expect(page.locator('.tool-intro > *')).toHaveText(['JSON Formatter', /^Pretty-print JSON/, 'Also called: JSON Beautifier.']);
   await expect(page.locator('.also-called a')).toHaveCount(0);
   await expect(page.locator('.presets a')).toHaveText(['JSON Sort Keys']);
   // Search words are written as names, in the site's own spelling, by the page script as by the pre-built page.
@@ -265,7 +265,7 @@ test('an app left for another page stops what it was doing', async ({ page }) =>
 test('old #/ addresses move to the real ones', async ({ page }) => {
   await openPage(page, '/#/json-format');
   await expect(page).toHaveURL('/json-format');
-  await expect(page.locator('main h1')).toHaveText('JSON Format');
+  await expect(page.locator('main h1')).toHaveText('JSON Formatter');
   await openPage(page, '/#/pdf-screenshot');
   await expect(page).toHaveURL('/pdf-screenshot');
   await expect(page.locator('main h1')).toHaveText('PDF Screenshot');

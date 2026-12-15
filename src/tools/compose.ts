@@ -69,7 +69,7 @@ export const composeTools: Tool[] = [
   defineTool(contactSheet, { id: 'contact-sheet', name: 'Contact Sheet', category: 'images',
     description: 'Lay out many images as a grid of thumbnails on one sheet, optionally with file-name labels and a title; returns the sheet image and the cell positions.',
     keywords: ['thumbnails', 'overview', 'index sheet', 'proof sheet', 'grid', 'montage'] }),
-  defineTool(spriteSheet, { id: 'sprite-sheet-generator', name: 'Sprite Sheet', category: 'images',
+  defineTool(spriteSheet, { id: 'sprite-sheet-generator', name: 'Sprite Sheet Generator', category: 'images',
     description: 'Pack images into one PNG sprite sheet of equal cells (grid, single row or single column) and return it with each sprite\'s x, y, width and height and matching CSS background-position rules.',
     keywords: ['sprite', 'atlas', 'css sprites', 'game', 'texture', 'frames'] }),
 
@@ -142,7 +142,7 @@ export const composeTools: Tool[] = [
     keywords: ['laptop frame', 'device mockup', 'notebook', 'screenshot'] }), UNUSED_FRAME),
 
   // Icons and animation.
-  defineTool(iconSet, { id: 'favicon-generator', name: 'Favicon Set', category: 'images', preset: { mode: 'favicon' },
+  defineTool(iconSet, { id: 'favicon-generator', name: 'Favicon Generator', category: 'images', preset: { mode: 'favicon' },
     paramDescriptions: { sizes: 'Sizes inside favicon.ico, 1-256, comma-separated (default 16,32,48). The PNG favicons, touch icon and app icons are always made.', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent"; a colour is also the web manifest\'s theme colour.' },
     description: 'Make a website icon set from one image: favicon.ico (PNG-in-ICO, 16/32/48 by default), PNG favicons at 16, 32 and 48, a 180 px touch icon on white, 192 and 512 px icons and a web manifest, plus the HTML link tags.',
     keywords: ['favicon', 'ico', 'apple-touch-icon', 'web manifest', 'site icon', 'pwa'] }),
@@ -153,7 +153,7 @@ export const composeTools: Tool[] = [
     paramDescriptions: { sizes: 'Sizes inside the .ico, 1-256, comma-separated (default 16,32,48).', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent".' },
     description: 'Convert an image to a single .ico file holding one PNG-compressed image per requested size (16, 32 and 48 px by default, up to 256); returns the .ico.',
     keywords: ['ico', 'icon', 'favicon.ico', 'windows icon', 'convert'] }),
-  defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Sizes', category: 'images', preset: { mode: 'app', name: '' },
+  defineTool(iconSet, { id: 'app-icon-generator', name: 'App Icon Generator', category: 'images', preset: { mode: 'app', name: '' },
     paramDescriptions: { sizes: 'Square PNG sizes in pixels, comma-separated, 1-2048 (default 48,72,96,120,144,152,167,180,192,512,1024).', background: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent". With transparent, the iOS and App Store sizes (120, 152, 167, 180, 1024) are still put on white if the artwork has clear areas, since those icons must be opaque.' },
     description: 'Resize one square image into a set of PNG icons, by default 48, 72, 96, 144 and 192 (Android launcher densities), 120, 152, 167 and 180 (iOS home screen), 512 and 1024 (store listings); sizes can be overridden. iOS and App Store sizes are made opaque. Returns one PNG per size.',
     keywords: ['app icon', 'ios', 'android', 'launcher icon', 'pwa', 'resize'] }),
@@ -188,7 +188,7 @@ export const composeTools: Tool[] = [
   social('linkedin-banner-image', 'LinkedIn Banner Image', 'linkedin-banner', 'a LinkedIn profile background banner', ['linkedin', 'cover', 'header', 'background']),
   social('linkedin-post-image', 'LinkedIn Post Image', 'linkedin-post', 'a LinkedIn link or post image', ['linkedin', 'share image', 'feed']),
   social('og-image-maker', 'Open Graph Image', 'og-image', 'the usual Open Graph link-preview size', ['og:image', 'open graph', 'link preview', 'meta', 'share card']),
-  social('profile-picture-maker', 'Profile Picture', 'profile', 'a square avatar (set shape to circle for a round one with transparent corners)', ['avatar', 'pfp', 'profile photo', 'circle', 'square']),
+  social('profile-picture-maker', 'Profile Picture Maker', 'profile', 'a square avatar (set shape to circle for a round one with transparent corners)', ['avatar', 'pfp', 'profile photo', 'circle', 'square']),
   social('x-header-image', 'X / Twitter Header Image', 'x-header', 'a 3:1 X (Twitter) profile header', ['twitter', 'x', 'header', 'banner', 'cover']),
   social('x-post-image', 'X / Twitter Post Image', 'x-post', 'a 16:9 X (Twitter) post image', ['twitter', 'x', 'tweet', 'post', '16:9']),
   social('youtube-banner-image', 'YouTube Banner Image', 'youtube-banner', 'YouTube channel art (keep key content in the central 1546x423 area, which is all that phones show; saved as JPEG by default, since YouTube takes banners up to 6 MB)', ['youtube', 'channel art', 'banner', 'cover']),

@@ -11,13 +11,13 @@ import { fileSizes } from '../engines/files/sizes.ts';
 import { zipCreate, zipRead } from '../engines/files/zip.ts';
 
 export const filesTools: Tool[] = [
-  defineTool(zipCreate, { id: 'zip-create', name: 'ZIP Create', category: 'files',
+  defineTool(zipCreate, { id: 'zip-create', name: 'Create ZIP File', category: 'files',
     description: 'Pack the given files into one ZIP archive (deflate, level 0-9) and return it; entry timestamps are fixed at 1980-01-01 so the same files always give the same archive.',
     keywords: ['zip', 'archive', 'compress', 'pack', 'bundle'] }),
-  defineTool(zipRead, { id: 'zip-extract', name: 'ZIP Extract', category: 'files', preset: { mode: 'extract' },
+  defineTool(zipRead, { id: 'zip-extract', name: 'Extract ZIP File', category: 'files', preset: { mode: 'extract' },
     description: 'Extract the files from a ZIP archive, all of them or those matching a path pattern, checking each against its recorded size and CRC-32; returns the files under flat names (folders are not recreated).',
     keywords: ['unzip', 'zip', 'archive', 'decompress', 'unpack'] }),
-  defineTool(zipRead, { id: 'zip-browser', name: 'ZIP List', category: 'files', preset: { mode: 'list' },
+  defineTool(zipRead, { id: 'zip-browser', name: 'View ZIP Contents', category: 'files', preset: { mode: 'list' },
     description: 'List the contents of a ZIP archive without extracting it: each entry\'s path, size, compressed size, method, modified time, CRC-32 and whether it is encrypted, plus totals.',
     keywords: ['zip', 'archive', 'list', 'contents', 'entries', 'unzip -l'] }),
 
@@ -39,7 +39,7 @@ export const filesTools: Tool[] = [
   defineTool(duplicateFiles, { id: 'duplicate-files', name: 'Duplicate File Finder', category: 'files',
     description: 'Find files with identical content among the given files, whatever their names: groups them by SHA-256, confirms byte for byte, and reports each group with the space the extra copies take. Takes files, not a folder path.',
     keywords: ['duplicates', 'dedupe', 'identical files', 'same content'] }),
-  defineTool(fileCompare, { id: 'file-compare', name: 'File Compare', category: 'files',
+  defineTool(fileCompare, { id: 'file-compare', name: 'Compare Files', category: 'files',
     description: 'Compare two files byte for byte: whether they are identical, the offset of the first difference, how many bytes differ, the size difference, both SHA-256 hashes and a list of the first differing offsets with each file\'s byte in hex.',
     keywords: ['binary diff', 'cmp', 'identical', 'compare files', 'byte diff'] }),
   defineTool(hexDumpEngine, { id: 'hex-dump', name: 'Hex Dump', category: 'files',
@@ -49,7 +49,7 @@ export const filesTools: Tool[] = [
   defineTool(fontInspect, { id: 'font-inspector', name: 'Font Inspector', category: 'design',
     description: 'Read the metadata of a TTF, OTF, TTC, WOFF or WOFF2 font from its tables: family, style and version names, glyph count, number of mapped characters, units per em, ascender/descender metrics, weight and width class, bold/italic/monospaced flags, embedding permission and variation axes.',
     keywords: ['font metadata', 'ttf', 'otf', 'woff', 'woff2', 'glyphs', 'typeface', 'opentype'] }),
-  defineTool(fileHash, { id: 'file-hash', name: 'File Hash', category: 'security',
+  defineTool(fileHash, { id: 'file-hash', name: 'File Hash Calculator', category: 'security',
     description: 'Compute the MD5, SHA-1, SHA-256, SHA-384, SHA-512 or CRC-32 checksum of one or more files as lower-case hex in the "<checksum>  <name>" layout of sha256sum, and optionally verify it against an expected value.',
     keywords: ['checksum', 'sha256sum', 'md5sum', 'crc32', 'verify download', 'integrity'] }),
   defineTool(imageBase64, { id: 'image-to-base64', name: 'Image to Base64', category: 'images',

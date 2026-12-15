@@ -42,7 +42,7 @@ function picks(kind: Kind, name: string): Pick[] {
   if (mime === 'text/html') return [['html-to-markdown', 'To Markdown'], ['html-formatter', 'Format'], ['strip-html-tags', 'Plain text']];
   if (mime.startsWith('text/') && has('csv')) return [['csv-to-json', 'To JSON'], ['csv-analyzer', 'Check the columns'], ['csv-cleaner', 'Clean up']];
   if (mime.startsWith('text/') && has('md', 'markdown')) return [['markdown-to-html', 'To HTML'], ['markdown-to-pdf', 'To PDF'], ['markdown-toc', 'Table of contents']];
-  if (mime.startsWith('text/')) return [['word-counter', 'Count words'], ['text-cleaner', 'Clean up'], ['remove-duplicate-lines', 'Remove duplicate lines'], ['case-converter', 'Change case']];
+  if (mime.startsWith('text/')) return [['word-counter', 'Count words'], ['text-cleaner', 'Clean up'], ['remove-duplicate-lines', 'Remove duplicate lines'], ['case-convert', 'Change case']];
   return [];
 }
 

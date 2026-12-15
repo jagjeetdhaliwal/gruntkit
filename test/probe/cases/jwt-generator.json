@@ -173,7 +173,7 @@
     "secret": "s"
    },
    "expect": {
-    "error": "use JWT Decode"
+    "error": "use JWT Decoder"
    },
    "source": "added after the by-hand review (2026-12-14)"
   }

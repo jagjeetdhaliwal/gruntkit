@@ -66,7 +66,7 @@ export const TRANSCRIPT: { params: { name: string; arguments: Record<string, unk
     params: { name: 'describe_tool', arguments: { tool: 'hash-sha256' } },
     text: `{
   "tool": "hash-sha256",
-  "name": "SHA-256 Hash",
+  "name": "SHA-256 Hash Generator",
   "description": "Compute the SHA-256 digest of text, as hex.",
   "category": "security",
   "arguments": {

@@ -190,7 +190,7 @@ export const jsonLines: Engine = {
       try {
         items.push(parseExact(line));
       } catch (error) {
-        const pretty = /^\s*[[{]\s*$/.test(line) ? '. Each value must be on a single line; this looks like pretty-printed JSON (use JSON Format to minify it first)' : '';
+        const pretty = /^\s*[[{]\s*$/.test(line) ? '. Each value must be on a single line; this looks like pretty-printed JSON (use JSON Formatter to minify it first)' : '';
         throw new ToolError(`Line ${i + 1}: ${(error as Error).message}${pretty}`);
       }
     });

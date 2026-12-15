@@ -143,7 +143,7 @@ export const jwtSign: Engine = {
     if (claims === '') throw new ToolError('Enter the claims as a JSON object, such as {"sub":"123","exp":1767225600}');
     // Three dot-separated Base64URL parts: a token pasted where its claims belong.
     if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(claims)) {
-      throw new ToolError('This is already a JWT, not a JSON payload; use JWT Decode to read its claims, then paste them here to sign them again');
+      throw new ToolError('This is already a JWT, not a JSON payload; use JWT Decoder to read its claims, then paste them here to sign them again');
     }
     const payload = jsonObject(input, 'input');
     for (const claim of ['exp', 'nbf', 'iat']) {

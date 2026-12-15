@@ -110,7 +110,7 @@ export const removeObjectApp: WebApp = {
         if (scope.done) return;
         // Refused now, before any painting, rather than when Remove is pressed.
         if (surface.width * surface.height > MAX_MODEL_PIXELS) {
-          status.replaceChildren(`The picture is ${surface.width} x ${surface.height} pixels; this tool takes up to ${MAX_MODEL_PIXELS / 1e6} million pixels. Make it smaller first with `, h('a', { href: '/image-resize', textContent: 'Image Resize' }), '.');
+          status.replaceChildren(`The picture is ${surface.width} x ${surface.height} pixels; this tool takes up to ${MAX_MODEL_PIXELS / 1e6} million pixels. Make it smaller first with `, h('a', { href: '/image-resize', textContent: 'Resize Image' }), '.');
           status.dataset.state = 'error';
           return;
         }

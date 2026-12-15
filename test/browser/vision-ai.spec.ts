@@ -52,8 +52,8 @@ test('remove-object refuses a photo over 24 million pixels as soon as it is chos
   await openPage(page, '/remove-object');
   const status = page.locator('.app [role=status]').first();
   await page.getByLabel('Photo', { exact: true }).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: makePng(5000, 4900) });
-  await expect(status).toHaveText('The picture is 5000 x 4900 pixels; this tool takes up to 24 million pixels. Make it smaller first with Image Resize.', { timeout: 30_000 });
-  await expect(status.getByRole('link', { name: 'Image Resize' })).toHaveAttribute('href', '/image-resize');
+  await expect(status).toHaveText('The picture is 5000 x 4900 pixels; this tool takes up to 24 million pixels. Make it smaller first with Resize Image.', { timeout: 30_000 });
+  await expect(status.getByRole('link', { name: 'Resize Image' })).toHaveAttribute('href', '/image-resize');
   await expect(page.locator('canvas.ai-paint')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Remove' })).toBeDisabled();
 });

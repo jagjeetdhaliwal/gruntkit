@@ -213,9 +213,10 @@ test('a long pandoc.wasm conversion runs on its own thread and never stalls the 
     let last = performance.now();
     const timer = setInterval(() => { const now = performance.now(); worstGap = Math.max(worstGap, now - last); last = now; ticks++; }, 5);
     const started = performance.now();
-    const result = await runTool(tool('markdown-to-latex'), { input: long }, platform);
+    // The timer is stopped whatever happens: left running after a failed conversion, it keeps this file's process
+    // alive for ever, and the whole test run waits on it instead of reporting the failure.
+    const result = await runTool(tool('markdown-to-latex'), { input: long }, platform).finally(() => clearInterval(timer));
     const took = performance.now() - started;
-    clearInterval(timer);
     assert.match(result.text, /\\subsection\{Part 19999\}/);
     // The conversion takes a while, and timers kept firing on the main thread the whole time.
     assert.ok(took > 200, `the conversion took only ${took.toFixed(0)} ms, too short to show anything`);

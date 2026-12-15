@@ -136,7 +136,7 @@ function readTarOf(tar: Uint8Array, compression: string): TarEntry[] {
     return readTar(tar);
   } catch (error) {
     if (!(error instanceof ToolError) || !/^This is not a TAR archive/.test(error.message)) throw error;
-    if (tar[0] === 0x50 && tar[1] === 0x4b && !compression) throw new ToolError('This is a ZIP archive, not a TAR: open it with ZIP Extract (zip-extract)');
+    if (tar[0] === 0x50 && tar[1] === 0x4b && !compression) throw new ToolError('This is a ZIP archive, not a TAR: open it with Extract ZIP File (zip-extract)');
     if (compression === 'gzip') throw new ToolError('This is a gzip-compressed file, not a TAR: unpack it with Gzip Compress and Decompress (gzip-tool)');
     if (compression) throw new ToolError(`This is a ${compression}-compressed file, not a TAR: unpack it with Open XZ and BZ2 Files (xz-bz2-extract)`);
     throw error;

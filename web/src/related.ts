@@ -551,7 +551,7 @@ interface Named { id: string; name: string; description: string; keywords: reado
 
 /**
  * The other names a tool or app goes by, for the "Also called" line under its intro: the names of the pages that
- * are only another name for it (JSON Formatter for JSON Format), then those of its search words that read as a
+ * are only another name for it (Image Compressor for Compress Image), then those of its search words that read as a
  * name, written as names (asName). Anything its own name or intro already says is left out, as are a name that
  * only repeats one already taken, the name of another page, a search word that is the tool's conversion the
  * other way round, and a name that claims what the tool does not do (NOT_NAMES, notNamesOf); the list stops at

@@ -102,7 +102,7 @@ export async function encodeJxl(pixels: Pixels, options: { quality: number; loss
   const limit = jxlPixelLimit(options.effort);
   const megapixels = (n: number) => Math.round(n / 1e5) / 10;
   if (pixels.width * pixels.height > limit) {
-    const lower = options.effort >= 8 && pixels.width * pixels.height <= jxlPixelLimit(7) ? ' Use effort 7 or lower, or make it smaller first.' : ' Make it smaller first with Image Resize.';
+    const lower = options.effort >= 8 && pixels.width * pixels.height <= jxlPixelLimit(7) ? ' Use effort 7 or lower, or make it smaller first.' : ' Make it smaller first with Resize Image.';
     throw new ToolError(`This ${pixels.width} x ${pixels.height} image is ${megapixels(pixels.width * pixels.height)} megapixels; the JPEG XL encoder here runs out of memory above ${megapixels(limit)} megapixels at effort ${options.effort}.${lower}`);
   }
   const encoder = await need(platform, 'libraries').jxlEncoder();
@@ -279,7 +279,7 @@ export async function decodeWithMagick(bytes: Uint8Array, name: string, kind: Ma
   const what = kind === 'raw' ? 'a camera raw file' : kind === 'exr' ? 'OpenEXR' : 'a GIMP XCF file';
   // Say what a file plainly is before handing it over: ImageMagick's own errors are internal codes.
   const other = plainImage(bytes);
-  if (kind === 'raw' && other) throw new ToolError(`${name} is a ${other} image, not a camera raw file, so it needs no developing; Image Convert changes its format`);
+  if (kind === 'raw' && other) throw new ToolError(`${name} is a ${other} image, not a camera raw file, so it needs no developing; Image Converter changes its format`);
   const head = String.fromCharCode(...bytes.subarray(0, 9));
   if (kind === 'xcf' && head !== 'gimp xcf ') throw new ToolError(`${name} is not a GIMP file${other ? ` (it is a ${other} image)` : ' (it does not start with "gimp xcf")'}`);
   if (kind === 'exr' && !(bytes[0] === 0x76 && bytes[1] === 0x2f && bytes[2] === 0x31 && bytes[3] === 0x01)) throw new ToolError(`${name} is not an OpenEXR file${other ? ` (it is a ${other} image)` : ' (it does not start with the OpenEXR signature)'}`);

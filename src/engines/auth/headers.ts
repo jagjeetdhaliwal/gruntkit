@@ -27,7 +27,7 @@ export const basicAuth: Engine = {
     const scheme = /^([A-Za-z][\w.+-]*)\s+\S/.exec(value)?.[1];
     if (scheme && scheme.toLowerCase() !== 'basic') {
       const jwt = /^bearer$/i.test(scheme) && /^\S+\s+[\w-]+\.[\w-]+\.[\w-]*$/.test(value);
-      throw new ToolError(`This is a ${scheme} ${/^bearer$/i.test(scheme) ? 'token' : 'header'}, not Basic credentials${jwt ? '; it is a JWT, which JWT Decode reads' : ''}`);
+      throw new ToolError(`This is a ${scheme} ${/^bearer$/i.test(scheme) ? 'token' : 'header'}, not Basic credentials${jwt ? '; it is a JWT, which JWT Decoder reads' : ''}`);
     }
     const raw = value.replace(/^Basic\s+/i, '');
     if (!raw) throw new ToolError('header is empty; paste "Authorization: Basic ..." to decode');

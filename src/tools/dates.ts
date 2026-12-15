@@ -8,13 +8,13 @@ import { chineseZodiac, zodiacSign } from '../engines/dates/zodiac.ts';
 
 export const datesTools: Tool[] = [
   // Counting days
-  defineTool(daysUntil, { id: 'days-until', name: 'Days Until', category: 'utilities',
+  defineTool(daysUntil, { id: 'days-until', name: 'Days Until Calculator', category: 'utilities',
     description: 'Count the days, weeks and weekdays from today (or another day) to a date or to the next Christmas, Easter, New Year, Ramadan, Chinese New Year and other holidays.',
     keywords: ['how many days until', 'days to christmas', 'countdown', 'weeks until', 'days left', 'sleeps until'] }),
-  defineTool(dayOfWeek, { id: 'day-of-week', name: 'Day of the Week', category: 'utilities',
+  defineTool(dayOfWeek, { id: 'day-of-week', name: 'Day of the Week Calculator', category: 'utilities',
     description: 'Find the weekday of any date, with the Doomsday rule worked step by step, and the next years in which the same day and month fall on that weekday again.',
     keywords: ['what day was i born', 'weekday', 'which day', 'doomsday rule', 'day of the week calculator'] }),
-  defineTool(dayOfYear, { id: 'day-of-year', name: 'Day of the Year', category: 'utilities',
+  defineTool(dayOfYear, { id: 'day-of-year', name: 'Day of the Year Calculator', category: 'utilities',
     description: 'Day number of a date in its year (or the date of a day number), days left, the ordinal date, the YYDDD "Julian" date, the Julian Day Number and the Modified Julian Date.',
     keywords: ['day number', 'julian date', 'ordinal date', 'yyddd', 'julian day', 'mjd', 'what day of the year'] }),
   defineTool(leapYear, { id: 'leap-year-checker', name: 'Leap Year Checker', category: 'utilities',
@@ -39,7 +39,7 @@ export const datesTools: Tool[] = [
   defineTool(sunTimes, { id: 'sunrise-sunset', name: 'Sunrise and Sunset Times', category: 'utilities',
     description: 'Sunrise, sunset, solar noon, day length, twilight and golden and blue hours for a city or coordinates on any date, computed with the NOAA solar equations.',
     keywords: ['sunrise', 'sunset', 'daylight', 'twilight', 'dawn', 'dusk', 'day length', 'golden hour', 'solar noon'] }),
-  defineTool(moonPhase, { id: 'moon-phase', name: 'Moon Phase', category: 'utilities',
+  defineTool(moonPhase, { id: 'moon-phase', name: 'Moon Phase Calculator', category: 'utilities',
     description: 'The Moon\'s phase, lit fraction and age on a date, and the times of coming new, quarter and full moons or all of a year\'s, by Meeus\'s algorithms. Covers the years 1900 to 2100.',
     keywords: ['full moon', 'new moon', 'lunar phase', 'moon calendar', 'when is the next full moon', 'moon tonight'] }),
 

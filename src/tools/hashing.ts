@@ -7,7 +7,7 @@ import { pbkdf2, scrypt } from '../engines/hashing/kdf.ts';
 import { sriHash } from '../engines/hashing/sri.ts';
 
 export const hashingTools: Tool[] = [
-  defineTool(blakeHash, { id: 'hash-blake3', name: 'BLAKE3 / BLAKE2 Hash', category: 'developer',
+  defineTool(blakeHash, { id: 'hash-blake3', name: 'BLAKE3 and BLAKE2 Hash Generator', category: 'developer',
     description: 'Hash text or hex with BLAKE3, BLAKE2b or BLAKE2s, at any digest length they allow, optionally keyed (a MAC) or, for BLAKE3, in key-derivation mode with a context string.',
     keywords: ['b3sum', 'b2sum', 'blake2b', 'blake2s', 'fast hash', 'checksum'] }),
   defineTool(checksum, { id: 'crc32-checksum', name: 'CRC-32 / CRC-16 / Adler-32 Checksum', category: 'developer',
