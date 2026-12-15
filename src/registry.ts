@@ -74,6 +74,11 @@ export interface Engine {
   /** Set when `run` returns `files`; adapters then offer a place to save them. */
   outputsFiles?: boolean;
   /**
+   * Set when a run fetches data over the network without an `online` param being switched on (exchange rates).
+   * The MCP server says so in the tool's annotations; see `usesNetwork`.
+   */
+  network?: boolean;
+  /**
    * How the web page shows the result text. `pre`: lines are never wrapped (ASCII art, which wrapping scatters);
    * `sans`: a proportional font, for text the code font draws badly (stacked combining marks).
    * `crisp`: image previews are scaled without smoothing, so dithering and pixel blocks stay visible.
@@ -260,3 +265,6 @@ export function inputSchema(tool: Tool) {
   }
   return { type: 'object' as const, properties, required, additionalProperties: false };
 }
+
+/** Whether a run of this engine can reach the network: it fetches data itself, or has a param that sends something when switched on. */
+export const usesNetwork = (engine: Engine): boolean => engine.network === true || Object.values(engine.params).some((param) => param.online === true);

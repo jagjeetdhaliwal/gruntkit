@@ -10,6 +10,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { toolsListLine } from '../scripts/measure-mcp-listing.ts';
 import { VERSION } from '../src/catalog.ts';
 import { listingBytes } from '../src/mcp.ts';
+import { usesNetwork } from '../src/registry.ts';
 import { searchTools } from '../src/search.ts';
 import { tools } from '../src/tools.ts';
 import { BYTES_PER_TOKEN, TRANSCRIPT } from '../web/src/agents-view.ts';
@@ -52,6 +53,8 @@ test('the MCP server lists three lookup tools by default and they work', async (
     const { tools: listed } = await client.listTools();
     assert.deepEqual(listed.map((tool) => tool.name), ['search_tools', 'describe_tool', 'run_tool']);
     assert.ok(JSON.stringify(listed).length < 4000);
+    // Looking tools up touches nothing outside; running one can, because a few tools fetch data.
+    assert.deepEqual(listed.map((tool) => tool.annotations?.openWorldHint), [false, false, true]);
 
     assert.match(text(await client.callTool({ name: 'search_tools', arguments: { query: 'sha256' } })), /^hash-sha256: /m);
     const described = JSON.parse(text(await client.callTool({ name: 'describe_tool', arguments: { tool: 'hash-sha256' } })));
@@ -88,6 +91,11 @@ test('--tools lists chosen tools directly and --all lists every tool', async () 
     const names = (await all.listTools()).tools.map((tool) => tool.name);
     assert.equal(names.length, tools.length);
     assert.ok(!names.includes('run_tool'));
+    // Listed one by one, only the tools that can reach the network say so: the three that fetch exchange rates,
+    // and the password checker, whose breach check is a param marked `online`.
+    const openWorld = (await all.listTools()).tools.filter((tool) => tool.annotations?.openWorldHint !== false).map((tool) => tool.name).sort();
+    assert.deepEqual(openWorld, ['currency-chart', 'currency-converter', 'historical-exchange-rates', 'password-strength-checker']);
+    assert.deepEqual(tools.filter((tool) => usesNetwork(tool.engine)).map((tool) => tool.id).sort(), openWorld);
     // No lookup tools are listed, so the instructions must not send the model to them.
     assert.doesNotMatch(all.getInstructions() ?? '', /search_tools|describe_tool|run_tool/);
     assert.match(all.getInstructions() ?? '', /Every tool is listed under its own id/);

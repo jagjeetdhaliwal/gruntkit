@@ -7,7 +7,7 @@ import { VERSION } from './catalog.ts';
 import { saveOutputs } from './node/files.ts';
 import { runOnNode, OUTPUT_DIR } from './node/run.ts';
 import { unexpectedMessage } from './errors.ts';
-import { CATEGORIES, inputSchema, ToolError, type Tool } from './registry.ts';
+import { CATEGORIES, inputSchema, ToolError, usesNetwork, type Tool } from './registry.ts';
 import { examples } from './examples/index.ts';
 import { searchTools } from './search.ts';
 import { aliasesOf, resolveTool, tools } from './tools.ts';
@@ -25,7 +25,8 @@ const direct = (tool: Tool) => ({
   title: tool.name,
   description: tool.description,
   inputSchema: mcpSchema(tool),
-  annotations: { readOnlyHint: !tool.engine.outputsFiles, destructiveHint: false, openWorldHint: false },
+  // Open-world only where a run can reach the network: fetching exchange rates, or a breach check that is switched on.
+  annotations: { readOnlyHint: !tool.engine.outputsFiles, destructiveHint: false, openWorldHint: usesNetwork(tool.engine) },
 });
 
 // With over a thousand tools, listing each one puts more than a megabyte of JSON Schema, over 300,000 tokens,
@@ -61,7 +62,7 @@ const gateway = () => [
   {
     name: RUN,
     title: 'Run a Gruntkit tool',
-    description: `Run a tool by id with its arguments. Runs locally and is deterministic. File parameters take local paths; tools that produce files save them (never overwriting) and report the paths.`,
+    description: `Run a tool by id with its arguments. Tools run on this machine; the few that fetch data (exchange rates, a breach check that is off unless asked for) say so in their description. File parameters take local paths; tools that produce files save them (never overwriting) and report the paths.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -71,7 +72,8 @@ const gateway = () => [
       required: ['tool'],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    // It runs any tool, and a few of them reach the network, so it cannot promise a closed world.
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
 ];
 

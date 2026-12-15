@@ -250,6 +250,7 @@ const AMOUNT_PARAM: Param = { type: 'number', default: 1, description: 'How much
 
 export const currencyConvert: Engine = {
   id: 'currency-convert',
+  network: true,
   params: { amount: AMOUNT_PARAM, from: FROM_PARAM, to: TO_PARAM, rates: RATES_PARAM },
   async run(args, platform) {
     const table = await dayTable(args, platform, '');
@@ -264,6 +265,7 @@ export const currencyConvert: Engine = {
 
 export const historicalRates: Engine = {
   id: 'currency-historical',
+  network: true,
   params: {
     date: { type: 'string', required: true, description: `The day, as YYYY-MM-DD, from ${FIRST_RATES_DATE} to today. On a weekend or holiday the last published rate is used.` },
     amount: AMOUNT_PARAM, from: FROM_PARAM, to: TO_PARAM, rates: RATES_PARAM,
@@ -297,6 +299,7 @@ export function pairSeries(series: SeriesTable, from: string, to: string): { dat
 
 export const currencyChart: Engine = {
   id: 'currency-chart',
+  network: true,
   params: {
     from: FROM_PARAM,
     to: { type: 'string', default: 'EUR', description: 'The currency to price it in, such as EUR.' },
