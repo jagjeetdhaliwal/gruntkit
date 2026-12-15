@@ -5,7 +5,7 @@ import { qText } from '../src/engines/calc/exact.ts';
 import { factorise } from '../src/engines/calc/numeric.ts';
 import { normalCdf, normalQuantile, normalSf } from '../src/engines/calc/probability.ts';
 import { getTool, runTool, ToolError } from '../src/index.ts';
-import { normalise, quadrature } from '../src/engines/calc/cas.ts';
+import { normalise, quadrature, SYMBOLIC_STOPPED, syntaxProblem } from '../src/engines/calc/cas.ts';
 import { nodeSymbolic } from '../src/node/symbolic.ts';
 
 const data = async (id: string, args: Record<string, unknown>) => (await runTool(getTool(id)!, args)).data as Record<string, any>;
@@ -133,6 +133,74 @@ test('symbolic maths: input is normalised and anything outside algebra is refuse
   assert.throws(() => normalise('x; drop'), ToolError);
   assert.throws(() => normalise('setVar(x)'), /not a function/);
   assert.throws(() => normalise('f(1,2)'), ToolError);
+  // 2e+x is 2*e + x: nerdamer reads "2e+" as a number in scientific notation with no digits and makes it 0.2.
+  assert.equal(normalise('2e+x'), '2*e+x');
+  assert.equal(normalise('x-1.5e-(y)'), 'x-1.5*e-(y)');
+  assert.equal(normalise('2e+3x + 1e-2'), '2e+3x + 1e-2');
+  assert.equal(normalise('x2e+y'), 'x2e+y');
+});
+
+test('symbolic maths: what is wrong with the way an expression is written is said in plain words', () => {
+  const problems: [text: string, problem: string | undefined][] = [
+    ['x^2*sin(x)', undefined], ['2x(x+1)(x-1)', undefined], ['2 pi x', undefined], ['-x^-2 + +3', undefined], ['x!! + 3!', undefined], ['sin x + sqrt 2', undefined], ['1e3x + .5 + 5.', undefined], ['((x))', undefined],
+    ['x 2', '"x 2" has two values with nothing between them; put an operator such as * between them'],
+    ['hello world 12', '"world 12" has two values with nothing between them; put an operator such as * between them'],
+    ['2 3', '"2 3" has two values with nothing between them; put an operator such as * between them'],
+    ['pi.5', '"pi.5" has two values with nothing between them; put an operator such as * between them'],
+    ['sin.5', '"sin.5" has two values with nothing between them; put an operator such as * between them'],
+    ['1..2', '"1..2" is not a number'], ['x.y', '"." is not a number'], ['2.5.1+x', '"2.5.1" is not a number'],
+    ['x+*2', '"+*" has two operators with no value between them'], ['x^^2', '"^^" has two operators with no value between them'], ['x / * y', '"/ *" has two operators with no value between them'],
+    ['*x', 'it starts with "*", which needs a value before it'], ['(^2)', '"^" straight after "(" has no value before it'],
+    ['x+', 'it ends with "+", which needs a value after it'], ['x^', 'it ends with "^", which needs a value after it'], ['x*-', 'it ends with "-", which needs a value after it'],
+    ['(x', 'a "(" is never closed'], ['sin((x+1)', 'a "(" is never closed'], ['((x', '2 of its "(" are never closed'],
+    ['x)', 'there is a ")" with no "(" before it'], ['(x))+(1', 'there is a ")" with no "(" before it'],
+    ['()', 'the brackets "()" have nothing in them'], ['sin()', 'the brackets "sin()" have nothing in them'], ['7()', 'the brackets "()" have nothing in them'],
+    ['(x+)', '"+" has no value after it, before the ")"'], ['!x', '"!" needs a value before it'], ['x*!', '"!" needs a value before it'],
+    ['sin^2(x)', '"sin" is a function and needs a value in brackets after it, as in sin(x); write a power after the brackets, as in sin(x)^2'],
+    ['x*cos', '"cos" is a function and needs a value in brackets after it, as in cos(x)'], ['log + 1', '"log" is a function and needs a value in brackets after it, as in log(x)'],
+  ];
+  for (const [text, problem] of problems) assert.equal(syntaxProblem(text), problem, text);
+  assert.throws(() => normalise('x+*2', 'lower limit'), { name: 'ToolError', message: 'The lower limit is not a well-formed expression: "+*" has two operators with no value between them' });
+});
+
+test('symbolic maths: nothing the algebra library says or throws is passed on', async () => {
+  const P = 'The expression is not a well-formed expression: ';
+  const NO_VALUE = 'The expression is undefined: a function in it is used where it has no value, as tan is at pi/2 or a factorial at -1';
+  const OWN = (word: string) => `"${word}" cannot stand before a value in the expression: the algebra engine reads it as a function or operator of its own; write ${word}*... to multiply, or use another name`;
+  // Each of these left the tool as the library's own error, or a TypeError from inside it, before.
+  const refusals: [id: string, args: Record<string, unknown>, message: string][] = [
+    ['derivative-calculator', { expression: 'hello world 12' }, `${P}"world 12" has two values with nothing between them; put an operator such as * between them`],
+    ['integral-calculator', { expression: '0--pi.5', variable: 'a' }, `${P}"pi.5" has two values with nothing between them; put an operator such as * between them`],
+    ['simplify-expression', { expression: '2 3', operation: 'expand' }, `${P}"2 3" has two values with nothing between them; put an operator such as * between them`],
+    ['limit-calculator', { expression: 'e 2', approaches: '3!' }, `${P}"e 2" has two values with nothing between them; put an operator such as * between them`],
+    ['derivative-calculator', { expression: 'csc(0)+t-a^(0)', variable: 't', order: 2 }, NO_VALUE],
+    ['integral-calculator', { expression: 'tan(atanh(-1))' }, NO_VALUE],
+    ['limit-calculator', { expression: 'atanh(cos(0))', variable: 't', approaches: 'sin(1)', direction: 'right' }, NO_VALUE],
+    ['simplify-expression', { expression: '(-1)!' }, NO_VALUE],
+    ['simplify-expression', { expression: 'ln(csc(0.5^0))', operation: 'factor' }, 'The algebra engine could not work with the expression as it is written; writing it another way may help, such as 1/2 for 0.5'],
+    ['integral-calculator', { expression: '100in-f-x', variable: 'a' }, '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name'],
+    ['derivative-calculator', { expression: 'x in y' }, '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name'],
+    ['derivative-calculator', { expression: 'not x' }, OWN('not')],
+    ['derivative-calculator', { expression: 'step x' }, OWN('step')],
+    ['simplify-expression', { expression: 't and -x' }, '"and" cannot be a name in the expression: the algebra engine reads it as a function or operator of its own; use another name'],
+    ['simplify-expression', { expression: '0^0+x' }, 'The expression is undefined: it raises 0 to the power 0'],
+    ['simplify-expression', { expression: '100000!' }, 'The expression cannot be worked with: a number in it is too large or too long to work with (such as the factorial of a number over 25000, or a power with thousands of digits), or it nests too deeply'],
+    ['derivative-calculator', { expression: 'x*2^(1e-4000)' }, 'The expression cannot be worked with: a number in it is too large or too long to work with (such as the factorial of a number over 25000, or a power with thousands of digits), or it nests too deeply'],
+    ['derivative-calculator', { expression: 'tan(x)', at: 'pi/2' }, 'The derivative, sec(x)^2, is not defined at x = pi/2: a function in it has no value there'],
+    ['derivative-calculator', { expression: 'x^2', at: '1/0' }, 'The point is undefined: it divides by zero'],
+    // Past the reading: the library stops partway through its own working.
+    ['integral-calculator', { expression: 'acosh(x)/x^sqrt(3)^2*x' }, 'The algebra engine could not integrate this expression, so no answer is given'],
+  ];
+  for (const [id, args, message] of refusals) {
+    await assert.rejects(runTool(getTool(id)!, args), (error: unknown) => error instanceof ToolError && error.message === message, `${id} ${JSON.stringify(args)}`);
+  }
+  // A worker that fails for a reason of its own (here, a job it has no code for) says so in fixed words, not Node's.
+  await assert.rejects(nodeSymbolic('unknown' as never, {}), { name: 'ToolError', message: SYMBOLIC_STOPPED });
+  // What reads as plain algebra still does, and what the library misread is read right.
+  assert.equal((await data('derivative-calculator', { expression: 'alpha beta', variable: 'alpha' })).result, 'beta');
+  assert.equal((await data('derivative-calculator', { expression: 'sin x' })).result, 'cos(x)');
+  assert.equal((await data('derivative-calculator', { expression: '2e+x' })).result, '1');
+  assert.equal((await data('derivative-calculator', { expression: '2 pi x' })).input, '2 pi x');
 });
 
 test('symbolic maths: the quadrature check is accurate and refuses what does not settle', () => {

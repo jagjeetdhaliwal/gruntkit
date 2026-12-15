@@ -165,7 +165,7 @@
     "expression": "x/0"
    },
    "expect": {
-    "error": "Division by zero"
+    "error": "The expression is undefined: it divides by zero"
    }
   },
   {

@@ -3,9 +3,9 @@
 import { Worker } from 'node:worker_threads';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ToolError } from '../errors.ts';
+import { ToolError, UnsupportedError } from '../errors.ts';
 import type { Args, ToolResult } from '../registry.ts';
-import type { SymbolicKind } from '../engines/calc/cas.ts';
+import { SYMBOLIC_STOPPED, type SymbolicKind } from '../engines/calc/cas.ts';
 import { resolveOnDemand } from './on-demand.ts';
 
 export const SYMBOLIC_LIMIT_MS = 10_000;
@@ -23,6 +23,11 @@ import(workerData.engine)
 
 type Reply = { ok: true; result: ToolResult } | { ok: false; name: string; message: string };
 
+// symbolicJob() rejects only with a ToolError (or its subclass). Anything else is the worker itself failing, as
+// when it runs out of memory or the engine's module does not load: Node's wording for that is not passed on.
+const failure = (reply: { name: string; message: string }): ToolError =>
+  reply.name === 'UnsupportedError' ? new UnsupportedError(reply.message) : new ToolError(reply.name === 'ToolError' ? reply.message : SYMBOLIC_STOPPED);
+
 export async function nodeSymbolic(kind: SymbolicKind, args: Args): Promise<ToolResult> {
   // nerdamer from beside Gruntkit, or downloaded once into the cache (see on-demand.ts); resolved here, as the worker has no folder to resolve from.
   const nerdamer = (await resolveOnDemand('nerdamer', (s) => import.meta.resolve(s))).url;
@@ -36,8 +41,10 @@ export async function nodeSymbolic(kind: SymbolicKind, args: Args): Promise<Tool
       clearTimeout(timer);
       void worker.terminate();
       if (reply.ok) resolve(reply.result);
-      else reject(reply.name === 'ToolError' ? new ToolError(reply.message) : new Error(reply.message));
+      else reject(failure(reply));
     });
-    worker.once('error', (error) => { clearTimeout(timer); reject(error); });
+    worker.once('error', () => { clearTimeout(timer); reject(new ToolError(SYMBOLIC_STOPPED)); });
+    // A worker that ends with no reply at all (the engine called exit, say) would otherwise leave the caller waiting out the limit.
+    worker.once('exit', () => { clearTimeout(timer); reject(new ToolError(SYMBOLIC_STOPPED)); });
   });
 }
