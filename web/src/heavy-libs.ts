@@ -17,6 +17,7 @@ import rnnoiseWasm from '@jitsi/rnnoise-wasm/dist/rnnoise.wasm?url';
 import { UnsupportedError } from '../../src/errors.ts';
 import { commonJsFactory, rnnoiseFactory, type AssimpLib, type Factory, type HeavyLibs, type LibreDwgLib, type OcctLib, type SpessaSynth } from '../../src/engines/heavy/jobs.ts';
 import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath, type VendorFile } from '../../src/engines/heavy/vendor.ts';
+import { imported, unavailable } from '../../src/load-failure.ts';
 import { browserOrt } from './audio-ai-ort.ts';
 import { download, megabytes } from './download.ts';
 
@@ -29,7 +30,7 @@ async function fetchWithProgress(url: string, what: string, progress: (text: str
     progress(`Starting ${what}…`);
     return bytes;
   } catch (error) {
-    throw new UnsupportedError(`${what} could not be downloaded from this site (${(error as Error).message}); check the connection and try again`);
+    throw unavailable(what, error);
   }
 }
 
@@ -65,7 +66,11 @@ export function browserHeavyLibs(progress: (text: string) => void): HeavyLibs {
     },
     async spessasynth() {
       progress('Loading the synthesiser…');
-      return (await import('spessasynth_core')) as SpessaSynth;
+      try {
+        return (await imported(import('spessasynth_core'))) as SpessaSynth;
+      } catch (error) {
+        throw unavailable('the synthesiser', error);
+      }
     },
     soundfont: () => vendorFile(SOUNDFONT_FILE, 'the SoundFont', progress),
     ort: () => browserOrt((url, what) => fetchWithProgress(url, what, progress)),

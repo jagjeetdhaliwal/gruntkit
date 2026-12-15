@@ -4,20 +4,25 @@
 // against the index. Only file names and byte ranges are requested, never an address.
 import { UnsupportedError } from '../../src/errors.ts';
 import { DBIP_FILES, DBIP_VERSION, sha256Hex } from '../../src/engines/developer/dbip.ts';
+import { answered, arriving, loadFailureMessage, LoadFailure, problemOf, type LoadProblem } from '../../src/load-failure.ts';
 import type { IpTables } from '../../src/platform.ts';
 import { download, megabytes } from './download.ts';
 
 const announce = (text: string) => dispatchEvent(new CustomEvent('gruntkit:media', { detail: { text } }));
 const urlOf = (name: string) => new URL(`/vendor/dbip/${DBIP_VERSION}/${name}`, location.href).href;
-// One plain sentence and a next step: the reason comes after a colon, not in nested brackets.
-const missing = (name: string, why: string) => new UnsupportedError(`The IP lookup table (DB-IP Lite ${DBIP_VERSION}, ${name}) could not be downloaded: ${why.replace(/^\(|\)$/g, '')}. Check your connection and try again; the command line (npx -y gruntkit) works offline once it has the table.`);
+const what = (name: string) => `the IP lookup table (DB-IP Lite ${DBIP_VERSION}, ${name})`;
+const OFFLINE = 'The command line (npx -y gruntkit) works offline once it has the table.';
+// One plain sentence and a next step. A table that did not come is said in the one fixed form for the
+// kind of failure it was (src/load-failure.ts); one that came and is not the table, in words of its own.
+const undelivered = (name: string, problem: LoadProblem) => new UnsupportedError(`${loadFailureMessage(what(name), problem)}. ${OFFLINE}`);
+const wrong = (name: string, why: string) => new UnsupportedError(`The IP lookup table (DB-IP Lite ${DBIP_VERSION}, ${name}) could not be downloaded: ${why}. ${OFFLINE}`);
 
 const files = new Map<string, Promise<Uint8Array>>();
 
 export const browserIpTables: IpTables = {
   file(name) {
     const file = DBIP_FILES.find((f) => f.name === name);
-    if (!file) return Promise.reject(missing(name, 'not a DB-IP file'));
+    if (!file) return Promise.reject(wrong(name, 'not a DB-IP file'));
     let job = files.get(name);
     if (!job) {
       job = (async () => {
@@ -25,11 +30,11 @@ export const browserIpTables: IpTables = {
         try {
           bytes = new Uint8Array(await download(urlOf(name), { onProgress: (progress) => announce(`Downloading the DB-IP table (once): ${megabytes(progress)}…`) }));
         } catch (error) {
-          throw missing(name, error instanceof Error ? error.message : String(error));
+          throw undelivered(name, problemOf(error));
         }
         if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) {
           const page = /^\s*<(?:!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 64)));
-          throw missing(name, page ? 'this server does not have it (a web page came back instead of the file)' : 'the file that came back was not the expected one (its checksum differs)');
+          throw wrong(name, page ? 'this server does not have it (a web page came back instead of the file)' : 'the file that came back was not the expected one (its checksum differs)');
         }
         return bytes;
       })();
@@ -39,14 +44,14 @@ export const browserIpTables: IpTables = {
     return job;
   },
   async piece(name, offset, length) {
-    let response: Response;
     try {
-      response = await fetch(urlOf(name), { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+      const response = await answered(fetch(urlOf(name), { headers: { Range: `bytes=${offset}-${offset + length - 1}` } }));
+      if (!response.ok) throw new LoadFailure({ kind: 'status', status: response.status });
+      const bytes = new Uint8Array(await arriving(response.arrayBuffer()));
+      // 206 is the piece asked for; a server that ignores the range sends the whole table, and the piece is cut from it.
+      return response.status === 206 ? bytes : bytes.slice(offset, offset + length);
     } catch (error) {
-      throw missing(name, error instanceof Error ? error.message : String(error));
+      throw undelivered(name, problemOf(error));
     }
-    if (response.status === 206) return new Uint8Array(await response.arrayBuffer());
-    if (response.ok) return new Uint8Array(await response.arrayBuffer()).slice(offset, offset + length);
-    throw missing(name, `HTTP ${response.status}`);
   },
 };

@@ -1,5 +1,7 @@
 // The browser side of the `regexTimer` capability: a caller's regular expressions run over their
 // input in a Web Worker (regex-worker.ts), ended when it runs past the time limit.
+import { UnsupportedError } from '../../src/errors.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { RegexJob } from '../../src/platform.ts';
 
 export function browserRegexTimer(jobs: RegexJob[], limitMs: number): Promise<number> {
@@ -12,7 +14,8 @@ export function browserRegexTimer(jobs: RegexJob[], limitMs: number): Promise<nu
       done = event.data;
       if (done === jobs.length - 1) finish(-1);
     };
-    worker.onerror = (event) => { clearTimeout(timer); worker.terminate(); reject(new Error(`The pattern check failed to start: ${event.message || 'unknown error'}`)); };
+    // The worker has nothing in it that throws, so an error here is its script not arriving or not starting. The event's own text is not shown.
+    worker.onerror = (event) => { clearTimeout(timer); worker.terminate(); reject(new UnsupportedError(loadFailureMessage('the pattern check', workerProblem(event)))); };
     worker.postMessage(jobs);
   });
 }

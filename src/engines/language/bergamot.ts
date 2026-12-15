@@ -2,7 +2,7 @@
 // @browsermt/bergamot-translator, MPL-2.0), which answers {id, name, args} messages:
 // initialize, loadTranslationModel and translate. The website runs it as a web worker and Node
 // as a worker thread (the script has its own Node layer); both hand the model files in here.
-import { UnsupportedError } from '../../errors.ts';
+import { ToolError, UnsupportedError } from '../../errors.ts';
 import type { Translator } from '../../platform.ts';
 import { PAIRS } from './translate-models.ts';
 
@@ -59,7 +59,8 @@ export function bergamotTranslator(start: () => WorkerPort, file: (name: string)
         if (error) entry.reject(new Error(error.message ?? 'the translator failed'));
         else entry.resolve(result);
       });
-      port.onFailure((error) => reset(new UnsupportedError(`The translator could not start: ${error.message}`)));
+      // A platform that has already put the failure in its own words (the page does) is taken at its word.
+      port.onFailure((error) => reset(error instanceof ToolError ? error : new UnsupportedError(`The translator could not start: ${error.message}`)));
       ready = call('initialize', [{ cacheSize: 0 }]).then(() => undefined);
       ready.catch((error: Error) => reset(error));
     }

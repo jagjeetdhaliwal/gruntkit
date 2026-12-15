@@ -8,6 +8,7 @@
 // could never run) and the .wasm files come from this site's own assets.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
 import { stripWebp } from '../../src/engines/images/formats.ts';
+import { arriving, fetchFile, imported, loadFailureMessage, problemOf } from '../../src/load-failure.ts';
 import type { ImageFormat, Surface } from '../../src/platform.ts';
 import { defaultOptions as webpDefaults } from '@jsquash/webp/meta.js';
 import { defaultOptions as avifDefaults } from '@jsquash/avif/meta.js';
@@ -15,14 +16,16 @@ import { defaultOptions as avifDefaults } from '@jsquash/avif/meta.js';
 interface Codec {
   encode(data: BufferSource, width: number, height: number, options: object): Uint8Array | null;
 }
-type Factory = (options: { noInitialRun: boolean; locateFile: (path: string) => string }) => Promise<Codec>;
+type Factory = (options: { noInitialRun: boolean; wasmBinary: ArrayBuffer; locateFile: (path: string) => string }) => Promise<Codec>;
 
 // The same probe wasm-feature-detect uses: a function that returns a v128.
 const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
 
 async function start(load: () => Promise<[{ default: unknown }, { default: string }]>): Promise<Codec> {
-  const [factory, wasm] = await load();
-  return (factory.default as Factory)({ noInitialRun: true, locateFile: () => wasm.default });
+  const [factory, wasm] = await imported(load());
+  // The WebAssembly is fetched here, not by the module, so that a file that does not come is known for what it is.
+  const wasmBinary = await arriving((await fetchFile(wasm.default)).arrayBuffer());
+  return (factory.default as Factory)({ noInitialRun: true, wasmBinary, locateFile: () => wasm.default });
 }
 
 const loaders = {
@@ -41,9 +44,9 @@ export async function encodeWasm(surface: Surface, format: ImageFormat, quality?
   let codec: Codec;
   try {
     codec = await (codecs[format] ??= loaders[format]());
-  } catch {
+  } catch (error) {
     delete codecs[format]; // Let a later attempt try the download again.
-    throw new UnsupportedError(`This browser cannot write ${label} images, and the ${label} encoder could not be loaded from this site`);
+    throw new UnsupportedError(`${loadFailureMessage(`the ${label} encoder`, problemOf(error))}. This browser cannot write ${label} images without it.`);
   }
   const q = Math.round(Math.min(1, Math.max(0, quality ?? 0.9)) * 100);
   const { width, height } = surface;

@@ -9,7 +9,8 @@ import { DJVUJS_FILE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { LIBREDWG_FILES, LIBREDWG_VERSION, SOUNDFONT_FILE, SOUNDFONT_VERSION } from '../../src/engines/heavy/vendor.ts';
 import { DBIP_INDEX, DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../../src/engines/design/fonttools.ts';
-import { expect, openPage, test } from './helpers.ts';
+import type { Route } from '@playwright/test';
+import { expect, makePng, openPage, test } from './helpers.ts';
 
 interface CaseResult { tool: string; index: number; title?: string; ok: boolean; problem?: string }
 
@@ -44,6 +45,58 @@ test('the WebAssembly library tools pass their worked examples in this browser, 
     expect(statuses.some((text) => text.startsWith(`Downloading ${what} (once): `) && / MB…$/.test(text)), `${what} progress: ${statuses.join(' / ')}`).toBe(true);
   }
   expect(fetched.filter((path) => /magick.*\.wasm$/.test(path)), 'ImageMagick is downloaded once').toHaveLength(1);
+});
+
+// A library that does not arrive is said in one fixed form (src/load-failure.ts). Each browser has its own words for a
+// request that got no answer ("Failed to fetch" in Chrome, "NetworkError when attempting to fetch resource." in Firefox,
+// "Load failed" in Safari), and none of them may reach the page: the sentences are pinned here letter for letter, and
+// this test runs in all three browsers.
+test('a library that does not arrive is said in the same words in every browser, and the next run asks for it again', async ({ page, problems }) => {
+  test.setTimeout(120_000);
+  // The browser's own console line for a request that failed or came back 404 or 503.
+  problems.allow.push(/Failed to load resource|opencv/i);
+  // Two files have this name: a few bytes of the page's own code that hold the library's address, and the library
+  // (10 MB), which the page fetches. Only the library is stopped here.
+  const OPENCV = /\/assets\/opencv-[^/]*\.js$/;
+  const asked: string[] = [];
+  let answer: (route: Route) => Promise<void> = (route) => route.abort();
+  await page.route(OPENCV, async (route) => {
+    if (route.request().resourceType() !== 'fetch') return route.continue();
+    asked.push(route.request().url());
+    return answer(route);
+  });
+  const output = page.getByLabel('Output');
+  const run = async () => {
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(/Error|Done/, { timeout: 60_000 });
+  };
+
+  await openPage(page, '/perspective-correct');
+  await page.getByLabel('input (required)').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(120, 80) });
+  await page.getByLabel('Corners', { exact: true }).fill('10,10 110,10 110,70 10,70');
+  // The request gets no answer.
+  await run();
+  await expect(output).toHaveText('OpenCV could not be downloaded: the connection failed; check your connection and try again');
+  await expect(page.getByRole('status')).toHaveText('Error');
+
+  // An answer that is not the file: the status is named in plain words, and the address is not printed.
+  for (const [status, sentence] of [
+    [404, 'OpenCV could not be downloaded: the file is missing from this site (status 404)'],
+    [503, 'OpenCV could not be downloaded: the site had an error (status 503); try again in a few minutes'],
+  ] as const) {
+    answer = (route) => route.fulfill({ status, contentType: 'text/plain', body: 'no' });
+    await run();
+    await expect(output).toHaveText(sentence);
+  }
+  // Each run asked again: a failed download is not kept, so "try again" is true without reloading the page.
+  expect(asked).toHaveLength(3);
+
+  // With the request let through, the same page loads the library and runs the tool.
+  answer = (route) => route.continue();
+  await run();
+  await expect(page.getByRole('status')).toHaveText(/Done/);
+  await expect(output).not.toContainText('could not be');
+  expect(asked).toHaveLength(4);
 });
 
 test('a tool page does not load its WebAssembly library until the tool runs', async ({ page }) => {

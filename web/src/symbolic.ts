@@ -2,6 +2,7 @@
 // A job still running after the time limit, or when a newer one arrives (the form re-runs as you
 // type), is stopped by ending the worker; the next job starts a fresh one.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { Args, ToolResult } from '../../src/registry.ts';
 import type { SymbolicKind } from '../../src/engines/calc/cas.ts';
 import type { Reply, Request } from './symbolic-worker.ts';
@@ -9,8 +10,6 @@ import type { Reply, Request } from './symbolic-worker.ts';
 const LIMIT_MS = 10_000;
 // The same words as SYMBOLIC_STOPPED in cas.ts, which this file must not import: that would pull the engine into the page's own bundle.
 const STOPPED = 'The algebra engine stopped without an answer; try again, or write the expression another way';
-// A worker that never ran: its script did not arrive (offline, or a deploy replaced it). Each browser words that event differently, or not at all.
-const NOT_STARTED = 'The algebra engine could not be started; reload the page and try again';
 
 let worker: Worker | undefined;
 // Workers that have answered at least once, so a later error is a job failing and not the script failing to load.
@@ -44,7 +43,9 @@ export function browserSymbolic(kind: SymbolicKind, args: Args): Promise<ToolRes
       // symbolicJob() rejects only with a ToolError or its subclass; anything else is the worker's own failure.
       else reject(reply.name === 'UnsupportedError' ? new UnsupportedError(reply.message) : new ToolError(reply.name === 'ToolError' ? reply.message : STOPPED));
     };
-    active.onerror = () => stop(new ToolError(answered ? STOPPED : NOT_STARTED));
+    // A worker that never answered did not arrive (offline, or a deploy replaced it) or did not start. Each browser words that event
+    // differently, or not at all, so it is said in the one fixed form.
+    active.onerror = (event) => stop(new ToolError(answered ? STOPPED : loadFailureMessage('the algebra engine', workerProblem(event))));
     active.onmessageerror = () => stop(new ToolError(STOPPED));
     active.postMessage({ kind, args } satisfies Request);
   });

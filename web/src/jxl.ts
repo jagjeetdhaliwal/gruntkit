@@ -2,6 +2,7 @@
 // the page stays responsive and the person can cancel. Cancelling ends the worker; the next picture
 // starts a fresh one.
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
+import { loadFailureMessage, workerProblem } from '../../src/load-failure.ts';
 import type { JxlEncoder } from '../../src/platform.ts';
 import type { Reply, Request } from './jxl-worker.ts';
 
@@ -30,9 +31,9 @@ export const workerJxlEncoder: JxlEncoder = {
         if ('started' in reply) { announce('Encoding JPEG XL…'); return; }
         current = undefined;
         if (reply.ok) resolve(reply.bytes);
-        else reject(new UnsupportedError(`The JPEG XL encoder could not be loaded from this site; check the connection and try again (${reply.message})`));
+        else reject(new UnsupportedError(loadFailureMessage('the JPEG XL encoder', reply.load)));
       };
-      active.onerror = (event) => stop(new UnsupportedError(`The JPEG XL encoder failed to start: ${event.message || 'unknown error'}`));
+      active.onerror = (event) => stop(new UnsupportedError(loadFailureMessage('the JPEG XL encoder', workerProblem(event))));
       active.postMessage({ data, width, height, options } satisfies Request);
     });
   },

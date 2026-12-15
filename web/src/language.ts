@@ -5,6 +5,7 @@
 import { ToolError, UnsupportedError } from '../../src/errors.ts';
 import { bergamotTranslator } from '../../src/engines/language/bergamot.ts';
 import { BERGAMOT_VERSION, MODELS_VERSION } from '../../src/engines/language/translate-models.ts';
+import { loadFailureMessage, unavailable, workerProblem } from '../../src/load-failure.ts';
 import type { Grammar, GrammarLint, Translator } from '../../src/platform.ts';
 import harperWasm from '../../node_modules/harper.js/dist/harper_wasm_bg.wasm?url';
 import { download, megabytes } from './download.ts';
@@ -32,7 +33,8 @@ function startGrammar(): Worker {
     if (!entry) return;
     pending.delete(reply.id);
     if (reply.ok) { grammarReady = true; entry.resolve(reply.lints); }
-    else if (!grammarReady) entry.reject(new UnsupportedError(`This tool needs Harper, which could not be loaded in this browser: ${reply.error}`));
+    // Harper did not arrive, or has yet to answer one check: either way it is not here to use, and what it threw is not shown.
+    else if ('load' in reply || !grammarReady) entry.reject(new UnsupportedError(loadFailureMessage('Harper', 'load' in reply ? reply.load : { kind: 'other' })));
     else {
       // A failed check leaves Harper's WebAssembly instance broken (every later call fails), so
       // this worker is ended and the next check starts a fresh one.
@@ -47,7 +49,9 @@ function startGrammar(): Worker {
     event.preventDefault();
     worker.terminate();
     grammarWorker = undefined;
-    for (const entry of pending.values()) entry.reject(new ToolError(`Harper stopped unexpectedly${event.message ? `: ${event.message}` : ''}. Try again.`));
+    // Before its first answer the worker itself did not arrive or start; after it, Harper crashed. The event's own text is the engine's and is not shown.
+    const failure = grammarReady ? new ToolError('Harper stopped unexpectedly. Try again.') : new UnsupportedError(loadFailureMessage('Harper', workerProblem(event)));
+    for (const entry of pending.values()) entry.reject(failure);
     pending.clear();
   };
   grammarWorker = worker;
@@ -70,10 +74,16 @@ const NAMES: Record<string, string> = { en: 'English', es: 'Spanish', fr: 'Frenc
 
 function startBergamot() {
   const worker = new Worker(new URL(`/bergamot/${BERGAMOT_VERSION}/translator-worker.js`, location.href));
+  let answered = false;
+  worker.addEventListener('message', () => { answered = true; });
   return {
     post: (message: unknown, transfer: ArrayBuffer[] = []) => worker.postMessage(message, transfer),
     listen: (handler: (data: { id: number; result?: unknown; error?: { message?: string } }) => void) => worker.addEventListener('message', (event) => handler(event.data)),
-    onFailure: (handler: (error: Error) => void) => worker.addEventListener('error', (event) => { event.preventDefault(); handler(new Error(event.message || 'the worker failed')); }),
+    // A worker that never answered did not arrive or start; one that had answered crashed. Neither sentence carries the event's own text.
+    onFailure: (handler: (error: Error) => void) => worker.addEventListener('error', (event) => {
+      event.preventDefault();
+      handler(answered ? new ToolError('The translator stopped unexpectedly. Try again.') : new UnsupportedError(loadFailureMessage('the translator', workerProblem(event))));
+    }),
     terminate: () => worker.terminate(),
   };
 }
@@ -90,7 +100,7 @@ export const browserTranslator: Translator = {
           onProgress: (progress) => announce(`Downloading the ${label} model (once): ${name.split('.')[0]} ${megabytes(progress)}…`),
         });
       } catch (error) {
-        throw new UnsupportedError(`The translation model could not be downloaded: ${(error as Error).message}`);
+        throw unavailable('the translation model', error);
       }
     });
     announce(`Translating ${label}…`);

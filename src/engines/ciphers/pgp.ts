@@ -2,6 +2,7 @@
 // src/data/README.md). The platform loads the library unmodified on first use (see
 // platform.ts); on the website it is a separate file fetched only by these tools.
 import type * as OpenPGP from 'openpgp';
+import { loadFailureMessage } from '../../load-failure.ts';
 import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 
@@ -11,7 +12,8 @@ type VerificationResult = Awaited<ReturnType<Pgp['verify']>>['signatures'][numbe
 async function load(platform: Platform): Promise<Pgp> {
   const loader = need(platform, 'openpgp');
   try { return await loader(); } catch (error) {
-    throw new ToolError(`OpenPGP.js could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+    // The loader is an import of the library, on a page and under Node alike: what the engine says of one that failed is not quoted.
+    throw error instanceof ToolError ? error : new ToolError(loadFailureMessage('OpenPGP.js', { kind: 'code' }));
   }
 }
 

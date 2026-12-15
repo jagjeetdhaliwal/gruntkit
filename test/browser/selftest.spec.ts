@@ -17,19 +17,22 @@ interface CaseResult { tool: string; index: number; title?: string; ok: boolean;
 // The document converters skip when pandoc.wasm has not been fetched into vendor-build/ (node scripts/fetch-pandoc.ts),
 // which is where vite preview serves it from; djvu-to-pdf likewise without DjVu.js (node scripts/fetch-djvu.ts).
 // The offline translator skips the same way without vendor-build/translate-models/ (node scripts/fetch-translation-models.ts).
+// A file that is not there is a 404 from the preview server, and each of these is the one sentence for that
+// (src/load-failure.ts) with the name of what was wanted: a skip for any other reason is still a failure.
+const missing = (what: string): RegExp => new RegExp(`${what} could not be downloaded: the file is missing from this site \\(status 404\\)`);
 const ENGINE_LIMITS: RegExp[] = [
-  ...existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [/needs pandoc/],
-  ...existsSync(new URL(`../../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url)) ? [] : [/DjVu\.js could not be/],
-  ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [/translation model could not be downloaded/],
-  ...existsSync(new URL(`../../vendor-build/libredwg/${LIBREDWG_VERSION}/${LIBREDWG_FILES.wasm.served}`, import.meta.url)) ? [] : [/LibreDWG.* could not be downloaded/],
-  ...existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url)) ? [] : [/the SoundFont could not be downloaded/],
+  ...existsSync(new URL(`../../vendor-build/pandoc/${PANDOC_VERSION}/${PANDOC_WASM_FILE}`, import.meta.url)) ? [] : [missing('pandoc')],
+  ...existsSync(new URL(`../../vendor-build/djvujs/${DJVUJS_VERSION}/${DJVUJS_FILE}`, import.meta.url)) ? [] : [missing('DjVu\\.js')],
+  ...existsSync(new URL(`../../vendor-build/translate-models/${MODELS_VERSION}/vocab.esen.spm.gz`, import.meta.url)) ? [] : [missing('The translation model')],
+  ...existsSync(new URL(`../../vendor-build/libredwg/${LIBREDWG_VERSION}/${LIBREDWG_FILES.wasm.served}`, import.meta.url)) ? [] : [missing('LibreDWG.*')],
+  ...existsSync(new URL(`../../vendor-build/soundfont/${SOUNDFONT_VERSION}/${SOUNDFONT_FILE.served}`, import.meta.url)) ? [] : [missing('The SoundFont')],
   // The AI image tools' models: each tool's examples skip when its model is not in vendor-build/.
   ...(Object.values(AI_MODELS) as AiModel[]).filter((model) => !model.files.every((file) => existsSync(new URL(`../../vendor-build/${model.name}/${model.version}/${storedName(file)}`, import.meta.url))))
-    .map((model) => new RegExp(`model file ${model.name}/\\S+ could not be downloaded`)),
-  ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [/needs fontTools, which could not be loaded/],
-  ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [/needs the DB-IP Lite/],
+    .map((model) => missing(`The model file ${model.name}/\\S+`)),
+  ...existsSync(new URL(`../../vendor-build/fonttools/${FONTTOOLS_VERSION}/${FONTTOOLS_WHEEL.name}`, import.meta.url)) ? [] : [missing('fontTools')],
+  ...existsSync(new URL(`../../vendor-build/dbip/${DBIP_VERSION}/${DBIP_INDEX.name}`, import.meta.url)) ? [] : [missing('The IP lookup table \\(DB-IP Lite [^)]*\\)')],
   ...AUDIO_MODEL_SETS.every((set) => set.files.every((file) => existsSync(new URL(`../../vendor-build/${file.set}/${file.version}/${file.served}`, import.meta.url))))
-    ? [] : [/(?:Basic Pitch|Spleeter|Kokoro|pronunciation dictionary).* could not be downloaded/],
+    ? [] : [missing('(?:Basic Pitch|Spleeter|Kokoro|[Tt]he pronunciation dictionary).*')],
 ];
 
 test('every worked example passes in this browser', async ({ page }, info) => {

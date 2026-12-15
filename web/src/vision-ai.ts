@@ -11,6 +11,8 @@ import { STOPPED, inferenceClient, type AiInference, type HostPort } from '../..
 import type { HostReply } from '../../src/engines/vision-ai/host.ts';
 import { MODELS, ORT_WASM, vendorPath, type AiModel, type ModelFile } from '../../src/engines/vision-ai/models.ts';
 import ortWasmUrl from '../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url';
+import { loadFailureMessage, unavailable, workerProblem } from '../../src/load-failure.ts';
+import { download } from './download.ts';
 import type { Init } from './onnx-serve.ts';
 
 export const MODEL_CACHE = 'gruntkit-models';
@@ -28,24 +30,8 @@ let aborter = new AbortController();
 const megabytes = (loaded: number, total: number): string => `${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
 
 /** Fetches a file, reporting the bytes that have arrived; a gzipped one is unpacked as it comes. */
-async function fetchBytes(url: string, gzip: boolean | undefined, signal: AbortSignal, onBytes: (loaded: number) => void): Promise<Uint8Array> {
-  const response = await fetch(url, { signal });
-  if (!response.ok || !response.body) throw new Error(`${url} could not be downloaded (${response.status})`);
-  let loaded = 0;
-  let last = 0;
-  let body = response.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-    transform(chunk, controller) {
-      loaded += chunk.length;
-      if (loaded - last > 256 * 1024) { last = loaded; onBytes(loaded); }
-      controller.enqueue(chunk);
-    },
-  }));
-  if (gzip) {
-    if (typeof DecompressionStream !== 'function') throw new Error('this browser cannot unpack the download: it needs DecompressionStream (Chrome 80, Firefox 113, Safari 16.4 or later)');
-    body = body.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>);
-  }
-  return new Uint8Array(await new Response(body).arrayBuffer());
-}
+const fetchBytes = async (url: string, gzip: boolean | undefined, signal: AbortSignal, onBytes: (loaded: number) => void): Promise<Uint8Array> =>
+  new Uint8Array(await download(url, { gzip, signal, onProgress: ({ loaded }) => onBytes(loaded) }));
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
@@ -86,7 +72,7 @@ async function checkedFile(url: string, file: Pinned, label: string, what: strin
     bytes = await fetchBytes(url, file.gzip, signal, progress ?? ((loaded) => announce(`Downloading ${label} (once): ${megabytes(loaded, file.size)}…`)));
   } catch (error) {
     if (signal.aborted) throw new ToolError(STOPPED);
-    throw new UnsupportedError(`The ${what} could not be downloaded: ${(error as Error).message}`);
+    throw unavailable(`the ${what}`, error);
   }
   if (!(await good(bytes, file))) {
     // A server without the file answers with its own web page: say that, not "the checksum differs".
@@ -167,7 +153,8 @@ async function startWorker(kind: 'webgpu' | 'wasm'): Promise<HostPort> {
     : new Worker(new URL('./onnx-worker-wasm.ts', import.meta.url), { type: 'module', name: 'onnx' });
   await new Promise<void>((resolve, reject) => {
     worker.onmessage = () => resolve();
-    worker.onerror = (event) => { event.preventDefault(); worker.terminate(); reject(new UnsupportedError(`ONNX Runtime could not start in this browser${event.message ? `: ${event.message}` : ''}`)); };
+    // The worker did not arrive, or threw while starting: which of the two is said in our words, and the event's own text is not shown.
+    worker.onerror = (event) => { event.preventDefault(); worker.terminate(); reject(new UnsupportedError(loadFailureMessage('ONNX Runtime', workerProblem(event)))); };
     worker.postMessage({ init: true, wasm: wasm.buffer as ArrayBuffer } satisfies Init, [wasm.buffer as ArrayBuffer]);
   });
   const listeners: ((reply: HostReply) => void)[] = [];

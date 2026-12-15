@@ -2,6 +2,7 @@
 // xz is decoded by xz-embedded compiled to WebAssembly, as packaged by xz-decompress (MIT; the
 // WebAssembly, about 20 KB, is inlined in its script), which is loaded only when an .xz file is opened.
 import { Gunzip } from 'fflate';
+import { loadFailureMessage } from '../../load-failure.ts';
 import { ToolError } from '../../registry.ts';
 import { crc32, formatBytes } from '../files/util.ts';
 import { bunzip2 } from './bzip2.ts';
@@ -69,9 +70,10 @@ export function compressionOf(bytes: Uint8Array): Compression | undefined {
 
 type XzModule = { XzReadableStream: new (input: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array> };
 let xzLoading: Promise<XzModule> | undefined;
-const loadXz = () => (xzLoading ??= import('xz-decompress').then((mod) => ((mod as { default?: XzModule }).default ?? mod) as XzModule).catch((error: unknown) => {
+const loadXz = () => (xzLoading ??= import('xz-decompress').then((mod) => ((mod as { default?: XzModule }).default ?? mod) as XzModule).catch(() => {
   xzLoading = undefined;
-  throw new ToolError(`The xz decoder could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+  // What the engine says of an import that failed differs by browser and is not quoted.
+  throw new ToolError(loadFailureMessage('the xz decoder', { kind: 'code' }));
 }));
 
 // xz-embedded's return codes (xz.h): what each means for the person with the file.

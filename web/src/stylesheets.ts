@@ -28,7 +28,8 @@ export function browserStylesheets(language: StylesheetLanguage, args: Args): Pr
       if (reply.ok) resolve(reply.result);
       else reject(reply.refused ? (reply.unsupported ? new UnsupportedError(reply.message) : new ToolError(reply.message)) : new Error(reply.message));
     });
-    worker.onerror = (event) => finish(() => reject(new ToolError(`${compiler} stopped without an answer (${event.message || 'the worker failed, perhaps out of memory'}); the stylesheet may loop for ever or build something enormous`)));
+    // A worker that dies says so in its engine's words, or in none: neither is shown. It ran out of memory, or its script never arrived.
+    worker.onerror = () => finish(() => reject(new ToolError(`${compiler} stopped without an answer, perhaps out of memory: the stylesheet may loop for ever or build something enormous. If it stops like this on a small stylesheet too, check your connection and reload the page`)));
     worker.postMessage({ language, args } satisfies Request);
   });
 }
