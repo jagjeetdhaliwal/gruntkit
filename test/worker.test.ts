@@ -982,3 +982,14 @@ test('every page carries a short Link header to the API catalog, the tool catalo
   const preloading = { ASSETS: { fetch: async () => new Response('<h1>Home</h1>', { headers: { 'Content-Type': 'text/html', Link: '</fonts/inter.woff2>; rel="preload"; as="font"' } }) } };
   assert.equal((await get('https://gruntkit.com/', preloading)).headers.get('Link'), `</fonts/inter.woff2>; rel="preload"; as="font", ${expected}`);
 });
+
+test('the module wrangler loads exports the handler and nothing else', async () => {
+  // The Workers runtime takes every named export of its main module for a handler and will not start on a
+  // string or a number, so the names this file reads from web/worker.js must not reach web/worker-entry.js.
+  // @ts-expect-error The entry is plain JavaScript without type declarations.
+  const entry = await import('../web/worker-entry.js');
+  assert.deepEqual(Object.keys(entry), ['default']);
+  assert.equal(typeof entry.default.fetch, 'function');
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(config, /"main":\s*"web\/worker-entry\.js"/);
+});

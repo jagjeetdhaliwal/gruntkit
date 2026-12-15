@@ -3,7 +3,8 @@
   "name": "gruntkit",
   "account_id": "b1aa7ff274491577027b1464d9b3746a",
   "compatibility_date": "2026-12-01",
-  "main": "web/worker.js",
+  // The worker itself is web/worker.js; web/worker-entry.js re-exports only its handler (see that file).
+  "main": "web/worker-entry.js",
   "assets": { "directory": "./web/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "drop-trailing-slash", "not_found_handling": "404-page" },
   // Large vendor files: the ffmpeg.wasm core for the media tools (ffmpeg-core.wasm is about 32 MB, over
   // the 25 MiB static-asset limit), pandoc.wasm for the document converters and the GPX viewer's basemap.
@@ -17,5 +18,8 @@
   "routes": [
     { "pattern": "gruntkit.com", "custom_domain": true },
     { "pattern": "www.gruntkit.com", "custom_domain": true }
-  ]
+  ],
+  // `wrangler dev` shows the worker its requests as gruntkit.com's. They must look like https ones, or the
+  // worker moves each to https and the local address answers with the same redirect for ever.
+  "dev": { "upstream_protocol": "https" }
 }
