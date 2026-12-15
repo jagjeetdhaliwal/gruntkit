@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.gruntkit/gruntkit",
+  "title": "Gruntkit",
+  "description": "Small, exact utilities for AI agents: hashing, encoding, JSON, text, PDF, images, maths and units.",
+  "version": "0.5.2",
+  "websiteUrl": "https://gruntkit.com",
+  "repository": {
+    "url": "https://github.com/IterantAI/gruntkit",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://gruntkit.com/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "gruntkit",
+      "version": "0.5.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

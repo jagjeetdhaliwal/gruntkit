@@ -1,0 +1,15 @@
+{
+  "name": "gruntkit",
+  "description": "Gruntkit for Claude Code: its MCP server and a skill for its command line.",
+  "owner": {
+    "name": "Gruntkit",
+    "url": "https://gruntkit.com"
+  },
+  "plugins": [
+    {
+      "name": "gruntkit",
+      "source": "./plugins/gruntkit",
+      "category": "utilities"
+    }
+  ]
+}
