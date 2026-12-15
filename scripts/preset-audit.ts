@@ -73,7 +73,7 @@ const FORMAT_KEYS = ['format', 'to', 'from', 'syntax'];
 /** Tools whose answer is drawn by chance, so a page can show only one possible result. */
 const BY_CHANCE = new Set(['dice-roller', 'random-number', 'random-name', 'password-generate', 'random-string', 'mock-data-generator']);
 /** Tools that fit a picture to a fixed size or sheet. */
-const PICTURE_SIZES = new Set(['social-image-resizer', 'square-image-no-crop', 'photo-print-layout', 'image-split', 'image-canvas-size', 'image-combine']);
+const PICTURE_SIZES = new Set(['social-image-resizer', 'square-image-no-crop', 'photo-print-layout', 'id-photo', 'image-split', 'image-canvas-size', 'image-combine']);
 
 /** The family a preset page belongs to: pages of one family show the same kind of data, or lack it for the same reason. */
 export function familyOf(alias: Alias): string {
@@ -132,7 +132,7 @@ export function auditPresets(read: (id: string) => string | undefined): Audited[
 export const WITHOUT: Record<string, { why: string; pages: string[] }> = {
   twins: {
     why: 'the same options under two names, so the two pages show the same runs',
-    pages: ['compress-video-for-email', 'compress-video-to-25mb', 'passport-photo-sheet', 'schengen-visa-photo', 'mp4-converter', 'gif-to-mp4'],
+    pages: ['mp4-converter', 'gif-to-mp4'],
   },
   toolsFirst: {
     why: 'its options are the tool\'s defaults, or the ones the tool\'s first example sets, so its example is the one the tool\'s page leads with',

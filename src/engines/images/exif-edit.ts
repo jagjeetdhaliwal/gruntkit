@@ -405,6 +405,23 @@ export const metadataEditor: Engine = {
 
 // ------------------------------------------------------------------ DPI
 
+/**
+ * A JPEG with `dpi` recorded as its density in the JFIF header, which is added after the start marker when the
+ * file has none (`added`). Only the header changes: the image data is copied as it is.
+ */
+export function jpegWithDpi(bytes: Uint8Array, dpi: number): { bytes: Uint8Array; added: boolean } {
+  const { segments } = jpegSegments(bytes);
+  const jfif = segments[0]?.marker === 0xe0 && String.fromCharCode(...bytes.subarray(segments[0].start + 4, segments[0].start + 9)) === 'JFIF\0' ? segments[0] : undefined;
+  const density = [1, dpi >> 8, dpi & 0xff, dpi >> 8, dpi & 0xff];
+  if (jfif) {
+    const out = bytes.slice();
+    out.set(density, jfif.start + 11);
+    return { bytes: out, added: false };
+  }
+  const segment = Uint8Array.from([0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, ...density, 0x00, 0x00]);
+  return { bytes: concat([bytes.subarray(0, 2), segment, bytes.subarray(2)]), added: true };
+}
+
 export const changeDpi: Engine = {
   id: 'image-set-dpi',
   outputsFiles: true,
@@ -441,16 +458,9 @@ export const changeDpi: Engine = {
       const { segments } = jpegSegments(bytes);
       const sof = segments.find((s) => s.marker >= 0xc0 && s.marker <= 0xcf && s.marker !== 0xc4 && s.marker !== 0xc8 && s.marker !== 0xcc);
       if (sof) { height = (bytes[sof.start + 5]! << 8) | bytes[sof.start + 6]!; width = (bytes[sof.start + 7]! << 8) | bytes[sof.start + 8]!; }
-      const jfif = segments[0]?.marker === 0xe0 && String.fromCharCode(...bytes.subarray(segments[0].start + 4, segments[0].start + 9)) === 'JFIF\0' ? segments[0] : undefined;
-      const density = [1, dpi >> 8, dpi & 0xff, dpi >> 8, dpi & 0xff];
-      if (jfif) {
-        out = bytes.slice();
-        out.set(density, jfif.start + 11);
-      } else {
-        const segment = Uint8Array.from([0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, ...density, 0x00, 0x00]);
-        out = concat([bytes.subarray(0, 2), segment, bytes.subarray(2)]);
-        notes.push('Added a JFIF header to hold the density');
-      }
+      const set = jpegWithDpi(bytes, dpi);
+      out = set.bytes;
+      if (set.added) notes.push('Added a JFIF header to hold the density');
       // Keep the EXIF resolution, which some programs read first, in agreement.
       const located = locateExif({ ...file, bytes: out });
       const exif = located.tiff ? parseTiff(located.tiff) : undefined;

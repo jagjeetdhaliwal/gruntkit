@@ -139,6 +139,7 @@ addFixture('apng', async () => ({ name: 'spinner.png', type: 'image/png', bytes:
 addFixture('webp-animated', async (platform) => ({ name: 'spinner.webp', type: 'image/webp', bytes: await encodeWebpAnimation(16, 12, FRAMES().slice(0, 2), 0, 0.9, platform.graphics!) }));
 
 const png = { fixture: 'png' };
+const portrait = { fixture: 'portrait' };
 void fixtures;
 
 export const imageFormatsExamples: Examples = {
@@ -190,6 +191,23 @@ export const imageFormatsExamples: Examples = {
       source: 'Letter inside 6 mm margins is 203.9 x 267.4 mm; passport photos stay upright at 35 x 45 mm, and with 2 mm gaps 5 fit across ((203.9 + 2) / 37) and 5 down ((267.4 + 2) / 47). The 64 x 48 sample is landscape, so its centre is cut out' },
     { title: '4x6 without a unit', args: { inputs: [png], size: '4x6' }, expect: { data: { copies: 2, slotMm: { width: 152.4, height: 101.6 } }, contains: ['read as inches'] } },
     { title: 'an unreadable size', args: { inputs: [png], size: 'huge' }, expect: { error: 'Cannot read print size' } },
+    { title: 'four wallet prints', args: { inputs: [png], size: 'wallet', copies: 4 }, expect: { data: { copies: 4, perPage: 9, columns: 3, rows: 3, slotMm: { width: 63.5, height: 88.9 } }, contains: ['turned 90 degrees to fit'] },
+      source: 'a 63.5 x 88.9 mm wallet print upright fits 3 across ((198 + 2) / 65.5) and 3 down ((285 + 2) / 90.9) on A4 inside 6 mm margins, more than the 8 it fits turned; the 64 x 48 sample is landscape, so it is turned' },
+  ],
+  'id-photo': [
+    { title: 'a 2 x 2 in US passport photo', args: { input: portrait },
+      expect: { files: { count: 1, type: 'image/jpeg', image: { width: 600, height: 600 } }, data: { name: 'astronaut-50.8x50.8mm.jpg', widthMm: 50.8, heightMm: 50.8, proportions: '1:1', dpi: 300, enlarged: true }, contains: ['Nothing was cut', 'Not checked: where the face is'] },
+      source: '2 in at 300 DPI is 600 pixels; the 160 x 160 portrait is square already, so it is only enlarged' },
+    { title: 'a 35 x 45 mm Schengen visa photo', args: { input: portrait, size: 'passport' },
+      expect: { files: { count: 1, type: 'image/jpeg', image: { width: 413, height: 531 } }, data: { widthMm: 35, heightMm: 45, proportions: '7:9', dpi: 300, crop: { x: 18, y: 0, width: 124, height: 160 } }, contains: ['18 pixels from the left and 18 from the right'] },
+      source: '35 mm at 300 DPI is 413.4 pixels and 45 mm is 531.5, rounded to 413 x 531; a 7:9 cut of the 160 x 160 portrait is 124 x 160, which leaves 36 pixels, 18 each side' },
+    { title: 'at 600 DPI, keeping the left of a wide photo', args: { input: portrait, size: '35x45mm', dpi: 600, position: 'top' },
+      expect: { files: { count: 1, type: 'image/jpeg', image: { width: 827, height: 1063 } }, data: { dpi: 600, crop: { x: 0, y: 0, width: 124, height: 160 } }, contains: ['0 pixels from the left and 36 from the right'] },
+      source: '35 mm at 600 DPI is 826.8 pixels and 45 mm is 1063.0' },
+    { title: 'a 50 x 70 mm Canadian passport photo', args: { input: portrait, size: '50x70mm' },
+      expect: { files: { count: 1, type: 'image/jpeg', image: { width: 591, height: 827 } }, data: { proportions: '5:7', crop: { x: 23, y: 0, width: 114, height: 160 } } },
+      source: '50 mm at 300 DPI is 590.6 pixels and 70 mm is 826.8; the 5:7 cut of the portrait is 114 x 160, which leaves 46 pixels, 23 each side' },
+    { title: 'a resolution too low to print', args: { input: portrait, dpi: 72 }, expect: { error: '"dpi" must be a whole number from 150 to 1200' } },
   ],
   'poster-tile-print': [
     { args: { input: png, across: 2 }, expect: { files: { count: 1, type: 'application/pdf', pdfPages: 4 }, data: { across: 2, down: 2, sheets: 4 } },

@@ -1,6 +1,6 @@
 import { defineTool, type Tool } from '../registry.ts';
 import { aiConvert, animationConvert, animationConvertLossless, apngMaker, ddsToPng, icoToPng, imageExport, netpbmToPng, psdToPng, tgaToPng } from '../engines/images/convert-formats.ts';
-import { photoPrintLayout, posterTilePrint } from '../engines/images/print.ts';
+import { idPhoto, photoPrintLayout, posterTilePrint } from '../engines/images/print.ts';
 import { svgToPdf } from '../engines/images/svg-pdf.ts';
 
 // Image formats the usual web converters do not read or write, animations, and print layouts.
@@ -53,6 +53,9 @@ export const imageFormatsTools: Tool[] = [
   defineTool(photoPrintLayout, { id: 'photo-print-layout', name: 'Photo Print Layout', category: 'images',
     description: 'Put copies of one or more photos on a sheet at an exact print size, such as 4x6 in, wallet or 35 x 45 mm passport photos on A4 or Letter: a PDF that prints at 100% with thin cutting lines.',
     keywords: ['print photos', 'wallet size', 'passport photo sheet', '4x6 on a4', 'photo sheet', 'multiple photos one page'] }),
+  defineTool(idPhoto, { id: 'id-photo', name: 'Passport Photo at Print Size', category: 'images',
+    description: 'Cut a photo to the exact shape of a passport, visa or ID photo (2 x 2 in, 35 x 45 mm or any size) and save it as one JPEG with the pixels that size takes at 300 DPI or the DPI you choose, written in the file so it prints at that size. It says the size, proportions and resolution it gave; it does not check the face or the background.',
+    keywords: ['passport photo', 'visa photo', 'id photo', 'passport photo size', 'crop passport photo', '2x2 photo', '35x45 photo', 'photo for visa application'] }),
   defineTool(posterTilePrint, { id: 'poster-tile-print', name: 'Print a Poster on Several Pages', category: 'images',
     description: 'Split a picture across several A4 or Letter sheets to print and join into a wall poster: choose how many sheets wide, the margin and overlap, and get a PDF with row and column labels.',
     keywords: ['rasterbator', 'poster printing', 'tile print', 'split image across pages', 'big poster from a4', 'wall poster'] }),

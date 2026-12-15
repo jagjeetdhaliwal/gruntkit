@@ -454,7 +454,9 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   const considered = new Set<string>();
   // `held`: options the run must be seen to keep. Where the tool's result names one of them with another value
   // (a width and height given beside a platform make the size "custom"), the run did another job and is not shown.
-  const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND, held?: Record<string, unknown>): Promise<Shown | undefined> => {
+  // `overlaid`: the page's options laid over an example written for another job. A file that comes back as it went
+  // in (a clip already under the size a page is for) shows the option doing nothing, and is not shown.
+  const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND, held?: Record<string, unknown>, overlaid = false): Promise<Shown | undefined> => {
     let given = args as Record<string, unknown>;
     if (from && takesFixture(given)) {
       const fit = await forFormat(tool, given, from);
@@ -465,9 +467,13 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
     const key = `${longest} ${JSON.stringify(given)}`;
     if (considered.has(key)) return undefined;
     considered.add(key);
-    const got = await resolve(tool, given, !!held);
+    const got = await resolve(tool, given, !!held || overlaid);
     if (!got.ran) { whys.push(got.why); return undefined; }
     const result = got.ran.data;
+    if (overlaid && result && typeof result === 'object' && (result as Record<string, unknown>).unchanged === true) {
+      whys.push('with this page\'s options its sample comes back unchanged');
+      return undefined;
+    }
     if (held && result && typeof result === 'object' && Object.entries(held).some(([key, value]) => key in result && (result as Record<string, unknown>)[key] !== value)) {
       whys.push('its other options overrule the one this page sets');
       return undefined;
@@ -519,7 +525,7 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
       tried.add(JSON.stringify(args));
       // No title: the example's own says what it showed before the preset was laid over it.
       // A second example must be seen to keep the page's options; a page with no other example shows what the tool gives.
-      const as = await consider({ args, wholeOnPage: example.wholeOnPage }, COMMAND, shown.length ? preset : undefined);
+      const as = await consider({ args, wholeOnPage: example.wholeOnPage }, COMMAND, shown.length ? preset : undefined, true);
       if (as) shown.push(as);
     }
   }

@@ -2,7 +2,7 @@
 
 Small, exact utilities for AI agents. Language models are unreliable at mechanical work such as hashing, encoding, counting and diffing, so Gruntkit gives them deterministic tools for it.
 
-There are 1,231 tools, plus 92 apps that run only in the browser. The tools are one registry with three ways in:
+There are 1,232 tools, plus 92 apps that run only in the browser. The tools are one registry with three ways in:
 
 | Surface | How |
 |---|---|

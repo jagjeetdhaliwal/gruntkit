@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { aliases, type Alias } from '../src/aliases.ts';
 import { COMMON_AMOUNTS } from '../src/engines/money/currency.ts';
 import { TABLE_DAYS } from '../src/engines/convert/timezone.ts';
-import { ratesFor, TABLE_LENGTHS } from '../src/engines/media/video.ts';
+import { EMAIL_LIMITS, ratesFor, TABLE_LENGTHS } from '../src/engines/media/video.ts';
 import { TUNINGS } from '../src/engines/media/notes.ts';
 import { examples } from '../src/examples/index.ts';
 import { runTool, type Args, type PageTable, type Tool } from '../src/registry.ts';
@@ -184,8 +184,8 @@ test('the bit rates a video size leaves are the ones the tool sets before it enc
   const said = worked.expect.data as { targetBytes: number; videoKbps: number; audioKbps: number };
   assert.deepEqual([ratesFor(said.targetBytes, 1, 96).videoKbps, ratesFor(said.targetBytes, 1, 96).audioKbps], [said.videoKbps, said.audioKbps]);
   const compress = tool('video-compress-to-size');
-  const pages = pagesOf('video-compress-to-size');
-  assert.ok(pages.length >= 4);
+  const pages = pagesOf('video-compress-to-size').filter((alias) => alias.preset!.targetMb !== undefined);
+  assert.ok(pages.length >= 3);
   for (const alias of pages) {
     const megabytes = (alias.preset as { targetMb: number }).targetMb;
     const [made] = await tablesOf(compress, alias.preset!);
@@ -198,6 +198,27 @@ test('the bit rates a video size leaves are the ones the tool sets before it enc
   }
   assert.deepEqual((await tablesOf(compress, { targetMb: 25 }))[0]!.table.rows[1], ['1 minute', '3,070 kbit/s', '96 kbit/s']);
   assert.equal(compress.engine.tables!({}), undefined);
+});
+
+test('the email page lists each service’s limit, the target the tool takes from it, and the bit rates each leaves', async () => {
+  const compress = tool('video-compress-to-size');
+  const email = aliases.find((alias) => alias.id === 'compress-video-for-email')!;
+  assert.deepEqual(email.preset, { service: 'gmail' });
+  const [limits, rates] = await tablesOf(compress, email.preset!);
+  assert.deepEqual(limits!.table.rows, [['Gmail', '25 MB', '25,000,000 bytes'], ['Outlook.com', '20 MB', '20,000,000 bytes'], ['Yahoo Mail', '25 MB', '25,000,000 bytes']]);
+  assert.deepEqual(rates!.table.head, ['Length of the video', 'Gmail and Yahoo Mail (25 MB)', 'Outlook.com (20 MB)']);
+  // By hand: 20,000,000 bytes × 8 × 0.95 over 60 s is 2,533.33 kbit/s; less 96 for the sound, 2,437 for the picture.
+  assert.deepEqual(rates!.table.rows[1], ['1 minute', '3,070 kbit/s', '2,437 kbit/s']);
+  // Each target in the table is the one the tool takes when the service is chosen, and says so.
+  for (const service of EMAIL_LIMITS) {
+    const [made] = await tablesOf(compress, { service: service.id });
+    assert.equal(made!.table.rows.find((row) => row[0] === service.name)![2], `${(service.mb * 1_000_000).toLocaleString('en')} bytes`);
+  }
+  // The tool's worked example with a service sets that service's limit as the target (the examples' test runs it).
+  const outlook = examples['video-compress-to-size']!.find((example) => example.args.service === 'outlook')!;
+  assert.equal((outlook.expect.data as { targetBytes: number }).targetBytes, EMAIL_LIMITS.find((each) => each.id === 'outlook')!.mb * 1_000_000);
+  // The page's intro names the same limits.
+  for (const service of EMAIL_LIMITS) assert.match(email.blurb, new RegExp(`${service.mb} MB for [^.]*${service.name.replace('.', '\\.')}`));
 });
 
 test('a page’s tables are drawn from what it carries, and what cannot be read is no table', () => {

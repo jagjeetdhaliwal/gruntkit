@@ -285,6 +285,17 @@ export function ratesFor(targetBytes: number, seconds: number, audioKbps: number
 /** The lengths a size's page tabulates, in seconds. */
 export const TABLE_LENGTHS: [seconds: number, label: string][] = [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes'], [1200, '20 minutes'], [1800, '30 minutes'], [3600, '1 hour']];
 
+/**
+ * Email services and the most each lets a message carry in attachments, in MB, as each says in its own help: the
+ * target the option `service` sets. A bigger file goes as a link to the service's cloud storage, not as an attachment.
+ */
+export const EMAIL_LIMITS: readonly { id: string; name: string; mb: number }[] = [
+  { id: 'gmail', name: 'Gmail', mb: 25 },
+  { id: 'outlook', name: 'Outlook.com', mb: 20 },
+  { id: 'yahoo', name: 'Yahoo Mail', mb: 25 },
+];
+const listed = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0] ?? '');
+
 export const videoCompressToSize: Engine = {
   id: 'video-compress-to-size',
   outputsFiles: true,
@@ -294,9 +305,34 @@ export const videoCompressToSize: Engine = {
    * is too large to keep as a sample: the figures are ratesFor's, which run() works by.
    */
   tables(fixed) {
+    const sound = typeof fixed.audioKbps === 'number' ? fixed.audioKbps : 96;
+    // A page for email: each service's limit, the target it sets, and what each limit leaves the picture.
+    if (EMAIL_LIMITS.some((each) => each.id === fixed.service)) {
+      const limits = [...new Set(EMAIL_LIMITS.map((each) => each.mb))].sort((a, b) => b - a);
+      const named = (mb: number) => `${listed(EMAIL_LIMITS.filter((each) => each.mb === mb).map((each) => each.name))} (${num(mb)} MB)`;
+      return [{
+        runs: [],
+        read: () => ({
+          title: 'The attachment limit of each email service',
+          head: ['Service', 'Attachment limit', 'Target this tool sets'],
+          rows: EMAIL_LIMITS.map((each) => [each.name, `${num(each.mb)} MB`, `${(each.mb * MB).toLocaleString('en')} bytes`]),
+          note: 'Choose the service under Service: its limit becomes the target. A megabyte here is 1,000,000 bytes, so the file fits whichever way the service counts.',
+        }),
+      }, {
+        runs: [],
+        read: () => ({
+          title: 'The picture bit rate each limit leaves',
+          head: ['Length of the video', ...limits.map(named)],
+          rows: TABLE_LENGTHS.map(([seconds, label]) => [label, ...limits.map((mb) => {
+            const rates = ratesFor(Math.floor(mb * MB), seconds, sound);
+            return rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`;
+          })]),
+          note: `What this tool sets before it encodes: ${MARGIN * 100}% of the limit spread over the length, less the sound’s share (${sound} kbit/s, or 32 where the picture needs the room).`,
+        }),
+      }];
+    }
     const target = Number(fixed.targetMb);
     if (!(target > 0)) return undefined;
-    const sound = typeof fixed.audioKbps === 'number' ? fixed.audioKbps : 96;
     return [{
       runs: [],
       read: () => ({
@@ -312,14 +348,19 @@ export const videoCompressToSize: Engine = {
   },
   params: {
     input: inputParam,
-    targetMb: { type: 'number', required: true, description: 'Largest file size wanted, in MB (1,000,000 bytes each, so the file also fits a limit counted in 1,048,576-byte megabytes).' },
+    targetMb: { type: 'number', description: 'Largest file size wanted, in MB (1,000,000 bytes each, so the file also fits a limit counted in 1,048,576-byte megabytes). Leave it empty when an email service is chosen.' },
+    service: { type: 'enum', values: ['', ...EMAIL_LIMITS.map((each) => each.id)], default: '', description: `Email service the video will be attached to: its attachment limit becomes the target (${EMAIL_LIMITS.map((each) => `${each.id}: ${each.name}, ${num(each.mb)} MB`).join('; ')}). Leave it empty and give targetMb instead` },
     audioKbps: { type: 'number', default: 96, description: 'Audio bit rate in kbit/s (32 to 320), or 0 to drop the sound. Lowered to 32 when the target leaves too little for the picture.' },
     maxSide: { type: 'number', default: 0, description: 'Longest side in pixels; 0 chooses it from the bit rate the target allows (the largest of 1920, 1280, 960, 854, 640, 480... that keeps enough detail per pixel). Never enlarged.' },
     format: formatParam,
   },
   async run(args, platform) {
-    const target = Number(args.targetMb);
+    const service = EMAIL_LIMITS.find((each) => each.id === args.service);
+    if (service && args.targetMb !== undefined) throw new ToolError(`Give either targetMb or service, not both: ${service.name} sets the target to ${num(service.mb)} MB`);
+    if (!service && args.targetMb === undefined) throw new ToolError('Give targetMb, the largest size wanted in MB, or the email service the video is for (service)');
+    const target = service ? service.mb : Number(args.targetMb);
     if (!(target > 0 && target <= 100_000)) throw new ToolError('targetMb must be more than 0 and at most 100000');
+    const forService = service ? [`Target: ${num(target)} MB, the attachment limit of ${service.name}.`] : [];
     const targetBytes = Math.floor(target * MB);
     const src = await load(platform, args.input);
     const format = args.format as VideoFormat;
@@ -338,8 +379,8 @@ export const videoCompressToSize: Engine = {
     if (before <= targetBytes && sameFormat && (!maxSide || maxSide >= Math.max(W, H)) && askedAudio !== 0) {
       const file: FileData = { name: `${stem(src.file.name)}-${num(target)}mb.${format}`, type: MIME[format], bytes: src.file.bytes };
       return {
-        text: `${file.name}: ${size(before)} (${before} bytes), unchanged.\n${src.file.name} is already under the ${target} MB target (${targetBytes} bytes), so it was not re-encoded; set a smaller maxSide to shrink it anyway.`,
-        data: { name: file.name, format, width: W, height: H, before, after: before, targetBytes, fits: true, unchanged: true, duration: round3(duration) },
+        text: [...forService, `${file.name}: ${size(before)} (${before} bytes), unchanged.`, `${src.file.name} is already under the ${target} MB target (${targetBytes} bytes), so it was not re-encoded; set a smaller maxSide to shrink it anyway.`].join('\n'),
+        data: { name: file.name, format, width: W, height: H, before, after: before, targetBytes, fits: true, unchanged: true, duration: round3(duration), ...(service ? { service: service.id } : {}) },
         files: [file],
       };
     }
@@ -379,6 +420,7 @@ export const videoCompressToSize: Engine = {
       throw new ToolError(`Could not get ${src.file.name} under ${target} MB: the second try at ${videoKbps} kbit/s came to ${size(bytes.length)} (${bytes.length} bytes). Set a smaller maxSide${audioKbps ? ' or audioKbps' : ''}, or a larger target`);
     }
     const lines = [
+      ...forService,
       `${size(src.file.bytes.length)} became ${size(bytes.length)} (${bytes.length} bytes), within the ${target} MB target (${targetBytes} bytes).`,
       `${num(round3(duration))} s at ${videoKbps} kbit/s video${audioKbps ? ` and ${audioKbps} kbit/s audio` : src.info.audio ? ', sound removed' : ', no sound'}, ${dims(w, h)}${w !== W || h !== H ? ` (from ${dims(W, H)})` : ''}${tries > 1 ? '; encoded twice, the first try was over' : ''}.`,
       ...(audioLowered ? ['The audio was lowered to 32 kbit/s to leave room for the picture.'] : []),
@@ -386,7 +428,7 @@ export const videoCompressToSize: Engine = {
       ...(bytes.length > before ? [`The result is bigger than ${src.file.name}, which already fit the target: it was re-encoded only because ${sameFormat ? 'a smaller size or no sound was asked for' : `it is not ${format === 'webm' ? 'WebM' : 'MP4'}`}.`] : []),
     ];
     return done(src, `${num(target)}mb`, format, bytes, lines, {
-      width: w, height: h, before: src.file.bytes.length, after: bytes.length, targetBytes, fits: true, videoKbps, audioKbps, tries, duration: round3(duration), ...(audioKbps === 0 && src.info.audio ? { mute: true } : {}),
+      width: w, height: h, before: src.file.bytes.length, after: bytes.length, targetBytes, fits: true, videoKbps, audioKbps, tries, duration: round3(duration), ...(audioKbps === 0 && src.info.audio ? { mute: true } : {}), ...(service ? { service: service.id } : {}),
     });
   },
 };

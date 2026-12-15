@@ -5,6 +5,7 @@ import { clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb, Sta
 import { need, type Graphics } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { newPdf, PAPER, PAPER_NAMES, pdfResult, round2 } from '../pdf/util.ts';
+import { jpegWithDpi } from './exif-edit.ts';
 import { encode, loadImage, rasterOf, resample, surfaceOf } from './io.ts';
 import { cropRaster, reorient } from './pixels.ts';
 
@@ -214,5 +215,72 @@ export const posterTilePrint: Engine = {
       // The printed area of each sheet and the overlap say where every sheet falls on the picture (the page draws it).
       { across: args.across, down, sheets: args.across * down, posterCm: { width: cm(posterW), height: cm(posterH) }, dpi, sheetCm: { width: cm(printW), height: cm(printH) }, overlapCm: cm(overlap) },
       `${args.across} x ${down} = ${args.across * down} ${paperName(args.paper)} sheet${args.across * down === 1 ? '' : 's'}. ${notes.join(' ')}`);
+  },
+};
+
+/** The shape of a print as the smallest whole numbers with its proportions: 35 x 45 mm is 7:9. */
+function proportions(widthMm: number, heightMm: number): string {
+  const [a, b] = [Math.round(widthMm * 10), Math.round(heightMm * 10)];
+  const gcd = (x: number, y: number): number => (y ? gcd(y, x % y) : x);
+  const d = gcd(a, b);
+  return `${a / d}:${b / d}`;
+}
+
+/** Which part of a photo of another shape is kept: the middle, or its top or bottom (left or right for a wide cut). */
+const KEEP = ['center', 'top', 'bottom'] as const;
+
+/**
+ * One ID photo at an exact print size: the photo cut to the shape of the size (the largest rectangle of that shape,
+ * from the part `position` names), scaled to the pixels the size takes at `dpi`, and saved as a JPEG whose header
+ * records that DPI, so it prints at the size at 100%. It checks and says the size, the proportions and the
+ * resolution; it cannot see a face, so it says that the rest of a document's rules are not checked.
+ */
+export const idPhoto: Engine = {
+  id: 'id-photo',
+  outputsFiles: true,
+  params: {
+    input: { type: 'file', required: true, accept: ['image/*'], description: 'A photo of the head and shoulders' },
+    size: { type: 'string', default: 'us-passport', description: 'Size of the photo: us-passport (2 x 2 in), passport (35 x 45 mm, the size of Schengen and UK visa photos) or width x height with in, cm or mm (35x45mm, 2x2in, 5x7cm)' },
+    dpi: { type: 'number', default: 300, description: 'Print resolution, 150-1200 dots per inch: the photo gets as many pixels as the size takes at it, and the DPI is written in the file' },
+    position: { type: 'enum', values: [...KEEP], default: 'center', description: 'Which part of a photo of another shape is kept: the middle, or the top or bottom of a tall photo (the left or right of a wide one)' },
+  },
+  async run(args, platform) {
+    const graphics = need(platform, 'graphics');
+    const file = args.input as FileData;
+    const dpi = args.dpi as number;
+    if (!Number.isInteger(dpi) || dpi < 150 || dpi > 1200) throw new ToolError('"dpi" must be a whole number from 150 to 1200');
+    // A photo is upright: the size is read as width x height, the narrower side first, as parsePrintSize gives it.
+    const [short, long] = parsePrintSize(args.size);
+    const [widthMm, heightMm] = [mm(short), mm(long)];
+    const [width, height] = [Math.round((short / 72) * dpi), Math.round((long / 72) * dpi)];
+    const loaded = await loadImage(file, graphics);
+    const [W, H] = [loaded.surface.width, loaded.surface.height];
+    // The largest rectangle of the photo's shape inside it.
+    const shape = width / height;
+    const tall = W / H < shape;
+    const cutW = tall ? W : Math.max(1, Math.round(H * shape));
+    const cutH = tall ? Math.max(1, Math.round(W / shape)) : H;
+    const spare = tall ? H - cutH : W - cutW;
+    const from = args.position === 'top' ? 0 : args.position === 'bottom' ? spare : Math.floor(spare / 2);
+    const crop = { x: tall ? 0 : from, y: tall ? from : 0, width: cutW, height: cutH };
+    const out = resample(graphics, loaded.surface, width, height, crop);
+    const bytes = jpegWithDpi(await encode(graphics, out, 'jpeg', 95, '#ffffff'), dpi).bytes;
+    const name = `${(file.name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'photo')}-${widthMm}x${heightMm}mm.jpg`;
+    const ratio = proportions(widthMm, heightMm);
+    const enlarged = cutW < width;
+    const sides = tall ? ['top', 'bottom'] : ['left', 'right'];
+    const cut = spare === 0 ? `Nothing was cut from the ${W} x ${H} photo: it already has these proportions.`
+      : `Cut from the ${W} x ${H} photo: ${from} pixels from the ${sides[0]} and ${spare - from} from the ${sides[1]}, keeping ${args.position === 'center' ? 'its middle' : `its ${sides[args.position === 'top' ? 0 : 1]}`}.`;
+    return {
+      text: [
+        `${name}: one ${widthMm} x ${heightMm} mm photo, ${width} x ${height} pixels at ${dpi} DPI.`,
+        `Size: ${widthMm} x ${heightMm} mm when printed at 100% ("actual size"). Proportions: ${ratio}, width to height. Resolution: ${dpi} DPI, written in the file.`,
+        cut,
+        ...(enlarged ? [`The part kept is ${cutW} x ${cutH} pixels, enlarged to ${width} x ${height}: it may print soft. A larger photo prints sharper.`] : []),
+        'Not checked: where the face is and how large, the background, the light, the expression or glasses. Check these against the rules of the document the photo is for.',
+      ].join('\n'),
+      data: { name, widthMm, heightMm, proportions: ratio, dpi, width, height, crop, enlarged },
+      files: [{ name, type: 'image/jpeg', bytes }],
+    };
   },
 };

@@ -976,6 +976,21 @@ test('every preset page shows data of its own, or is listed with the reason it d
     expect(page, alias.id).toContain(alias.target === 'pdf-compress' ? `Within the target of ${limit} KB (${limit * 1000} bytes).` : `Within the limit of at most ${limit} KB (at most ${limit * 1000} bytes).`);
     expect(page.match(/data-first="[^"]*"/)![0], alias.id).not.toMatch(/unchanged|already/);
   }
+  // No sample long enough to need a video size is kept, so a video size's page shows its tables and no run of a clip
+  // that already fitted.
+  const videos = aliases.filter((each) => each.target === 'video-compress-to-size');
+  expect(videos.length).toBeGreaterThanOrEqual(4);
+  for (const alias of videos) {
+    const page = read(`${alias.id}.html`);
+    expect(page, alias.id).not.toMatch(/unchanged\.|is already under the/);
+    expect(page.match(/<table class="facts-table">/g)?.length ?? 0, alias.id).toBeGreaterThan(0);
+  }
+  // The email page lists the services, the 25 MB page the plain bit rates of 25 MB.
+  expect(read('compress-video-for-email.html')).toContain('<td>Outlook.com</td> <td>20 MB</td> <td>20,000,000 bytes</td>');
+  expect(read('compress-video-to-25mb.html')).not.toContain('The attachment limit of each email service');
+  // The Schengen page makes one photo of 35 x 45 mm; the passport sheet page fills a sheet with them.
+  expect(read('schengen-visa-photo.html')).toContain('one 35 x 45 mm photo, 413 x 531 pixels at 300 DPI');
+  expect(read('passport-photo-sheet.html')).toMatch(/25 copies of 35 x 45 mm on 1 Letter sheet/);
   // A page that opens an app on one part of it shows the answers of the tool that works from the same data,
   // carried in its own section; the app's other pages have none.
   for (const alias of aliases.filter((each) => each.shows)) {

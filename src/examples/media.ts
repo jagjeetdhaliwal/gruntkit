@@ -487,6 +487,11 @@ export const mediaExamples: Examples = {
       source: 'clip.mp4 is 5,696 bytes' },
     { title: 'a target too small for the length', args: { input: clip, targetMb: 0.002 }, expect: { error: 'is too small for 1 s of video' },
       source: '2,000 bytes is 15.2 kbit/s for 1 s, less than the 16 kbit/s floor even with the audio lowered to 32' },
+    { title: 'the attachment limit of Outlook.com as the target', args: { input: clip, service: 'outlook' },
+      expect: { files: { count: 1, type: 'video/mp4' }, data: { name: 'clip-20mb.mp4', targetBytes: 20_000_000, unchanged: true, service: 'outlook' }, contains: ['Target: 20 MB, the attachment limit of Outlook.com.', 'already under the 20 MB target'] },
+      source: 'Outlook.com takes attachments up to 20 MB; clip.mp4 is 5,696 bytes' },
+    { title: 'a target and a service together', args: { input: clip, targetMb: 10, service: 'gmail' }, expect: { error: 'Give either targetMb or service, not both: Gmail sets the target to 25 MB' } },
+    { title: 'neither a target nor a service', args: { input: clip }, expect: { error: 'Give targetMb, the largest size wanted in MB, or the email service' } },
   ],
   'video-resize': [
     { args: { input: clip, width: 32 }, expect: { ...mp4Out({ width: 32, height: 24 }), data: { width: 32, height: 24, limitedBySource: false } } },
