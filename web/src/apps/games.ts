@@ -4,7 +4,7 @@
 import { KEYS, SESSION_KEYS, readSetting, writeSetting } from '../storage.ts';
 import { Scope, button, check, clock, controlKeys, field, h, note, numberInput, readNumber, row, select, setStatus, statusLine } from './dom.ts';
 import { bingoCallerMeta, chessClockMeta, scoreboardMeta, tallyCounterMeta } from './games-meta.ts';
-import { makeChime, titleKeeper } from './timers.ts';
+import { makeChime, titleKeeper } from './chime.ts';
 import type { WebApp } from './types.ts';
 import './games.css';
 

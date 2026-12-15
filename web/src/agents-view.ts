@@ -7,7 +7,7 @@
 // documentation on the date given below, and the session under "One job from start to finish" is re-run by
 // test/mcp.test.ts, which fails when the server's replies stop matching what is printed here.
 import { BASIC_PITCH, KOKORO, MISAKI, SPLEETER } from '../../src/engines/audio-ai/models.ts';
-import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
+import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools-version.ts';
 import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { LIBREDWG_SOURCE, LIBREDWG_VERSION, SOUNDFONT_CREDIT, SOUNDFONT_LICENCE_URL } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';

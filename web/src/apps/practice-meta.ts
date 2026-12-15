@@ -1,4 +1,4 @@
-// The times-table drill's name and description, kept apart from its code (see lazy.ts).
+// The times-table drill's name and description, kept apart from its code (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const timesTablePracticeMeta: AppMeta = {

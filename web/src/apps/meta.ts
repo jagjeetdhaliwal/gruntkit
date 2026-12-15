@@ -1,5 +1,5 @@
 // Names and descriptions of the larger apps, kept apart from their code so the
-// site can list them without loading it (see lazy.ts).
+// build can list them without loading it (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const photoEditorMeta: AppMeta = {

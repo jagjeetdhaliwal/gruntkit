@@ -1,17 +1,21 @@
-// The licence, source and "made by a model" notes of the tools and apps that run somebody else's library or model,
-// each as one string of HTML. scripts/prerender.ts writes them into the page built ahead of time and
-// web/src/tool-page.ts draws the same string in the browser, so a note is on the page before and after the page's
-// script runs and reads the same in both (scripts/parity.ts and test/browser/parity.spec.ts compare the two).
-// Which page gets which note is decided here as well, once: toolNoticesHtml and appNotesHtml.
+// The licence, source and "made by a model" notes of the tools that run somebody else's library or model, each as
+// one string of HTML. scripts/prerender.ts writes them into the page built ahead of time and web/src/tool-page.ts
+// draws the same string in the browser, so a note is on the page before and after the page's script runs and reads
+// the same in both (scripts/parity.ts and test/browser/parity.spec.ts compare the two). Which tool's page gets
+// which note is decided here as well, once: toolNoticesHtml. The apps' notes are in app-notices.ts, a file an app's
+// page can read without the lists of files and models the tools' notes are written from; they are passed on from
+// here for the build and the tests.
 import { BASIC_PITCH, KOKORO, MISAKI, SPLEETER, type ModelSource } from '../../src/engines/audio-ai/models.ts';
-import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools.ts';
-import { DBIP_VERSION } from '../../src/engines/developer/dbip.ts';
+import { FONTTOOLS_VERSION } from '../../src/engines/design/fonttools-version.ts';
+import { DBIP_VERSION } from '../../src/engines/developer/dbip-version.ts';
 import { DJVUJS_SOURCE, DJVUJS_VERSION } from '../../src/engines/djvu/version.ts';
 import { LIBREDWG_SOURCE, LIBREDWG_VERSION, SOUNDFONT_CREDIT, SOUNDFONT_LICENCE_URL } from '../../src/engines/heavy/vendor.ts';
 import { PANDOC_SOURCE, PANDOC_VERSION } from '../../src/engines/pandoc/version.ts';
 import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
 import type { Need } from '../../src/needs.ts';
-import { esc } from './views.ts';
+import { assimpNoticeHtml, link, note, occtNoticeHtml } from './app-notices.ts';
+
+export { aiAppNoticeHtml, appNotesHtml, appsWithNotices, assimpNoticeHtml, occtNoticeHtml, APP_NOTE } from './app-notices.ts';
 
 /**
  * The FFmpeg the website runs: its release, the ffmpeg.wasm core built from it, and the source of each. The browser
@@ -22,11 +26,6 @@ export interface FfmpegFacts { version: string; source: string; core: string; co
 
 /** What decides a tool's notes: its id (which model), its section and description (FFmpeg) and its engine. */
 export interface NoticeSubject { id: string; needs?: Need; engine: { id: string } }
-
-/** A note: plain text (escaped here) and links, in order. */
-const note = (...parts: (string | { href: string; text: string })[]) =>
-  `<p class="note">${parts.map((part) => (typeof part === 'string' ? esc(part) : `<a href="${esc(part.href)}">${esc(part.text)}</a>`)).join('')}</p>`;
-const link = (href: string, text: string) => ({ href, text });
 
 /** The licence note for media tools: FFmpeg runs here as ffmpeg.wasm, a separate GPL file. */
 export const ffmpegNoticeHtml = (ffmpeg: FfmpegFacts): string => note(
@@ -52,11 +51,6 @@ export const aiModelNoticeHtml = (model: AiModel): string => note(
   link(model.source, model.source.replace('https://', '')),
   '. The command line and MCP server download the same files to ~/.cache/gruntkit/ on first use.');
 
-/** The same model's credit on an app that runs it (the apps are not part of the command line or the MCP server). */
-export const aiAppNoticeHtml = (model: AiModel): string => note(
-  `Runs ${model.title} (${model.licence}) on this device. The model (about ${modelMegabytes(model)} MB) is downloaded once, then kept in this browser. Source: `,
-  link(model.source, model.source.replace('https://', '')), '.');
-
 /** The attribution DB-IP Lite's licence (CC BY 4.0) asks for, for ip-geolocation-offline. */
 export const dbipNoticeHtml = (): string => note(
   link('https://db-ip.com', 'IP Geolocation by DB-IP'),
@@ -70,14 +64,6 @@ export const fontToolsNoticeHtml = (): string => note(
   ' (MPL-2.0), Python compiled to WebAssembly, downloaded once from this site (about 14 MB) when the tool first runs. Your font stays on your device. The command line and MCP server fetch the same two once and keep them in ~/.cache/gruntkit/.');
 
 // ----- the tools that run a larger library (src/engines/heavy/) -----
-
-export const assimpNoticeHtml = (): string => note(
-  'Models are converted by Assimp (BSD-3-Clause) compiled to WebAssembly by ', link('https://github.com/kovacsv/assimpjs', 'assimpjs 0.0.10'),
-  ' (MIT), downloaded once from this site (about 4 MB) when the tool first runs. Your files stay on your device.');
-
-export const occtNoticeHtml = (): string => note(
-  'STEP and IGES files are read by Open CASCADE Technology through ', link('https://github.com/kovacsv/occt-import-js', 'occt-import-js 0.0.23'),
-  ' (LGPL-2.1), loaded as its own unmodified files (about 8 MB, downloaded once) and never part of this site\'s code, so it can be swapped for another build. Your files stay on your device.');
 
 export const libredwgNoticeHtml = (): string => note(
   `DWG files are read by LibreDWG (GPL-3.0-or-later), compiled to WebAssembly by @mlightcad/libredwg-web ${LIBREDWG_VERSION}. It is not part of this site's code: it is a separate, unmodified download of about 2 MB from this site, checked against its published SHA-256 before it runs. Your files stay on your device. Source: `,
@@ -143,21 +129,5 @@ export function toolNoticesHtml(tool: NoticeSubject, ffmpeg: FfmpegFacts): strin
   ].join('');
 }
 
-/** The apps that run a library or model of somebody else's: the note each carries. */
-const APP_NOTICES: Record<string, () => string> = {
-  'model-viewer-3d': assimpNoticeHtml,
-  'step-viewer': occtNoticeHtml,
-  // Which model each runs is in TOOL_MODELS, beside the tools that run the same ones.
-  'remove-object': () => aiAppNoticeHtml(MODELS[TOOL_MODELS['remove-object']!]),
-  'webcam-virtual-background': () => aiAppNoticeHtml(MODELS[TOOL_MODELS['webcam-virtual-background']!]),
-};
-
-/** What every app's page says under the app, then the app's own notes if it has any. */
-export const APP_NOTE = 'This one is interactive and runs only in the browser; it is not part of the MCP server or the command line.';
-export function appNotesHtml(appId: string): string {
-  return `<p class="note">${esc(APP_NOTE)}</p>${APP_NOTICES[appId]?.() ?? ''}`;
-}
-
-/** The apps whose pages carry a note of their own, and the engines whose tools do: what the tests check and sample. */
-export const appsWithNotices = (): string[] => Object.keys(APP_NOTICES);
+/** The engines whose tools carry a note of their own: what the tests check and sample. */
 export const enginesWithNotices = (): string[] => Object.keys(ENGINE_NOTICES);

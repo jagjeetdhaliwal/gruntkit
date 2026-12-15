@@ -11,15 +11,14 @@ import { fieldCondition, fieldLabel, forPeople, humanName, refusalText } from '.
 import { ParamError, UnsupportedError } from '../../src/errors.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY } from '../../src/heavy-tools.ts';
-import type { WebApp } from './apps/types.ts';
 import type { PageParts } from './built-page.ts';
-import { copyText, h, namedPageTitle, takeHandoff, type Child } from './dom.ts';
+import { copyText, h, takeHandoff, type Child } from './dom.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
-import { appNotesHtml, toolNoticesHtml, type FfmpegFacts } from './notices.ts';
+import { toolNoticesHtml, type FfmpegFacts } from './notices.ts';
+import { header, shared, sharedElement } from './page-head.ts';
 import { browserPlatform } from './platform.ts';
-import { CHANGED, isFavourite, toggleFavourite } from './storage.ts';
 import { draws } from './draws.ts';
-import { agentCliHtml, carriedConversion, carriedExample, carriedTables, chanceNoteHtml, conversionHtml, exampleHtml, fileSize, formulaHtml, formulasFor, ICONS, keepsLines, layoutRuns, runsHtml, tablesHtml } from './views.ts';
+import { agentCliHtml, carriedConversion, carriedExample, carriedTables, chanceNoteHtml, conversionHtml, exampleHtml, fileSize, formulaHtml, formulasFor, keepsLines, layoutRuns, runsHtml, tablesHtml } from './views.ts';
 
 /** The FFmpeg this site serves, for the media tools' note (notices.ts); the pages built ahead of time name the same one. */
 const FFMPEG: FfmpegFacts = { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE };
@@ -327,63 +326,6 @@ export function cliCommand(tool: Tool, args: Args): string {
 
 /** True when the tool runs as you type: quick, no files in or out, not marked heavy. */
 export const runsLive = (tool: Tool): boolean => !takesFiles(tool) && !tool.engine.outputsFiles && !HEAVY.has(tool.id) && tool.category !== 'media';
-
-function starButton(pageId: string, name: string): HTMLButtonElement {
-  const button = h('button', { type: 'button', className: 'btn star-btn' });
-  let painted = false;
-  const paint = () => {
-    // The listener goes once the page that held the button is gone.
-    if (painted && !button.isConnected) { removeEventListener(CHANGED, paint); return; }
-    painted = true;
-    const on = isFavourite(pageId);
-    button.setAttribute('aria-pressed', String(on));
-    button.innerHTML = ICONS.star;
-    button.append(on ? 'In favourites' : 'Add to favourites');
-    button.title = on ? `Remove ${name} from favourites` : `Add ${name} to favourites`;
-  };
-  paint();
-  button.addEventListener('click', () => toggleFavourite(pageId));
-  addEventListener(CHANGED, paint);
-  return button;
-}
-
-function shareButton(): HTMLButtonElement {
-  const button = h('button', { type: 'button', className: 'btn', textContent: 'Share link' });
-  button.addEventListener('click', async () => {
-    const url = location.origin + location.pathname;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      // The page's own name with the site's ("Merge PDFs · Gruntkit"). document.title is the longer line written for
-      // search results ("Merge PDFs Online – Free, No Upload · Gruntkit"), and a running timer puts its count in it.
-      try { await navigator.share({ title: namedPageTitle(), url }); return; } catch { /* fall back to copying */ }
-    }
-    void copyText(url, button);
-  });
-  return button;
-}
-
-/** Markup the pre-built page shares (views.ts), as nodes: what the page shows is then the same before and after this script runs. */
-function shared(html: string): DocumentFragment | '' {
-  if (!html) return '';
-  const holder = document.createElement('template');
-  holder.innerHTML = html;
-  return holder.content;
-}
-/** The same, for markup that is one element the page goes on to change. */
-function sharedElement(html: string): HTMLElement {
-  const holder = document.createElement('template');
-  holder.innerHTML = html;
-  return holder.content.firstElementChild as HTMLElement;
-}
-
-/**
- * The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out
- * <header>. The intro (with the page ids it mentions as links) and the "Also called" line are the page's parts.
- */
-function header(pageId: string, name: string, parts: PageParts, note: Child): HTMLElement {
-  return h('div', { className: 'tool-head' },
-    h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), shared(parts.lede), shared(parts.alsoCalled), note),
-    h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
-}
 
 /** Tile labels a key's name cannot give: short codes in one engine's data. */
 const TILE_WORDS: Record<string, Record<string, string>> = {
@@ -1185,28 +1127,4 @@ export function renderTool(main: HTMLElement, tool: Tool, alias: Alias | undefin
     runs++;
     for (const url of objectUrls) URL.revokeObjectURL(url);
   };
-}
-
-export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | undefined, current: () => boolean, parts: PageParts, details?: HTMLElement): Promise<(() => void) | void> {
-  const pageId = alias?.id ?? app.id;
-  const name = alias?.name ?? app.name;
-  const root = h('div', { className: 'app' });
-  main.replaceChildren(
-    header(pageId, name, parts,
-      alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
-    h('div', { className: 'app-frame' }, root),
-    shared(appNotesHtml(app.id)),
-    // The tables of the tool whose answers this page shows (Alias.shows), from what its built section carries.
-    shared(tablesHtml(carriedTables(details?.dataset.tables))),
-    h('section', { className: 'tool-more' }, shared(parts.related), shared(parts.presets)),
-    details ?? '',
-  );
-  try {
-    const cleanup = await app.mount(root, alias?.preset);
-    // If the visitor left while the app was loading, stop it straight away.
-    if (!current()) { cleanup?.(); return; }
-    return cleanup;
-  } catch {
-    if (current()) root.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
-  }
 }

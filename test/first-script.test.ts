@@ -3,8 +3,10 @@
 // with (web/src/main.ts) and the frame of a tool's page (web/src/tool-page.ts) must reach none of the catalogue (the
 // list of every page: web/src/catalogue.ts), which is fetched after the page is drawn, and no app or tool may reach
 // the whole registry (src/tools.ts): the 3D model viewer once did, and opening it fetched 5 MB of script, every
-// tool on the site. test/browser/site.spec.ts weighs what a built tool page asks for; this reads the source, so
-// it needs no build and no browser, and names the import that did it.
+// tool on the site. An app's page must reach its own app and no other: the frame of an app's page
+// (web/src/app-page.ts) none of a tool's, and a file of apps no other file of apps. test/browser/site.spec.ts
+// weighs what a built page asks for; this reads the source, so it needs no build and no browser, and names the
+// import that did it.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -63,8 +65,35 @@ test('the reading of imports sees a plain import, a re-export and a side-effect 
   assert.ok(reached('web/src/main.ts').has('web/src/catalogue-load.ts'));
 });
 
-test('the script a page starts with reaches none of the catalogue, no app and no tool page frame by a plain import', () => {
-  assert.deepEqual(waysTo('web/src/main.ts', [...CATALOGUE, REGISTRY, 'web/src/apps/index.ts', 'web/src/tool-page.ts']), []);
+/** The build's list of every app (scripts/load-apps.ts reads it): a plain import of it puts every app it loads in front of the page. */
+const EVERY_APP = 'web/src/apps/index.ts';
+/** What an app's page is made of besides the app: its frame, and the short list of which file holds which app. */
+const APP_FRAME = ['web/src/app-page.ts', 'web/src/app-files.ts'];
+/** The files of web/src/apps/ the site fetches an app from, as app-files.ts names them. */
+const APP_FILES = [...readFileSync(join(root, 'web/src/app-files.ts'), 'utf8').matchAll(/import\('\.\/apps\/([a-z-]+)\.ts'\)/g)].map((match) => `web/src/apps/${match[1]}.ts`);
+
+test('the script a page starts with reaches none of the catalogue, no app, no list of apps and no page frame by a plain import', () => {
+  assert.deepEqual(waysTo('web/src/main.ts', [...CATALOGUE, REGISTRY, EVERY_APP, 'web/src/tool-page.ts', ...APP_FRAME, ...APP_FILES]), []);
+  // It does fetch each of them later.
+  const main = readFileSync(join(root, 'web/src/main.ts'), 'utf8');
+  for (const later of ['./tool-page.ts', './app-page.ts', './app-files.ts']) assert.ok(main.includes(`import('${later}')`), later);
+});
+
+test('the frame of an app’s page reaches none of a tool’s page, the tools’ notes, the catalogue or any app by a plain import', () => {
+  for (const file of APP_FRAME) {
+    assert.deepEqual(waysTo(file, [...CATALOGUE, REGISTRY, EVERY_APP, 'web/src/tool-page.ts', 'web/src/notices.ts', 'web/src/platform.ts', ...APP_FILES]), [], file);
+  }
+});
+
+test('a file of apps reaches no other file of apps by a plain import, so an app’s page fetches that app’s code and no other app’s', () => {
+  assert.ok(APP_FILES.length > 30, 'the files of apps were read from web/src/app-files.ts');
+  for (const file of APP_FILES) assert.ok(existsSync(join(root, file)), file);
+  // The PDF studio is the editor and the page organiser in one page, so the editors' file needs the organiser's.
+  const SHARED: Record<string, string[]> = { 'web/src/apps/pdf-edit.ts': ['web/src/apps/pdf-organize.ts'] };
+  const others = (file: string) => APP_FILES.filter((other) => other !== file && !SHARED[file]?.includes(other));
+  assert.deepEqual(APP_FILES.flatMap((file) => waysTo(file, [...others(file), EVERY_APP])), []);
+  // The exception is still needed: the day the editors stop importing the organiser, this fails and it goes.
+  assert.equal(waysTo('web/src/apps/pdf-edit.ts', ['web/src/apps/pdf-organize.ts']).length, 1);
 });
 
 test('the frame of a tool’s page reaches none of the catalogue by a plain import', () => {

@@ -16,6 +16,7 @@ import { aliases } from '../../src/aliases.ts';
 import type { Tool } from '../../src/registry.ts';
 import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
+import { listed, type Index } from '../../web/src/index-rows.ts';
 import { appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 
 const dist = new URL('../../web/dist/', import.meta.url);
@@ -316,7 +317,7 @@ export function inputKind(tool: Tool): InputKind {
 
 const toolById = new Map(tools.map((tool) => [tool.id, tool]));
 /** Which file of src/tools/ each tool is in (the website loads one at a time), from the index the catalog writes. */
-const groupOf = new Map((JSON.parse(readFileSync(new URL('../../web/src/generated/tools-index.json', import.meta.url), 'utf8')) as { id: string; group: string }[]).map((entry) => [entry.id, entry.group]));
+const groupOf = new Map(listed(JSON.parse(readFileSync(new URL('../../web/src/generated/tools-index.json', import.meta.url), 'utf8')) as Index).map((entry) => [entry.id, entry.group]));
 
 /** `count` items spread evenly over a list, the first always among them. */
 function spread<T>(list: T[], count: number): T[] {

@@ -1,5 +1,5 @@
 // Names and descriptions of the screen ruler, protractor, reading ruler and responsive preview,
-// kept apart from their code (see lazy.ts).
+// kept apart from their code (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const rulerMeta: AppMeta = {

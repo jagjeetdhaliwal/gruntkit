@@ -21,9 +21,10 @@
 //   place block (gzipped UTF-8): one line per place, "CC<TAB>region<TAB>city<TAB>latitude<TAB>longitude".
 import { gunzipSync } from 'fflate';
 import { ToolError } from '../../registry.ts';
+import { DBIP_VERSION } from './dbip-version.ts';
 
-/** The DB-IP Lite release: DB-IP publishes one a month. */
-export const DBIP_VERSION = '2026-12';
+export { DBIP_VERSION } from './dbip-version.ts';
+
 export const DBIP_SOURCES = {
   country: { url: `https://download.db-ip.com/free/dbip-country-lite-${DBIP_VERSION}.csv.gz`, size: 4507360, sha256: '903c1c7f052b5a42683c5b81190b4017a1f6356de6950fe7ef6218960684792d' },
   city: { url: `https://download.db-ip.com/free/dbip-city-lite-${DBIP_VERSION}.csv.gz`, size: 84542583, sha256: '2abbd3e236894e0ac2e4c618da9a9eb107409a9a672dc6cdb23537bb08882584' },

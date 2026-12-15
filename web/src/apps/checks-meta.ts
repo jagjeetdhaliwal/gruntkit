@@ -1,4 +1,4 @@
-// Names and descriptions of the device checks and the calm and camera apps, kept apart from their code (see lazy.ts).
+// Names and descriptions of the device checks and the calm and camera apps, kept apart from their code (see index.ts).
 import type { AppMeta } from './types.ts';
 
 export const reactionTimeMeta: AppMeta = {

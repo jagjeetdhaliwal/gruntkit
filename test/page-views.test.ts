@@ -19,7 +19,7 @@ import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 const plain = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const linksOf = (html: string) => [...html.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map((m) => `${m[2]} -> ${m[1]}`);
 
-const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, name: id, description: '', category: 'text', keywords: [], kind: 'tool', ...more });
+const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, name: id, description: '', keywords: [], kind: 'tool', ...more });
 const PAGES = new Map([
   entry('debt-to-income'), entry('dti-calculator', { kind: 'alias', target: 'debt-to-income' }), entry('loan-payment'),
   entry('metronome', { kind: 'app' }), entry('tap-tempo', { kind: 'alias', target: 'metronome' }), entry('pdf-digital-sign'),
