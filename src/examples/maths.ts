@@ -219,7 +219,12 @@ export const mathsExamples: Examples = {
     { title: 'ln is the natural logarithm', args: { expression: 'e^(2x)*ln(x)' }, expect: { data: { result: '2e^(2x)*ln(x)+e^(2x)/x' } }, source: HAND },
     { title: 'other letters are constants', args: { expression: 'a*x^2+b*x' }, expect: { data: { result: 'b+2a*x', latex: 'b+2 \\cdot a \\cdot x' } }, source: HAND },
     { title: 'unknown functions are refused', args: { expression: 'foo(x)' }, expect: { error: '"foo" is not a function' } },
-    { title: 'a malformed number is refused', args: { expression: 'x^2', at: '1..2' }, expect: { error: 'The point is not a well-formed expression: Malformed numeric literal "1..2"' } },
+    { title: 'a malformed number is refused', args: { expression: 'x^2', at: '1..2' }, expect: { error: 'The point is not a well-formed expression: "1..2" is not a number' } },
+    { title: 'two values with only a space between them', args: { expression: 'x 2' }, expect: { error: 'The expression is not a well-formed expression: "x 2" has two values with nothing between them; put an operator such as * between them' } },
+    { title: 'sin^2(x) is not taken for a variable called sin', args: { expression: 'sin^2(x)' }, expect: { error: 'The expression is not a well-formed expression: "sin" is a function and needs a value in brackets after it, as in sin(x); write a power after the brackets, as in sin(x)^2' } },
+    { title: '2e+x is twice e, plus x', args: { expression: '2e+x' }, expect: { data: { input: '2*e+x', result: '1' } }, source: HAND },
+    { title: 'a number in scientific notation stays one', args: { expression: '2e+3*x' }, expect: { data: { result: '2000' } }, source: HAND },
+    { title: 'no derivative where the formula divides by zero', args: { expression: '1/x', at: '0' }, expect: { error: 'The derivative, -1/x^2, is not defined at x = 0: it divides by zero there' } },
   ],
   'integral-calculator': [
     {
@@ -238,6 +243,8 @@ export const mathsExamples: Examples = {
     { title: 'no elementary antiderivative: said plainly', args: { expression: 'e^(x^2)' }, expect: { data: { found: false }, contains: ['no closed form found'] }, source: 'Liouville: e^(x^2) has no elementary antiderivative' },
     { title: 'no closed form, so only a labelled numerical value', args: { expression: 'e^(-x^2)', lower: '0', upper: '1' }, expect: { data: { found: false, decimal: 0.7468241328 }, contains: ['no exact value found', '(numerical, by adaptive Gauss-Kronrod quadrature; not exact)'] }, source: '(√π/2)·erf(1) = 0.746824132812427' },
     { title: 'a divergent integral gets no value', args: { expression: '1/x', lower: '-1', upper: '1' }, expect: { error: 'probably diverges' } },
+    { title: 'two operators together are refused', args: { expression: 'x+*2' }, expect: { error: 'The expression is not a well-formed expression: "+*" has two operators with no value between them' } },
+    { title: 'a limit of integration that is not a value', args: { expression: 'x', lower: '0', upper: '(1' }, expect: { error: 'The upper limit is not a well-formed expression: a "(" is never closed' } },
   ],
   'limit-calculator': [
     {
@@ -250,6 +257,8 @@ export const mathsExamples: Examples = {
     { title: 'one-sided limits that differ', args: { expression: 'abs(x)/x', approaches: '0' }, expect: { data: { exists: false, left: '-1', right: '1' } }, source: HAND },
     { title: 'a one-sided infinite limit', args: { expression: '1/x', approaches: '0', direction: 'right' }, expect: { data: { result: 'Infinity' } }, source: HAND },
     { title: 'an oscillating function: no answer is guessed', args: { expression: 'sin(1/x)', approaches: '0' }, expect: { data: { found: false }, contains: ['no limit found'] }, source: 'sin(1/x) oscillates between -1 and 1 near 0' },
+    { title: 'an unclosed bracket is refused', args: { expression: '(x', approaches: '0' }, expect: { error: 'The expression is not a well-formed expression: a "(" is never closed' } },
+    { title: 'a word the algebra engine keeps for itself', args: { expression: 'x in y', approaches: '0' }, expect: { error: '"in" cannot be a name in the expression: the algebra engine reads it as an operator; use another name' } },
   ],
   'simplify-expression': [
     {
@@ -263,5 +272,9 @@ export const mathsExamples: Examples = {
     { title: 'factor', args: { expression: 'x^2-5x+6', operation: 'factor' }, expect: { data: { result: '(x-2)(x-3)', latex: '\\left(x-2\\right) \\left(x-3\\right)' } }, source: HAND },
     { title: 'factor with two letters', args: { expression: 'x^2*y-y', operation: 'factor' }, expect: { data: { result: 'y(x-1)(x+1)' } }, source: HAND },
     { title: 'irreducible over the rationals', args: { expression: 'x^2-2', operation: 'factor' }, expect: { data: { unchanged: true }, contains: ['does not factor over the rationals'] }, source: '√2 is irrational' },
+    { title: 'division by zero is undefined', args: { expression: '1/0' }, expect: { error: 'The expression is undefined: it divides by zero' } },
+    { title: 'a function where it has no value', args: { expression: 'csc(0)+x' }, expect: { error: 'The expression is undefined: a function in it is used where it has no value, as tan is at pi/2 or a factorial at -1' } },
+    { title: 'empty brackets', args: { expression: 'sin()', operation: 'expand' }, expect: { error: 'The expression is not a well-formed expression: the brackets "sin()" have nothing in them' } },
+    { title: 'a function of the engine that this tool does not offer', args: { expression: 'not x' }, expect: { error: '"not" cannot stand before a value in the expression: the algebra engine reads it as a function or operator of its own; write not*... to multiply, or use another name' } },
   ],
 };

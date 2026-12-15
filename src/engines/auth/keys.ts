@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { fromBase64Url, toBase64, toBase64Url, utf8 } from '../convert/bytes.ts';
 import { describeJsonError } from '../data/json-tools.ts';
 import { Asn1Error, child, content, NULL, oid, parseDer, raw, readCertificate, readOid, seq, smallInt, tlv, type Asn1 } from '../pdf/der.ts';
+import { algorithmMismatch, derKeyProblem, importFailure, jwkKeyProblem } from './key-problems.ts';
 
 // Public and private keys between PEM (SPKI, PKCS #8, PKCS #1, SEC 1, certificates) and JWK (RFC 7517),
 // through Web Crypto's import and export, which does the arithmetic and checks the keys.
@@ -80,6 +81,16 @@ export interface ParsedKey { kind: KeyKind; isPrivate: boolean; der: Uint8Array<
 
 /** Turn one PEM block into SPKI or PKCS #8 DER, rewrapping PKCS #1 and SEC 1 keys and taking a certificate's public key. */
 export function normaliseBlock(block: PemBlock): ParsedKey {
+  try {
+    return readBlock(block);
+  } catch (error) {
+    // The DER parses, but a part a key must have is not there (an EC key with no curve, a certificate cut short).
+    if (error instanceof Asn1Error) throw new ToolError(`The ${block.label || 'key'} is damaged or incomplete: ${error.message}`);
+    throw error;
+  }
+}
+
+function readBlock(block: PemBlock): ParsedKey {
   let node: Asn1;
   try {
     node = parseDer(block.der);
@@ -119,7 +130,8 @@ export function normaliseBlock(block: PemBlock): ParsedKey {
   // PUBLIC KEY (SPKI), PRIVATE KEY (PKCS #8), or bare DER of either.
   const first = node.children[0];
   if (first?.tag === 0x02) {
-    return { kind: keyKind(child(node, 1, 'key algorithm')), isPrivate: true, der: block.der, format: 'pkcs8', source: 'PKCS #8' };
+    const kind = keyKind(child(node, 1, 'key algorithm'));
+    return { kind, isPrivate: true, der: kind.type === 'EC' ? withoutInnerCurve(node, block.der) : block.der, format: 'pkcs8', source: 'PKCS #8' };
   }
   if (first?.tag === 0x30 && node.children[1]?.tag === 0x03) return asSpki(block.der, 'SPKI');
   // A known label whose contents are not that kind of key, or a label this tool does not read.
@@ -127,11 +139,35 @@ export function normaliseBlock(block: PemBlock): ParsedKey {
   throw new ToolError(`"${label}" is not a key this tool reads: use PUBLIC KEY, PRIVATE KEY, RSA PRIVATE KEY, EC PRIVATE KEY or CERTIFICATE`);
 }
 
+/**
+ * A PKCS #8 EC key whose inner ECPrivateKey names the curve again in its [0] field (some libraries write it;
+ * openssl does not): WebKit refuses such a key, so the repeat is dropped, as it is for a SEC 1 key above. A key
+ * that names two different curves is left as it is, for the import to refuse.
+ */
+function withoutInnerCurve(node: Asn1, der: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+  try {
+    const holder = child(node, 2, 'private key');
+    const inner = parseDer(content(holder));
+    const repeat = inner.children.find((c) => c.tag === 0xa0);
+    if (holder.tag !== 0x04 || !repeat || readOid(child(repeat, 0, 'EC curve')) !== readOid(child(child(node, 1, 'key algorithm'), 1, 'EC curve'))) return der;
+    const rebuilt = seq(...inner.children.filter((c) => c !== repeat).map((c) => raw(c)));
+    return Uint8Array.from(seq(...node.children.map((c) => (c === holder ? tlv(0x04, rebuilt) : raw(c)))));
+  } catch {
+    return der;
+  }
+}
+
+/**
+ * Import a parsed key. A refusal is explained in this tool's words, read from the key (see key-problems.ts):
+ * Web Crypto's own message differs in every engine and says nothing of the cause.
+ */
 export async function importParsed(key: ParsedKey, params?: Algorithm, extractable = true): Promise<CryptoKey> {
+  const mismatch = params && algorithmMismatch(key.kind, params);
+  if (mismatch) throw new ToolError(mismatch);
   try {
     return await crypto.subtle.importKey(key.format, key.der, params ?? importParams(key.kind), extractable, usages(key.kind, key.isPrivate));
   } catch (error) {
-    throw new ToolError(`The ${key.kind.name} key could not be loaded: ${(error as Error).message}`);
+    throw importFailure(error, `The ${key.kind.name} ${key.isPrivate ? 'private' : 'public'} key`, key.kind, () => derKeyProblem(key.der, key.format, key.kind));
   }
 }
 
@@ -190,7 +226,7 @@ export async function importJwk(jwk: Record<string, unknown>, params?: Algorithm
   try {
     return { key: await crypto.subtle.importKey('jwk', clean, params ?? importParams(kind), true, usages(kind, isPrivate)), kind, isPrivate };
   } catch (error) {
-    throw new ToolError(`The ${kind.name} JWK could not be loaded: ${(error as Error).message}`);
+    throw importFailure(error, `The ${kind.name}${isPrivate ? ' private' : ''} JWK`, kind, () => jwkKeyProblem(jwk, kind));
   }
 }
 

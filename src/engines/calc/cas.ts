@@ -15,24 +15,78 @@ interface Expr {
   variables(): string[];
   hasDecimal(): boolean;
 }
-type ErrorClass = abstract new (...args: never[]) => Error;
-type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string; errors?: Record<string, ErrorClass | undefined> };
+type Nerdamer = ((input: string, subs?: Record<string, string>) => Expr) & { version(): string; errors?: Record<string, unknown> };
 
 /**
- * Parse what the caller typed. normalise() lets through only the characters of plain algebra, but
- * not every arrangement of them is an expression ("1..2", "x+*2", "(x"), and some are undefined
- * ("1/0"); nerdamer's errors for those become a ToolError naming the input.
+ * Why nerdamer stopped, as one of a few kinds. Its own message is never shown: it is the library's wording, and
+ * what it names is often a step of its own working, not what was typed. A plain TypeError or RangeError from
+ * inside it (it has those too) is 'other'.
+ */
+type Stop = 'zero-division' | 'zero-power' | 'undefined' | 'too-large' | 'syntax' | 'other';
+function stopOf(N: Nerdamer | undefined, error: unknown): Stop {
+  const is = (...names: string[]) => names.some((name) => { const kind = N?.errors?.[name]; return typeof kind === 'function' && error instanceof kind; });
+  if (is('DivisionByZeroError')) return 'zero-division';
+  if (is('ZeroToZeroPowerError')) return 'zero-power';
+  // The factorial of a negative whole number is a RangeError; its text is read only to tell which kind this is.
+  if (is('UndefinedError', 'OutOfFunctionDomainError', 'NaNError') || (error instanceof RangeError && /undefined/i.test(error.message))) return 'undefined';
+  if (is('ParserError', 'ParserSyntaxError', 'UnexpectedTokenError', 'UnexpectedInputError', 'OperatorError', 'PreprocessorError')) return 'syntax';
+  // A factorial or power past what it will compute: its own limit, or the platform's for whole numbers and call depth.
+  // (Firefox's error for a call stack that ran out is an InternalError, "too much recursion", not a RangeError.)
+  if (error instanceof RangeError || (error instanceof Error && /exceeds the limit|exceeded|too much recursion|too (?:large|big)/i.test(error.message))) return 'too-large';
+  return 'other';
+}
+const NO_VALUE = 'a function in it is used where it has no value, as tan is at pi/2 or a factorial at -1';
+const WHY_UNDEFINED: Record<'zero-division' | 'zero-power' | 'undefined', string> = { 'zero-division': 'it divides by zero', 'zero-power': 'it raises 0 to the power 0', undefined: NO_VALUE };
+const TOO_LARGE = 'a number in it is too large or too long to work with (such as the factorial of a number over 25000, or a power with thousands of digits), or it nests too deeply';
+
+// Names nerdamer reads as a function or operator of its own when a value follows ("mod 2", "not x", "x in y"),
+// found by asking it, once for each name.
+const ownWords = new Map<string, boolean>();
+function isOwnWord(N: Nerdamer, name: string, before: boolean): boolean {
+  const key = `${name} ${before}`;
+  let own = ownWords.get(key);
+  if (own === undefined) {
+    try {
+      const read = N(before ? `${name} zq` : name).toString();
+      own = before ? read !== `${name}*zq` && read !== `zq*${name}` : false;
+    } catch {
+      own = true;
+    }
+    ownWords.set(key, own);
+  }
+  return own;
+}
+
+/**
+ * Parse what the caller typed, after normalise() has passed it. What nerdamer refuses, and what it would read as
+ * something else, becomes a ToolError in this tool's own words naming the input: a name it keeps for itself,
+ * a value that is undefined ("1/0"), or a list where one expression is wanted.
  */
 function parse(N: Nerdamer, text: string, what: string, subs?: Record<string, string>): Expr {
-  try {
-    return N(text, subs);
-  } catch (error) {
-    const is = (names: string[]) => names.some((name) => { const kind = N.errors?.[name]; return kind !== undefined && error instanceof kind; });
-    const message = (error as Error).message.replace(/[.!]$/, '');
-    if (is(['ParserError', 'ParserSyntaxError', 'UnexpectedTokenError', 'UnexpectedInputError'])) throw new ToolError(`The ${what} is not a well-formed expression: ${message}`);
-    if (is(['DivisionByZeroError', 'ZeroToZeroPowerError'])) throw new ToolError(`The ${what} is undefined: ${message}`);
-    throw error;
+  for (const match of text.matchAll(/([A-Za-z_]\w*)(?=(\s+[A-Za-z_])?)/g)) {
+    const name = match[1]!;
+    if (name.length === 1 || FUNCTIONS.has(name) || CONSTANTS.has(name)) continue;
+    if (isOwnWord(N, name, false)) throw new ToolError(`"${name}" cannot be a name in the ${what}: the algebra engine reads it as an operator; use another name`);
+    if (match[2] && isOwnWord(N, name, true)) throw new ToolError(`"${name}" cannot stand before a value in the ${what}: the algebra engine reads it as a function or operator of its own; write ${name}*... to multiply, or use another name`);
   }
+  let read: Expr;
+  try {
+    read = N(text, subs);
+  } catch (error) {
+    const stop = stopOf(N, error);
+    if (stop === 'syntax') {
+      // syntaxProblem() found nothing, so what is left is most often one of nerdamer's own words used as a name.
+      const word = text.match(/[A-Za-z_]\w+/g)?.find((name) => !FUNCTIONS.has(name) && !CONSTANTS.has(name) && isOwnWord(N, name, true));
+      if (word) throw new ToolError(`"${word}" cannot be a name in the ${what}: the algebra engine reads it as a function or operator of its own; use another name`);
+      throw new ToolError(`The ${what} is not a well-formed expression; check its operators and brackets`);
+    }
+    if (stop === 'too-large') throw new ToolError(`The ${what} cannot be worked with: ${TOO_LARGE}`);
+    if (stop === 'other') throw new ToolError(`The algebra engine could not work with the ${what} as it is written; writing it another way may help, such as 1/2 for 0.5`);
+    throw new ToolError(`The ${what} is undefined: ${WHY_UNDEFINED[stop]}`);
+  }
+  const type = (read as { dataType?: unknown }).dataType;
+  if (type !== undefined && type !== 'EXP') throw new ToolError(`The ${what} reads as a list of values, not one expression; check for two values with only a space or a stray point between them`);
+  return read;
 }
 
 let loading: Promise<Nerdamer> | undefined;
@@ -47,7 +101,9 @@ let loaded: Nerdamer | undefined;
 function cas(): Promise<Nerdamer> {
   loading ??= source().then((mod) => (loaded = ((mod as { default?: unknown }).default ?? mod) as Nerdamer)).catch((error: unknown) => {
     loading = undefined;
-    throw new ToolError(`The algebra engine (nerdamer) could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+    // A ToolError is already in this site's words (the Node side says why a download failed); anything else is
+    // the platform's own wording for a module that did not arrive.
+    throw error instanceof ToolError ? error : new ToolError('The algebra engine (nerdamer) could not be loaded, so no answer is given; in a browser this usually means the connection dropped, so reload the page and try again');
   });
   return loading;
 }
@@ -83,7 +139,74 @@ export function normalise(input: string, what = 'expression'): string {
       throw new ToolError(`"${name}" is not a function this tool knows. Use sin, cos, tan, sec, csc, cot, their inverses (asin ...), sinh and the other hyperbolic functions, ln or log (natural), log10, exp, sqrt, cbrt or abs`);
     }
   }
+  // 2e+x is 2*e + x. nerdamer takes "2e+" for the start of a number in scientific notation and, finding no
+  // digits after the sign, reads 0.2 and drops the sign. With digits there (2e+3) it is a number, as everywhere.
+  text = text.replace(/(?<![\w.])(\d+\.?\d*|\.\d+)([eE])(?=[+-](?!\d))/g, '$1*$2');
+  const problem = syntaxProblem(text);
+  if (problem) throw new ToolError(`The ${what} is not a well-formed expression: ${problem}`);
   return text;
+}
+
+type Token = { kind: 'number' | 'name' | 'operator' | 'factorial' | 'open' | 'close'; text: string; at: number };
+
+/**
+ * The first thing wrong with the way an expression is written, in plain words, or undefined if nothing is found.
+ * `text` holds only what normalise() lets through: digits, letters, _ . + - * / ^ ! ( ) and spaces. nerdamer
+ * decides what an expression means; this says why one cannot be read, in this tool's words and before the
+ * engine is loaded, and stops two things nerdamer reads as something else: two values with only a space
+ * between them, which are a list to it ("x 2" is the pair x, 2), and a function's name with nothing to apply
+ * to, which is a variable of that name to it ("sin^2(x)" is the variable sin, squared, times x).
+ */
+export function syntaxProblem(text: string): string | undefined {
+  const tokens: Token[] = [];
+  const pieces = /\s+|[\d.]+(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|[-+*/^]|[!()]/y;
+  for (let at = 0; at < text.length; at = pieces.lastIndex) {
+    pieces.lastIndex = at;
+    const piece = pieces.exec(text)?.[0];
+    if (piece === undefined) return `"${text[at]}" is not part of an algebraic expression`;
+    if (/^\s/.test(piece)) continue;
+    const kind: Token['kind'] = /^[\d.]/.test(piece) ? 'number' : /^[A-Za-z_]/.test(piece) ? 'name' : piece === '(' ? 'open' : piece === ')' ? 'close' : piece === '!' ? 'factorial' : 'operator';
+    if (kind === 'number' && !/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(piece)) return `"${piece}" is not a number`;
+    tokens.push({ kind, text: piece, at });
+  }
+  const quote = (from: Token, to: Token) => `"${text.slice(from.at, to.at + to.text.length).replace(/\s+/g, ' ')}"`;
+  let wanted = true; // whether a value has to come next
+  const open: Token[] = [];
+  for (const [i, token] of tokens.entries()) {
+    const before = tokens[i - 1];
+    const after = tokens[i + 1];
+    if (token.kind === 'number' || token.kind === 'name' || token.kind === 'open') {
+      // One value straight after another multiplies them (2x, x y, 2(x+1)) or is what a function applies to
+      // (sqrt 2), except a number after a number or a plain name, which nerdamer takes for the next item of a list.
+      const applied = before?.kind === 'name' && FUNCTIONS.has(before.text) && token.at > before.at + before.text.length;
+      if (!wanted && token.kind === 'number' && before && (before.kind === 'number' || before.kind === 'name') && !applied) {
+        return `${quote(before, token)} has two values with nothing between them; put an operator such as * between them`;
+      }
+      if (token.kind === 'name' && FUNCTIONS.has(token.text) && !(after && (after.kind === 'open' || after.kind === 'number' || after.kind === 'name'))) {
+        return `"${token.text}" is a function and needs a value in brackets after it, as in ${token.text}(x)${after?.text === '^' ? `; write a power after the brackets, as in ${token.text}(x)^2` : ''}`;
+      }
+      if (token.kind === 'open') open.push(token);
+      wanted = token.kind === 'open';
+    } else if (token.kind === 'close') {
+      if (open.length === 0) return 'there is a ")" with no "(" before it';
+      if (wanted) return before!.kind === 'open' ? `the brackets ${quote(tokens[i - 2]?.kind === 'name' ? tokens[i - 2]! : before!, token)} have nothing in them` : `"${before!.text}" has no value after it, before the ")"`;
+      open.pop();
+      wanted = false;
+    } else if (token.kind === 'factorial') {
+      if (wanted) return '"!" needs a value before it';
+    } else {
+      // + and - may be signs wherever a value is wanted; * / ^ never.
+      if (wanted && token.text !== '+' && token.text !== '-') {
+        if (!before) return `it starts with "${token.text}", which needs a value before it`;
+        return before.kind === 'open' ? `"${token.text}" straight after "(" has no value before it` : `${quote(before, token)} has two operators with no value between them`;
+      }
+      wanted = true;
+    }
+  }
+  const last = tokens.at(-1);
+  if (wanted && last && last.kind === 'operator') return `it ends with "${last.text}", which needs a value after it`;
+  if (open.length > 0) return open.length === 1 ? 'a "(" is never closed' : `${open.length} of its "(" are never closed`;
+  return undefined;
 }
 
 function variableName(name: string): string {
@@ -230,7 +353,8 @@ const plain = (e: Expr): string => {
   }
 };
 /** The input as typed (after normalising), with ln for the natural log. */
-const shown = (text: string): string => text.replace(/\s+/g, '').replace(/\blog\(/g, 'ln(');
+/** What was typed, without its spaces, except one kept where two names or numbers would run together (2 pi x, sin x). */
+const shown = (text: string): string => text.trim().replace(/\s+/g, (_, at: number, whole: string) => (/\w/.test(whole[at - 1] ?? '') && /\w/.test(whole.slice(at).trimStart()[0] ?? '') ? ' ' : '')).replace(/\blog\(/g, 'ln(');
 /** ±Infinity written ∞ and -∞ in the plain-text lines; the data keeps nerdamer's spelling. */
 const infinity = (text: string): string => text.replace(/\bInfinity\b/g, '∞');
 
@@ -454,12 +578,16 @@ const derivativeInline: Engine = {
     const data: Record<string, unknown> = { input: shown(text), variable: v, order, result: plain(current), latex: latex(current), checkedPoints: checked };
     if (String(at).trim()) {
       const where = point(at, 'point');
+      // The point itself has to be a value before the derivative can be asked for there.
+      parse(N, where, 'point');
       let value: Expr;
       try {
-        value = parse(N, current.toString(), 'point', { [v]: where });
+        value = N(current.toString(), { [v]: where });
       } catch (error) {
-        if (error instanceof ToolError) throw error;
-        throw new ToolError(`The derivative is not defined at ${v} = ${shown(where)}: ${(error as Error).message.replace(/[.!]$/, '')}`);
+        const stop = stopOf(N, error);
+        const why = stop === 'zero-division' ? ': it divides by zero there' : stop === 'zero-power' ? ': it raises 0 to the power 0 there' : stop === 'undefined' ? ': a function in it has no value there' : stop === 'too-large' ? ': its value there is too large to work with' : '';
+        const formula = plain(current);
+        throw new ToolError(`The derivative${formula.length <= 60 ? `, ${formula},` : ''} is not defined at ${v} = ${infinity(shown(where))}${why}`);
       }
       // The formula can give a value where the function has no derivative: sign(x) at 0 for |x|.
       // So the function differentiated last must be defined at the point, with the same slope from
@@ -893,9 +1021,35 @@ const inline = { derivative: derivativeInline, integral: integralInline, limit: 
 export type SymbolicKind = keyof typeof inline;
 export const SYMBOLIC_KINDS = Object.keys(inline) as SymbolicKind[];
 
-/** Run a symbolic job here, in this thread. Platforms call this from a worker they can stop. */
-export function symbolicJob(kind: SymbolicKind, args: Args): Promise<ToolResult> {
-  return Promise.resolve(inline[kind].run(args, {}));
+/** What a platform says when the worker it runs a job in dies without an answer: the platform's own error text differs by engine. */
+export const SYMBOLIC_STOPPED = 'The algebra engine stopped without an answer; try again, or write the expression another way';
+
+const DOING: Record<SymbolicKind, (args: Args) => string> = {
+  derivative: () => 'differentiate',
+  integral: () => 'integrate',
+  limit: () => 'find the limit of',
+  rewrite: (args) => (typeof args.operation === 'string' ? args.operation : 'rewrite'),
+};
+
+/**
+ * Run a symbolic job here, in this thread. Platforms call this from a worker they can stop.
+ *
+ * Every failure leaves as a ToolError in this tool's words. nerdamer can stop partway through its own working,
+ * with an error of its own or a plain TypeError (differentiating a constant that has no value, factoring a
+ * decimal): what it says then describes its insides, so it is not passed on.
+ */
+export async function symbolicJob(kind: SymbolicKind, args: Args): Promise<ToolResult> {
+  try {
+    return await inline[kind].run(args, {});
+  } catch (error) {
+    if (error instanceof ToolError) throw error;
+    const stop = stopOf(loaded, error);
+    const doing = DOING[kind](args);
+    if (stop === 'zero-division' || stop === 'zero-power') throw new ToolError(`The algebra engine met ${stop === 'zero-division' ? 'a division by zero' : '0 to the power 0'} while trying to ${doing} this expression, so no answer is given`);
+    if (stop === 'undefined') throw new ToolError(`The algebra engine met a value that is not defined (such as tan at pi/2) while trying to ${doing} this expression, so no answer is given`);
+    if (stop === 'too-large') throw new ToolError(`The algebra engine could not ${doing} this expression: ${TOO_LARGE.replace('a number in it is', 'a number it met along the way is')}`);
+    throw new ToolError(`The algebra engine could not ${doing} this expression, so no answer is given`);
+  }
 }
 
 // Some inputs send the algebra into a very long search (a limit by repeated l'Hopital steps on

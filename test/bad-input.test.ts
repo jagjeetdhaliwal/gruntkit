@@ -43,11 +43,13 @@ test('a font cut short is refused as truncated by the tools that draw with it', 
 });
 
 test('the symbolic tools refuse malformed and undefined expressions', async () => {
-  await assert.rejects(call('derivative-calculator', { expression: '../../../etc/passwd' }), /^ToolError: The expression is not a well-formed expression: Malformed numeric literal "\.\."/);
-  await assert.rejects(call('integral-calculator', { expression: 'x+*2' }), /The expression is not a well-formed expression: Prefix operator expected/);
-  await assert.rejects(call('limit-calculator', { expression: '(x', approaches: '0' }), /The expression is not a well-formed expression: Missing closing bracket/);
-  await assert.rejects(call('simplify-expression', { expression: '1/0' }), /The expression is undefined: Division by zero/);
-  await assert.rejects(call('derivative-calculator', { expression: '1/x', at: '0' }), /The point is undefined/);
+  // Each in this tool's own words: the algebra library's messages are not passed on.
+  const refused = (id: string, args: Record<string, unknown>, message: string) => assert.rejects(call(id, args), (error: unknown) => error instanceof ToolError && error.message === message, `${id} ${JSON.stringify(args)}`);
+  await refused('derivative-calculator', { expression: '../../../etc/passwd' }, 'The expression is not a well-formed expression: ".." is not a number');
+  await refused('integral-calculator', { expression: 'x+*2' }, 'The expression is not a well-formed expression: "+*" has two operators with no value between them');
+  await refused('limit-calculator', { expression: '(x', approaches: '0' }, 'The expression is not a well-formed expression: a "(" is never closed');
+  await refused('simplify-expression', { expression: '1/0' }, 'The expression is undefined: it divides by zero');
+  await refused('derivative-calculator', { expression: '1/x', at: '0' }, 'The derivative, -1/x^2, is not defined at x = 0: it divides by zero there');
 });
 
 test('probability-calculator asks for P(A) when it is blank', async () => {

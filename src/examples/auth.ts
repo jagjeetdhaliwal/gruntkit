@@ -12,6 +12,11 @@ const ED_PUB = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEARpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6OqY=
 -----END PUBLIC KEY-----
 `;
+// ED_PUB with the last byte of its key left off.
+const ED_PUB_SHORT = `-----BEGIN PUBLIC KEY-----
+MCkwBQYDK2VwAyAARpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6Og==
+-----END PUBLIC KEY-----
+`;
 const EC_KEY = `-----BEGIN EC PRIVATE KEY-----
 MHcCAQEEIOFycvOH0fBWKcGZDVB3s7/BLKdZnGMP78VjyWSK3VIwoAoGCCqGSM49
 AwEHoUQDQgAEGoCkUXEoJeZ0tCVA8KBKhEPD2lVI2FzzmJWKRMtl9hB3viFgtL2B
@@ -103,12 +108,16 @@ export const authExamples: Examples = {
     { title: 'ES256, picking the key from a JWKS by kid', args: { token: JWT_ES256, key: JWKS, at: DURING }, expect: { contains: ['valid: signature verified (ES256)'] }, source: 'token signed with Node crypto.sign' },
     { title: 'EdDSA (Ed25519)', args: { token: JWT_EDDSA, key: ED_PUB, at: DURING }, expect: { contains: ['valid: signature verified (EdDSA)'] }, source: 'token signed with Node crypto.sign' },
     { title: 'a token whose alg differs from the expected one is rejected', args: { token: JWT_RS256, key: JWKS, algorithm: 'HS256', at: DURING }, expect: { error: 'but HS256 was expected' } },
+    { title: 'a key of the wrong type for the algorithm', args: { token: JWT_RS256, key: ED_PUB, at: DURING }, expect: { error: 'The key is an Ed25519 key, but an RSA key is needed here' } },
   ],
   'pem-jwk-converter': [
     { title: 'PEM public key to JWK', args: { input: ED_PUB, alg: 'EdDSA', use: 'sig' }, expect: { text: '{\n  "kty": "OKP",\n  "crv": "Ed25519",\n  "x": "Rpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6OqY",\n  "use": "sig",\n  "alg": "EdDSA",\n  "kid": "F-sfEuASW-EAk7VH62roy_YBVWz3q0Mm0uAr0Wqyj-o"\n}' }, source: "Node crypto.createPublicKey(...).export({ format: 'jwk' })" },
     { title: 'an EC private key keeps d', args: { input: EC_KEY, kid: false }, expect: { text: '{\n  "kty": "EC",\n  "crv": "P-256",\n  "x": "GoCkUXEoJeZ0tCVA8KBKhEPD2lVI2FzzmJWKRMtl9hA",\n  "y": "d74hYLS9gSOD2hUyRpWfFj1BgQ5O_0EeVytl__Fko-s",\n  "d": "4XJy84fR8FYpwZkNUHezv8Esp1mcYw_vxWPJZIrdUjA"\n}' }, source: "Node crypto.createPrivateKey(...).export({ format: 'jwk' })" },
     { title: 'JWK to PEM', args: { input: '{"kty":"OKP","crv":"Ed25519","x":"Rpvg4VEqp24sufVWDOthzIopIxGOolqrjsNmFLj6OqY"}' }, expect: { text: ED_PUB.trim() }, source: 'openssl pkey -pubout' },
     { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'The input looks like JSON but does not parse: expected a property name in double quotes at line 1, column 9, found "}"' } },
+    { title: 'a public key that is a byte short', args: { input: ED_PUB_SHORT }, expect: { error: 'The Ed25519 public key could not be loaded: its public key is 31 bytes long; an Ed25519 public key is exactly 32' } },
+    { title: 'a JWK whose x and y are swapped is not a point on the curve', args: { input: '{"kty":"EC","crv":"P-256","x":"d74hYLS9gSOD2hUyRpWfFj1BgQ5O_0EeVytl__Fko-s","y":"GoCkUXEoJeZ0tCVA8KBKhEPD2lVI2FzzmJWKRMtl9hA"}' }, expect: { error: 'The EC P-256 JWK could not be loaded: its public point is not on the curve P-256; the key is damaged, or belongs to another curve' } },
+    { title: 'a JWK coordinate that lost a byte', args: { input: '{"kty":"EC","crv":"P-256","x":"GoCkUXEoJeZ0tCVA8KBKhEPD2lVI2FzzmJWKRMtl9g","y":"d74hYLS9gSOD2hUyRpWfFj1BgQ5O_0EeVytl__Fko-s"}' }, expect: { error: 'The EC P-256 JWK could not be loaded: its "x" is 31 bytes long; on P-256 it is exactly 32, with leading zeros kept' } },
   ],
   'x509-decoder': [
     {
