@@ -6,7 +6,7 @@ import type { Tool } from '../../src/registry.ts';
 import { placeOf, sectionBySlug } from '../../src/taxonomy.ts';
 import { apps } from './apps/index.ts';
 import { renderCategory } from './category.ts';
-import { h, setNavigator } from './dom.ts';
+import { h, setNamedTitle, setNavigator } from './dom.ts';
 import { index, loadTool, loaders } from './entries.ts';
 import { renderHome } from './home.ts';
 import { rankScored } from './search-box.ts';
@@ -14,20 +14,28 @@ import { initPalette } from './palette.ts';
 import { afterRoute, initShell } from './shell.ts';
 import { addRecent } from './storage.ts';
 import { initTheme } from './theme.ts';
-import { homeTitle, snippet } from './views.ts';
+import { HOME_DESCRIPTION, homeTitle, namedTitle, pageTitle, sectionDescription, sectionTitle, snippet, worksOnLocalFiles, type Tagline } from './views.ts';
 
 const main = document.getElementById('main')!;
 /** The address the site was opened at: the page built ahead of time (scripts/prerender.ts) is that address's page. */
 const OPENED = location.pathname;
 /** The page built ahead of time, while it is still on screen and the address is still its own. */
 const builtPage = (): HTMLElement | null => (location.pathname === OPENED ? main.querySelector<HTMLElement>('.prerendered') : null);
-const HOME_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
 
-/** Keep the title, description and canonical address in step with the page shown. */
-function setMeta(title: string, description: string, path: string, canonical = path) {
+/**
+ * Keep the title, description and canonical address in step with the page shown. `tagline` says what a tool's
+ * description ends with (see snippet); `named` is the page's name with the site's, for a tab that shows a countdown.
+ */
+function setMeta(title: string, description: string, path: string, canonical = path, tagline: Tagline = 'none', named = title) {
   document.title = title;
-  document.querySelector('meta[name="description"]')?.setAttribute('content', snippet(description));
+  setNamedTitle(named);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', snippet(description, tagline));
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://gruntkit.com${canonical}`);
+}
+
+/** The title and description of a tool, app or alias page, exactly as scripts/prerender.ts writes them. */
+function setToolMeta(name: string, description: string, path: string, canonical: string, localFiles: boolean) {
+  setMeta(pageTitle(name, localFiles), description, path, canonical, localFiles ? 'local' : 'plain', namedTitle(name));
 }
 
 /** Breadcrumb for a tool, app or alias: its section, then its name. */
@@ -86,13 +94,14 @@ async function route() {
     if (!tool) return renderNotFoundPage(path);
     // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
     const same = alias && !alias.preset && alias.name === tool.name;
-    setMeta(`${alias?.name ?? tool.name} · Gruntkit`, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`);
+    setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? tool.description, `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
     cleanup = page.renderTool(main, tool, alias);
     trail = trailFor(tool.id, alias?.name ?? tool.name);
     addRecent(path);
   } else if (app) {
     const same = alias && !alias.preset && alias.name === app.name;
-    setMeta(`${alias?.name ?? app.name} · Gruntkit`, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`);
+    // An app says nothing about what it takes in, so its page makes no claim about files.
+    setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`, false);
     trail = trailFor(app.id, alias?.name ?? app.name);
     afterRoute(path, trail);
     addRecent(path);
@@ -110,7 +119,7 @@ async function route() {
     window.scrollTo(0, 0);
     return;
   } else if (section) {
-    setMeta(`${section.heading} · Gruntkit`, `${section.blurb} ${placeCount(section.slug)} free tools that run in your browser.`, `/${path}`);
+    setMeta(sectionTitle(section), sectionDescription(section), `/${path}`);
     renderCategory(main, section);
     trail = [[section.title]];
   } else if (path === 'selftest' || path.startsWith('selftest/')) {
@@ -153,8 +162,6 @@ async function route() {
   if (!location.hash) window.scrollTo(0, 0);
 }
 
-const placeCount = (slug: string) => sectionBySlug(slug)!.groups.reduce((total, group) => total + group.items.length, 0);
-
 function renderNotFoundPage(path: string) {
   setMeta('Not found · Gruntkit', HOME_DESCRIPTION, `/${path}`);
   // A mistyped address (/json-formater) most often means a tool with a near name: offer the closest few.
@@ -162,7 +169,7 @@ function renderNotFoundPage(path: string) {
   main.replaceChildren(h('div', { className: 'prose' }, h('div', { className: 'page-head' },
     h('h1', { className: 'tool-title', textContent: 'No such page' }),
     h('p', { className: 'lede' }, `There is no tool called “${path.length > 60 ? `${path.slice(0, 60)}…` : path}”. `, near.length ? 'Did you mean one of these?' : h('a', { href: '/', textContent: 'See every tool' }), near.length ? '' : '.')),
-    near.length ? h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description).replace(/ Free, runs in your browser.*$/, '')}`))) : '',
+    near.length ? h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description)}`))) : '',
     near.length ? h('p', {}, 'Or ', h('a', { href: '/', textContent: 'see every tool' }), '.') : ''));
   afterRoute(path, [['Not found']]);
 }

@@ -513,7 +513,8 @@ test('timer counts down, pauses and announces the end', async ({ page }) => {
   await page.getByLabel('Seconds').fill('5');
   await page.getByLabel('Minutes').fill('0');
   await expect(display).toHaveText('00:05');
-  await expect(page).toHaveTitle('Countdown Timer · Gruntkit');
+  // With no time to show, the page's own title is back (the time goes in front of its plain name).
+  await expect(page).toHaveTitle('Countdown Timer – Free Online · Gruntkit');
 });
 
 test('timer alias pages start at their own length', async ({ page }) => {
@@ -1472,7 +1473,7 @@ test('alarm-clock rings at its time, snoozes and stops', async ({ page }) => {
   await expect(status(page)).toHaveText(/in 5 min\.$/);
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toHaveText('Alarm off.');
-  await expect(page).toHaveTitle('Alarm Clock · Gruntkit');
+  await expect(page).toHaveTitle('Alarm Clock – Free Online · Gruntkit');
 });
 
 test('alarm-clock refuses an empty or out-of-range number of minutes', async ({ page }) => {

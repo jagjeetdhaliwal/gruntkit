@@ -2,6 +2,7 @@
 // from counting ticks, so a throttled background tab does not make them drift.
 import type { WebApp } from './types.ts';
 import { Scope, button, check, clock, copyButton, field, h, note, numberInput, readNumber, row, setStatus, statusLine } from './dom.ts';
+import { namedPageTitle } from '../dom.ts';
 
 /** A short alarm. `arm` must be called from a button press so the browser allows sound later. */
 export function makeChime(scope: Scope) {
@@ -75,8 +76,10 @@ function makeCountdown(scope: Scope, onTick: (remaining: number) => void, onDone
 /** Show the time in the tab title while an app is open, and put the title back afterwards. */
 export function titleKeeper(scope: Scope) {
   const original = document.title;
+  // The time goes in front of the page's name, not of the longer title written for search results.
+  const named = namedPageTitle();
   scope.add(() => { document.title = original; });
-  return (prefix: string | null) => { document.title = prefix === null ? original : `${prefix} · ${original}`; };
+  return (prefix: string | null) => { document.title = prefix === null ? original : `${prefix} · ${named}`; };
 }
 
 export const stopwatch: WebApp = {

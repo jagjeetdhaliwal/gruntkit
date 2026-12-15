@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
-import { homeTitle, snippet, totalCount } from '../../web/src/views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { expect, test } from '@playwright/test';
 
 const SITE = 'https://gruntkit.com';
@@ -50,23 +50,49 @@ function headOf(html: string) {
   };
 }
 
-function expectPage(id: string, name: string, description: string, original = id) {
+/** What link previews and structured data say of a page, beside its <title> and description. */
+function sharedAs(html: string) {
+  const one = (pattern: RegExp) => { const found = html.match(pattern); return found ? unescape(found[1]!) : undefined; };
+  const app = [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => JSON.parse(m[1]!) as { '@type'?: string; name?: string }).find((data) => data['@type'] === 'WebApplication');
+  return { ogTitle: one(/<meta property="og:title" content="([^"]*)">/), ogDescription: one(/<meta property="og:description" content="([^"]*)">/), appName: app?.name };
+}
+
+/** `localFiles`: the page's tool works on the visitor's own files and sends nothing (worksOnLocalFiles), so the page says so. */
+function expectPage(id: string, name: string, description: string, localFiles: boolean, original = id) {
   const file = `${id}.html`;
   expect(existsSync(new URL(file, dist)), file).toBe(true);
   const html = read(file);
-  expect(headOf(html), file).toEqual({ title: `${name} · Gruntkit`, description: snippet(description), canonical: `${SITE}/${original}`, h1: name, noindex: false, image: `${SITE}/preview.png` });
+  const title = pageTitle(name, localFiles);
+  const short = snippet(description, localFiles ? 'local' : 'plain');
+  expect(headOf(html), file).toEqual({ title, description: short, canonical: `${SITE}/${original}`, h1: name, noindex: false, image: `${SITE}/preview.png` });
+  // The title is the name and a few words for a search result; a link preview repeats it without the site's name,
+  // and everything that names the tool (the heading above, the structured data) keeps the plain name.
+  expect(title.startsWith(name), file).toBe(true);
+  expect(title.includes('No Upload'), file).toBe(localFiles);
+  expect(sharedAs(html), file).toEqual({ ogTitle: unbranded(title), ogDescription: short, appName: name });
   // The heading sits in the page's own HTML, ahead of any script.
   expect(html, file).toMatch(/<div class="prerendered">[\s\S]*?<h1 class="tool-title">/);
 }
 
 test('every tool has a pre-built page with its title, description, canonical and heading', () => {
   expect(tools.length).toBeGreaterThan(400);
-  for (const tool of tools) expectPage(tool.id, tool.name, tool.description);
+  for (const tool of tools) expectPage(tool.id, tool.name, tool.description, worksOnLocalFiles(tool.params));
+  // Written out once, so a change to the wording shows here.
+  expect(headOf(read('pdf-merge.html')).title).toBe('Merge PDFs Online – Free, No Upload · Gruntkit');
+  expect(headOf(read('json-format.html')).title).toBe('JSON Format – Free Online · Gruntkit');
+  expect(headOf(read('json-format.html')).description).toBe('Pretty-print JSON with a chosen indent, optionally sorting keys. Free, in your browser.');
+  // The breach check goes over the network and the rates are fetched: neither page says nothing is uploaded.
+  for (const id of ['password-strength-checker', 'currency-converter']) {
+    const head = headOf(read(`${id}.html`));
+    expect(head.title, id).not.toContain('No Upload');
+    expect(head.description, id).not.toContain('uploaded');
+  }
 });
 
 test('every alias has a pre-built page under its own name', () => {
   for (const alias of aliases) {
-    expectPage(alias.id, alias.name, alias.blurb, sameAsTarget(alias) ? alias.target : alias.id);
+    const tool = alias.app ? undefined : tools.find((each) => each.id === alias.target);
+    expectPage(alias.id, alias.name, alias.blurb, tool ? worksOnLocalFiles(tool.params) : false, sameAsTarget(alias) ? alias.target : alias.id);
     // The page links to the tool or app that does the work.
     expect(read(`${alias.id}.html`), alias.id).toContain(`href="/${alias.target}"`);
   }
@@ -86,8 +112,11 @@ test('every browser app has a pre-built page, and every app is covered by a test
   expect([...listed].filter((id) => !toolIds.has(id)).sort()).toEqual([...APP_IDS].sort());
   for (const id of APP_IDS) {
     const head = headOf(read(`${id}.html`));
-    expect(head.title, id).toBe(`${head.h1} · Gruntkit`);
+    // An app says nothing about what it takes in, so its title makes no claim about files.
+    expect(head.title, id).toBe(pageTitle(head.h1));
+    expect(head.title, id).not.toContain('No Upload');
     expect(head.description.length, id).toBeGreaterThan(40);
+    expect(head.description, id).not.toContain('nothing is uploaded');
     expect(head.canonical, id).toBe(`${SITE}/${id}`);
     expect(head.noindex, id).toBe(false);
   }
@@ -212,17 +241,22 @@ test('structured data: an alias that repeats its target describes the target, an
   }
 });
 
-test('every page in the sitemap has a preview picture, a large-image card, a short description and a unique title', () => {
+test('every page in the sitemap has a preview picture, a large-image card, a short description of whole sentences and a unique title that fits', () => {
   const titles = new Set<string>();
   for (const loc of [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!)) {
     const file = `${loc.slice(SITE.length + 1) || 'index'}.html`;
     const html = read(file);
     const head = headOf(html);
     expect(head.canonical, file).toBe(loc);
-    expect(head.description.length, file).toBeLessThanOrEqual(160);
+    expect(head.description.length, file).toBeLessThanOrEqual(DESCRIPTION_LIMIT);
     expect(head.description.length, file).toBeGreaterThanOrEqual(50);
+    // Whole sentences: never cut off with "…", always closed with a full stop (or ? or !).
+    expect(head.description.endsWith('…'), file).toBe(false);
+    expect(head.description, file).toMatch(ENDS_A_SENTENCE);
     expect(titles.has(head.title), `${file} title is unique`).toBe(false);
     titles.add(head.title);
+    // A search result shows about 60 characters of a title. (The home page's own title is longer.)
+    if (file !== 'index.html') expect(head.title.length, `${file}: ${head.title}`).toBeLessThanOrEqual(TITLE_LIMIT);
     const picture = head.image.slice(SITE.length + 1);
     expect(existsSync(new URL(picture, dist)), `${file}: ${picture}`).toBe(true);
     for (const tag of ['<meta name="twitter:card" content="summary_large_image">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta property="og:locale" content="en_GB">', 'max-image-preview:large']) {
@@ -252,7 +286,7 @@ test('each section has a pre-built page listing every tool in it once, with its 
     const file = `${section.slug}.html`;
     const html = read(file);
     const head = headOf(html);
-    expect(head, file).toMatchObject({ title: `${section.heading} · Gruntkit`, canonical: `${SITE}/${section.slug}`, h1: section.heading, noindex: false });
+    expect(head, file).toMatchObject({ title: sectionTitle(section), description: sectionDescription(section), canonical: `${SITE}/${section.slug}`, h1: section.heading, noindex: false });
     expect(head.description, file).toContain(section.blurb);
     const listed = listedOn(html);
     expect(listed, file).toEqual(section.groups.flatMap((group) => group.items.map((item) => item.id)));

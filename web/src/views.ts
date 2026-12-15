@@ -7,6 +7,7 @@
 // a page's heading and intro go in a <div>, never a <header>, which the markdown version leaves out; and the
 // parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
+import type { Param } from '../../src/registry.ts';
 import { COMMON_JOBS, SECTIONS, type Section } from '../../src/taxonomy.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
@@ -25,37 +26,226 @@ export interface Entry {
 
 export type Lookup = (id: string) => Entry | undefined;
 
+// ----- titles and descriptions for search results -----
+//
+// A page's <title> and description are worked out here, from its name and its text, for the pre-built page
+// (scripts/prerender.ts) and for the live one (main.ts), so the two always agree. The name itself (the heading, the
+// breadcrumb, lists, search) is never changed by any of this.
+
+/** The site's name after a title, wherever the whole still fits. */
+export const BRAND = ' · Gruntkit';
+/** About what a search result shows of a title: a longer one is cut off there. */
+export const TITLE_LIMIT = 60;
+/** A description is never longer than this, and stays within DESCRIPTION_AIM when it can. */
+export const DESCRIPTION_LIMIT = 160;
+const DESCRIPTION_AIM = 155;
+
+/** A page's name with the site's ("Countdown Timer · Gruntkit"): the title where no search result is being written. */
+export const namedTitle = (name: string): string => `${name}${BRAND}`;
+/** A title without the site's name, for where the site is named beside it (og:title next to og:site_name). */
+export const unbranded = (title: string): string => (title.endsWith(BRAND) ? title.slice(0, -BRAND.length) : title);
+
+const branded = (title: string): string => (title.length + BRAND.length <= TITLE_LIMIT ? title + BRAND : title);
+const hasWord = (text: string, word: string): boolean => new RegExp(`\\b${word}\\b`, 'i').test(text);
+
 /**
- * A description that fits a search result or a link preview: about 160 characters at most.
- * Long ones keep whole sentences where they can; short ones say what every page offers.
+ * True for a tool whose work is on the visitor's own files and stays on the device: it cannot run without a file,
+ * and none of its options goes over the network (`online` in the registry). Only these pages say "No Upload" in
+ * their title and "nothing is uploaded" in their description. A tool that takes text, or a file only as an extra,
+ * and every browser app (an app says nothing about its inputs) gets the plain wording instead.
  */
-/** Added to a short description: true of every page, and worded for text tools as well as file tools. */
-const TAGLINE = ' Free, and it runs in your browser: nothing you enter is uploaded.';
+export function worksOnLocalFiles(params: Readonly<Record<string, Pick<Param, 'type' | 'required' | 'online' | 'agentOnly'>>>): boolean {
+  const all = Object.values(params);
+  return all.some((param) => param.type === 'file' && param.required && !param.agentOnly) && !all.some((param) => param.online);
+}
+
+/**
+ * The <title> of a tool, app or alias page: its name, then what a searcher wants to know, then the site's name
+ * while everything fits in TITLE_LIMIT.
+ *   a tool that works on local files: "Merge PDFs Online – Free, No Upload · Gruntkit"
+ *   any other tool or app:            "Word Counter – Free Online · Gruntkit"
+ * A word the name already has is not said twice ("Online Timer – Free", "Free Icon Finder Online"), and "Offline
+ * Translator" is not called online. A long name loses the site's name first, then "Online", then the rest: a title
+ * is never cut short.
+ */
+export function pageTitle(name: string, localFiles = false): string {
+  const online = !hasWord(name, 'online') && !hasWord(name, 'offline');
+  const free = !hasWord(name, 'free');
+  const claims = free ? 'Free, No Upload' : 'No Upload';
+  const forms = localFiles
+    ? [`${name}${online ? ' Online' : ''} – ${claims}`, `${name} – ${claims}`]
+    : [free ? `${name} – Free${online ? ' Online' : ''}` : `${name}${online ? ' Online' : ''}`, free ? `${name} – Free` : name];
+  return branded([...forms, name].find((form) => form.length <= TITLE_LIMIT) ?? name);
+}
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+/** "Audio and video tools" as "Audio and Video Tools". Only first letters change: PDF stays PDF. */
+const titleCase = (text: string): string => text.split(' ').map((word, i) => (i > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(' ');
+
+/** The <title> of a section page: "Free PDF Tools Online – 97 in Your Browser · Gruntkit". */
+export function sectionTitle(section: Section): string {
+  const heading = titleCase(section.heading);
+  const forms = [`Free ${heading} Online – ${sectionCount(section)} in Your Browser`, `Free ${heading} Online`, heading];
+  return branded(forms.find((form) => form.length <= TITLE_LIMIT) ?? heading);
+}
+
+/** The description of a section page: what the section is for, then how many tools it holds. */
+export const sectionDescription = (section: Section): string => `${section.blurb} ${sectionCount(section)} free tools that run in your browser.`;
+
+/**
+ * What a description ends by saying, when there is room: 'local' for a tool that works on local files
+ * (worksOnLocalFiles), 'plain' for any other tool or app, 'none' for pages that are not tools.
+ */
+export type Tagline = 'local' | 'plain' | 'none';
+const TAGLINES = { local: ' Free, in your browser: nothing is uploaded.', plain: ' Free, in your browser.' } as const;
+
 /** Sentence ends, but not the stops inside "e.g.", "i.e.", "etc." or "vs.", which are followed by more of the sentence. */
 // A new sentence starts with a capital or a quote: "Rec. 709" and "e.g. a list" do not end one.
 const SENTENCE_END = /(?<!\b(?:e\.g|i\.e|etc|vs|approx|incl|cf|no|fig|ca|rec|ref|ver|vol)\.)(?<=[.!?])\s+(?=[\p{Lu}"“‘(])/iu;
+/** A description ends with one of these, or with one inside a closing quote or bracket. */
+export const ENDS_A_SENTENCE = /[.!?。！？]["”’)\]]?$/;
 
-export function snippet(text: string): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  const withTagline = (lead: string) => {
-    const ended = /[.!?:]$/.test(lead) ? lead : `${lead}.`;
-    // Not added when the text already says it (the category pages end "… free tools that run in your browser.").
-    return ended.length + TAGLINE.length <= 160 && !/in your browser/i.test(ended) ? ended + TAGLINE : lead;
-  };
-  if (clean.length <= 160) return clean.length < 100 ? withTagline(clean) : clean;
-  let kept = '';
-  // Whole sentences from the start. (Matching sentences with a global regex skipped text it could not match, so
-  // "… H.264 and AAC." lost everything before "264".)
-  for (const part of clean.split(SENTENCE_END)) {
-    if (!/[.!?]$/.test(part) || `${kept} ${part}`.trim().length > 158) break;
-    kept = `${kept} ${part}`;
+// ----- stopping a long sentence early -----
+// A first sentence too long for a description stops at the end of one of its parts and gets a full stop: never in
+// the middle of a word or a thought, and never with "…". The rules below pick the place; they only ever remove the
+// end of a sentence, so what is kept is the tool's own text.
+
+/** A sentence may not stop on one of these: the word, or the open bracket, promises more. */
+const LEFT_HANGING = /(?:\b(?:and|or|but|nor|with|without|the|a|an|to|of|for|in|on|at|by|as|from|into|than|that|which|its|their|your|such|such as|including|e\.g|i\.e|etc|vs)\.?|[(\[“‘/&+=×*<>-])$/i;
+/** After a comma, these begin a new part of the sentence; anything else is most likely the next item of a list. */
+const STARTS_A_PART = /^(?:and|or|but|so|then|with|without|by|from|for|using|including|which|where|when|while|plus|as|in|at|to|on|per|not|if|unless|until|after|before|into|over|under|through|given|such|optionally|also|each|every|named|based|saved|sized|kept|shown|read|set|[a-z]{2,}ing|[a-z]{4,}ed)\b/i;
+/** Joining words a sentence can stop before, when it has no better place. */
+const JOINING_WORD = / (?=(?:and|with|without|from|using|so|when|where|while|if) )/g;
+
+const withoutBrackets = (text: string): string => text.replace(/\([^()]*\)/g, '');
+/** Brackets and quotes all closed: a stop inside one would leave it open. */
+function closed(text: string): boolean {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === '(' || ch === '[') depth += 1;
+    else if ((ch === ')' || ch === ']') && --depth < 0) return false;
   }
-  // A whole first sentence, even a short one, reads better than a longer text cut off mid-way.
-  if (kept.trim().length >= 40) return kept.trim().length < 100 ? withTagline(kept.trim()) : kept.trim();
-  const cut = clean.slice(0, 156);
-  const at = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(', '), cut.lastIndexOf(': '));
-  const end = at > 90 ? at : cut.lastIndexOf(' ');
-  return `${cut.slice(0, end).replace(/[,;:\s]+$/, '')}…`;
+  const count = (mark: string) => text.split(mark).length - 1;
+  return depth === 0 && count('"') % 2 === 0 && count('`') % 2 === 0 && count('“') === count('”');
+}
+/** "either" with no "or" after it, "neither" with no "nor": the sentence was cut between the two. */
+const halfAPair = (text: string): boolean => ([['either', 'or'], ['neither', 'nor']] as const).some(([first, second]) => {
+  const at = text.search(new RegExp(`\\b${first}\\b`, 'i'));
+  return at >= 0 && !hasWord(text.slice(at), second);
+});
+/** How many words follow the last comma, brackets aside. One or two is an item of a list, where a stop reads as the list cut short. */
+function wordsAfterLastComma(text: string): number {
+  const plain = withoutBrackets(text);
+  return plain.includes(', ') ? plain.slice(plain.lastIndexOf(', ') + 2).trim().split(/\s+/).length : Infinity;
+}
+/** True when what follows a colon is, so far, a plain list: three or more things of four words at most. */
+function shortList(text: string): boolean {
+  const items = withoutBrackets(text).split(', ');
+  return items.length >= 3 && items.every((item) => item.trim().split(/\s+/).length <= 4);
+}
+
+/**
+ * Where a sentence can stop early, each place with a rank:
+ *   1  a whole part of the sentence ends there: before a semicolon or a dash, before a colon, before a comma or a
+ *      bracket that is followed by a new part and not by the next item of a list;
+ *   2  before a joining word ("… back into plain ASCII | and remove …");
+ *   3  any other comma or bracket;
+ *   4  before a colon that follows only a few words ("Minify HTML").
+ * After a colon comes a list or an explanation, and stopping part-way through one can change what it says, so in
+ * there only a semicolon, a dash, or a comma in a plain list of short things has rank 1.
+ */
+function stops(sentence: string): { kept: string; rank: number }[] {
+  const found: { kept: string; rank: number }[] = [];
+  const sound = (kept: string, least: number) => kept.length >= least && closed(kept) && !LEFT_HANGING.test(kept) && !halfAPair(kept);
+  for (const match of sentence.matchAll(/([;:,])(?= )| ([–—-])(?= )| (\()/g)) {
+    const mark = match[1] ?? match[2] ?? match[3]!;
+    const kept = sentence.slice(0, match.index).replace(/[,;:\s]+$/, '');
+    if (!sound(kept, mark === ':' ? 12 : 30)) continue;
+    const colon = kept.indexOf(': ');
+    let rank = 3;
+    if (mark === ';' || mark === '–' || mark === '—' || mark === '-') rank = 1;
+    else if (mark === ':') rank = colon >= 0 ? 3 : kept.length >= 30 ? 1 : 4;
+    else if (colon >= 0) rank = shortList(kept.slice(colon + 2)) ? 1 : 3;
+    else if (mark === ',') rank = STARTS_A_PART.test(sentence.slice(match.index + 1).trimStart()) && wordsAfterLastComma(kept) >= 3 ? 1 : 3;
+    else {
+      // A bracket: what follows its end says whether a part of the sentence ended before it.
+      let depth = 1;
+      let at = match.index + match[0].length;
+      for (; at < sentence.length && depth > 0; at += 1) depth += sentence[at] === '(' ? 1 : sentence[at] === ')' ? -1 : 0;
+      const after = sentence.slice(at);
+      rank = wordsAfterLastComma(kept) >= 3 && (after === '' || /^[,;:.]/.test(after) || STARTS_A_PART.test(after.trimStart())) ? 1 : 3;
+    }
+    found.push({ kept, rank });
+  }
+  for (const match of sentence.matchAll(JOINING_WORD)) {
+    const kept = sentence.slice(0, match.index);
+    if (sound(kept, 30) && !kept.includes(': ') && wordsAfterLastComma(kept) >= 4) found.push({ kept, rank: 2 });
+  }
+  return found;
+}
+
+/** A first part this long says enough about a tool for the tagline to follow it. */
+const ENOUGH = 60;
+
+/**
+ * A description for a search result or a link preview, from a page's own text: at most DESCRIPTION_LIMIT
+ * characters, always ending on a full stop, never on "…".
+ *
+ * It keeps whole sentences from the start. A first sentence that is too long on its own stops early at the end of
+ * one of its parts (see `stops`). Then, where there is room, it says what every tool page offers (`tagline`): a
+ * later sentence gives way to that, a first sentence never does. The tagline is left out when the text already
+ * says it.
+ */
+export function snippet(text: string, tagline: Tagline = 'none'): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const whole = ENDS_A_SENTENCE.test(clean) ? clean : `${clean.replace(/[,;:\s]+$/, '')}.`;
+  // The taglines this page may end with, best first, and whether one may follow a given piece of its text.
+  const endings: string[] = tagline === 'none' ? [] : tagline === 'local' ? [TAGLINES.local, TAGLINES.plain] : [TAGLINES.plain];
+  const saysWhere = (lead: string) => /\b(?:in|from) (?:your|the|this) browser\b/i.test(lead);
+  // Text that speaks of uploading in any sense ("without uploading them", "an upload form's limit", "upload a
+  // screenshot") gets the plain tagline: "nothing is uploaded" after it would repeat it or seem to contradict it.
+  const suits = (lead: string, ending: string) => !saysWhere(lead) && (ending !== TAGLINES.local || !/upload/i.test(lead));
+
+  // Whole sentences from the start: one, two, three … of them. (Matching sentences with a global regex skipped text
+  // it could not match, so "… H.264 and AAC." lost everything before "264".)
+  const leads: string[] = [];
+  for (const part of whole.split(SENTENCE_END)) leads.push(leads.length ? `${leads.at(-1)} ${part}` : part);
+  const first = leads[0]!;
+
+  if (first.length <= DESCRIPTION_LIMIT) {
+    const fitting = leads.filter((lead) => lead.length <= DESCRIPTION_AIM);
+    if (whole.length <= DESCRIPTION_LIMIT && !fitting.includes(whole)) fitting.push(whole);
+    if (!fitting.length) fitting.push(first);
+    const longestFirst = [...fitting].reverse();
+    const most = longestFirst[0]!;
+    // Text that already says where the tool runs stays as it is.
+    if (saysWhere(most)) return most;
+    // As many sentences as leave room for the tagline; the better tagline with fewer sentences comes first.
+    for (const ending of endings) {
+      for (const limit of [DESCRIPTION_AIM, DESCRIPTION_LIMIT]) {
+        const lead = longestFirst.find((each) => each.length + ending.length <= limit && suits(each, ending));
+        if (lead) return lead + ending;
+      }
+    }
+    return most;
+  }
+
+  const places = stops(first);
+  for (const rank of [1, 2, 3, 4]) {
+    const longest = (limit: number) => places.filter((place) => place.rank === rank && place.kept.length + 1 <= limit)
+      .reduce<string | undefined>((best, place) => (best === undefined || place.kept.length > best.length ? place.kept : best), undefined);
+    const tried: { lead: string; ending: string }[] = [];
+    for (const ending of [...endings, '']) {
+      const kept = longest(DESCRIPTION_AIM - ending.length) ?? (ending ? undefined : longest(DESCRIPTION_LIMIT));
+      if (kept !== undefined && (!ending || suits(kept, ending))) tried.push({ lead: `${kept}.`, ending });
+    }
+    // The best tagline whose lead says enough; failing that, whichever keeps the most of the sentence.
+    const pick = tried.find((each) => each.lead.length >= ENOUGH) ?? tried.reduce<(typeof tried)[number] | undefined>((best, each) => (best === undefined || each.lead.length > best.lead.length ? each : best), undefined);
+    if (pick) return pick.lead + pick.ending;
+  }
+  // No place to stop at all (one long run of words): whole words, as many as fit.
+  return `${first.slice(0, DESCRIPTION_AIM).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')}.`;
 }
 
 export const esc = (text: string): string =>
@@ -132,6 +322,13 @@ export function crumbHtml(parts: [label: string, href?: string][]): string {
  * <br>. Change it here and nowhere else.
  */
 export const headline = (total = totalCount()): string => `${total} free tools.\nAll in your browser.`;
+
+/**
+ * The home page's description, for the browser when the home page is reached from another page (the description in
+ * the document is then that other page's). web/index.html carries the same words for the page before any script
+ * runs, and scripts/prerender.ts refuses to build when the two differ.
+ */
+export const HOME_DESCRIPTION = 'Free online tools for PDFs, images, video, text and code. They run in your browser, so your files never reach our servers. AI agents can use them too.';
 
 /** The home page's <title>, used by main.ts and scripts/prerender.ts. */
 /** Whole hundreds, so the title reads "1,000+" and stays the same between small releases. */

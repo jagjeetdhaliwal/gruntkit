@@ -4,11 +4,10 @@ import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
 import { sectionBySlug } from '../../src/taxonomy.ts';
-import { homeTitle, sectionCount, snippet } from '../../web/src/views.ts';
+import { HOME_DESCRIPTION, homeTitle, sectionCount, snippet, type Tagline } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
-const HOME_DESCRIPTION = 'Free online tools for PDFs, images, video, text and code. They run in your browser, so your files never reach our servers. AI agents can use them too.';
 
 interface Catalog { tools: { id: string; name: string; description: string }[] }
 const alias = (id: string) => aliases.find((entry) => entry.id === id)!;
@@ -35,28 +34,35 @@ function cli(...args: string[]): string {
 test('each kind of page, loaded directly, has the right heading, title, description and canonical', async ({ page, request }) => {
   const catalog = await (await request.get('/catalog.json')).json() as Catalog;
   const tool = catalog.tools.find((entry) => entry.id === 'text-stats')!;
-  const cases: { path: string; h1: string; title: string; description: string; then?: () => Promise<void> }[] = [
-    { path: '/text-stats', h1: tool.name, title: `${tool.name} · Gruntkit`, description: tool.description, then: () => expect(page.getByLabel('input (required)')).toBeVisible() },
+  // `says` is what a tool page's description ends with when there is room: 'local' only for a tool that works on
+  // the visitor's own files and sends nothing, whose title says "No Upload".
+  const cases: { path: string; h1: string; title: string; description: string; says?: Tagline; then?: () => Promise<void> }[] = [
+    { path: '/text-stats', h1: tool.name, title: `${tool.name} – Free Online · Gruntkit`, description: tool.description, says: 'plain', then: () => expect(page.getByLabel('input (required)')).toBeVisible() },
+    { path: '/pdf-merge', h1: 'Merge PDFs', title: 'Merge PDFs Online – Free, No Upload · Gruntkit', description: catalog.tools.find((entry) => entry.id === 'pdf-merge')!.description, says: 'local' },
+    // A preset of a file tool, with a name too long for the site's name to follow.
+    { path: '/schengen-visa-photo', h1: 'Schengen and UK Visa Photo (35 x 45 mm)', title: 'Schengen and UK Visa Photo (35 x 45 mm) – Free, No Upload', description: alias('schengen-visa-photo').blurb, says: 'local' },
+    // The breach check goes over the network, so nothing is said about uploads.
+    { path: '/password-strength-checker', h1: 'Password Strength Checker', title: 'Password Strength Checker – Free Online · Gruntkit', description: catalog.tools.find((entry) => entry.id === 'password-strength-checker')!.description, says: 'plain' },
     {
-      path: '/word-counter', h1: 'Word Counter', title: 'Word Counter · Gruntkit', description: alias('word-counter').blurb,
+      path: '/word-counter', h1: 'Word Counter', title: 'Word Counter – Free Online · Gruntkit', description: alias('word-counter').blurb, says: 'plain',
       then: async () => {
         await expect(page.getByLabel('input (required)')).toBeVisible();
         await expect(page.locator('main').getByRole('link', { name: 'text-stats' }).first()).toHaveAttribute('href', '/text-stats');
       },
     },
     {
-      path: '/stopwatch', h1: 'Stopwatch', title: 'Stopwatch · Gruntkit', description: 'Time something to a hundredth of a second and note lap times along the way.',
+      path: '/stopwatch', h1: 'Stopwatch', title: 'Stopwatch – Free Online · Gruntkit', description: 'Time something to a hundredth of a second and note lap times along the way.', says: 'plain',
       then: () => expect(page.getByRole('timer', { name: 'Elapsed time' })).toBeVisible(),
     },
     {
-      path: '/pdf-screenshot', h1: 'PDF Screenshot', title: 'PDF Screenshot · Gruntkit', description: alias('pdf-screenshot').blurb,
+      path: '/pdf-screenshot', h1: 'PDF Screenshot', title: 'PDF Screenshot – Free Online · Gruntkit', description: alias('pdf-screenshot').blurb, says: 'plain',
       then: async () => {
         await expect(page.getByLabel('PDF file')).toBeAttached();
         await expect(page.locator('main').getByRole('link', { name: 'PDF Viewer' }).first()).toHaveAttribute('href', '/pdf-viewer');
       },
     },
     {
-      path: '/images', h1: 'Image tools', title: 'Image tools · Gruntkit', description: `Convert, shrink, crop and touch up pictures. Everything runs on your device. ${sectionCount(sectionBySlug('images')!)} free tools that run in your browser.`,
+      path: '/images', h1: 'Image tools', title: `Free Image Tools Online – ${sectionCount(sectionBySlug('images')!)} in Your Browser · Gruntkit`, description: `Convert, shrink, crop and touch up pictures. Everything runs on your device. ${sectionCount(sectionBySlug('images')!)} free tools that run in your browser.`,
       then: () => expect(page.locator('main').getByRole('link', { name: /^To PNG/ })).toHaveAttribute('href', '/image-to-png'),
     },
     { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
@@ -64,14 +70,33 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     { path: '/no-such-tool', h1: 'No such page', title: 'Not found · Gruntkit', description: HOME_DESCRIPTION, then: () => expect(page.locator('main')).toContainText('There is no tool called “no-such-tool”.') },
   ];
   for (const entry of cases) {
+    // The page as it was built, before any script has run: the live page must come to exactly the same head.
+    const built = await (await request.get(entry.path)).text();
+    const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    if (entry.path !== '/no-such-tool') {
+      expect(unescape(built.match(/<title>([^<]*)<\/title>/)![1]!), `${entry.path} as built`).toBe(entry.title);
+      expect(unescape(built.match(/<meta name="description" content="([^"]*)">/)![1]!), `${entry.path} as built`).toBe(snippet(entry.description, entry.says));
+    }
     await openPage(page, entry.path);
-    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description), canonical: `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
+    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description, entry.says), canonical: `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
     await entry.then?.();
+  }
+  // Reached by a link from another page, each has the same title and description as when loaded directly.
+  for (const entry of cases.filter((each) => each.path !== '/no-such-tool')) {
+    await openPage(page, '/');
+    await page.evaluate((path) => { const link = document.createElement('a'); link.href = path; link.textContent = 'go'; document.querySelector('main')!.append(link); link.click(); }, entry.path);
+    await expect(page).toHaveURL(entry.path);
+    await expect.poll(async () => { const now = await head(page); return { title: now.title, description: now.description }; }, `${entry.path} by a link`).toEqual({ title: entry.title, description: snippet(entry.description, entry.says) });
   }
   // The home page: only what will survive its redesign.
   await openPage(page, '/');
   await expect(page).toHaveTitle(homeTitle());
   await expect.poll(async () => (await head(page)).canonical).toBe(`${SITE}/`);
+  // Reached from another page, the home page has its own description, not the one the site was opened with.
+  await openPage(page, '/pdf-merge');
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL('/');
+  await expect.poll(async () => { const now = await head(page); return { title: now.title, description: now.description }; }).toEqual({ title: homeTitle(), description: HOME_DESCRIPTION });
 });
 
 test('links inside the site change the page without reloading it, and back and forward work', async ({ page }) => {
@@ -81,7 +106,7 @@ test('links inside the site change the page without reloading it, and back and f
   await page.locator('main').getByRole('link', { name: 'text-stats' }).first().click();
   await expect(page).toHaveURL('/text-stats');
   await expect(page.locator('main h1')).toHaveText('Text Stats');
-  await expect(page).toHaveTitle('Text Stats · Gruntkit');
+  await expect(page).toHaveTitle('Text Stats – Free Online · Gruntkit');
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'For agents' }).click();
   await expect(page).toHaveURL('/agents');
@@ -106,7 +131,7 @@ test('links inside the site change the page without reloading it, and back and f
   await expect(page.locator('main h1')).toHaveText('For agents');
   await page.goBack();
   await expect(page).toHaveURL('/text-stats');
-  await expect(page).toHaveTitle('Text Stats · Gruntkit');
+  await expect(page).toHaveTitle('Text Stats – Free Online · Gruntkit');
   await expect.poll(async () => (await head(page)).canonical).toBe(`${SITE}/text-stats`);
   await page.goForward();
   await expect(page).toHaveURL('/agents');

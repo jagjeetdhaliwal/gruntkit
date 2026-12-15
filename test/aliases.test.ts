@@ -168,8 +168,9 @@ test('page descriptions start where the text starts', () => {
   // "264 and AAC." on 76 pages.
   for (const [id, text] of [...tools.map((t) => [t.id, t.description]), ...aliases.map((a) => [a.id, a.blurb])] as [string, string][]) {
     const clean = text.replace(/\s+/g, ' ').trim();
-    const short = snippet(text).replace(/…$/, '');
-    assert.ok(clean.startsWith(short.slice(0, 40)) || short.startsWith(clean), `${id}: ${short}`);
-    assert.ok(short.length <= 170, `${id} is ${short.length} characters`);
+    // A description is the start of the text, word for word, closed with a full stop where it stops early.
+    const short = snippet(text);
+    assert.ok(clean.startsWith(short.replace(/\.$/, '')), `${id}: ${short}`);
+    assert.ok(short.length <= 160, `${id} is ${short.length} characters`);
   }
 });
