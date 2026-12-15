@@ -82,6 +82,7 @@ export const cadExamples: Examples = {
   'stl-to-obj': [
     { title: 'an ASCII STL cube to OBJ', args: { input: { fixture: 'stl-cube' } }, expect: { text: 'cube.stl (ASCII STL) -> cube.obj, 201 bytes\n12 triangles, 8 distinct vertices; size 10 x 10 x 10 units\nclosed (watertight) surface', files: { count: 1, contains: ['v 10 10 10', 'f 1 2 3'] } } },
     { title: 'OBJ quads to binary STL, inches to millimetres', args: { input: { fixture: 'obj-cube' }, to: 'stl', scale: 25.4 }, expect: { contains: ['box.obj (OBJ) -> box.stl, 684 bytes', '12 triangles, 8 distinct vertices; size 50.8 x 50.8 x 50.8 units', 'closed'], files: { count: 1, type: 'model/stl' } } },
+    { title: 'an STL cube to PLY', args: { input: { fixture: 'stl-cube' }, to: 'ply' }, expect: { contains: ['cube.stl (ASCII STL) -> cube.ply', '12 triangles, 8 distinct vertices; size 10 x 10 x 10 units', 'closed'], files: { count: 1 } } },
     { title: 'a single PLY triangle is not closed', args: { input: { fixture: 'ply-tri' }, to: 'stl-ascii' }, expect: { contains: ['tri.ply (PLY)', 'not closed: 3 open edges'], files: { contains: ['facet normal 0 0 1', 'vertex 4 0 0'] } } },
   ],
   'gltf-to-glb': [

@@ -20,7 +20,9 @@ export const ALPHABETS: Record<string, string> = {
   'url-safe': LOWER + UPPER + DIGITS + '-_',
 };
 
-const bitsOf = (choices: number, picks: number) => Math.round(Math.log2(choices) * picks * 100) / 100;
+export const bitsOf = (choices: number, picks: number) => Math.round(Math.log2(choices) * picks * 100) / 100;
+/** The lengths a page for a list of strings gives the entropy of, with its own length among them. */
+export const stringTableLengths = (length: number): number[] => [...new Set([8, 10, 12, 16, 24, 32, length])].sort((a, b) => a - b);
 
 /** "≈ 142.9 bits of entropy each", for the line shown with the result. */
 const bitsNote = (bits: number, count: number) =>
@@ -39,6 +41,34 @@ function stringEngine(id: string, defaultLength: number, fixed?: string): Engine
   return {
     id,
     params,
+    /**
+     * A page for a list of strings from a named alphabet says what each one is made of, and the entropy of one at
+     * other lengths. The strings are made by chance and are not shown; the figures are bitsOf's, which run() gives.
+     */
+    tables(args) {
+      const count = Number(args.count);
+      const name = fixed ?? String(args.alphabet ?? params.alphabet?.default);
+      const symbols = ALPHABETS[name];
+      if (!Number.isInteger(count) || count < 2 || !symbols) return undefined;
+      const length = typeof args.length === 'number' ? args.length : defaultLength;
+      return [{
+        runs: [],
+        read: () => ({
+          title: `What each of the ${count} strings is made of`,
+          head: ['Length', 'Drawn from', 'Entropy'],
+          rows: [[`${length} characters`, `${symbols.length} characters: ${symbols}`, `${bitsOf(symbols.length, length)} bits`]],
+          note: 'Each character is drawn on its own from the device\'s secure random source, so one string seen by someone else says nothing of the rest.',
+        }),
+      }, {
+        runs: [],
+        read: () => ({
+          title: `The entropy of one string of these ${symbols.length} characters, by length`,
+          head: ['Length', 'Entropy'],
+          rows: stringTableLengths(length).map((each) => [`${each} characters`, `${bitsOf(symbols.length, each)} bits`]),
+          note: `Each character adds log2 ${symbols.length} = ${bitsOf(symbols.length, 1)} bits: what this tool gives with its result.`,
+        }),
+      }];
+    },
     run({ length, count, alphabet, characters }) {
       if (!Number.isInteger(length) || length < 1 || length > 4096) throw new ToolError('length must be a whole number from 1 to 4096');
       checkCount(count, 100);

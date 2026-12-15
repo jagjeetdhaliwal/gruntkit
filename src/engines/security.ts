@@ -41,12 +41,55 @@ function passwordBits(classes: string[], length: number): number {
   return length * Math.log2(n) + Math.log2(share);
 }
 
+/** "≈ 128.4 bits", the entropy as the result's note gives it. */
+export const passwordEntropy = (length: number, symbols: boolean): number =>
+  Math.round(passwordBits(symbols ? [...PASSWORD_CLASSES, SYMBOLS] : PASSWORD_CLASSES, length) * 10) / 10;
+/** The lengths a page for a list of passwords gives the entropy of. */
+export const PASSWORD_TABLE_LENGTHS = [12, 16, 20, 24, 32];
+
 export const password: Engine = {
   id: 'password',
   params: {
     length: { type: 'number', description: 'Characters per password (4-256).', default: 20 },
     count: { type: 'number', description: 'How many to generate (1-100).', default: 1 },
     symbols: { type: 'boolean', description: `Include punctuation (${SYMBOLS}).`, default: true },
+  },
+  /**
+   * A page for a list of passwords says what each one in the list is made of, and the entropy of one password at
+   * other lengths. The passwords are made by chance and are not shown; the figures are passwordBits', which run()
+   * gives in its note, for the options the page fixes and the defaults of the rest.
+   */
+  tables(fixed) {
+    const count = Number(fixed.count);
+    if (!Number.isInteger(count) || count < 2) return undefined;
+    const length = typeof fixed.length === 'number' ? fixed.length : 20;
+    const symbols = typeof fixed.symbols === 'boolean' ? fixed.symbols : true;
+    const kinds = ['lowercase letters', 'capitals', 'digits', ...(symbols ? [`symbols (${SYMBOLS})`] : [])];
+    const sizes = [26, 26, 10, ...(symbols ? [SYMBOLS.length] : [])];
+    const pool = sizes.reduce((sum, each) => sum + each, 0);
+    const parts = kinds.map((kind, at) => `${sizes[at]} ${kind}`);
+    return [{
+      runs: [],
+      read: () => ({
+        title: `What each of the ${count} passwords is made of`,
+        head: ['Length', 'Drawn from', 'Always has', 'Entropy'],
+        rows: [[
+          `${length} characters`,
+          `${pool} characters: ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`,
+          symbols ? 'a lowercase letter, a capital, a digit and a symbol' : 'a lowercase letter, a capital and a digit',
+          `≈ ${passwordEntropy(length, symbols)} bits`,
+        ]],
+        note: 'Each password is drawn on its own from the device\'s secure random source, so one seen by someone else says nothing of the rest.',
+      }),
+    }, {
+      runs: [],
+      read: () => ({
+        title: 'The entropy of one password, by length',
+        head: ['Length', 'With symbols', 'Without symbols'],
+        rows: PASSWORD_TABLE_LENGTHS.map((each) => [`${each} characters`, `≈ ${passwordEntropy(each, true)} bits`, `≈ ${passwordEntropy(each, false)} bits`]),
+        note: 'The number of passwords of that length that have every kind of character, as a power of two: what this tool gives with its result.',
+      }),
+    }];
   },
   run({ length, count, symbols }) {
     if (!Number.isInteger(length) || length < 4 || length > 256) throw new ToolError('length must be a whole number from 4 to 256');
@@ -61,7 +104,7 @@ export const password: Engine = {
       }
     };
     const passwords = Array.from({ length: count }, draw);
-    const entropyBits = Math.round(passwordBits(classes, length) * 10) / 10;
+    const entropyBits = passwordEntropy(length, symbols);
     return {
       text: passwords.join('\n'),
       note: `≈ ${entropyBits} bits of entropy${count > 1 ? ' each' : ''}; every password has a lowercase letter, a capital, a digit${symbols ? ' and a symbol' : ''}.`,

@@ -406,15 +406,25 @@ interface PageExamples { shown: Shown[]; /** Why there is none, when there is no
 const pageExamples = new Map<string, PageExamples>();
 
 type Listed = NonNullable<(typeof examples)[string]>[number];
+/**
+ * Pages whose first example would be another page's: the title of the example each leads with instead. /mp4-converter
+ * and /gif-to-mp4 set the same option, and the tool's first example into MP4 is a GIF, which is /gif-to-mp4's to show.
+ */
+const LEADS_WITH: Record<string, string> = { 'mp4-converter': 'an MP4 made again at quality 30: smaller, a little softer' };
 /** A tool's examples that do a preset's job, the ones that set the most of its options first, then in the order their author wrote them. */
-function fittingFor(tool: Tool, preset: Record<string, unknown>): Listed[] {
+function fittingFor(tool: Tool, preset: Record<string, unknown>, pageId?: string): Listed[] {
   const keys = Object.keys(preset);
   const matched = (args: Record<string, unknown>) => keys.filter((key) => args[key] === preset[key]).length;
-  return (examples[tool.id] ?? [])
+  const lead = pageId && LEADS_WITH[pageId];
+  const fitting = (examples[tool.id] ?? [])
     .filter((example) => example.expect.error === undefined && fitsPreset(tool, preset, example.args as Record<string, unknown>))
     .map((example, index) => ({ example, index }))
     .sort((a, b) => matched(b.example.args as Record<string, unknown>) - matched(a.example.args as Record<string, unknown>) || a.index - b.index)
     .map(({ example }) => example);
+  if (!lead) return fitting;
+  const first = fitting.find((example) => example.title === lead);
+  if (!first) throw new Error(`prerender: /${pageId} leads with "${lead}", which is no example of ${tool.id} that does its job`);
+  return [first, ...fitting.filter((example) => example !== first)];
 }
 /**
  * The example each preset page leads with, by the page's id: the first that does its job. Another page of the
@@ -425,7 +435,7 @@ function fittingFor(tool: Tool, preset: Record<string, unknown>): Listed[] {
 const leads = new Map<string, Listed>();
 for (const alias of aliases) {
   const tool = alias.app || !alias.preset ? undefined : tools.find((each) => each.id === alias.target);
-  const lead = tool && fittingFor(tool, alias.preset as Record<string, unknown>)[0];
+  const lead = tool && fittingFor(tool, alias.preset as Record<string, unknown>, alias.id)[0];
   if (lead) leads.set(alias.id, lead);
 }
 /** The examples of a tool that some other page than `pageId` leads with. */
@@ -443,7 +453,7 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   const list = (examples[tool.id] ?? []).filter((example) => example.expect.error === undefined);
   if (list.length === 0) return { shown: [], why: 'the tool has no worked example' };
   const keys = Object.keys(preset);
-  const inOrder = fittingFor(tool, preset);
+  const inOrder = fittingFor(tool, preset, pageId);
   // After its first, a page shows the examples no other page of the tool leads with, and those only when it has no others.
   const taken = ledElsewhere(tool, pageId);
   const fitting = [...inOrder.slice(0, 1), ...inOrder.slice(1).filter((example) => !taken.has(example)), ...inOrder.slice(1).filter((example) => taken.has(example))];

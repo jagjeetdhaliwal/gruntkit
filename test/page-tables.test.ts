@@ -12,6 +12,8 @@ import { TABLE_DAYS } from '../src/engines/convert/timezone.ts';
 import { EMAIL_LIMITS, ratesFor, TABLE_LENGTHS } from '../src/engines/media/video.ts';
 import { TUNINGS } from '../src/engines/media/notes.ts';
 import { examples } from '../src/examples/index.ts';
+import { fixtures } from '../src/examples/fixtures.ts';
+import { nodePlatform } from '../src/node/platform.ts';
 import { runTool, type Args, type PageTable, type Tool } from '../src/registry.ts';
 import { tools } from '../src/tools.ts';
 import { carriedTables, tablesHtml } from '../web/src/views.ts';
@@ -219,6 +221,75 @@ test('the email page lists each service’s limit, the target the tool takes fro
   assert.equal((outlook.expect.data as { targetBytes: number }).targetBytes, EMAIL_LIMITS.find((each) => each.id === 'outlook')!.mb * 1_000_000);
   // The page's intro names the same limits.
   for (const service of EMAIL_LIMITS) assert.match(email.blurb, new RegExp(`${service.mb} MB for [^.]*${service.name.replace('.', '\\.')}`));
+});
+
+test('a page for a list of passwords or codes shows the entropy the tool gives with each run, and no secret', async () => {
+  const pages = [...pagesOf('password-generate'), ...pagesOf('random-string')].filter((alias) => Number((alias.preset as Args).count) > 1);
+  assert.deepEqual(pages.map((alias) => alias.id).sort(), ['backup-codes', 'password-list-generator']);
+  for (const page of pages) {
+    const of = tool(page.target);
+    const fixed = page.preset as Args;
+    const [facts, byLength] = await tablesOf(of, fixed);
+    assert.ok(facts && byLength, `/${page.id} has two tables`);
+    // The page's own run: its count and length, and the entropy the tool prints with it.
+    const cell = (label: string) => facts!.table.rows[0]![facts!.table.head.indexOf(label)]!;
+    assert.equal(facts!.table.rows.length, 1);
+    const result = await runTool(of, fixed);
+    const made = (result.data as { passwords?: string[]; strings?: string[] });
+    const list = made.passwords ?? made.strings!;
+    const entropy = (result.data as { entropyBits: number }).entropyBits;
+    assert.match(facts!.table.title, new RegExp(`each of the ${list.length} `));
+    assert.equal(cell('Length'), `${list[0]!.length} characters`);
+    assert.match(cell('Entropy'), new RegExp(`^(≈ )?${entropy} bits$`));
+    assert.ok(result.note?.includes(`${entropy} bits`), `the tool's note gives ${entropy} bits`);
+    // What the characters are drawn from: every character of the run is among them.
+    const drawn = cell('Drawn from');
+    const pool = Number(/^(\d+) characters/.exec(drawn)![1]);
+    if (made.strings) {
+      const alphabet = drawn.slice(drawn.indexOf(': ') + 2);
+      assert.equal(alphabet.length, pool);
+      assert.equal((result.data as { alphabetSize: number }).alphabetSize, pool);
+      for (const each of list) for (const char of each) assert.ok(alphabet.includes(char), `${char} is in the alphabet`);
+    }
+    // Each row by length is the tool's entropy for a run of that length.
+    for (const row of byLength!.table.rows) {
+      const length = Number(/^(\d+) characters$/.exec(row[0]!)![1]);
+      const cells = made.passwords ? [true, false] : [undefined];
+      for (const [at, symbols] of cells.entries()) {
+        const one = await runTool(of, { ...fixed, count: 1, length, ...(symbols === undefined ? {} : { symbols }) });
+        assert.match(row[at + 1]!, new RegExp(`^(≈ )?${(one.data as { entropyBits: number }).entropyBits} bits$`), `${page.id}: ${row[0]}`);
+      }
+    }
+    // No table holds a secret the run made.
+    const shown = JSON.stringify([facts!.table, byLength!.table]);
+    for (const each of list) assert.ok(!shown.includes(each));
+  }
+  // The tool's own pages, for one at a time, have none.
+  assert.equal(tool('password-generate').engine.tables?.({}), undefined);
+  assert.equal(tool('random-string').engine.tables?.({}), undefined);
+});
+
+test('the self-signed PDF page describes the certificate a self-signed run makes', async () => {
+  const sign = tool('pdf-digital-sign');
+  const page = pagesOf('pdf-digital-sign').find((alias) => (alias.preset as Args).selfSigned === true)!;
+  assert.equal(page.id, 'self-sign-pdf');
+  const [made] = await tablesOf(sign, page.preset as Args);
+  const row = (label: string) => made!.table.rows.find((each) => each[0] === label)![1]!;
+  const pdf = await fixtures.pdf!(await nodePlatform());
+  for (const subFilter of sign.params.subFilter!.values!) {
+    const result = await runTool(sign, { input: pdf, selfSigned: true, name: 'Ada Lovelace', subFilter });
+    const data = result.data as { subFilter: string; digestAlgorithm: string; signingTime: string; certificate: { key: string; subject: string; issuer: string; notBefore: string; notAfter: string } };
+    assert.ok(row('Key').startsWith(`${data.certificate.key},`));
+    assert.equal(row('Signature'), `${data.digestAlgorithm} with RSA`);
+    assert.equal(data.certificate.subject, 'CN=Ada Lovelace');
+    assert.equal(data.certificate.issuer, data.certificate.subject);
+    const days = (Date.parse(data.certificate.notAfter) - Date.parse(data.certificate.notBefore)) / 86_400_000;
+    const minutes = (Date.parse(data.signingTime) - Date.parse(data.certificate.notBefore)) / 60_000;
+    assert.equal(row('Valid'), `${days} days, from ${Math.round(minutes)} minutes before signing`);
+    assert.ok(row('Signature format').split(' or ').includes(data.subFilter));
+    assert.ok(result.text.includes(`readers will show the signer's identity as ${row('Readers show the signer as')}`.replace('readers', 'PDF readers')));
+  }
+  assert.equal(sign.engine.tables?.({}), undefined);
 });
 
 test('a page’s tables are drawn from what it carries, and what cannot be read is no table', () => {

@@ -130,33 +130,29 @@ export function auditPresets(read: (id: string) => string | undefined): Audited[
  * index is its owner's to decide. A page that gains data of its own must leave the list (the browser test says so).
  */
 export const WITHOUT: Record<string, { why: string; pages: string[] }> = {
-  twins: {
-    why: 'the same options under two names, so the two pages show the same runs',
-    pages: ['mp4-converter', 'gif-to-mp4'],
-  },
   toolsFirst: {
     why: 'its options are the tool\'s defaults, or the ones the tool\'s first example sets, so its example is the one the tool\'s page leads with',
-    pages: ['mock-csv', 'wav-to-mp3', 'mp4-to-webm', 'mp4-to-wav', 'pinterest-pin-image', 'days-until-christmas', 'dwg-viewer', 'pgp-decrypt'],
-  },
-  toolsOther: {
-    why: 'its one example is also on the tool\'s page, which has no other to show in its place, and the tool\'s other examples under this page\'s options give no new run',
-    pages: ['binary-to-text', 'heic-to-jpg', 'jxl-to-png', 'psd-viewer', 'instagram-grid', 'pdf-delete-blank', 'binary-to-decimal', 'xlsx-to-ods', 'csv-to-markdown-table', 'csv-to-html-table', 'obj-to-stl'],
+    pages: ['mock-csv', 'pinterest-pin-image', 'dwg-viewer', 'pgp-decrypt'],
   },
   today: {
-    why: 'it sets nothing but today\'s date, which a page built ahead of time cannot show',
-    pages: ['days-from-today'],
+    why: 'its answer counts from today\'s date, which a page built ahead of time cannot show',
+    pages: ['days-from-today', 'days-until-christmas'],
   },
   secret: {
-    why: 'its result is a secret made by chance, or needs a private key, and a page must print neither',
-    pages: ['password-list-generator', 'backup-codes', 'self-sign-pdf', 'pgp-sign'],
+    why: 'a run needs the signer\'s private key, and a page must print none',
+    pages: ['pgp-sign'],
   },
   timer: {
     why: 'a countdown has no result to show before it is run',
     pages: ['5-minute-timer', '10-minute-timer', '30-minute-timer', '1-hour-timer', 'meditation-timer', 'tabata-timer'],
   },
+  diagrams: {
+    why: 'its starting diagram is drawn by Mermaid, which measures text with the browser\'s fonts, and the build has no browser to draw it with',
+    pages: ['flowchart-maker', 'sequence-diagram-maker', 'gantt-chart-maker', 'org-chart-maker', 'er-diagram-maker'],
+  },
   appOnly: {
     why: 'it opens a browser app on a sample or a setting of the app\'s own, and no tool works from the same data',
-    pages: ['flowchart-maker', 'sequence-diagram-maker', 'gantt-chart-maker', 'org-chart-maker', 'er-diagram-maker', 'jsonl-viewer', 'manga-reader'],
+    pages: ['jsonl-viewer', 'manga-reader'],
   },
 };
 

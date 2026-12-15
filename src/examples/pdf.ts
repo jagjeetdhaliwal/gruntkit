@@ -115,6 +115,8 @@ export const pdfExamples: Examples = {
   'pdf-delete-pages': [
     { args: { input: PDF, pages: '2' }, expect: { contains: ['Removed 1 page: 2'], data: { pages: 2, removed: [2] }, files: { ...ONE_PDF, pdfPages: 2 } } },
     { title: 'deleting every page is refused', args: { input: PDF, pages: '1-' }, expect: { error: 'at least one page' } },
+    { title: 'the first and the last page', args: { input: PDF, pages: '1,3' }, expect: { contains: ['Removed 2 pages: 1,3'], data: { pages: 1, removed: [1, 3] }, files: { ...ONE_PDF, pdfPages: 1 } } },
+    { title: 'a range', args: { input: PDF, pages: '2-3' }, expect: { contains: ['Removed 2 pages: 2-3'], data: { pages: 1, removed: [2, 3] }, files: { ...ONE_PDF, pdfPages: 1 } } },
     { title: 'remove the blank pages: an empty page and one with three specks go, a drawn square stays', args: { input: { fixture: 'pdf-blanks' }, pages: 'blank' }, expect: { contains: ['Removed 2 blank pages: 2,4'], data: { pages: 2, removed: [2, 4] }, files: { ...ONE_PDF, pdfPages: 2, pdfText: ['Has text'] } }, source: 'pdftoppm at 36 dpi: pages 2 and 4 have 0 and 3 pixels darker than 200, page 3 has 2500' },
     { title: 'a document with no blank pages is left alone', args: { input: PDF, pages: 'blank' }, expect: { error: 'No blank pages found' } },
   ],

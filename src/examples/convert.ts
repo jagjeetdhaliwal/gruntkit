@@ -244,6 +244,7 @@ export const convertExamples: Examples = {
     { args: { input: '255' }, expect: { text: 'binary: 11111111\noctal: 377\ndecimal: 255\nhex: ff' }, source: 'Python bin/oct/hex' },
     { title: 'binary to decimal', args: { input: '101101', from: 2, to: 10 }, expect: { text: '45' }, source: 'Python int("101101", 2)' },
     { title: 'prefix read automatically, big number', args: { input: '0xFFFFFFFFFFFFFFFFFF', to: 10 }, expect: { text: '4722366482869645213695' }, source: 'Python int("FF"*9, 16)' },
+    { title: 'octal to binary: a file mode', args: { input: '755', from: 8, to: 2 }, expect: { text: '111101101' }, source: 'each octal digit is three bits: 7 is 111, 5 is 101' },
     { title: 'a digit outside the base is an error', args: { input: '19', from: 8 }, expect: { error: '"9" is not a digit in base 8' } },
     { title: 'a fraction is an error', args: { input: '12.5' }, expect: { error: 'Only whole numbers can be converted' } },
   ],

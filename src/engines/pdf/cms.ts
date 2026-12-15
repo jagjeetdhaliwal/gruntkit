@@ -351,15 +351,18 @@ export interface SelfSigned {
 }
 
 /** A fresh RSA 2048 key pair and a self-signed certificate for `name`, made on this device. */
+/** The key a self-signed certificate is made with, and how long before the signing it is valid from. */
+export const SELF_SIGNED_KEY = { bits: 2048, hash: 'SHA-256', minutesBefore: 5 } as const;
+
 export async function makeSelfSigned(name: string, now: Date, days: number): Promise<SelfSigned> {
   const pair = await subtle().generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' }, false, ['sign', 'verify'],
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: SELF_SIGNED_KEY.bits, publicExponent: Uint8Array.of(1, 0, 1), hash: SELF_SIGNED_KEY.hash }, false, ['sign', 'verify'],
   ) as CryptoKeyPair;
   const spki = new Uint8Array(await subtle().exportKey('spki', pair.publicKey));
-  const key: SigningKey = { key: pair.privateKey, params: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', algorithm: seq(oid(OID.sha256WithRsa), NULL), ecdsa: false, label: 'RSA' };
+  const key: SigningKey = { key: pair.privateKey, params: 'RSASSA-PKCS1-v1_5', hash: SELF_SIGNED_KEY.hash, algorithm: seq(oid(OID.sha256WithRsa), NULL), ecdsa: false, label: 'RSA' };
   const serial = crypto.getRandomValues(new Uint8Array(16));
   serial[0] = (serial[0]! & 0x7f) | 0x01; // positive, and no leading zero byte
-  const notBefore = new Date(Math.floor(now.getTime() / 1000) * 1000 - 5 * 60_000);
+  const notBefore = new Date(Math.floor(now.getTime() / 1000) * 1000 - SELF_SIGNED_KEY.minutesBefore * 60_000);
   const notAfter = new Date(notBefore.getTime() + days * 86_400_000);
   const subjectName = simpleName(name);
   const keyBits = content(child(parseDer(spki), 1, 'public key')).subarray(1);

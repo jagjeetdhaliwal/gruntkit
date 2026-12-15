@@ -21,6 +21,8 @@ export const developerExamples: Examples = {
   'binary-converter': [
     { args: { input: 'Hi' }, expect: { text: '01001000 01101001' }, source: "Python format(b, '08b')" },
     { title: 'decode', args: { input: '01001000 01101001', direction: 'decode' }, expect: { text: 'Hi' } },
+    { title: 'an accented letter is two bytes of UTF-8', args: { input: '01100011 01100001 01100110 11000011 10101001', direction: 'decode' }, expect: { text: 'café' }, source: 'UTF-8: c 63, a 61, f 66, é C3 A9' },
+    { title: 'digits and a space are bytes too', args: { input: '00110001 00110010 00100000 01001111 01001011', direction: 'decode' }, expect: { text: '12 OK' }, source: 'ASCII: 1 is 31, 2 is 32, space 20, O 4F, K 4B' },
   ],
   'ascii-converter': [
     { args: { input: 'Hi' }, expect: { text: '72 105' }, source: 'ASCII table' },

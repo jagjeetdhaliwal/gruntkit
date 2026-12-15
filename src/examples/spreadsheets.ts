@@ -107,6 +107,8 @@ export const spreadsheetExamples: Examples = {
       source: 'serial 45658 = 2025-01-01',
     },
     { title: 'an .xlsx to .ods', args: { input: { fixture: 'xlsx-sales' }, to: 'ods' }, expect: { data: { from: 'xlsx', to: 'ods', sheets: [{ name: 'Sales', rows: 5, columns: 4 }] }, files: { count: 1, type: 'application/vnd.oasis.opendocument.spreadsheet' } } },
+    { title: 'an .ods to .xlsx', args: { input: { fixture: 'ods-people' } }, expect: { data: { from: 'ods', to: 'xlsx' }, files: { count: 1, type: XLSX } } },
+    { title: 'one sheet of an .xlsx to CSV', args: { input: { fixture: 'xlsx-sales' }, to: 'csv' }, expect: { data: { from: 'xlsx', to: 'csv' }, files: { count: 1, type: 'text/csv' } } },
   ],
   'excel-viewer': [
     { title: 'an .xls with its date and percentage formats', args: { input: { fixture: 'xls-people' } }, expect: { text: VIEW_XLS } },
@@ -168,6 +170,8 @@ export const spreadsheetExamples: Examples = {
       expect: { text: '| name | born | note |\n| :--- | ---: | :--- |\n| Ada  | 1815 | a\\|b |\n| Alan | 1912 |      |' },
     },
     { title: 'from CSV', args: { input: 'x,y\n1,2', from: 'csv', align: 'none', pad: false }, expect: { text: '| x | y |\n| --- | --- |\n| 1 | 2 |' } },
+    { title: 'rows of arrays, the first one the header, centred', args: { input: '[["city","rain"],["Bergen",2250],["Cairo",25]]', align: 'center' }, expect: { text: '|  city  | rain |\n| :----: | :--: |\n| Bergen | 2250 |\n| Cairo  |  25  |' } },
+    { title: 'true, false and empty values', args: { input: '[{"task":"Write","done":true},{"task":"Test","done":false},{"task":"Ship"}]', pad: false }, expect: { text: '| task | done |\n| :-- | :-- |\n| Write | true |\n| Test | false |\n| Ship |  |' } },
     { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-to-html-table': [
@@ -177,6 +181,8 @@ export const spreadsheetExamples: Examples = {
       expect: { text: '<table>\n  <thead>\n    <tr><th scope="col">name</th><th scope="col">born</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Ada &amp; co</td><td class="num">1815</td></tr>\n    <tr><td>&lt;Alan&gt;</td><td class="num">1912</td></tr>\n  </tbody>\n</table>' },
     },
     { title: 'a whole page', args: { input: 'a\n1', from: 'csv', document: true }, expect: { contains: ['<!doctype html>', '<td class="num">1</td>'] } },
+    { title: 'with a class and a caption', args: { input: '[{"city":"Bergen","rain":2250},{"city":"Cairo","rain":25}]', className: 'data', caption: 'Rain a year, mm' }, expect: { contains: ['<table class="data">', '<caption>Rain a year, mm</caption>', '<td class="num">2250</td>'] } },
+    { title: 'rows of arrays, the first one the header', args: { input: '[["x","y"],[1,2]]' }, expect: { contains: ['<th scope="col">x</th><th scope="col">y</th>', '<td class="num">1</td><td class="num">2</td>'] } },
   ],
   'html-table-to-csv': [
     {

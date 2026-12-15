@@ -166,6 +166,8 @@ export const imageFormatsExamples: Examples = {
     { title: 'with the visible layers', args: { input: { fixture: 'psd' }, layers: 'visible' }, expect: {
       files: { count: 3, type: 'image/png' },
       data: { files: ['design.png', 'design-layer-Dot.png', 'design-layer-Base.png'], layers: [{ name: 'Hidden', hidden: true, width: 1, height: 1 }, { name: 'Dot', left: 2, top: 1, width: 2, height: 2 }, { name: 'Base', width: 6, height: 4 }] } } },
+    { title: 'with every layer, the hidden one too', args: { input: { fixture: 'psd' }, layers: 'all' }, expect: { files: { count: 4, type: 'image/png' }, data: { files: ['design.png', 'design-layer-Hidden.png', 'design-layer-Dot.png', 'design-layer-Base.png'] } } },
+    { title: 'as WebP', args: { input: { fixture: 'psd' }, format: 'webp' }, expect: { files: { count: 1, type: 'image/webp', image: { width: 6, height: 4 } }, data: { files: ['design.webp'] } } },
   ],
   'ai-to-png': [
     { args: { input: { fixture: 'ai' }, dpi: 72 }, expect: { files: { count: 1, type: 'image/png', image: { width: 200, height: 100 } } }, source: 'a 200 x 100 point artboard at 72 DPI' },

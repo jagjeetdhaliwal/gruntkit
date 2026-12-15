@@ -1,7 +1,7 @@
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFString, StandardFonts, type PDFFont, type PDFObject } from 'pdf-lib';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import {
-  OID, UnsupportedAlgorithm, buildCms, certificateMatchesKey, digest, digestName, importSigningKey, keyLabel, makeSelfSigned,
+  OID, UnsupportedAlgorithm, buildCms, certificateMatchesKey, digest, digestName, importSigningKey, keyLabel, makeSelfSigned, SELF_SIGNED_KEY,
   publicJwkOfPrivate, readSignedData, readTimestamp, signedAttributesInput, signedBySelf, verifyWith, type SigningKey,
 } from './cms.ts';
 import { Asn1Error, commonName, concat, content, formatName, namesSelfIssued, octets, parseDer, raw, readCertificate, readTime, toHex, type Certificate } from './der.ts';
@@ -403,9 +403,35 @@ function drawable(font: PDFFont, text: string): string {
   return Array.from(text, (ch) => (set.has(ch.codePointAt(0)!) ? ch : '?')).join('');
 }
 
+/** How long a self-signed certificate made for one signature is valid. */
+export const SELF_SIGNED_DAYS = 365;
+
 export const pdfDigitalSign: Engine = {
   id: 'pdf-digital-sign',
   outputsFiles: true,
+  /**
+   * A page for signing with a self-signed certificate says what certificate run() makes. A run makes a new key
+   * and reads the clock, so no run is behind the table: its rows are the constants run() makes the certificate with.
+   */
+  tables(fixed) {
+    if (fixed.selfSigned !== true) return undefined;
+    return [{
+      runs: [],
+      read: () => ({
+        title: 'The certificate made for each signature',
+        head: ['Part', 'In each self-signed certificate'],
+        rows: [
+          ['Key', `RSA ${SELF_SIGNED_KEY.bits}, new for each signature and discarded after it`],
+          ['Signature', `${SELF_SIGNED_KEY.hash} with RSA`],
+          ['Subject and issuer', 'CN= the name you give: the certificate signs itself'],
+          ['Valid', `${SELF_SIGNED_DAYS} days, from ${SELF_SIGNED_KEY.minutesBefore} minutes before signing`],
+          ['Signature format', SUB_FILTERS.join(' or ')],
+          ['Readers show the signer as', 'unknown or not verified'],
+        ],
+        note: 'It proves the file has not changed since it was signed, not who signed it.',
+      }),
+    }];
+  },
   params: {
     input: inputPdf,
     certificate: { type: 'file', accept: ['.p12', '.pfx', 'application/x-pkcs12'], secret: true, description: 'Your signing certificate with its private key, as a PKCS #12 file (.p12 or .pfx). It is read where the tool runs and never stored or sent anywhere. Leave it out and set "selfSigned" to sign without one.' },
@@ -448,7 +474,7 @@ export const pdfDigitalSign: Engine = {
     try {
       if (certFile) signer = await readPkcs12(certFile, args.password as string);
       else {
-        const made = await makeSelfSigned(name, now, 365);
+        const made = await makeSelfSigned(name, now, SELF_SIGNED_DAYS);
         signer = { key: made.key, certificate: made.certificate, chain: [made.certificate], selfSigned: true };
       }
     } catch (error) {

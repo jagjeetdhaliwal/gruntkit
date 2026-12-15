@@ -406,6 +406,7 @@ export const mediaExamples: Examples = {
     { title: 'MP3 at 16 kHz holds at most 160 kbit/s', args: { input: tone, format: 'mp3' }, expect: { files: { count: 1, type: 'audio/mpeg' }, contains: ['MP3 160 kbit/s (not 192: MP3 at 16000 Hz holds at most 160)'] }, source: 'MPEG-2 layer III bit rates stop at 160 kbit/s' },
   ],
   'extract-audio': [
+    { title: 'a video\'s soundtrack as M4A (AAC)', args: { input: clip, format: 'm4a' }, expect: { files: { count: 1, type: 'audio/mp4', media: { audioCodec: 'aac', video: false } }, data: { name: 'clip-audio.m4a' } } },
     { args: { input: clip }, expect: { ...wavOut({ sampleRate: 16000, channels: 1, duration: [0.95, 1.05] }, { dominantHz: [A440] }), data: { name: 'clip-audio.wav' }, contains: ['Saved the soundtrack of clip.mp4 (1 s, 16000 Hz, mono).'] }, source: 'the clip carries a 440 Hz tone' },
     { title: 'as FLAC', args: { input: clip, format: 'flac' }, expect: { files: { count: 1, type: 'audio/flac', media: { audioCodec: 'flac', video: false } } } },
   ],
@@ -449,8 +450,8 @@ export const mediaExamples: Examples = {
     { title: 'a mono file is already mono', args: { input: tone }, expect: { error: 'already mono' } },
   ],
   'audio-converter': [
-    { args: { input: tone, format: 'mp3', kbps: 128 }, expect: { files: { count: 1, type: 'audio/mpeg', media: { audioCodec: 'mp3', sampleRate: 16000, channels: 1, duration: [0.95, 1.1] } }, data: { name: 'tone-converted.mp3' } } },
-    { title: '24-bit FLAC at 44.1 kHz', args: { input: tone, format: 'flac', bitDepth: '24', sampleRate: 44100 }, expect: { files: { count: 1, type: 'audio/flac', media: { audioCodec: 'flac', sampleRate: 44100, duration: [0.999, 1.001] } } } },
+    { title: 'a WAV to 24-bit FLAC at 44.1 kHz', args: { input: tone, format: 'flac', bitDepth: '24', sampleRate: 44100 }, expect: { files: { count: 1, type: 'audio/flac', media: { audioCodec: 'flac', sampleRate: 44100, duration: [0.999, 1.001] } } } },
+    { title: 'a WAV to MP3 at 128 kbit/s', args: { input: tone, format: 'mp3', kbps: 128 }, expect: { files: { count: 1, type: 'audio/mpeg', media: { audioCodec: 'mp3', sampleRate: 16000, channels: 1, duration: [0.95, 1.1] } }, data: { name: 'tone-converted.mp3' } } },
     { title: 'Ogg Opus (always 48 kHz)', args: { input: stereo, format: 'ogg' }, expect: { files: { count: 1, type: 'audio/ogg', media: { audioCodec: 'opus', channels: 2, duration: [0.95, 1.1] } } } },
     { title: 'M4A, mono', args: { input: stereo, format: 'm4a', channels: '1' }, expect: { files: { count: 1, type: 'audio/mp4', media: { audioCodec: 'aac', channels: 1 } } } },
     { title: 'video soundtrack to 32-bit float WAV', args: { input: clip, bitDepth: '32f' }, expect: { files: { count: 1, type: 'audio/wav', media: { audioCodec: 'pcm_f32le', video: false } } } },
@@ -510,8 +511,10 @@ export const mediaExamples: Examples = {
     { title: 'slow motion', args: { input: clip, speed: 0.5 }, expect: mp4Out({ duration: [1.9, 2.15] }) },
   ],
   'video-converter': [
+    { title: 'an animated GIF to WebM', args: { input: { fixture: 'media-gif' }, format: 'webm' }, expect: { files: { count: 1, type: 'video/webm', media: { container: 'webm', videoCodec: 'vp8', width: 32, height: 24, audio: false } } } },
     { args: { input: clip, format: 'webm' }, expect: { files: { count: 1, type: 'video/webm', media: { container: 'webm', videoCodec: 'vp8', audioCodec: 'opus', width: 64, height: 48, frames: 10 } }, data: { name: 'clip-converted.webm' } } },
     { title: 'a GIF to MP4', args: { input: { fixture: 'media-gif' }, format: 'mp4' }, expect: mp4Out({ width: 32, height: 24, audio: false }) },
+    { title: 'an MP4 made again at quality 30: smaller, a little softer', args: { input: clip, format: 'mp4', crf: 30 }, expect: { ...mp4Out({ width: 64, height: 48, audioCodec: 'aac' }), data: { name: 'clip-converted.mp4' } } },
     { title: 'MP4 to MOV', args: { input: clip, format: 'mov' }, expect: { files: { count: 1, type: 'video/quicktime', media: { container: 'mov', videoCodec: 'h264', audioCodec: 'aac', width: 64, height: 48 } }, data: { name: 'clip-converted.mov', format: 'mov' } } },
   ],
   'video-to-vertical': [

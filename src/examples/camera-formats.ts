@@ -25,6 +25,8 @@ export const cameraFormatsExamples: Examples = {
     { args: { input: { fixture: 'heic' } }, expect: { files: { count: 1, type: 'image/png', image: { width: 24, height: 16 }, pixels: halves(3) }, data: { images: 1, files: [{ name: 'halves.png', width: 24, height: 16, primary: true, alpha: false }] } },
       source: 'made with macOS sips from a 24 x 16 PNG: left half #e03020, right half #2050d0 (HEVC is lossy, hence the tolerance)' },
     { title: 'as JPEG', args: { input: { fixture: 'heic' }, format: 'jpeg' }, expect: { files: { count: 1, type: 'image/jpeg', image: { width: 24, height: 16 } }, data: { files: [{ name: 'halves.jpg' }] } } },
+    { title: 'as WebP', args: { input: { fixture: 'heic' }, format: 'webp' }, expect: { files: { count: 1, type: 'image/webp', image: { width: 24, height: 16 } }, data: { files: [{ name: 'halves.webp' }] } } },
+    { title: 'as JPEG at quality 70', args: { input: { fixture: 'heic' }, format: 'jpeg', quality: 70 }, expect: { files: { count: 1, type: 'image/jpeg', image: { width: 24, height: 16 } }, data: { files: [{ name: 'halves.jpg' }] } } },
     { title: 'a JPEG is not HEIC', args: { input: { fixture: 'jpeg' } }, expect: { error: 'sample.jpg is a JPEG image, not HEIC' } },
   ],
   'heic-to-pdf': [
@@ -36,6 +38,8 @@ export const cameraFormatsExamples: Examples = {
     { args: { input: { fixture: 'jxl' } }, expect: { files: { count: 1, type: 'image/jpeg', image: { width: 24, height: 16 } }, data: { name: 'halves.jpg', width: 24, height: 16 } },
       source: 'made with libjxl\'s cjxl -d 0 (lossless) from the 24 x 16 picture' },
     { title: 'lossless JPEG XL to PNG: the exact pixels', args: { input: { fixture: 'jxl' }, format: 'png' }, expect: { files: { count: 1, type: 'image/png', pixels: halves() }, data: { name: 'halves.png' } } },
+    { title: 'as WebP', args: { input: { fixture: 'jxl' }, format: 'webp' }, expect: { files: { count: 1, type: 'image/webp', image: { width: 24, height: 16 } }, data: { name: 'halves.webp' } } },
+    { title: 'JPEG at quality 70', args: { input: { fixture: 'jxl' }, quality: 70 }, expect: { files: { count: 1, type: 'image/jpeg', image: { width: 24, height: 16 } }, data: { name: 'halves.jpg' } } },
     { title: 'not JPEG XL', args: { input: { fixture: 'png' } }, expect: { error: 'does not start with a JPEG XL signature' } },
   ],
   'jpg-to-jxl': [
