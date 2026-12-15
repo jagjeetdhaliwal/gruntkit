@@ -6,6 +6,43 @@ const TO_CM: Record<string, number> = { cm: 1, m: 100, in: 2.54, ft: 30.48 };
 
 export const plantSpacing: Engine = {
   id: 'garden-plant-spacing',
+  formula: [
+    {
+      title: 'Rows and columns',
+      when: { layout: 'square' },
+      lines: ['plants = rows × each', 'rows = floor((W − s) ÷ s) + 1', 'each = floor((L − s) ÷ s) + 1', 'density = plants ÷ (L × W ÷ 10000)'],
+      where: {
+        plants: 'the number of plants', rows: 'the number of rows', each: 'the plants in a row', density: 'the plants for each square metre of bed',
+        L: 'the length of the bed in centimetres', W: 'the width of the bed in centimetres', s: 'the distance between plants in centimetres',
+      },
+      assumes: ['Plants keep half a space from each edge of the bed.', 'Other units are turned into centimetres first: an inch is 2.54 cm.'],
+      inputs: { L: 'length', W: 'width', s: 'spacing' },
+      results: { plants: 'plants', rows: 'rows', each: 'perRow', density: 'perSquareMetre' },
+      within: { density: 0.005 },
+      cases: [{ length: 240, width: 120, spacing: 30 }, { length: 365, width: 95, spacing: 22 }, { length: 180, width: 150, spacing: 45 }],
+      covers: (args) => args.bedUnit === 'cm' && args.spacingUnit === 'cm',
+    },
+    {
+      title: 'Staggered rows',
+      when: { layout: 'triangular' },
+      lines: [
+        'plants = ceil(rows ÷ 2) × long + floor(rows ÷ 2) × short',
+        'rows = floor((W − s) ÷ (s × √(3) ÷ 2)) + 1',
+        'long = floor((L − s) ÷ s) + 1',
+        'short = floor((L − 1.5 × s) ÷ s) + 1',
+      ],
+      where: {
+        plants: 'the number of plants', rows: 'the number of rows', long: 'the plants in the first row and every second row after it',
+        short: 'the plants in the rows between, which start half a space along', L: 'the length of the bed in centimetres', W: 'the width of the bed in centimetres',
+        s: 'the distance between plants in centimetres',
+      },
+      assumes: ['Rows sit s × √3 ÷ 2 apart, so every plant is s from its neighbours, and plants keep half a space from each edge.', 'Other units are turned into centimetres first: an inch is 2.54 cm.'],
+      inputs: { L: 'length', W: 'width', s: 'spacing' },
+      results: { plants: 'plants', rows: 'rows' },
+      cases: [{ length: 240, width: 120, spacing: 30, layout: 'triangular' }, { length: 365, width: 95, spacing: 22, layout: 'triangular' }, { length: 180, width: 150, spacing: 45, layout: 'triangular' }],
+      covers: (args) => args.bedUnit === 'cm' && args.spacingUnit === 'cm' && args.length >= 1.5 * args.spacing,
+    },
+  ],
   params: {
     length: num('Length of the bed.'),
     width: num('Width of the bed.'),

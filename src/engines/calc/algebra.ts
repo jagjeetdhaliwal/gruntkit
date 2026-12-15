@@ -738,6 +738,18 @@ function complexText(z: C): string {
 
 export const complexCalculator: Engine = {
   id: 'calc-complex',
+  formula: {
+    title: 'The modulus of the answer',
+    lines: ['r = √(a² + b²)'],
+    where: { r: 'the modulus |z|: how far the answer z = a + bi is from 0', a: 'the real part of the answer', b: 'the imaginary part of the answer' },
+    assumes: [
+      'The argument is the angle from the positive real axis round to z, from −180° to 180°.',
+      'The conjugate of a + bi is a − bi.',
+    ],
+    inputs: { a: 'data:reDecimal', b: 'data:imDecimal' },
+    results: { r: 'modulusDecimal' },
+    cases: [{ input: '(3 + 4i)(1 - 2i)' }, { input: '(2 + i)/(1 - i)' }, { input: '(1 + i)^8' }, { input: '5 - 12i' }, { input: 'sqrt(3 + 4i)' }],
+  },
   params: {
     input: { type: 'string', required: true, description: 'An expression with i (or j): "(3 + 4i)(1 - 2i)", "(2 + i)/(1 - i)", "(1 + i)^8", "sqrt(-4)", "exp(i pi)". Functions: sqrt, exp, ln, sin, cos, tan, abs, arg, conj, re, im and polar(r, degrees).' },
   },
@@ -792,8 +804,37 @@ function readVector(text: string, name: string): Q[] {
 const vText = (v: Q[]) => `(${v.map(qText).join(', ')})`;
 const dot = (a: Q[], b: Q[]) => a.reduce((acc, x, i) => qAdd(acc, qMul(x, b[i]!)), ZERO);
 
+/** True when every component of a vector as typed is a whole number, so the tool's exact results are plain numbers too. */
+const wholeVector = (text: unknown): boolean => /^\s*-?\d+(?:[\s,;]+-?\d+)+\s*$/.test(String(text));
+
 export const vectorCalculator: Engine = {
   id: 'calc-vector',
+  formula: [
+    {
+      title: 'The length of a vector',
+      lines: ['size = √(Σ(a²))'],
+      where: { size: 'the length (magnitude) of the vector, |a|', a: 'the components of the vector' },
+      assumes: ['Each component is squared and the squares are added up.', 'The unit vector is a with every component divided by this length.'],
+      inputs: { a: 'a' },
+      results: { size: 'magnitudeADecimal' },
+      cases: [{ a: '3, 4' }, { a: '1, 2, 3' }, { a: '2, -6, 9' }, { a: '0.5, 1.2' }],
+    },
+    {
+      title: 'The dot product and the angle between two vectors',
+      lines: ['dot = Σ(a × b)', 'θ = acos(dot ÷ (√(Σ(a²)) × √(Σ(b²)))) × 180 ÷ π'],
+      where: { dot: 'the dot product a · b', θ: 'the angle between a and b, in degrees', a: 'the components of the first vector', b: 'the components of the second vector, in the same order' },
+      assumes: [
+        'Matching components are multiplied together and the products are added up.',
+        'The vectors are orthogonal (at right angles) when the dot product is 0.',
+        'Here acos gives an angle in radians, which × 180 ÷ π turns into degrees.',
+      ],
+      inputs: { a: 'a', b: 'b' },
+      results: { dot: 'dot', θ: 'angleDegrees' },
+      cases: [{ a: '1, 2, 3', b: '4, 5, 6' }, { a: '3, 4', b: '-2, 5' }, { a: '2, -1, 0', b: '1, 1, 7' }, { a: '6, 2', b: '1, 9' }],
+      // The tool gives a dot product that is not whole as a fraction ("7/2"), which the test does not read.
+      covers: (args) => wholeVector(args.a) && wholeVector(args.b),
+    },
+  ],
   params: {
     a: { type: 'string', required: true, description: 'Vector a, such as "3, 4" or "(1, 2, 3)"; fractions and decimals are fine.' },
     b: { type: 'string', default: '', description: 'Vector b, the same length as a, for sums, the dot and cross products and the angle between them.' },
@@ -894,8 +935,44 @@ function fromLog(negative: boolean, log: number): string {
   return `≈ ${negative ? '-' : ''}${m} × 10^${e}`;
 }
 
+/** True for a first term and a step typed as whole numbers, with no list of terms: the tool's exact results are then plain numbers. */
+const wholeSequence = (args: Record<string, unknown>): boolean => String(args.terms).trim() === '' && /^\s*-?\d+\s*$/.test(String(args.first)) && /^\s*-?\d+\s*$/.test(String(args.step));
+
 export const sequenceCalculator: Engine = {
   id: 'calc-sequence',
+  formula: [
+    {
+      title: 'Arithmetic sequence',
+      when: { type: 'arithmetic' },
+      lines: ['aₙ = a₁ + (n − 1) × d', 'Sₙ = n × (a₁ + aₙ) ÷ 2'],
+      where: {
+        'aₙ': 'the n-th term', 'Sₙ': 'the sum of the first n terms', 'a₁': 'the first term',
+        d: 'the common difference: what is added to each term to get the next', n: 'which term to find, and how many terms to add up',
+      },
+      inputs: { 'a₁': 'first', d: 'step', n: 'n' },
+      results: { 'aₙ': 'nthTerm', 'Sₙ': 'sum' },
+      cases: [{ type: 'arithmetic', first: '3', step: '4', n: 10 }, { type: 'arithmetic', first: '100', step: '-7', n: 12 }],
+      // The tool gives a term that is not whole as a fraction ("21/2"), which the test does not read.
+      covers: wholeSequence,
+    },
+    {
+      title: 'Geometric sequence',
+      when: { type: 'geometric' },
+      lines: ['aₙ = a₁ × r^(n − 1)', 'Sₙ = a₁ × (1 − r^n) ÷ (1 − r)'],
+      where: {
+        'aₙ': 'the n-th term', 'Sₙ': 'the sum of the first n terms', 'a₁': 'the first term',
+        r: 'the common ratio: what each term is multiplied by to get the next', n: 'which term to find, and how many terms to add up',
+      },
+      assumes: [
+        'With a ratio of 1 every term is the same, and the sum is n × a₁.',
+        'When the ratio is between −1 and 1, the sum of all the terms, without end, is a₁ ÷ (1 − r).',
+      ],
+      inputs: { 'a₁': 'first', r: 'step', n: 'n' },
+      results: { 'aₙ': 'nthTerm', 'Sₙ': 'sum' },
+      cases: [{ type: 'geometric', first: '2', step: '3', n: 5 }, { type: 'geometric', first: '5', step: '-2', n: 8 }],
+      covers: (args) => wholeSequence(args) && Number(args.step) !== 1,
+    },
+  ],
   params: {
     terms: { type: 'string', default: '', description: 'The first few terms, such as "3, 7, 11" or "2, 6, 18"; the kind and step are worked out from them.' },
     type: { type: 'enum', values: ['auto', 'arithmetic', 'geometric'], default: 'auto', description: 'arithmetic adds the same difference each time; geometric multiplies by the same ratio; auto decides from the terms.' },

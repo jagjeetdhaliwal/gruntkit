@@ -59,6 +59,18 @@ const show = (data: Record<string, unknown>) => Object.entries(data).map(([key, 
 
 export const subnet: Engine = {
   id: 'subnet',
+  formula: {
+    lines: ['addresses = 2^(32 − p)', 'hosts = addresses − 2'],
+    where: { addresses: 'the number of addresses in the subnet', hosts: 'the addresses that hosts can use', p: 'the prefix length: the number after the slash, or the one-bits of the netmask' },
+    assumes: [
+      'The first address names the network and the last is its broadcast address, so neither goes to a host.',
+      'A /31 and a /32 keep every address: a /31 links two routers (RFC 3021) and a /32 is a single host.',
+    ],
+    inputs: { p: 'data:prefix' },
+    results: { addresses: 'totalAddresses', hosts: 'usableHosts' },
+    cases: [{ input: '192.168.1.10/24' }, { input: '10.0.0.0/8' }, { input: '172.16.5.4 255.255.240.0' }, { input: '203.0.113.77/29' }, { input: '198.51.100.0/22' }],
+    covers: (args) => !/\/3[12]\s*$|255\.255\.255\.25[45]\s*$/.test(String(args.input)),
+  },
   params: { input: { type: 'text', description: 'An IPv4 address with a prefix or netmask: 192.168.1.10/24 or 192.168.1.10 255.255.255.0.', required: true } },
   run({ input }) {
     const { address, prefix } = parseCidr(input);
@@ -191,6 +203,16 @@ const inPrefix = (value: bigint, base: bigint, prefix: number) => value >> BigIn
 
 export const ipv6: Engine = {
   id: 'ipv6',
+  formula: {
+    title: 'The addresses in a prefix',
+    lines: ['addresses = 2^(128 − p)'],
+    where: { addresses: 'the number of addresses in the network', p: 'the prefix length: the number after the slash' },
+    assumes: ['An IPv6 address has 128 bits, and the prefix fixes the first p of them.'],
+    inputs: { p: 'data:prefix' },
+    results: { addresses: 'totalAddresses' },
+    cases: [{ input: '2001:db8::/48' }, { input: '2001:db8:abcd:12::/64' }, { input: 'fe80::1/10' }, { input: '2001:db8::1/127' }, { input: 'fd00::/8' }],
+    covers: (args) => String(args.input).includes('/'),
+  },
   params: { input: { type: 'text', description: 'An IPv6 address, optionally with a prefix length: 2001:db8::1 or 2001:db8::/48.', required: true } },
   run({ input }) {
     const [addressText, prefixText, ...extra] = (input as string).trim().split('/');

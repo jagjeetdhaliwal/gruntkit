@@ -18,6 +18,52 @@ const BAGS_LB = [40, 60, 80];
 
 export const concrete: Engine = {
   id: 'calc-concrete',
+  formula: [
+    {
+      title: 'A slab, in metres and centimetres',
+      when: { shape: 'slab', units: 'metric' },
+      lines: ['V = net × (1 + waste ÷ 100)', 'net = l × w × t ÷ 100 × n', 'bags = ceil(V × D ÷ 25)', 'D = 80 × 0.45359237 ÷ (0.6 × 0.3048³)'],
+      where: { V: 'the concrete to order, in cubic metres', net: 'the volume without the extra, in cubic metres', bags: 'the 25 kg bags of pre-mixed concrete', D: 'the kilograms of bagged mix that make a cubic metre', l: 'the length in metres', w: 'the width in metres', t: 'the thickness in centimetres', n: 'the number of identical pours', waste: 'the extra for spillage and uneven ground, in percent' },
+      assumes: ['An 80 lb bag of pre-mixed concrete makes about 0.6 cubic feet; the yield printed on the bag decides.', 'A pound is 0.45359237 kg and a foot is 0.3048 m.'],
+      inputs: { l: 'length', w: 'width', t: 'thickness', n: 'quantity', waste: 'wastePercent' },
+      results: { V: 'cubicMetres', net: 'withoutWasteCubicMetres', bags: 'bags.25kg' },
+      within: { V: 0.0005, net: 0.0005 },
+      cases: [{ length: 4, width: 3, thickness: 10 }, { length: 2.4, width: 1.8, thickness: 7.5, wastePercent: 5 }, { length: 6, width: 0.45, thickness: 30, quantity: 2 }],
+    },
+    {
+      title: 'A slab, in feet and inches',
+      when: { shape: 'slab', units: 'imperial' },
+      lines: ['V = net × (1 + waste ÷ 100)', 'net = l × w × t ÷ 12 × n', 'yards = V ÷ 27', 'bags = ceil(V ÷ 0.6)'],
+      where: { V: 'the concrete to order, in cubic feet', yards: 'the same in cubic yards', net: 'the volume without the extra, in cubic feet', bags: 'the 80 lb bags of pre-mixed concrete', l: 'the length in feet', w: 'the width in feet', t: 'the thickness in inches', n: 'the number of identical pours', waste: 'the extra for spillage and uneven ground, in percent' },
+      assumes: ['An 80 lb bag of pre-mixed concrete makes about 0.6 cubic feet; the yield printed on the bag decides.'],
+      inputs: { l: 'length', w: 'width', t: 'thickness', n: 'quantity', waste: 'wastePercent' },
+      results: { V: 'cubicFeet', yards: 'cubicYards', bags: 'bags.80lb' },
+      within: { V: 0.005, yards: 0.0005 },
+      cases: [{ units: 'imperial', length: 10, width: 10, thickness: 4, wastePercent: 0 }, { units: 'imperial', length: 12, width: 8.5, thickness: 5 }, { units: 'imperial', length: 20, width: 1.5, thickness: 8, quantity: 2, wastePercent: 5 }],
+    },
+    {
+      title: 'A round column, in metres',
+      when: { shape: 'round-column', units: 'metric' },
+      lines: ['V = net × (1 + waste ÷ 100)', 'net = π × (d ÷ 2)² × h × n', 'bags = ceil(V × D ÷ 25)', 'D = 80 × 0.45359237 ÷ (0.6 × 0.3048³)'],
+      where: { V: 'the concrete to order, in cubic metres', net: 'the volume without the extra, in cubic metres', bags: 'the 25 kg bags of pre-mixed concrete', D: 'the kilograms of bagged mix that make a cubic metre', d: 'the diameter in metres', h: 'the height in metres', n: 'the number of identical pours', waste: 'the extra for spillage and uneven ground, in percent' },
+      assumes: ['An 80 lb bag of pre-mixed concrete makes about 0.6 cubic feet; the yield printed on the bag decides.', 'A pound is 0.45359237 kg and a foot is 0.3048 m.'],
+      inputs: { d: 'diameter', h: 'height', n: 'quantity', waste: 'wastePercent' },
+      results: { V: 'cubicMetres', net: 'withoutWasteCubicMetres', bags: 'bags.25kg' },
+      within: { V: 0.0005, net: 0.0005 },
+      cases: [{ shape: 'round-column', diameter: 0.3, height: 1, quantity: 4 }, { shape: 'round-column', diameter: 0.45, height: 2.4 }, { shape: 'round-column', diameter: 0.25, height: 0.9, quantity: 6, wastePercent: 5 }],
+    },
+    {
+      title: 'A round column, in feet',
+      when: { shape: 'round-column', units: 'imperial' },
+      lines: ['V = net × (1 + waste ÷ 100)', 'net = π × (d ÷ 2)² × h × n', 'yards = V ÷ 27', 'bags = ceil(V ÷ 0.6)'],
+      where: { V: 'the concrete to order, in cubic feet', yards: 'the same in cubic yards', net: 'the volume without the extra, in cubic feet', bags: 'the 80 lb bags of pre-mixed concrete', d: 'the diameter in feet', h: 'the height in feet', n: 'the number of identical pours', waste: 'the extra for spillage and uneven ground, in percent' },
+      assumes: ['An 80 lb bag of pre-mixed concrete makes about 0.6 cubic feet; the yield printed on the bag decides.'],
+      inputs: { d: 'diameter', h: 'height', n: 'quantity', waste: 'wastePercent' },
+      results: { V: 'cubicFeet', yards: 'cubicYards', bags: 'bags.80lb' },
+      within: { V: 0.005, yards: 0.0005 },
+      cases: [{ shape: 'round-column', units: 'imperial', diameter: 1, height: 4, quantity: 4 }, { shape: 'round-column', units: 'imperial', diameter: 1.5, height: 8 }, { shape: 'round-column', units: 'imperial', diameter: 0.75, height: 3, quantity: 6, wastePercent: 5 }],
+    },
+  ],
   params: {
     shape: { type: 'enum', values: ['slab', 'round-column'], default: 'slab', description: 'slab (also footings and walls): length × width × thickness; round-column: diameter and height.' },
     units: { ...units, description: 'metric: lengths in metres and slab thickness in cm; imperial: lengths in feet and thickness in inches.' },
@@ -53,7 +99,7 @@ export const concrete: Engine = {
       withoutWasteCubicMetres: roundTo(net, 3),
       bags: metric ? bagsKg : bagsLb,
       otherBags: metric ? bagsLb : bagsKg,
-      note: 'Bags are pre-mixed concrete at about 0.6 cubic feet per 80 lb (0.0118 m³ per 25 kg); check the yield printed on the bag.',
+      note: `Bags are pre-mixed concrete at about 0.6 cubic feet per 80 lb (${roundTo(25 / MIX_KG_PER_M3, 4)} m³ per 25 kg); check the yield printed on the bag.`,
     });
     // Sizes typed in the wrong unit give a believable but wrong answer, so they are pointed out.
     const warnings: string[] = [];
@@ -82,6 +128,44 @@ export const concrete: Engine = {
 
 export const paint: Engine = {
   id: 'calc-paint',
+  formula: [
+    {
+      title: 'A room, in metres and litres',
+      when: { units: 'metric' },
+      lines: ['paint = A × coats ÷ c', 'A = 2 × (l + w) × h − 1.9 × doors − 1.5 × windows', 'tins = ceil(paint ÷ tin)'],
+      where: {
+        paint: 'the paint in litres', A: 'the area to paint, in square metres', tins: 'the tins to buy', l: 'the length of the room', w: 'the width of the room', h: 'the height of the walls',
+        doors: 'the number of doors', windows: 'the number of windows', coats: 'the number of coats', c: 'the square metres a litre covers in one coat', tin: 'the size of one tin in litres',
+      },
+      assumes: [
+        'A door is taken as 1.9 m² and a window as 1.5 m²; without figures of your own, a litre covers 10 m² and a tin holds 2.5 litres.',
+        'An area typed directly takes the place of 2 × (l + w) × h, and painting the ceiling adds l × w.',
+      ],
+      inputs: { l: 'roomLength', w: 'roomWidth', h: 'wallHeight', doors: 'doors', windows: 'windows', coats: 'coats', c: 'coverage', tin: 'data:tinSize' },
+      results: { paint: 'paint', A: 'paintableArea', tins: 'tins' },
+      within: { paint: 0.005, A: 0.005 },
+      cases: [{ roomLength: 4, roomWidth: 3, wallHeight: 2.5, coverage: 10 }, { roomLength: 5.2, roomWidth: 3.6, wallHeight: 2.4, coverage: 12, doors: 2, windows: 3 }, { roomLength: 3.1, roomWidth: 2.7, wallHeight: 2.6, coverage: 11, coats: 3, tinSize: 5 }],
+      covers: (args) => args.roomLength !== undefined && args.coverage !== undefined && !args.includeCeiling,
+    },
+    {
+      title: 'A room, in feet and US gallons',
+      when: { units: 'imperial' },
+      lines: ['paint = A × coats ÷ c', 'A = 2 × (l + w) × h − 20 × doors − 15 × windows', 'tins = ceil(paint ÷ tin)'],
+      where: {
+        paint: 'the paint in US gallons', A: 'the area to paint, in square feet', tins: 'the tins to buy', l: 'the length of the room', w: 'the width of the room', h: 'the height of the walls',
+        doors: 'the number of doors', windows: 'the number of windows', coats: 'the number of coats', c: 'the square feet a gallon covers in one coat', tin: 'the size of one tin in gallons',
+      },
+      assumes: [
+        'A door is taken as 20 ft² and a window as 15 ft²; without figures of your own, a gallon covers 350 ft² and a tin holds 1 gallon.',
+        'An area typed directly takes the place of 2 × (l + w) × h, and painting the ceiling adds l × w.',
+      ],
+      inputs: { l: 'roomLength', w: 'roomWidth', h: 'wallHeight', doors: 'doors', windows: 'windows', coats: 'coats', c: 'coverage', tin: 'data:tinSize' },
+      results: { paint: 'paint', A: 'paintableArea', tins: 'tins' },
+      within: { paint: 0.005, A: 0.005 },
+      cases: [{ units: 'imperial', roomLength: 14, roomWidth: 11, wallHeight: 8, coverage: 350 }, { units: 'imperial', roomLength: 18, roomWidth: 12.5, wallHeight: 9, coverage: 400, doors: 2, windows: 3 }, { units: 'imperial', roomLength: 10, roomWidth: 9, wallHeight: 8, coverage: 325, coats: 3 }],
+      covers: (args) => args.roomLength !== undefined && args.coverage !== undefined && !args.includeCeiling,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: metres, litres and m² per litre; imperial: feet, US gallons and ft² per gallon.' },
     roomLength: optNum('Room length (m or ft); with roomWidth and wallHeight, the four walls are measured.'),
@@ -129,6 +213,46 @@ export const paint: Engine = {
 
 export const tiles: Engine = {
   id: 'calc-tiles',
+  formula: [
+    {
+      title: 'Metres and centimetres',
+      when: { units: 'metric' },
+      lines: ['tiles = ceil(A ÷ each × (1 + waste ÷ 100))', 'bare = ceil(A ÷ each)', 'A = l × w', 'each = (10 × a + j) × (10 × b + j) ÷ 1000000', 'grout = (a + b) ÷ (10 × a × b) × j × t × 1.6 × A'],
+      where: {
+        tiles: 'the tiles to buy', bare: 'the tiles without the extra', A: 'the area in square metres', each: 'the area one tile covers with its joint, in square metres',
+        grout: 'the grout in kilograms', l: 'the length of the floor or wall in metres', w: 'its width in metres', a: 'the length of a tile in centimetres', b: 'the width of a tile in centimetres',
+        j: 'the width of the grout joint in millimetres', t: 'the thickness of a tile in millimetres', waste: 'the extra for cuts and breakage, in percent',
+      },
+      assumes: ['The joint is filled to the depth of the tile with grout of 1.6 kg a litre.', 'The grout is rounded to two decimal places.'],
+      inputs: { l: 'areaLength', w: 'areaWidth', a: 'tileLength', b: 'tileWidth', j: 'jointMm', t: 'tileThicknessMm', waste: 'wastePercent' },
+      results: { tiles: 'tiles', bare: 'tilesWithoutWaste', A: 'areaM2', grout: 'groutKg' },
+      within: { A: 0.0005, grout: 0.005 },
+      cases: [{ areaLength: 3, areaWidth: 2, tileLength: 30, tileWidth: 30 }, { areaLength: 4.2, areaWidth: 2.7, tileLength: 60, tileWidth: 30, jointMm: 2, wastePercent: 15 }, { areaLength: 1.8, areaWidth: 2.4, tileLength: 7.5, tileWidth: 15, jointMm: 4, tileThicknessMm: 6 }],
+    },
+    {
+      title: 'Feet and inches',
+      when: { units: 'imperial' },
+      lines: ['tiles = ceil(A ÷ each × (1 + waste ÷ 100))', 'bare = ceil(A ÷ each)', 'A = feet × 0.3048²', 'each = (25.4 × a + j) × (25.4 × b + j) ÷ 1000000', 'grout = (a + b) ÷ (25.4 × a × b) × j × t × 1.6 × A', 'feet = l × w'],
+      where: {
+        tiles: 'the tiles to buy', bare: 'the tiles without the extra', A: 'the area in square metres', each: 'the area one tile covers with its joint, in square metres',
+        grout: 'the grout in kilograms', feet: 'the area in square feet', l: 'the length of the floor or wall in feet', w: 'its width in feet', a: 'the length of a tile in inches', b: 'the width of a tile in inches',
+        j: 'the width of the grout joint in millimetres', t: 'the thickness of a tile in millimetres', waste: 'the extra for cuts and breakage, in percent',
+      },
+      assumes: ['The joint is filled to the depth of the tile with grout of 1.6 kg a litre.', 'The grout is rounded to two decimal places.'],
+      inputs: { l: 'areaLength', w: 'areaWidth', a: 'tileLength', b: 'tileWidth', j: 'jointMm', t: 'tileThicknessMm', waste: 'wastePercent' },
+      results: { tiles: 'tiles', bare: 'tilesWithoutWaste', A: 'areaM2', grout: 'groutKg', feet: 'areaFt2' },
+      within: { A: 0.0005, grout: 0.005, feet: 0.005 },
+      cases: [{ units: 'imperial', areaLength: 10, areaWidth: 12, tileLength: 12, tileWidth: 12, jointMm: 0 }, { units: 'imperial', areaLength: 14, areaWidth: 9.5, tileLength: 24, tileWidth: 12, jointMm: 2, wastePercent: 15 }, { units: 'imperial', areaLength: 6, areaWidth: 8, tileLength: 3, tileWidth: 6, jointMm: 4, tileThicknessMm: 6 }],
+    },
+    {
+      title: 'Boxes to buy',
+      lines: ['boxes = ceil(tiles ÷ n)'],
+      where: { boxes: 'the boxes to buy', tiles: 'the tiles to buy', n: 'the tiles in a box' },
+      inputs: { tiles: 'data:tiles', n: 'tilesPerBox' },
+      results: { boxes: 'boxes' },
+      cases: [{ areaLength: 3, areaWidth: 2, tileLength: 30, tileWidth: 30, tilesPerBox: 10 }, { areaLength: 4.2, areaWidth: 2.7, tileLength: 60, tileWidth: 30, tilesPerBox: 6 }, { units: 'imperial', areaLength: 10, areaWidth: 12, tileLength: 12, tileWidth: 12, tilesPerBox: 11 }],
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: area sides in metres and tiles in cm; imperial: area sides in feet and tiles in inches.' },
     areaLength: num('Length of the floor or wall (m or ft).'),
@@ -164,6 +288,23 @@ const DIVISORS = { cm: [4000, 5000, 6000], in: [139, 166, 194] };
 
 export const dimensionalWeight: Engine = {
   id: 'calc-dimensional-weight',
+  formula: {
+    lines: ['volumetric = l × w × h ÷ d', 'chargeable = max(volumetric, actual)'],
+    where: {
+      volumetric: 'the volumetric weight', chargeable: 'the weight the carrier charges for', l: 'the length of the parcel', w: 'its width', h: 'its height',
+      d: 'the divisor of the carrier', actual: 'the weight of the parcel on a scale',
+    },
+    assumes: [
+      'Sides in centimetres give kilograms, with a divisor of 5000 unless you give another; sides in inches give pounds, with 139.',
+      'Carriers then bill the next half kilogram or the next whole pound.',
+      'The weights are rounded to three decimal places.',
+    ],
+    inputs: { l: 'length', w: 'width', h: 'height', d: 'data:divisor', actual: 'actualWeight' },
+    results: { volumetric: 'volumetricWeight', chargeable: 'chargeableWeight' },
+    within: 0.0005,
+    cases: [{ length: 50, width: 40, height: 30, actualWeight: 8 }, { length: 12, width: 12, height: 12, unit: 'in', actualWeight: 15 }, { length: 35, width: 25, height: 12, actualWeight: 4.2, divisor: 6000 }],
+    covers: (args) => args.actualWeight !== undefined,
+  },
   params: {
     length: num('Parcel length (cm or in).'),
     width: num('Parcel width (cm or in).'),
@@ -209,6 +350,52 @@ const CONTAINERS = { '20ft': 33.2, '40ft': 67.7, '40ft-high-cube': 76.3 };
 
 export const cbm: Engine = {
   id: 'calc-cbm',
+  formula: [
+    {
+      title: 'Sides in centimetres',
+      when: { unit: 'cm' },
+      lines: ['each = l × w × h ÷ 1000000', 'total = each × n', 'feet = total ÷ 0.3048³'],
+      where: { each: 'the volume of one carton in cubic metres', total: 'the volume of all the cartons in cubic metres', feet: 'the same in cubic feet', l: 'the length of a carton in centimetres', w: 'its width', h: 'its height', n: 'the number of cartons' },
+      assumes: ['A foot is 0.3048 m, and the volumes are rounded: one carton to four decimal places, the total to three.'],
+      inputs: { l: 'length', w: 'width', h: 'height', n: 'cartons' },
+      results: { each: 'cbmPerCarton', total: 'totalCbm', feet: 'totalCubicFeet' },
+      within: { each: 0.00005, total: 0.0005, feet: 0.005 },
+      cases: [{ length: 60, width: 40, height: 50, cartons: 100 }, { length: 45, width: 32.5, height: 28, cartons: 36 }, { length: 120, width: 80, height: 95, cartons: 4 }],
+    },
+    {
+      title: 'Sides in inches',
+      when: { unit: 'in' },
+      lines: ['each = l × w × h × 0.0254³', 'total = each × n', 'feet = total ÷ 0.3048³'],
+      where: { each: 'the volume of one carton in cubic metres', total: 'the volume of all the cartons in cubic metres', feet: 'the same in cubic feet', l: 'the length of a carton in inches', w: 'its width', h: 'its height', n: 'the number of cartons' },
+      assumes: ['A foot is 0.3048 m, and the volumes are rounded: one carton to four decimal places, the total to three.'],
+      inputs: { l: 'length', w: 'width', h: 'height', n: 'cartons' },
+      results: { each: 'cbmPerCarton', total: 'totalCbm', feet: 'totalCubicFeet' },
+      within: { each: 0.00005, total: 0.0005, feet: 0.005 },
+      cases: [{ length: 24, width: 16, height: 20, cartons: 100, unit: 'in' }, { length: 18, width: 12.5, height: 11, cartons: 36, unit: 'in' }, { length: 48, width: 40, height: 37, cartons: 4, unit: 'in' }],
+    },
+    {
+      title: 'Sides in metres',
+      when: { unit: 'm' },
+      lines: ['each = l × w × h', 'total = each × n', 'feet = total ÷ 0.3048³'],
+      where: { each: 'the volume of one carton in cubic metres', total: 'the volume of all the cartons in cubic metres', feet: 'the same in cubic feet', l: 'the length of a carton in metres', w: 'its width', h: 'its height', n: 'the number of cartons' },
+      assumes: ['A foot is 0.3048 m, and the volumes are rounded: one carton to four decimal places, the total to three.'],
+      inputs: { l: 'length', w: 'width', h: 'height', n: 'cartons' },
+      results: { each: 'cbmPerCarton', total: 'totalCbm', feet: 'totalCubicFeet' },
+      within: { each: 0.00005, total: 0.0005, feet: 0.005 },
+      cases: [{ length: 0.6, width: 0.4, height: 0.5, cartons: 100, unit: 'm' }, { length: 0.45, width: 0.325, height: 0.28, cartons: 36, unit: 'm' }, { length: 1.2, width: 0.8, height: 0.95, cartons: 4, unit: 'm' }],
+    },
+    {
+      title: 'Weight, and what LCL sea freight charges for',
+      lines: ['weight = W × n', 'units = max(total, weight ÷ 1000)'],
+      where: { weight: 'the weight of all the cartons in kilograms', units: 'the chargeable units', W: 'the gross weight of one carton in kilograms', n: 'the number of cartons', total: 'the volume of all the cartons in cubic metres' },
+      assumes: ['LCL sea freight charges the larger of the cubic metres and the tonnes.'],
+      inputs: { W: 'cartonWeightKg', n: 'cartons', total: 'data:totalCbm' },
+      results: { weight: 'totalWeightKg', units: 'chargeableUnitsLcl' },
+      within: { weight: 0.005, units: 0.0005 },
+      cases: [{ length: 60, width: 40, height: 50, cartons: 100, cartonWeightKg: 15 }, { length: 30, width: 20, height: 15, cartons: 240, cartonWeightKg: 18.5 }, { length: 45, width: 32.5, height: 28, cartons: 36, cartonWeightKg: 9.2 }],
+      covers: (args) => args.cartonWeightKg !== undefined,
+    },
+  ],
   params: {
     length: num('Carton length (cm or in).'),
     width: num('Carton width (cm or in).'),

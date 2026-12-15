@@ -18,6 +18,21 @@ const BUCKET_WORDS: Record<string, Bucket> = {
 
 export const budgetCalculator: Engine = {
   id: 'money-budget',
+  formula: {
+    lines: ['needs = I × n ÷ 100', 'wants = I × w ÷ 100', 'savings = I × s ÷ 100'],
+    where: {
+      needs: 'the amount for needs', wants: 'the amount for wants', savings: 'the amount for saving and paying debt off',
+      I: 'the income for a month after tax', n: 'the share for needs in percent', w: 'the share for wants in percent', s: 'the share for savings in percent',
+    },
+    assumes: [
+      'The three shares add up to 100; the usual split is 50, 30 and 20.',
+      'Each amount is in whole cents and the three add up to the income, so one of them can be a cent off its share.',
+    ],
+    inputs: { I: 'monthlyIncome', n: 'needsPercent', w: 'wantsPercent', s: 'savingsPercent' },
+    results: { needs: 'needs', wants: 'wants', savings: 'savings' },
+    within: 0.01,
+    cases: [{ monthlyIncome: 4321.01 }, { monthlyIncome: 2875.4, needsPercent: 60, wantsPercent: 25, savingsPercent: 15 }, { monthlyIncome: 6150 }, { monthlyIncome: 3499.99, needsPercent: 55, wantsPercent: 30, savingsPercent: 15 }],
+  },
   params: {
     monthlyIncome: numParam('Take-home (after-tax) income per month.'),
     needsPercent: numParam('Share for needs: housing, bills, groceries, transport, minimum debt payments.', 50),
@@ -68,6 +83,23 @@ export const budgetCalculator: Engine = {
 
 export const netWorth: Engine = {
   id: 'money-net-worth',
+  formula: {
+    lines: ['net = A − L', 'A = Σ(a)', 'L = Σ(l)', 'ratio = L ÷ A × 100'],
+    where: {
+      net: 'the net worth', A: 'the total of what you own', L: 'the total of what you owe', ratio: 'the debt as a percent of the assets',
+      a: 'the value of each thing you own', l: 'the amount of each debt',
+    },
+    assumes: ['The ratio is rounded to two decimal places, and is left out when the assets are 0.'],
+    inputs: { a: 'data:assets.*.amount', l: 'data:liabilities.*.amount' },
+    results: { net: 'netWorth', A: 'totalAssets', L: 'totalLiabilities', ratio: 'debtToAssetPercent' },
+    within: 0.005,
+    cases: [
+      { assets: 'House: 350,000\nSavings, 12000\nCar 8,500', liabilities: 'Mortgage, 210000\nCard, 1200.50' },
+      { assets: 'Flat, 182000\nPension, 46300.25', liabilities: 'Mortgage, 121400\nStudent loan, 18250' },
+      { assets: 'Savings, 9400\nCar, 6200', liabilities: 'Car loan, 7800.40\nCard, 2150' },
+      { assets: 'Shares, 15250.75\nCash, 820', liabilities: 'Overdraft, 310.20' },
+    ],
+  },
   params: {
     assets: { type: 'text', required: true, description: 'What you own, one per line: "label, value", such as "Savings, 12000" or "House: 350,000".' },
     liabilities: { type: 'text', default: '', description: 'What you owe, one per line: "label, amount", such as "Mortgage, 210000".' },
@@ -100,6 +132,18 @@ export const netWorth: Engine = {
 
 export const emergencyFund: Engine = {
   id: 'money-emergency-fund',
+  formula: {
+    lines: ['target = E × m', 'covered = S ÷ E', 'left = max(0, target − S)'],
+    where: {
+      target: 'the size of the fund to aim for', covered: 'the months of expenses the savings cover now', left: 'what is still to be saved',
+      E: 'the essential spending for a month', m: 'the months of expenses to keep in reserve', S: 'the amount set aside already',
+    },
+    assumes: ['The months covered are rounded to one decimal place.'],
+    inputs: { E: 'monthlyExpenses', m: 'months', S: 'currentSavings' },
+    results: { target: 'target', covered: 'monthsCoveredNow', left: 'stillToSave' },
+    within: { target: 0.005, covered: 0.05, left: 0.005 },
+    cases: [{ monthlyExpenses: 2500, currentSavings: 4000 }, { monthlyExpenses: 1840, months: 4, currentSavings: 9200 }, { monthlyExpenses: 3125, months: 3 }],
+  },
   params: {
     monthlyExpenses: numParam('Essential spending per month: housing, bills, food, transport, insurance, minimum debt payments.'),
     months: numParam('Months of expenses to keep in reserve; 3 to 6 is the usual advice.', 6),
@@ -143,6 +187,41 @@ const PAY_PERIODS = ['hourly', 'weekly', 'monthly', 'annual'] as const;
 
 export const payRaise: Engine = {
   id: 'money-pay-raise',
+  formula: [
+    {
+      title: 'From a raise in percent',
+      lines: ['N = P × (1 + r ÷ 100)', 'increase = N − P'],
+      where: { N: 'the new pay', increase: 'the increase in pay', P: 'the pay now', r: 'the raise in percent' },
+      assumes: ['The new pay is rounded to the cent, and is for the same period as the pay now.'],
+      inputs: { P: 'currentPay', r: 'raisePercent' },
+      results: { N: 'newPay', increase: 'increase' },
+      within: 0.005,
+      cases: [{ currentPay: 60000, raisePercent: 4 }, { currentPay: 18.4, period: 'hourly', raisePercent: 6.5 }, { currentPay: 3150, period: 'monthly', raisePercent: 2.8 }],
+      covers: (args) => args.raisePercent !== undefined,
+    },
+    {
+      title: 'From the new pay',
+      lines: ['r = (N − P) ÷ P × 100', 'increase = N − P'],
+      where: { r: 'the raise in percent', increase: 'the increase in pay', N: 'the new pay', P: 'the pay now' },
+      assumes: ['The percent is rounded to four decimal places.'],
+      inputs: { N: 'newPay', P: 'currentPay' },
+      results: { r: 'raisePercent', increase: 'increase' },
+      within: { r: 0.00005, increase: 0.005 },
+      cases: [{ currentPay: 25, period: 'hourly', newPay: 27 }, { currentPay: 48500, newPay: 51250 }, { currentPay: 3150, period: 'monthly', newPay: 3090 }],
+      covers: (args) => args.newPay !== undefined,
+    },
+    {
+      title: 'In real terms, when inflation is given',
+      lines: ['real = (N ÷ P ÷ (1 + i ÷ 100) − 1) × 100'],
+      where: { real: 'the raise after inflation, in percent', N: 'the new pay', P: 'the pay now', i: 'the inflation over the year in percent' },
+      assumes: ['A real raise below 0 means the new pay buys less than the old pay did.'],
+      inputs: { N: 'data:newPay', P: 'currentPay', i: 'inflationPercent' },
+      results: { real: 'realRaisePercent' },
+      within: 0.00005,
+      cases: [{ currentPay: 60000, raisePercent: 4, inflationPercent: 3 }, { currentPay: 48500, newPay: 51250, inflationPercent: 2.4 }, { currentPay: 3150, period: 'monthly', raisePercent: 1.5, inflationPercent: 3.8 }],
+      covers: (args) => args.inflationPercent !== undefined,
+    },
+  ],
   params: {
     currentPay: numParam('Pay now, for the period below.'),
     period: { type: 'enum', values: PAY_PERIODS, default: 'annual', description: 'The period that pay is for.' },
@@ -197,6 +276,40 @@ export const payRaise: Engine = {
 
 export const overtime: Engine = {
   id: 'money-overtime',
+  formula: [
+    {
+      lines: ['pay = regular + overtime', 'regular = r × H', 'overtime = r × m × O', 'H = min(h, a)', 'O = max(0, h − a)'],
+      where: {
+        pay: 'the total pay for the period', regular: 'the pay for the regular hours', overtime: 'the pay for the overtime hours',
+        H: 'the hours at the normal rate', O: 'the overtime hours', r: 'the normal pay for an hour', m: 'the overtime rate as a multiple of the normal rate',
+        h: 'the hours worked', a: 'the hours after which overtime starts',
+      },
+      assumes: [
+        'Time and a half is m = 1.5.',
+        'Each part of the pay is rounded to the cent.',
+      ],
+      inputs: { r: 'hourlyRate', m: 'overtimeMultiplier', h: 'hoursWorked', a: 'overtimeAfter' },
+      results: { pay: 'totalPay', regular: 'regularPay', overtime: 'overtimePay', H: 'regularHours', O: 'overtimeHours' },
+      within: { pay: 0.005, regular: 0.005, overtime: 0.005 },
+      cases: [{ hourlyRate: 20, hoursWorked: 48 }, { hourlyRate: 17.5, hoursWorked: 44, overtimeAfter: 37.5 }, { hourlyRate: 31, hoursWorked: 36 }],
+      covers: (args) => args.doubleTimeAfter === undefined,
+    },
+    {
+      title: 'With double time',
+      lines: ['pay = r × H + r × m × O + r × k × D', 'H = min(h, a)', 'D = max(0, h − d)', 'O = h − H − D'],
+      where: {
+        pay: 'the total pay for the period', H: 'the hours at the normal rate', O: 'the overtime hours', D: 'the double-time hours',
+        r: 'the normal pay for an hour', m: 'the overtime rate as a multiple of the normal rate', k: 'the double-time rate as a multiple of the normal rate',
+        h: 'the hours worked', a: 'the hours after which overtime starts', d: 'the hours after which double time starts',
+      },
+      assumes: ['Each of the three parts of the pay is rounded to the cent.'],
+      inputs: { r: 'hourlyRate', m: 'overtimeMultiplier', k: 'doubleTimeMultiplier', h: 'hoursWorked', a: 'overtimeAfter', d: 'doubleTimeAfter' },
+      results: { pay: 'totalPay', H: 'regularHours', O: 'overtimeHours', D: 'doubleTimeHours' },
+      within: { pay: 0.005 },
+      cases: [{ hourlyRate: 22.5, hoursWorked: 62, doubleTimeAfter: 60 }, { hourlyRate: 19, hoursWorked: 55, overtimeAfter: 38, doubleTimeAfter: 50 }, { hourlyRate: 26, hoursWorked: 46, doubleTimeAfter: 48 }],
+      covers: (args) => args.doubleTimeAfter !== undefined,
+    },
+  ],
   params: {
     hourlyRate: numParam('Normal pay per hour.'),
     hoursWorked: numParam('Total hours worked in the pay period (usually a week).'),

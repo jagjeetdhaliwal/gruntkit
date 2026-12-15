@@ -240,6 +240,37 @@ function circleSvg(radians: number, label: string, cos: number, sin: number): st
 
 export const unitCircle: Engine = {
   id: 'calc-unit-circle',
+  formula: [
+    {
+      title: 'An angle in degrees',
+      when: { unit: 'deg' },
+      lines: ['x = cos(θ × π ÷ 180)', 'y = sin(θ × π ÷ 180)', 't = y ÷ x'],
+      where: { x: 'the cosine of θ: the x of the point on the circle', y: 'the sine of θ: the y of the point on the circle', t: 'the tangent of θ', θ: 'the angle in degrees, turned anticlockwise from the positive x-axis' },
+      assumes: [
+        'The circle has a radius of 1 and its centre at (0, 0).',
+        'The tangent has no value where x is 0, at 90° and 270°.',
+        'The cosecant, secant and cotangent are 1 ÷ y, 1 ÷ x and x ÷ y.',
+        'Here cos and sin take an angle in radians, which is why degrees are first multiplied by π ÷ 180.',
+      ],
+      inputs: { θ: 'angle' },
+      results: { x: 'cos', y: 'sin', t: 'tan' },
+      cases: [{ angle: '30' }, { angle: '165' }, { angle: '-45' }, { angle: '250' }],
+    },
+    {
+      title: 'An angle in radians',
+      when: { unit: 'rad' },
+      lines: ['x = cos(θ)', 'y = sin(θ)', 't = y ÷ x'],
+      where: { x: 'the cosine of θ: the x of the point on the circle', y: 'the sine of θ: the y of the point on the circle', t: 'the tangent of θ', θ: 'the angle in radians, turned anticlockwise from the positive x-axis' },
+      assumes: [
+        'The circle has a radius of 1 and its centre at (0, 0).',
+        'The tangent has no value where x is 0, at π ÷ 2 and 3 × π ÷ 2.',
+        'The cosecant, secant and cotangent are 1 ÷ y, 1 ÷ x and x ÷ y.',
+      ],
+      inputs: { θ: 'angle' },
+      results: { x: 'cos', y: 'sin', t: 'tan' },
+      cases: [{ angle: '1', unit: 'rad' }, { angle: '2.5', unit: 'rad' }, { angle: '-0.75', unit: 'rad' }],
+    },
+  ],
   params: {
     angle: { type: 'string', required: true, description: 'The angle, such as 30, -45, 1.2, pi/6 or 3π/4 (a multiple of pi is always radians).' },
     unit: { type: 'enum', values: ['deg', 'rad'], default: 'deg', description: 'Unit of a plain number; "pi" forms are read as radians whatever this says.' },

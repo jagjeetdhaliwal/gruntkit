@@ -48,6 +48,22 @@ function areaOf(length: number | undefined, width: number | undefined, area: num
 
 export const flooring: Engine = {
   id: 'home-flooring',
+  formula: {
+    lines: ['total = A × (1 + waste ÷ 100)', 'A = l × w', 'boxes = ceil(total ÷ box)'],
+    where: {
+      total: 'the flooring to buy, as an area', A: 'the area of the floor', boxes: 'the boxes to buy', waste: 'the extra for cuts and offcuts, in percent',
+      l: 'the length of the room', w: 'the width of the room', box: 'the area one box covers',
+    },
+    assumes: [
+      'The room is a rectangle; for another shape, give its area.',
+      'Lengths in metres give square metres, and lengths in feet give square feet.',
+    ],
+    inputs: { l: 'length', w: 'width', waste: 'wastePercent', box: 'boxCoverage' },
+    results: { total: 'withWaste', A: 'floorArea', boxes: 'boxes' },
+    within: { total: 0.0005, A: 0.0005 },
+    cases: [{ length: 5, width: 4, boxCoverage: 2.2 }, { length: 5.2, width: 3.85, wastePercent: 15, boxCoverage: 1.86 }, { units: 'imperial', length: 14.5, width: 11, wastePercent: 7.5, boxCoverage: 22.5 }],
+    covers: (args) => args.area === undefined,
+  },
   params: {
     units: { ...units, description: 'metric: metres and m²; imperial: feet and ft².' },
     length: optNum('Room length (m or ft).'),
@@ -83,9 +99,36 @@ export const flooring: Engine = {
 
 // Typical loose bulk densities in tonnes per m³; real loads vary with moisture and grading.
 const DENSITY: Record<string, number> = { mulch: 0.4, compost: 0.6, topsoil: 1.3, sand: 1.6, gravel: 1.6 };
+const DENSITY_SAYS = `The weight is the volume times a typical loose density, in tonnes for each cubic metre: ${Object.entries(DENSITY).map(([name, t]) => `${name} ${t}`).join(', ')}.`;
 
 export const mulch: Engine = {
   id: 'home-mulch',
+  formula: [
+    {
+      title: 'Metric units',
+      when: { units: 'metric' },
+      lines: ['V = l × w × d ÷ 100', 'bags = ceil(V × 1000 ÷ bag)'],
+      where: { V: 'the volume in cubic metres', bags: 'the number of bags', l: 'the length of the bed in metres', w: 'its width in metres', d: 'the depth to spread, in centimetres', bag: 'the size of one bag in litres' },
+      assumes: ['A bag holds 50 litres unless another size is given, and a part of a bag is rounded up to a whole one.', DENSITY_SAYS],
+      inputs: { l: 'length', w: 'width', d: 'depth', bag: 'bagSize' },
+      results: { V: 'cubicMetres', bags: 'bags' },
+      within: { V: 0.0005 },
+      cases: [{ length: 10, width: 2, depth: 7.5, bagSize: 50 }, { length: 6.4, width: 1.8, depth: 6, bagSize: 70 }, { length: 12.5, width: 3.2, depth: 5, bagSize: 40, material: 'compost' }],
+      covers: (args) => args.area === undefined && args.bagSize !== undefined,
+    },
+    {
+      title: 'Feet and inches',
+      when: { units: 'imperial' },
+      lines: ['V = l × w × d ÷ 12', 'yards = V ÷ 27', 'bags = ceil(V ÷ bag)'],
+      where: { V: 'the volume in cubic feet', yards: 'the volume in cubic yards', bags: 'the number of bags', l: 'the length of the bed in feet', w: 'its width in feet', d: 'the depth to spread, in inches', bag: 'the size of one bag in cubic feet' },
+      assumes: ['A bag holds 2 cubic feet unless another size is given, and a part of a bag is rounded up to a whole one.'],
+      inputs: { l: 'length', w: 'width', d: 'depth', bag: 'bagSize' },
+      results: { V: 'cubicFeet', yards: 'cubicYards', bags: 'bags' },
+      within: { V: 0.005, yards: 0.0005 },
+      cases: [{ units: 'imperial', length: 20, width: 10, depth: 3, bagSize: 2 }, { units: 'imperial', length: 14.5, width: 6, depth: 2.5, bagSize: 1.5 }, { units: 'imperial', material: 'none', length: 31, width: 4.2, depth: 4, bagSize: 3 }],
+      covers: (args) => args.area === undefined && args.bagSize !== undefined,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: metres with depth in cm, bags in litres; imperial: feet with depth in inches, bags in ft³.' },
     length: optNum('Bed length (m or ft).'),
@@ -120,6 +163,30 @@ export const mulch: Engine = {
 
 export const roofing: Engine = {
   id: 'home-roofing',
+  formula: [
+    {
+      title: 'Metres',
+      when: { units: 'metric' },
+      lines: ['roof = l × w × √(1 + (p ÷ 12)²)', 'total = roof × (1 + waste ÷ 100)', 'squares = total ÷ 9.290304', 'bundles = ceil(squares × b)'],
+      where: { roof: 'the area of the roof', total: 'the area to buy for, with the extra', squares: 'the roofing squares', bundles: 'the bundles of shingles', l: 'the length of the footprint, overhang included', w: 'its width', p: 'the pitch, as inches of rise for every 12 of run', waste: 'the extra for cuts, ridges and hips, in percent', b: 'the bundles in one square' },
+      assumes: ['The whole roof has one pitch, as a plain gable or hip roof has.', 'A square is 100 ft² of roof, which is 9.290304 m².', 'A part of a bundle is rounded up to a whole one.'],
+      inputs: { l: 'length', w: 'width', p: 'pitch', waste: 'wastePercent', b: 'bundlesPerSquare' },
+      results: { roof: 'roofArea', total: 'withWaste', squares: 'squares', bundles: 'bundles' },
+      within: { roof: 0.005, total: 0.005, squares: 0.005 },
+      cases: [{ length: 12, width: 9 }, { length: 10.4, width: 7.2, pitch: 8, wastePercent: 15 }, { length: 15, width: 8.5, pitch: 4 }],
+    },
+    {
+      title: 'Feet',
+      when: { units: 'imperial' },
+      lines: ['roof = l × w × √(1 + (p ÷ 12)²)', 'total = roof × (1 + waste ÷ 100)', 'squares = total ÷ 100', 'bundles = ceil(squares × b)'],
+      where: { roof: 'the area of the roof', total: 'the area to buy for, with the extra', squares: 'the roofing squares', bundles: 'the bundles of shingles', l: 'the length of the footprint, overhang included', w: 'its width', p: 'the pitch, as inches of rise for every 12 of run', waste: 'the extra for cuts, ridges and hips, in percent', b: 'the bundles in one square' },
+      assumes: ['The whole roof has one pitch, as a plain gable or hip roof has.', 'A square is 100 ft² of roof.', 'A part of a bundle is rounded up to a whole one.'],
+      inputs: { l: 'length', w: 'width', p: 'pitch', waste: 'wastePercent', b: 'bundlesPerSquare' },
+      results: { roof: 'roofArea', total: 'withWaste', squares: 'squares', bundles: 'bundles' },
+      within: { roof: 0.005, total: 0.005, squares: 0.005 },
+      cases: [{ units: 'imperial', length: 40, width: 30 }, { units: 'imperial', length: 34.5, width: 26, pitch: 8, wastePercent: 15 }, { units: 'imperial', length: 52, width: 28, pitch: 4 }],
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: metres and m²; imperial: feet and ft².' },
     length: num('Length of the building\'s footprint, including the overhang (m or ft).'),
@@ -152,6 +219,40 @@ export const roofing: Engine = {
 
 export const roofPitch: Engine = {
   id: 'home-roof-pitch',
+  formula: [
+    {
+      title: 'From rise and run',
+      lines: ['angle = atan(m) × 180 ÷ π', 'slope = m × 100', 'factor = √(1 + m²)', 'm = rise ÷ run'],
+      where: {
+        angle: 'the angle of the roof in degrees', slope: 'the slope in percent', factor: 'the pitch factor: the length along the roof for each unit of run',
+        m: 'the rise for one unit of run', rise: 'the vertical rise', run: 'the horizontal run it rises over, in the same unit',
+      },
+      assumes: [
+        'The pitch is written as the rise for every 12 of run, so a rise of 6 over a run of 12 is 6/12.',
+        'Given the angle instead, the rise for one unit of run is its tangent.',
+        'The angle and the slope are rounded to two decimal places, and the factor to four.',
+      ],
+      inputs: { rise: 'rise', run: 'run' },
+      results: { angle: 'angleDegrees', slope: 'percentSlope', factor: 'pitchFactor' },
+      within: { angle: 0.005, slope: 0.005, factor: 0.00005 },
+      cases: [{ rise: 6, run: 12 }, { rise: 4.5, run: 12 }, { rise: 1.35, run: 3.2 }],
+      covers: (args) => args.rise !== undefined,
+    },
+    {
+      title: 'Rafter length',
+      lines: ['rafter = (span ÷ 2 + overhang) × √(1 + (rise ÷ run)²)', 'ridge = span ÷ 2 × rise ÷ run'],
+      where: {
+        rafter: 'the length of a rafter, from the middle of the ridge to the end of the overhang', ridge: 'the height of the ridge above the walls',
+        span: 'the width of the building from wall to wall', overhang: 'the overhang past the wall, measured level', rise: 'the vertical rise', run: 'the horizontal run it rises over',
+      },
+      assumes: ['The ridge is over the middle of the building.', 'Both results are rounded to three decimal places.'],
+      inputs: { span: 'span', overhang: 'overhang', rise: 'rise', run: 'run' },
+      results: { rafter: 'rafterLength', ridge: 'ridgeHeight' },
+      within: 0.0005,
+      cases: [{ rise: 6, run: 12, span: 24, overhang: 1 }, { rise: 4.5, run: 12, span: 7.2, overhang: 0.45 }],
+      covers: (args) => args.rise !== undefined && args.span !== undefined,
+    },
+  ],
   params: {
     rise: optNum('Vertical rise, in any unit.'),
     run: optNum('Horizontal run over which it rises, in the same unit (12 gives the usual x/12 pitch).'),
@@ -197,6 +298,40 @@ const SHEETS: Record<string, [number, number, boolean]> = {
 
 export const drywall: Engine = {
   id: 'home-drywall',
+  formula: [
+    {
+      title: 'Metres, with 1200 × 2400 mm boards',
+      when: { units: 'metric', sheet: '1200x2400' },
+      lines: ['board = 2 × (L + W) × H − 1.9 × doors − 1.5 × windows', 'sheets = ceil(board × (1 + waste ÷ 100) ÷ 2.88)'],
+      where: { board: 'the area to board', sheets: 'the number of sheets', L: 'the length of the room', W: 'the width of the room', H: 'the height of the walls', doors: 'the number of doors', windows: 'the number of windows', waste: 'the extra for cuts, in percent' },
+      assumes: [
+        'A door is taken as 1.9 m² and a window as 1.5 m².',
+        'A 1200 × 2400 mm board covers 2.88 m²; another size puts its own area in its place.',
+        'Boarding the ceiling adds L × W to the area, and a part of a board is rounded up to a whole one.',
+      ],
+      inputs: { L: 'roomLength', W: 'roomWidth', H: 'wallHeight', doors: 'doors', windows: 'windows', waste: 'wastePercent' },
+      results: { board: 'boardArea', sheets: 'sheets' },
+      within: { board: 0.005 },
+      cases: [{ roomLength: 4.2, roomWidth: 3.5, wallHeight: 2.4, doors: 1, windows: 1, sheet: '1200x2400' }, { roomLength: 5.6, roomWidth: 3.1, wallHeight: 2.7, doors: 2, sheet: '1200x2400', wastePercent: 12 }],
+      covers: (args) => args.roomLength !== undefined && !args.includeCeiling,
+    },
+    {
+      title: 'Feet, with 4 × 8 ft sheets',
+      when: { units: 'imperial', sheet: '4x8' },
+      lines: ['board = 2 × (L + W) × H − 20 × doors − 15 × windows', 'sheets = ceil(board × (1 + waste ÷ 100) ÷ 32)'],
+      where: { board: 'the area to board', sheets: 'the number of sheets', L: 'the length of the room', W: 'the width of the room', H: 'the height of the walls', doors: 'the number of doors', windows: 'the number of windows', waste: 'the extra for cuts, in percent' },
+      assumes: [
+        'A door is taken as 20 ft² and a window as 15 ft².',
+        'A 4 × 8 ft sheet covers 32 ft²; another size puts its own area in its place.',
+        'Boarding the ceiling adds L × W to the area, and a part of a sheet is rounded up to a whole one.',
+      ],
+      inputs: { L: 'roomLength', W: 'roomWidth', H: 'wallHeight', doors: 'doors', windows: 'windows', waste: 'wastePercent' },
+      results: { board: 'boardArea', sheets: 'sheets' },
+      within: { board: 0.005 },
+      cases: [{ units: 'imperial', roomLength: 12, roomWidth: 10, wallHeight: 8, doors: 1, windows: 1 }, { units: 'imperial', roomLength: 15.5, roomWidth: 11, wallHeight: 9, doors: 2, wastePercent: 12 }],
+      covers: (args) => args.roomLength !== undefined && !args.includeCeiling,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: metres; imperial: feet.' },
     roomLength: optNum('Room length (m or ft); with roomWidth and wallHeight, the four walls are measured.'),
@@ -247,6 +382,40 @@ export const drywall: Engine = {
 
 export const wallpaper: Engine = {
   id: 'home-wallpaper',
+  formula: [
+    {
+      title: 'Metric units',
+      when: { units: 'metric' },
+      lines: ['rolls = ceil(strips ÷ each) + spare', 'strips = ceil(P × 100 ÷ rw)', 'each = floor(rl × 100 ÷ drop)', 'drop = H × 100 + 10', 'P = 2 × (L + W)'],
+      where: { rolls: 'the rolls to buy', strips: 'the strips of paper needed', each: 'the strips one roll gives', drop: 'the length of one strip in centimetres', P: 'the distance round the room in metres', spare: 'the spare rolls added', rw: 'the width of a roll in centimetres', rl: 'the length of a roll in metres', H: 'the height to paper in metres', L: 'the length of the room in metres', W: 'the width of the room in metres' },
+      assumes: [
+        'Each strip is the height plus 10 cm for trimming; with a pattern it is rounded up to whole repeats.',
+        'A roll is 53 cm wide and 10.05 m long unless other sizes are given.',
+        'Doors and windows are not taken off.',
+      ],
+      inputs: { spare: 'extraRolls', rw: 'rollWidth', rl: 'rollLength', H: 'wallHeight', L: 'roomLength', W: 'roomWidth' },
+      results: { rolls: 'rolls', strips: 'strips', each: 'stripsPerRoll', drop: 'dropLength' },
+      within: { drop: 0.05 },
+      cases: [{ roomLength: 4, roomWidth: 3, wallHeight: 2.4, rollWidth: 53, rollLength: 10.05 }, { roomLength: 5.3, roomWidth: 3.6, wallHeight: 2.65, rollWidth: 52, rollLength: 10, extraRolls: 2 }, { roomLength: 3.2, roomWidth: 2.9, wallHeight: 2.3, rollWidth: 70, rollLength: 8.2, extraRolls: 0 }],
+      covers: (args) => args.roomLength !== undefined && args.rollWidth !== undefined && args.rollLength !== undefined && args.patternRepeat === 0,
+    },
+    {
+      title: 'Feet and inches',
+      when: { units: 'imperial' },
+      lines: ['rolls = ceil(strips ÷ each) + spare', 'strips = ceil(P × 12 ÷ rw)', 'each = floor(rl × 12 ÷ drop)', 'drop = H × 12 + 4', 'P = 2 × (L + W)'],
+      where: { rolls: 'the rolls to buy', strips: 'the strips of paper needed', each: 'the strips one roll gives', drop: 'the length of one strip in inches', P: 'the distance round the room in feet', spare: 'the spare rolls added', rw: 'the width of a roll in inches', rl: 'the length of a roll in feet', H: 'the height to paper in feet', L: 'the length of the room in feet', W: 'the width of the room in feet' },
+      assumes: [
+        'Each strip is the height plus 4 in for trimming; with a pattern it is rounded up to whole repeats.',
+        'A roll is 20.5 in wide and 33 ft long (a US double roll) unless other sizes are given.',
+        'Doors and windows are not taken off.',
+      ],
+      inputs: { spare: 'extraRolls', rw: 'rollWidth', rl: 'rollLength', H: 'wallHeight', L: 'roomLength', W: 'roomWidth' },
+      results: { rolls: 'rolls', strips: 'strips', each: 'stripsPerRoll', drop: 'dropLength' },
+      within: { drop: 0.05 },
+      cases: [{ units: 'imperial', roomLength: 13, roomWidth: 10, wallHeight: 8, rollWidth: 20.5, rollLength: 33 }, { units: 'imperial', roomLength: 16.5, roomWidth: 11.5, wallHeight: 9, rollWidth: 27, rollLength: 27, extraRolls: 2 }, { units: 'imperial', roomLength: 10, roomWidth: 9.5, wallHeight: 7.5, rollWidth: 20.5, rollLength: 16.5, extraRolls: 0 }],
+      covers: (args) => args.roomLength !== undefined && args.rollWidth !== undefined && args.rollLength !== undefined && args.patternRepeat === 0,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: walls in metres, roll width and repeat in cm, roll length in metres; imperial: walls in feet, roll width and repeat in inches, roll length in feet.' },
     roomLength: optNum('Room length (m or ft); with roomWidth, papers all four walls.'),
@@ -306,6 +475,24 @@ const UNITS_MM: Record<string, { size: [number, number, number]; joint: number; 
 
 export const bricks: Engine = {
   id: 'home-bricks',
+  formula: {
+    title: 'UK bricks, with the wall in metres',
+    when: { units: 'metric', unit: 'uk-brick' },
+    lines: ['bricks = ceil(n × (1 + waste ÷ 100))', 'n = A × leaves ÷ (0.225 × 0.075)', 'A = L × H − openings'],
+    where: {
+      bricks: 'the bricks to buy', n: 'the bricks in the wall', A: 'the area of the wall face in square metres', leaves: 'the thickness of the wall, in bricks',
+      waste: 'the extra for breakage and cuts, in percent', L: 'the length of the wall in metres', H: 'its height in metres', openings: 'the area of doors and windows, in square metres',
+    },
+    assumes: [
+      'A UK brick is 215 × 65 mm on its face; with a 10 mm mortar joint it takes up 225 × 75 mm of wall.',
+      'Another brick or block puts its own face and joint in place of 0.225 × 0.075.',
+      'A wall in feet is turned into square metres first, and a part of a brick is rounded up to a whole one.',
+    ],
+    inputs: { L: 'wallLength', H: 'wallHeight', openings: 'openingsArea', leaves: 'leaves', waste: 'wastePercent' },
+    results: { bricks: 'bricks', A: 'wallArea' },
+    within: { A: 0.0005 },
+    cases: [{ wallLength: 5, wallHeight: 2 }, { wallLength: 7.4, wallHeight: 1.8, openingsArea: 1.9, wastePercent: 8 }, { wallLength: 3.6, wallHeight: 2.4, leaves: 2 }],
+  },
   params: {
     units: { ...units, description: 'metric: wall in metres; imperial: wall in feet.' },
     wallLength: num('Wall length (m or ft).'),
@@ -347,6 +534,41 @@ export const bricks: Engine = {
 
 export const fence: Engine = {
   id: 'home-fence',
+  formula: [
+    {
+      title: 'Posts, sections and rails',
+      lines: ['posts = sections + 1 + gates', 'sections = ceil(L ÷ spacing)', 'rails = sections × r'],
+      where: { posts: 'the number of posts', sections: 'the number of sections between posts', rails: 'the number of rails', gates: 'the number of gates', L: 'the length of the fence', spacing: 'the distance between post centres, in the same unit', r: 'the rails in each section' },
+      assumes: [
+        'The fence is one straight run: add a post for every corner.',
+        'Each gate adds one post, and the posts are 2.4 m or 8 ft apart unless another spacing is given.',
+      ],
+      inputs: { L: 'length', spacing: 'postSpacing', gates: 'gates', r: 'railsPerSection' },
+      results: { posts: 'posts', sections: 'sections', rails: 'rails' },
+      cases: [{ length: 30, postSpacing: 2.4 }, { length: 47.5, postSpacing: 1.8, gates: 2, railsPerSection: 3 }, { units: 'imperial', length: 120, postSpacing: 7, gates: 1 }],
+      covers: (args) => args.postSpacing !== undefined,
+    },
+    {
+      title: 'Pickets, with the fence in metres',
+      when: { units: 'metric' },
+      lines: ['pickets = ceil(L × 100 ÷ (pw + gap))'],
+      where: { pickets: 'the number of pickets or boards', L: 'the length of the fence in metres', pw: 'the width of a picket in centimetres', gap: 'the gap between pickets in centimetres' },
+      inputs: { L: 'length', pw: 'picketWidth', gap: 'picketGap' },
+      results: { pickets: 'pickets' },
+      cases: [{ length: 30, picketWidth: 9, picketGap: 2 }, { length: 18.4, picketWidth: 12 }, { length: 7.25, picketWidth: 7, picketGap: 4.5 }],
+      covers: (args) => args.picketWidth !== undefined,
+    },
+    {
+      title: 'Pickets, with the fence in feet',
+      when: { units: 'imperial' },
+      lines: ['pickets = ceil(L × 12 ÷ (pw + gap))'],
+      where: { pickets: 'the number of pickets or boards', L: 'the length of the fence in feet', pw: 'the width of a picket in inches', gap: 'the gap between pickets in inches' },
+      inputs: { L: 'length', pw: 'picketWidth', gap: 'picketGap' },
+      results: { pickets: 'pickets' },
+      cases: [{ units: 'imperial', length: 100, picketWidth: 3.5, picketGap: 1.25 }, { units: 'imperial', length: 64, picketWidth: 5.5 }, { units: 'imperial', length: 23.5, picketWidth: 2.75, picketGap: 2 }],
+      covers: (args) => args.picketWidth !== undefined,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: length and post spacing in metres, pickets in cm; imperial: feet, pickets in inches.' },
     length: num('Total fence length (m or ft).'),
@@ -383,6 +605,30 @@ export const fence: Engine = {
 
 export const deck: Engine = {
   id: 'home-deck',
+  formula: [
+    {
+      title: 'Metric units',
+      when: { units: 'metric' },
+      lines: ['boards = ceil(rows × L × (1 + waste ÷ 100) ÷ bl)', 'rows = ceil(W ÷ (bw ÷ 100 + g ÷ 1000))', 'joists = ceil(L ÷ (js ÷ 100)) + 1', 'screws = rows × joists × 2'],
+      where: { boards: 'the boards to buy', rows: 'the rows of boards across the deck', joists: 'the number of joists', screws: 'the number of screws', L: 'the length of the deck, the way the boards run, in metres', W: 'the width of the deck in metres', waste: 'the extra for cuts and end joints, in percent', bl: 'the length of the boards you buy, in metres', bw: 'the width of a board in centimetres', g: 'the gap between boards in millimetres', js: 'the distance between joist centres in centimetres' },
+      assumes: ['Joists run across the boards, with one at each end.', 'Every board takes two screws at every joist.', 'Parts of a board and of a row are rounded up to whole ones.'],
+      inputs: { L: 'length', W: 'width', waste: 'wastePercent', bl: 'boardLength', bw: 'boardWidth', g: 'gap', js: 'joistSpacing' },
+      results: { boards: 'boards', rows: 'boardRows', joists: 'joists', screws: 'screws' },
+      cases: [{ length: 4, width: 3, boardWidth: 14, gap: 5, boardLength: 3.6, joistSpacing: 40 }, { length: 5.3, width: 3.7, boardWidth: 12, gap: 6, boardLength: 4.2, joistSpacing: 45, wastePercent: 12 }, { length: 2.9, width: 2.2, boardWidth: 9.5, gap: 4, boardLength: 3, joistSpacing: 35 }],
+      covers: (args) => args.boardWidth !== undefined && args.gap !== undefined && args.boardLength !== undefined && args.joistSpacing !== undefined,
+    },
+    {
+      title: 'Feet and inches',
+      when: { units: 'imperial' },
+      lines: ['boards = ceil(rows × L × (1 + waste ÷ 100) ÷ bl)', 'rows = ceil(W × 12 ÷ (bw + g))', 'joists = ceil(L × 12 ÷ js) + 1', 'screws = rows × joists × 2'],
+      where: { boards: 'the boards to buy', rows: 'the rows of boards across the deck', joists: 'the number of joists', screws: 'the number of screws', L: 'the length of the deck, the way the boards run, in feet', W: 'the width of the deck in feet', waste: 'the extra for cuts and end joints, in percent', bl: 'the length of the boards you buy, in feet', bw: 'the width of a board in inches', g: 'the gap between boards in inches', js: 'the distance between joist centres in inches' },
+      assumes: ['Joists run across the boards, with one at each end.', 'Every board takes two screws at every joist.', 'Parts of a board and of a row are rounded up to whole ones.'],
+      inputs: { L: 'length', W: 'width', waste: 'wastePercent', bl: 'boardLength', bw: 'boardWidth', g: 'gap', js: 'joistSpacing' },
+      results: { boards: 'boards', rows: 'boardRows', joists: 'joists', screws: 'screws' },
+      cases: [{ units: 'imperial', length: 14, width: 10, boardWidth: 5.5, gap: 0.1875, boardLength: 12, joistSpacing: 16 }, { units: 'imperial', length: 17.5, width: 11.5, boardWidth: 3.5, gap: 0.125, boardLength: 16, joistSpacing: 12, wastePercent: 12 }, { units: 'imperial', length: 9, width: 7.25, boardWidth: 5.5, gap: 0.25, boardLength: 10, joistSpacing: 24 }],
+      covers: (args) => args.boardWidth !== undefined && args.gap !== undefined && args.boardLength !== undefined && args.joistSpacing !== undefined,
+    },
+  ],
   params: {
     units: { ...units, description: 'metric: deck in metres, board width and joist spacing in cm, gap in mm, board length in metres; imperial: feet, inches, inches and feet.' },
     length: num('Deck length, the direction the boards run (m or ft).'),
@@ -424,6 +670,24 @@ export const deck: Engine = {
 
 export const stairs: Engine = {
   id: 'home-stairs',
+  formula: {
+    lines: ['risers = ceil(rise ÷ max)', 'riser = rise ÷ risers', 'treads = risers − 1', 'run = treads × going', 'angle = atan(riser ÷ going) × 180 ÷ π'],
+    where: {
+      risers: 'the number of risers (steps up)', riser: 'the height of each riser', treads: 'the number of treads', run: 'the length of the stair along the floor', angle: 'the pitch of the stair in degrees',
+      rise: 'the height from floor to floor', max: 'the tallest riser allowed', going: 'the depth of each tread',
+    },
+    assumes: [
+      'Every riser is the same height, and none is taller than the limit.',
+      'The upper floor is the last step, so there is one tread fewer than there are risers.',
+      'Unless given, the tallest riser is 190 mm or 7.75 in, and the going 250 mm or 10 in.',
+      'The riser is rounded to two decimal places, and the run and the angle to one.',
+    ],
+    inputs: { rise: 'totalRise', max: 'maxRiser', going: 'tread' },
+    results: { risers: 'risers', riser: 'riserHeight', treads: 'treads', run: 'totalRun', angle: 'angleDegrees' },
+    within: { riser: 0.005, run: 0.05, angle: 0.05 },
+    cases: [{ totalRise: 2600, maxRiser: 190, tread: 250 }, { totalRise: 2845, maxRiser: 220, tread: 235 }, { units: 'in', totalRise: 108, maxRiser: 7.75, tread: 10 }, { units: 'in', totalRise: 96.5, maxRiser: 7.5, tread: 11 }],
+    covers: (args) => args.maxRiser !== undefined && args.tread !== undefined,
+  },
   params: {
     units: { type: 'enum', values: ['mm', 'in'], default: 'mm', description: 'Unit for every length.' },
     totalRise: num('Height from finished floor to finished floor (mm or in).'),
@@ -466,6 +730,15 @@ export const stairs: Engine = {
 
 export const boardFeet: Engine = {
   id: 'home-board-feet',
+  formula: {
+    lines: ['BF = T × W × L ÷ 12 × n', 'each = T × W × L ÷ 12'],
+    where: { BF: 'the board feet in all', each: 'the board feet in one piece', T: 'the thickness in inches', W: 'the width in inches', L: 'the length in feet', n: 'the number of pieces' },
+    assumes: ['A board foot is 144 cubic inches: a board 1 inch thick, 12 inches wide and 1 foot long.', 'Both results are rounded to four decimal places.'],
+    inputs: { T: 'thickness', W: 'width', L: 'length', n: 'quantity' },
+    results: { BF: 'boardFeet', each: 'boardFeetEach' },
+    within: 0.00005,
+    cases: [{ thickness: 2, width: 6, length: 8, quantity: 10 }, { thickness: 1.25, width: 5.5, length: 12 }, { thickness: 0.75, width: 9.25, length: 6.5, quantity: 4 }],
+  },
   params: {
     thickness: num('Thickness in inches (nominal, as lumber is sold, or actual).'),
     width: num('Width in inches.'),

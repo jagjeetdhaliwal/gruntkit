@@ -309,6 +309,62 @@ const GALLON_LITRES = { us: 3.785411784, uk: 4.54609 } as const;
 
 export const fuelCost: Engine = {
   id: 'calc-fuel-cost',
+  formula: [
+    {
+      title: 'From litres per 100 km',
+      when: { efficiencyUnit: 'l-per-100km', priceUnit: 'auto' },
+      lines: ['cost = fuel × p', 'fuel = d × e ÷ 100'],
+      where: { cost: 'the cost of the fuel', fuel: 'the fuel used, in litres', d: 'the distance in kilometres', e: 'the litres the vehicle uses for 100 km', p: 'the price of a litre of fuel' },
+      assumes: ['The vehicle uses fuel at the same rate for the whole trip.'],
+      inputs: { d: 'distance', e: 'efficiency', p: 'fuelPrice' },
+      results: { cost: 'cost', fuel: 'fuelUsed' },
+      within: { cost: 0.005 },
+      cases: [{ distance: 450, efficiency: 6.5, fuelPrice: 1.8 }, { distance: 1280, efficiency: 4.9, fuelPrice: 1.659 }],
+    },
+    {
+      title: 'From kilometres per litre',
+      when: { efficiencyUnit: 'km-per-l', priceUnit: 'auto' },
+      lines: ['cost = fuel × p', 'fuel = d ÷ e'],
+      where: { cost: 'the cost of the fuel', fuel: 'the fuel used, in litres', d: 'the distance in kilometres', e: 'the kilometres the vehicle goes on a litre', p: 'the price of a litre of fuel' },
+      inputs: { d: 'distance', e: 'efficiency', p: 'fuelPrice' },
+      results: { cost: 'cost', fuel: 'fuelUsed' },
+      within: { cost: 0.005 },
+      cases: [{ distance: 450, efficiency: 15, fuelPrice: 1.8, efficiencyUnit: 'km-per-l' }, { distance: 1280, efficiency: 18.5, fuelPrice: 104.5, efficiencyUnit: 'km-per-l' }],
+    },
+    {
+      title: 'From miles per US gallon',
+      when: { efficiencyUnit: 'mpg-us', priceUnit: 'auto' },
+      lines: ['cost = fuel × p', 'fuel = d ÷ e'],
+      where: { cost: 'the cost of the fuel', fuel: 'the fuel used, in US gallons', d: 'the distance in miles', e: 'the miles the vehicle goes on a US gallon', p: 'the price of a US gallon of fuel' },
+      assumes: ['Plain mpg is worked out the same way, in whichever gallon the price is for.'],
+      inputs: { d: 'distance', e: 'efficiency', p: 'fuelPrice' },
+      results: { cost: 'cost', fuel: 'fuelUsed' },
+      within: { cost: 0.005 },
+      cases: [{ distance: 300, efficiency: 30, fuelPrice: 3.5, efficiencyUnit: 'mpg-us' }, { distance: 1150, efficiency: 24.5, fuelPrice: 3.199, efficiencyUnit: 'mpg-us' }],
+    },
+    {
+      title: 'From miles per imperial gallon, with a price per litre',
+      when: { efficiencyUnit: 'mpg-uk', priceUnit: 'auto' },
+      lines: ['cost = fuel × 4.54609 × p', 'fuel = d ÷ e'],
+      where: { cost: 'the cost of the fuel', fuel: 'the fuel used, in imperial gallons', d: 'the distance in miles', e: 'the miles the vehicle goes on an imperial gallon', p: 'the price of a litre of fuel' },
+      assumes: ['An imperial gallon is 4.54609 litres.'],
+      inputs: { d: 'distance', e: 'efficiency', p: 'fuelPrice' },
+      results: { cost: 'cost', fuel: 'fuelUsed' },
+      within: { cost: 0.005 },
+      cases: [{ distance: 300, efficiency: 45, fuelPrice: 1.45, efficiencyUnit: 'mpg-uk' }, { distance: 186, efficiency: 52.3, fuelPrice: 1.529, efficiencyUnit: 'mpg-uk' }],
+    },
+    {
+      title: 'Shared between people',
+      lines: ['each = (cost + other) ÷ n'],
+      where: { each: 'what each person pays', cost: 'the cost of the fuel', other: 'the other costs of the trip, such as tolls and parking', n: 'the number of people sharing' },
+      assumes: ['When the total does not divide evenly, some shares are a cent more so that they add up to it.'],
+      inputs: { cost: 'data:cost', other: 'otherCosts', n: 'people' },
+      results: { each: 'perPerson' },
+      within: 0.005,
+      cases: [{ distance: 600, efficiency: 6.5, fuelPrice: 1.8, otherCosts: 40, people: 4 }, { distance: 300, efficiency: 6, fuelPrice: 1.5, people: 3 }, { distance: 800, efficiency: 5, fuelPrice: 2, otherCosts: 20, people: 5 }, { distance: 250, efficiency: 8, fuelPrice: 1.6, people: 2 }],
+      covers: (args) => args.people > 1,
+    },
+  ],
   params: {
     distance: num('Trip distance: kilometres, or miles when efficiencyUnit is an mpg.'),
     efficiency: num('Fuel efficiency of the vehicle, in efficiencyUnit.'),
@@ -390,6 +446,14 @@ export const electricityCost: Engine = {
 
 export const unitPrice: Engine = {
   id: 'calc-unit-price',
+  formula: {
+    lines: ['unit = P ÷ Q'],
+    where: { unit: 'the price of one unit of the item', P: 'the price of the pack', Q: 'the quantity in the pack: its weight, volume or count' },
+    assumes: ['Every item is measured in the same unit, and the item with the lowest unit price is the cheapest.'],
+    inputs: { P: 'data:items.0.price', Q: 'data:items.0.quantity' },
+    results: { unit: 'items.0.unitPrice' },
+    cases: [{ input: 'Large box, 4.99, 750\nSmall box, 2.79, 400' }, { input: '3.20, 6\n1.15, 2' }, { input: 'Olive oil 1 L; 8,49; 1000\nOlive oil 500 ml; 4,99; 500' }, { input: 'Family pack, 12, 48' }],
+  },
   params: {
     input: {
       type: 'text', required: true,
@@ -458,6 +522,28 @@ const PER_INCH = { in: 1, cm: 2.54, mm: 25.4 } as const;
 
 export const resolution: Engine = {
   id: 'calc-resolution',
+  formula: [
+    {
+      title: 'From a size in inches',
+      when: { unit: 'in' },
+      lines: ['W = w × dpi', 'H = h × dpi', 'MP = round(W) × round(H) ÷ 1000000'],
+      where: { W: 'the width needed in pixels', H: 'the height needed in pixels', MP: 'the size of the picture in megapixels', w: 'the printed width in inches', h: 'the printed height in inches', dpi: 'the print density, in dots (pixels) for each inch' },
+      assumes: ['A picture has whole pixels, so each side is rounded to the nearest pixel.'],
+      inputs: { w: 'width', h: 'height', dpi: 'dpi' },
+      results: { W: 'exactWidthPx', H: 'exactHeightPx', MP: 'megapixels' },
+      cases: [{ width: 8, height: 10, dpi: 300 }, { width: 11.7, height: 16.5, dpi: 240 }],
+    },
+    {
+      title: 'From a size in centimetres',
+      when: { unit: 'cm' },
+      lines: ['W = w ÷ 2.54 × dpi', 'H = h ÷ 2.54 × dpi', 'MP = round(W) × round(H) ÷ 1000000'],
+      where: { W: 'the width needed in pixels', H: 'the height needed in pixels', MP: 'the size of the picture in megapixels', w: 'the printed width in centimetres', h: 'the printed height in centimetres', dpi: 'the print density, in dots (pixels) for each inch' },
+      assumes: ['An inch is 2.54 cm; a size in millimetres is divided by 25.4 instead.'],
+      inputs: { w: 'width', h: 'height', dpi: 'dpi' },
+      results: { W: 'exactWidthPx', H: 'exactHeightPx', MP: 'megapixels' },
+      cases: [{ width: 10, height: 15, unit: 'cm', dpi: 300 }, { width: 29.7, height: 42, unit: 'cm', dpi: 150 }],
+    },
+  ],
   params: {
     width: num('Print width, in unit.'),
     height: num('Print height, in unit.'),
@@ -481,6 +567,34 @@ export const resolution: Engine = {
 
 export const aspectRatio: Engine = {
   id: 'calc-aspect-ratio',
+  formula: [
+    {
+      lines: ['r = w ÷ h'],
+      where: { r: 'the aspect ratio as one number: the width for a height of 1', w: 'the width', h: 'the height, in the same unit' },
+      assumes: ['The ratio in whole numbers, such as 16:9, is the width and the height each divided by their greatest common divisor.'],
+      inputs: { w: 'width', h: 'height' },
+      results: { r: 'decimal' },
+      cases: [{ width: 1920, height: 1080 }, { width: 1080, height: 1350 }],
+    },
+    {
+      title: 'The height for a new width',
+      lines: ['H = W × h ÷ w'],
+      where: { H: 'the new height', W: 'the new width', w: 'the width now', h: 'the height now' },
+      inputs: { W: 'targetWidth', w: 'width', h: 'height' },
+      results: { H: 'heightForTargetWidth' },
+      cases: [{ width: 1920, height: 1080, targetWidth: 1280 }, { width: 1080, height: 1350, targetWidth: 640 }],
+      covers: (args) => args.targetWidth !== undefined,
+    },
+    {
+      title: 'The width for a new height',
+      lines: ['W = H × w ÷ h'],
+      where: { W: 'the new width', H: 'the new height', w: 'the width now', h: 'the height now' },
+      inputs: { H: 'targetHeight', w: 'width', h: 'height' },
+      results: { W: 'widthForTargetHeight' },
+      cases: [{ width: 1920, height: 1080, targetHeight: 720 }, { width: 1080, height: 1350, targetHeight: 500 }],
+      covers: (args) => args.targetHeight !== undefined,
+    },
+  ],
   params: {
     width: num('Width, in any unit.'),
     height: num('Height, in the same unit.'),

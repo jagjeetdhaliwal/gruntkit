@@ -33,6 +33,44 @@ const ZONES: [string, number, number][] = [
 
 export const heartRateZones: Engine = {
   id: 'health-heart-rate-zones',
+  formula: [
+    {
+      title: 'Maximum heart rate by Tanaka (2001)',
+      when: { formula: 'tanaka' },
+      lines: ['HRmax = 208 − 0.7 × a'],
+      where: { HRmax: 'the estimated maximum heart rate, in beats a minute', a: 'the age in years' },
+      assumes: ['A measured maximum, when one is given, is used in place of the estimate.', 'The maximum is rounded to a whole beat.'],
+      inputs: { a: 'age' },
+      results: { HRmax: 'maxHr' },
+      within: 0.5,
+      cases: [{ age: 40 }, { age: 27 }, { age: 63 }],
+      covers: (args) => args.maxHr === undefined,
+    },
+    {
+      title: 'Maximum heart rate by Fox',
+      when: { formula: 'fox' },
+      lines: ['HRmax = 220 − a'],
+      where: { HRmax: 'the estimated maximum heart rate, in beats a minute', a: 'the age in years' },
+      assumes: ['A measured maximum, when one is given, is used in place of the estimate.', 'The maximum is rounded to a whole beat.'],
+      inputs: { a: 'age' },
+      results: { HRmax: 'maxHr' },
+      within: 0.5,
+      cases: [{ age: 40, formula: 'fox' }, { age: 27, formula: 'fox' }, { age: 63, formula: 'fox' }],
+      covers: (args) => args.maxHr === undefined,
+    },
+    {
+      title: 'Maximum heart rate by Gulati (2010), for women',
+      when: { formula: 'gulati' },
+      lines: ['HRmax = 206 − 0.88 × a'],
+      where: { HRmax: 'the estimated maximum heart rate, in beats a minute', a: 'the age in years' },
+      assumes: ['A measured maximum, when one is given, is used in place of the estimate.', 'The maximum is rounded to a whole beat.'],
+      inputs: { a: 'age' },
+      results: { HRmax: 'maxHr' },
+      within: 0.5,
+      cases: [{ age: 40, formula: 'gulati' }, { age: 27, formula: 'gulati' }, { age: 63, formula: 'gulati' }],
+      covers: (args) => args.maxHr === undefined,
+    },
+  ],
   params: {
     age: optNum('Age in years, to estimate maximum heart rate.'),
     maxHr: optNum('Your measured maximum heart rate, if you know it (better than any formula).'),
@@ -72,6 +110,54 @@ export const heartRateZones: Engine = {
 
 export const vo2Max: Engine = {
   id: 'health-vo2-max',
+  formula: [
+    {
+      title: 'Cooper test',
+      when: { test: 'cooper' },
+      lines: ['VO2max = (d − 504.9) ÷ 44.73'],
+      where: { VO2max: 'the VO2 max in mL of oxygen for each kilogram of body weight in a minute', d: 'the metres run in 12 minutes' },
+      assumes: ['This is Cooper’s equation (1968).', 'The result is rounded to one decimal place.'],
+      inputs: { d: 'distance' },
+      results: { VO2max: 'vo2Max' },
+      within: 0.05,
+      cases: [{ distance: 2800 }, { distance: 2150 }, { distance: 3320 }],
+    },
+    {
+      title: 'Heart-rate ratio',
+      when: { test: 'heart-rate-ratio' },
+      lines: ['VO2max = 15.3 × HRmax ÷ HRrest'],
+      where: { VO2max: 'the VO2 max in mL of oxygen for each kilogram of body weight in a minute', HRmax: 'the maximum heart rate', HRrest: 'the resting heart rate' },
+      assumes: ['This is the equation of Uth and others (2004).', 'The result is rounded to one decimal place.'],
+      inputs: { HRmax: 'maxHr', HRrest: 'restingHr' },
+      results: { VO2max: 'vo2Max' },
+      within: 0.05,
+      cases: [{ test: 'heart-rate-ratio', maxHr: 190, restingHr: 60 }, { test: 'heart-rate-ratio', maxHr: 176, restingHr: 52 }, { test: 'heart-rate-ratio', maxHr: 183, restingHr: 71 }],
+    },
+    {
+      title: 'Rockport walk test, men',
+      when: { test: 'rockport', sex: 'male' },
+      lines: ['VO2max = 132.853 − 0.0769 × w − 0.3877 × a + 6.315 − 3.2649 × m − 0.1565 × HR', 'm = t ÷ 60'],
+      where: { VO2max: 'the VO2 max in mL of oxygen for each kilogram of body weight in a minute', w: 'the body weight in pounds', a: 'the age in years', m: 'the time for the mile in minutes', t: 'the same time in seconds', HR: 'the heart rate at the end of the walk' },
+      assumes: ['This is the equation of Kline and others (1987) for a brisk walk of one mile.', 'A weight in kilograms is turned into pounds first: a pound is 0.45359237 kg.', 'The result is rounded to one decimal place.'],
+      inputs: { w: 'weight', a: 'age', t: 'clock:time', HR: 'heartRate' },
+      results: { VO2max: 'vo2Max' },
+      within: 0.05,
+      cases: [{ test: 'rockport', time: '14:00', heartRate: 130, weight: 170, weightUnit: 'lb', age: 40 }, { test: 'rockport', time: '12:45', heartRate: 142, weight: 195, weightUnit: 'lb', age: 28 }, { test: 'rockport', time: '16:20', heartRate: 118, weight: 152, weightUnit: 'lb', age: 57 }],
+      covers: (args) => args.weightUnit === 'lb',
+    },
+    {
+      title: 'Rockport walk test, women',
+      when: { test: 'rockport', sex: 'female' },
+      lines: ['VO2max = 132.853 − 0.0769 × w − 0.3877 × a − 3.2649 × m − 0.1565 × HR', 'm = t ÷ 60'],
+      where: { VO2max: 'the VO2 max in mL of oxygen for each kilogram of body weight in a minute', w: 'the body weight in pounds', a: 'the age in years', m: 'the time for the mile in minutes', t: 'the same time in seconds', HR: 'the heart rate at the end of the walk' },
+      assumes: ['This is the equation of Kline and others (1987) for a brisk walk of one mile.', 'A weight in kilograms is turned into pounds first: a pound is 0.45359237 kg.', 'The result is rounded to one decimal place.'],
+      inputs: { w: 'weight', a: 'age', t: 'clock:time', HR: 'heartRate' },
+      results: { VO2max: 'vo2Max' },
+      within: 0.05,
+      cases: [{ test: 'rockport', sex: 'female', time: '15:10', heartRate: 136, weight: 140, weightUnit: 'lb', age: 35 }, { test: 'rockport', sex: 'female', time: '13:30', heartRate: 150, weight: 128, weightUnit: 'lb', age: 24 }, { test: 'rockport', sex: 'female', time: '17:05', heartRate: 121, weight: 165, weightUnit: 'lb', age: 61 }],
+      covers: (args) => args.weightUnit === 'lb',
+    },
+  ],
   params: {
     test: { type: 'enum', values: ['cooper', 'rockport', 'heart-rate-ratio'], default: 'cooper', description: 'cooper: distance run in 12 minutes; rockport: time and heart rate after a brisk 1-mile walk; heart-rate-ratio: maximum and resting heart rate.' },
     distance: optNum('Cooper test: metres covered in 12 minutes.'),
@@ -190,6 +276,59 @@ const GL: Record<string, { male: [number, number, number]; female: [number, numb
 
 export const powerliftingScore: Engine = {
   id: 'health-powerlifting-score',
+  formula: [
+    {
+      title: 'Men',
+      when: { sex: 'male' },
+      lines: [
+        'Wilks = T × 500 ÷ a',
+        'a = −216.0475144 + 16.2606339 × w − 0.002388645 × w² − 0.00113732 × w³ + 0.00000701863 × w^4 − 0.00000001291 × w^5',
+        'DOTS = T × 500 ÷ b',
+        'b = −307.75076 + 24.0900756 × w − 0.1918759221 × w² + 0.0007391293 × w³ − 0.000001093 × w^4',
+        'GL = T × 100 ÷ (1199.72839 − 1025.18162 × exp(−0.00921 × w))',
+      ],
+      where: {
+        Wilks: 'the Wilks points', DOTS: 'the DOTS points', GL: 'the IPF GL points for three lifts without equipment', T: 'the total lifted in kilograms',
+        w: 'the bodyweight in kilograms', a: 'the Wilks divisor for the bodyweight', b: 'the DOTS divisor for the bodyweight',
+      },
+      assumes: [
+        'Below 40 kg of bodyweight, and above 201.9 kg for Wilks or 210 kg for DOTS, the divisor is the one for that end of the range.',
+        'Bench-only and equipped events use the other IPF GL coefficients (2020) in the same formula.',
+        'Pounds are turned into kilograms first, and each score is rounded to two decimal places.',
+      ],
+      inputs: { T: 'total', w: 'bodyweight' },
+      results: { Wilks: 'wilks', DOTS: 'dots', GL: 'ipfGlPoints' },
+      within: 0.005,
+      cases: [{ sex: 'male', bodyweight: 93, total: 700 }, { sex: 'male', bodyweight: 74.2, total: 512.5 }, { sex: 'male', bodyweight: 118.5, total: 845 }],
+      covers: (args) => args.unit === 'kg' && args.event === 'full' && args.equipment === 'raw' && args.bodyweight >= 40 && args.bodyweight <= 201.9,
+    },
+    {
+      title: 'Women',
+      when: { sex: 'female' },
+      lines: [
+        'Wilks = T × 500 ÷ a',
+        'a = 594.31747775582 − 27.23842536447 × w + 0.82112226871 × w² − 0.00930733913 × w³ + c',
+        'c = 0.00004731582 × w^4 − 0.00000009054 × w^5',
+        'DOTS = T × 500 ÷ b',
+        'b = −57.96288 + 13.6175032 × w − 0.1126655495 × w² + 0.0005158568 × w³ − 0.0000010706 × w^4',
+        'GL = T × 100 ÷ (610.32796 − 1045.59282 × exp(−0.03048 × w))',
+      ],
+      where: {
+        Wilks: 'the Wilks points', DOTS: 'the DOTS points', GL: 'the IPF GL points for three lifts without equipment', T: 'the total lifted in kilograms',
+        w: 'the bodyweight in kilograms', a: 'the Wilks divisor for the bodyweight', c: 'the part of the Wilks divisor from the fourth and fifth powers', b: 'the DOTS divisor for the bodyweight',
+      },
+      assumes: [
+        'Below 26.51 kg of bodyweight for Wilks or 40 kg for DOTS, and above 154.53 kg or 150 kg, the divisor is the one for that end of the range.',
+        'Bench-only and equipped events use the other IPF GL coefficients (2020) in the same formula.',
+        'Pounds are turned into kilograms first, and each score is rounded to two decimal places.',
+      ],
+      inputs: { T: 'total', w: 'bodyweight' },
+      results: { Wilks: 'wilks', DOTS: 'dots', GL: 'ipfGlPoints' },
+      within: 0.005,
+      cases: [{ sex: 'female', bodyweight: 63, total: 450 }, { sex: 'female', bodyweight: 57.4, total: 367.5 }, { sex: 'female', bodyweight: 84, total: 505 }],
+      covers: (args) => args.unit === 'kg' && args.event === 'full' && args.equipment === 'raw' && args.bodyweight >= 40 && args.bodyweight <= 150,
+    },
+  ],
   params: {
     sex: { type: 'enum', values: ['male', 'female'], required: true, description: 'Competition category.' },
     bodyweight: num('Bodyweight.'),
@@ -239,6 +378,24 @@ const ACTIVITIES: Record<string, [number, string]> = {
 
 export const caloriesBurned: Engine = {
   id: 'health-calories-burned',
+  formula: {
+    lines: ['kcal = MET × w × t ÷ 60', 'kJ = kcal × 4.184', 'hour = MET × w'],
+    where: {
+      kcal: 'the calories burned', kJ: 'the same energy in kilojoules', hour: 'the calories burned in an hour',
+      MET: 'the MET value of the activity, which the result names', w: 'the body weight in kilograms', t: 'the time in minutes',
+    },
+    assumes: [
+      'One MET is 1 kcal for each kilogram of body weight in an hour: about what the body uses at rest, which the result includes.',
+      'The MET of each activity is from the Compendium of Physical Activities (Ainsworth and others, 2011).',
+      'A weight in pounds is turned into kilograms first: a pound is 0.45359237 kg.',
+      'Each result is rounded to a whole number.',
+    ],
+    inputs: { MET: 'data:met', w: 'weight', t: 'minutes' },
+    results: { kcal: 'calories', kJ: 'kilojoules', hour: 'perHour' },
+    within: 0.5,
+    cases: [{ activity: 'running-6mph', minutes: 30, weight: 70 }, { activity: 'cycling-moderate', minutes: 45, weight: 82.5 }, { minutes: 50, weight: 64, met: 4.6 }],
+    covers: (args) => args.unit === 'kg',
+  },
   params: {
     activity: { type: 'enum', values: Object.keys(ACTIVITIES), default: 'walking', description: 'The activity; each has a MET value from the Compendium of Physical Activities.' },
     minutes: num('How long, in minutes.'),
@@ -269,6 +426,43 @@ const WALK: Record<string, [number, number]> = { slow: [3.2, 2.8], moderate: [4.
 
 export const stepsToDistance: Engine = {
   id: 'health-steps',
+  formula: [
+    {
+      title: 'From height, men',
+      when: { sex: 'male' },
+      lines: ['km = n × L ÷ 100000', 'L = 0.415 × h'],
+      where: { km: 'the distance in kilometres', L: 'the length of one step in centimetres', n: 'the number of steps', h: 'the height in centimetres' },
+      assumes: ['The step length is taken from the height: 0.415 of it for men and 0.413 for women.', 'The distance is rounded to two decimal places and the step length to one.'],
+      inputs: { n: 'steps', h: 'height' },
+      results: { km: 'kilometres', L: 'stepLengthCm' },
+      within: { km: 0.005, L: 0.05 },
+      cases: [{ steps: 10000, height: 175, sex: 'male' }, { steps: 6480, height: 182.5, sex: 'male' }],
+      covers: (args) => args.height !== undefined && args.heightUnit === 'cm',
+    },
+    {
+      title: 'From height, women',
+      when: { sex: 'female' },
+      lines: ['km = n × L ÷ 100000', 'L = 0.413 × h'],
+      where: { km: 'the distance in kilometres', L: 'the length of one step in centimetres', n: 'the number of steps', h: 'the height in centimetres' },
+      assumes: ['The step length is taken from the height: 0.415 of it for men and 0.413 for women.', 'The distance is rounded to two decimal places and the step length to one.'],
+      inputs: { n: 'steps', h: 'height' },
+      results: { km: 'kilometres', L: 'stepLengthCm' },
+      within: { km: 0.005, L: 0.05 },
+      cases: [{ steps: 10000, height: 170 }, { steps: 6480, height: 158.5 }],
+      covers: (args) => args.height !== undefined && args.heightUnit === 'cm',
+    },
+    {
+      title: 'From a measured step length',
+      lines: ['km = n × L ÷ 100000', 'mi = km ÷ 1.609344'],
+      where: { km: 'the distance in kilometres', mi: 'the distance in miles', n: 'the number of steps', L: 'the length of one step in centimetres' },
+      assumes: ['A mile is 1.609344 km.', 'Both distances are rounded to two decimal places.'],
+      inputs: { n: 'steps', L: 'stepLength' },
+      results: { km: 'kilometres', mi: 'miles' },
+      within: 0.005,
+      cases: [{ steps: 10000, stepLength: 72 }, { steps: 8250, stepLength: 64.5 }],
+      covers: (args) => args.stepLength !== undefined,
+    },
+  ],
   params: {
     steps: num('Number of steps.'),
     height: optNum('Your height, to estimate the step length.'),
@@ -310,9 +504,27 @@ export const stepsToDistance: Engine = {
 // ----- race-time predictor -----
 
 const RACES: [string, number][] = [['5K', 5000], ['10K', 10000], ['half marathon', 21097.5], ['marathon', 42195]];
+// The races in words, for the formula: "5 km, 10 km, 21.0975 km and 42.195 km".
+const RACE_SAYS = RACES.map(([, metres]) => `${metres / 1000} km`).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 export const racePredictor: Engine = {
   id: 'health-race-predictor',
+  formula: {
+    lines: ['T₂ = T₁ × (D₂ ÷ D₁)^k'],
+    where: {
+      'T₂': 'the predicted time in seconds', 'T₁': 'your time for the race you have run, in seconds', 'D₂': 'the distance to predict',
+      'D₁': 'the distance you have run, in the same unit', k: 'the fatigue exponent: 1.06 unless you give another',
+    },
+    assumes: [
+      'This is Riegel’s formula (1977), which suits races from about 3 minutes to 4 hours and takes training for the longer distance as given.',
+      `With no distance to predict, the same rule is worked for ${RACE_SAYS}.`,
+      'The time is rounded to a whole second.',
+    ],
+    inputs: { 'T₁': 'clock:time', 'D₁': 'distance', 'D₂': 'target', k: 'exponent' },
+    results: { 'T₂': 'seconds' },
+    within: 0.5,
+    cases: [{ distance: 10, time: '50:00', target: 42.195 }, { distance: 5, time: '24:30', target: 10 }, { distance: 13.1, time: '1:52:40', target: 26.2, unit: 'mi', exponent: 1.08 }],
+  },
   params: {
     distance: num('Distance of a race you have run.'),
     time: { type: 'string', required: true, description: 'Your time for it, as h:mm:ss or mm:ss.' },
@@ -352,6 +564,38 @@ const G = 9.80665;
 
 export const cyclingPower: Engine = {
   id: 'health-cycling-power',
+  formula: {
+    title: 'The power to hold a speed',
+    lines: [
+      'P = (gravity + rolling + drag) ÷ (1 − loss ÷ 100)',
+      'gravity = m × 9.80665 × sin(θ) × v',
+      'rolling = m × 9.80665 × cos(θ) × Crr × v',
+      'drag = ρ × CdA × (v + u) × |v + u| × v ÷ 2',
+      'θ = atan(G ÷ 100)',
+      'm = rider + bike',
+      'v = S ÷ 3.6',
+      'u = H ÷ 3.6',
+    ],
+    where: {
+      P: 'the power at the pedals in watts', gravity: 'the power that goes into climbing, in watts', rolling: 'the power lost to rolling resistance, in watts',
+      drag: 'the power lost to air resistance, in watts', loss: 'the power lost in the chain and gears, in percent', m: 'the weight of rider, bike and kit in kilograms',
+      rider: 'the weight of the rider in kilograms', bike: 'the weight of the bike and kit in kilograms', θ: 'the angle of the road', G: 'the gradient in percent',
+      Crr: 'the rolling resistance coefficient', ρ: 'the air density in kg/m³', CdA: 'the drag area in m²', v: 'the speed in metres a second',
+      S: 'the speed in km/h', u: 'the headwind in metres a second', H: 'the headwind in km/h',
+    },
+    assumes: [
+      'The speed is steady: nothing goes into speeding up or braking, and the wind does not change.',
+      'Gravity is 9.80665 m/s², the standard value.',
+      'When gravity gives more than drag and rolling take, the power is 0 and the rest is what the brakes take off.',
+      'Going from a power to a speed has no closed form: speeds are tried until the power matches.',
+      'The watts are rounded to one decimal place.',
+    ],
+    inputs: { rider: 'riderWeight', bike: 'bikeWeight', G: 'gradePercent', Crr: 'crr', ρ: 'airDensity', CdA: 'cda', S: 'speed', H: 'headwind', loss: 'drivetrainLossPercent' },
+    results: { P: 'powerWatts', gravity: 'breakdownWatts.gravity', rolling: 'breakdownWatts.rolling', drag: 'breakdownWatts.drag' },
+    within: 0.05,
+    cases: [{ speed: 30, riderWeight: 75 }, { speed: 14.5, riderWeight: 68, gradePercent: 6, bikeWeight: 8.2 }, { speed: 36, riderWeight: 80, headwind: 12, cda: 0.28, crr: 0.004 }, { speed: 22, riderWeight: 71.5, gradePercent: 2.5, airDensity: 1.1 }],
+    covers: (args) => args.speed !== undefined && args.gradePercent >= 0 && args.headwind >= 0,
+  },
   params: {
     power: optNum('Power at the pedals in watts, to get the speed.'),
     speed: optNum('Or the speed in km/h, to get the power.'),

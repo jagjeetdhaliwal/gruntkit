@@ -66,6 +66,34 @@ export const blockCircle: Engine = {
 
 export const netherCoordinates: Engine = {
   id: 'nether-coordinates',
+  formula: [
+    {
+      title: 'From the Overworld to the Nether',
+      when: { from: 'overworld' },
+      lines: ['xₙ = floor(x ÷ 8)', 'zₙ = floor(z ÷ 8)', 'yₙ = floor(y)'],
+      where: {
+        xₙ: 'the X coordinate in the Nether', zₙ: 'the Z coordinate in the Nether', yₙ: 'the height in the Nether',
+        x: 'the X coordinate in the Overworld', z: 'the Z coordinate in the Overworld', y: 'the height in the Overworld',
+      },
+      assumes: ['One block in the Nether is eight in the Overworld, across but not up: the height stays the same.', 'A coordinate is rounded down to the block it falls in, so an X of −3 becomes −1.'],
+      inputs: { x: 'x', z: 'z', y: 'y' },
+      results: { xₙ: 'converted.x', zₙ: 'converted.z', yₙ: 'converted.y' },
+      cases: [{ x: 800, y: 70, z: -240 }, { x: 1003, y: 64, z: 17 }, { x: -3, y: 12.5, z: -17 }, { x: 0, y: 100, z: 7 }],
+    },
+    {
+      title: 'From the Nether to the Overworld',
+      when: { from: 'nether' },
+      lines: ['x = xₙ × 8', 'z = zₙ × 8', 'y = floor(yₙ)'],
+      where: {
+        x: 'the X coordinate in the Overworld', z: 'the Z coordinate in the Overworld', y: 'the height in the Overworld',
+        xₙ: 'the X coordinate in the Nether', zₙ: 'the Z coordinate in the Nether', yₙ: 'the height in the Nether',
+      },
+      assumes: ['One block in the Nether is eight in the Overworld, across but not up: the height stays the same.'],
+      inputs: { xₙ: 'x', zₙ: 'z', yₙ: 'y' },
+      results: { x: 'converted.x', z: 'converted.z', y: 'converted.y' },
+      cases: [{ x: 100, y: 70, z: -30, from: 'nether' }, { x: -12.5, y: 64, z: 3, from: 'nether' }, { x: 0, y: 33.7, z: 125, from: 'nether' }, { x: 7, y: 40, z: -1, from: 'nether' }],
+    },
+  ],
   params: {
     x: num('X coordinate.'), y: num('Y coordinate (height; it stays the same).', 64), z: num('Z coordinate.'),
     from: { type: 'enum', values: ['overworld', 'nether'], default: 'overworld', description: 'The dimension the coordinates are in.' },
@@ -73,11 +101,13 @@ export const netherCoordinates: Engine = {
   run({ x, y, z, from }) {
     const toNether = from === 'overworld';
     const f = (v: number) => (toNether ? Math.floor(v / 8) : v * 8);
-    return out({
+    const base = out({
       [toNether ? 'nether' : 'overworld']: `${f(x)}, ${Math.floor(y)}, ${f(z)}`,
       [toNether ? 'overworld' : 'nether']: `${clean(x)}, ${clean(y)}, ${clean(z)}`,
       note: toNether ? 'One block in the Nether is eight in the Overworld: build the linked portal at these coordinates.' : 'Each Nether block is eight Overworld blocks: build the linked portal near these coordinates.',
     });
+    // The converted coordinates as numbers, beside the text that writes them as "x, y, z".
+    return { ...base, data: { ...(base.data as object), converted: { x: f(x), y: Math.floor(y), z: f(z) } } };
   },
 };
 
@@ -86,8 +116,30 @@ export const netherCoordinates: Engine = {
 // Degrees the view turns per mouse count at a sensitivity of 1, as each game's engine uses.
 const YAW: Record<string, number> = { 'cs2': 0.022, 'valorant': 0.07, 'apex-legends': 0.022, 'overwatch-2': 0.0066, 'tf2': 0.022, 'quake': 0.022 };
 
+const GAME_NAME: Record<string, string> = { 'cs2': 'CS2', 'valorant': 'Valorant', 'apex-legends': 'Apex Legends', 'overwatch-2': 'Overwatch 2', 'tf2': 'Team Fortress 2', 'quake': 'Quake' };
+
 export const sensitivityConverter: Engine = {
   id: 'mouse-sensitivity',
+  formula: {
+    title: 'From CS2 to Valorant',
+    when: { from: 'cs2', to: 'valorant' },
+    lines: [`new = s × ${YAW.cs2} × dpi ÷ (${YAW.valorant} × D)`, `cm = 360 ÷ (s × ${YAW.cs2} × dpi) × 2.54`, 'eDPI = s × dpi'],
+    where: {
+      new: 'the sensitivity to set in Valorant', cm: 'the centimetres the mouse moves for a full turn', eDPI: 'the sensitivity times the DPI in CS2',
+      s: 'the sensitivity in CS2', dpi: 'the DPI of the mouse', D: 'the DPI to use in Valorant, which is the same DPI unless you give another',
+    },
+    assumes: [
+      `For one count of the mouse at a sensitivity of 1, the view turns, in degrees: ${Object.entries(YAW).map(([game, yaw]) => `${GAME_NAME[game]} ${yaw}`).join(', ')}.`,
+      `Another pair of games puts its own two angles in place of ${YAW.cs2} and ${YAW.valorant}.`,
+      'An inch is 2.54 cm, and the sensitivity is rounded to four decimal places.',
+    ],
+    inputs: { s: 'sensitivity', dpi: 'dpi', D: 'newDpi' },
+    results: { new: 'sensitivity', cm: 'cmPer360', eDPI: 'cs2 eDPI' },
+    within: { new: 0.00005, cm: 0.005, eDPI: 0.05 },
+    cases: [{ sensitivity: 2, dpi: 800, newDpi: 1600 }, { sensitivity: 0.85, dpi: 1600, newDpi: 800 }, { sensitivity: 1.4, dpi: 400, newDpi: 1200 }],
+    // With no new DPI given the tool keeps the old one, and the 0 that says so is not a DPI to divide by.
+    covers: (args) => args.newDpi > 0,
+  },
   params: {
     sensitivity: num('In-game sensitivity in the game you come from.'),
     from: { type: 'enum', values: Object.keys(YAW), default: 'cs2', description: 'The game the sensitivity is from.' },
@@ -115,6 +167,30 @@ export const sensitivityConverter: Engine = {
 
 export const fpsFrameTime: Engine = {
   id: 'fps-frame-time',
+  formula: [
+    {
+      title: 'From frames per second',
+      when: { unit: 'fps' },
+      lines: ['ms = 1000 ÷ fps', 'minute = fps × 60'],
+      where: { ms: 'the time one frame is shown, in milliseconds', minute: 'the frames in a minute', fps: 'the frames per second' },
+      assumes: ['The frame time is rounded to three decimal places.'],
+      inputs: { fps: 'value' },
+      results: { ms: 'frameTime', minute: 'framesPerMinute' },
+      within: { ms: 0.0005, minute: 0.05 },
+      cases: [{ value: 144 }, { value: 60 }, { value: 23.976 }],
+    },
+    {
+      title: 'From a frame time',
+      when: { unit: 'ms' },
+      lines: ['fps = 1000 ÷ ms', 'minute = fps × 60'],
+      where: { fps: 'the frames per second', minute: 'the frames in a minute', ms: 'the time one frame is shown, in milliseconds' },
+      assumes: ['The frames per second are rounded to three decimal places.'],
+      inputs: { ms: 'value' },
+      results: { fps: 'fps', minute: 'framesPerMinute' },
+      within: { fps: 0.0005, minute: 0.05 },
+      cases: [{ value: 20, unit: 'ms' }, { value: 6.94, unit: 'ms' }, { value: 33.3, unit: 'ms' }],
+    },
+  ],
   params: {
     value: num('Frames per second, or a frame time in milliseconds.'),
     unit: { type: 'enum', values: ['fps', 'ms'], default: 'fps', description: 'Whether the value is in frames per second (or Hz) or milliseconds per frame.' },
@@ -146,6 +222,37 @@ const pct = (x: number) => `${roundTo(x * 100, 4)}%`;
 
 export const dropChance: Engine = {
   id: 'drop-chance',
+  formula: [
+    {
+      title: 'Chance of at least one drop',
+      lines: ['P = (1 − (1 − p)^n) × 100', 'none = (1 − p)^n × 100'],
+      where: { P: 'the chance of one drop or more, in percent', none: 'the chance of no drop at all, in percent', p: 'the chance of the drop on each try, from 0 to 1', n: 'the number of tries' },
+      assumes: [
+        'Every try is independent and has the same chance.',
+        'A chance written 1/512 or 2.5% is turned into a number from 0 to 1 first.',
+        'For two drops or more, the chances of every smaller number of drops are added up and taken from 100%.',
+        'The chances are rounded to four decimal places.',
+      ],
+      inputs: { p: 'chance', n: 'tries' },
+      results: { P: 'chanceOfAtLeast1', none: 'chanceOfNone' },
+      within: 0.00005,
+      cases: [{ chance: '0.025', tries: 100 }, { chance: '0.004', tries: 512 }, { chance: '0.15', tries: 30 }],
+      // A chance written as a fraction or a percentage is not one number for the test to read.
+      covers: (args) => /^0?\.\d+$/.test(String(args.chance).trim()) && args.drops === 1,
+    },
+    {
+      title: 'Drops to expect',
+      lines: ['expected = p × n', 'average = 1 ÷ p'],
+      where: { expected: 'the drops to expect from all the tries', average: 'the tries one drop takes on average', p: 'the chance of the drop on each try, from 0 to 1', n: 'the number of tries' },
+      assumes: ['Every try is independent and has the same chance.', 'A chance written 1/512 or 2.5% is turned into a number from 0 to 1 first.'],
+      inputs: { p: 'chance', n: 'tries' },
+      results: { expected: 'expectedDrops', average: 'averageTriesPerDrop' },
+      within: { expected: 0.00005, average: 0.005 },
+      cases: [{ chance: '0.025', tries: 100 }, { chance: '0.004', tries: 512 }, { chance: '0.15', tries: 30 }],
+      // A chance written as a fraction or a percentage is not one number for the test to read.
+      covers: (args) => /^0?\.\d+$/.test(String(args.chance).trim()),
+    },
+  ],
   params: {
     chance: { type: 'string', required: true, description: 'Chance of the drop on each try: 1/512, 1 in 100, 2.5% or 0.025.' },
     tries: num('Number of tries (kills, pulls, rolls).', 100),

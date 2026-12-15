@@ -426,6 +426,17 @@ const MAX_DIVISION_DIGITS = 200;
 
 export const longDivision: Engine = {
   id: 'calc-long-division',
+  formula: {
+    lines: ['q = floor(n ÷ d)', 'r = n − d × q'],
+    where: {
+      q: 'the quotient: how many whole times the divisor goes into the dividend', r: 'the remainder: what is left over',
+      n: 'the dividend: the number being divided', d: 'the divisor: the number to divide by',
+    },
+    assumes: ['Checked the other way round, the divisor times the quotient, plus the remainder, gives back the dividend.', 'Here floor rounds down to a whole number.'],
+    inputs: { n: 'dividend', d: 'divisor' },
+    results: { q: 'quotient', r: 'remainder' },
+    cases: [{ dividend: '1235', divisor: '4' }, { dividend: '22', divisor: '7' }, { dividend: '987654', divisor: '321' }, { dividend: '12.5', divisor: '0.4' }, { dividend: '0.9', divisor: '0.3' }],
+  },
   params: {
     dividend: { type: 'string', required: true, description: 'The number being divided, in digits, such as 1235 or 12.5 (1,234.5 and a decimal comma such as 12,5 are read too); at most 200 digits.' },
     divisor: { type: 'string', required: true, description: 'The number to divide by, such as 4 or 0.25; not 0.' },

@@ -350,3 +350,13 @@ test('screen, print and layout', async () => {
     { px: 960, vw: 50, vh: 88.8888888889, vmin: 88.8888888889, vmax: 50 });
   assert.equal((await data('viewport-calculator', { value: 540, viewportWidth: 1080, viewportHeight: 1920 })).vmin, 50);
 });
+
+test('concrete-calculator: the note gives the bag yield that the bag count uses', async () => {
+  const cube = await data('concrete-calculator', { length: 1, width: 1, thickness: 100, wastePercent: 0 });
+  assert.equal(cube.cubicMetres, 1);
+  // An 80 lb bag makes 0.6 cubic feet, so 25 kg makes 0.0117 m³ and a cubic metre takes 86 bags.
+  const stated = Number(/\(([\d.]+) m³ per 25 kg\)/.exec(cube.note)![1]);
+  assert.equal(stated, 0.0117);
+  assert.equal(cube.bags['25kg'], 86);
+  assert.equal(Math.ceil(1 / stated), cube.bags['25kg']);
+});

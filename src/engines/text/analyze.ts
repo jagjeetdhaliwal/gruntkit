@@ -22,6 +22,21 @@ function duration(seconds: number): string {
 
 export const textAnalyze: Engine = {
   id: 'text-analyze',
+  formula: {
+    when: { focus: 'time' },
+    lines: ['reading = ceil(words × 60 ÷ speed)', 'speaking = ceil(words × 60 ÷ aloud)'],
+    where: {
+      reading: 'the time to read the text silently, in seconds', speaking: 'the time to read it aloud, in seconds', words: 'the number of words in the text',
+      speed: 'the silent reading speed, in words a minute', aloud: 'the speaking speed, in words a minute',
+    },
+    assumes: ['A word is a run of characters with no space in it.', 'Each time is rounded up to a whole second, which is what ceil( ) does.'],
+    inputs: { words: 'data:words', speed: 'wordsPerMinute', aloud: 'speakingWordsPerMinute' },
+    results: { reading: 'readingSeconds', speaking: 'speakingSeconds' },
+    cases: [
+      { input: 'word '.repeat(400), focus: 'time' }, { input: 'one two three four five six seven', focus: 'time', wordsPerMinute: 238, speakingWordsPerMinute: 150 },
+      { input: 'word '.repeat(1730), focus: 'time', wordsPerMinute: 250 }, { input: 'a b c\nd e', focus: 'time', wordsPerMinute: 180, speakingWordsPerMinute: 110 },
+    ],
+  },
   params: {
     input: { type: 'text', description: 'The text to analyse.', required: true },
     focus: { type: 'enum', values: ['all', 'sentences', 'paragraphs', 'time'], description: 'Which figures to put in the text output.', default: 'all' },

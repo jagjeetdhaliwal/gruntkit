@@ -25,7 +25,7 @@ export const bloodSugar: Engine = {
   id: 'health-blood-sugar',
   formula: [
     {
-      title: 'mmol/L to mg/dL',
+      title: 'From mmol/L to mg/dL',
       when: { from: 'mmol/L' },
       lines: ['mg = mmol × 18.0156'],
       where: { mg: 'the reading in mg/dL, rounded to one decimal place', mmol: 'the reading in mmol/L' },
@@ -36,7 +36,7 @@ export const bloodSugar: Engine = {
       cases: [{ value: 5.5 }, { value: 7.8 }, { value: 11.1 }],
     },
     {
-      title: 'mg/dL to mmol/L',
+      title: 'From mg/dL to mmol/L',
       when: { from: 'mg/dL' },
       lines: ['mmol = mg ÷ 18.0156'],
       where: { mmol: 'the reading in mmol/L, rounded to two decimal places', mg: 'the reading in mg/dL' },
@@ -119,6 +119,23 @@ const SPLITS: Record<string, [number, number, number]> = {
 
 export const macros: Engine = {
   id: 'health-macros',
+  formula: {
+    lines: ['protein = kcal × p ÷ 100 ÷ 4', 'carbs = kcal × c ÷ 100 ÷ 4', 'fat = kcal × f ÷ 100 ÷ 9'],
+    where: {
+      protein: 'the protein for a day in grams', carbs: 'the carbohydrate for a day in grams', fat: 'the fat for a day in grams', kcal: 'the calories for a day',
+      p: 'the share of the calories from protein, in percent', c: 'the share from carbohydrate, in percent', f: 'the share from fat, in percent',
+    },
+    assumes: [
+      'A gram of protein or of carbohydrate gives 4 kcal and a gram of fat 9 kcal (the Atwater factors).',
+      `A named split sets p, c and f: ${Object.entries(SPLITS).map(([name, parts]) => `${name} ${parts.join('/')}`).join(', ')}.`,
+      'Each result is rounded to one decimal place.',
+    ],
+    inputs: { kcal: 'calories', p: 'proteinPercent', c: 'carbPercent', f: 'fatPercent' },
+    results: { protein: 'proteinGrams', carbs: 'carbGrams', fat: 'fatGrams' },
+    within: 0.05,
+    cases: [{ calories: 2000, split: 'custom', proteinPercent: 30, carbPercent: 40, fatPercent: 30 }, { calories: 2650, split: 'custom', proteinPercent: 25, carbPercent: 47.5, fatPercent: 27.5 }],
+    covers: (args) => args.split === 'custom',
+  },
   params: {
     calories: num('Daily calories to split (the calorie calculator gives your TDEE).'),
     split: { type: 'enum', values: [...Object.keys(SPLITS), 'custom'], default: 'balanced', description: 'Protein / carbs / fat as % of calories: balanced 20/50/30, high-protein 35/35/30, low-carb 35/25/40, keto 20/5/75, low-fat 20/60/20, or custom.' },
@@ -164,6 +181,23 @@ const PROTEIN: Record<string, [number, number, string]> = {
 
 export const protein: Engine = {
   id: 'health-protein',
+  formula: {
+    title: 'The recommended dietary allowance',
+    when: { goal: 'rda' },
+    lines: ['protein = w × 0.8', 'meal = protein ÷ n'],
+    where: { protein: 'the protein for a day in grams', meal: 'the protein for one meal in grams', w: 'the body weight in kilograms', n: 'the number of meals in a day' },
+    assumes: [
+      'The allowance for healthy adults is 0.8 g of protein for each kilogram of body weight (US Institute of Medicine, 2005).',
+      `The other goals multiply the weight by both ends of a range: ${Object.entries(PROTEIN).filter(([, [lo, hi]]) => lo !== hi).map(([name, [lo, hi]]) => `${name} ${lo} to ${hi}`).join(', ')}.`,
+      'A weight in pounds is turned into kilograms first: a pound is 0.45359237 kg.',
+      'Both figures are rounded to a whole gram.',
+    ],
+    inputs: { w: 'weight', n: 'meals' },
+    results: { protein: 'gramsPerDay', meal: 'perMeal' },
+    within: 0.5,
+    cases: [{ weight: 70 }, { weight: 82.5, meals: 4 }, { weight: 58, meals: 5 }],
+    covers: (args) => args.unit === 'kg',
+  },
   params: {
     weight: num('Body weight.'),
     unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
@@ -254,6 +288,43 @@ export const idealWeight: Engine = {
 
 export const leanBodyMass: Engine = {
   id: 'health-lean-body-mass',
+  formula: [
+    {
+      title: 'Men',
+      when: { sex: 'male' },
+      lines: ['Boer = 0.407 × w + 0.267 × h − 19.2', 'James = 1.1 × w − 128 × (w ÷ h)²', 'Hume = 0.3281 × w + 0.33929 × h − 29.5336'],
+      where: { Boer: 'the lean body mass in kilograms by Boer (1984)', James: 'by James (1976)', Hume: 'by Hume (1966)', w: 'the weight in kilograms', h: 'the height in centimetres' },
+      assumes: ['With imperial units the weight and height are turned into kilograms and centimetres first, and the results into pounds.', 'James’s formula is left out above a BMI of 35, where it turns over and gives too little.', 'Each result is rounded to one decimal place.'],
+      inputs: { w: 'weight', h: 'height' },
+      results: { Boer: 'boer', James: 'james', Hume: 'hume' },
+      within: 0.05,
+      cases: [{ sex: 'male', weight: 80, height: 180 }, { sex: 'male', weight: 68.5, height: 171 }, { sex: 'male', weight: 95, height: 188 }],
+      covers: (args) => args.units === 'metric',
+    },
+    {
+      title: 'Women',
+      when: { sex: 'female' },
+      lines: ['Boer = 0.252 × w + 0.473 × h − 48.3', 'James = 1.07 × w − 148 × (w ÷ h)²', 'Hume = 0.29569 × w + 0.41813 × h − 43.2933'],
+      where: { Boer: 'the lean body mass in kilograms by Boer (1984)', James: 'by James (1976)', Hume: 'by Hume (1966)', w: 'the weight in kilograms', h: 'the height in centimetres' },
+      assumes: ['With imperial units the weight and height are turned into kilograms and centimetres first, and the results into pounds.', 'James’s formula is left out above a BMI of 35, where it turns over and gives too little.', 'Each result is rounded to one decimal place.'],
+      inputs: { w: 'weight', h: 'height' },
+      results: { Boer: 'boer', James: 'james', Hume: 'hume' },
+      within: 0.05,
+      cases: [{ sex: 'female', weight: 60, height: 165 }, { sex: 'female', weight: 72.5, height: 158 }, { sex: 'female', weight: 54, height: 170 }],
+      covers: (args) => args.units === 'metric',
+    },
+    {
+      title: 'From a measured body fat percentage',
+      lines: ['LBM = w × (1 − F ÷ 100)'],
+      where: { LBM: 'the lean body mass, in the unit of the weight', w: 'the body weight', F: 'the body fat in percent' },
+      assumes: ['The result is rounded to one decimal place.'],
+      inputs: { w: 'weight', F: 'bodyFatPercent' },
+      results: { LBM: 'fromBodyFat' },
+      within: 0.05,
+      cases: [{ sex: 'female', weight: 60, height: 165, bodyFatPercent: 25 }, { sex: 'male', weight: 84.5, height: 179, bodyFatPercent: 17.5 }],
+      covers: (args) => args.bodyFatPercent !== undefined,
+    },
+  ],
   params: {
     sex: sexParam,
     weight: num('Body weight.'),
@@ -301,6 +372,36 @@ export const leanBodyMass: Engine = {
 
 export const waistRatios: Engine = {
   id: 'health-waist-ratios',
+  formula: [
+    {
+      title: 'Waist-to-hip ratio',
+      lines: ['WHR = waist ÷ hip'],
+      where: { WHR: 'the waist-to-hip ratio', waist: 'the waist measurement', hip: 'the hip measurement, in the same unit' },
+      assumes: [
+        'The ratio is rounded to two decimal places.',
+        'The World Health Organization (2008) counts 0.90 or more for men, and 0.85 or more for women, as a substantially increased risk.',
+      ],
+      inputs: { waist: 'waist', hip: 'hip' },
+      results: { WHR: 'waistToHip' },
+      within: 0.005,
+      cases: [{ sex: 'female', waist: 82, hip: 100 }, { sex: 'male', waist: 96.5, hip: 104 }],
+      covers: (args) => args.hip !== undefined,
+    },
+    {
+      title: 'Waist-to-height ratio',
+      lines: ['WHtR = waist ÷ height'],
+      where: { WHtR: 'the waist-to-height ratio', waist: 'the waist measurement', height: 'the height, in the same unit' },
+      assumes: [
+        'The ratio is rounded to two decimal places.',
+        'NICE (2022) calls 0.4 to 0.49 healthy, 0.5 to 0.59 an increased health risk and 0.6 or more a high health risk.',
+      ],
+      inputs: { waist: 'waist', height: 'height' },
+      results: { WHtR: 'waistToHeight' },
+      within: 0.005,
+      cases: [{ sex: 'female', waist: 82, height: 165 }, { sex: 'male', waist: 96.5, height: 181 }],
+      covers: (args) => args.height !== undefined,
+    },
+  ],
   params: {
     sex: sexParam,
     waist: num('Waist, measured midway between the lowest rib and the top of the hip bone.'),
@@ -351,6 +452,24 @@ export const waistRatios: Engine = {
 
 export const waterIntake: Engine = {
   id: 'health-water-intake',
+  formula: {
+    lines: ['drinks = total × 0.8 + m ÷ 60 × 0.6', 'rule = w × 35 ÷ 1000'],
+    where: {
+      drinks: 'the water to drink in a day, in litres', rule: 'the total water in a day by the 35 mL per kilogram rule, in litres, for comparison',
+      total: 'the adequate intake of water from all food and drink, in litres: 2.5 for men and 2.0 for women', m: 'the minutes of exercise in a day', w: 'the body weight in kilograms',
+    },
+    assumes: [
+      'The adequate intake is the European Food Safety Authority’s (2010), and drinks supply about 80% of it.',
+      'An hour of exercise adds 0.6 L, and hot or humid weather another 0.5 L.',
+      'A weight in pounds is turned into kilograms first: a pound is 0.45359237 kg.',
+      'Both results are rounded to one decimal place.',
+    ],
+    inputs: { total: 'data:totalWaterEfsaLitres', m: 'exerciseMinutes', w: 'weight' },
+    results: { drinks: 'litresFromDrinks', rule: 'byWeightTotalLitres' },
+    within: 0.05,
+    cases: [{ sex: 'female', weight: 65, exerciseMinutes: 30 }, { sex: 'male', weight: 82, exerciseMinutes: 45 }, { sex: 'male', weight: 74.5 }, { sex: 'female', weight: 58, exerciseMinutes: 90 }],
+    covers: (args) => args.unit === 'kg' && !args.hotWeather,
+  },
   params: {
     sex: sexParam,
     weight: num('Body weight.'),
@@ -379,6 +498,18 @@ export const waterIntake: Engine = {
 
 export const quitSmoking: Engine = {
   id: 'health-quit-smoking',
+  formula: {
+    lines: ['saved = c ÷ s × p × d', 'year = c ÷ s × p × 365.25'],
+    where: {
+      saved: 'the money saved since the quit date', year: 'the money saved in a year', c: 'the cigarettes smoked in a day', s: 'the cigarettes in a pack',
+      p: 'the price of a pack', d: 'the days from the quit date to the date counted to',
+    },
+    assumes: ['The price of a pack stays the same, and the money earns no interest.', 'A year is 365.25 days.', 'Amounts are rounded to the cent.'],
+    inputs: { c: 'perDay', s: 'packSize', p: 'packPrice', d: 'data:daysSmokeFree' },
+    results: { saved: 'moneySaved', year: 'perYear' },
+    within: 0.005,
+    cases: [{ perDay: 15, packPrice: 15, quitDate: '2026-01-01', asOf: '2026-12-11' }, { perDay: 8, packPrice: 11.4, packSize: 25, quitDate: '2025-03-15', asOf: '2026-06-30' }],
+  },
   params: {
     perDay: num('Cigarettes you smoked a day.'),
     packPrice: num('Price of a pack.'),

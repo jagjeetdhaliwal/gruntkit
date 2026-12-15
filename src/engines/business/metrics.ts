@@ -13,6 +13,24 @@ const r2 = (x: number) => roundTo(x, 2);
 
 export const ltvCac: Engine = {
   id: 'business-ltv-cac',
+  formula: {
+    lines: ['LTV = G ÷ (c ÷ 100)', 'G = A × m ÷ 100', 'ratio = LTV ÷ CAC', 'payback = CAC ÷ G', 'lifetime = 100 ÷ c'],
+    where: {
+      LTV: 'the lifetime value: the gross profit one customer brings before leaving', G: 'the gross profit from one customer in a month',
+      ratio: 'the LTV to CAC ratio', payback: 'the months it takes a customer to pay back the cost of winning them', lifetime: 'the average time a customer stays, in months',
+      A: 'the average revenue from one customer in a month', m: 'the gross margin in percent', c: 'the share of customers lost each month, in percent', CAC: 'the cost of winning one customer',
+    },
+    assumes: [
+      'Customers leave at the same rate every month, and the revenue from each stays the same.',
+      'A ratio of 3 or more is the usual sign of a healthy business.',
+      'Each result is rounded to two decimal places.',
+    ],
+    inputs: { A: 'monthlyRevenuePerCustomer', m: 'grossMarginPercent', c: 'monthlyChurnPercent', CAC: 'cac' },
+    results: { LTV: 'ltv', G: 'grossProfitPerMonth', ratio: 'ltvToCac', payback: 'cacPaybackMonths', lifetime: 'customerLifetimeMonths' },
+    within: 0.005,
+    cases: [{ monthlyRevenuePerCustomer: 100, grossMarginPercent: 80, monthlyChurnPercent: 2, cac: 1200 }, { monthlyRevenuePerCustomer: 49, grossMarginPercent: 72, monthlyChurnPercent: 3.5, cac: 310 }],
+    covers: (args) => args.cac > 0,
+  },
   params: {
     monthlyRevenuePerCustomer: numParam('Average revenue per customer (or account) per month (ARPA).'),
     grossMarginPercent: numParam('Gross margin in percent: the share of revenue left after the cost of serving the customer.', 100),
@@ -56,6 +74,42 @@ export const ltvCac: Engine = {
 
 export const churnRate: Engine = {
   id: 'business-churn',
+  formula: [
+    {
+      title: 'Customer churn',
+      lines: ['churn = L ÷ S × 100', 'retention = 100 − churn', 'annual = (1 − (1 − L ÷ S)^(12 ÷ m)) × 100', 'lifetime = 1 ÷ (1 − (1 − L ÷ S)^(1 ÷ m))'],
+      where: {
+        churn: 'the churn rate for the period, in percent', retention: 'the share of customers kept, in percent', annual: 'the churn over a year at the same rate, in percent',
+        lifetime: 'the average time a customer stays, in months', L: 'the customers who left in the period', S: 'the customers at the start of the period', m: 'the length of the period in months',
+      },
+      assumes: [
+        'Given the customers at the end instead, those who left are S plus the customers won less the customers at the end.',
+        'Customers are taken to leave at the same rate every month.',
+        'Each result is rounded to two decimal places.',
+      ],
+      inputs: { L: 'data:customersLost', S: 'customersAtStart', m: 'periodMonths' },
+      results: { churn: 'churnPercent', retention: 'retentionPercent', annual: 'annualChurnPercent', lifetime: 'averageLifetimeMonths' },
+      within: 0.005,
+      cases: [{ customersAtStart: 1000, customersLost: 150, periodMonths: 6 }, { customersAtStart: 500, customersAtEnd: 520, newCustomers: 60 }, { customersAtStart: 2400, customersLost: 84, periodMonths: 3 }],
+    },
+    {
+      title: 'Revenue retention',
+      lines: ['GRR = (M − d − c) ÷ M × 100', 'NRR = (M − d − c + e) ÷ M × 100'],
+      where: {
+        GRR: 'the gross revenue retention in percent', NRR: 'the net revenue retention in percent', M: 'the recurring revenue at the start of the period',
+        d: 'the recurring revenue lost to downgrades', c: 'the recurring revenue lost to customers who left', e: 'the recurring revenue added by customers who upgraded',
+      },
+      assumes: ['Revenue from customers won in the period is not counted.'],
+      inputs: { M: 'startingMrr', d: 'contractionMrr', c: 'churnedMrr', e: 'expansionMrr' },
+      results: { GRR: 'grossRevenueRetentionPercent', NRR: 'netRevenueRetentionPercent' },
+      within: 0.005,
+      cases: [
+        { customersAtStart: 500, customersAtEnd: 520, newCustomers: 60, startingMrr: 50000, expansionMrr: 4000, contractionMrr: 1000, churnedMrr: 2500 },
+        { customersAtStart: 240, customersLost: 9, startingMrr: 18600, expansionMrr: 450, contractionMrr: 320, churnedMrr: 1140 },
+      ],
+      covers: (args) => args.startingMrr !== undefined,
+    },
+  ],
   params: {
     customersAtStart: numParam('Customers at the start of the period.'),
     customersLost: optNum('Customers who left during the period. Give this, or customersAtEnd and newCustomers.'),
@@ -113,6 +167,26 @@ const INTERVALS: Record<string, number> = { weekly: 52, monthly: 12, month: 12, 
 
 export const mrrArr: Engine = {
   id: 'business-mrr',
+  formula: {
+    lines: ['MRR = ARR ÷ 12', 'ARPA = ARR ÷ (12 × N)', 'ARR = Σ(a)', 'N = Σ(c)'],
+    where: {
+      MRR: 'the monthly recurring revenue', ARPA: 'the average revenue from one customer in a month', ARR: 'the annual recurring revenue',
+      N: 'the number of customers', a: 'the revenue of each plan for a year: its price × its payments in a year × its customers', c: 'the customers on each plan',
+    },
+    assumes: [
+      'A year has 52 weekly, 12 monthly, 4 quarterly or 2 half-yearly payments.',
+      'One-off fees and usage charges are not recurring revenue and are left out.',
+    ],
+    inputs: { a: 'data:plans.*.arr', c: 'data:plans.*.customers' },
+    results: { MRR: 'mrr', ARPA: 'arpa', ARR: 'arr', N: 'customers' },
+    within: 0.005,
+    cases: [
+      { subscriptions: 'Basic, 10, monthly, 120\nPro, 290, annual, 40\nTeam, 75, quarterly, 8' },
+      { subscriptions: 'Starter, 19, monthly, 310\nBusiness, 990, annual, 22' },
+      { subscriptions: 'Solo, 8.50, monthly, 64' },
+      { subscriptions: 'Weekly box, 12, weekly, 35\nClub, 180, half-yearly, 15' },
+    ],
+  },
   params: {
     subscriptions: { type: 'text', required: true, description: 'One plan per line: "name, price, billing interval, customers", such as "Pro, 290, annual, 40". Intervals: weekly, monthly, quarterly, half-yearly, annual. Customers defaults to 1.' },
   },
@@ -163,6 +237,19 @@ function addMonths(start: string, months: number): string {
 
 export const burnRunway: Engine = {
   id: 'business-runway',
+  formula: {
+    lines: ['runway = C ÷ burn', 'burn = E − R'],
+    where: { runway: 'the months until the cash runs out', burn: 'the net burn: the cash lost each month', C: 'the cash in the bank now', E: 'the spending for a month', R: 'the revenue collected in a month' },
+    assumes: [
+      'Spending and revenue stay the same every month; with growth, the cash is followed month by month instead.',
+      'The runway is cut to two decimal places.',
+    ],
+    inputs: { C: 'cash', E: 'monthlyExpenses', R: 'monthlyRevenue' },
+    results: { runway: 'runwayMonths', burn: 'netBurnFirstMonth' },
+    within: { runway: 0.01, burn: 0.005 },
+    cases: [{ cash: 600000, monthlyExpenses: 80000, monthlyRevenue: 30000 }, { cash: 185000, monthlyExpenses: 42500, monthlyRevenue: 11300 }, { cash: 96000, monthlyExpenses: 17250 }],
+    covers: (args) => args.revenueGrowthPercent === 0 && args.expenseGrowthPercent === 0 && args.monthlyExpenses > args.monthlyRevenue,
+  },
   params: {
     cash: numParam('Cash in the bank now.'),
     monthlyExpenses: numParam('Spending per month: payroll, rent, tools and everything else.'),
@@ -409,6 +496,45 @@ export const inventoryTurnover: Engine = {
 
 export const reorderPoint: Engine = {
   id: 'business-reorder-point',
+  formula: [
+    {
+      lines: ['ROP = D + S', 'D = d × L'],
+      where: { ROP: 'the reorder point: the stock level at which to order again', D: 'the units used during the lead time', S: 'the safety stock', d: 'the units sold or used in a day', L: 'the lead time in days' },
+      assumes: ['Demand is steady, and an order always arrives after the lead time.'],
+      inputs: { S: 'safetyStock', d: 'dailyDemand', L: 'leadTimeDays' },
+      results: { ROP: 'reorderPoint', D: 'leadTimeDemand' },
+      cases: [{ dailyDemand: 40, leadTimeDays: 7, safetyStock: 60 }, { dailyDemand: 12.5, leadTimeDays: 21, safetyStock: 90 }],
+      covers: (args) => args.safetyStock !== undefined,
+    },
+    {
+      title: 'Safety stock from the spread of demand',
+      lines: ['S = ceil(z × σ × √(L))'],
+      where: { S: 'the safety stock, in whole units', z: 'the z-score of the service level, which the result names', 'σ': 'the standard deviation of the demand in a day', L: 'the lead time in days' },
+      assumes: [
+        'Demand in a day follows a normal distribution and one day does not affect the next.',
+        'The z-score is 1.6449 for a service level of 95% and 2.3263 for 99%.',
+        'The safety stock is rounded up to a whole unit.',
+      ],
+      inputs: { z: 'data:zScore', 'σ': 'demandStdDev', L: 'leadTimeDays' },
+      results: { S: 'safetyStock' },
+      cases: [{ dailyDemand: 20, leadTimeDays: 9, demandStdDev: 8, serviceLevelPercent: 95 }, { dailyDemand: 55, leadTimeDays: 14, demandStdDev: 12.5, serviceLevelPercent: 99 }],
+      covers: (args) => args.safetyStock === undefined && args.demandStdDev !== undefined,
+    },
+    {
+      title: 'Economic order quantity',
+      lines: ['EOQ = √(2 × A × K ÷ H)'],
+      where: { EOQ: 'the order size that costs least over a year', A: 'the units needed in a year', K: 'the fixed cost of placing one order', H: 'the cost of holding one unit for a year' },
+      assumes: [
+        'Demand is steady through the year, and the cost of an order does not depend on its size.',
+        'The result is rounded to two decimal places; the quantity to order is the nearest whole unit.',
+      ],
+      inputs: { A: 'annualDemand', K: 'orderCost', H: 'holdingCostPerUnit' },
+      results: { EOQ: 'economicOrderQuantity' },
+      within: 0.005,
+      cases: [{ dailyDemand: 40, leadTimeDays: 7, safetyStock: 60, annualDemand: 14600, orderCost: 50, holdingCostPerUnit: 2 }, { dailyDemand: 9, leadTimeDays: 10, annualDemand: 3200, orderCost: 35, holdingCostPerUnit: 4.2 }],
+      covers: (args) => args.annualDemand !== undefined && args.orderCost !== undefined && args.holdingCostPerUnit !== undefined,
+    },
+  ],
   params: {
     dailyDemand: numParam('Average units sold or used per day.'),
     leadTimeDays: numParam('Days from placing an order to having the stock.'),
@@ -552,6 +678,47 @@ export const nps: Engine = {
 
 export const meetingCost: Engine = {
   id: 'business-meeting-cost',
+  formula: [
+    {
+      title: 'Hourly pay',
+      when: { payIs: 'hourly' },
+      lines: ['C = Σ(p × k) × (1 + o ÷ 100) × m ÷ 60', 'c = C ÷ m', 'h = Σ(k) × m ÷ 60'],
+      where: {
+        C: 'the cost of one meeting', c: 'the cost of each minute', h: 'the person-hours the meeting takes',
+        p: 'the hourly pay of each line of attendees', k: 'how many people are on that line', o: 'the employer’s costs on top of pay, in percent', m: 'the length of the meeting in minutes',
+      },
+      assumes: ['The costs are rounded to the cent and the person-hours to two decimal places.'],
+      inputs: { p: 'data:groups.*.pay', k: 'data:groups.*.count', o: 'overheadPercent', m: 'minutes' },
+      results: { C: 'costPerMeeting', c: 'costPerMinute', h: 'personHours' },
+      within: 0.005,
+      cases: [
+        { attendees: 'Engineers, 60, 4\nManager, 85', minutes: 60 },
+        { attendees: 'Team, 45, 6', minutes: 30, overheadPercent: 25 },
+        { attendees: 'A, 32.50\nB, 41, 2\nC, 120', minutes: 45, overheadPercent: 12.5 },
+        { attendees: 'Everyone, 28, 15', minutes: 15 },
+      ],
+    },
+    {
+      title: 'Yearly salaries',
+      when: { payIs: 'annual' },
+      lines: ['C = Σ(s × k) ÷ H × (1 + o ÷ 100) × m ÷ 60', 'c = C ÷ m', 'h = Σ(k) × m ÷ 60'],
+      where: {
+        C: 'the cost of one meeting', c: 'the cost of each minute', h: 'the person-hours the meeting takes',
+        s: 'the yearly salary of each line of attendees', k: 'how many people are on that line', H: 'the paid working hours in a year',
+        o: 'the employer’s costs on top of pay, in percent', m: 'the length of the meeting in minutes',
+      },
+      assumes: ['A salary becomes an hourly rate over 2,080 paid hours a year (40 hours for 52 weeks) unless another number is given.', 'The costs are rounded to the cent and the person-hours to two decimal places.'],
+      inputs: { s: 'data:groups.*.pay', k: 'data:groups.*.count', H: 'hoursPerYear', o: 'overheadPercent', m: 'minutes' },
+      results: { C: 'costPerMeeting', c: 'costPerMinute', h: 'personHours' },
+      within: 0.005,
+      cases: [
+        { attendees: 'Engineers, 120000, 4\nDirector, 180000', payIs: 'annual', minutes: 60 },
+        { attendees: 'Analysts, 52000, 3', payIs: 'annual', minutes: 30, overheadPercent: 30 },
+        { attendees: 'A, 75000\nB, 64000, 2', payIs: 'annual', minutes: 90, hoursPerYear: 1720 },
+        { attendees: 'Staff, 41000, 9', payIs: 'annual', minutes: 20, overheadPercent: 18, hoursPerYear: 1950 },
+      ],
+    },
+  ],
   params: {
     attendees: { type: 'text', required: true, description: 'One line per person or group: "label, pay, how many", such as "Engineers, 60, 4". Pay is hourly or yearly, as set below; how many defaults to 1.' },
     payIs: { type: 'enum', values: ['hourly', 'annual'], default: 'hourly', description: 'Whether the pay figures are hourly rates or yearly salaries.' },
@@ -575,6 +742,7 @@ export const meetingCost: Engine = {
     const minutesFx = fx(minutes);
     let costNum = 0n;
     const body: string[][] = [];
+    const groups: { label: string; pay: number; count: number }[] = [];
     for (const { line, at } of lines(attendees)) {
       const parts = fields(line);
       need(parts.length >= 2 && parts.length <= 3, `Line ${at} ("${line.slice(0, 40)}") must be "label, pay, how many"`);
@@ -586,6 +754,7 @@ export const meetingCost: Engine = {
       costNum += cost;
       people += count;
       highest = Math.max(highest, pay);
+      groups.push({ label: parts[0]!, pay, count });
       body.push([parts[0]!, String(count), money(roundDiv(loadedNum, hourDen)), money(roundDiv(cost, meetingDen))]);
     }
     need(people > 0, 'List at least one attendee, such as "Team, 45, 6"');
@@ -600,7 +769,8 @@ export const meetingCost: Engine = {
     const note = payIs === 'hourly' && highest > 1000
       ? `A pay of ${money(cents(highest, 'pay'))} an hour looks like a yearly salary: if these are salaries, set "payIs" to annual.`
       : undefined;
-    return { text: `${base.text}\n\n${table(['who', 'people', 'hourly cost', 'meeting cost'], body)}${note ? `\n\n${note}` : ''}`, data: base.data };
+    // The data keeps each line's pay and head count as read, for the table the text draws.
+    return { text: `${base.text}\n\n${table(['who', 'people', 'hourly cost', 'meeting cost'], body)}${note ? `\n\n${note}` : ''}`, data: { ...(base.data as object), groups } };
   },
 };
 
@@ -608,6 +778,18 @@ export const meetingCost: Engine = {
 
 export const fte: Engine = {
   id: 'business-fte',
+  formula: {
+    lines: ['FTE = Σ(h) ÷ F', 'headcount = count(h)'],
+    where: {
+      FTE: 'the full-time equivalent: the workforce counted in full-time jobs', headcount: 'the number of people',
+      h: 'the hours each person works in a week', F: 'the hours in a full-time week',
+    },
+    assumes: ['One person’s FTE is their own weekly hours ÷ F, so someone on overtime counts as more than 1.', 'The result is rounded to four decimal places.'],
+    inputs: { h: 'data:people.*.hours', F: 'fullTimeHours' },
+    results: { FTE: 'fte', headcount: 'headcount' },
+    within: { FTE: 0.00005 },
+    cases: [{ hours: 'Ana, 40\nBo, 20\nCy, 30' }, { hours: '22.5\n15', fullTimeHours: 37.5 }, { hours: 'Di, 35\nEd, 17.5\nFay, 28\nGus, 35', fullTimeHours: 35 }, { hours: '38\n19\n7:36', fullTimeHours: 38 }],
+  },
   params: {
     hours: { type: 'text', required: true, description: 'Hours each person works per week, one per line: "name, hours" or just the hours, as 37.5 or 37:30.' },
     fullTimeHours: numParam('Hours in a full-time week.', 40),

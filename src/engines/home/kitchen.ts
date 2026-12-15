@@ -20,6 +20,53 @@ function describe(c: number): string {
 
 export const ovenTemperature: Engine = {
   id: 'home-oven-temperature',
+  formula: [
+    {
+      title: 'From °C',
+      when: { from: 'C' },
+      lines: ['°F = °C × 9 ÷ 5 + 32', 'fan = °C − 20'],
+      where: { '°F': 'the temperature in degrees Fahrenheit', fan: 'the setting for a fan oven, in degrees Celsius', '°C': 'the temperature for a conventional oven, in degrees Celsius' },
+      assumes: ['A fan (convection) oven is set 20 °C lower than a conventional one for the same recipe.', 'Each result is rounded to a whole degree.'],
+      inputs: { '°C': 'value' },
+      results: { '°F': 'fahrenheit', fan: 'fanCelsius' },
+      within: 0.5,
+      cases: [{ value: '180' }, { value: '165' }, { value: '220' }],
+    },
+    {
+      title: 'From °F',
+      when: { from: 'F' },
+      lines: ['°C = (°F − 32) × 5 ÷ 9', 'fan = °C − 20'],
+      where: { '°C': 'the temperature for a conventional oven, in degrees Celsius', fan: 'the setting for a fan oven, in degrees Celsius', '°F': 'the temperature in degrees Fahrenheit' },
+      assumes: ['A fan (convection) oven is set 20 °C lower than a conventional one for the same recipe.', 'Each result is rounded to a whole degree.'],
+      inputs: { '°F': 'value' },
+      results: { '°C': 'celsius', fan: 'fanCelsius' },
+      within: 0.5,
+      cases: [{ value: '350', from: 'F' }, { value: '425', from: 'F' }, { value: '310', from: 'F' }],
+    },
+    {
+      title: 'From a fan oven setting',
+      when: { from: 'fan-C' },
+      lines: ['°C = fan + 20', '°F = °C × 9 ÷ 5 + 32'],
+      where: { '°C': 'the temperature for a conventional oven, in degrees Celsius', '°F': 'the same in degrees Fahrenheit', fan: 'the setting for a fan oven, in degrees Celsius' },
+      assumes: ['A fan (convection) oven is set 20 °C lower than a conventional one for the same recipe.', 'Each result is rounded to a whole degree.'],
+      inputs: { fan: 'value' },
+      results: { '°C': 'celsius', '°F': 'fahrenheit' },
+      within: 0.5,
+      cases: [{ value: '160', from: 'fan-C' }, { value: '145', from: 'fan-C' }, { value: '190', from: 'fan-C' }],
+    },
+    {
+      title: 'From a gas mark',
+      when: { from: 'gas-mark' },
+      lines: ['°F = 250 + 25 × mark', '°C = (°F − 32) × 5 ÷ 9'],
+      where: { '°F': 'the temperature in degrees Fahrenheit', '°C': 'the temperature in degrees Celsius', mark: 'the gas mark, from 1 to 10' },
+      assumes: ['Gas mark 1 is 275 °F and each mark above it adds 25 °F; mark 1/2 is 250 °F and mark 1/4 is 225 °F.', 'Each result is rounded to a whole degree.'],
+      inputs: { mark: 'value' },
+      results: { '°F': 'fahrenheit', '°C': 'celsius' },
+      within: 0.5,
+      cases: [{ value: '4', from: 'gas-mark' }, { value: '6', from: 'gas-mark' }, { value: '2', from: 'gas-mark' }, { value: '9', from: 'gas-mark' }],
+      covers: (args) => Number(args.value) >= 1,
+    },
+  ],
   params: {
     value: { type: 'string', required: true, description: 'The temperature or gas mark you have, such as 180, 350 or 1/2.' },
     from: { type: 'enum', values: ['C', 'F', 'gas-mark', 'fan-C'], default: 'C', description: 'What "value" is: conventional °C, °F, a gas mark, or °C for a fan (convection) oven.' },
@@ -65,6 +112,44 @@ const shapeParam = (whose: string) => ({ type: 'enum' as const, values: ['round'
 
 export const bakingPan: Engine = {
   id: 'home-baking-pan',
+  formula: [
+    {
+      title: 'Round tin to round tin',
+      when: { fromShape: 'round', toShape: 'round' },
+      lines: ['scale = A₂ ÷ A₁', 'A₁ = π × (d₁ ÷ 2)²', 'A₂ = π × (d₂ ÷ 2)²'],
+      where: { scale: 'the number to multiply every ingredient by', 'A₁': 'the area of the recipe’s tin', 'A₂': 'the area of your tin', 'd₁': 'the diameter of the recipe’s tin', 'd₂': 'the diameter of your tin' },
+      assumes: ['Tins of the same depth hold batter in proportion to their area.', 'A square or rectangular recipe tin puts its own area in place of A₁.', 'The areas are rounded to two decimal places and the scale to three.'],
+      inputs: { 'd₁': 'fromSize', 'd₂': 'toSize' },
+      results: { scale: 'scaleRecipeBy', 'A₁': 'recipeArea', 'A₂': 'yourArea' },
+      within: { scale: 0.0005, 'A₁': 0.005, 'A₂': 0.005 },
+      cases: [{ fromSize: 8, toSize: 9 }, { fromSize: 20, toSize: 23, unit: 'cm' }, { fromSize: 9, toSize: 6.5 }],
+      covers: (args) => args.toSize !== undefined,
+    },
+    {
+      title: 'Round tin to square tin',
+      when: { fromShape: 'round', toShape: 'square' },
+      lines: ['scale = A₂ ÷ A₁', 'A₁ = π × (d₁ ÷ 2)²', 'A₂ = s²'],
+      where: { scale: 'the number to multiply every ingredient by', 'A₁': 'the area of the recipe’s tin', 'A₂': 'the area of your tin', 'd₁': 'the diameter of the recipe’s tin', s: 'the side of your tin' },
+      assumes: ['Tins of the same depth hold batter in proportion to their area.', 'A square or rectangular recipe tin puts its own area in place of A₁.', 'The areas are rounded to two decimal places and the scale to three.'],
+      inputs: { 'd₁': 'fromSize', s: 'toSize' },
+      results: { scale: 'scaleRecipeBy', 'A₁': 'recipeArea', 'A₂': 'yourArea' },
+      within: { scale: 0.0005, 'A₁': 0.005, 'A₂': 0.005 },
+      cases: [{ fromSize: 8, toShape: 'square', toSize: 8 }, { fromSize: 23, toShape: 'square', toSize: 20, unit: 'cm' }, { fromSize: 9, toShape: 'square', toSize: 7.5 }],
+      covers: (args) => args.toSize !== undefined,
+    },
+    {
+      title: 'Round tin to rectangular tin',
+      when: { fromShape: 'round', toShape: 'rectangle' },
+      lines: ['scale = A₂ ÷ A₁', 'A₁ = π × (d₁ ÷ 2)²', 'A₂ = a × b'],
+      where: { scale: 'the number to multiply every ingredient by', 'A₁': 'the area of the recipe’s tin', 'A₂': 'the area of your tin', 'd₁': 'the diameter of the recipe’s tin', a: 'one side of your tin', b: 'its other side' },
+      assumes: ['Tins of the same depth hold batter in proportion to their area.', 'A square or rectangular recipe tin puts its own area in place of A₁.', 'The areas are rounded to two decimal places and the scale to three.'],
+      inputs: { 'd₁': 'fromSize', a: 'toSize', b: 'toSize2' },
+      results: { scale: 'scaleRecipeBy', 'A₁': 'recipeArea', 'A₂': 'yourArea' },
+      within: { scale: 0.0005, 'A₁': 0.005, 'A₂': 0.005 },
+      cases: [{ fromSize: 8, toShape: 'rectangle', toSize: 9, toSize2: 13 }, { fromSize: 23, toShape: 'rectangle', toSize: 20, toSize2: 30, unit: 'cm' }, { fromSize: 9, toShape: 'rectangle', toSize: 7, toSize2: 11 }],
+      covers: (args) => args.toSize !== undefined,
+    },
+  ],
   params: {
     fromShape: shapeParam('the recipe\'s'),
     fromSize: num('The recipe tin\'s diameter (round) or side (square or rectangle).'),
@@ -128,6 +213,43 @@ const hm = (minutes: number) => {
 
 export const roastTime: Engine = {
   id: 'home-roast-time',
+  formula: [
+    {
+      title: 'Chicken, and beef or lamb done medium',
+      lines: ['minutes = 44 × w + 20'],
+      where: { minutes: 'the roasting time in minutes', w: 'the weight in kilograms, ready for the oven' },
+      assumes: [
+        'This is a rule of thumb for an oven at 180 °C (350 °F); a meat thermometer decides when the meat is done.',
+        'A weight in pounds is turned into kilograms first, and the time is rounded to a whole minute.',
+        'A whole turkey is read from the roasting chart of the USDA instead.',
+      ],
+      inputs: { w: 'weight' },
+      results: { minutes: 'minutes' },
+      within: 0.5,
+      cases: [{ meat: 'chicken', weight: 1.8 }, { meat: 'beef', weight: 2 }, { meat: 'lamb', weight: 2.35 }],
+      covers: (args) => args.unit === 'kg' && (args.meat === 'chicken' || ((args.meat === 'beef' || args.meat === 'lamb') && args.doneness === 'medium')),
+    },
+    {
+      title: 'Beef or lamb, rare',
+      lines: ['minutes = 33 × w + 15'],
+      where: { minutes: 'the roasting time in minutes', w: 'the weight in kilograms, ready for the oven' },
+      inputs: { w: 'weight' },
+      results: { minutes: 'minutes' },
+      within: 0.5,
+      cases: [{ meat: 'beef', weight: 2, doneness: 'rare' }, { meat: 'lamb', weight: 1.65, doneness: 'rare' }],
+      covers: (args) => args.unit === 'kg' && (args.meat === 'beef' || args.meat === 'lamb') && args.doneness === 'rare',
+    },
+    {
+      title: 'Pork, and beef or lamb well done',
+      lines: ['minutes = 55 × w + 25'],
+      where: { minutes: 'the roasting time in minutes', w: 'the weight in kilograms, ready for the oven' },
+      inputs: { w: 'weight' },
+      results: { minutes: 'minutes' },
+      within: 0.5,
+      cases: [{ meat: 'pork', weight: 2.2 }, { meat: 'beef', weight: 1.4, doneness: 'well-done' }, { meat: 'lamb', weight: 2.75, doneness: 'well-done' }],
+      covers: (args) => args.unit === 'kg' && (args.meat === 'pork' || ((args.meat === 'beef' || args.meat === 'lamb') && args.doneness === 'well-done')),
+    },
+  ],
   params: {
     meat: { type: 'enum', values: ['turkey', 'chicken', 'beef', 'lamb', 'pork'], default: 'turkey', description: 'What you are roasting (whole bird or a joint on the bone or off).' },
     weight: num('Weight, ready for the oven (stuffing included).'),
@@ -182,6 +304,58 @@ function readIngredients(text: string): Line[] {
 
 export const bakersPercentage: Engine = {
   id: 'home-bakers-percentage',
+  // Each formula is held on the second line of the recipe (ingredients.1), with the amounts as the result lists them.
+  formula: [
+    {
+      title: 'From weights in grams',
+      lines: ['percent = w ÷ F × 100', 'dough = Σ(g)'],
+      where: {
+        percent: 'the baker’s percentage of an ingredient', dough: 'the weight of the dough in grams', w: 'the weight of that ingredient in grams',
+        F: 'the weight of all the flour in grams', g: 'the weights of all the ingredients in grams',
+      },
+      assumes: [
+        'Flour is always 100%: every ingredient is measured against the weight of the flour, not of the dough.',
+        'A line counts as flour when its name has flour, farina or Mehl in it; several flours are added together.',
+        'Percentages are rounded to two decimal places.',
+      ],
+      inputs: { w: 'data:ingredients.1.grams', F: 'data:flour', g: 'data:ingredients.*.grams' },
+      results: { percent: 'ingredients.1.percent', dough: 'dough' },
+      within: { percent: 0.005 },
+      cases: [
+        { ingredients: 'bread flour 1000\nwater 700\nsalt 20\nstarter 200' }, { ingredients: 'flour 500\nwater 340\nsalt 10\nyeast 3' },
+        { ingredients: 'strong flour 450\nrye flour 50\nwater 380\nsalt 9' }, { ingredients: 'flour 800\nmilk 505\nbutter 60\nsugar 45' },
+      ],
+      covers: (args) => args.flourWeight === undefined && args.doughWeight === undefined,
+    },
+    {
+      title: 'From percentages and the weight of the flour',
+      lines: ['w = F × p ÷ 100', 'dough = F × Σ(P) ÷ 100'],
+      where: {
+        w: 'the weight of an ingredient in grams', dough: 'the weight of the dough in grams', F: 'the weight of all the flour in grams',
+        p: 'the baker’s percentage of that ingredient', P: 'the baker’s percentages of all the ingredients, the flour’s 100% included',
+      },
+      assumes: ['Weights are rounded to a tenth of a gram.'],
+      inputs: { F: 'flourWeight', p: 'data:ingredients.1.percent', P: 'data:ingredients.*.percent' },
+      results: { w: 'ingredients.1.grams', dough: 'dough' },
+      within: 0.05,
+      cases: [{ ingredients: 'flour 100%\nwater 65%\nsalt 2%\nyeast 1%', flourWeight: 500 }, { ingredients: 'bread flour 80%\nwholemeal flour 20%\nwater 72.5%\nsalt 2.2%', flourWeight: 900 }],
+      covers: (args) => args.flourWeight !== undefined,
+    },
+    {
+      title: 'From percentages and the weight of the dough',
+      lines: ['F = D × 100 ÷ Σ(P)', 'w = F × p ÷ 100'],
+      where: {
+        F: 'the weight of all the flour in grams', w: 'the weight of an ingredient in grams', D: 'the weight of dough wanted in grams',
+        p: 'the baker’s percentage of that ingredient', P: 'the baker’s percentages of all the ingredients, the flour’s 100% included',
+      },
+      assumes: ['Weights are rounded to a tenth of a gram.'],
+      inputs: { D: 'doughWeight', p: 'data:ingredients.1.percent', P: 'data:ingredients.*.percent' },
+      results: { F: 'flour', w: 'ingredients.1.grams' },
+      within: 0.05,
+      cases: [{ ingredients: 'flour 100%\nwater 70%\nsalt 2%', doughWeight: 1720 }, { ingredients: 'flour 100%\nwater 62%\nsalt 2.5%\noil 3%\nyeast 0.4%', doughWeight: 1000 }],
+      covers: (args) => args.doughWeight !== undefined,
+    },
+  ],
   params: {
     ingredients: { type: 'text', required: true, description: 'One ingredient per line with grams ("water 350") or a baker\'s percentage ("water 70%"); the amount is the last number on the line, and a decimal comma (2,5%) or a comma between thousands (1,000) is read. Lines naming flour are the flour; a line naming starter or levain is split into flour and water.' },
     flourWeight: optNum('Total flour in grams, when the lines are percentages.'),
@@ -244,6 +418,24 @@ const YEAST: Record<string, number> = { instant: 1, 'active-dry': 1.25, fresh: 3
 
 export const pizzaDough: Engine = {
   id: 'home-pizza-dough',
+  formula: {
+    lines: ['flour = n × ball × 100 ÷ (100 + H + S + Y + O + G)', 'water = flour × H ÷ 100', 'salt = flour × S ÷ 100', 'yeast = flour × Y ÷ 100'],
+    where: {
+      flour: 'the flour in grams', water: 'the water in grams', salt: 'the salt in grams', yeast: 'the instant yeast in grams', n: 'the number of dough balls', ball: 'the weight of one ball in grams',
+      H: 'the hydration: water as a percentage of the flour', S: 'salt as a percentage of the flour', Y: 'instant yeast as a percentage of the flour',
+      O: 'oil as a percentage of the flour', G: 'sugar as a percentage of the flour',
+    },
+    assumes: [
+      'Every ingredient is a percentage of the flour, and together they weigh what the balls weigh.',
+      'Active dry yeast takes 1.25 times the weight of instant yeast, and fresh yeast 3 times.',
+      'Each weight is rounded to a tenth of a gram.',
+    ],
+    inputs: { n: 'pizzas', ball: 'ballWeight', H: 'hydration', S: 'saltPercent', Y: 'yeastPercent', O: 'oilPercent', G: 'sugarPercent' },
+    results: { flour: 'flour', water: 'water', salt: 'salt', yeast: 'yeast' },
+    within: 0.05,
+    cases: [{}, { pizzas: 6, ballWeight: 280, hydration: 62, saltPercent: 2.8, yeastPercent: 0.15 }, { pizzas: 2, ballWeight: 320, hydration: 70, oilPercent: 3, sugarPercent: 1.5 }],
+    covers: (args) => args.yeastType === 'instant',
+  },
   params: {
     pizzas: num('Number of dough balls.', 4),
     ballWeight: num('Weight of each ball in grams: about 250 for a 30 cm (12 in) Neapolitan pizza.', 250),
@@ -284,6 +476,35 @@ const BREW: Record<string, number> = {
 
 export const coffeeRatio: Engine = {
   id: 'home-coffee-ratio',
+  formula: [
+    {
+      title: 'Water for an amount of coffee',
+      lines: ['water = coffee × r', 'cups = water × (1 − 2 ÷ r) ÷ 240', 'spoons = coffee ÷ 5'],
+      where: { water: 'the water in grams, which is the same in millilitres', cups: 'the cups of coffee to drink', spoons: 'the level tablespoons of whole beans', coffee: 'the ground coffee in grams', r: 'the grams of water for each gram of coffee' },
+      assumes: [
+        `Without a ratio of your own, the brew method sets r: ${Object.entries(BREW).map(([name, r]) => `${name} ${r}`).join(', ')}.`,
+        'The grounds hold back about twice their weight in water, and a cup is 240 mL.',
+        'A level tablespoon of whole beans weighs about 5 g.',
+        'The water is rounded to a whole gram, and the cups and tablespoons to one decimal place.',
+      ],
+      inputs: { coffee: 'coffee', r: 'ratio' },
+      results: { water: 'water', cups: 'cups', spoons: 'tablespoons' },
+      within: { water: 0.5, cups: 0.05, spoons: 0.05 },
+      cases: [{ coffee: 20, ratio: 15 }, { coffee: 32.5, ratio: 16.5 }, { coffee: 18, ratio: 12 }],
+      covers: (args) => args.coffee !== undefined && args.ratio !== undefined && args.ratio > 2,
+    },
+    {
+      title: 'Coffee for an amount of water',
+      lines: ['coffee = water ÷ r', 'cups = water × (1 − 2 ÷ r) ÷ 240', 'spoons = coffee ÷ 5'],
+      where: { coffee: 'the ground coffee in grams', cups: 'the cups of coffee to drink', spoons: 'the level tablespoons of whole beans', water: 'the water in grams, which is the same in millilitres', r: 'the grams of water for each gram of coffee' },
+      assumes: ['The grounds hold back about twice their weight in water, and a cup is 240 mL.', 'A level tablespoon of whole beans weighs about 5 g.', 'The coffee, the cups and the tablespoons are rounded to one decimal place.'],
+      inputs: { water: 'water', r: 'ratio' },
+      results: { coffee: 'coffee', cups: 'cups', spoons: 'tablespoons' },
+      within: 0.05,
+      cases: [{ water: 500, ratio: 15 }, { water: 340, ratio: 16.5 }, { water: 1000, ratio: 17 }],
+      covers: (args) => args.water !== undefined && args.ratio !== undefined && args.ratio > 2,
+    },
+  ],
   params: {
     method: { type: 'enum', values: Object.keys(BREW), default: 'pour-over', description: 'Brew method, for its usual ratio: pour-over 1:16, drip 1:17, french-press 1:15, aeropress 1:14, chemex 1:16, moka 1:8, espresso 1:2 (drink out), cold-brew 1:8 (a concentrate), turkish 1:10.' },
     coffee: optNum('Coffee in grams; give this or "water".'),

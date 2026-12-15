@@ -21,7 +21,7 @@ import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { carriedAlias, saidAttribute, type PageParts, type Said } from '../web/src/built-page.ts';
 import { categoryHtml, homeHtml, homeTitle, pageParts, sectionDescription, sectionTitle, sidebarHtml, totalCount } from '../web/src/catalogue-views.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
-import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked, kindRows } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -576,6 +576,7 @@ async function conversionFor(pageId: string, tool: Tool, preset: Record<string, 
     facts.units = { base: plan.units.base, rows };
   }
   if (plan.rules) facts.rules = plan.rules;
+  if (plan.kinds) facts.kinds = kindRows(plan.kinds);
   return facts;
 }
 

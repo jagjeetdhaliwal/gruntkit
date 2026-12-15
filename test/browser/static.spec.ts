@@ -812,17 +812,23 @@ test('every tool page names the fields of its form, and carries its worked examp
   expect(chances).toBeGreaterThan(10);
   expect(withFiles).toBeGreaterThan(300);
   // The calculators whose formula a test holds to the code, and the converters that work from the table of units.
-  expect(formulaPages).toBeGreaterThanOrEqual(80);
-  expect(conversionPages).toBeGreaterThanOrEqual(30);
+  expect(formulaPages).toBeGreaterThanOrEqual(280);
+  expect(conversionPages).toBeGreaterThanOrEqual(31);
   // The pairs of currencies and of time zones, the video sizes and the two kitchen pages.
   expect(tablePages).toBeGreaterThanOrEqual(20);
   expect(read('usd-to-inr.html')).toContain('<section class="facts"><h2>USD to INR on 2024-01-02</h2> <div class="facts-scroll"><table class="facts-table"><thead><tr><th scope="col">USD</th> <th scope="col">INR</th></tr></thead>');
   expect(read('pst-to-est.html')).toContain('<th scope="col">PST to EST, 15 Jan 2026</th> <th scope="col">PDT to EDT, 15 Jul 2026</th>');
   expect(read('currency-converter.html')).not.toContain('data-tables=');
+  // The converter for any unit fixes no pair and no kind, so it lists the kinds it converts and the units of each.
+  expect(read('unit-converter.html')).toContain('<h2>Unit Converter units</h2> <dl class="formula-where"><div><dt>Length</dt> <dd>metre (m), kilometre (km), ');
+  // A page that fixes a setting a formula has nothing to say for leaves that formula out: a Roth IRA has no employer's match.
+  expect(read('401k-calculator.html')).toContain('<h3>What the employer adds over the first year</h3>');
+  expect(read('roth-ira-calculator.html')).not.toContain('What the employer adds');
+  expect(read('roth-ira-calculator.html')).toContain('<h2>Roth IRA Calculator formula</h2> <h3>What you put in over the first year</h3> <p class="formula">own = S × c ÷ 100</p>');
   expect(read('kg-to-lbs.html')).toContain('<h2>Kilograms to pounds formula</h2> <p class="formula">1 kg ≈ 2.20462 lb</p>');
   expect(read('celsius-to-fahrenheit.html')).toContain('<p class="formula">°F = °C × 9/5 + 32</p>');
   expect(read('loan-calculator.html')).toContain('<h2>Loan Calculator formula</h2> <p class="formula">M = P × r ÷ (1 − (1 + r)^−n)</p>');
-  expect(read('unit-converter.html')).not.toContain('class="facts"');
+  expect(read('word-counter.html')).not.toContain('class="facts"');
   // A tool that works on files says what its fields take, from the list its file picker is given.
   expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');
   expect(read('word-counter.html')).not.toContain('formats</h2>');

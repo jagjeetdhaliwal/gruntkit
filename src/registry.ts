@@ -75,9 +75,10 @@ export type Args = Record<string, any>;
  * compares it with what the tool answers, so a formula that drifts from the code fails. A formula no test can
  * tie to the tool is not written down.
  *
- * In a line: + − × ÷ ^ and brackets, √( ), ² and ³, |x| for the size of x, min( ), max( ), ln( ), log10( ),
- * exp( ), sin( ), cos( ), tan( ) of an angle in radians, π, Σ( ) for the sum of a list and count( ) for how
- * many it holds. Multiplication is always written.
+ * In a line: + − × ÷ ^ and brackets, √( ), ² and ³, n! for a factorial, |x| for the size of x, min( ), max( ),
+ * floor( ), ceil( ), trunc( ), round( ), ln( ), log10( ), exp( ), sin( ), cos( ), tan( ) of an angle in radians,
+ * asin( ), acos( ), atan( ) giving one, π, Σ( ) for the sum of a list and count( ) for how many it holds.
+ * Multiplication is always written.
  */
 export interface Formula {
   /** Which of a tool's jobs this is, when it has several ("Metric units", "What is X% of Y"). */
@@ -87,6 +88,11 @@ export interface Formula {
    * another way does not show it; a page that leaves them open shows every variant.
    */
   when?: Args;
+  /**
+   * The arguments this formula has nothing to say for ({ employerMatchPercent: 0 }, where no employer adds
+   * anything): a page that fixes one of them at that value does not show it.
+   */
+  unless?: Args;
   /** One line for each thing worked out, the answer first: "M = P × r ÷ (1 − (1 + r)^−n)", then "r = R ÷ 100 ÷ 12". */
   lines: string[];
   /** What each letter stands for, in the order the page lists them. */
@@ -95,16 +101,23 @@ export interface Formula {
   assumes?: string[];
   /**
    * For the test: the argument each letter is read from. A text of numbers is read as a list. `data:<field>` reads
-   * a figure the tool reports in its result for a choice that was made (the factor for an activity level).
+   * a figure the tool reports in its result for a choice that was made (the factor for an activity level), or a
+   * list of numbers it read out of a text that is more than numbers (the weights of "90 x 3, 80 x 1");
+   * `data:shares.*.area` reads one figure from each item of a list. `clock:<argument>` reads a time written as
+   * h:mm:ss or mm:ss as its seconds, and `index:<argument>` gives the place of each item of a list, from 0.
    */
   inputs: Record<string, string>;
   /**
    * For the test: the field of the tool's `data` each worked-out letter must equal (a dotted path). A text there
-   * is read as its number when it gives one, alone, before its unit ("80 km/h") or in brackets ("1:30:00 (1.5 h)").
+   * is read as its number when it gives one: alone, as a percentage ("63.2%"), before its unit ("80 km/h") or in
+   * brackets ("1:30:00 (1.5 h)"). `clock:<field>` reads a time written as h:mm:ss or mm:ss as its seconds.
    */
   results: Record<string, string>;
-  /** For the test: how far a result may be from the tool's (it rounds to the cent: 0.005). Otherwise they agree to 9 digits. */
-  within?: number;
+  /**
+   * For the test: how far a result may be from the tool's (it rounds to the cent: 0.005), for every result or for
+   * each letter that is rounded ({ BMR: 0.5 }). A result with none agrees to 9 digits.
+   */
+  within?: number | Record<string, number>;
   /** For the test: arguments to try, as well as the tool's own examples and others near them. */
   cases: Args[];
   /** For the test: false for arguments the formula does not cover (a rate of 0, which the tool works out another way). */
@@ -151,6 +164,8 @@ export interface Conversion {
   units?: { base: UnitWords; rows: (ConversionRun & { unit: UnitWords })[] };
   /** Every pair of a kind whose units do not start at the same zero (temperature), as rules. */
   rules?: UnitRelation[];
+  /** For a converter whose arguments fix neither a pair nor a kind: every kind of unit it converts, with the units of each. */
+  kinds?: { kind: string; units: UnitWords[] }[];
   /** Reads a run's `data`: the converted figure, and a note to put beside it (π/6 for 0.523599 rad). */
   read(data: unknown): { result: string; exact: boolean; note?: string };
 }
