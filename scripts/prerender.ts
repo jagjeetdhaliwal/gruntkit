@@ -15,7 +15,7 @@ import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, relatedTools, sectionLink } from '../web/src/related.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
-import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, snippet, LEAVES, sectionCount, sidebarHtml, totalCount, type Entry } from '../web/src/views.ts';
+import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, LEAVES, TITLE_LIMIT, sectionCount, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
 /** A capital first letter, unless upper-casing would change the letter itself: ß becomes SS, so "ß becomes SS" stays. */
@@ -62,7 +62,11 @@ for (const id of [...tools.map((tool) => tool.id), ...apps.map((app) => app.id)]
 interface Page {
   path: string;
   title: string;
+  /** The page's plain name, where it differs from the title (a tool page's title says more than its name). */
+  name?: string;
   description: string;
+  /** What the short description ends by saying, when there is room (see snippet): tool pages only. */
+  tagline?: Tagline;
   body: string;
   /** The breadcrumb after "Home". */
   trail?: [string, string?][];
@@ -93,12 +97,11 @@ const ldScript = (data: object) => `<script type="application/ld+json">${JSON.st
 
 const sidebar = sidebarHtml();
 
-function page({ path, title, description, body, trail = [], index = true, app, ld, canonical }: Page): string {
+function page({ path, title, name = unbranded(title), description, tagline, body, trail = [], index = true, app, ld, canonical }: Page): string {
   const url = `${SITE}/${path}`;
   // A page that repeats another (an alias with its target's name) describes the original in its structured data.
   const subject = canonical ?? url;
-  const short = snippet(description);
-  const name = title.replace(/ · Gruntkit$/, '');
+  const short = snippet(description, tagline);
   const crumbs = trail.length && index ? {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: [['Home', '/'] as [string, string?], ...trail].map(([label, href], i, all) => ({
@@ -109,7 +112,8 @@ function page({ path, title, description, body, trail = [], index = true, app, l
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Gruntkit">`,
     `<meta property="og:locale" content="en_GB">`,
-    `<meta property="og:title" content="${esc(path ? name : title)}">`,
+    // The title without the site's name, which og:site_name gives. (The structured data below keeps the plain name.)
+    `<meta property="og:title" content="${esc(path ? unbranded(title) : title)}">`,
     `<meta property="og:description" content="${esc(short)}">`,
     `<meta property="og:url" content="${esc(canonical ?? url)}">`,
     ...(index ? [
@@ -312,11 +316,21 @@ const add = (entry: Page) => {
   pages.set(entry.path, entry);
 };
 
+/**
+ * The title and short description of a tool, app or alias page, as main.ts sets them in the browser (views.ts has
+ * the rules). Only a tool that works on the visitor's own files says "No Upload"; an app says nothing about what it
+ * takes in, so its page makes no claim about files.
+ */
+const searchResult = (name: string, target: Tool | WebApp): Pick<Page, 'title' | 'name' | 'tagline'> => {
+  const localFiles = 'params' in target && worksOnLocalFiles(target.params);
+  return { title: pageTitle(name, localFiles), name, tagline: localFiles ? 'local' : 'plain' };
+};
+
 for (const tool of tools) {
-  add({ path: tool.id, kind: 'tool', title: `${tool.name} · Gruntkit`, description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
+  add({ path: tool.id, kind: 'tool', ...searchResult(tool.name, tool), description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
 }
 for (const app of apps) {
-  add({ path: app.id, kind: 'app', title: `${app.name} · Gruntkit`, description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
+  add({ path: app.id, kind: 'app', ...searchResult(app.name, app), description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
 }
 for (const alias of aliases) {
   const target = alias.app ? apps.find((app) => app.id === alias.target) : tools.find((tool) => tool.id === alias.target);
@@ -327,7 +341,7 @@ for (const alias of aliases) {
   // An alias with the same name and no preset is the same page as its target: say so to search engines.
   const same = !alias.preset && alias.name === target.name;
   add({
-    path: alias.id, kind: 'alias', title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
+    path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
     body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, alias.preset ? target.id : alias.id, note),
   });
@@ -336,7 +350,7 @@ for (const alias of aliases) {
 // One page per section, with its tools grouped by job.
 for (const section of SECTIONS) {
   add({
-    path: section.slug, kind: 'page', title: `${section.heading} · Gruntkit`, description: `${section.blurb} ${sectionCount(section)} free tools that run in your browser.`,
+    path: section.slug, kind: 'page', title: sectionTitle(section), description: sectionDescription(section),
     trail: [[section.title]], body: categoryHtml(section, lookup),
     // The list says how many tools the page holds and names only the featured pair: every tool is a link in the
     // page itself, and written out here as well the list was a quarter of a large section's HTML.
@@ -348,14 +362,17 @@ for (const section of SECTIONS) {
 }
 
 const homeDescription = template.match(/<meta name="description" content="([^"]*)">/)![1]!;
-writeFileSync(new URL('index.html', dist), page({
+// The browser sets the same words when the home page is reached from another page (see HOME_DESCRIPTION).
+if (homeDescription !== esc(HOME_DESCRIPTION)) throw new Error('prerender: the description in web/index.html and HOME_DESCRIPTION in web/src/views.ts differ');
+const home: Page = {
   path: '', title: homeTitle(), description: homeDescription, body: homeHtml(lookup),
   ld: [
     // The npm package is the one other place Gruntkit is published under its own name.
     { ...publishedBy, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit'] },
     { ...partOfSite, description: homeDescription, publisher: { '@id': ORGANIZATION_ID } },
   ],
-}));
+};
+writeFileSync(new URL('index.html', dist), page(home));
 const prose = (title: string, lede: string, rest = '') => `<div class="prose"><div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>${rest}</div>`;
 add({
   path: 'agents', kind: 'page', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
@@ -374,15 +391,23 @@ add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
 writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
 
-// Every page carries a title and a search snippet of its own.
+// Every page carries a title and a search snippet of its own. The title fits what a search result shows (the
+// rules in views.ts drop words before they would let one run over, so a longer title means a name over the limit),
+// and the snippet is whole sentences: never cut off with "…", never over the limit.
 const listedPages = [...pages.values()].filter((entry) => entry.index !== false && !entry.canonical);
 const seen = new Map<string, string>();
 for (const entry of listedPages) {
   const other = seen.get(entry.title);
   if (other) throw new Error(`prerender: /${entry.path} and /${other} share the title "${entry.title}"`);
   seen.set(entry.title, entry.path);
-  if (entry.title.length > 70) throw new Error(`prerender: the title of /${entry.path} is over 70 characters`);
-  if (snippet(entry.description).length > 160) throw new Error(`prerender: the description of /${entry.path} is over 160 characters`);
+  if (entry.title.length > TITLE_LIMIT) throw new Error(`prerender: the title of /${entry.path} is over ${TITLE_LIMIT} characters: "${entry.title}"`);
+}
+// The home page's title is its own (homeTitle), but its description is held to the same rules.
+for (const entry of [home, ...listedPages]) {
+  const short = snippet(entry.description, entry.tagline);
+  if (short.length > DESCRIPTION_LIMIT) throw new Error(`prerender: the description of /${entry.path} is over ${DESCRIPTION_LIMIT} characters: "${short}"`);
+  if (short.endsWith('…')) throw new Error(`prerender: the description of /${entry.path} is cut off with "…": "${short}"`);
+  if (!ENDS_A_SENTENCE.test(short)) throw new Error(`prerender: the description of /${entry.path} does not end a sentence: "${short}"`);
 }
 
 // Sitemaps. sitemap.xml is the whole list in one file, as it has always been: robots.txt names it, and it is what

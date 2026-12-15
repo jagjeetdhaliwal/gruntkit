@@ -47,6 +47,13 @@ let go: (path: string) => void = (path) => location.assign(path);
 export const setNavigator = (fn: (path: string) => void): void => { go = fn; };
 export const navigate = (path: string): void => go(path);
 
+// The page's name with the site's ("Countdown Timer · Gruntkit"), kept beside the longer <title> written for search
+// results: a timer puts its countdown in front of this, so a tab reads "00:40 · Countdown Timer · Gruntkit".
+let named = '';
+/** Set by main.ts with each page's title. */
+export const setNamedTitle = (title: string): void => { named = title; };
+export const namedPageTitle = (): string => named || document.title;
+
 // A file chosen on the home page, handed to the tool picked for it. It stays in
 // memory: it is never put in the address or stored.
 let handoff: { id: string; file: File } | undefined;

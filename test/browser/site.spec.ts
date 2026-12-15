@@ -704,7 +704,8 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
     await expect(built.locator('.tool-head .lede'), path).toBeVisible();
     await expect(built.locator('.tool-head + .load-failed'), path).toHaveCount(1);
     await expect(built.locator('.related-list a').first(), path).toBeVisible();
-    await expect(page, path).toHaveTitle(`${name} · Gruntkit`);
+    // The title the page was built with (none of the three works on files, so each has the plain wording).
+    await expect(page, path).toHaveTitle(`${name} – Free Online · Gruntkit`);
   }
   await expect(page.locator('main > .prerendered #details')).toContainText('Options');
   // From there to another tool: the first tool's page is not left under the second tool's address.
