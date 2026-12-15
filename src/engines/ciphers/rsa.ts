@@ -1,4 +1,6 @@
+import { UnsupportedError } from '../../errors.ts';
 import { ToolError, type Engine } from '../../registry.ts';
+import { derKeyProblem, isUnsupported, NO_REASON, rsaModulusBits } from '../auth/key-problems.ts';
 import { normaliseBlock, parsePem, type ParsedKey } from '../auth/keys.ts';
 
 // RSA through Web Crypto: OAEP for encryption, PKCS #1 v1.5 or PSS for signatures.
@@ -6,6 +8,19 @@ import { normaliseBlock, parsePem, type ParsedKey } from '../auth/keys.ts';
 
 const HASHES = ['SHA-256', 'SHA-384', 'SHA-512', 'SHA-1'] as const;
 const HASH_BYTES: Record<string, number> = { 'SHA-1': 20, 'SHA-256': 32, 'SHA-384': 48, 'SHA-512': 64 };
+// The DigestInfo that PKCS #1 v1.5 puts in front of the hash it signs (RFC 8017 section 9.2).
+const DIGEST_INFO_BYTES: Record<string, number> = { 'SHA-1': 15, 'SHA-256': 19, 'SHA-384': 19, 'SHA-512': 19 };
+
+/**
+ * The fewest bits a key may have for the padding and the hash to fit in it at all (RFC 8017): OAEP needs
+ * 2 hashes and 2 bytes, PKCS #1 v1.5 the DigestInfo, the hash and 11 bytes, PSS (salt as long as the hash)
+ * 2 hashes and 2 bytes in one bit less than the key. Web Crypto fails these with an error that says nothing.
+ */
+function leastBits(padding: 'oaep' | 'pkcs1' | 'pss', hash: string): number {
+  const h = HASH_BYTES[hash]!;
+  const bytes = padding === 'pkcs1' ? h + DIGEST_INFO_BYTES[hash]! + 11 : 2 * h + 2;
+  return (bytes - 1) * 8 + (padding === 'pss' ? 2 : 1);
+}
 
 const toBase64 = (bytes: Uint8Array) => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
 
@@ -46,12 +61,22 @@ export const rsaTool: Engine = {
   },
   async run({ action, input, key, scheme, hash, signature }) {
     const text = String(input);
+    const encrypts = action === 'encrypt' || action === 'decrypt';
+    const label = encrypts ? `RSA-OAEP with ${hash}` : `${scheme === 'pss' ? 'RSA-PSS' : 'RSA PKCS #1 v1.5'} with ${hash}`;
+    let parsed: ParsedKey | undefined;
+    /** The key for this action, refused here if it is too short for the padding and hash to fit. */
+    const keyFor = (wantPrivate: boolean): ParsedKey => {
+      const found = (parsed = rsaKey(key, wantPrivate, action));
+      const bits = rsaModulusBits(found.der, found.format);
+      const least = leastBits(encrypts ? 'oaep' : scheme, hash);
+      if (bits !== undefined && bits < least) throw new ToolError(`A ${bits}-bit RSA key is too short for ${label}, which needs a key of at least ${least} bits; use a longer key${hash === 'SHA-1' ? '' : ' or a shorter hash'}`);
+      return found;
+    };
     try {
       if (action === 'encrypt' || action === 'decrypt') {
         const params: RsaHashedImportParams = { name: 'RSA-OAEP', hash };
         if (action === 'encrypt') {
-          const parsed = rsaKey(key, false, 'encrypt');
-          const publicKey = await publicFrom(parsed, params, 'encrypt');
+          const publicKey = await publicFrom(keyFor(false), params, 'encrypt');
           const modulusBytes = ((publicKey.algorithm as RsaHashedKeyAlgorithm).modulusLength) / 8;
           const room = modulusBytes - 2 * HASH_BYTES[hash]! - 2;
           const message = new TextEncoder().encode(text);
@@ -59,8 +84,7 @@ export const rsaTool: Engine = {
           const out = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, message));
           return { text: toBase64(out), data: { action, algorithm: `RSA-OAEP with ${hash}`, keyBits: modulusBytes * 8, bytes: out.length } };
         }
-        const parsed = rsaKey(key, true, 'decrypt');
-        const privateKey = await crypto.subtle.importKey('pkcs8', parsed.der, params, false, ['decrypt']);
+        const privateKey = await crypto.subtle.importKey('pkcs8', keyFor(true).der, params, false, ['decrypt']);
         let plain: ArrayBuffer;
         try {
           plain = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, fromBase64(text, 'ciphertext'));
@@ -75,20 +99,23 @@ export const rsaTool: Engine = {
       const params: RsaHashedImportParams = { name, hash };
       const algorithm = scheme === 'pss' ? { name, saltLength: HASH_BYTES[hash]! } : { name };
       const message = new TextEncoder().encode(text);
-      const label = `${scheme === 'pss' ? 'RSA-PSS' : 'RSA PKCS #1 v1.5'} with ${hash}`;
       if (action === 'sign') {
-        const parsed = rsaKey(key, true, 'sign');
-        const privateKey = await crypto.subtle.importKey('pkcs8', parsed.der, params, false, ['sign']);
+        const privateKey = await crypto.subtle.importKey('pkcs8', keyFor(true).der, params, false, ['sign']);
         const out = new Uint8Array(await crypto.subtle.sign(algorithm, privateKey, message));
         return { text: toBase64(out), data: { action, algorithm: label, bytes: out.length } };
       }
       if (String(signature).trim() === '') throw new ToolError('Paste the signature to verify (Base64 or hex)');
-      const publicKey = await publicFrom(rsaKey(key, false, 'verify'), params, 'verify');
+      const publicKey = await publicFrom(keyFor(false), params, 'verify');
       const valid = await crypto.subtle.verify(algorithm, publicKey, fromBase64(signature, 'signature'), message);
       return { text: valid ? `Valid: the signature matches this message and key (${label}).` : `Invalid: the signature does not match this message and key (${label}).`, data: { action, valid, algorithm: label } };
     } catch (error) {
       if (error instanceof ToolError) throw error;
-      throw new ToolError(`The RSA key could not be used: ${(error as Error).message}`);
+      // Web Crypto's own message differs in every engine (Chrome's is empty) and never says what is wrong, so
+      // the key is read here for the cause (see key-problems.ts), and a fixed sentence stands in when none is found.
+      if (isUnsupported(error)) throw new UnsupportedError(`Web Crypto in this browser or runtime does not support ${label}`);
+      let why: string | undefined;
+      try { why = parsed && derKeyProblem(parsed.der, parsed.format, parsed.kind); } catch { /* the fixed sentence */ }
+      throw new ToolError(`The RSA key could not be used to ${action}: ${why ?? NO_REASON}`);
     }
   },
 };

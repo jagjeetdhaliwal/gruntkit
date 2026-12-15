@@ -1,7 +1,7 @@
 import { steganography } from '../engines/ciphers/stego.ts';
 import { addFixture, fixtures } from './fixtures.ts';
 import { ADA_FINGERPRINT, ADA_PRIVATE, ADA_PUBLIC, GPG_CLEARSIGNED, GPG_DETACHED, GPG_MESSAGE, GPG_SYMMETRIC } from './pgp-keys.ts';
-import { RSA_CIPHERTEXT, RSA_PRIVATE, RSA_PUBLIC, RSA_SIGNATURE } from './rsa-keys.ts';
+import { RSA_512_PUBLIC, RSA_CIPHERTEXT, RSA_NOT_A_KEY, RSA_PRIVATE, RSA_PUBLIC, RSA_SIGNATURE } from './rsa-keys.ts';
 import type { Examples } from './types.ts';
 
 // Cipher vectors come from the classic textbook examples (ATTACKATDAWN with LEMON,
@@ -107,6 +107,8 @@ export const ciphersExamples: Examples = {
     { title: 'a changed message fails', args: { action: 'verify', input: 'hullo', key: RSA_PUBLIC, signature: RSA_SIGNATURE }, expect: { data: { valid: false } } },
     { title: 'encrypt (randomised, so only its shape is fixed)', args: { action: 'encrypt', input: 'hi', key: RSA_PUBLIC }, expect: { matches: '^[A-Za-z0-9+/]{342}==$', data: { keyBits: 2048, bytes: 256 } } },
     { title: 'signing needs the private key', args: { action: 'sign', input: 'hi', key: RSA_PUBLIC }, expect: { error: 'you need the private key' } },
+    { title: 'a key too short for the padding and hash', args: { action: 'encrypt', input: 'hi', key: RSA_512_PUBLIC, hash: 'SHA-512' }, expect: { error: 'A 512-bit RSA key is too short for RSA-OAEP with SHA-512, which needs a key of at least 1033 bits; use a longer key or a shorter hash' } },
+    { title: 'a PUBLIC KEY block that does not hold an RSA key', args: { action: 'encrypt', input: 'hi', key: RSA_NOT_A_KEY }, expect: { error: 'The RSA key could not be used to encrypt: the key inside it is not an RSA public key (a SEQUENCE of two INTEGERs: the modulus and the public exponent)' } },
   ],
   'pgp-encrypt': [
     { title: 'decrypt a message GnuPG encrypted to the key', args: { action: 'decrypt', input: GPG_MESSAGE, privateKey: ADA_PRIVATE, passphrase: 'correct horse' }, expect: { text: 'Meet at noon.' }, source: 'gpg --encrypt' },

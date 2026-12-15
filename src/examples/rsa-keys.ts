@@ -41,6 +41,18 @@ DZf4O8GtJmdAg4cXRifvgPbzIxyJ+aUQ2EEW/oP/sF/dsfa+MQuED2wFahiPh37x
 AGN1h4exIX00pMCCxB9uQQ==
 -----END PRIVATE KEY-----`;
 
+// A 512-bit public key, too short for most of what the tool does, and a PUBLIC KEY block that says it is RSA
+// but holds ten bytes that are no key. Both are for the examples of what the tool refuses.
+export const RSA_512_PUBLIC = `-----BEGIN PUBLIC KEY-----
+MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBALTctqNr8o4nhHSiM3zZ+1cfxhRvY48a
+AhmD1eIcxc/omlzBEqvSjda12T8/A5uiPRUKi2fgsl3YiLBlNF9eLi0CAwEAAQ==
+-----END PUBLIC KEY-----
+`;
+export const RSA_NOT_A_KEY = `-----BEGIN PUBLIC KEY-----
+MBwwDQYJKoZIhvcNAQEBBQADCwAECAECAwQFBgcI
+-----END PUBLIC KEY-----
+`;
+
 export const RSA_CIPHERTEXT = 'OKetDS1aGJUrQONjIUH3gFrotuIvNHAHcDNib94gEThov3bxKxEKPpZWREFyOB9WS5q56K+ScnN/Z0B98NWbwVOhg/ovQkYCy36ZuYmtfmXOb8Fyevl5ai9Y2Dq/BHfRqm/yA0xYKg1qMfX8Ty86ATwxTMHczRVE6fRJsqnIw2u0bFWlT+Oi31rXrzwoAgIMCUIxIQMoqpGJyrILXwUQaHKNcCN/oVkG1DDlk51/7GHq+RIDiiW8OPi5Q1uIABxiqEgeXcszvgfoy7jZn9cRt/vntNBSK8vZsrM6GHBhDQKma6rlttDdVZyC3bwaHPQQQihi1k7LIf2p/Tr5u/ZkaA==';
 
 export const RSA_SIGNATURE = 'DvjMZ+1IfT8OYnM/KEfJepQEimqp/RVeRbt1CEhUsZCUufWWrGswt5UeyCg0fXa4FyQJbwCdenx7BUF8eM2K7ZwHtNkzkv1M+o0FzgCUEyHoL/j+IoiI6EfNUnUm40iP4CDxaGBLZdyYK1VyEfgtlKOHO1uTG6maI1uf6sSc/0xs+mTX/0oeSqGPa6FRK+z/SDePBTlMORRSYJAUv61hncCakindO+55EVUVB7JiO8KqVBWZXzLOQyL+JZ48vIy5bXJi8EYMSXLjlYL/r+jB4AlmibioDj3+bLdIw3jjHobppyMAwjhumkWbVr4NG2xIgtM94whAuqnrr/G/S61muQ==';

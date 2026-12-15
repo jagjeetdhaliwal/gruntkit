@@ -5,6 +5,7 @@ import {
   publicJwkOfPrivate, readSignedData, readTimestamp, signedAttributesInput, signedBySelf, verifyWith, type SigningKey,
 } from './cms.ts';
 import { Asn1Error, commonName, concat, content, formatName, namesSelfIssued, octets, parseDer, raw, readCertificate, readTime, toHex, type Certificate } from './der.ts';
+import { isUnsupported, spkiKeyProblem } from '../auth/key-problems.ts';
 import { checkNumber, describeFile, embedImage, inputPdf, loadPdf, pageView, pdfFile, plural, round2, stem, walkDicts } from './util.ts';
 
 // PDF digital signatures (PAdES-style): signing with a certificate the caller supplies or a
@@ -622,6 +623,19 @@ interface Report {
   problems: string[];
 }
 
+/**
+ * Why Web Crypto would not check a signature, in fixed words. Its own message differs in every engine (Chrome's
+ * is often empty) and names no cause, so the signer's key is read for one (see auth/key-problems.ts).
+ */
+export function uncheckable(error: unknown, spki: Uint8Array | undefined): string {
+  if (isUnsupported(error)) return 'the signature could not be checked here: Web Crypto in this browser or runtime does not support the signer\'s key or signature algorithm';
+  let why: string | undefined;
+  try { why = spki && spkiKeyProblem(spki); } catch { /* the fixed sentence */ }
+  return why
+    ? `the signature could not be checked, because the key in the signer's certificate cannot be used: ${why}`
+    : 'the signature could not be checked: Web Crypto here refused the signer\'s key or the signature value, and nothing wrong was found in the way the key is written';
+}
+
 async function checkSignature(bytes: Uint8Array, found: FoundSignature, index: number): Promise<Report> {
   const { dict } = found;
   const subFilter = nameOfKey(dict, 'SubFilter');
@@ -741,7 +755,7 @@ async function checkSignature(bytes: Uint8Array, found: FoundSignature, index: n
     }
   } catch (error) {
     if (error instanceof UnsupportedAlgorithm || error instanceof Asn1Error) report.problems.push(`the signature could not be checked: ${error.message}`);
-    else if (error instanceof DOMException || error instanceof TypeError) report.problems.push(`the signature could not be checked here (${(error as Error).message})`);
+    else if (error instanceof DOMException || error instanceof TypeError) report.problems.push(uncheckable(error, cert?.spki));
     else throw error;
   }
   if (cert && signingTime && !Number.isNaN(signingTime.getTime())) report.validAtSigningTime = signingTime >= cert.notBefore && signingTime <= cert.notAfter;

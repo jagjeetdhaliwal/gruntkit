@@ -120,8 +120,9 @@ export async function verifyWith(spki: Uint8Array, algorithm: Asn1, digestHash: 
   const keyOid = readOid(child(keyAlgorithm, 0, 'key algorithm id'));
   const fixed = SIGNATURE_HASH[algOid];
   if (algOid === OID.ed25519) {
-    const key = await subtle().importKey('spki', buf(spki), { name: 'Ed25519' }, false, ['verify']).catch(() => {
-      throw new UnsupportedAlgorithm('Ed25519 is not supported by this environment\'s Web Crypto');
+    // Only an engine with no Ed25519 at all says NotSupportedError; a key it will not take is a different failure.
+    const key = await subtle().importKey('spki', buf(spki), { name: 'Ed25519' }, false, ['verify']).catch((error: unknown) => {
+      throw (error as { name?: unknown } | undefined)?.name === 'NotSupportedError' ? new UnsupportedAlgorithm('Ed25519 is not supported by this environment\'s Web Crypto') : error;
     });
     return subtle().verify({ name: 'Ed25519' }, key, buf(signature), buf(data));
   }
