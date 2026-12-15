@@ -121,8 +121,9 @@ test('links inside the site change the page without reloading it, and back and f
 
 test('preset links and the "Also called" line are the same before and after the page script runs', async ({ page, request }) => {
   // Two tools with presets, an app with presets, two preset pages (one of an app), a page under another name,
-  // a tool without presets and two section pages.
-  const paths = ['/weight-converter', '/audio-converter', '/timer', '/lbs-to-kg', '/5-minute-timer', '/json-formatter', '/image-crop', '/numbers', '/audio-video'];
+  // a tool without presets, two section pages, and a tool and an app whose line is made from search words.
+  const paths = ['/weight-converter', '/audio-converter', '/timer', '/lbs-to-kg', '/5-minute-timer', '/json-formatter', '/image-crop', '/numbers', '/audio-video',
+    '/eml-to-pdf', '/ruler', '/horsepower-torque'];
   for (const path of paths) {
     const built = await (await request.get(path)).text();
     await openPage(page, path);
@@ -153,6 +154,11 @@ test('preset links and the "Also called" line are the same before and after the 
   await expect(page.locator('.tool-intro > *')).toHaveText(['JSON Format', /^Pretty-print JSON/, 'Also called: JSON Formatter, JSON Beautifier.']);
   await expect(page.locator('.also-called a')).toHaveCount(0);
   await expect(page.locator('.presets a')).toHaveText(['JSON Sort Keys']);
+  // Search words are written as names, in the site's own spelling, by the page script as by the pre-built page.
+  await openPage(page, '/eml-to-pdf');
+  await expect(page.locator('.also-called')).toHaveText('Also called: MSG to PDF Converter, EML to PDF, Outlook to PDF.');
+  await openPage(page, '/horsepower-torque');
+  await expect(page.locator('.also-called')).toHaveText('Also called: hp to Torque, Torque to Horsepower, kW to Nm.');
 
   // A preset page links the other presets of its tool and not itself, reached without a reload; it has no "Also called".
   await openPage(page, '/weight-converter');

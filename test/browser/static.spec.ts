@@ -310,11 +310,18 @@ test('a tool or app page says what else it is called, in plain text, and a page 
   // The names of the pages that are only another name for the tool, straight after the intro.
   expect(read('json-format.html')).toMatch(/<p class="lede">[^<]*<\/p><p class="note also-called">Also called: JSON Formatter, JSON Beautifier\.<\/p><\/div>/);
   expect(unescape(line('text-stats.html')!)).toBe('Also called: Word Counter, Character Counter, Line Counter.');
-  // Search words that read as a name, spelt as the page spells them; a name with a comma makes the list use semicolons.
-  expect(unescape(line('audio-joiner.html')!)).toBe('Also called: join audio, merge audio, mp3 joiner.');
+  // Search words that read as a name, written as one in the spelling the site's names and intros use; a name with
+  // a comma makes the list use semicolons.
+  expect(unescape(line('audio-joiner.html')!)).toBe('Also called: Join Audio, Merge Audio, MP3 Joiner.');
+  expect(unescape(line('eml-to-pdf.html')!)).toBe('Also called: MSG to PDF Converter, EML to PDF, Outlook to PDF.');
   expect(unescape(line('image-to-png.html')!)).toContain('JPEG to PNG');
   expect(unescape(line('statistics-calculator.html')!)).toBe('Also called: Standard Deviation Calculator; Mean, Median and Mode Calculator.');
-  expect(unescape(line('timer.html')!)).toBe('Also called: Online Timer, egg timer.');
+  expect(unescape(line('timer.html')!)).toBe('Also called: Online Timer, Egg Timer.');
+  // Units keep the lower case the names give them (cm to Inches Converter), an app's line as much as a tool's.
+  expect(unescape(line('ruler.html')!)).toBe('Also called: Online Ruler, Actual Size Ruler, cm Ruler, Inch Ruler, mm Ruler.');
+  // The same conversion the other way round is another job: "spaces to tabs" is not what Tabs to Spaces Converter is called.
+  expect(line('tabs-to-spaces.html')).toBeUndefined();
+  expect(unescape(line('csv-to-geojson.html')!)).toBe('Also called: Excel to Map.');
   // Search words that name a subject or a feature (crop, aspect ratio, 16:9) are not names: no line at all.
   expect(line('image-crop.html')).toBeUndefined();
   let withLine = 0;

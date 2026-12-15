@@ -1,15 +1,31 @@
 // What a page links to beside its own tool: the preset pages of that tool, and the other names it is known by
 // (web/src/related.ts). The pre-built pages and the live ones both draw from these.
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { after, before, test } from 'node:test';
+import { createServer, type ViteDevServer } from 'vite';
 import { aliases } from '../src/aliases.ts';
 import { placeOf } from '../src/taxonomy.ts';
 import { tools } from '../src/tools.ts';
-import { alsoCalled, presetLinks, presetsOf } from '../web/src/related.ts';
+import { alsoCalled, presetLinks, presetsOf, writtenAsName } from '../web/src/related.ts';
 
-const byId = new Map(tools.map((tool) => [tool.id, tool]));
+interface Page { id: string; name: string; description: string; keywords: readonly string[] }
+// As on the site, a page is a tool or a browser app. The apps can only be loaded through Vite, as scripts/prerender.ts
+// does; how a word is written is read from the names and intros of them all.
+const byId = new Map<string, Page>(tools.map((tool) => [tool.id, tool]));
+let server: ViteDevServer;
+let pages: Page[] = [];
+before(async () => {
+  server = await createServer({ root: 'web', logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' });
+  const { apps } = (await server.ssrLoadModule('/src/apps/index.ts')) as { apps: { id: string; name: string; description: string; keywords?: string[] }[] };
+  for (const app of apps) byId.set(app.id, { id: app.id, name: app.name, description: app.description, keywords: app.keywords ?? [] });
+  pages = [...byId.values()];
+});
+after(() => server?.close());
+
 const find = (id: string) => byId.get(id);
 const also = (id: string) => alsoCalled(byId.get(id)!, find);
+/** A search word as the page's line would write it. */
+const written = (id: string, keyword: string) => writtenAsName(keyword, byId.get(id)!, find);
 const lower = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 test('a tool lists every preset page of its own, and each preset page lists the others', () => {
@@ -44,13 +60,126 @@ test('the other names of a tool: its alias names first, then the search words th
   assert.deepEqual(also('json-format'), ['JSON Formatter', 'JSON Beautifier']);
   assert.deepEqual(also('text-stats'), ['Word Counter', 'Character Counter', 'Line Counter']);
   // A search word ending in what the tool is, a conversion, and another verb with the words of the tool's names.
-  assert.deepEqual(also('big-number-calculator'), ['large number calculator', 'exact calculator']);
-  assert.deepEqual(also('audio-joiner'), ['join audio', 'merge audio', 'mp3 joiner']);
+  assert.deepEqual(also('big-number-calculator'), ['Large Number Calculator', 'Exact Calculator']);
+  assert.deepEqual(also('audio-joiner'), ['Join Audio', 'Merge Audio', 'MP3 Joiner']);
   // Written as the page writes it: JPEG and PNG have capitals there.
   assert.equal(also('image-to-png').at(-1), 'JPEG to PNG');
-  assert.deepEqual(also('feet-inches-to-cm'), ['height converter', 'ft in to cm']);
+  assert.deepEqual(also('feet-inches-to-cm'), ['Height Converter', 'ft in to cm']);
+  // A browser app has its line too.
+  assert.deepEqual(also('timer'), ['Online Timer', 'Egg Timer']);
   // No more than six.
-  for (const tool of tools) assert.ok(alsoCalled(tool, find).length <= 6, tool.id);
+  for (const page of pages) assert.ok(alsoCalled(page, find).length <= 6, page.id);
+});
+
+test('a search word is written as a name, in the spelling the site\'s own names and intros use', () => {
+  // Beside a real name (MSG to PDF Converter) a search word reads the same way.
+  assert.deepEqual(also('eml-to-pdf'), ['MSG to PDF Converter', 'EML to PDF', 'Outlook to PDF']);
+  assert.deepEqual(also('team-generator'), ['Random Group Generator', 'Split Groups', 'Group Maker']);
+  assert.deepEqual(also('odt-to-docx'), ['ODT to Word Converter', 'LibreOffice to Word', 'OpenDocument to DOCX']);
+  // As the names of the site's pages write a word: Excel and Word as words, XLSX and EML in capitals.
+  assert.equal(written('json-to-excel', 'json array to excel'), 'JSON Array to Excel');
+  assert.equal(written('json-to-excel', 'json to xlsx'), 'JSON to XLSX');
+  assert.equal(written('image-crop', 'wav to mp4'), 'WAV to MP4');
+  // As the page itself writes it, where that has a capital: vCard, iPhone, kW and Nm.
+  assert.equal(written('csv-to-vcf', 'csv to vcard'), 'CSV to vCard');
+  assert.equal(written('horsepower-torque', 'kw to nm'), 'kW to Nm');
+  // Small words stay small between others, and have their capital in front or joined to another word.
+  assert.equal(written('add-prefix-suffix', 'add text to each line'), 'Add Text to Each Line');
+  assert.equal(written('pdf-split-in-half', 'cut page in half'), 'Cut Page in Half');
+  assert.equal(written('docx-to-text', 'extract text from word'), 'Extract Text from Word');
+  assert.equal(written('git-diff-viewer', 'side by side diff'), 'Side by Side Diff');
+  assert.equal(written('image-crop', 'words per minute test'), 'Words per Minute Test');
+  assert.equal(written('image-crop', 'to do list maker'), 'To Do List Maker');
+  assert.equal(written('image-crop', 'pdf/a converter'), 'PDF/A Converter');
+  // Units and pieces of code are in lower case wherever the names write them so, in front too.
+  assert.equal(written('steps-to-distance', 'steps to km'), 'Steps to km');
+  assert.equal(written('ruler', 'cm ruler'), 'cm Ruler');
+  assert.equal(written('jq-playground', 'jq tester'), 'jq Tester');
+  assert.equal(written('image-crop', 'kebab-case converter'), 'kebab-case Converter');
+  assert.equal(written('image-crop', 'px to rem'), 'px to rem');
+  assert.equal(written('blood-sugar-converter', 'mmol to mg/dl'), 'mmol to mg/dL');
+  // But one name in lower case does not outweigh the same word with its capital elsewhere (Sentence case, docker run to Compose).
+  assert.equal(written('image-crop', 'title case converter'), 'Title Case Converter');
+  assert.equal(written('image-crop', 'docker file checker'), 'Docker File Checker');
+  // A symbol is written as the page or the intros write it; a number keeps its unit, and marks are left alone.
+  assert.equal(written('horsepower-torque', 'hp to torque'), 'hp to Torque');
+  assert.equal(written('engine-displacement', 'engine cc calculator'), 'Engine cc Calculator');
+  assert.equal(written('refresh-rate-test', '144hz test'), '144Hz Test');
+  assert.equal(written('image-compress-to-size', 'compress to 50kb'), 'Compress to 50KB');
+  assert.equal(written('video-to-vertical', '16:9 to 9:16'), '16:9 to 9:16');
+  assert.equal(written('file-joiner', 'merge .001'), 'Merge .001');
+  assert.equal(written('image-crop', '1080p video maker'), '1080p Video Maker');
+  assert.equal(written('image-crop', 'e.g. test'), 'e.g. Test');
+  // Abbreviations: from the intros (API), a file extension written there with its dot (.docx), letters with a
+  // number, two letters, a symbol no page writes, and three letters alone on one side of a conversion.
+  assert.equal(written('json-to-excel', 'api response to excel'), 'API Response to Excel');
+  assert.equal(written('docx-to-text', 'docx to txt'), 'DOCX to TXT');
+  assert.equal(written('gamepad-tester', 'ps5 controller test'), 'PS5 Controller Test');
+  assert.equal(written('audio-metadata-editor', 'id3 tag editor'), 'ID3 Tag Editor');
+  assert.equal(written('og-preview', 'og preview'), 'OG Preview');
+  assert.equal(written('x509-decoder', 'ssl certificate decoder'), 'SSL Certificate Decoder');
+  assert.equal(written('step-to-glb', 'igs to stl'), 'IGS to STL');
+  assert.equal(written('image-crop', 'bug tracker'), 'Bug Tracker');
+  assert.equal(written('image-crop', 'do not track checker'), 'Do Not Track Checker');
+  assert.equal(written('climbing-grade-converter', 'v scale to font'), 'V Scale to Font');
+  // FIT and STEP are file types in some names and plain words in most intros: the file type only on its own pages.
+  assert.equal(written('square-image-no-crop', 'fit to square'), 'Fit to Square');
+  assert.equal(written('drum-machine', 'step sequencer'), 'Step Sequencer');
+  assert.equal(written('step-viewer', 'step file viewer'), 'STEP File Viewer');
+  // A plural of what is written in capitals, and the few spellings no page shows.
+  assert.equal(written('image-crop', 'merge pdfs'), 'Merge PDFs');
+  assert.equal(written('image-crop', 'steps to miles'), 'Steps to Miles');
+  assert.equal(written('uuid-decoder', 'guid decoder'), 'GUID Decoder');
+  assert.equal(written('sql-insert-to-csv', 'mysqldump to csv'), 'mysqldump to CSV');
+
+  // On every page: a name from a search word has no word left in lower case but a small word after the first,
+  // or a word that some name or intro on the site writes in lower case just so (cm, jq, fps, hp).
+  const texts = [...pages.flatMap((page) => [page.name, page.description]), ...aliases.map((alias) => alias.name)].join(' ');
+  const seen = new Set(texts.split(/[^\p{L}\p{N}]+/u));
+  const small = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'into', 'of', 'on', 'or', 'per', 'the', 'to', 'vs', 'with']);
+  let fromSearchWords = 0;
+  for (const page of pages) {
+    const real = new Set(aliases.filter((alias) => alias.target === page.id).map((alias) => alias.name));
+    for (const name of alsoCalled(page, find)) {
+      if (real.has(name)) continue;
+      fromSearchWords += 1;
+      name.split(/\s+/).forEach((token, at) => {
+        for (const word of token.split(/[^\p{L}\p{N}]+/u).filter((part) => /^\p{Ll}/u.test(part))) {
+          assert.ok((at > 0 && small.has(word)) || seen.has(word) || word === 'mysqldump', `${page.id}: "${word}" in "${name}"`);
+        }
+      });
+      // And it is spelt the same whoever asks: the line holds what writtenAsName gives for one of the page's search words.
+      assert.ok(page.keywords.some((keyword) => writtenAsName(keyword, page, find) === name), `${page.id}: "${name}"`);
+    }
+  }
+  assert.ok(fromSearchWords > 400, `${fromSearchWords} names from search words`);
+});
+
+test('a conversion the other way round is not another name for the tool', () => {
+  // "spaces to tabs" under Tabs to Spaces Converter names another job; with nothing else to say there is no line.
+  assert.deepEqual(also('tabs-to-spaces'), []);
+  assert.deepEqual(also('pem-jwk-converter'), []);
+  assert.deepEqual(also('csv-to-geojson'), ['Excel to Map']);
+  assert.deepEqual(also('shapefile-to-geojson'), ['SHP to GeoJSON', 'GIS Converter']);
+  // The name's own direction is found among its other words (Hours and Minutes to Decimal, not "decimal to hours").
+  assert.deepEqual(also('hours-to-decimal'), ['Time to Decimal']);
+  // A tool that is no one-way conversion keeps both ways: its name gives neither.
+  assert.deepEqual(also('coordinate-converter').slice(0, 2), ['DMS to Decimal', 'Decimal to DMS']);
+  assert.deepEqual(also('color-convert'), ['Color Converter', 'Hex to RGB Converter', 'RGB to Hex Converter', 'Hex to CMYK Converter']);
+
+  // On every page: no name from a search word is the page's name, or one of its other names, turned round.
+  const sides = (name: string) => {
+    const words = lower(name).replace(/ (converter|calculator)$/, '').split(' to ');
+    return words.length === 2 ? words as [string, string] : undefined;
+  };
+  for (const page of pages) {
+    const real = aliases.filter((alias) => alias.target === page.id && !alias.preset).map((alias) => alias.name);
+    const given = [page.name, ...real].map(sides).filter((pair) => pair !== undefined);
+    for (const name of alsoCalled(page, find)) {
+      const pair = real.includes(name) ? undefined : sides(name);
+      if (pair) assert.ok(!given.some(([from, to]) => from === pair[1] && to === pair[0]), `${page.id}: "${name}"`);
+    }
+  }
 });
 
 test('what the name or intro already says, a subject, a question and the name of another page are left out', () => {
@@ -58,34 +187,34 @@ test('what the name or intro already says, a subject, a question and the name of
   assert.deepEqual(also('image-crop'), []);
   assert.deepEqual(also('pdf-merge'), []);
   // An alias with only the title's words (Password Checker for Password Strength Checker) adds nothing, and a question is no name.
-  assert.deepEqual(also('password-strength-checker'), ['Password Entropy Calculator', 'password strength test']);
+  assert.deepEqual(also('password-strength-checker'), ['Password Entropy Calculator', 'Password Strength Test']);
   // "fit to gpx" is the title again (FIT and TCX to GPX Converter); so is a search word that only adds "convert".
   assert.deepEqual(also('fit-to-gpx'), []);
   assert.ok(!also('docx-to-markdown').some((name) => /convert/.test(name)));
   // "remove pages" is in the intro ("Remove a page selection …"), plural or not.
   assert.deepEqual(also('pdf-delete-pages'), []);
   // "degrees to radians" and "radians to degrees" are preset pages of their own, linked from the page as presets.
-  assert.deepEqual(also('angle-converter'), ['deg to rad']);
+  assert.deepEqual(also('angle-converter'), ['Deg to Rad']);
   // A purpose is not a conversion (minutes to read), and a screen reader is not a checker.
   assert.ok(!also('pdf-reading-time').includes('minutes to read'));
   assert.ok(!also('pdf-accessibility-check').includes('screen reader'));
 
   // No name on any page is another page's name or address, and none repeats the page's own or another on the line.
   const owner = new Map<string, string>();
-  for (const tool of tools) { owner.set(lower(tool.name), tool.id); owner.set(lower(tool.id), tool.id); }
+  for (const page of pages) { owner.set(lower(page.name), page.id); owner.set(lower(page.id), page.id); }
   for (const alias of aliases) for (const text of [alias.name, alias.id]) owner.set(lower(text), alias.preset ? alias.id : alias.target);
-  let pages = 0;
-  for (const tool of tools) {
-    const names = alsoCalled(tool, find);
-    if (names.length) pages += 1;
-    assert.equal(new Set(names.map(lower)).size, names.length, `${tool.id}: no name twice`);
+  let withNames = 0;
+  for (const page of pages) {
+    const names = alsoCalled(page, find);
+    if (names.length) withNames += 1;
+    assert.equal(new Set(names.map(lower)).size, names.length, `${page.id}: no name twice`);
     for (const name of names) {
-      assert.equal(owner.get(lower(name)) ?? tool.id, tool.id, `${tool.id}: "${name}" is the page ${owner.get(lower(name))}`);
-      assert.notEqual(lower(name), lower(tool.name), tool.id);
-      assert.ok(!` ${lower(`${tool.name} . ${tool.description}`)} `.includes(` ${lower(name)} `), `${tool.id}: "${name}" is already on the page`);
+      assert.equal(owner.get(lower(name)) ?? page.id, page.id, `${page.id}: "${name}" is the page ${owner.get(lower(name))}`);
+      assert.notEqual(lower(name), lower(page.name), page.id);
+      assert.ok(!` ${lower(`${page.name} . ${page.description}`)} `.includes(` ${lower(name)} `), `${page.id}: "${name}" is already on the page`);
       // A single search word is a subject, never a name; only an alias's name may be one word.
-      if (!aliases.some((alias) => alias.target === tool.id && alias.name === name)) assert.ok(name.trim().split(/\s+/).length >= 2, `${tool.id}: "${name}"`);
+      if (!aliases.some((alias) => alias.target === page.id && alias.name === name)) assert.ok(name.trim().split(/\s+/).length >= 2, `${page.id}: "${name}"`);
     }
   }
-  assert.ok(pages > 300, `${pages} tools have other names`);
+  assert.ok(withNames > 400, `${withNames} tools and apps have other names`);
 });
