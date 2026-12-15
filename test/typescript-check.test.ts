@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
 import { formatDiagnostic } from '../src/engines/source/ts-check.ts';
@@ -24,7 +25,25 @@ const js59: Platform = {
     return checkWith(ts, (name) => readFile(new URL(name, libDir), 'utf8').catch(() => undefined), job);
   },
 };
-const leftovers = async () => (await readdir(tmpdir())).filter((name) => name.startsWith('gruntkit-tsc-'));
+/**
+ * Runs `work` with the system's temporary folder pointed at an empty one of the test's own, and gives what was left
+ * in it. The shared one cannot be counted before and after: another run of these tests on the same machine makes
+ * and removes folders of the same name there at the same moment, and a run that was stopped leaves one behind.
+ */
+async function leftBy<T>(work: () => Promise<T>): Promise<{ result: T; left: string[] }> {
+  const own = await mkdtemp(join(tmpdir(), 'gruntkit-test-tmp-'));
+  const keys = ['TMPDIR', 'TMP', 'TEMP'];
+  const saved = keys.map((key) => process.env[key]);
+  for (const key of keys) process.env[key] = own;
+  try {
+    assert.equal(tmpdir(), own);
+    const result = await work();
+    return { result, left: await readdir(own) };
+  } finally {
+    keys.forEach((key, i) => { if (saved[i] === undefined) delete process.env[key]; else process.env[key] = saved[i]; });
+    await rm(own, { recursive: true, force: true });
+  }
+}
 
 test('tsc output is read into file, line, column, code and message, with chained messages kept', () => {
   const output = [
@@ -47,18 +66,18 @@ test('without a compiler the tool reports that it is unsupported', async () => {
 });
 
 test('a .zip project is checked in a temporary folder that is removed afterwards', async () => {
-  const before = await leftovers();
   const zip = zipSync({
     'app/src/index.ts': strToU8("import { add } from './math';\nimport { missing } from '../../outside';\nexport const four: string = add(2, 2);\n"),
     'app/src/math.ts': strToU8('export const add = (a: number, b: number): number => a + b;\n'),
     'app/tsconfig.json': strToU8('{}'),
   });
-  const result = await runTool(tool, { files: [{ name: 'app.zip', type: 'application/zip', bytes: zip }] }, await nodePlatform());
+  const platform = await nodePlatform();
+  const { result, left } = await leftBy(() => runTool(tool, { files: [{ name: 'app.zip', type: 'application/zip', bytes: zip }] }, platform));
   const data = result.data as { errors: number; files: string[]; diagnostics: { file: string; code: string; line: number }[] };
   assert.deepEqual(data.files, ['src/index.ts', 'src/math.ts']);
   // An import that climbs out of the project is never followed onto the disk.
   assert.deepEqual(data.diagnostics.map((d) => `${d.file}:${d.line} ${d.code}`), ['src/index.ts:2 TS2307', 'src/index.ts:3 TS2322']);
-  assert.deepEqual(await leftovers(), before);
+  assert.deepEqual(left, []);
 });
 
 test('options reach the compiler: lib, target, jsx and strict', async () => {

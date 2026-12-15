@@ -81,6 +81,27 @@ const b = (x: number) => (x < 0 ? `(${x})` : String(x));
 
 export const zScore: Engine = {
   id: 'calc-z-score',
+  formula: [
+    {
+      title: 'From a value to its z-score',
+      lines: ['z = (x − μ) ÷ σ'],
+      where: { z: 'the z-score: how many standard deviations the value is above the mean (below it, when negative)', x: 'the value', μ: 'the mean', σ: 'the standard deviation' },
+      assumes: ['The shares below, above and between come from the normal distribution, so they hold for values spread that way.'],
+      inputs: { x: 'x', μ: 'mean', σ: 'sd' },
+      results: { z: 'z' },
+      cases: [{ x: 85, mean: 70, sd: 10 }, { x: 61.5, mean: 68, sd: 4 }],
+      covers: (args) => args.x !== undefined,
+    },
+    {
+      title: 'From a z-score back to its value',
+      lines: ['x = μ + z × σ'],
+      where: { x: 'the value', z: 'the z-score', μ: 'the mean', σ: 'the standard deviation' },
+      inputs: { z: 'z', μ: 'mean', σ: 'sd' },
+      results: { x: 'x' },
+      cases: [{ z: 1.5, mean: 70, sd: 10 }, { z: -0.8, mean: 100, sd: 15 }],
+      covers: (args) => args.z !== undefined,
+    },
+  ],
   params: {
     x: optNum('The value to standardise; leave empty to turn z back into a value.'),
     mean: { type: 'number', default: 0, description: 'The mean μ of the population (or sample).' },

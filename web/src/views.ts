@@ -7,7 +7,7 @@
 // a page's heading and intro go in a <div>, never a <header>, which the markdown version leaves out; and the
 // parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
-import type { Param } from '../../src/registry.ts';
+import type { Args, ConversionStep, Formula, Param, UnitRelation, UnitWords } from '../../src/registry.ts';
 import { COMMON_JOBS, SECTIONS, type Section } from '../../src/taxonomy.ts';
 import { alsoCalled, presetLinks, presetsOf } from './related.ts';
 
@@ -672,6 +672,112 @@ export function carriedExample(first: string | undefined, carried: string | unde
     const example = JSON.parse(carried) as Worked;
     if (!Array.isArray(example.input)) return undefined;
     return { example, output: first.replace(/\r\n?/g, '\n').split('\n').slice(example.commandLines ?? 1).join('\n') };
+  } catch {
+    return undefined;
+  }
+}
+
+// ----- formulas and conversion tables -----
+//
+// Under the worked example a calculator's page gives the formula the tool works by, and a converter's page the rule
+// for its units and a table of common values. The formulas are the engine's own (Engine.formula), written by hand
+// and held to the code by test/formulas.test.ts; both the page built ahead of time and the browser draw them from
+// the tool with formulaHtml. A converter's figures are the tool's own answers, run when the page is built
+// (scripts/prerender.ts), and its rule comes from the engine's table of units: the page carries both in the
+// data-conversion attribute of its #details section, and the browser draws the same block from it (conversionHtml).
+
+/**
+ * The formulas a page shows: all of its tool's engine, less those that belong to another setting of an option the
+ * page fixes (the circle's on /circle-calculator, the metric and the imperial one on /bmi-calculator). `preset` is
+ * what a page under another name sets; a tool's own preset cannot be changed, so it comes first.
+ */
+export function formulasFor(tool: { engine: { formula?: Formula | Formula[] }; preset: Args }, preset: Args = {}): Formula[] {
+  const fixed: Args = { ...preset, ...tool.preset };
+  return [tool.engine.formula ?? []].flat().filter((formula) => Object.entries(formula.when ?? {}).every(([key, value]) => !(key in fixed) || fixed[key] === value));
+}
+
+/**
+ * The formulas of a tool page: each formula's lines, what its letters stand for, and what the tool assumes. `name`
+ * is the page's, so the heading says whose formula it is. Nothing when the tool has none.
+ */
+export function formulaHtml(name: string, formulas: Formula[]): string {
+  if (formulas.length === 0) return '';
+  const one = (formula: Formula) => (formula.title ? ` <h3>${esc(capitalFirst(formula.title))}</h3>` : '')
+    + formula.lines.map((line) => ` <p class="formula">${esc(line)}</p>`).join('')
+    + ` <p class="eyebrow">Where</p> <dl class="formula-where">${Object.entries(formula.where).map(([letter, means]) => `<div><dt>${esc(letter)}</dt> <dd>${esc(means)}</dd></div>`).join(' ')}</dl>`
+    + (formula.assumes?.length ? ` <p class="eyebrow">Assumptions</p> <ul class="formula-assumes">${formula.assumes.map((each) => `<li>${esc(each)}</li>`).join(' ')}</ul>` : '');
+  return `<section class="facts"><h2>${esc(name)} ${formulas.length === 1 ? 'formula' : 'formulas'}</h2>${formulas.map(one).join('')}</section>`;
+}
+
+/** What a converter page carries of its conversion: the engine's rule and the tool's answers. See Conversion in the registry. */
+export interface ConversionFacts {
+  /** How many significant figures the rounded figures keep. */
+  figures: number;
+  /** One unit to another: the rule, the tool's answer for one unit (where the rule is a plain factor), and the table's rows. */
+  pair?: UnitRelation & { one?: { result: string; exact: boolean }; rows: [value: string, result: string, note?: string][] };
+  /** Every unit of a kind: its name, its symbol and the tool's answer for one of it in the base unit. */
+  units?: { base: UnitWords; rows: [name: string, symbol: string, result: string][] };
+  /** Every pair of a kind whose scales start at different zeros. */
+  rules?: UnitRelation[];
+}
+
+const STEP_WORDS: Record<ConversionStep['op'], string> = { '×': 'multiply by', '÷': 'divide by', '+': 'add', '−': 'subtract' };
+
+/** A rule as a formula: "°F = °C × 9/5 + 32", "°C = (°F − 32) × 5/9". */
+export function ruleFormula({ from, to, steps }: UnitRelation): string {
+  let side = from.sign;
+  let sum = false;
+  for (const step of steps) {
+    const scales = step.op === '×' || step.op === '÷';
+    side = `${scales && sum ? `(${side})` : side} ${step.op} ${step.by}`;
+    sum = !scales;
+  }
+  return `${to.sign} = ${side}`;
+}
+
+/** A rule in words: "To convert kilograms to pounds, multiply by 2.20462." */
+export const ruleSentence = ({ from, to, steps }: UnitRelation): string =>
+  `To convert ${from.plural} to ${to.plural}, ${steps.map((step) => `${STEP_WORDS[step.op]} ${step.by}`).join(', then ') || 'keep the number as it is'}.`;
+
+const tableHtml = (head: string[], rows: string[][], classes = 'facts-table'): string =>
+  `<div class="facts-scroll"><table class="${classes}"><thead><tr>${head.map((cell) => `<th scope="col">${esc(cell)}</th>`).join(' ')}</tr></thead> <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join(' ')}</tr>`).join(' ')}</tbody></table></div>`;
+
+/**
+ * The conversion block of a converter page: for a pair of units its rule and a table of common values, for a kind
+ * of unit its units (or, for temperature, the formula of every pair). `name` is the page's; a pair is headed by
+ * its own units ("Kilograms to pounds formula").
+ */
+export function conversionHtml(name: string, facts: ConversionFacts): string {
+  let html = '';
+  if (facts.pair) {
+    const { from, to, steps, exact, one, rows } = facts.pair;
+    const title = `${capitalFirst(from.plural)} to ${to.plural}`;
+    const plain = steps.every((step) => step.op === '×' || step.op === '÷');
+    html += `<h2>${esc(title)} formula</h2>`
+      // One unit in the other, as the converter answers it, where that is the rule; otherwise the formula itself.
+      + ` <p class="formula">${esc(one ? `1 ${from.sign} ${one.exact ? '=' : '≈'} ${one.result} ${to.sign}` : ruleFormula(facts.pair))}</p>`
+      + ` <p>${esc(ruleSentence(facts.pair))}${plain && steps.length ? ` ${exact ? 'The factor is exact.' : `The factor is rounded to ${facts.figures} significant figures.`}` : ''}</p>`
+      + ` <h2>${esc(title)} conversion table</h2> `
+      + tableHtml([`${capitalFirst(from.plural)} (${from.sign})`, `${capitalFirst(to.plural)} (${to.sign})`], rows.map(([value, result, note]) => [value, note ? `${result} (${note})` : result]))
+      + ` <p class="note">Each row is this converter’s own answer, to ${facts.figures} significant figures.</p>`;
+  }
+  if (facts.units) {
+    html += `<h2>${esc(name)} units</h2> ` + tableHtml(['Unit', 'Symbol', `In ${facts.units.base.plural}`], facts.units.rows)
+      + ` <p class="note">Each figure is this converter’s own answer for 1 of the unit.</p>`;
+  }
+  if (facts.rules) {
+    // Two columns, the first free to wrap, so a phone shows the formula without scrolling the table sideways.
+    html += `<h2>${esc(name)} formulas</h2> ` + tableHtml(['Conversion', 'Formula'], facts.rules.map((rule) => [`${capitalFirst(rule.from.plural)} to ${rule.to.plural}`, ruleFormula(rule)]), 'facts-table facts-rules');
+  }
+  return html ? `<section class="facts">${html}</section>` : '';
+}
+
+/** The conversion a page built ahead of time carries in its #details section, read back: undefined when it has none, or it cannot be read. */
+export function carriedConversion(carried: string | undefined): ConversionFacts | undefined {
+  if (carried === undefined) return undefined;
+  try {
+    const facts = JSON.parse(carried) as ConversionFacts;
+    return typeof facts.figures === 'number' && (facts.pair || facts.units || facts.rules) ? facts : undefined;
   } catch {
     return undefined;
   }

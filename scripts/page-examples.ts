@@ -231,6 +231,8 @@ export interface Ran {
   chance: boolean;
   /** What the run used (see Uses). A page shows the example only as the rules at the top of this file allow. */
   uses: Uses;
+  /** The tool's result as data, kept only when asked for (a converter's table is drawn from it): see runForPage. */
+  data?: unknown;
 }
 
 export type Outcome = { ran: Ran; skip?: undefined } | { skip: Skip; detail: string; ran?: undefined };
@@ -241,7 +243,7 @@ const RUN_LIMIT_MS = 120_000;
 const NOTHING_USED: Uses = { random: 0, unpinned: 0, clock: 0, network: 0, outside: 0 };
 
 /** One pinned run of a tool with an example's arguments, its sample files made first. */
-async function once(tool: Tool, args: Record<string, unknown>, platform: Platform, at: number, dice: { seed?: number; mirrored?: boolean } = {}): Promise<{ ran?: Ran; error?: unknown; uses: Uses }> {
+async function once(tool: Tool, args: Record<string, unknown>, platform: Platform, at: number, dice: { seed?: number; mirrored?: boolean } = {}, data = false): Promise<{ ran?: Ran; error?: unknown; uses: Uses }> {
   let made: Awaited<ReturnType<typeof withSamples>>;
   try {
     made = await withSamples(args, platform);
@@ -255,11 +257,11 @@ async function once(tool: Tool, args: Record<string, unknown>, platform: Platfor
   const result = done.value!;
   const outputs: FileNote[] = [];
   for (const file of result.files ?? []) outputs.push(await fileNote(file));
-  return { ran: { text: result.text.trimEnd(), inputs: made.inputs, outputs, random: done.uses.random > 0, chance: false, uses: done.uses }, uses: done.uses };
+  return { ran: { text: result.text.trimEnd(), inputs: made.inputs, outputs, random: done.uses.random > 0, chance: false, uses: done.uses, ...(data ? { data: result.data } : {}) }, uses: done.uses };
 }
 
 /** Everything of a run a page can show, as one text: two runs with the same one give the same page. */
-const shown = (ran: Ran): string => JSON.stringify([ran.text, ran.inputs, ran.outputs]);
+const shown = (ran: Ran): string => JSON.stringify([ran.text, ran.inputs, ran.outputs, ran.data]);
 
 /**
  * Runs one example for a page: its sample files made, the run pinned, and the result described.
@@ -269,9 +271,12 @@ const shown = (ran: Ran): string => JSON.stringify([ran.text, ran.inputs, ran.ou
  * made later and with the clock of this thread elsewhere, is the one check there is that such a result does not
  * move. It doubles the slowest runs, so a build asks for it only when told to (GRUNTKIT_CHECK_EXAMPLES=1, see
  * scripts/prerender.ts) and test/page-examples.test.ts asks for it on a sample.
+ *
+ * With `data`, the run keeps the tool's result as data too (Ran.data), for a page that shows figures from it (the
+ * rows of a converter's table); the data is then held to the same rules as the text.
  */
-export async function runForPage(tool: Tool, args: Record<string, unknown>, platform: Platform, { twice = false }: { twice?: boolean } = {}): Promise<Outcome> {
-  const first = await once(tool, args, platform, BUILD_CLOCK);
+export async function runForPage(tool: Tool, args: Record<string, unknown>, platform: Platform, { twice = false, data = false }: { twice?: boolean; data?: boolean } = {}): Promise<Outcome> {
+  const first = await once(tool, args, platform, BUILD_CLOCK, {}, data);
   if (first.uses.network > 0) return { skip: 'reaches the network', detail: `${first.uses.network} request${first.uses.network === 1 ? '' : 's'}` };
   if (first.error !== undefined) {
     const detail = first.error instanceof Error ? first.error.message : String(first.error);
@@ -282,7 +287,7 @@ export async function runForPage(tool: Tool, args: Record<string, unknown>, plat
   const ran = first.ran!;
   if (ran.uses.unpinned > 0) return { skip: 'random in a way that cannot be pinned', detail: `${ran.uses.unpinned} call${ran.uses.unpinned === 1 ? '' : 's'} into the platform's own key making` };
   if (ran.uses.clock > 0 || (twice && ran.uses.outside > 0)) {
-    const second = await once(tool, args, platform, OTHER_CLOCK);
+    const second = await once(tool, args, platform, OTHER_CLOCK, {}, data);
     if (!second.ran || shown(second.ran) !== shown(ran)) {
       const detail = second.ran ? 'the result differs' : 'it fails';
       return ran.uses.clock > 0 ? { skip: 'depends on the date', detail: `${detail} at another date` } : { skip: 'not the same on every run', detail: `${detail} on a second run` };
@@ -294,7 +299,7 @@ export async function runForPage(tool: Tool, args: Record<string, unknown>, plat
   // answer is the same on every build. A run that fails or differs under any of them is one result of many.
   if (ran.random) {
     for (const dice of OTHER_DICE) {
-      const other = await once(tool, args, platform, BUILD_CLOCK, dice);
+      const other = await once(tool, args, platform, BUILD_CLOCK, dice, data);
       if (!other.ran || shown(other.ran) !== shown(ran)) { ran.chance = true; break; }
     }
   }

@@ -7,5 +7,7 @@ npm run catalog
 npx vite build web --outDir dist-next --emptyOutDir
 GRUNTKIT_DIST=dist-next node scripts/prerender.ts
 rm -rf web/dist-old
-mv web/dist web/dist-old && mv web/dist-next web/dist
+# A first build (a fresh checkout or worktree) has no web/dist to move aside.
+if [ -d web/dist ]; then mv web/dist web/dist-old; fi
+mv web/dist-next web/dist
 rm -rf web/dist-old

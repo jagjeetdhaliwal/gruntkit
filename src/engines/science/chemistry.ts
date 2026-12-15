@@ -364,6 +364,36 @@ const DENSITY_KGM3: Record<string, number> = { 'kg/m3': 1, 'g/cm3': 1000, 'g/mL'
 
 export const density: Engine = {
   id: 'phys-density',
+  formula: [
+    {
+      title: 'Density',
+      lines: ['ρ = m ÷ V'],
+      where: { ρ: 'the density', m: 'the mass', V: 'the volume' },
+      assumes: ['The units go together: grams and cubic centimetres give grams per cubic centimetre.', 'Units that do not go together are converted first.'],
+      inputs: { m: 'mass', V: 'volume' },
+      results: { ρ: 'density' },
+      cases: [{ mass: 270, volume: 100 }, { mass: 19.3, volume: 2.5 }],
+      covers: (args) => args.density === undefined && args.massUnit === 'g' && args.volumeUnit === 'cm3' && args.densityUnit === 'g/cm3',
+    },
+    {
+      title: 'Mass',
+      lines: ['m = ρ × V'],
+      where: { m: 'the mass', ρ: 'the density', V: 'the volume' },
+      inputs: { ρ: 'density', V: 'volume' },
+      results: { m: 'mass' },
+      cases: [{ density: 2.7, volume: 100 }, { density: 0.92, volume: 350 }],
+      covers: (args) => args.mass === undefined && args.massUnit === 'g' && args.volumeUnit === 'cm3' && args.densityUnit === 'g/cm3',
+    },
+    {
+      title: 'Volume',
+      lines: ['V = m ÷ ρ'],
+      where: { V: 'the volume', m: 'the mass', ρ: 'the density' },
+      inputs: { m: 'mass', ρ: 'density' },
+      results: { V: 'volume' },
+      cases: [{ mass: 270, density: 2.7 }, { mass: 1000, density: 7.85 }],
+      covers: (args) => args.volume === undefined && args.massUnit === 'g' && args.volumeUnit === 'cm3' && args.densityUnit === 'g/cm3',
+    },
+  ],
   params: {
     mass: optNum('Mass.'),
     massUnit: { type: 'enum', values: Object.keys(MASS_KG), default: 'g', description: 'Unit of the mass.' },

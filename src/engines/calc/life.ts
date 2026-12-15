@@ -170,6 +170,28 @@ const aprFrom = (apy: number, n: number) => (n === Infinity ? Math.log1p(apy) : 
 
 export const apy: Engine = {
   id: 'calc-apy',
+  formula: [
+    {
+      title: 'Interest added monthly',
+      when: { direction: 'apr-to-apy', compounding: 'monthly' },
+      lines: ['APY = ((1 + APR ÷ 100 ÷ 12)^12 − 1) × 100'],
+      where: { APY: 'the annual percentage yield, in percent', APR: 'the nominal annual rate, in percent' },
+      assumes: ['Interest is added 12 times a year, each time on the balance with the interest already added.'],
+      inputs: { APR: 'ratePercent' },
+      results: { APY: 'apyPercent' },
+      cases: [{ ratePercent: 5 }, { ratePercent: 4.35 }],
+    },
+    {
+      title: 'Interest added daily',
+      when: { direction: 'apr-to-apy', compounding: 'daily' },
+      lines: ['APY = ((1 + APR ÷ 100 ÷ 365)^365 − 1) × 100'],
+      where: { APY: 'the annual percentage yield, in percent', APR: 'the nominal annual rate, in percent' },
+      assumes: ['Interest is added 365 times a year; for another number of times, put it in place of both 365s.'],
+      inputs: { APR: 'ratePercent' },
+      results: { APY: 'apyPercent' },
+      cases: [{ ratePercent: 5, compounding: 'daily' }, { ratePercent: 4.35, compounding: 'daily' }],
+    },
+  ],
   params: {
     ratePercent: num('The rate you know, in percent: the APR (nominal annual rate) or, with direction apy-to-apr, the APY.'),
     compounding: { type: 'enum', values: Object.keys(COMPOUNDING), default: 'monthly', description: 'How often interest is added.' },

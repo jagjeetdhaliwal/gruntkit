@@ -10,7 +10,7 @@ import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { openingFields } from '../../web/src/labels.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, LIMITS_LEAD, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, homeTitle, keepsLines, limitsHtml, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, LIMITS_LEAD, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedConversion, carriedExample, chanceNoteHtml, conversionHtml, esc, exampleHtml, formulaHtml, formulasFor, homeTitle, keepsLines, limitsHtml, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
@@ -699,7 +699,7 @@ test('the agent box of every tool page shows its worked example whole, read as p
   expect(read('csv-to-parquet.html')).toMatch(/<span class="(kept|wrap)-block[^"]*">[^<]*\n<\/span><span class="(kept|wrap)-block/);
 });
 
-test('every tool page names the fields of its form, and carries its worked example for the browser to draw the same block', () => {
+test('every tool page names the fields of its form, and carries its worked example, formulas and conversion table for the browser to draw the same blocks', () => {
   const toolPages = [
     ...tools.map((tool) => ({ id: tool.id, name: tool.name, tool, preset: {} as Record<string, unknown> })),
     ...aliases.flatMap((alias) => {
@@ -710,8 +710,23 @@ test('every tool page names the fields of its form, and carries its worked examp
   let blocks = 0;
   let withFiles = 0;
   let chances = 0;
+  let formulaPages = 0;
+  let conversionPages = 0;
   for (const { id, name, tool, preset } of toolPages) {
     const html = read(`${id}.html`);
+    // The formulas are formulaHtml of the tool's own definition, and the conversion rule and table conversionHtml of
+    // what #details carries in data-conversion: the browser, given the same, draws the same. They follow the worked
+    // example (or the form, where a page has none) and come before the agent box, and a page has no other such block.
+    const conversion = html.match(/<section class="details" id="details" [^>]*? data-conversion="([^"]*)">/);
+    const facts = conversion ? carriedConversion(unescape(conversion[1]!)) : undefined;
+    if (conversion) expect(facts, id).toBeDefined();
+    expect(!!conversion, id).toBe(!!tool.engine.conversion?.({ ...preset, ...tool.preset }));
+    const formulas = formulaHtml(name, formulasFor(tool, preset));
+    const factBlocks = formulas + (facts ? conversionHtml(name, facts) : '');
+    expect(html.match(/<section class="facts">.*?<\/section>/gs)?.join('') ?? '', id).toBe(factBlocks);
+    expect(html, id).toContain(`</section>${factBlocks}<section class="tool-more">`);
+    if (formulas) formulaPages += 1;
+    if (facts) conversionPages += 1;
     // Under "Input", until the form is drawn there: the labels the form will show, not a line of filler.
     expect(html, id).not.toContain('The options and worked examples for this tool are listed below.');
     const pane = html.match(/<div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input<\/span><\/div><div class="pane-body">(.*?)<\/div><\/div><div class="pane pane-out">/)![1]!;
@@ -720,7 +735,7 @@ test('every tool page names the fields of its form, and carries its worked examp
     if (Object.keys(tool.params).length) expect(html, id).toContain(`<h2>${esc(name)} options</h2>`);
     expect(html, id).not.toMatch(/<h2>(Options|More examples|Another example)<\/h2>/);
     // The example block is exampleHtml of what #details carries: the browser, given the same two attributes, draws the same.
-    const carried = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)">/);
+    const carried = html.match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)"(?: data-conversion="[^"]*")?>/);
     const block = html.match(/<section class="worked">.*?<\/section>/s)?.[0];
     if (!carried) {
       expect(block, id).toBeUndefined();
@@ -732,7 +747,7 @@ test('every tool page names the fields of its form, and carries its worked examp
     expect(block, id).toBe(exampleHtml(name, held!.example, held!.output, { keep: keepsLines(tool, id), sans: !!tool.engine.display?.sans }));
     // It comes straight after the form and before the agent box, and is the page's only one.
     expect(html.split('<section class="worked">').length, id).toBe(2);
-    expect(html, id).toContain(`</section>${block}<section class="tool-more">`);
+    expect(html, id).toContain(`</section>${block}${factBlocks}<section class="tool-more">`);
     // A result that follows random numbers says so wherever it is shown: in the block and under the agent box,
     // beside the result and never inside it, since the command prints no such line.
     const chance = !!held!.example.chance;
@@ -751,6 +766,13 @@ test('every tool page names the fields of its form, and carries its worked examp
   // The pickers, dice and shufflers among them.
   expect(chances).toBeGreaterThan(10);
   expect(withFiles).toBeGreaterThan(300);
+  // The calculators whose formula a test holds to the code, and the converters that work from the table of units.
+  expect(formulaPages).toBeGreaterThanOrEqual(80);
+  expect(conversionPages).toBeGreaterThanOrEqual(30);
+  expect(read('kg-to-lbs.html')).toContain('<h2>Kilograms to pounds formula</h2> <p class="formula">1 kg ≈ 2.20462 lb</p>');
+  expect(read('celsius-to-fahrenheit.html')).toContain('<p class="formula">°F = °C × 9/5 + 32</p>');
+  expect(read('loan-calculator.html')).toContain('<h2>Loan Calculator formula</h2> <p class="formula">M = P × r ÷ (1 − (1 + r)^−n)</p>');
+  expect(read('unit-converter.html')).not.toContain('class="facts"');
   // A tool that works on files says what its fields take, from the list its file picker is given.
   expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');
   expect(read('word-counter.html')).not.toContain('formats</h2>');

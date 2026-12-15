@@ -1,4 +1,4 @@
-import { ToolError, type Engine } from '../../registry.ts';
+import { ToolError, type Args, type Conversion, type ConversionStep, type Engine, type UnitRelation, type UnitWords } from '../../registry.ts';
 import { add, div, formatRational, mul, parseDecimal, parseFactor, sub, type Rational } from './rational.ts';
 
 interface UnitSpec {
@@ -160,6 +160,18 @@ const TABLE: Record<string, UnitSpec[]> = {
 
 export const UNIT_CATEGORIES = Object.keys(TABLE);
 
+// How a page names several of a unit, where that is not its name with an s. The converter takes each as a unit name.
+const PLURALS: Record<string, string> = {
+  inch: 'inches', foot: 'feet', stone: 'stone',
+  'square foot': 'square feet', 'square inch': 'square inches', 'cubic inch': 'cubic inches', 'cubic foot': 'cubic feet',
+  'metre per second': 'metres per second', 'kilometre per hour': 'kilometres per hour', 'mile per hour': 'miles per hour', 'foot per second': 'feet per second',
+  'degree Celsius': 'degrees Celsius', 'degree Fahrenheit': 'degrees Fahrenheit', 'degree Rankine': 'degrees Rankine',
+  bar: 'bar', torr: 'torr', 'pound-force per square inch': 'pounds-force per square inch', 'millimetre of mercury': 'millimetres of mercury',
+  'minute of arc': 'minutes of arc', 'second of arc': 'seconds of arc', 'British thermal unit (IT)': 'British thermal units (IT)',
+};
+// How a unit is written in a formula, where that is not its symbol. The converter takes each as a unit too.
+const SIGNS: Record<string, string> = { C: '°C', F: '°F', R: '°R' };
+
 const loose = (text: string) =>
   text.trim().toLowerCase()
     .replaceAll('²', '2').replaceAll('³', '3').replace(/[µμ]/g, 'u').replace(/[°^.]/g, '')
@@ -170,6 +182,7 @@ interface Unit extends UnitSpec {
   category: string;
   scale: Rational;
   shift: Rational;
+  plural: string;
   keys: Set<string>;
 }
 
@@ -181,7 +194,8 @@ const UNITS: Unit[] = Object.entries(TABLE).flatMap(([category, specs]) =>
       category,
       scale: parseFactor(spec.factor),
       shift: parseDecimal(spec.offset ?? '0')!,
-      keys: new Set([loose(spec.symbol), name, `${name}s`, ...(spec.aliases ?? []).flatMap((alias) => [loose(alias), `${loose(alias)}s`])]),
+      plural: PLURALS[spec.name] ?? `${spec.name}s`,
+      keys: new Set([loose(spec.symbol), name, `${name}s`, loose(PLURALS[spec.name] ?? spec.name), ...(spec.aliases ?? []).flatMap((alias) => [loose(alias), `${loose(alias)}s`])]),
     };
   }),
 );
@@ -295,16 +309,134 @@ function convert(amount: Rational, value: number | string, args: { from: string;
   };
 }
 
+// ----- what a converter's page says of a conversion -----
+//
+// The rule a page gives for a pair of units ("multiply by 2.54", "°F = °C × 9/5 + 32") is worked out here, from
+// the same table the converter works with, in exact fractions. Nothing in it is typed in. test/conversions.test.ts
+// evaluates every rule as a page writes it and compares it with the converter's own answer.
+
+/** How many significant figures a factor keeps when it cannot be written exactly, and the figures in a page's table. */
+export const ROUNDED_FIGURES = 6;
+/** The most significant digits an exact factor is written with; a longer one is rounded. */
+const EXACT_DIGITS = 9;
+/** A factor is given as "divide by" when one over it is this short and the factor itself cannot be written exactly. */
+const SHORT_DIVISOR_DIGITS = 3;
+/** The values a pair's table shows, and those for scales and angles, where other values are the familiar ones. */
+const COMMON_VALUES = [1, 5, 10, 20, 50, 100];
+const VALUES_FROM: Record<string, number[]> = {
+  C: [-40, -20, 0, 10, 20, 30, 37, 100, 180, 200],
+  F: [-40, 0, 32, 50, 68, 86, 98.6, 212, 350, 400],
+  K: [0, 77, 273.15, 293.15, 310.15, 373.15],
+  R: [0, 459.67, 491.67, 527.67, 671.67],
+  deg: [1, 30, 45, 60, 90, 180, 270, 360],
+};
+/** Radians as they are usually written, for the converter that reads multiples of π. */
+const RADIANS_OF_PI = ['π/6', 'π/4', 'π/3', 'π/2', 'π', '2π'];
+
+const ONE: Rational = { n: 1n, d: 1n };
+const reduced = (value: Rational): Rational => {
+  const common = gcd(value.n, value.d);
+  return common === 0n ? value : { n: value.n / common, d: value.d / common };
+};
+const magnitude = (value: Rational): Rational => (value.n < 0n ? { n: -value.n, d: value.d } : value);
+/** A fraction as a decimal, when it is one of at most `digits` significant digits. */
+const exactDecimal = (value: Rational, digits = EXACT_DIGITS): string | undefined => {
+  const { text, exact } = formatRational(value, digits);
+  return exact ? text : undefined;
+};
+
+/** A factor that is a simple multiple of π or of 1/π (radians to and from the other angles), as it is written: π/180, 180/π. */
+function piFactor(factor: Rational): string | undefined {
+  const pi = parseFactor(PI_60);
+  const small = (value: Rational) => value.n <= 1000n && value.d <= 1000n;
+  const times = reduced(div(factor, pi));
+  if (small(times)) return `${times.n === 1n ? '' : times.n}π${times.d === 1n ? '' : `/${times.d}`}`;
+  const over = reduced(mul(factor, pi));
+  if (small(over)) return over.d === 1n ? `${over.n}/π` : `${over.n}/(${over.d}π)`;
+  return undefined;
+}
+
+/** How one unit becomes another, in the steps a page gives: see UnitRelation. */
+function relate(source: Unit, target: Unit): UnitRelation {
+  const words = (unit: Unit): UnitWords => ({ symbol: unit.symbol, sign: SIGNS[unit.symbol] ?? unit.symbol, name: unit.name, plural: unit.plural });
+  const factor = reduced(div(source.scale, target.scale));
+  // target = source × factor + shift
+  const shift = reduced(sub(mul(source.shift, factor), target.shift));
+  const steps: ConversionStep[] = [];
+  let exact = true;
+  // A kind of unit whose scales start at different zeros (temperature) writes its factors as the fractions they are: 9/5, 5/9.
+  const offsets = UNITS.some((unit) => unit.category === source.category && unit.shift.n !== 0n);
+  const add = (amount: Rational): ConversionStep => {
+    const text = exactDecimal(magnitude(amount));
+    if (text === undefined) exact = false;
+    return { op: amount.n < 0n ? '−' : '+', by: text ?? formatRational(magnitude(amount), ROUNDED_FIGURES).text };
+  };
+  const multiply = (): ConversionStep | undefined => {
+    if (factor.n === factor.d) return undefined;
+    const inverse = reduced(div(ONE, factor));
+    const viaPi = piFactor(factor);
+    if (viaPi) return { op: '×', by: viaPi };
+    if (offsets && factor.n <= 20n && factor.d <= 20n) return { op: '×', by: factor.d === 1n ? String(factor.n) : `${factor.n}/${factor.d}` };
+    // "Divide by 1000" and "divide by 12" where a unit is a whole number of the other.
+    if (inverse.d === 1n && exactDecimal(inverse) !== undefined) return { op: '÷', by: exactDecimal(inverse)! };
+    const direct = exactDecimal(factor);
+    if (direct !== undefined) return { op: '×', by: direct };
+    const divisor = exactDecimal(inverse, SHORT_DIVISOR_DIGITS);
+    if (divisor !== undefined) return { op: '÷', by: divisor };
+    exact = false;
+    return { op: '×', by: formatRational(factor, ROUNDED_FIGURES).text };
+  };
+  const scaled = multiply();
+  if (shift.n === 0n) {
+    if (scaled) steps.push(scaled);
+  } else if (exactDecimal(magnitude(shift)) !== undefined || exactDecimal(magnitude(reduced(div(shift, factor)))) === undefined) {
+    if (scaled) steps.push(scaled);
+    steps.push(add(shift));
+  } else {
+    // (°F − 32) × 5/9: the amount added first is exact where the one added last would not be.
+    steps.push(add(reduced(div(shift, factor))));
+    if (scaled) steps.push(scaled);
+  }
+  return { from: words(source), to: words(target), steps, exact };
+}
+
+/** Engine.conversion for the converters that work from the table of units. `multiplesOfPi`: the converter reads π/6 as a value. */
+function conversionOf(args: Args, multiplesOfPi: boolean): Conversion | undefined {
+  const category = typeof args.category === 'string' ? args.category : 'any';
+  const read: Conversion['read'] = (data) => {
+    const { result, exact, piMultiple } = data as { result: string; exact: boolean; piMultiple?: string };
+    return { result, exact, ...(piMultiple === undefined ? {} : { note: piMultiple }) };
+  };
+  if (typeof args.from === 'string' && typeof args.to === 'string') {
+    let source: Unit;
+    let target: Unit;
+    try { [source, target] = pick(args.from, args.to, category); } catch { return undefined; }
+    const relation = relate(source, target);
+    const run = (value: number | string, digits: number) => ({ value: String(value), args: { value, from: source.symbol, to: target.symbol, digits } });
+    const values = multiplesOfPi && source.symbol === 'rad' ? [...RADIANS_OF_PI, 1] : VALUES_FROM[source.symbol] ?? COMMON_VALUES;
+    // "1 kg = 2.20462 lb" is the rule only where one unit is a fixed number of the other: 1 °C is not 33.8 °F a degree.
+    const plain = relation.steps.every((step) => step.op === '×' || step.op === '÷');
+    return { figures: ROUNDED_FIGURES, pair: { ...relation, ...(plain ? { one: run(1, ROUNDED_FIGURES) } : {}), rows: values.map((value) => run(value, ROUNDED_FIGURES)) }, read };
+  }
+  if (!(category in TABLE)) return undefined;
+  const all = UNITS.filter((unit) => unit.category === category);
+  // The scales of a kind that do not start at one zero have no "1 of each" to list: every pair has its rule.
+  if (all.some((unit) => unit.shift.n !== 0n)) return { figures: ROUNDED_FIGURES, rules: all.flatMap((source) => all.filter((target) => target !== source).map((target) => relate(source, target))), read };
+  const base = all[0]!;
+  return { figures: ROUNDED_FIGURES, units: { base: relate(base, base).from, rows: all.map((unit) => ({ unit: relate(unit, base).from, value: '1', args: { value: 1, from: unit.symbol, to: base.symbol } })) }, read };
+}
+
 export const unitConvert: Engine = {
   id: 'unit-convert',
   params: UNIT_PARAMS,
+  conversion: (args) => conversionOf(args, false),
   run({ value, from, to, category, digits }) {
     const { text, data } = convert(parseDecimal(String(value))!, value, { from, to, category, digits });
     return { text, data };
   },
 };
 
-const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+function gcd(a: bigint, b: bigint): bigint { return b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b); }
 
 /** k·π written as a person would: π/4, 2π/3, -π/2, π, 0. */
 function piText(k: Rational): string {
@@ -331,6 +463,7 @@ function readAngle(text: string): Rational {
 export const angleConvert: Engine = {
   id: 'angle-convert',
   params: { ...UNIT_PARAMS, value: { type: 'string', description: 'The angle: a number, or for radians a multiple of π such as π/3, pi/4, 2π or 3pi/2.', required: true } },
+  conversion: (args) => conversionOf(args, true),
   run({ value, from, to, category, digits }) {
     const shown = String(value).trim();
     const { text, data, degrees, target } = convert(readAngle(shown), shown, { from, to, category, digits });

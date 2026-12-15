@@ -108,6 +108,28 @@ const roundTo = (x: number, digits: number) => Number(x.toFixed(digits));
 
 export const bmi: Engine = {
   id: 'calc-bmi',
+  formula: [
+    {
+      title: 'Metric units',
+      when: { units: 'metric' },
+      lines: ['BMI = w ÷ (h ÷ 100)²', 'low = 18.5 × (h ÷ 100)²', 'high = 25 × (h ÷ 100)²'],
+      where: { BMI: 'the body mass index', low: 'the lightest weight in the normal range, in kilograms', high: 'the weight at which the normal range ends, in kilograms', w: 'the weight in kilograms', h: 'the height in centimetres' },
+      assumes: ['Under 18.5 is called underweight, 18.5 to under 25 normal weight, 25 to under 30 overweight, and 30 or more obese.'],
+      inputs: { w: 'weight', h: 'height' },
+      results: { BMI: 'bmi', low: 'healthyWeightRangeKg.0', high: 'healthyWeightRangeKg.1' },
+      cases: [{ weight: 70, height: 175 }, { weight: 92.5, height: 168 }],
+    },
+    {
+      title: 'Pounds and inches',
+      when: { units: 'imperial' },
+      lines: ['BMI = (w × 0.45359237) ÷ (h × 0.0254)²', 'low = 18.5 × (h × 0.0254)² ÷ 0.45359237', 'high = 25 × (h × 0.0254)² ÷ 0.45359237'],
+      where: { BMI: 'the body mass index', low: 'the lightest weight in the normal range, in pounds', high: 'the weight at which the normal range ends, in pounds', w: 'the weight in pounds', h: 'the height in inches' },
+      assumes: ['Pounds and inches are turned into kilograms and metres first: a pound is 0.45359237 kg and an inch is 0.0254 m.', 'Under 18.5 is called underweight, 18.5 to under 25 normal weight, 25 to under 30 overweight, and 30 or more obese.'],
+      inputs: { w: 'weight', h: 'height' },
+      results: { BMI: 'bmi', low: 'healthyWeightRangeLb.0', high: 'healthyWeightRangeLb.1' },
+      cases: [{ weight: 154, height: 69, units: 'imperial' }, { weight: 201.5, height: 64, units: 'imperial' }],
+    },
+  ],
   params: {
     weight: num('Body weight, in kilograms (metric) or pounds (imperial).'),
     height: num('Height, in centimetres (metric) or inches (imperial).'),
@@ -140,6 +162,41 @@ const ACTIVITY = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, 
 
 export const calories: Engine = {
   id: 'calc-calories',
+  formula: [
+    {
+      title: 'Men',
+      when: { sex: 'male' },
+      lines: ['BMR = 10 × w + 6.25 × h − 5 × a + 5', 'TDEE = BMR × f'],
+      where: { BMR: 'the calories the body uses at rest in a day', TDEE: 'the calories used in a day with activity', w: 'the weight in kilograms', h: 'the height in centimetres', a: 'the age in years', f: 'the factor for the activity level chosen, which the result names' },
+      assumes: ['This is the Mifflin-St Jeor equation, which is for adults.', 'Both figures are rounded to a whole calorie.'],
+      inputs: { w: 'weightKg', h: 'heightCm', a: 'age', f: 'data:activityFactor' },
+      results: { BMR: 'bmr', TDEE: 'tdee' },
+      within: 0.5,
+      cases: [{ sex: 'male', weightKg: 80, heightCm: 180, age: 35 }, { sex: 'male', weightKg: 68.5, heightCm: 171, age: 52, activity: 'moderate' }],
+    },
+    {
+      title: 'Women',
+      when: { sex: 'female' },
+      lines: ['BMR = 10 × w + 6.25 × h − 5 × a − 161', 'TDEE = BMR × f'],
+      where: { BMR: 'the calories the body uses at rest in a day', TDEE: 'the calories used in a day with activity', w: 'the weight in kilograms', h: 'the height in centimetres', a: 'the age in years', f: 'the factor for the activity level chosen, which the result names' },
+      assumes: ['This is the Mifflin-St Jeor equation, which is for adults.', 'Both figures are rounded to a whole calorie.'],
+      inputs: { w: 'weightKg', h: 'heightCm', a: 'age', f: 'data:activityFactor' },
+      results: { BMR: 'bmr', TDEE: 'tdee' },
+      within: 0.5,
+      cases: [{ sex: 'female', weightKg: 62, heightCm: 165, age: 30 }, { sex: 'female', weightKg: 74.5, heightCm: 158, age: 47, activity: 'active' }],
+    },
+    {
+      title: 'With a weekly weight goal',
+      lines: ['change = g × 7700 ÷ 7'],
+      where: { change: 'the calories to add to each day, or to take off it when negative', g: 'the weight change aimed for in a week, in kilograms' },
+      assumes: ['A kilogram of body weight is taken as 7,700 kcal.'],
+      inputs: { g: 'goalKgPerWeek' },
+      results: { change: 'dailyChange' },
+      within: 0.5,
+      cases: [{ sex: 'male', weightKg: 80, heightCm: 180, age: 35, goalKgPerWeek: -0.5 }, { sex: 'female', weightKg: 62, heightCm: 165, age: 30, goalKgPerWeek: 0.3 }],
+      covers: (args) => args.goalKgPerWeek !== undefined,
+    },
+  ],
   params: {
     sex: { type: 'enum', values: ['male', 'female'], required: true, description: 'Sex used by the equation.' },
     weightKg: num('Body weight in kilograms.'),
@@ -204,6 +261,28 @@ function clock(totalSeconds: number): string {
 
 export const pace: Engine = {
   id: 'calc-pace',
+  formula: [
+    {
+      title: 'Distance in kilometres',
+      when: { unit: 'km' },
+      lines: ['pace = t ÷ d', 'speed = d ÷ t × 3600'],
+      where: { pace: 'the pace, in seconds for one kilometre', speed: 'the speed in kilometres an hour', t: 'the time in seconds', d: 'the distance in kilometres' },
+      assumes: ['The pace is the average over the whole distance.'],
+      inputs: { d: 'distance', t: 'data:totalSeconds' },
+      results: { pace: 'secondsPerKm', speed: 'speedKmh' },
+      cases: [{ distance: 10, time: '50:00' }, { distance: 21.0975, time: '1:52:30' }],
+    },
+    {
+      title: 'Distance in miles',
+      when: { unit: 'mi' },
+      lines: ['pace = t ÷ d', 'speed = d ÷ t × 3600'],
+      where: { pace: 'the pace, in seconds for one mile', speed: 'the speed in miles an hour', t: 'the time in seconds', d: 'the distance in miles' },
+      assumes: ['The pace is the average over the whole distance.'],
+      inputs: { d: 'distance', t: 'data:totalSeconds' },
+      results: { pace: 'secondsPerMile', speed: 'speedMph' },
+      cases: [{ distance: 6.2, time: '50:00', unit: 'mi' }, { distance: 26.2, time: '3:58:10', unit: 'mi' }],
+    },
+  ],
   params: {
     distance: num('Distance covered.'),
     time: { type: 'string', description: 'Elapsed time as h:mm:ss or mm:ss, for example 0:50:00 or 50:00.', required: true },
@@ -281,6 +360,15 @@ export const fuelCost: Engine = {
 
 export const electricityCost: Engine = {
   id: 'calc-electricity-cost',
+  formula: {
+    lines: ['E = P × h × d ÷ 1000', 'cost = E × price', 'year = P × h × 365 ÷ 1000 × price'],
+    where: { E: 'the energy used, in kilowatt-hours', cost: 'the cost for the days given', year: 'the cost for a year', P: 'the power of the device in watts', h: 'the hours it is used in a day', d: 'the number of days', price: 'the price of one kilowatt-hour' },
+    assumes: ['The device draws the same power for all the time it is on.', 'A year is 365 days.'],
+    inputs: { P: 'powerWatts', h: 'hoursPerDay', d: 'days', price: 'pricePerKwh' },
+    results: { E: 'energyKwh', cost: 'cost', year: 'costPerYear' },
+    within: 0.005,
+    cases: [{ powerWatts: 1500, hoursPerDay: 2, pricePerKwh: 0.3 }, { powerWatts: 60, hoursPerDay: 7.5, pricePerKwh: 0.142, days: 90 }],
+  },
   params: {
     powerWatts: num('Power draw of the device in watts.'),
     hoursPerDay: num('Hours of use per day, 0 to 24.'),
@@ -345,6 +433,14 @@ export const unitPrice: Engine = {
 
 export const printSize: Engine = {
   id: 'calc-print-size',
+  formula: {
+    lines: ['W = w ÷ dpi', 'H = h ÷ dpi', 'MP = w × h ÷ 1000000'],
+    where: { W: 'the printed width in inches', H: 'the printed height in inches', MP: 'the size of the picture in megapixels', w: 'the width of the picture in pixels', h: 'its height in pixels', dpi: 'the print density, in dots (pixels) for each inch' },
+    assumes: ['An inch is 2.54 cm, which gives the size in centimetres and millimetres.'],
+    inputs: { w: 'widthPx', h: 'heightPx', dpi: 'dpi' },
+    results: { W: 'widthIn', H: 'heightIn', MP: 'megapixels' },
+    cases: [{ widthPx: 3000, heightPx: 2000 }, { widthPx: 4032, heightPx: 3024, dpi: 240 }],
+  },
   params: { widthPx: num('Image width in pixels.'), heightPx: num('Image height in pixels.'), dpi: num('Print density in dots (pixels) per inch.', 300) },
   run({ widthPx, heightPx, dpi }) {
     positive('widthPx', widthPx);

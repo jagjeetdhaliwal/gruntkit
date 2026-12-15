@@ -23,6 +23,30 @@ const GLUCOSE = 18.0156;
 
 export const bloodSugar: Engine = {
   id: 'health-blood-sugar',
+  formula: [
+    {
+      title: 'mmol/L to mg/dL',
+      when: { from: 'mmol/L' },
+      lines: ['mg = mmol × 18.0156'],
+      where: { mg: 'the reading in mg/dL, rounded to one decimal place', mmol: 'the reading in mmol/L' },
+      assumes: ['A mole of glucose weighs 180.156 g, which makes 1 mmol/L equal to 18.0156 mg/dL.'],
+      inputs: { mmol: 'value' },
+      results: { mg: 'mgPerDl' },
+      within: 0.05,
+      cases: [{ value: 5.5 }, { value: 7.8 }, { value: 11.1 }],
+    },
+    {
+      title: 'mg/dL to mmol/L',
+      when: { from: 'mg/dL' },
+      lines: ['mmol = mg ÷ 18.0156'],
+      where: { mmol: 'the reading in mmol/L, rounded to two decimal places', mg: 'the reading in mg/dL' },
+      assumes: ['A mole of glucose weighs 180.156 g, which makes 1 mmol/L equal to 18.0156 mg/dL.'],
+      inputs: { mg: 'value' },
+      results: { mmol: 'mmolPerL' },
+      within: 0.005,
+      cases: [{ value: 100, from: 'mg/dL' }, { value: 126, from: 'mg/dL' }, { value: 200, from: 'mg/dL' }],
+    },
+  ],
   params: {
     value: num('The blood glucose reading.'),
     from: { type: 'enum', values: ['mmol/L', 'mg/dL'], default: 'mmol/L', description: 'Unit of the reading: mmol/L (UK, Europe, Canada, Australia) or mg/dL (US).' },
@@ -42,6 +66,20 @@ export const bloodSugar: Engine = {
 
 export const a1c: Engine = {
   id: 'health-a1c',
+  formula: {
+    title: 'From an HbA1c in percent',
+    when: { from: 'percent' },
+    lines: ['eAG = 28.7 × A1C − 46.7', 'IFCC = (A1C − 2.152) ÷ 0.09148'],
+    where: { eAG: 'the estimated average glucose in mg/dL', IFCC: 'the HbA1c in mmol/mol', A1C: 'the HbA1c in percent' },
+    assumes: [
+      'The average glucose is the estimate of the ADAG study (2008), and mmol/mol comes from the NGSP–IFCC master equation.',
+      'Both results are rounded to a whole number.',
+    ],
+    inputs: { A1C: 'value' },
+    results: { eAG: 'averageGlucoseMgDl', IFCC: 'mmolPerMol' },
+    within: 0.5,
+    cases: [{ value: 7 }, { value: 5.4 }, { value: 9.2 }],
+  },
   params: {
     value: num('The figure you have.'),
     from: { type: 'enum', values: ['percent', 'mmol/mol', 'eag-mg/dL', 'eag-mmol/L'], default: 'percent', description: 'What "value" is: HbA1c in % (NGSP/DCCT) or mmol/mol (IFCC), or an estimated average glucose in mg/dL or mmol/L.' },
@@ -159,6 +197,38 @@ const IBW: Record<string, { male: [number, number]; female: [number, number]; so
 
 export const idealWeight: Engine = {
   id: 'health-ideal-weight',
+  formula: [
+    {
+      title: 'Men',
+      when: { sex: 'male' },
+      lines: ['Devine = 50 + 2.3 × i', 'Robinson = 52 + 1.9 × i', 'Miller = 56.2 + 1.41 × i', 'Hamwi = 48 + 2.7 × i', 'i = h ÷ 2.54 − 60'],
+      where: {
+        Devine: 'the ideal weight in kilograms by Devine (1974)', Robinson: 'by Robinson (1983)', Miller: 'by Miller (1983)', Hamwi: 'by Hamwi (1964)',
+        i: 'the inches of height over 5 feet', h: 'the height in centimetres',
+      },
+      assumes: ['Each formula adds a fixed weight for every inch over 5 feet, so all four are for adults and say nothing of build.', 'Each result is rounded to one decimal place.'],
+      inputs: { h: 'height' },
+      results: { Devine: 'devine', Robinson: 'robinson', Miller: 'miller', Hamwi: 'hamwi' },
+      within: 0.05,
+      cases: [{ sex: 'male', height: 180 }, { sex: 'male', height: 165.5 }, { sex: 'male', height: 172 }],
+      covers: (args) => args.unit === 'cm',
+    },
+    {
+      title: 'Women',
+      when: { sex: 'female' },
+      lines: ['Devine = 45.5 + 2.3 × i', 'Robinson = 49 + 1.7 × i', 'Miller = 53.1 + 1.36 × i', 'Hamwi = 45.5 + 2.2 × i', 'i = h ÷ 2.54 − 60'],
+      where: {
+        Devine: 'the ideal weight in kilograms by Devine (1974)', Robinson: 'by Robinson (1983)', Miller: 'by Miller (1983)', Hamwi: 'by Hamwi (1964)',
+        i: 'the inches of height over 5 feet', h: 'the height in centimetres',
+      },
+      assumes: ['Each formula adds a fixed weight for every inch over 5 feet, so all four are for adults and say nothing of build.', 'Each result is rounded to one decimal place.'],
+      inputs: { h: 'height' },
+      results: { Devine: 'devine', Robinson: 'robinson', Miller: 'miller', Hamwi: 'hamwi' },
+      within: 0.05,
+      cases: [{ sex: 'female', height: 180 }, { sex: 'female', height: 165.5 }, { sex: 'female', height: 172 }],
+      covers: (args) => args.unit === 'cm',
+    },
+  ],
   params: {
     sex: sexParam,
     height: num('Height.'),
