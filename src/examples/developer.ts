@@ -87,6 +87,7 @@ export const developerExamples: Examples = {
     { args: { input: '{"sub":"42","iat":1700000000}', secret: 'secret' }, expect: { text: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTcwMDAwMDAwMH0.Z2qnSP7sApIkJB3d-pw3tUjOYH83ic5Cr0Ec8vceQW0' }, source: 'Python hmac + base64.urlsafe_b64encode' },
     { title: 'HS512, Base64 secret, extra header field', args: { input: '{"sub":"1"}', secret: 'c2VjcmV0', secretEncoding: 'base64', algorithm: 'HS512', header: '{"kid":"k1"}' }, expect: { text: 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCIsImtpZCI6ImsxIn0.eyJzdWIiOiIxIn0.pFz9D1RMWeMKlBy3Mn4nUf6ZPPYWmmFKOCOCW469Ph45ljnI6716cLffzMyZnTEUtcbxYDmuXDnAfT04zknQWA' }, source: 'Python hmac (sha512, key b"secret") with header {"alg","typ","kid"}' },
     { title: 'the payload must be an object', args: { input: '[1]', secret: 's' }, expect: { error: 'JSON object' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}', secret: 's' }, expect: { error: 'input is not valid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'cron-helper': [
     { title: 'weekday business hours', args: { input: '*/15 9-17 * * 1-5', count: 3, from: '2024-01-01T00:00:00Z' }, expect: { data: { fields: { minute: [0, 15, 30, 45], hour: [9, 10, 11, 12, 13, 14, 15, 16, 17], dayOfWeek: [1, 2, 3, 4, 5] }, nextRunsUtc: ['2024-01-01T09:00:00Z', '2024-01-01T09:15:00Z', '2024-01-01T09:30:00Z'] } }, source: '2024-01-01 is a Monday (Python datetime)' },

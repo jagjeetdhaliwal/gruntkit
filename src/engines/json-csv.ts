@@ -1,5 +1,6 @@
 import { assertExactNumbers } from './json-number.ts';
 import { ToolError, type Engine } from '../registry.ts';
+import { describeJsonError } from './data/json-tools.ts';
 
 /**
  * RFC 4180 parser: quoted fields, doubled quotes, newlines inside quotes. With skipBlankLines, a line with
@@ -118,7 +119,7 @@ export const jsonCsv: Engine = {
     }
 
     let parsed: unknown;
-    try { parsed = JSON.parse(input); } catch (error) { throw new ToolError(`Invalid JSON: ${(error as Error).message}`); }
+    try { parsed = JSON.parse(input); } catch (error) { throw new ToolError(`Invalid JSON: ${describeJsonError(input) ?? (error as Error).message}`); }
     assertExactNumbers(input);
     const { records, from } = findRecords(parsed);
     const flat = records.map((record, r) => flattenRecord(record, r + 1));

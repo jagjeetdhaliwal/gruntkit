@@ -1,6 +1,7 @@
 // WebSocket tester: opens a connection from the browser to an address the user
 // types, sends messages and logs what comes back. Nothing goes through Gruntkit.
 import type { WebApp } from './types.ts';
+import { describeJsonError } from '../../../src/engines/data/json-tools.ts';
 import { Scope, button, check, copyButton, field, formatBytes, h, note, row, saveBlob, select, setStatus, statusLine } from './dom.ts';
 
 const LOG_LIMIT = 2000;
@@ -135,7 +136,7 @@ export const websocketTester: WebApp = {
       if (mode.value === 'json') {
         try { text = JSON.stringify(JSON.parse(text)); } catch (error) {
           message.focus();
-          return setStatus(status, `Not valid JSON: ${(error as Error).message}`, 'error');
+          return setStatus(status, `Not valid JSON: ${describeJsonError(message.value) ?? (error as Error).message}`, 'error');
         }
       }
       if (text === '') return setStatus(status, 'Type a message to send.', 'error');

@@ -132,6 +132,7 @@ export const payloadsExamples: Examples = {
     },
     { title: 'redact before sharing', args: { input: HAR, output: 'redacted' }, expect: { contains: ['"url": "https://example.com/?token=REDACTED&q=1"', '"value": "REDACTED"', '"text": "REDACTED"'] } },
     { title: 'as CSV', args: { input: HAR, output: 'csv', filter: 'cdn' }, expect: { text: '#,method,status,type,mime,bytes,ms,host,url,started\n1,GET,200,script,application/javascript,12000,300,cdn.example.com,https://cdn.example.com/app.js,2024-05-01T10:00:00.100Z' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'The input is not JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'log-parser': [
     {

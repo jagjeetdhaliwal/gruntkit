@@ -1,7 +1,7 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertExactNumbers } from '../json-number.ts';
 import { assertJsonTextDepth } from '../json-deep.ts';
-import { isObject, setOwn } from './json-tools.ts';
+import { describeJsonError, isObject, setOwn } from './json-tools.ts';
 
 // One description of "what values were seen here", built by merging every
 // sample at a position; TypeScript and JSON Schema are two printings of it.
@@ -139,7 +139,7 @@ export function parseSample(input: string): unknown {
     parsed = parseWithLiterals(input);
   } catch (error) {
     if (error instanceof ToolError) throw error;
-    throw new ToolError(`Invalid JSON: ${(error as Error).message}`);
+    throw new ToolError(`Invalid JSON: ${describeJsonError(input) ?? (error as Error).message}`);
   }
   const unwrap = (here: unknown): unknown => {
     if (here instanceof NumberLiteral) {

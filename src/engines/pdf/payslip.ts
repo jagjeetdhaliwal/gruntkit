@@ -5,6 +5,7 @@ import {
   formatDec, formatMinor, lineMinor, minorUnits, nameSlug, numberCell, parseDec, parseHours, splitCells, toMinor, type Dec,
 } from './documents.ts';
 import { wrapText } from './flow.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 import { PAPER, assertWinAnsi, embedFamily, fontText, newPdf, pdfResult } from './util.ts';
 
 // A payslip for your own staff. It knows no tax rules: every earning and deduction is typed
@@ -49,7 +50,7 @@ function readLines(text: string, label: string, allowEmpty: boolean, places: num
       try {
         parsed = JSON.parse(trimmed);
       } catch (error) {
-        throw new ToolError(`"${label}" is not valid JSON (${(error as Error).message}); write ${LINE_FORM}, or give a JSON array such as ${LINE_SHAPE}`);
+        throw new ToolError(`"${label}" is not valid JSON (${describeJsonError(trimmed) ?? (error as Error).message}); write ${LINE_FORM}, or give a JSON array such as ${LINE_SHAPE}`);
       }
     }
     if (!Array.isArray(parsed) || (!allowEmpty && parsed.length === 0)) throw new ToolError(`"${label}" must not be empty: write ${LINE_FORM}, or give a non-empty JSON array such as ${LINE_SHAPE}`);

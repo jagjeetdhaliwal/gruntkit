@@ -1,5 +1,6 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { toBase64, utf8 } from '../convert/bytes.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 import { isoDate, assertRealDate } from '../iso-date.ts';
 
 // HTTP headers to do with authentication and policy: Basic credentials (RFC 7617), cookies
@@ -278,7 +279,7 @@ function fromBuildInput(input: string): Directive[] {
   const text = input.trim();
   if (text.startsWith('{')) {
     let value: unknown;
-    try { value = JSON.parse(text); } catch (error) { throw new ToolError(`input is not valid JSON: ${(error as Error).message}`); }
+    try { value = JSON.parse(text); } catch (error) { throw new ToolError(`input is not valid JSON: ${describeJsonError(text) ?? (error as Error).message}`); }
     return Object.entries(value as Record<string, unknown>).map(([name, sources]) => ({
       name: name.toLowerCase(),
       sources: Array.isArray(sources) ? sources.map(String) : typeof sources === 'string' ? sources.split(/\s+/).filter(Boolean) : sources === true ? [] : [String(sources)],

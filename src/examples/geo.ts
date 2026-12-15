@@ -130,6 +130,7 @@ export const geoExamples: Examples = {
     { title: 'GeoJSON back to WKT', args: { input: '{"type":"MultiPoint","coordinates":[[10,40],[40,30]]}' }, expect: { text: 'MULTIPOINT ((10 40), (40 30))' }, source: HAND },
     { title: 'one geometry per line', args: { input: 'MULTIPOINT ((10 40), (40 30))\nLINESTRING Z (1 2 3, 4 5 6)' }, expect: { contains: ['"type": "FeatureCollection"'], data: { geometries: 2 } }, source: HAND },
     { title: 'an unknown type', args: { input: 'CIRCLE (1 2)' }, expect: { error: 'is not a WKT geometry type' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'The GeoJSON is not valid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'geohash-converter': [
     { title: 'encode', args: { input: '57.64911, 10.40744', precision: 11 }, expect: { data: { geohash: 'u4pruydqqvj' } }, source: 'Wikipedia "Geohash" worked example' },
@@ -144,5 +145,6 @@ export const geoExamples: Examples = {
     },
     { title: 'latitude and longitude swapped', args: { input: '{"type":"Point","coordinates":[10,100]}' }, expect: { contains: ['latitude and longitude look swapped'], data: { valid: false } }, source: 'RFC 7946 section 3.1.1' },
     { title: 'valid', args: { input: '{"type":"Feature","geometry":{"type":"LineString","coordinates":[[0,0],[1,1]]},"properties":null}' }, expect: { text: 'valid GeoJSON', data: { valid: true } }, source: HAND },
+    { title: 'text that is not JSON says where the mistake is', args: { input: '{"a": 1,}' }, expect: { text: 'invalid: not JSON (expected a property name in double quotes at line 1, column 9, found "}")', data: { valid: false } }, source: HAND },
   ],
 };

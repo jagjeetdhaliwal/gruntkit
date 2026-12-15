@@ -231,6 +231,7 @@ export const dataExamples: Examples = {
     { title: 'no input needed', args: { filter: '[range(5)] | map(. * .)', nullInput: true, compact: true }, expect: { text: '[0,1,4,9,16]' }, source: 'jq -n -c' },
     { title: 'a runtime error is reported as jq words it', args: { filter: '.a.b', input: '[1]' }, expect: { error: 'Cannot index array with string ("a")' } },
     { title: 'an unknown function', args: { filter: '.a | foo', input: '{}' }, expect: { error: 'foo/0 is not defined' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { filter: '.', input: '{}', variables: '{"a": 1,}' }, expect: { error: 'variables must be a JSON object such as {"min": 3}: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-path': [
     {
@@ -265,12 +266,14 @@ export const dataExamples: Examples = {
       expect: { text: "// Integers beyond Number.MAX_SAFE_INTEGER in \"id\", \"ids\" are typed bigint, since JSON.parse would round them. Read them exactly with\n// JSON.parse(text, (_key, value, context) => (Number.isInteger(value) && !Number.isSafeInteger(value) && /^-?\\d+$/.test(context?.source) ? BigInt(context.source) : value))\n// and write them with JSON.stringify(value, (_key, item) => (typeof item === 'bigint' ? JSON.rawJSON(item.toString()) : item)).\n\nexport interface Root {\n  id: bigint;\n  n: number;\n  ids: (number | bigint)[];\n}" },
       source: 'by hand; the reviver and replacer in the note read and wrote 2^53+1, 2^63-1 and -2^63 back with every digit on Node 24',
     },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-to-go': [
     { args: { input: PETS, rootName: 'User' }, expect: { text: "package main\n\ntype User struct {\n\tID   int        `json:\"id\"`\n\tName string     `json:\"name\"`\n\tTags []string   `json:\"tags\"`\n\tPets []PetsItem `json:\"pets\"`\n}\n\ntype PetsItem struct {\n\tName string `json:\"name\"`\n\tAge  *int   `json:\"age,omitempty\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
     { title: 'a root array, Go initialisms and a nullable field as a pointer', args: { input: '[{"user_id":7,"avatar_url":"a.png"},{"user_id":8,"avatar_url":null}]' }, expect: { text: "package main\n\ntype Root []RootItem\n\ntype RootItem struct {\n\tUserID    int     `json:\"user_id\"`\n\tAvatarURL *string `json:\"avatar_url\"`\n}" }, source: 'by hand; checked with gofmt and go vet' },
     { title: 'a root name that is not an identifier', args: { input: '{}', rootName: 'my type' }, expect: { error: 'plain identifier' } },
     { title: 'integers beyond 64 bits become *big.Int, and optional fields are pointers', args: { input: '{"id":12345678901234567890,"rows":[{"n":0,"o":{"a":1}},{}]}' }, expect: { text: "package main\n\nimport \"math/big\"\n\ntype Root struct {\n\tID   *big.Int   `json:\"id\"`\n\tRows []RowsItem `json:\"rows\"`\n}\n\ntype RowsItem struct {\n\tN *int `json:\"n,omitempty\"`\n\tO *O   `json:\"o,omitempty\"`\n}\n\ntype O struct {\n\tA int `json:\"a\"`\n}" }, source: 'by hand; built and vetted with Go 1.23, read and written back with encoding/json' },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-to-rust': [
     { args: { input: PETS, rootName: 'User' }, expect: { text: "use serde::{Deserialize, Serialize};\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct User {\n    pub id: i64,\n    pub name: String,\n    pub tags: Vec<String>,\n    pub pets: Vec<PetsItem>,\n}\n\n#[derive(Debug, Clone, Serialize, Deserialize)]\npub struct PetsItem {\n    pub name: String,\n    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n    pub age: Option<i64>,\n}" }, source: 'by hand; compiled against serde 1.0' },
@@ -341,6 +344,7 @@ export const dataExamples: Examples = {
       expect: { data: { type: 'array', items: { type: 'object', properties: { a: { type: 'number' } }, required: ['a'] } } },
       source: 'by hand',
     },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'Invalid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
   'json-diff': [
     {

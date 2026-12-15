@@ -435,7 +435,8 @@ test('websocket-tester connects, sends text and JSON, and logs the replies', asy
 
   await page.getByLabel('Message', { exact: true }).fill('{oops');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(status(page)).toHaveText(/^Not valid JSON: /);
+  // Why it is not JSON is in the page's own words, the same in every browser.
+  await expect(status(page)).toHaveText('Not valid JSON: expected a property name in double quotes at line 1, column 2, found "o"');
 
   await page.getByLabel('Send as').selectOption('text');
   await page.getByLabel('Message', { exact: true }).fill('bye');

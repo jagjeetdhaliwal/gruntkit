@@ -276,6 +276,7 @@ export const pdfExamples: Examples = {
       source: 'Python decimal, ROUND_HALF_UP',
     },
     { title: 'a line item without a price', args: { input: '[{"description": "Widget"}]' }, expect: { error: 'missing "unitPrice"' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: '"input" is not valid JSON (expected a property name in double quotes at line 1, column 9, found "}"); write ' } },
   ],
   'invoice-hours': [
     { args: { input: '[{"description": "Design", "hours": 1.5, "rate": "80"}, {"description": "Review", "hours": "0.25", "rate": "120"}, {"description": "Call", "hours": "0.1", "rate": "95"}]', number: '7' }, expect: { data: { items: [{ hours: '1.5', rate: '80.00', amount: '120.00' }, { hours: '0.25', amount: '30.00' }, { hours: '0.1', amount: '9.50' }], total: '159.50' }, files: { count: 1, type: 'application/pdf' } }, source: 'Python decimal' },
@@ -395,5 +396,6 @@ export const pdfExamples: Examples = {
       source: 'by hand',
     },
     { title: 'an amount that disagrees with hours x rate', args: { input: '[{"description": "Overtime", "hours": 2, "rate": "20", "amount": "45"}]' }, expect: { error: 'does not equal hours x rate' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: '"earnings" is not valid JSON (expected a property name in double quotes at line 1, column 9, found "}"); write ' } },
   ],
 };

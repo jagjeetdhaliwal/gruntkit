@@ -5,6 +5,7 @@ import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { clean, need } from '../calc/util.ts';
 import { parseXml, isEl, type XmlEl } from '../office/xml.ts';
 import { readTable, resolveDelimiter, writeCsv } from '../data/csv.ts';
+import { describeJsonError } from '../data/json-tools.ts';
 
 export type Position = number[];
 export type Geometry =
@@ -334,7 +335,7 @@ export const makeKmz = (kml: string): Uint8Array => zipSync({ 'doc.kml': enc.enc
 
 export function readGeoJson(source: string): FeatureCollection {
   let value: unknown;
-  try { value = JSON.parse(source); } catch (error) { throw new ToolError(`The GeoJSON is not valid JSON: ${(error as Error).message}`); }
+  try { value = JSON.parse(source); } catch (error) { throw new ToolError(`The GeoJSON is not valid JSON: ${describeJsonError(source) ?? (error as Error).message}`); }
   const v = value as { type?: string; features?: unknown; geometry?: unknown };
   need(v && typeof v === 'object' && typeof v.type === 'string', 'GeoJSON must be an object with a "type"');
   if (v.type === 'FeatureCollection') { need(Array.isArray(v.features), 'A FeatureCollection needs a "features" array'); return value as FeatureCollection; }
@@ -805,7 +806,7 @@ export const geojsonValidator: Engine = {
   },
   run({ input, fix }) {
     let value: unknown;
-    try { value = JSON.parse(input); } catch (error) { return { text: `invalid: not JSON (${(error as Error).message})`, data: { valid: false, errors: ['not valid JSON'], warnings: [] } }; }
+    try { value = JSON.parse(input); } catch (error) { return { text: `invalid: not JSON (${describeJsonError(input) ?? (error as Error).message})`, data: { valid: false, errors: ['not valid JSON'], warnings: [] } }; }
     const errors: string[] = [], warnings: string[] = [];
     const fixes = new Set<string>();
     const isPos = (p: unknown): p is number[] => Array.isArray(p) && p.length >= 2 && p.every((x) => typeof x === 'number' && Number.isFinite(x));

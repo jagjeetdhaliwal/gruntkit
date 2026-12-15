@@ -6,6 +6,7 @@ import { decodeEntities, parseHtml, type El, type Node } from '../text/html.ts';
 import { columnIndex, columnList, decimalCommaIn, oneColumnWarning, pickDelimiter, readAmount, readTable, resolveDelimiter, round12, stripBom, writeCsv } from './csv.ts';
 import { maxOf, minOf, pushAll } from '../extremes.ts';
 import { repeatedKeys, repeatNote } from '../json.ts';
+import { describeJsonError } from './json-tools.ts';
 import { displayWidth } from '../text/shared.ts';
 
 const inputParam: Param = { type: 'text', required: true, description: 'The CSV text; the first row is the header.' };
@@ -224,7 +225,7 @@ function readTabular(input: string, from: string, delimiter: string): { header: 
   let extra: Record<string, unknown> = {};
   if (isJson) {
     let parsed: unknown;
-    try { parsed = JSON.parse(source); } catch (error) { throw new ToolError(`Invalid JSON: ${(error as Error).message}`); }
+    try { parsed = JSON.parse(source); } catch (error) { throw new ToolError(`Invalid JSON: ${describeJsonError(source) ?? (error as Error).message}`); }
     // JSON.parse keeps only the last of a repeated key: say so rather than lose a value quietly.
     const repeats = repeatedKeys(source);
     if (repeats.length) { note = repeatNote(repeats, 'Only the last value of each is in the table.'); extra = { duplicateKeys: repeats }; }

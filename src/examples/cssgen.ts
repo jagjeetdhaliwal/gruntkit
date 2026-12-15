@@ -248,5 +248,6 @@ export const cssgenExamples: Examples = {
     },
     { title: 'Sass with references kept', args: { input: '{"color":{"brand":{"$value":"#0055ff","$type":"color"},"link":{"$value":"{color.brand}"}}}', format: 'scss' }, expect: { text: '$color-brand: #0055ff;\n$color-link: $color-brand;' } },
     { title: 'a loop', args: { input: '{"a":{"$value":"{b}"},"b":{"$value":"{a}"}}' }, expect: { error: 'refers back to itself' } },
+    { title: 'JSON with a mistake in it is an error that says where', args: { input: '{"a": 1,}' }, expect: { error: 'The input is not valid JSON: expected a property name in double quotes at line 1, column 9, found "}"' } },
   ],
 };
