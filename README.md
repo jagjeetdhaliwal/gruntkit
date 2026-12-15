@@ -42,7 +42,7 @@ node src/cli.ts selftest  # every tool's worked examples, in Node (the site runs
 npm run cli -- list  # run the CLI from source
 npm run mcp          # run the MCP server from source
 npm run dev          # website with live reload
-npm run typecheck
+npm run typecheck    # type-check the tools, the site, and the scripts and tests
 ```
 
 ```sh
