@@ -28,9 +28,9 @@ const direct = (tool: Tool) => ({
   annotations: { readOnlyHint: !tool.engine.outputsFiles, destructiveHint: false, openWorldHint: false },
 });
 
-// With hundreds of tools, listing each one would cost an agent about 100,000
-// tokens of context before it did anything. By default the server lists these
-// three instead, and the agent looks up what it needs.
+// With over a thousand tools, listing each one puts more than a megabyte of JSON Schema, over 300,000 tokens,
+// into an agent's context before it has done anything (the site's "For agents" page states the sizes, from
+// listingBytes below). By default the server lists these three instead, and the agent looks up what it needs.
 const SEARCH = 'search_tools';
 const DESCRIBE = 'describe_tool';
 const RUN = 'run_tool';
@@ -141,14 +141,30 @@ async function runById(id: unknown, args: unknown): Promise<Reply> {
   }
 }
 
-/** Serve the registry over MCP on stdin/stdout. */
-export async function serveMcp(options: McpOptions = {}): Promise<void> {
-  const exposed = options.all ? tools : (options.expose ?? []).map((id) => {
+/** The tools listed under their own ids: every tool with --all, otherwise the ones named with --tools. */
+function exposedTools(options: McpOptions): Tool[] {
+  return options.all ? tools : (options.expose ?? []).map((id) => {
     const tool = resolveTool(id)?.tool;
     if (!tool) throw new ToolError(`mcp: unknown tool "${id}" in --tools`);
     return tool;
   });
-  const listed = options.all ? tools.map(direct) : [...gateway(), ...exposed.map(direct)];
+}
+
+/** What the server answers to tools/list: the three lookup tools and any tools named, or every tool with --all. */
+export function listedTools(options: McpOptions = {}) {
+  return options.all ? tools.map(direct) : [...gateway(), ...exposedTools(options).map(direct)];
+}
+
+/**
+ * The size in bytes of that answer (the JSON-RPC result, as the server writes it). The "For agents" page states
+ * it for the default listing and for --all; test/mcp.test.ts checks that a running server sends exactly this many.
+ */
+export const listingBytes = (options: McpOptions = {}): number => Buffer.byteLength(JSON.stringify({ tools: listedTools(options) }));
+
+/** Serve the registry over MCP on stdin/stdout. */
+export async function serveMcp(options: McpOptions = {}): Promise<void> {
+  const exposed = exposedTools(options);
+  const listed = listedTools(options);
   const server = new Server(
     { name: 'gruntkit', title: 'Gruntkit', version: VERSION, websiteUrl: 'https://gruntkit.com' },
     { capabilities: { tools: {} }, instructions: instructions(options.all === true, exposed.map((tool) => tool.id)) },

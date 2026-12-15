@@ -1,67 +1,25 @@
 // The smaller pages, loaded when opened: For agents, Recent and Your data.
+import { agentsHtml } from './agents-view.ts';
 import { copyText, h } from './dom.ts';
 import { lookup } from './entries.ts';
+import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
-import { dbipNotice, djvuNotice, ffmpegNotice, fontToolsNotice, pandocNotice } from './tool-page.ts';
-import { basicPitchNotice, kokoroNotice, spleeterNotice } from './audio-ai-notices.ts';
-import { MODELS, TOOL_MODELS, modelMegabytes, type AiModel } from '../../src/engines/vision-ai/models.ts';
-import { assimpNotice, libredwgNotice, occtNotice, rnnoiseNotice, soundfontNotice } from './heavy-notices.ts';
 import { LEAVES } from './views.ts';
 import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
 
-const MCP_CONFIG = `{
-  "mcpServers": {
-    "gruntkit": { "command": "npx", "args": ["-y", "gruntkit", "mcp"] }
-  }
-}`;
-
-function snippet(label: string, code: string): HTMLElement {
-  const button = h('button', { type: 'button', className: 'btn copy', textContent: 'Copy', attrs: { 'aria-label': `Copy: ${label}` } });
-  button.addEventListener('click', () => void copyText(code, button));
-  return h('div', { className: 'snippet' }, h('span', { className: 'label', textContent: label }), h('pre', {}, h('code', { textContent: code })), button);
-}
-
 const intro = (title: string, lede: string | Node) => h('div', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: title }), h('p', { className: 'lede' }, lede));
 
+/**
+ * The same markup as the page built ahead of time (agents-view.ts makes both, from the same figures). The browser
+ * adds one thing: a Copy button on each box of code.
+ */
 export function renderAgents(main: HTMLElement): void {
-  main.replaceChildren(h('div', { className: 'prose' },
-    intro('For agents', 'Language models are unreliable at exact, mechanical work: counting characters, hashing, encoding, diffing. Gruntkit gives them deterministic tools for it. Every tool takes plain arguments and returns plain text.'),
-    h('h2', { textContent: 'MCP server' }),
-    snippet('Config for MCP clients', MCP_CONFIG),
-    snippet('Claude Code', 'claude mcp add gruntkit -- npx -y gruntkit mcp'),
-    h('p', { className: 'note', textContent: 'The server lists three tools (search_tools, describe_tool, run_tool) so the full catalog does not fill your context. Add --tools id,id to list chosen tools directly, or --all for every tool.' }),
-    h('h2', { textContent: 'Command line' }),
-    snippet('Find a tool', 'npx -y gruntkit search merge pdf'),
-    snippet('List tools as JSON', 'npx -y gruntkit list --json'),
-    snippet('See a tool’s parameters', 'npx -y gruntkit describe json-format'),
-    snippet('Run with structured output', 'echo \'{"b":1,"a":2}\' | npx -y gruntkit json-format --sort-keys --json'),
-    h('h2', { textContent: 'Discovery' }),
-    h('p', {}, h('a', { href: '/catalog.json', textContent: 'catalog.json' }), ' lists every tool with a JSON Schema for its input. ', h('a', { href: '/llms.txt', textContent: 'llms.txt' }), ' is the short version.'),
-    h('h2', { textContent: 'Audio and video' }),
-    h('p', { className: 'note', textContent: 'The media tools need FFmpeg. The command line and MCP server use the ffmpeg and ffprobe on your PATH (brew install ffmpeg, apt install ffmpeg, or ffmpeg.org); Gruntkit does not ship them.' }),
-    ffmpegNotice(),
-    h('h2', { textContent: 'Document conversion' }),
-    h('p', { className: 'note', textContent: 'The document converters need pandoc. The command line and MCP server use a pandoc on your PATH (brew install pandoc, winget install pandoc, or pandoc.org), or the official pandoc.wasm saved as ~/.cache/gruntkit/pandoc/pandoc.wasm or named by GRUNTKIT_PANDOC_WASM; Gruntkit does not ship it.' }),
-    pandocNotice(),
-    h('h2', { textContent: 'AI image models' }),
-    h('p', { className: 'note', textContent: 'The AI image tools run permissively licensed models with ONNX Runtime (onnxruntime-web, MIT, downloaded on first use). The command line and MCP server download each model once from gruntkit.com into ~/.cache/gruntkit/<model>/<version>/ and check its SHA-256; set GRUNTKIT_NO_DOWNLOAD=1 to forbid that, or GRUNTKIT_AI_MODELS to a folder that holds them. Their results come from neural networks, so check them.' }),
-    h('ul', {}, ...(Object.values(MODELS) as AiModel[]).filter((model) => model.name !== 'onnxruntime').map((model) =>
-      h('li', {}, h('a', { href: model.source, textContent: model.title }), `, ${model.licence}, about ${modelMegabytes(model)} MB: `,
-        ...Object.entries(TOOL_MODELS).filter(([, name]) => name === model.name).flatMap(([id], i) => [i ? ', ' : '', h('a', { href: `/${id}`, textContent: id })])))),
-    h('h2', { textContent: 'DjVu' }),
-    h('p', { className: 'note', textContent: 'djvu-to-pdf needs DjVu.js, which is GPL-2.0-or-later and not shipped with Gruntkit. The command line and MCP server look for it at ~/.cache/gruntkit/djvujs/djvu.js or the path in GRUNTKIT_DJVUJS, and run it only if it is the exact release Gruntkit was checked against.' }),
-    djvuNotice(),
-    h('h2', { textContent: '3D, CAD and audio libraries' }),
-    h('p', { className: 'note', textContent: 'fbx-to-glb, step-to-glb, noise-reduction and midi-to-mp3 use npm packages (assimpjs, occt-import-js, @jitsi/rnnoise-wasm, spessasynth_core) that the command line and MCP server download once from the npm registry on first use, checked against pinned hashes. dwg-to-dxf (LibreDWG) and midi-to-mp3 (the SoundFont) also fetch pinned files from gruntkit.com/vendor/ into ~/.cache/gruntkit/. Set GRUNTKIT_NO_DOWNLOAD=1 to forbid downloads.' }),
-    assimpNotice(), occtNotice(), libredwgNotice(), rnnoiseNotice(), soundfontNotice(),
-    h('h2', { textContent: 'AI audio models' }),
-    h('p', { className: 'note', textContent: 'vocal-remover, audio-to-midi and text-to-speech run open models in ONNX Runtime (onnxruntime-web 1.31.1, which the command line and MCP server download once from the npm registry, checked against its pinned hash). The models, voices and dictionaries are fetched once from gruntkit.com/vendor/, checked against the SHA-256 pinned in Gruntkit, and kept in ~/.cache/gruntkit/. Their results come from models, so they are estimates rather than exact. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
-    spleeterNotice(), basicPitchNotice(), kokoroNotice(),
-    h('h2', { textContent: 'Fonts and IP addresses' }),
-    h('p', { className: 'note', textContent: 'otf-to-ttf runs fontTools in Pyodide, and ip-geolocation-offline reads the DB-IP Lite tables. The command line and MCP server download each once from gruntkit.com, check it against the SHA-256 pinned in Gruntkit, and keep it in ~/.cache/gruntkit/. GRUNTKIT_NO_DOWNLOAD=1 forbids the downloads.' }),
-    fontToolsNotice(),
-    dbipNotice(),
-  ));
+  main.innerHTML = agentsHtml(facts);
+  for (const box of main.querySelectorAll<HTMLElement>('.snippet')) {
+    const button = h('button', { type: 'button', className: 'btn copy', textContent: 'Copy', attrs: { 'aria-label': `Copy: ${box.querySelector('.label')?.textContent ?? ''}` } });
+    button.addEventListener('click', () => void copyText(box.querySelector('code')?.textContent ?? '', button));
+    box.append(button);
+  }
 }
 
 export function renderRecent(main: HTMLElement): () => void {

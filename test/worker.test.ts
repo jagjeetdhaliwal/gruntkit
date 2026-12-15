@@ -569,7 +569,7 @@ const MONTH = 'public, max-age=2592000';
 const DAY = 'public, max-age=86400';
 const SITE_FILES: Record<string, string> = {
   '/': 'text/html', '/pdf-compress': 'text/html', '/agents': 'text/html',
-  '/robots.txt': 'text/plain', '/sitemap.xml': 'application/xml', '/llms.txt': 'text/plain', '/catalog.json': 'application/json',
+  '/robots.txt': 'text/plain', '/sitemap.xml': 'application/xml', '/llms.txt': 'text/plain', '/llms-full.txt': 'text/plain', '/catalog.json': 'application/json',
   '/assets/index-BkzYGkJP.js': 'text/javascript', '/assets/index-CW6fSUdB.css': 'text/css', '/assets/avif_enc-Co4TcJko.wasm': 'application/wasm',
   '/pyodide/314.0.8/pyodide.asm.wasm': 'application/wasm', '/typescript-lib/5.9.3/lib.dom.d.ts': 'video/mp2t', '/bergamot/0.4.9/translator-worker.js': 'text/javascript',
   '/fonts/inter.woff2': 'font/woff2', '/fonts/LICENSE-inter.txt': 'text/plain',
@@ -727,9 +727,9 @@ test('a file whose address changes with its content is kept for a year, a font f
   }
 });
 
-test('pages, robots.txt, sitemaps, llms.txt, catalog.json and the PDF code are still asked for on every visit', async () => {
+test('pages, robots.txt, sitemaps, llms.txt, llms-full.txt, catalog.json and the PDF code are still asked for on every visit', async () => {
   const { env: site } = fakeSite();
-  for (const path of ['/', '/pdf-compress', '/agents', '/robots.txt', '/sitemap.xml', '/llms.txt', '/catalog.json', '/pdfjs/wasm/openjpeg.wasm', '/pdfjs/wasm/quickjs-eval.js']) {
+  for (const path of ['/', '/pdf-compress', '/agents', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/catalog.json', '/pdfjs/wasm/openjpeg.wasm', '/pdfjs/wasm/quickjs-eval.js']) {
     const response = await get(`https://gruntkit.com${path}`, site);
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('Cache-Control'), REVALIDATE, path);
@@ -841,19 +841,22 @@ test('https on gruntkit.com promises https for a year, without subdomains or pre
   }
 });
 
-test('catalog.json and llms.txt are kept out of search results and pages are not; pages and llms.txt are declared UTF-8', async () => {
+test('catalog.json, llms.txt and llms-full.txt are kept out of search results and pages are not; pages and the two llms files are declared UTF-8', async () => {
   const { env: site } = fakeSite();
-  assert.deepEqual(MACHINE_FILES, ['/catalog.json', '/llms.txt']);
+  assert.deepEqual(MACHINE_FILES, ['/catalog.json', '/llms.txt', '/llms-full.txt']);
   for (const method of ['GET', 'HEAD']) {
     const catalog = await get('https://gruntkit.com/catalog.json', site, { method });
     assert.equal(catalog.status, 200);
     assert.equal(catalog.headers.get('X-Robots-Tag'), 'noindex');
     assert.equal(catalog.headers.get('Content-Type'), 'application/json');
-    const llms = await get('https://gruntkit.com/llms.txt', site, { method });
-    assert.equal(llms.status, 200);
-    assert.equal(llms.headers.get('X-Robots-Tag'), 'noindex');
-    assert.equal(llms.headers.get('Content-Type'), 'text/plain; charset=utf-8');
-    assert.equal(await llms.text(), method === 'GET' ? 'file /llms.txt' : '', 'agents still get the file');
+    // The short index and the line-per-tool list: both hidden from search results, both declared UTF-8.
+    for (const path of ['/llms.txt', '/llms-full.txt']) {
+      const llms = await get(`https://gruntkit.com${path}`, site, { method });
+      assert.equal(llms.status, 200, path);
+      assert.equal(llms.headers.get('X-Robots-Tag'), 'noindex', path);
+      assert.equal(llms.headers.get('Content-Type'), 'text/plain; charset=utf-8', path);
+      assert.equal(await llms.text(), method === 'GET' ? `file ${path}` : '', `agents still get ${path}`);
+    }
   }
   for (const path of ['/', '/pdf-compress', '/agents', '/no-such-page']) {
     const page = await get(`https://gruntkit.com${path}`, site);
@@ -867,9 +870,10 @@ test('catalog.json and llms.txt are kept out of search results and pages are not
     assert.equal(response.headers.get('X-Robots-Tag'), null, path);
   }
   // A charset the assets do send is left as it is.
-  const { env: declared } = fakeSite({ '/': 'text/html; charset=UTF-8', '/llms.txt': 'text/plain;charset=utf-8' });
+  const { env: declared } = fakeSite({ '/': 'text/html; charset=UTF-8', '/llms.txt': 'text/plain;charset=utf-8', '/llms-full.txt': 'text/plain; charset=UTF-8' });
   assert.equal((await get('https://gruntkit.com/', declared)).headers.get('Content-Type'), 'text/html; charset=UTF-8');
   assert.equal((await get('https://gruntkit.com/llms.txt', declared)).headers.get('Content-Type'), 'text/plain;charset=utf-8');
+  assert.equal((await get('https://gruntkit.com/llms-full.txt', declared)).headers.get('Content-Type'), 'text/plain; charset=UTF-8');
 });
 
 test('answers under /api/ are kept out of search results: found, cached, refused or failed', async () => {
@@ -926,7 +930,12 @@ test('/.well-known/api-catalog is an RFC 9727 set of links to what the site offe
   assert.deepEqual(Object.keys(relations), ['service-desc', 'service-doc']);
   for (const relation of Object.keys(relations)) assert.ok(REGISTERED_RELATIONS.includes(relation), relation);
   assert.deepEqual(relations['service-desc']!.map((target) => [target.href, target.type]), [['https://gruntkit.com/catalog.json', 'application/json']]);
-  assert.deepEqual(relations['service-doc']!.map((target) => [target.href, target.type]), [['https://gruntkit.com/llms.txt', 'text/plain'], ['https://gruntkit.com/agents', 'text/html']]);
+  assert.deepEqual(relations['service-doc']!.map((target) => [target.href, target.type]), [['https://gruntkit.com/llms.txt', 'text/plain'], ['https://gruntkit.com/llms-full.txt', 'text/plain'], ['https://gruntkit.com/agents', 'text/html']]);
+  // llms.txt is now a short index and the line for each tool is in llms-full.txt: each title says which it is.
+  const [index, full] = relations['service-doc']!;
+  assert.match(index!.title, /short index/);
+  assert.doesNotMatch(index!.title, /each tool|every tool/);
+  assert.match(full!.title, /Every tool/);
   // Every target is a file the site serves, with the type the link gives; none is one of the /api/ routes.
   assert.deepEqual(asked, [], 'the catalog itself comes from the worker');
   for (const target of Object.values(relations).flat()) {
@@ -936,7 +945,7 @@ test('/.well-known/api-catalog is an RFC 9727 set of links to what the site offe
     assert.equal(served.status, 200, target.href);
     assert.equal(served.headers.get('Content-Type')!.split(';')[0], target.type, target.href);
   }
-  assert.deepEqual(asked, ['/catalog.json', '/llms.txt', '/agents']);
+  assert.deepEqual(asked, ['/catalog.json', '/llms.txt', '/llms-full.txt', '/agents']);
 
   // RFC 9727, section 2: a HEAD is answered with a Link header naming the catalog.
   const head = await get('https://gruntkit.com/.well-known/api-catalog', site, { method: 'HEAD' });
@@ -975,7 +984,7 @@ test('every page carries a short Link header to the API catalog, the tool catalo
   assert.equal(entry['service-desc'][0].href, new URL(links[1]!.target, SITE).href);
   assert.equal(entry['service-doc'][0].href, new URL(links[2]!.target, SITE).href);
 
-  for (const path of ['/catalog.json', '/llms.txt', '/robots.txt', '/assets/index-BkzYGkJP.js', '/icon.svg', '/no-such-page']) {
+  for (const path of ['/catalog.json', '/llms.txt', '/llms-full.txt', '/robots.txt', '/assets/index-BkzYGkJP.js', '/icon.svg', '/no-such-page']) {
     assert.equal((await get(`https://gruntkit.com${path}`, site)).headers.get('Link'), null, path);
   }
   // A Link header the assets send themselves is kept beside it.

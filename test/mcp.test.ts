@@ -7,9 +7,12 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { toolsListLine } from '../scripts/measure-mcp-listing.ts';
 import { VERSION } from '../src/catalog.ts';
+import { listingBytes } from '../src/mcp.ts';
 import { searchTools } from '../src/search.ts';
 import { tools } from '../src/tools.ts';
+import { BYTES_PER_TOKEN, TRANSCRIPT } from '../web/src/agents-view.ts';
 
 async function connect(...flags: string[]) {
   const client = new Client({ name: 'test', version: '0' });
@@ -90,6 +93,41 @@ test('--tools lists chosen tools directly and --all lists every tool', async () 
     assert.match(all.getInstructions() ?? '', /Every tool is listed under its own id/);
   } finally {
     await all.close();
+  }
+});
+
+// The "For agents" page and the README say how large the listing is. The page's figures are worked out when the
+// site is built, by listingBytes; here a server is started and asked, as a client asks, and must send as many.
+test('the sizes stated for tools/list are what a running server sends', async () => {
+  const sent = async (...flags: string[]) => Buffer.byteLength(JSON.stringify((JSON.parse(await toolsListLine(flags)) as { result: unknown }).result));
+  const lookup = await sent();
+  const all = await sent('--all');
+  assert.equal(listingBytes(), lookup, 'the default listing');
+  assert.equal(listingBytes({ all: true }), all, 'the listing with --all');
+
+  // What the README says in words, which no build rewrites: three tools in about 2 kB, every tool in more than a
+  // megabyte and over 300,000 tokens. When one of these fails, change the sentence in README.md and src/mcp.ts.
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /more than a megabyte of JSON Schema, over 300,000 tokens/);
+  assert.match(readme, /take about 2 kB/);
+  assert.ok(all > 1_000_000, `every tool is ${all} bytes`);
+  assert.ok(all / BYTES_PER_TOKEN > 300_000, `every tool is about ${Math.round(all / BYTES_PER_TOKEN)} tokens`);
+  assert.ok(lookup >= 1_500 && lookup < 2_500, `the three lookup tools are ${lookup} bytes`);
+});
+
+// The page prints one job as three calls and says the replies are unchanged. When this fails, the server's wording
+// has moved: paste the new replies into TRANSCRIPT (web/src/agents-view.ts).
+test('the session printed on the "For agents" page is what the server answers', async () => {
+  const client = await connect();
+  try {
+    assert.deepEqual(TRANSCRIPT.map((step) => step.params.name), ['search_tools', 'describe_tool', 'run_tool']);
+    for (const step of TRANSCRIPT) {
+      const reply = await client.callTool(step.params);
+      assert.notEqual(reply.isError, true, step.params.name);
+      assert.equal(text(reply), step.text, step.params.name);
+    }
+  } finally {
+    await client.close();
   }
 });
 

@@ -502,16 +502,17 @@ const HSTS = 'max-age=31536000';
 // Linkset JSON format (RFC 9264). Gruntkit's tools run on the visitor's or the agent's own machine
 // (in the page, from the command line, or over MCP), so there is no HTTP API for running them and
 // none is listed. What the site publishes for programs is the tool catalogue, which is its
-// machine-readable description (service-desc, RFC 8631), and two documents about using the tools
-// (service-doc): llms.txt and the "For agents" page. The /api/ routes above serve this site's own
-// pages and are not offered here.
+// machine-readable description (service-desc, RFC 8631), and three documents about using the tools
+// (service-doc): llms.txt (a short index), llms-full.txt (a line for every tool) and the "For
+// agents" page. The /api/ routes above serve this site's own pages and are not offered here.
 export const API_CATALOG_PATH = '/.well-known/api-catalog';
 export const API_CATALOG = {
   linkset: [{
     anchor: `${SITE}/`,
     'service-desc': [{ href: `${SITE}/catalog.json`, type: 'application/json', title: 'Every tool, with a JSON Schema for its input' }],
     'service-doc': [
-      { href: `${SITE}/llms.txt`, type: 'text/plain', title: 'How to run the tools over MCP or the command line, and a line about each tool' },
+      { href: `${SITE}/llms.txt`, type: 'text/plain', title: 'A short index: how to run the tools over MCP or the command line, and links to each section of the site' },
+      { href: `${SITE}/llms-full.txt`, type: 'text/plain', title: 'Every tool on one line: its id, its page and what it does' },
       { href: `${SITE}/agents`, type: 'text/html', title: 'For agents: connecting over MCP and the command line' },
     ],
   }],
@@ -548,9 +549,10 @@ function apiCatalog(request) {
 //   - a day for the icons, the share picture, the web manifest and the data pdf.js reads (character
 //     maps, standard fonts, colour profiles), which keep their names too;
 //   - not at all (the assets' own header, left as it is) for pages, robots.txt, sitemaps, llms.txt,
-//     catalog.json and anything not named above. /pdfjs/wasm/ is left out on purpose: its files are
-//     code that has to match the pdf.js in /assets/, and they keep their names when pdf.js is
-//     upgraded, so a copy kept for a day could be run by a newer pdf.js than it was built for.
+//     llms-full.txt, catalog.json and anything not named above. /pdfjs/wasm/ is left out on
+//     purpose: its files are code that has to match the pdf.js in /assets/, and they keep their
+//     names when pdf.js is upgraded, so a copy kept for a day could be run by a newer pdf.js than
+//     it was built for.
 // Only an answer that carries the file (200, 206 or 304) gets a lifetime: a 404 for a file that a
 // new deploy has removed must not be kept for a year.
 const KEEP_FOR_A_YEAR = 'public, max-age=31536000, immutable';
@@ -570,7 +572,9 @@ export function cacheControl(pathname) {
 
 // Files written for programs, not for a page of search results. Agents fetch them as before; search
 // engines are asked not to list them.
-export const MACHINE_FILES = ['/catalog.json', '/llms.txt'];
+export const MACHINE_FILES = ['/catalog.json', '/llms.txt', '/llms-full.txt'];
+// The two of them that are text: UTF-8 with characters outside ASCII, like the pages.
+const LLMS_FILES = ['/llms.txt', '/llms-full.txt'];
 // Sent with every page, so a program finds these without reading the HTML (RFC 8288): the API
 // catalog (RFC 9727), then the site's machine-readable description and its documentation (RFC 8631).
 export const DISCOVERY_LINKS = `<${API_CATALOG_PATH}>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain"`;
@@ -590,9 +594,9 @@ async function staticFile(request, env, url) {
   const type = headers.get('Content-Type') ?? '';
   const kind = type.split(';')[0].trim().toLowerCase();
   const page = kind === 'text/html';
-  // Pages and llms.txt are UTF-8 with characters outside ASCII, which a browser left to guess can
-  // show as the wrong letters.
-  if ((page || (kind === 'text/plain' && url.pathname === '/llms.txt')) && !/;\s*charset\s*=/i.test(type)) headers.set('Content-Type', `${kind}; charset=utf-8`);
+  // Pages, llms.txt and llms-full.txt are UTF-8 with characters outside ASCII, which a browser left
+  // to guess can show as the wrong letters.
+  if ((page || (kind === 'text/plain' && LLMS_FILES.includes(url.pathname))) && !/;\s*charset\s*=/i.test(type)) headers.set('Content-Type', `${kind}; charset=utf-8`);
   const keep = [200, 206, 304].includes(found.status) ? cacheControl(url.pathname) : undefined;
   if (keep) headers.set('Cache-Control', keep);
   if (MACHINE_FILES.includes(url.pathname)) headers.set('X-Robots-Tag', 'noindex');

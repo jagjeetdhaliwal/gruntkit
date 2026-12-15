@@ -2,7 +2,7 @@
   "name": "gruntkit",
   "displayName": "Gruntkit",
   "version": "0.5.2",
-  "description": "Exact, deterministic utilities for agents: hashing, encoding, counting, diffing, converting and calculating. Adds the Gruntkit MCP server and a skill for its command line.",
+  "description": "Small, exact utilities for AI agents: hashing, encoding, counting, diffing, converting and calculating. Adds the Gruntkit MCP server and a skill for its command line.",
   "author": {
     "name": "Gruntkit",
     "url": "https://gruntkit.com"

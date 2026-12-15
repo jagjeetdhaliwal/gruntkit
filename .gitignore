@@ -3,6 +3,7 @@ dist
 web/dist
 web/public/catalog.json
 web/public/llms.txt
+web/public/llms-full.txt
 web/src/generated
 .wrangler
 web/public/pdfjs
