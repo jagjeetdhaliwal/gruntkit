@@ -331,3 +331,48 @@ test('the pre-built home page leads with the count and the privacy promise, with
   expect(html).toContain('the text in this box goes to our search service');
   expect(html).not.toMatch(/small tools|Ask AI|to Cloudflare/i);
 });
+
+/** True when the build wrote this address of the site: a file under its own name, or a page as <name>.html. */
+const builtAt = (address: string): boolean => {
+  const path = address.replace(`${SITE}/`, '').replace(/^\//, '');
+  return path !== '' && (existsSync(new URL(path, dist)) || existsSync(new URL(`${path}.html`, dist)));
+};
+
+test('llms.txt is a small index whose every address the build wrote, and llms-full.txt has a line for each tool', () => {
+  const llms = read('llms.txt');
+  expect(Buffer.byteLength(llms)).toBeLessThan(15_000);
+  expect(llms.startsWith('# Gruntkit\n\n> ')).toBe(true);
+  expect([...llms.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual(['Start here', 'Tools by section', 'Featured tools']);
+  const addresses = [...llms.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]!);
+  expect(addresses.length).toBeGreaterThan(4 + SECTIONS.length);
+  for (const address of addresses) {
+    expect(address.startsWith(`${SITE}/`), address).toBe(true);
+    expect(builtAt(address), `${address} is in web/dist`).toBe(true);
+  }
+  for (const section of SECTIONS) expect(addresses, section.slug).toContain(`${SITE}/${section.slug}`);
+
+  const full = read('llms-full.txt');
+  const rows = full.split('\n').filter((line) => line.startsWith('- [`'));
+  expect(rows.length).toBe(tools.length);
+  rows.forEach((row, at) => {
+    const tool = tools[at]!;
+    expect(row).toBe(`- [\`${tool.id}\`](${SITE}/${tool.id}): ${tool.description}`);
+    expect(existsSync(new URL(`${tool.id}.html`, dist)), `${tool.id}.html`).toBe(true);
+  });
+  expect(addresses).toContain(`${SITE}/llms-full.txt`);
+});
+
+test('the pre-built "For agents" page has its sections, and its links lead to pages the build wrote', () => {
+  const body = mainOf(read('agents.html'));
+  expect([...body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => unescape(m[1]!))).toEqual([
+    'Install the MCP server', `Why the server lists three tools, not ${tools.length.toLocaleString('en-US')}`, 'One job from start to finish', 'What is in the catalogue',
+    'What you can rely on', 'Files, limits and downloads', 'Machine-readable resources', 'Licences',
+  ]);
+  expect(body).toContain('<pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre>');
+  // DB-IP Lite's licence asks for this line wherever the database is used.
+  expect(body).toContain('<a href="https://db-ip.com">IP Geolocation by DB-IP</a>');
+  const inside = [...body.matchAll(/<a href="(\/[^"]*)">/g)].map((m) => m[1]!);
+  expect(inside.length).toBeGreaterThan(20);
+  // The API catalog is the one address here that web/worker.js answers itself (test/worker.test.ts).
+  for (const href of inside.filter((each) => each !== '/.well-known/api-catalog')) expect(builtAt(href), `${href} is in web/dist`).toBe(true);
+});

@@ -374,9 +374,12 @@ const home: Page = {
 };
 writeFileSync(new URL('index.html', dist), page(home));
 const prose = (title: string, lede: string, rest = '') => `<div class="prose"><div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>${rest}</div>`;
+// For agents: the body is made by the function the browser uses, from the figures scripts/build-catalog.ts wrote
+// (the version, the counts, the size of the MCP listing), so the page built here and the live one are the same.
+const { agentsHtml } = await import('../web/src/agents-view.ts');
 add({
   path: 'agents', kind: 'page', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
-  body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p><p class="note"><a href="https://db-ip.com">IP Geolocation by DB-IP</a>: ip-geolocation-offline uses the DB-IP Lite database under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 licence</a>.</p>`),
+  body: agentsHtml(JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8'))),
 });
 add({
   path: 'your-data', kind: 'page', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],

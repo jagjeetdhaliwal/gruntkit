@@ -1,13 +1,16 @@
-// Writes the machine-readable catalog and llms.txt that the website serves.
+// Writes the machine-readable catalog, llms.txt and llms-full.txt that the website serves, and the figures the
+// "For agents" page states.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { buildCatalog, buildLlmsTxt } from '../src/catalog.ts';
+import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts';
 import { groups, tools } from '../src/tools.ts';
 import { hubsOf } from '../web/src/related.ts';
+import { agentsFacts } from './agents-facts.ts';
 
 const out = new URL('../web/public/', import.meta.url);
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL('catalog.json', out), JSON.stringify(buildCatalog(), null, 2) + '\n');
 writeFileSync(new URL('llms.txt', out), buildLlmsTxt());
+writeFileSync(new URL('llms-full.txt', out), buildLlmsFullTxt());
 
 // What the website needs to list and find tools without loading their code.
 // A preset tool names its general tool (hub), so Related can link Markdown to Word to Document Converter.
@@ -16,6 +19,9 @@ const index = Object.entries(groups).flatMap(([group, list]) => list.map(({ id, 
 const generated = new URL('../web/src/generated/', import.meta.url);
 mkdirSync(generated, { recursive: true });
 writeFileSync(new URL('tools-index.json', generated), JSON.stringify(index) + '\n');
+
+// The figures the "For agents" page states, for the page built ahead of time and the one the browser draws.
+writeFileSync(new URL('agents-facts.json', generated), JSON.stringify(await agentsFacts(), null, 2) + '\n');
 console.log(`catalog: ${buildCatalog().tools.length} tools`);
 
 // pdf.js reads fonts, character maps, colour profiles and decoders from these folders at run time.

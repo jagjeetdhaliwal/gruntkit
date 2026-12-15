@@ -217,3 +217,45 @@ test('a file tool reads an upload and offers its result as a download', async ({
   const sof = file.bytes.indexOf(Buffer.from([0xff, 0xc0]));
   expect([file.bytes.readUInt16BE(sof + 7), file.bytes.readUInt16BE(sof + 5)]).toEqual([120, 80]);
 });
+
+// The "For agents" page is built ahead of time (scripts/prerender.ts) and drawn again by the browser
+// (web/src/pages.ts), both from agentsHtml in web/src/agents-view.ts with the same figures. The two once said
+// different things; this holds them to the same headings, text, links and markup.
+test('the "For agents" page the browser draws is the page built ahead of time, plus Copy buttons', async ({ page, request }) => {
+  const built = await (await request.get('/agents')).text();
+  await openPage(page, '/agents');
+  const { before, after, buttons, boxes } = await page.evaluate((html) => {
+    const view = (root: Element | null) => {
+      if (!root) return null;
+      const copy = root.cloneNode(true) as Element;
+      // The one thing the browser adds: a Copy button on each box of code.
+      for (const button of copy.querySelectorAll('button.copy')) button.remove();
+      return {
+        headings: [...copy.querySelectorAll('h1, h2')].map((node) => `${node.tagName} ${node.textContent}`),
+        links: [...copy.querySelectorAll('a')].map((node) => `${node.textContent} -> ${node.getAttribute('href')}`),
+        text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        html: copy.innerHTML,
+      };
+    };
+    const main = document.querySelector('main')!;
+    return {
+      before: view(new DOMParser().parseFromString(html, 'text/html').querySelector('main .prerendered')),
+      after: view(main),
+      buttons: [...main.querySelectorAll('.snippet > button.copy')].map((button) => button.getAttribute('aria-label')),
+      boxes: [...main.querySelectorAll('.snippet > .label')].map((label) => `Copy: ${label.textContent}`),
+    };
+  }, built);
+  expect(before, 'the file served at /agents is the pre-built page').not.toBeNull();
+  expect(before!.headings.length).toBe(9);
+  expect(before!.links.length).toBeGreaterThan(40);
+  expect(after!.headings).toEqual(before!.headings);
+  expect(after!.links).toEqual(before!.links);
+  expect(after!.text).toBe(before!.text);
+  expect(after!.html).toBe(before!.html);
+  expect(boxes.length).toBeGreaterThanOrEqual(8);
+  expect(buttons).toEqual(boxes);
+
+  // On a phone the boxes of code scroll inside themselves and nothing makes the page wider than the screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

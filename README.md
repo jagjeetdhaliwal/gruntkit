@@ -2,7 +2,7 @@
 
 Small, exact utilities for AI agents. Language models are unreliable at mechanical work such as hashing, encoding, counting and diffing, so Gruntkit gives them deterministic tools for it.
 
-One registry, three ways in:
+There are 1,231 tools, plus 92 apps that run only in the browser. The tools are one registry with three ways in:
 
 | Surface | How |
 |---|---|
@@ -10,9 +10,9 @@ One registry, three ways in:
 | Command line | `gruntkit <tool> [input] [--param value] [--json]`, `gruntkit search <words>` |
 | Website | `npm run dev`, every tool runs in the browser |
 
-### The MCP server lists three tools, not hundreds
+### The MCP server lists three tools, not every tool
 
-Listing every tool would cost an agent about 100,000 tokens of context. By default `gruntkit mcp` lists `search_tools`, `describe_tool` and `run_tool`, and the agent looks up what it needs.
+Listing every tool puts more than a megabyte of JSON Schema, over 300,000 tokens, into an agent's context before it has done anything. By default `gruntkit mcp` lists `search_tools`, `describe_tool` and `run_tool`, which take about 2 kB, and the agent looks up what it needs. `node scripts/measure-mcp-listing.ts` prints both sizes, and [gruntkit.com/agents](https://gruntkit.com/agents) states them for the current version.
 
 - `gruntkit mcp --tools hash-sha256,json-format` also lists the named tools directly.
 - `gruntkit mcp --all` lists every tool directly and drops the three lookup tools.
@@ -47,7 +47,7 @@ npm run typecheck
 
 ```sh
 npm run build        # compile the package to dist/
-npm run build:web    # write catalog.json + llms.txt, build the site to web/dist/
+npm run build:web    # write catalog.json, llms.txt + llms-full.txt, build the site to web/dist/
 ```
 
 ## How it fits together
@@ -92,7 +92,7 @@ node scripts/fetch-pandoc.ts && node scripts/upload-vendor.ts pandoc   # pandoc.
 
 `vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
 
-`web/worker.js` also decides how long a browser keeps each file after a deploy. Pages, `robots.txt`, the sitemap, `llms.txt` and `catalog.json` are checked on every visit. Files in `/assets/` (named by Vite after a hash of their content) and the libraries in a folder named by their version (`/pyodide/`, `/typescript-lib/`, `/bergamot/`) are kept for a year, so never put a file in `web/public/assets/`. Fonts are kept for 30 days and icons, `preview.png` and the manifest for a day: to change one at once, give it a new name. On `https://gruntkit.com` the worker sends `Strict-Transport-Security: max-age=31536000`, so the domain has to stay on https for a year after the last answer that carried it.
+`web/worker.js` also decides how long a browser keeps each file after a deploy. Pages, `robots.txt`, the sitemap, `llms.txt`, `llms-full.txt` and `catalog.json` are checked on every visit. Files in `/assets/` (named by Vite after a hash of their content) and the libraries in a folder named by their version (`/pyodide/`, `/typescript-lib/`, `/bergamot/`) are kept for a year, so never put a file in `web/public/assets/`. Fonts are kept for 30 days and icons, `preview.png` and the manifest for a day: to change one at once, give it a new name. On `https://gruntkit.com` the worker sends `Strict-Transport-Security: max-age=31536000`, so the domain has to stay on https for a year after the last answer that carried it.
 
 ### AI search (one-time setup)
 
