@@ -19,6 +19,7 @@ import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
 import { tools } from '../src/tools.ts';
 import type { WebApp } from '../web/src/apps/types.ts';
+import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sitemapXml, PAGES_FILE, SNAPSHOT } from './page-dates.ts';
 import { categoryHtml, crumbHtml, esc, homeHtml, ledeHtml, outputHtml, homeTitle, pageTitle, sectionDescription, sectionTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, sidebarHtml, totalCount, type Entry, type Tagline } from '../web/src/views.ts';
 
 const SITE = 'https://gruntkit.com';
@@ -102,6 +103,8 @@ const publishedBy = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'Gr
 const ldScript = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 const sidebar = sidebarHtml();
+// Each page's fingerprint, by path: what the page itself says (see page()), for scripts/page-dates.ts.
+const fingerprints = new Map<string, string>();
 // The figures scripts/build-catalog.ts wrote (the version, the counts, the FFmpeg the site serves): the browser draws
 // its pages from the same file, so a page built here and the live one say the same.
 const facts = JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8')) as AgentsFacts;
@@ -153,6 +156,9 @@ function page({ path, title, name = unbranded(title), description, tagline, body
     [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
     [/<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="prerendered">${body}</div></main>`],
   ];
+  // The page's own parts, and none of the shell every page shares (the sidebar, the scripts' file names): a build
+  // that changes nothing the page says leaves its fingerprint, and so its date in the sitemap, as they were.
+  fingerprints.set(path, fingerprint([title, short, address ? canonical ?? url : '', head, crumbHtml(trail), body]));
   let html = template;
   for (const [pattern, replacement] of swaps) {
     if (!pattern.test(html)) throw new Error(`prerender: the built index.html has no ${pattern}`);
@@ -432,10 +438,18 @@ for (const entry of [home, ...listedPages]) {
 // the search service reads (README, "AI search"). The same addresses are also written once each into a file per
 // kind of page (sitemap-tools.xml, -apps, -aliases, -pages) with sitemap-index.xml listing those, so Search
 // Console, given the index, reports indexing for each kind. They sit at the top of the site because a sitemap
-// only counts for addresses under its own folder. No <lastmod> yet: a date that moves on every build says nothing.
-const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
-const urlset = (paths: string[]) => `${XML}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${SITE}/${path}</loc></url>`).join('\n')}\n</urlset>\n`;
+// only counts for addresses under its own folder.
+//
+// <lastmod> is the day a page last said something different, never the day of the build (scripts/page-dates.ts):
+// the live site's record of every page's fingerprint and date, saved by `npm run pages:snapshot`, is compared with
+// this build's. A page that says what it said keeps its date, a new or changed one gets today's, and with no such
+// record no page gets a date. The new record is written to pages.json and deployed with the site.
 const indexed = ['', ...listedPages.map((entry) => entry.path)];
+const live = existsSync(SNAPSHOT) ? readPagesFile(readFileSync(SNAPSHOT, 'utf8')) : undefined;
+if (existsSync(SNAPSHOT) && !live) throw new Error(`prerender: ${SNAPSHOT.pathname} is not a record of the live site's pages: run npm run pages:snapshot again, or delete it`);
+const record = datePages(new Map(indexed.map((path) => [path, fingerprints.get(path)!])), live, new Date().toISOString().slice(0, 10));
+writeFileSync(new URL(PAGES_FILE, dist), `${JSON.stringify(record)}\n`);
+const urlset = (paths: string[]) => sitemapXml(paths, record.pages);
 const byKind = new Map<PageKind, string[]>(PAGE_KINDS.map((kind) => [kind, kind === 'page' ? [''] : []]));
 for (const entry of listedPages) {
   if (!entry.kind) throw new Error(`prerender: /${entry.path} is in the sitemap but has no kind, so no sitemap of its kind lists it`);
@@ -452,13 +466,18 @@ for (const [kind, paths] of byKind) {
   if (paths.length === 0) throw new Error(`prerender: no ${kind} pages for ${sitemapFile(kind)}`);
   writeFileSync(new URL(sitemapFile(kind), dist), urlset(paths));
 }
-writeFileSync(new URL('sitemap-index.xml', dist), `${XML}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGE_KINDS.map((kind) => `  <sitemap><loc>${SITE}/${sitemapFile(kind)}</loc></sitemap>`).join('\n')}\n</sitemapindex>\n`);
+writeFileSync(new URL('sitemap-index.xml', dist), sitemapIndexXml(PAGE_KINDS.map((kind) => ({ file: sitemapFile(kind), lastmod: newestDate(byKind.get(kind)!, record.pages) }))));
 // One Sitemap line, and it stays sitemap.xml: the search service crawls every sitemap robots.txt lists, so the
 // index beside it would have each page read twice. The Content-Signal line says search engines may index the
 // pages and AI systems may quote and train on them; the search service's own crawler is turned away by
 // search=no or ai-input=no, so those two stay yes.
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses (${[...byKind].map(([kind, paths]) => `${paths.length} in ${sitemapFile(kind)}`).join(', ')})`);
+if (live) {
+  const dated = Object.values(record.pages).filter((page) => page.lastmod).length;
+  const moved = indexed.filter((path) => live.pages[path]?.hash !== record.pages[path]!.hash).length;
+  console.log(`prerender: ${moved} of ${indexed.length} pages differ from the live site's record and are dated today; ${dated} pages carry a date in the sitemaps`);
+} else console.log('prerender: no record of the live site (npm run pages:snapshot saves one), so the sitemaps carry no dates');
 
 /** Ends a description with a full stop, so the notes after it read as separate sentences. */
 function sentence(text: string): string {

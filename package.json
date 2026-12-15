@@ -55,6 +55,9 @@
     "typecheck": "npm run catalog && tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "dev": "npm run catalog && vite web",
     "build:web": "npm run catalog && vite build web && node scripts/prerender.ts",
+    "pages:snapshot": "node scripts/pages-snapshot.ts",
+    "deploy": "npm run pages:snapshot && npm run build:web && npx wrangler deploy",
+    "indexnow": "node scripts/indexnow.ts",
     "cli": "node src/cli.ts",
     "mcp": "node src/cli.ts mcp",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"

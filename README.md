@@ -78,8 +78,11 @@ Engines must work in both Node and the browser: use web-standard APIs (`crypto.s
 `wrangler.jsonc` serves `web/dist` as a static site on Cloudflare:
 
 ```sh
-npm run build:web && npx wrangler deploy
+npm run deploy                 # npm run pages:snapshot && npm run build:web && npx wrangler deploy
+npm run indexnow -- --send     # optional, after the deploy: tells Bing and other IndexNow engines which pages changed
 ```
+
+`pages:snapshot` saves the live site's `/pages.json` (a fingerprint of what each page says, and the day that last changed) to `.cache/`. The build compares it with its own: a page that says what it said keeps its date in the sitemaps, a new or changed one gets today's, and a build with no snapshot writes no dates at all, so `<lastmod>` is never the day of the build (`scripts/page-dates.ts`). `npm run indexnow` lists the pages the build adds, changes or removes against that snapshot and sends nothing; with `--send` it first checks that the live site serves this build, then tells [IndexNow](https://www.indexnow.org) about those pages only. The first time, the live site has no record and every page counts as new: IndexNow is not meant for a whole site at once, so that needs `--send --first`. The key in `web/public/<key>.txt` proves the request comes from this site; it is public by design.
 
 The audio and video tools load the ffmpeg.wasm core from `/vendor/ffmpeg/<version>/`, which `web/worker.js` serves from the R2 bucket bound as `MEDIA` (the `.wasm` is about 31 MiB, over the 25 MiB static-asset limit). Once, and again whenever `@ffmpeg/core` is upgraded:
 

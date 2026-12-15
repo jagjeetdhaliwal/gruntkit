@@ -843,7 +843,7 @@ test('https on gruntkit.com promises https for a year, without subdomains or pre
 
 test('catalog.json, llms.txt and llms-full.txt are kept out of search results and pages are not; pages and the two llms files are declared UTF-8', async () => {
   const { env: site } = fakeSite();
-  assert.deepEqual(MACHINE_FILES, ['/catalog.json', '/llms.txt', '/llms-full.txt']);
+  assert.deepEqual(MACHINE_FILES, ['/catalog.json', '/llms.txt', '/llms-full.txt', '/pages.json']);
   for (const method of ['GET', 'HEAD']) {
     const catalog = await get('https://gruntkit.com/catalog.json', site, { method });
     assert.equal(catalog.status, 200);

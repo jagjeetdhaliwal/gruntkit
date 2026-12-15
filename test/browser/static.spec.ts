@@ -5,6 +5,7 @@ import { aliases } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
 import { presetsOf } from '../../web/src/related.ts';
+import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, TITLE_LIMIT, homeTitle, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
@@ -156,8 +157,30 @@ test('the same pages are also listed by kind, once each, under a sitemap index',
   const all = Object.keys(byKind).flatMap(locs);
   expect(new Set(all).size, 'no address in two files').toBe(all.length);
   expect([...all].sort()).toEqual([...locs('sitemap.xml')].sort());
-  // Dates are left out until the pages settle: a date that moves with every build would say nothing.
-  for (const file of ['sitemap.xml', 'sitemap-index.xml', ...Object.keys(byKind)]) expect(read(file), file).not.toContain('<lastmod>');
+});
+
+// pages.json is the build's record of what each page says and when that last changed (scripts/page-dates.ts). A
+// date in a sitemap is that record's date for the page and nothing else: never the day of the build.
+test('pages.json records every page of the sitemap, and the sitemaps carry its dates and no others', () => {
+  const record = readPagesFile(read('pages.json'));
+  expect(record, 'pages.json is a record of the pages').toBeDefined();
+  const pages = record!.pages;
+  expect(Object.keys(pages).map((path) => `${SITE}/${path}`).sort()).toEqual([...locs('sitemap.xml')].sort());
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [path, page] of Object.entries(pages)) {
+    expect(page.hash, path).toMatch(/^[0-9a-f]{16}$/);
+    if (page.lastmod) expect(page.lastmod <= today, `${path} is not dated in the future`).toBe(true);
+  }
+  const dated = (file: string) => [...read(file).matchAll(/<url><loc>([^<]*)<\/loc>(?:<lastmod>([^<]*)<\/lastmod>)?<\/url>/g)].map((m) => [m[1]!, m[2]] as const);
+  for (const file of ['sitemap.xml', 'sitemap-tools.xml', 'sitemap-apps.xml', 'sitemap-aliases.xml', 'sitemap-pages.xml']) {
+    const rows = dated(file);
+    expect(rows.length, `${file}: every line was read`).toBe(locs(file).length);
+    for (const [loc, lastmod] of rows) expect(lastmod, `${file}: ${loc}`).toBe(pages[loc.slice(SITE.length + 1)]!.lastmod);
+  }
+  // Two pages that say different things have different fingerprints: the home page and a tool, a tool and its preset.
+  expect(new Set([pages['']!.hash, pages['pdf-merge']!.hash, pages['base64-encode']!.hash]).size).toBe(3);
+  // The key IndexNow checks is served from the top of the site, and holds only the key.
+  expect(read(`${INDEXNOW_KEY}.txt`)).toBe(INDEXNOW_KEY);
 });
 
 /** What sits inside <main> in a pre-built page. */

@@ -572,7 +572,8 @@ export function cacheControl(pathname) {
 
 // Files written for programs, not for a page of search results. Agents fetch them as before; search
 // engines are asked not to list them.
-export const MACHINE_FILES = ['/catalog.json', '/llms.txt', '/llms-full.txt'];
+// pages.json is the build's record of what each page says and when that last changed (scripts/page-dates.ts).
+export const MACHINE_FILES = ['/catalog.json', '/llms.txt', '/llms-full.txt', '/pages.json'];
 // The two of them that are text: UTF-8 with characters outside ASCII, like the pages.
 const LLMS_FILES = ['/llms.txt', '/llms-full.txt'];
 // Sent with every page, so a program finds these without reading the HTML (RFC 8288): the API
