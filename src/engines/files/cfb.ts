@@ -269,13 +269,23 @@ const KINDS = Object.keys(OFFICE) as OfficeKind[];
 const NEWER: Record<OfficeKind, RegExp> = { word: /\.(docx|docm|dotx)$/i, excel: /\.(xlsx|xlsm|xltx)$/i, powerpoint: /\.(pptx|pptm|ppsx|potx)$/i };
 
 /** What a compound file is, from the streams it holds: an old Office file, a newer one locked with a password, an Outlook message, or unknown. */
-function compoundKind(bytes: Uint8Array): OfficeKind | 'protected' | 'message' | undefined {
+export function compoundKind(bytes: Uint8Array): OfficeKind | 'protected' | 'message' | undefined {
   let names: string[];
   try { names = readCfb(bytes).children.map((entry) => entry.name.toLowerCase()); } catch { return undefined; }
   // A password-protected .docx, .xlsx or .pptx is a compound file holding the real one, encrypted.
   if (names.includes('encryptedpackage')) return 'protected';
   const kind = KINDS.find((each) => OFFICE[each].streams.some((stream) => names.includes(stream)));
   return kind ?? (names.includes('__properties_version1.0') ? 'message' : undefined);
+}
+
+/**
+ * What to tell someone holding an old Word or PowerPoint file, which no tool here reads: how to make it one they
+ * do. Undefined for an old Excel workbook, which the spreadsheet tools read as it is.
+ */
+export function oldOfficeAdvice(kind: OfficeKind): string | undefined {
+  if (kind === 'excel') return undefined;
+  const { product, old, now, apps } = OFFICE[kind];
+  return `No tool here reads the older ${product} format (${old}). Open it in ${apps} and save it as ${now}; the tools here read that.`;
 }
 
 /**

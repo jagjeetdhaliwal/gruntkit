@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
-import { oldOfficeRefusal, readCfb, writeCfb } from '../src/engines/files/cfb.ts';
+import { oldOfficeAdvice, oldOfficeRefusal, readCfb, writeCfb } from '../src/engines/files/cfb.ts';
+import { detect } from '../src/engines/files/detect.ts';
 import { decodeWords, parseEml, parseParams } from '../src/engines/office/mime.ts';
 import { parseXml } from '../src/engines/office/xml.ts';
 import { extractText } from '../src/engines/pdf/text.ts';
@@ -39,6 +40,26 @@ const compound = (name: string, ...streams: string[]): FileData => ({ name, type
 const WORD = 'in the older Word format (.doc), which this tool cannot read. Open it in Word, LibreOffice or Google Docs and save it as .docx; that copy can be read here.';
 const EXCEL = 'in the older Excel format (.xls), which this tool cannot read. Open it in Excel, LibreOffice or Google Sheets and save it as .xlsx, or convert it here with xls-to-xlsx; that copy can be read here.';
 const POWERPOINT = 'in the older PowerPoint format (.ppt), which this tool cannot read. Open it in PowerPoint, LibreOffice or Google Slides and save it as .pptx; that copy can be read here.';
+
+test('a compound file is named for what its streams say it is, as a ZIP is', () => {
+  const kind = (file: FileData) => { const found = detect(file.bytes).detected!; return [found.label, found.mime, found.extensions[0]]; };
+  assert.deepEqual(kind(compound('a', 'WordDocument', '1Table')), ['Word 97-2003 document', 'application/msword', 'doc']);
+  assert.deepEqual(kind(compound('a', 'Workbook')), ['Excel 97-2003 workbook', 'application/vnd.ms-excel', 'xls']);
+  // Excel 5 and 95 name the stream Book.
+  assert.deepEqual(kind(compound('a', 'Book')), ['Excel 97-2003 workbook', 'application/vnd.ms-excel', 'xls']);
+  assert.deepEqual(kind(compound('a', 'PowerPoint Document', 'Current User')), ['PowerPoint 97-2003 presentation', 'application/vnd.ms-powerpoint', 'ppt']);
+  assert.deepEqual(kind(compound('a', '__properties_version1.0')), ['Outlook message', 'application/vnd.ms-outlook', 'msg']);
+  // A .docx saved with a password: a compound file holding the real one, encrypted.
+  assert.deepEqual(kind(compound('a', 'EncryptedPackage', 'EncryptionInfo')), ['Office document protected with a password', 'application/x-ole-storage', 'docx']);
+  // An installer, a cut-off file: the container's own name, as before.
+  for (const file of [compound('a', 'SummaryInformation'), stub('a')]) {
+    assert.deepEqual(kind(file), ['Microsoft compound file (legacy Office document or installer)', 'application/x-ole-storage', 'doc']);
+  }
+  // What the home page says of the two old formats no tool reads; an old workbook is read as it is.
+  assert.equal(oldOfficeAdvice('word'), 'No tool here reads the older Word format (.doc). Open it in Word, LibreOffice or Google Docs and save it as .docx; the tools here read that.');
+  assert.equal(oldOfficeAdvice('powerpoint'), 'No tool here reads the older PowerPoint format (.ppt). Open it in PowerPoint, LibreOffice or Google Slides and save it as .pptx; the tools here read that.');
+  assert.equal(oldOfficeAdvice('excel'), undefined);
+});
 
 test('an old Office file where the newer format is read: the sentence says which format and how to save it anew', () => {
   const word = { kinds: ['word'], wanted: 'a Word document (.docx)' } as const;

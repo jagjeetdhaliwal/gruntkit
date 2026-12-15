@@ -14,7 +14,7 @@ export function initDrop(box: HTMLElement): () => void {
   async function take(file: File) {
     out.replaceChildren(h('span', { className: 'small', textContent: `Looking at ${file.name}…` }));
     const { suggest } = await import('./drop-suggest.ts');
-    const { kind, picks: list } = await suggest(file);
+    const { kind, picks: list, note } = await suggest(file);
     const chips = list.map(([id, label]) => {
       const button = h('button', { type: 'button', className: 'chip', textContent: label, title: lookup(id)?.name ?? id });
       button.addEventListener('click', () => {
@@ -24,7 +24,8 @@ export function initDrop(box: HTMLElement): () => void {
       return button;
     });
     out.replaceChildren(
-      h('span', { className: 'small' }, h('strong', { textContent: file.name }), ` is a ${kind.label} (${formatBytes(file.size)}). Open it in:`),
+      // No "a" or "an" before the kind: its names start with every sort of sound (an SVG image, a PNG image, an Excel workbook).
+      h('span', { className: 'small' }, h('strong', { textContent: file.name }), `: ${kind.label}, ${formatBytes(file.size)}. ${note ? `${note} These take it as it is:` : 'Open it in:'}`),
       h('div', { className: 'chips', attrs: { role: 'group', 'aria-label': `Tools for ${file.name}` } }, ...chips),
     );
   }

@@ -3,6 +3,7 @@
 // that run as you type.
 import { readFile } from 'node:fs/promises';
 import type { Page, Request } from '@playwright/test';
+import { writeCfb } from '../../src/engines/files/cfb.ts';
 import { download, expect, makePdf, makePng, openPage, test } from './helpers.ts';
 
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Search tools' });
@@ -268,7 +269,7 @@ test('the drop box suggests tools for a PNG and opens one with the file loaded',
   await openPage(page, '/');
   await page.getByLabel('File to look at').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(120, 80) });
   const chips = page.getByRole('group', { name: 'Tools for halves.png' });
-  await expect(page.locator('#drop-out')).toContainText('halves.png is a PNG image');
+  await expect(page.locator('#drop-out')).toContainText('halves.png: PNG image, ');
   await expect(chips.getByRole('button')).toHaveText(['Make it smaller', 'Convert to JPG', 'Remove location data', 'Crop', 'Resize', 'Convert to WebP', 'Inspect the file', 'Checksum']);
   await chips.getByRole('button', { name: 'Convert to JPG' }).click();
   await expect(page).toHaveURL('/image-to-jpg');
@@ -287,7 +288,7 @@ test('the drop box knows a PDF by its bytes, whatever its name, and opens a PDF 
   await page.getByLabel('File to look at').setInputFiles({ name: 'report', mimeType: 'application/octet-stream', buffer: await makePdf(['Quarterly numbers']) });
   const chips = page.getByRole('group', { name: 'Tools for report' });
   await expect(chips.getByRole('button', { name: 'Pages to PNG' })).toBeVisible();
-  await expect(page.locator('#drop-out')).toContainText('report is a PDF document');
+  await expect(page.locator('#drop-out')).toContainText('report: PDF document, ');
   await chips.getByRole('button', { name: 'Get the text' }).click();
   await expect(page).toHaveURL('/pdf-to-text');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
@@ -758,6 +759,37 @@ test('an old .ppt given to the PowerPoint converter is refused with how to save 
   await field.setInputFiles({ name: 'deck.ppt', mimeType: 'application/vnd.ms-powerpoint', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]) });
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByLabel('Output')).toHaveText('deck.ppt is in the older PowerPoint format (.ppt), which this tool cannot read. Open it in PowerPoint, LibreOffice or Google Slides and save it as .pptx; that copy can be read here.');
+});
+
+// The home page once called every one of these "a Microsoft compound file (legacy Office document or installer)"
+// and offered only the two tools that take any file: for an old workbook, which six tools here read, and for an
+// old Word file, where the one thing to say is how to make it readable.
+test('the drop box names an old Word, Excel or PowerPoint file for what it is, and offers what helps', async ({ page }) => {
+  const compound = (...streams: string[]) => Buffer.from(writeCfb(Object.fromEntries(streams.map((stream) => [stream, new Uint8Array(8)]))));
+  await openPage(page, '/');
+  const drop = page.getByLabel('File to look at');
+  const out = page.locator('#drop-out');
+  // No extension on any of them: the streams inside say what each is.
+  await drop.setInputFiles({ name: 'letter', mimeType: 'application/octet-stream', buffer: compound('WordDocument', '1Table') });
+  await expect(out).toContainText('letter: Word 97-2003 document, ');
+  await expect(out).toContainText('No tool here reads the older Word format (.doc). Open it in Word, LibreOffice or Google Docs and save it as .docx; the tools here read that. These take it as it is:');
+  await expect(page.getByRole('group', { name: 'Tools for letter' }).getByRole('button')).toHaveText(['Inspect the file', 'Checksum']);
+  await drop.setInputFiles({ name: 'deck', mimeType: 'application/octet-stream', buffer: compound('PowerPoint Document') });
+  await expect(out).toContainText('deck: PowerPoint 97-2003 presentation, ');
+  await expect(out).toContainText('save it as .pptx; the tools here read that.');
+  await drop.setInputFiles({ name: 'locked.docx', mimeType: 'application/octet-stream', buffer: compound('EncryptedPackage', 'EncryptionInfo') });
+  await expect(out).toContainText('locked.docx: Office document protected with a password, ');
+  await expect(out).toContainText('The tools here cannot read it while it has a password. Open it in the program that made it and save a copy without one. These take it as it is:');
+  await expect(page.getByRole('group', { name: 'Tools for locked.docx' }).getByRole('button')).toHaveText(['Inspect the file', 'Checksum']);
+  // An old workbook is read by the spreadsheet tools as it is, so they are offered and nothing needs saying.
+  await drop.setInputFiles({ name: 'figures', mimeType: 'application/octet-stream', buffer: compound('Workbook') });
+  await expect(out).toContainText('figures: Excel 97-2003 workbook, ');
+  await expect(out).toContainText('Open it in:');
+  await expect(out).not.toContainText('No tool here');
+  await expect(page.getByRole('group', { name: 'Tools for figures' }).getByRole('button')).toHaveText(['Convert to .xlsx', 'To CSV', 'Look at the sheets', 'Inspect the file', 'Checksum']);
+  await page.getByRole('group', { name: 'Tools for figures' }).getByRole('button', { name: 'Convert to .xlsx' }).click();
+  await expect(page).toHaveURL('/spreadsheet-converter');
+  await expect(page.locator('main')).toContainText('Loaded figures');
 });
 
 test('a tool or app whose code cannot be fetched keeps its pre-built page, with one line saying so', async ({ page, problems }) => {

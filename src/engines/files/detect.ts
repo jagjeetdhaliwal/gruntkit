@@ -1,4 +1,5 @@
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
+import { compoundKind } from './cfb.ts';
 import { describeSize, extensionOf, sha256, toHex } from './util.ts';
 import { readZipDirectory } from './zip.ts';
 import { imageSize } from '../image-safety.ts';
@@ -45,6 +46,22 @@ const OPEN_DOCUMENT: Record<string, Detected> = {
 };
 
 /** A ZIP is often a container for another format; the entry names say which. */
+/**
+ * A compound file is a container, as a ZIP is: the streams inside say whose it is. One whose streams cannot be
+ * read (cut short) or are none of these (an installer, a Visio drawing) keeps the container's own name.
+ */
+function compoundFlavour(bytes: Uint8Array): Detected {
+  switch (compoundKind(bytes)) {
+    case 'word': return type('Word 97-2003 document', 'application/msword', 'doc', 'dot');
+    case 'excel': return type('Excel 97-2003 workbook', 'application/vnd.ms-excel', 'xls', 'xlt', 'xla');
+    case 'powerpoint': return type('PowerPoint 97-2003 presentation', 'application/vnd.ms-powerpoint', 'ppt', 'pps', 'pot');
+    case 'message': return type('Outlook message', 'application/vnd.ms-outlook', 'msg');
+    // A .docx, .xlsx or .pptx saved with a password is a compound file holding the real one, encrypted.
+    case 'protected': return type('Office document protected with a password', 'application/x-ole-storage', 'docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'pptm');
+    default: return type('Microsoft compound file (legacy Office document or installer)', 'application/x-ole-storage', 'doc', 'xls', 'ppt', 'msi', 'msg');
+  }
+}
+
 function zipFlavour(bytes: Uint8Array): Detected {
   // EPUB and OpenDocument store their MIME type, uncompressed, as the first entry.
   if (hasText(bytes, 30, 'mimetype') && u16le(bytes, 8) === 0 && u16le(bytes, 26) === 8) {
@@ -128,7 +145,7 @@ function binaryType(bytes: Uint8Array): Detected | null {
   if (hasText(bytes, 0, '%PDF-')) return type('PDF document', 'application/pdf', 'pdf');
   if (hasText(bytes, 0, '%!PS')) return type('PostScript document', 'application/postscript', 'ps', 'eps');
   if (hasText(bytes, 0, '{\\rtf')) return type('Rich Text Format document', 'application/rtf', 'rtf');
-  if (has(bytes, 0, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return type('Microsoft compound file (legacy Office document or installer)', 'application/x-ole-storage', 'doc', 'xls', 'ppt', 'msi', 'msg');
+  if (has(bytes, 0, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return compoundFlavour(bytes);
 
   if (has(bytes, 0, [0x50, 0x4b, 0x03, 0x04])) return zipFlavour(bytes);
   if (has(bytes, 0, [0x50, 0x4b, 0x05, 0x06])) return ZIP; // an archive with no entries
