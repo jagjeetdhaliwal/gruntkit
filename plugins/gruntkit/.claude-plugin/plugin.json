@@ -1,0 +1,17 @@
+{
+  "name": "gruntkit",
+  "displayName": "Gruntkit",
+  "version": "0.5.2",
+  "description": "Exact, deterministic utilities for agents: hashing, encoding, counting, diffing, converting and calculating. Adds the Gruntkit MCP server and a skill for its command line.",
+  "author": {
+    "name": "Gruntkit",
+    "url": "https://gruntkit.com"
+  },
+  "homepage": "https://gruntkit.com",
+  "repository": "https://github.com/IterantAI/gruntkit",
+  "license": "MIT",
+  "keywords": ["mcp", "utilities", "hash", "encoding", "json", "pdf", "image", "converter", "calculator"],
+  "network": {
+    "hosts": ["registry.npmjs.org", "gruntkit.com"]
+  }
+}

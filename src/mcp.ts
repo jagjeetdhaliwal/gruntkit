@@ -82,6 +82,19 @@ export interface McpOptions {
   expose?: string[];
 }
 
+/**
+ * What a client may show the model on connect, so it is kept short: when to reach for these tools, then how the listed
+ * ones fit together. A client that defers tool descriptions (Claude Code's tool search) starts the model with only
+ * this and the tool names.
+ */
+function instructions(all: boolean, listedById: string[]): string {
+  const when = 'Gruntkit runs exact, deterministic tools for mechanical work that language models are unreliable at: hashing, encoding and decoding, counting, diffing, sorting, converting formats and units, date and number arithmetic, and work on PDF, image, audio, video and zip files. Use a tool instead of working such a result out yourself.';
+  const files = 'File arguments are local paths. Tools that write files save them beside the input, or in outputDir, never overwrite, and report the paths.';
+  if (all) return `${when}\n\nEvery tool is listed under its own id: call it with the arguments in its schema.\n\n${files}`;
+  const also = listedById.length ? ` These are also listed under their own ids and can be called directly: ${listedById.join(', ')}.` : '';
+  return `${when}\n\nFind a tool with ${SEARCH} (a few words: "sha256 hash", "csv to json", "merge pdf"), read its arguments and examples with ${DESCRIBE}, then run it with ${RUN}.${also}\n\n${files}`;
+}
+
 type Reply = { isError?: boolean; content: { type: 'text'; text: string }[] };
 const say = (text: string): Reply => ({ content: [{ type: 'text', text }] });
 const fail = (text: string): Reply => ({ isError: true, content: [{ type: 'text', text }] });
@@ -136,7 +149,10 @@ export async function serveMcp(options: McpOptions = {}): Promise<void> {
     return tool;
   });
   const listed = options.all ? tools.map(direct) : [...gateway(), ...exposed.map(direct)];
-  const server = new Server({ name: 'gruntkit', version: VERSION }, { capabilities: { tools: {} } });
+  const server = new Server(
+    { name: 'gruntkit', title: 'Gruntkit', version: VERSION, websiteUrl: 'https://gruntkit.com' },
+    { capabilities: { tools: {} }, instructions: instructions(options.all === true, exposed.map((tool) => tool.id)) },
+  );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: listed }));
 

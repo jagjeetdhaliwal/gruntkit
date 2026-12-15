@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { VERSION } from '../src/catalog.ts';
 import { searchTools } from '../src/search.ts';
 import { tools } from '../src/tools.ts';
 
@@ -20,6 +26,21 @@ test('search ranks the obvious tool first', () => {
   assert.equal(first('qr scanner'), 'qr-scanner');
   assert.deepEqual(searchTools(tools, 'zzzznotatool'), []);
   assert.ok(searchTools(tools, '', { category: 'pdf', limit: 50 }).every((tool) => tool.category === 'pdf'));
+});
+
+test('the MCP server says who it is and how its three tools fit together', async () => {
+  const client = await connect();
+  try {
+    assert.deepEqual(client.getServerVersion(), { name: 'gruntkit', title: 'Gruntkit', version: VERSION, websiteUrl: 'https://gruntkit.com' });
+    const instructions = client.getInstructions() ?? '';
+    // Every client gets this on connect and may put it in the model's context, so it stays short.
+    assert.ok(instructions.length > 200 && instructions.length < 1000, `instructions are ${instructions.length} characters`);
+    const at = ['search_tools', 'describe_tool', 'run_tool'].map((name) => instructions.indexOf(name));
+    assert.ok(at[0]! >= 0 && at[0]! < at[1]! && at[1]! < at[2]!, 'search, then describe, then run');
+    assert.match(instructions, /outputDir/);
+  } finally {
+    await client.close();
+  }
 });
 
 test('the MCP server lists three lookup tools by default and they work', async () => {
@@ -54,6 +75,7 @@ test('--tools lists chosen tools directly and --all lists every tool', async () 
   try {
     const names = (await some.listTools()).tools.map((tool) => tool.name);
     assert.deepEqual(names, ['search_tools', 'describe_tool', 'run_tool', 'hash-sha256', 'json-format']);
+    assert.match(some.getInstructions() ?? '', /run_tool\. These are also listed under their own ids and can be called directly: hash-sha256, json-format\./);
     assert.equal(text(await some.callTool({ name: 'json-format', arguments: { input: '{"a":1}' } })), '{\n  "a": 1\n}');
   } finally {
     await some.close();
@@ -63,7 +85,64 @@ test('--tools lists chosen tools directly and --all lists every tool', async () 
     const names = (await all.listTools()).tools.map((tool) => tool.name);
     assert.equal(names.length, tools.length);
     assert.ok(!names.includes('run_tool'));
+    // No lookup tools are listed, so the instructions must not send the model to them.
+    assert.doesNotMatch(all.getInstructions() ?? '', /search_tools|describe_tool|run_tool/);
+    assert.match(all.getInstructions() ?? '', /Every tool is listed under its own id/);
   } finally {
     await all.close();
+  }
+});
+
+const json = async (path: string) => JSON.parse(await readFile(new URL(`../${path}`, import.meta.url), 'utf8'));
+
+// The MCP Registry reads mcpName from the published npm package and refuses a server.json whose name or
+// version differs; the plugin's version is how Claude Code tells that there is an update to fetch.
+test('server.json and the Claude Code plugin name this package at its current version', async () => {
+  const pkg = await json('package.json');
+  const server = await json('server.json');
+  assert.equal(server.name, pkg.mcpName, 'server.json "name" must be the mcpName in package.json');
+  assert.equal(server.version, pkg.version, 'server.json "version" must be the version in package.json');
+  assert.ok(server.description.length <= 100, 'the registry allows a description of at most 100 characters');
+  const packages = server.packages.map((entry: { registryType: string; identifier: string; version: string; transport: { type: string }; packageArguments: { value: string }[] }) =>
+    [entry.registryType, entry.identifier, entry.version, entry.transport.type, entry.packageArguments.map((argument) => argument.value)]);
+  assert.deepEqual(packages, [['npm', pkg.name, pkg.version, 'stdio', ['mcp']]], 'server.json must name this npm package at the version in package.json, started with "mcp"');
+
+  const plugin = await json('plugins/gruntkit/.claude-plugin/plugin.json');
+  assert.equal(plugin.version, pkg.version, 'plugins/gruntkit/.claude-plugin/plugin.json "version" must be the version in package.json');
+  const marketplace = await json('.claude-plugin/marketplace.json');
+  assert.deepEqual(marketplace.plugins.map((entry: { name: string; source: string }) => [entry.name, entry.source]), [[plugin.name, './plugins/gruntkit']]);
+  assert.deepEqual((await json('plugins/gruntkit/.mcp.json')).mcpServers, { gruntkit: { command: 'npx', args: ['-y', pkg.name, 'mcp'] } });
+});
+
+/** Run a shell command line in a folder with no standard input, and return what it printed. */
+function shell(command: string, cwd: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('/bin/sh', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'ignore'] });
+    let printed = '';
+    child.stdout.on('data', (chunk) => { printed += chunk; });
+    child.on('error', reject);
+    child.on('close', () => resolve(printed));
+  });
+}
+
+// The skill teaches an agent by example, so each example is re-run here: every "$ npx -y gruntkit ..." line in
+// SKILL.md must print exactly the lines that follow it. When this fails, paste the new output into SKILL.md.
+test('the examples in the skill are what the command line prints', { skip: process.platform === 'win32' }, async () => {
+  const skill = await readFile(new URL('../plugins/gruntkit/skills/gruntkit/SKILL.md', import.meta.url), 'utf8');
+  const gruntkit = `"${process.execPath}" "${fileURLToPath(new URL('../src/cli.ts', import.meta.url))}"`;
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'gruntkit-skill-')));
+  try {
+    // The two one-page PDFs that the file example merges.
+    await Promise.all([['Cover page', 'cover'], ['Report body', 'report']].map(([text, name]) => shell(`${gruntkit} text-to-pdf "${text}" --name ${name}`, dir)));
+    const examples = [...skill.matchAll(/```console\n([\s\S]*?)```/g)].flatMap((block) => block[1]!.split(/^\$ /m).filter(Boolean));
+    assert.ok(examples.length >= 4, 'the skill has worked examples');
+    for (const example of examples) {
+      const [command, ...expected] = example.replace(/\n$/, '').split('\n') as [string, ...string[]];
+      assert.ok(command.includes('npx -y gruntkit '), command);
+      const printed = await shell(command.replace('npx -y gruntkit', gruntkit), dir);
+      assert.equal(printed.replace(/\n$/, '').replaceAll(dir, '<cwd>'), expected.join('\n'), `$ ${command}`);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

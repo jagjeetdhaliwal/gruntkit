@@ -5,6 +5,33 @@
   "type": "module",
   "license": "MIT",
   "homepage": "https://gruntkit.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IterantAI/gruntkit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IterantAI/gruntkit/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "agent-tools",
+    "cli",
+    "hash",
+    "encoding",
+    "json",
+    "csv",
+    "text",
+    "pdf",
+    "image",
+    "audio",
+    "video",
+    "converter",
+    "calculator"
+  ],
+  "mcpName": "com.gruntkit/gruntkit",
   "bin": {
     "gruntkit": "dist/cli.js"
   },

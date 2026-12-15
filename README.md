@@ -21,6 +21,15 @@ Listing every tool would cost an agent about 100,000 tokens of context. By defau
 
 File parameters take local paths. Tools that produce files save them beside the input, or in `--output-dir` (`outputDir` over MCP), and never overwrite. On the website, files are picked and downloaded in the browser.
 
+### Install as a Claude Code plugin
+
+```sh
+claude plugin marketplace add IterantAI/gruntkit
+claude plugin install gruntkit@gruntkit
+```
+
+The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server for the [MCP Registry](https://registry.modelcontextprotocol.io). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
+
 ## Develop
 
 Needs Node 22 or newer (source runs directly, no build step for development).
