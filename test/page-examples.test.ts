@@ -11,7 +11,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileNote, pagePlatform, playSeconds, refusalForPage, runForPage, samplesOf, takesFixture } from '../scripts/page-examples.ts';
 import { examples } from '../src/examples/index.ts';
-import { runTool, ToolError, type Args, type Tool } from '../src/registry.ts';
+import { runTool, type Args, type Tool } from '../src/registry.ts';
 import { tools } from '../src/tools.ts';
 
 const platform = await pagePlatform();
@@ -121,7 +121,13 @@ test('an example that follows the date, makes a key, or needs what the build lea
 
 test('a refusal a page quotes is the tool\'s own, and only one that is the same on every build', async () => {
   const refused = await refusalForPage(tool('number-base-converter'), { input: '19', from: 8 }, platform);
-  assert.ok(refused instanceof ToolError);
+  assert.equal(typeof refused?.message, 'string');
+  assert.ok(refused!.message.length > 0);
+  // As plain data, so a build that reads it from the cache of example runs holds what the build that made it held.
+  assert.deepEqual(JSON.parse(JSON.stringify(refused)), refused);
+  // A refusal of one field says which, and whether it was left empty: the page words it as the form does.
+  const empty = await refusalForPage(tool('image-resize'), {}, platform);
+  assert.deepEqual(empty?.field, { key: 'input', empty: true });
   assert.equal(await refusalForPage(tool('text-stats'), { input: 'fine' }, platform), undefined, 'an example that runs is no refusal');
   assert.equal(await refusalForPage(tool('alt-text-generator'), { input: { fixture: 'portrait' } }, platform), undefined, 'a missing runtime is not the tool refusing');
 });

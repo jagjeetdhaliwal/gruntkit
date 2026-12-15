@@ -685,6 +685,18 @@ const formatName = (mime: string): string => {
   return name === 'WEBP' ? 'WebP' : name;
 };
 
+/** The line above a page's list of limits. */
+export const LIMITS_LEAD = 'What it says when it refuses a job:';
+
+/**
+ * A tool page's limits: each line is a sentence the tool itself refuses with, in quotation marks, and nothing
+ * else. A line has no title: the title of the example behind it is its author's note on what a test is for
+ * ("unknown format is an error"), and the tool's sentence already says what it will not do.
+ */
+export function limitsHtml(name: string, says: readonly string[]): string {
+  return says.length ? `<h2>${esc(name)} limits</h2><p class="limits-lead">${esc(LIMITS_LEAD)}</p><ul class="limits">${says.map((each) => `<li>“${esc(each)}”</li>`).join('')}</ul>` : '';
+}
+
 /**
  * The formats a file field accepts, from the tool's own list (the `accept` of its parameter, which is also what the
  * form's file picker offers): "image files, .svg", ".pdf", "GIF, PNG, APNG, WebP", or "any file type" when the tool

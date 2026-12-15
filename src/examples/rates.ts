@@ -10,13 +10,19 @@ const H1_2024 = JSON.stringify({
   rates: { EUR: [0.91672, 0.92632, 0.91983, 0.93209, 0.9251, 0.92846], INR: [83.11, 82.96, 83.0, 83.4, 83.38, 83.54] },
 });
 const FRANKFURTER = 'Frankfurter, 2024-01-02 (api.frankfurter.dev/v2/rates?date=2024-01-02); cross rates worked by hand';
+// For the pairs the alias pages preset (jpy-to-usd and the rest): the European Central Bank's euro reference rates
+// of 2 January 2024, which it publishes once and does not revise, as https://api.frankfurter.dev/v1/2024-01-02
+// returned them on 2026-12-15. Amounts worked by hand: 100 USD in CAD is 100 x 1.4565 / 1.0956.
+const ECB_JAN_2024 = JSON.stringify({ base: 'EUR', date: '2024-01-02', rates: { AUD: 1.6147, CAD: 1.4565, GBP: 0.86645, JPY: 155.68, MXN: 18.6887, PHP: 60.981, USD: 1.0956 } });
+const ECB = 'European Central Bank euro reference rates of 2024-01-02 (api.frankfurter.dev/v1/2024-01-02); cross rates worked by hand with Python decimal';
+const GIVEN = 'with a rate table given (the website and CLI fetch the latest one)';
 const NOTE = 'Rates for 2024-01-02: mid-market reference rates from central banks, not a bank\'s buy or sell price.\nExchange rates: Frankfurter (frankfurter.dev).';
 const WORLD_BANK = 'World Bank FP.CPI.TOTL.ZG (updated 2026-11-11), compounded by hand';
 
 export const ratesExamples: Examples = {
   'currency-converter': [
     {
-      title: 'with a rate table given (the website and CLI fetch the latest one)',
+      title: GIVEN,
       args: { amount: 100, from: 'USD', to: 'INR', rates: JAN_2024 },
       expect: { text: `100 USD = 8,334.85 INR\n\n1 USD = 83.3485 INR    1 INR = 0.0119978 USD\n\n${NOTE}`, data: { from: 'USD', results: [{ to: 'INR', amount: 8334.85 }] } },
       source: FRANKFURTER,
@@ -32,6 +38,14 @@ export const ratesExamples: Examples = {
       expect: { text: `2,500 JPY = 17.65 USD\n2,500 JPY = 13.90 GBP\n2,500 JPY = 5.425 KWD\n\n1 JPY = 0.00706184 USD    1 USD = 141.606 JPY\n1 JPY = 0.00555931 GBP    1 GBP = 179.879 JPY\n1 JPY = 0.00217007 KWD    1 KWD = 460.814 JPY\n\n${NOTE}` },
       source: FRANKFURTER,
     },
+    // One for each pair an alias page presets, each from the same published table: a page cannot show today's rate.
+    { title: GIVEN, args: { amount: 10000, from: 'JPY', to: 'USD', rates: ECB_JAN_2024 }, expect: { text: `10,000 JPY = 70.38 USD\n\n1 JPY = 0.00703751 USD    1 USD = 142.096 JPY\n\n${NOTE}`, data: { from: 'JPY', results: [{ to: 'USD', amount: 70.38 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'EUR', to: 'USD', rates: ECB_JAN_2024 }, expect: { text: `100 EUR = 109.56 USD\n\n1 EUR = 1.0956 USD    1 USD = 0.912742 EUR\n\n${NOTE}`, data: { from: 'EUR', results: [{ to: 'USD', amount: 109.56 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'GBP', to: 'USD', rates: ECB_JAN_2024 }, expect: { text: `100 GBP = 126.45 USD\n\n1 GBP = 1.26447 USD    1 USD = 0.790845 GBP\n\n${NOTE}`, data: { from: 'GBP', results: [{ to: 'USD', amount: 126.45 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'USD', to: 'CAD', rates: ECB_JAN_2024 }, expect: { text: `100 USD = 132.94 CAD\n\n1 USD = 1.32941 CAD    1 CAD = 0.752214 USD\n\n${NOTE}`, data: { from: 'USD', results: [{ to: 'CAD', amount: 132.94 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'USD', to: 'MXN', rates: ECB_JAN_2024 }, expect: { text: `100 USD = 1,705.80 MXN\n\n1 USD = 17.058 MXN    1 MXN = 0.0586237 USD\n\n${NOTE}`, data: { from: 'USD', results: [{ to: 'MXN', amount: 1705.8 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'USD', to: 'PHP', rates: ECB_JAN_2024 }, expect: { text: `100 USD = 5,565.99 PHP\n\n1 USD = 55.6599 PHP    1 PHP = 0.0179663 USD\n\n${NOTE}`, data: { from: 'USD', results: [{ to: 'PHP', amount: 5565.99 }] } }, source: ECB },
+    { title: GIVEN, args: { amount: 100, from: 'AUD', to: 'USD', rates: ECB_JAN_2024 }, expect: { text: `100 AUD = 67.85 USD\n\n1 AUD = 0.678516 USD    1 USD = 1.4738 AUD\n\n${NOTE}`, data: { from: 'AUD', results: [{ to: 'USD', amount: 67.85 }] } }, source: ECB },
     { title: 'an unknown code', args: { from: 'XYZ', to: 'USD', rates: JAN_2024 }, expect: { error: '"XYZ" is not a currency in the rate table' } },
   ],
   'historical-exchange-rates': [

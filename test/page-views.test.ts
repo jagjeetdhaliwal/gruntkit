@@ -12,7 +12,7 @@ import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
 import { KEYS, SESSION_KEYS } from '../web/src/storage.ts';
 import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
-import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, limitsHtml, notFoundHtml, runsHtml, LEAVES, LIMITS_LEAD, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 
 /** HTML read as a reader without styles gets it: tags dropped, entities read, white space run together. */
@@ -320,4 +320,15 @@ test('a refusal is worded for a page as the form words it', () => {
   assert.equal(refusalText('pdf-split', 'pdf-split: "input" is required', params, { key: 'input', empty: true }), 'Choose a file for “PDF file”.');
   assert.equal(refusalText('pdf-split', 'pdf-split: "pageRange" is required', params, { key: 'pageRange', empty: true }), 'Enter a value for “Page range”.');
   assert.equal(refusalText('pdf-split', 'pdf-split: page 9 is past the end', params, { key: 'pageRange', empty: false }), 'Page 9 is past the end');
+});
+
+test('a page\'s limits are the tool\'s own sentences, each in quotation marks, with no title of the example behind it', () => {
+  assert.equal(limitsHtml('Compress PDF', []), '', 'a tool with nothing to refuse has no such section');
+  const html = limitsHtml('Compress PDF', ['notes.txt is not a PDF file; choose a PDF', 'Give “Top text”, “Bottom text” or both', '<b> & "x"']);
+  assert.equal(html, `<h2>Compress PDF limits</h2><p class="limits-lead">${LIMITS_LEAD}</p><ul class="limits">`
+    + '<li>“notes.txt is not a PDF file; choose a PDF”</li><li>“Give “Top text”, “Bottom text” or both”</li><li>“&lt;b&gt; &amp; &quot;x&quot;”</li></ul>');
+  // The function takes sentences and nothing else: there is no way to hand it a title to print in front of one.
+  assert.equal(limitsHtml.length, 2);
+  for (const line of html.match(/<li>.*?<\/li>/g)!) assert.match(line, /^<li>“.*”<\/li>$/);
+  assert.equal(LIMITS_LEAD, 'What it says when it refuses a job:');
 });

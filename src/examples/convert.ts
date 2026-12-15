@@ -143,6 +143,68 @@ export const convertExamples: Examples = {
       expect: { matches: '^America/Los_Angeles  \\w{3} \\d+ \\w{3} \\d{4}, 9:30 pm P[DS]T  +\\d{4}-\\d{2}-\\d{2}T21:30:00-0[78]:00\\nAmerica/New_York     \\w{3} \\d+ \\w{3} \\d{4}, 12:30 am E[DS]T  +\\d{4}-\\d{2}-\\d{2}T00:30:00-0[45]:00\\nnote: 9:30 pm was read as today, \\d{4}-\\d{2}-\\d{2}, in America/Los_Angeles$' },
       source: 'by hand: New York is 3 hours ahead of Los Angeles all year, so 21:30 there is 00:30 the next day',
     },
+    // One or two for each pair of zones an alias page opens on (pst-to-est and the rest), at a stated time: those
+    // pages open on the current time, which no worked example can show.
+    {
+      title: 'Los Angeles to New York in winter, when both are on standard time (PST to EST)',
+      args: { input: '2026-01-15T09:00', from: 'America/Los_Angeles', to: 'America/New_York' },
+      expect: { matches: '^America/Los_Angeles +Thu 15 Jan 2026, 9:00 am PST +2026-01-15T09:00:00-08:00\\nAmerica/New_York +Thu 15 Jan 2026, 12:00 pm EST +2026-01-15T12:00:00-05:00$', data: { utc: '2026-01-15T17:00:00.000Z', zones: [{ local: '2026-01-15T09:00:00-08:00' }, { local: '2026-01-15T12:00:00-05:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'Los Angeles to New York in summer, when both are on daylight time (PDT to EDT)',
+      args: { input: '2026-07-15T09:00', from: 'America/Los_Angeles', to: 'America/New_York' },
+      expect: { matches: '^America/Los_Angeles +Wed 15 Jul 2026, 9:00 am PDT +2026-07-15T09:00:00-07:00\\nAmerica/New_York +Wed 15 Jul 2026, 12:00 pm EDT +2026-07-15T12:00:00-04:00$', data: { utc: '2026-07-15T16:00:00.000Z', zones: [{ local: '2026-07-15T09:00:00-07:00' }, { local: '2026-07-15T12:00:00-04:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'New York to India in winter: 10 hours 30 minutes ahead of EST',
+      args: { input: '2026-01-15T09:00', from: 'America/New_York', to: 'Asia/Kolkata' },
+      expect: { matches: '^America/New_York +Thu 15 Jan 2026, 9:00 am EST +2026-01-15T09:00:00-05:00\\nAsia/Kolkata +Thu 15 Jan 2026, 7:30 pm \\S+ +2026-01-15T19:30:00\\+05:30$', data: { utc: '2026-01-15T14:00:00.000Z', zones: [{ local: '2026-01-15T09:00:00-05:00' }, { local: '2026-01-15T19:30:00+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'New York to India in summer: 9 hours 30 minutes ahead of EDT',
+      args: { input: '2026-07-15T09:00', from: 'America/New_York', to: 'Asia/Kolkata' },
+      expect: { matches: '^America/New_York +Wed 15 Jul 2026, 9:00 am EDT +2026-07-15T09:00:00-04:00\\nAsia/Kolkata +Wed 15 Jul 2026, 6:30 pm \\S+ +2026-07-15T18:30:00\\+05:30$', data: { utc: '2026-07-15T13:00:00.000Z', zones: [{ local: '2026-07-15T09:00:00-04:00' }, { local: '2026-07-15T18:30:00+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'Los Angeles to India in winter: 13 hours 30 minutes ahead of PST',
+      args: { input: '2026-01-15T09:00', from: 'America/Los_Angeles', to: 'Asia/Kolkata' },
+      expect: { matches: '^America/Los_Angeles +Thu 15 Jan 2026, 9:00 am PST +2026-01-15T09:00:00-08:00\\nAsia/Kolkata +Thu 15 Jan 2026, 10:30 pm \\S+ +2026-01-15T22:30:00\\+05:30$', data: { utc: '2026-01-15T17:00:00.000Z', zones: [{ local: '2026-01-15T09:00:00-08:00' }, { local: '2026-01-15T22:30:00+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'Los Angeles to India in summer: 12 hours 30 minutes ahead of PDT',
+      args: { input: '2026-07-15T09:00', from: 'America/Los_Angeles', to: 'Asia/Kolkata' },
+      expect: { matches: '^America/Los_Angeles +Wed 15 Jul 2026, 9:00 am PDT +2026-07-15T09:00:00-07:00\\nAsia/Kolkata +Wed 15 Jul 2026, 9:30 pm \\S+ +2026-07-15T21:30:00\\+05:30$', data: { utc: '2026-07-15T16:00:00.000Z', zones: [{ local: '2026-07-15T09:00:00-07:00' }, { local: '2026-07-15T21:30:00+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'Chicago to New York: one hour ahead all year',
+      args: { input: '2026-01-15T09:00', from: 'America/Chicago', to: 'America/New_York' },
+      expect: { matches: '^America/Chicago +Thu 15 Jan 2026, 9:00 am CST +2026-01-15T09:00:00-06:00\\nAmerica/New_York +Thu 15 Jan 2026, 10:00 am EST +2026-01-15T10:00:00-05:00$', data: { utc: '2026-01-15T15:00:00.000Z', zones: [{ local: '2026-01-15T09:00:00-06:00' }, { local: '2026-01-15T10:00:00-05:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'UTC to New York in winter: EST is 5 hours behind',
+      args: { input: '2026-01-15T14:00', from: 'UTC', to: 'America/New_York' },
+      expect: { matches: '^UTC +Thu 15 Jan 2026, 2:00 pm \\S+ +2026-01-15T14:00:00\\+00:00\\nAmerica/New_York +Thu 15 Jan 2026, 9:00 am EST +2026-01-15T09:00:00-05:00$', data: { utc: '2026-01-15T14:00:00.000Z', zones: [{ local: '2026-01-15T14:00:00+00:00' }, { local: '2026-01-15T09:00:00-05:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'UTC to New York in summer: EDT is 4 hours behind',
+      args: { input: '2026-07-15T14:00', from: 'UTC', to: 'America/New_York' },
+      expect: { matches: '^UTC +Wed 15 Jul 2026, 2:00 pm \\S+ +2026-07-15T14:00:00\\+00:00\\nAmerica/New_York +Wed 15 Jul 2026, 10:00 am EDT +2026-07-15T10:00:00-04:00$', data: { utc: '2026-07-15T14:00:00.000Z', zones: [{ local: '2026-07-15T14:00:00+00:00' }, { local: '2026-07-15T10:00:00-04:00' }] } },
+      source: 'Python zoneinfo',
+    },
+    {
+      title: 'GMT to India: 5 hours 30 minutes ahead all year',
+      args: { input: '2026-01-15T09:00', from: 'GMT', to: 'Asia/Kolkata' },
+      expect: { matches: '^GMT +Thu 15 Jan 2026, 9:00 am \\S+ +2026-01-15T09:00:00\\+00:00\\nAsia/Kolkata +Thu 15 Jan 2026, 2:30 pm \\S+ +2026-01-15T14:30:00\\+05:30$', data: { utc: '2026-01-15T09:00:00.000Z', zones: [{ local: '2026-01-15T09:00:00+00:00' }, { local: '2026-01-15T14:30:00+05:30' }] } },
+      source: 'Python zoneinfo',
+    },
   ],
   'world-clock': [
     {

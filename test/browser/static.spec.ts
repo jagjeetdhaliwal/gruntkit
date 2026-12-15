@@ -3,13 +3,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
+import { examples } from '../../src/examples/index.ts';
 import { tools } from '../../src/tools.ts';
 import { presetsOf } from '../../web/src/related.ts';
 import { readPagesFile, INDEXNOW_KEY } from '../../scripts/page-dates.ts';
 import type { AgentsFacts } from '../../web/src/agents-view.ts';
 import { APP_NOTE, appNotesHtml, appsWithNotices, toolNoticesHtml } from '../../web/src/notices.ts';
 import { openingFields } from '../../web/src/labels.ts';
-import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, homeTitle, keepsLines, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
+import { DESCRIPTION_LIMIT, ENDS_A_SENTENCE, LIMITS_LEAD, ONE_POSSIBLE_RESULT, TITLE_LIMIT, carriedExample, chanceNoteHtml, esc, exampleHtml, homeTitle, keepsLines, limitsHtml, notFoundHtml, pageTitle, sectionDescription, sectionTitle, snippet, totalCount, unbranded, worksOnLocalFiles } from '../../web/src/views.ts';
 import { KEPT, yourDataHtml } from '../../web/src/your-data-view.ts';
 import { expect, test } from '@playwright/test';
 
@@ -751,6 +752,124 @@ test('every tool page names the fields of its form, and carries its worked examp
   // A tool that works on files says what its fields take, from the list its file picker is given.
   expect(read('pdf-compress.html')).toContain('<h2>Compress PDF formats</h2><dl class="formats"><dt>Input (required)</dt><dd>One file. Accepts: .pdf.</dd></dl>');
   expect(read('word-counter.html')).not.toContain('formats</h2>');
+});
+
+test('a limit a tool page lists is the tool\'s own sentence and nothing else, and no caption of an example is a note on its test', () => {
+  // Each worked example has a title, written by its author as a note on what the test is for ("unknown format is
+  // an error", "random: checks shape only"). Under "limits" a visitor reads what the tool says when it refuses,
+  // so a line there is that sentence in quotation marks: no title in front of it, on any page.
+  const toolPages = [
+    ...tools.map((tool) => ({ id: tool.id, name: tool.name, tool })),
+    ...aliases.flatMap((alias) => {
+      const tool = alias.app ? undefined : tools.find((each) => each.id === alias.target);
+      return tool ? [{ id: alias.id, name: alias.name, tool }] : [];
+    }),
+  ];
+  let withLimits = 0;
+  let lines = 0;
+  for (const { id, name, tool } of toolPages) {
+    const html = read(`${id}.html`);
+    // Each title, with the words its example expects the tool to refuse with: a tool may open its own sentence
+    // with the words its example is titled by (“Nothing to insert: give …”), and that is the tool speaking.
+    const titled = (examples[tool.id] ?? []).flatMap((example) => (example.title ? [{ title: example.title.toLowerCase(), says: (example.expect.error ?? '').toLowerCase() }] : []));
+    const list = html.match(/<ul class="limits">(.*?)<\/ul>/s);
+    if (list) {
+      const says = [...list[1]!.matchAll(/<li>(.*?)<\/li>/gs)].map((item) => unescape(item[1]!));
+      expect(says.length, id).toBeGreaterThan(0);
+      for (const line of says) {
+        expect(line, id).toMatch(/^“[^]+”$/);
+        // Not a title, and not a title with the sentence after it.
+        const inner = line.slice(1, -1).toLowerCase();
+        for (const { title, says } of titled) expect(inner === title || (inner.startsWith(`${title}: `) && !says.startsWith(title)), `${id}: “${title}”`).toBe(false);
+      }
+      // The whole block is the shared function's, of those sentences: nothing else can be drawn into it.
+      expect(html, id).toContain(limitsHtml(name, says.map((line) => line.slice(1, -1))));
+      expect(html.split('<ul class="limits">').length, id).toBe(2);
+      withLimits += 1;
+      lines += says.length;
+    } else {
+      expect(html, id).not.toContain(esc(LIMITS_LEAD));
+    }
+    // A caption over an example says what the example shows. What its test checks is no caption.
+    const captions = [
+      ...[...html.matchAll(/<div class="example"><p>(.*?)<\/p>/g)].map((found) => unescape(found[1]!)),
+      ...[html.match(/<section class="details" id="details" data-path="[^"]*" data-first="[^"]*" data-example="([^"]*)">/)].flatMap((found) => {
+        const title = found ? (JSON.parse(unescape(found[1]!)) as { title?: string }).title : undefined;
+        return title ? [title] : [];
+      }),
+    ];
+    for (const caption of captions) expect(caption, id).not.toMatch(/: checks /);
+  }
+  // The tools that work on files have them (compress-pdf: a target size it cannot reach, a file that is no PDF).
+  expect(withLimits).toBeGreaterThan(200);
+  expect(lines).toBeGreaterThan(withLimits);
+  expect(read('image-convert.html')).toContain('<li>““Format” must be one of: png, jpeg, webp, avif”</li>');
+  expect(read('image-convert.html')).not.toContain('Unknown format is an error');
+});
+
+test('a page named for a format shows a file of that format going in, and a page for a pair of zones, currencies or subtitle formats shows that pair', () => {
+  /** What the example block of a page says goes in and comes out, or undefined when the page has no example. */
+  const shown = (id: string) => {
+    const carried = read(`${id}.html`).match(/<section class="details" id="details" data-path="[^"]*" data-first="([^"]*)" data-example="([^"]*)">/);
+    if (!carried) return undefined;
+    const held = carriedExample(unescape(carried[1]!), unescape(carried[2]!))!;
+    return { input: held.example.input.map(([, value]) => value), files: held.example.files ?? [], output: held.output, title: held.example.title, command: unescape(carried[1]!).split('\n')[0]! };
+  };
+  // The sample is the page's own format, named for it and, where the file inspector knows the format, called by it.
+  const takes: Record<string, RegExp> = {
+    'webp-to-jpg': /^sample\.webp \(WebP image, /, 'webp-to-png': /^sample\.webp \(WebP image, /, 'png-to-webp': /^sample\.png \(PNG image, /,
+    'avif-to-jpg': /^sample\.avif \(AVIF image, /, 'avif-to-png': /^sample\.avif \(AVIF image, /, 'avif-to-webp': /^sample\.avif \(AVIF image, /,
+    'bmp-to-png': /^sample\.bmp \(BMP image, /, 'bmp-to-jpg': /^sample\.bmp \(BMP image, /, 'gif-to-png': /^spinner\.gif \(GIF image, /,
+    'jpg-to-bmp': /^sample\.jpg \(JPEG image, /, 'jpg-to-avif': /^sample\.jpg \(JPEG image, /, 'svg-to-ico': /^sample\.svg \(SVG image, /, 'cur-to-png': /^pointer\.cur \(/,
+    'mp3-to-wav': /^tone\.mp3 \(MP3 audio/, 'mp3-to-ogg': /^tone\.mp3 \(MP3 audio/, 'mp3-to-midi': /^tone\.mp3 \(MP3 audio/,
+    'm4a-to-mp3': /^tone\.m4a \(MPEG-4 audio, /, 'flac-to-mp3': /^tone\.flac \(FLAC audio, /, 'ogg-to-mp3': /^tone\.ogg \(Ogg media, /, 'opus-to-mp3': /^tone\.opus \(Ogg media, /,
+    'aac-to-mp3': /^tone\.aac \(/, 'wma-to-mp3': /^tone\.wma \(/, 'aiff-to-wav': /^tone\.aiff \(AIFF audio, /,
+    'mov-to-mp4': /^clip\.mov \(QuickTime movie, /, 'mkv-to-mp4': /^clip\.mkv \(Matroska video, /, 'avi-to-mp4': /^clip\.avi \(AVI video, /, 'webm-to-mp4': /^clip\.webm \(WebM video, /,
+    'wmv-to-mp4': /^clip\.wmv \(/, 'flv-to-mp4': /^clip\.flv \(Flash video, /, '3gp-to-mp4': /^clip\.3gp \(3GPP media, /, 'mts-to-mp4': /^clip\.mts \(/,
+    'csv-to-excel': /^table\.csv \(Plain text, /, 'otf-to-woff2': /^Sample\.otf \(OpenType font/,
+    // And the pages that had one before, whose sample is still their own.
+    'heic-to-jpg': /^halves\.heic \(/, 'dng-to-jpg': /^test-sensor\.dng \(/, 'tga-to-jpg': /^texture\.tga \(/, 'cbr-to-pdf': /\.cbr \(/, 'obj-to-stl': /\.obj \(/,
+  };
+  for (const [id, sample] of Object.entries(takes)) {
+    const block = shown(id);
+    expect(block, id).toBeDefined();
+    expect(block!.input.some((value) => sample.test(value)), `${id}: ${block!.input.join(' | ')}`).toBe(true);
+    // No other sample file goes in on such a page.
+    const from = id.split('-to-')[0]!;
+    for (const value of block!.input.filter((each) => /^\S+\.\w+ \(/.test(each))) expect(value.split(' (')[0]!.toLowerCase(), id).toMatch(new RegExp(`\\.${from === 'jpg' ? 'jpe?g' : from}$`));
+    expect(block!.files.length + block!.output.length, id).toBeGreaterThan(0);
+  }
+  // No sample of these, so no example: a camera's raw file and an IGES model are formats nothing here writes,
+  // there is no AMR encoder, and the tool behind /ppt-to-pdf reads .pptx only.
+  for (const id of ['cr2-to-jpg', 'nef-to-jpg', 'arw-to-jpg', 'iges-to-stl', 'amr-to-mp3', 'ppt-to-pdf']) expect(shown(id), id).toBeUndefined();
+
+  // A page that opens on the current time shows an example at a stated one, for its own two zones.
+  for (const alias of aliases.filter((each) => each.preset?.input === 'now')) {
+    const block = shown(alias.id);
+    expect(block, alias.id).toBeDefined();
+    expect(block!.input.slice(0, 3), alias.id).toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/), alias.preset!.from, alias.preset!.to]);
+    expect(block!.command, alias.id).not.toContain("'now'");
+    expect(block!.output.split('\n').map((line) => line.split(/\s/)[0]), alias.id).toEqual([alias.preset!.from, alias.preset!.to]);
+  }
+  expect(aliases.filter((each) => each.preset?.input === 'now').length).toBe(6);
+  // A currency page shows its own pair from a dated table of published rates, and says the table was given.
+  for (const alias of aliases.filter((each) => each.target === 'currency-converter')) {
+    const block = shown(alias.id);
+    expect(block, alias.id).toBeDefined();
+    expect(block!.title, alias.id).toBe('with a rate table given (the website and CLI fetch the latest one)');
+    expect(block!.output, alias.id).toMatch(new RegExp(`^[\\d,.]+ ${alias.preset!.from} = [\\d,.]+ ${alias.preset!.to}\\n`));
+    expect(block!.output, alias.id).toContain('Rates for 2024-01-02:');
+    expect(block!.input.at(-1), alias.id).toContain('"date":"2024-01-02"');
+  }
+  // A subtitle page converts from the format it names to the format it names.
+  for (const alias of aliases.filter((each) => each.target === 'subtitle-converter')) {
+    const block = shown(alias.id);
+    expect(block, alias.id).toBeDefined();
+    expect(block!.input.slice(1), alias.id).toEqual([alias.preset!.from, alias.preset!.to]);
+  }
+  expect(aliases.filter((each) => each.target === 'subtitle-converter').length).toBe(9);
+  expect(shown('word-to-epub')!.files).toEqual([expect.stringMatching(/^packing\.epub \(EPUB e-book, /)]);
+  expect(shown('word-to-epub')!.input[0]).toMatch(/^packing\.docx \(Word document/);
 });
 
 test('the pre-built "Your data" page is the whole page: what is kept, what leaves the device, and nothing a browser must fill in', () => {

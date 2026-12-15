@@ -28,6 +28,9 @@ export default defineConfig({
   webServer: {
     // PW_NO_BUILD=1 serves the existing web/dist instead of rebuilding it (run `npm run build:web` once first).
     command: `${process.env.PW_NO_BUILD ? '' : 'npm run build:web && '}npx vite preview web --port ${PORT} --strictPort --bypass-lock`,
+    // A site built for the tests runs every example itself: it never reads the cache of example runs that an
+    // earlier build left under .cache/ (scripts/page-cache.ts).
+    env: { GRUNTKIT_EXAMPLE_CACHE: '0' },
     url: `http://localhost:${PORT}/agents`,
     timeout: 180_000,
     reuseExistingServer: false,
