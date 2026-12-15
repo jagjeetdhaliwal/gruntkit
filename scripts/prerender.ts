@@ -206,6 +206,8 @@ const answered = (value: unknown): boolean => value !== null;
 
 /** Tools outside the security section whose random result is a secret all the same (a PKCE verifier). */
 const SECRETS_BY_CHANCE = new Set(['pkce-generator']);
+/** Tools in the security section whose random result is no secret: a UUID names a thing and grants nothing. Shown as one possible result. */
+const NOT_SECRET = new Set(['uuid-generate']);
 
 /** An example a page can show, or why it cannot. */
 type Resolved = { ran: Ran; why?: undefined } | { why: string; detail?: string; ran?: undefined };
@@ -241,7 +243,7 @@ async function resolve(tool: Tool, args: Record<string, unknown>, data = false):
     if (/PRIVATE KEY/.test(ran.text)) return { why: 'holds a private key' };
     // What a generator of passwords, keys and tokens makes is a secret; one shown here would be public, and a
     // visitor might still use it.
-    if (ran.chance && (tool.category === 'security' || SECRETS_BY_CHANCE.has(tool.id))) return { why: 'makes a secret by chance, which a page must not print' };
+    if (ran.chance && (tool.category === 'security' || SECRETS_BY_CHANCE.has(tool.id)) && !NOT_SECRET.has(tool.id)) return { why: 'makes a secret by chance, which a page must not print' };
     if (ran.text.includes('\uFFFD')) return { why: 'its result is not readable text' };
     // The source of a picture is shown whole or not at all: its first lines are neither the picture nor its source.
     if (ran.text.startsWith('<svg') && ran.text.length > WHOLE_RESULT) return { why: 'its result is the source of a picture, too long to show whole' };
@@ -617,6 +619,22 @@ function appPage(pageId: string, name: string, blurb: string, app: WebApp, note 
     + `<section class="tool-more">${parts.related}${parts.presets}</section>`;
 }
 
+/** What the build made for a page that a reader can compare: each example's command and result, and the conversion block. */
+const madeFor = (pageId: string, as = pageId): string[] => [
+  // A page's commands call the tool by the page's own address ("gruntkit word-counter"), which is no difference.
+  ...(pageExamples.get(pageId)?.shown ?? []).map((example) => JSON.stringify([example.command.replace(`gruntkit ${pageId} `, `gruntkit ${as} `), example.output])),
+  ...(pageConversions.has(pageId) ? [JSON.stringify(pageConversions.get(pageId))] : []),
+];
+/**
+ * Whether a page under another name shows something its target's page does not: an example or a conversion block
+ * of its own (a WebP going into the JPG converter on /webp-to-jpg). A page with nothing of its own is a copy of its
+ * target's under another name, and search engines are told so.
+ */
+function ownPage(pageId: string, targetId: string): boolean {
+  const target = new Set(madeFor(targetId));
+  return madeFor(pageId, targetId).some((made) => !target.has(made));
+}
+
 const pages = new Map<string, Page>();
 const add = (entry: Page) => {
   if (pages.has(entry.path)) throw new Error(`prerender: two pages for /${entry.path}`);
@@ -654,8 +672,10 @@ for (const alias of aliases) {
   const note = alias.app
     ? `<p class="note">This opens the <a href="/${esc(target.id)}">${esc(target.name)}</a>.</p>`
     : `<p class="note">This is the <a href="/${esc(target.id)}">${esc(target.id)}</a> tool${alias.preset ? ' with its options set for this job' : ''}.</p>`;
-  // An alias with the same name and no preset is the same page as its target: say so to search engines.
-  const same = !alias.preset && alias.name === target.name;
+  // A page under another name and no preset is its target's page unless it shows something of its own: it then
+  // names its target as canonical and is left out of the sitemap. Its address keeps working.
+  // One with its target's very name is its target's page whatever it shows: two pages cannot share a title.
+  const same = !alias.preset && (alias.name === target.name || !ownPage(alias.id, target.id));
   add({
     path: alias.id, kind: 'alias', ...searchResult(alias.name, target), description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),

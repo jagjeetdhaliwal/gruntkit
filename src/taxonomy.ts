@@ -311,10 +311,10 @@ export const COMMON_JOBS: { title: string; blurb: string; id: string }[] = [
   { title: 'Merge PDFs', blurb: 'Combine files in the order you choose', id: 'pdf-merge' },
   { title: 'Format JSON', blurb: 'Indent, sort keys, catch errors', id: 'json-format' },
   { title: 'Convert images', blurb: 'PNG, JPG, WebP, AVIF in any direction', id: 'image-convert' },
-  { title: 'Count words', blurb: 'Words, characters, lines and bytes', id: 'word-counter' },
+  { title: 'Count words', blurb: 'Words, characters, lines and bytes', id: 'text-stats' },
   { title: 'Strong passwords', blurb: 'Random, from a secure source', id: 'password-generate' },
   { title: 'PDF to images', blurb: 'Every page as a PNG', id: 'pdf-to-png' },
-  { title: 'Strip photo data', blurb: 'Remove GPS and camera details', id: 'exif-remover' },
+  { title: 'Strip photo data', blurb: 'Remove GPS and camera details', id: 'remove-metadata' },
 ];
 
 // The tools the website gives a Run button (src/heavy-tools.ts).

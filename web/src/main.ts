@@ -12,7 +12,7 @@ import type { Alias } from '../../src/aliases.ts';
 import { pageBlurb } from '../../src/needs.ts';
 import type { Tool } from '../../src/registry.ts';
 import type { WebApp } from './apps/types.ts';
-import { detailsOf } from './built-details.ts';
+import { builtOf, type Built } from './built-details.ts';
 import { foundIn, type Found, type Trail } from './built-page.ts';
 import { catalogue, fetchWhenIdle, known } from './catalogue-load.ts';
 import { h, setNamedTitle, setNavigator } from './dom.ts';
@@ -53,6 +53,16 @@ function setMeta(title: string, description: string, path: string, canonical: st
 /** The title and description of a tool, app or alias page, exactly as scripts/prerender.ts writes them. */
 function setToolMeta(name: string, description: string, path: string, canonical: string, localFiles: boolean) {
   setMeta(pageTitle(name, localFiles), description, path, canonical, localFiles ? 'local' : 'plain', namedTitle(name));
+}
+
+/**
+ * The canonical address of a tool's or app's page: the one the page was built with (a page under another name is
+ * its tool's page unless it shows something of its own, which only the build can tell). Without the built page, the
+ * rule that needs no build: a page under the tool's own name and no preset is the tool's page.
+ */
+function canonicalOf(made: Built, path: string, alias: Alias | undefined, target: { id: string; name: string }): string {
+  if (made.canonical) return made.canonical;
+  return alias && !alias.preset && alias.name === target.name ? `/${target.id}` : `/${path}`;
 }
 
 let navigation = 0;
@@ -198,20 +208,18 @@ async function route() {
       if (!built) waiting('Loading tool…');
       let tool: Tool | undefined;
       let page: typeof import('./tool-page.ts');
-      let details: HTMLElement | undefined;
+      let made: Built;
       try {
         // The page frame and the tool's own code arrive together, and with them what the page was built with.
-        [tool, page, details] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts'), detailsOf(path)]);
+        [tool, page, made] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts'), builtOf(path)]);
       } catch {
         if (current()) showLoadFailure('tool');
         return;
       }
       if (!current()) return; // The visitor moved on while it loaded.
       if (!tool) return missing(path, current);
-      // An alias with its target's name and no preset is the same page (as scripts/prerender.ts says).
-      const same = alias && !alias.preset && alias.name === tool.name;
-      setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? pageBlurb(tool), `/${path}`, same ? `/${tool.id}` : `/${path}`, worksOnLocalFiles(tool.params));
-      cleanup = page.renderTool(main, tool, alias, found.parts, details);
+      setToolMeta(alias?.name ?? tool.name, alias?.blurb ?? pageBlurb(tool), `/${path}`, canonicalOf(made, path, alias, tool), worksOnLocalFiles(tool.params));
+      cleanup = page.renderTool(main, tool, alias, found.parts, made.details);
       trail = found.trail;
       addRecent(path);
     } else if (found.kind === 'app') {
@@ -219,24 +227,23 @@ async function route() {
       if (!built) waiting('Loading app…');
       let app: WebApp | undefined;
       let page: typeof import('./tool-page.ts');
-      let details: HTMLElement | undefined;
+      let made: Built;
       try {
-        const [all, frame, section] = await Promise.all([appsCode(), import('./tool-page.ts'), detailsOf(path)]);
+        const [all, frame, built] = await Promise.all([appsCode(), import('./tool-page.ts'), builtOf(path)]);
         app = all.apps.find((candidate) => candidate.id === id);
         page = frame;
-        details = section;
+        made = built;
       } catch {
         if (current()) showLoadFailure('app');
         return;
       }
       if (!current()) return;
       if (!app) return missing(path, current);
-      const same = alias && !alias.preset && alias.name === app.name;
       // An app says nothing about what it takes in, so its page makes no claim about files.
-      setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, same ? `/${app.id}` : `/${path}`, false);
+      setToolMeta(alias?.name ?? app.name, alias?.blurb ?? app.description, `/${path}`, canonicalOf(made, path, alias, app), false);
       afterRoute(path, found.trail);
       addRecent(path);
-      const stop = await page.renderApp(main, app, alias, current, found.parts, details);
+      const stop = await page.renderApp(main, app, alias, current, found.parts, made.details);
       if (current()) cleanup = stop;
       else stop?.();
       window.scrollTo(0, 0);

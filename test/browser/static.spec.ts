@@ -107,9 +107,40 @@ test('every alias has a pre-built page under its own name', () => {
   }
 });
 
-/** An alias with its target's name and no preset repeats the target's page, so it points search engines there. */
 const targetName = (id: string) => tools.find((tool) => tool.id === id)?.name ?? read(`${id}.html`).match(/<h1 class="tool-title">([^<]*)/)?.[1];
-const sameAsTarget = (alias: (typeof aliases)[number]) => !alias.preset && alias.name === targetName(alias.target);
+/**
+ * What a built page shows that the build made for it, read off the page: every command with its result, and every
+ * conversion table. A command calls the tool by the page's own address, which is no difference between two pages.
+ */
+const madeOn = (id: string, as = id): string[] => {
+  const html = read(`${id}.html`);
+  return [
+    // A page with no example of its own shows how to ask what the tool takes, which is no example either.
+    ...[...html.matchAll(/<pre class="cli[^"]*"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => m[1]!).filter((code) => !code.startsWith('$ npx -y gruntkit describe ')).map((code) => code.replace(`gruntkit ${id} `, `gruntkit ${as} `)),
+    ...[...html.matchAll(/<table class="facts-table">[\s\S]*?<\/table>/g)].map((m) => m[0]),
+  ];
+};
+/**
+ * An alias with no preset repeats its target's page, and points search engines there, when it has its target's
+ * name or shows nothing the target's page does not.
+ */
+const sameAsTarget = (alias: (typeof aliases)[number]) => {
+  if (alias.preset) return false;
+  if (alias.name === targetName(alias.target)) return true;
+  const target = new Set(madeOn(alias.target));
+  return madeOn(alias.id, alias.target).every((made) => target.has(made));
+};
+
+test('a page under another name is its own page only when it shows something its tool page does not', () => {
+  const plain = aliases.filter((alias) => !alias.preset);
+  const own = plain.filter((alias) => !sameAsTarget(alias));
+  // Most other names show what their tool's page shows; a format page (WebP to JPG) runs a file of its own format.
+  expect(own.length).toBeGreaterThanOrEqual(15);
+  expect(plain.length - own.length).toBeGreaterThanOrEqual(200);
+  for (const alias of own) expect(madeOn(alias.id, alias.target).length, alias.id).toBeGreaterThan(0);
+  expect(own.map((alias) => alias.id)).toContain('webp-to-jpg');
+  expect(plain.filter(sameAsTarget).map((alias) => alias.id)).toEqual(expect.arrayContaining(['word-counter', 'mic-test', 'case-converter']));
+});
 
 /** The tools and apps a pre-built section page lists in its job groups. */
 const listedOn = (html: string) => [...html.matchAll(/<ul class="tool-grid">([\s\S]*?)<\/ul>/g)].flatMap((m) => [...m[1]!.matchAll(/<a href="\/([^"]+)"/g)].map((link) => link[1]!));
@@ -235,14 +266,14 @@ test('structured data: the home page describes the site and its publisher, and t
   expect(existsSync(new URL('icon-512.png', dist))).toBe(true);
   expect(site).toMatchObject({ '@id': `${SITE}/#website`, name: 'Gruntkit', url: `${SITE}/`, publisher: { '@id': org!['@id'] } });
   // Every page that names the site or its publisher uses the ids the home page defines.
-  const samples = ['word-counter.html', 'stopwatch.html', 'lbs-to-kg.html', ...SECTIONS.map((section) => `${section.slug}.html`), 'agents.html', 'your-data.html'];
+  const samples = ['webp-to-jpg.html', 'stopwatch.html', 'lbs-to-kg.html', ...SECTIONS.map((section) => `${section.slug}.html`), 'agents.html', 'your-data.html'];
   for (const file of samples) {
     for (const node of ldOf(file)) {
       if (node.isPartOf) expect(node.isPartOf, file).toEqual({ '@type': 'WebSite', '@id': site!['@id'], name: site!.name, url: site!.url });
       if (node.publisher) expect(node.publisher, file).toEqual({ '@type': 'Organization', '@id': org!['@id'], name: org!.name, url: org!.url });
     }
   }
-  for (const [file, name] of [['word-counter.html', 'Word Counter'], ['stopwatch.html', 'Stopwatch']] as const) {
+  for (const [file, name] of [['webp-to-jpg.html', 'WebP to JPG Converter'], ['stopwatch.html', 'Stopwatch']] as const) {
     const [app] = typed(file, 'WebApplication');
     expect(app, file).toMatchObject({ name, url: `${SITE}/${file.slice(0, -5)}`, isPartOf: { '@id': site!['@id'] }, publisher: { '@id': org!['@id'] }, offers: { price: '0' } });
     expect(typed(file, 'BreadcrumbList')[0]!.itemListElement.at(-1), file).toMatchObject({ name, item: `${SITE}/${file.slice(0, -5)}` });

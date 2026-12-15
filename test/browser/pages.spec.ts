@@ -39,7 +39,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
   const tool = catalog.tools.find((entry) => entry.id === 'text-stats')!;
   // `says` is what a tool page's description ends with when there is room: 'local' only for a tool that works on
   // the visitor's own files and sends nothing, whose title says "No Upload".
-  const cases: { path: string; h1: string; title: string; description: string; says?: Tagline; then?: () => Promise<void | void[]> }[] = [
+  const cases: { path: string; h1: string; title: string; description: string; says?: Tagline; /** The page it names as the original, when not itself. */ canonical?: string; then?: () => Promise<void | void[]> }[] = [
     { path: '/text-stats', h1: tool.name, title: `${tool.name} – Free Online · Gruntkit`, description: tool.description, says: 'plain', then: () => expect(page.getByLabel('input (required)')).toBeVisible() },
     { path: '/pdf-merge', h1: 'Merge PDFs', title: 'Merge PDFs Online – Free, No Upload · Gruntkit', description: catalog.tools.find((entry) => entry.id === 'pdf-merge')!.description, says: 'local' },
     // A preset of a file tool, with a name too long for the site's name to follow.
@@ -47,7 +47,8 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     // The breach check goes over the network, so nothing is said about uploads.
     { path: '/password-strength-checker', h1: 'Password Strength Checker', title: 'Password Strength Checker – Free Online · Gruntkit', description: catalog.tools.find((entry) => entry.id === 'password-strength-checker')!.description, says: 'plain' },
     {
-      path: '/word-counter', h1: 'Word Counter', title: 'Word Counter – Free Online · Gruntkit', description: alias('word-counter').blurb, says: 'plain',
+      // Another name for a tool that shows nothing the tool's page does not: its own page, which names the tool's as the original.
+      path: '/word-counter', h1: 'Word Counter', title: 'Word Counter – Free Online · Gruntkit', description: alias('word-counter').blurb, says: 'plain', canonical: '/text-stats',
       then: async () => {
         await expect(page.getByLabel('input (required)')).toBeVisible();
         await expect(page.locator('main').getByRole('link', { name: 'text-stats' }).first()).toHaveAttribute('href', '/text-stats');
@@ -58,7 +59,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       then: () => expect(page.getByRole('timer', { name: 'Elapsed time' })).toBeVisible(),
     },
     {
-      path: '/pdf-screenshot', h1: 'PDF Screenshot', title: 'PDF Screenshot – Free Online · Gruntkit', description: alias('pdf-screenshot').blurb, says: 'plain',
+      path: '/pdf-screenshot', h1: 'PDF Screenshot', title: 'PDF Screenshot – Free Online · Gruntkit', description: alias('pdf-screenshot').blurb, says: 'plain', canonical: '/pdf-viewer',
       then: async () => {
         await expect(page.getByLabel('PDF file')).toBeAttached();
         await expect(page.locator('main').getByRole('link', { name: 'PDF Viewer' }).first()).toHaveAttribute('href', '/pdf-viewer');
@@ -85,7 +86,7 @@ test('each kind of page, loaded directly, has the right heading, title, descript
     }
     await openPage(page, entry.path);
     // An address the site does not have names no canonical page, as 404.html names none.
-    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description, entry.says), canonical: entry.path === '/no-such-tool' ? undefined : `${SITE}${entry.path}`, h1: entry.h1, h1s: 1 });
+    await expect.poll(() => head(page), entry.path).toEqual({ title: entry.title, description: snippet(entry.description, entry.says), canonical: entry.path === '/no-such-tool' ? undefined : `${SITE}${entry.canonical ?? entry.path}`, h1: entry.h1, h1s: 1 });
     await entry.then?.();
   }
   // Reached by a link from another page, each has the same title and description as when loaded directly.
