@@ -12,7 +12,7 @@ import { tools } from '../src/tools.ts';
 import { appNotesHtml, appsWithNotices, enginesWithNotices, toolNoticesHtml, APP_NOTE } from '../web/src/notices.ts';
 import { KEYS, SESSION_KEYS, formatBytes } from '../web/src/storage.ts';
 import { fieldCondition, fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
-import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, notFoundHtml, runsHtml, LEAVES, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, capitalFirst, carriedExample, chanceNoteHtml, exampleHtml, exampleValue, excerpt, fileNoteText, fileSize, keepsLines, layoutRuns, ledeHtml, limitsHtml, notFoundHtml, runsHtml, LEAVES, LIMITS_LEAD, ONE_POSSIBLE_RESULT, WHOLE_RESULT, type Entry, type Worked } from '../web/src/views.ts';
 import { KEPT, keptRowHtml, yourDataHtml } from '../web/src/your-data-view.ts';
 
 /** HTML read as a reader without styles gets it: tags dropped, entities read, white space run together. */
@@ -328,4 +328,15 @@ test('a size is written in the largest unit that fits: bytes, KB, MB, GB', () =>
   const cases: [number, string][] = [[0, '0 bytes'], [1, '1 byte'], [1023, '1023 bytes'], [1024, '1.0 KB'], [2048, '2.0 KB'], [1024 ** 2 - 1, '1.0 MB'], [1024 ** 2, '1.0 MB'],
     [133_169_152, '127.0 MB'], [1024 ** 3 - 1, '1.00 GB'], [1024 ** 3, '1.00 GB'], [5 * 1024 ** 3 + 512 * 1024 ** 2, '5.50 GB']];
   for (const [bytes, text] of cases) assert.equal(formatBytes(bytes), text, String(bytes));
+});
+
+test('a page\'s limits are the tool\'s own sentences, each in quotation marks, with no title of the example behind it', () => {
+  assert.equal(limitsHtml('Compress PDF', []), '', 'a tool with nothing to refuse has no such section');
+  const html = limitsHtml('Compress PDF', ['notes.txt is not a PDF file; choose a PDF', 'Give “Top text”, “Bottom text” or both', '<b> & "x"']);
+  assert.equal(html, `<h2>Compress PDF limits</h2><p class="limits-lead">${LIMITS_LEAD}</p><ul class="limits">`
+    + '<li>“notes.txt is not a PDF file; choose a PDF”</li><li>“Give “Top text”, “Bottom text” or both”</li><li>“&lt;b&gt; &amp; &quot;x&quot;”</li></ul>');
+  // The function takes sentences and nothing else: there is no way to hand it a title to print in front of one.
+  assert.equal(limitsHtml.length, 2);
+  for (const line of html.match(/<li>.*?<\/li>/g)!) assert.match(line, /^<li>“.*”<\/li>$/);
+  assert.equal(LIMITS_LEAD, 'What it says when it refuses a job:');
 });

@@ -11,12 +11,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { aliases, getAlias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import { ParamError, type Tool } from '../src/registry.ts';
-import { pagePlatform, refusalForPage, runForPage, samplesOf, takesFixture, type Ran } from './page-examples.ts';
+import type { Tool } from '../src/registry.ts';
+import { fingerprintOf, noCache, openCache } from './page-cache.ts';
+import { pagePlatform, refusalForPage, runForPage, samplesAre, takesFixture, type Outcome, type Ran } from './page-examples.ts';
+import { format, sampleOf } from './page-samples.ts';
 import { fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
 import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { hubsOf, notNamesOf, relatedTools, sectionLink } from '../web/src/related.ts';
-import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, keepsLines, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type FileNote, type Worked } from '../web/src/views.ts';
+import { acceptedText, agentCliHtml, alsoCalledHtml, capitalFirst, carriedExample, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, presetsHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type Worked } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
@@ -174,6 +176,11 @@ function page({ path, title, name = unbranded(title), description, tagline, body
 // Not shown: an example that reaches the network, one whose answer depends on the date, one with a private key in
 // it or a secret made by chance (a password a page prints is everyone's), one the build has no runtime for, and
 // one whose result is not text a person can read (the source of a picture, bytes that are not characters).
+//
+// A page named for a format (/webp-to-jpg) shows a file of that format going in: the build keeps a sample of each
+// such format and puts it in place of the example's own (scripts/page-samples.ts, and forFormat below).
+//
+// A build that changes nothing a run depends on reads the runs of the build before it (scripts/page-cache.ts).
 const platform = await pagePlatform();
 /**
  * GRUNTKIT_CHECK_EXAMPLES=1: every example that calls a program or a worker thread (FFmpeg, pandoc), where the
@@ -181,6 +188,18 @@ const platform = await pagePlatform();
  * It about doubles the time the examples take, so it is asked for, not done on every build.
  */
 const CHECKED = process.env.GRUNTKIT_CHECK_EXAMPLES === '1';
+/**
+ * The runs of an earlier build, when nothing they depend on has changed since (scripts/page-cache.ts says what
+ * that is, and why a result kept there cannot be a stale one). Not used by a build that checks its examples, and
+ * off with GRUNTKIT_EXAMPLE_CACHE=0.
+ */
+const cached = !CHECKED && process.env.GRUNTKIT_EXAMPLE_CACHE !== '0';
+const state = cached ? fingerprintOf() : undefined;
+const cache = state ? openCache(state.key) : noCache();
+/** A run that failed, or lacked a program or a model, may do better on the next build: it is not kept. */
+const settled = (done: Outcome): boolean => done.skip !== 'failed' && done.skip !== 'needs a runtime the build does not have';
+/** So may a sample that could not be made, and an example of a refusal that did not end in one: "no answer" is not kept either. */
+const answered = (value: unknown): boolean => value !== null;
 
 /** Tools outside the security section whose random result is a secret all the same (a PKCE verifier). */
 const SECRETS_BY_CHANCE = new Set(['pkce-generator']);
@@ -189,7 +208,7 @@ const SECRETS_BY_CHANCE = new Set(['pkce-generator']);
 type Resolved = { ran: Ran; why?: undefined } | { why: string; detail?: string; ran?: undefined };
 const resolved = new Map<string, Resolved>();
 /** How many runs were made, and how long they took, for the build's last line. */
-const tally = { runs: 0, ms: 0 };
+const tally = { runs: 0, made: 0, ms: 0 };
 const took = new Map<string, number>();
 
 /** Runs one example of a tool for the pages (once, whichever pages ask), and says whether a page can show it. */
@@ -202,11 +221,15 @@ async function resolve(tool: Tool, args: Record<string, unknown>): Promise<Resol
     // A private key printed on a public page is everyone's key: such examples are not shown.
     if (/PRIVATE KEY/.test(JSON.stringify(args))) return { why: 'holds a private key' };
     const started = performance.now();
-    const done = await runForPage(tool, args, platform, { twice: CHECKED });
+    let made = false;
+    const done = await cache.get('run', key, () => { made = true; return runForPage(tool, args, platform, { twice: CHECKED }); }, settled);
     if (CHECKED && done.skip === 'not the same on every run') throw new Error(`prerender: ${key.slice(0, 300)} is not the same on every run (${done.detail}), so a page built with it would differ from build to build`);
     tally.runs += 1;
-    tally.ms += performance.now() - started;
-    took.set(key, Math.round(performance.now() - started));
+    if (made) {
+      tally.made += 1;
+      tally.ms += performance.now() - started;
+      took.set(key, Math.round(performance.now() - started));
+    }
     if (done.skip) return { why: done.skip, detail: done.detail };
     const { ran } = done;
     if (/PRIVATE KEY/.test(ran.text)) return { why: 'holds a private key' };
@@ -224,15 +247,16 @@ async function resolve(tool: Tool, args: Record<string, unknown>): Promise<Resol
   return out;
 }
 
-/** True when an example does what the preset page promises: each preset option set, or defaulted, the same way. */
+/**
+ * True when an example does what the preset page promises: each preset option set, or defaulted, the same way.
+ * A page that opens on the current time ("now": /pst-to-est) is the one exception: no worked example can show the
+ * current time, so an example at a stated time does that page's job.
+ */
 function fitsPreset(tool: Tool, preset: Record<string, unknown>, args: Record<string, unknown>): boolean {
   // An example that leaves a preset option out ran with the tool's default, so the default is what it shows.
-  return Object.keys(preset).every((key) => (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
+  return Object.keys(preset).every((key) => (preset[key] === 'now' && typeof args[key] === 'string') || (key in args ? args[key] : tool.params[key]?.default) === preset[key]);
 }
 
-/** File endings that name one format. */
-const SAME_FORMAT: Record<string, string> = { jpeg: 'jpg', tif: 'tiff', htm: 'html', yml: 'yaml', markdown: 'md', text: 'txt', word: 'docx', excel: 'xlsx', powerpoint: 'pptx', midi: 'mid', vcard: 'vcf', aif: 'aiff' };
-const format = (word: string) => SAME_FORMAT[word] ?? word;
 /**
  * The words that name a file format, from the site's own data: every ending and media type a file field accepts,
  * and every word a page's name ends on after "-to-" (/image-to-avif), less the words for a whole kind of file
@@ -251,17 +275,29 @@ for (const id of [...tools.map((tool) => tool.id), ...aliases.map((alias) => ali
   const made = /-to-([a-z0-9]+)$/.exec(id)?.[1];
   if (made && !(made.replace(/s$/, '') in KINDS_OF_FILE)) FORMATS.add(format(made));
 }
-/**
- * False for a sample file that is not what a page named "<format> to <something>" takes in: /heic-to-jpg must not
- * show a PNG turned into a JPG, though the tool behind it would do that too.
- */
-async function sampleFitsPage(pageId: string, toolId: string, args: Record<string, unknown>): Promise<boolean> {
+/** The format a page under another name says it takes in ("webp" for /webp-to-jpg), or undefined when its name says none. */
+function sourceFormat(pageId: string, toolId: string): string | undefined {
   const from = pageId === toolId ? undefined : /^([a-z0-9]+)-to-/.exec(pageId)?.[1];
-  if (!from || !FORMATS.has(format(from)) || !takesFixture(args)) return true;
-  // Asked before the tool is run: a sample of the wrong kind costs no run.
-  let files: FileNote[];
-  try { files = Object.values(await samplesOf(args, platform)).flat(); } catch { return true; /* resolve() says why the sample cannot be made */ }
-  return files.some((file) => format(file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()) === format(from));
+  return from && FORMATS.has(format(from)) ? format(from) : undefined;
+}
+
+/**
+ * An example's arguments as a page named for a format shows them: /webp-to-jpg must not show a PNG turned into a
+ * JPG, though the tool behind it would do that too. Arguments whose sample is that format, by its bytes, are kept
+ * as they are; otherwise the build's own sample of the format (scripts/page-samples.ts) is put in place of the
+ * example's, in the first file field the example fills, and `swapped` says so. Undefined when there is no sample
+ * that is the format: the page then shows no example of this.
+ */
+async function forFormat(tool: Tool, args: Record<string, unknown>, from: string): Promise<{ args: Record<string, unknown>; swapped: boolean } | undefined> {
+  // Asked before the tool is run: a sample of the wrong kind costs no run. A sample that cannot be made is let
+  // through, and resolve() says why.
+  const is = (given: Record<string, unknown>) => cache.get('is', `${from} ${JSON.stringify(given)}`, async () => (await samplesAre(given, from, platform)) ?? null, answered);
+  if (await is(args) !== false) return { args, swapped: false };
+  const sample = sampleOf(from);
+  const field = Object.keys(tool.params).find((key) => tool.params[key]!.type === 'file' && key in args);
+  if (!sample || !field) return undefined;
+  const other = { ...args, [field]: Array.isArray(args[field]) ? [sample] : sample };
+  return await is(other) === true ? { args: other, swapped: true } : undefined;
 }
 
 /** An example as a page shows it. */
@@ -305,11 +341,15 @@ function shownAs(tool: Tool, command: string, title: string | undefined, args: R
   const output = excerpt(ran.text, whole ? WHOLE_ON_PAGE : WHOLE_RESULT);
   // Counted as a browser will read the command back out of the page (see carriedExample).
   const lines = line.replace(/\r\n?/g, '\n').split('\n').length;
+  // So does a title that says what the test checks of any other result ("seeded: checks shape only").
+  const caption = title && !ran.chance && !TEST_NOTE.test(title) ? title : undefined;
   return {
-    ...(title && !ran.chance ? { title } : {}), command: line, output, ran,
-    worked: { ...(title && !ran.chance ? { title } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}), ...(ran.chance ? { chance: true } : {}) },
+    ...(caption ? { title: caption } : {}), command: line, output, ran,
+    worked: { ...(caption ? { title: caption } : {}), input, ...(ran.outputs.length ? { files: ran.outputs.map(fileNoteText) } : {}), ...(lines > 1 ? { commandLines: lines } : {}), ...(ran.chance ? { chance: true } : {}) },
   };
 }
+/** A title that is a note on the test, not on the example: "random salt and nonce: checks the size only". */
+const TEST_NOTE = /: checks /;
 
 /** The most examples one page shows: the first under the form, the others under "More examples". */
 const EXAMPLES_A_PAGE = 3;
@@ -340,9 +380,20 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
     .map(({ example }) => example);
   const shown: Shown[] = [];
   const whys: string[] = [];
+  const from = sourceFormat(pageId, tool.id);
+  // Two of a tool's examples that differ only in their sample are one example once the page's own sample is in both.
+  const considered = new Set<string>();
   const consider = async ({ title, args, wholeOnPage }: { title?: string; args: object; wholeOnPage?: boolean }, longest = COMMAND): Promise<Shown | undefined> => {
-    const given = args as Record<string, unknown>;
-    if (!await sampleFitsPage(pageId, tool.id, given)) { whys.push('its sample file is not the kind this page is for'); return undefined; }
+    let given = args as Record<string, unknown>;
+    if (from && takesFixture(given)) {
+      const fit = await forFormat(tool, given, from);
+      if (!fit) { whys.push('its sample file is not the kind this page is for'); return undefined; }
+      // The title was written for the example's own sample ("a PNG with transparency"), so it goes with it.
+      if (fit.swapped) { given = fit.args; title = undefined; }
+    }
+    const key = `${longest} ${JSON.stringify(given)}`;
+    if (considered.has(key)) return undefined;
+    considered.add(key);
     const got = await resolve(tool, given);
     if (!got.ran) { whys.push(got.why); return undefined; }
     const as = shownAs(tool, command, title, given, got.ran, longest, wholeOnPage);
@@ -396,8 +447,12 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   return { shown, why: [...counts].sort((a, b) => b[1] - a[1])[0]![0] };
 }
 
-/** A limit a page quotes: what one of the tool's own examples shows it refusing, and the words it refuses with. */
-interface Limit { title?: string; says: string }
+/**
+ * A limit a page quotes: the sentence the tool refuses with, and nothing else. The example that shows the refusal
+ * has a title, and it is its author's note on what the test is for ("unknown format is an error"), so it is never
+ * shown: the tool's sentence says what it will not do, and it is what a visitor will read in the form.
+ */
+type Limit = string;
 const pageLimits = new Map<string, Limit[]>();
 const LIMITS_A_PAGE = 4;
 
@@ -415,12 +470,12 @@ async function limitsFor(tool: Tool, preset: Record<string, unknown>): Promise<L
     if (Object.entries(args).some(([name, value]) => tool.params[name]?.online && value)) continue;
     const key = `${tool.id} ${JSON.stringify(args)}`;
     if (!refusals.has(key)) {
-      const error = await refusalForPage(tool, args, platform);
-      refusals.set(key, error && refusalText(tool.id, error.message, tool.params, error instanceof ParamError ? { key: error.key, empty: error.empty } : undefined));
+      const refusal = await cache.get('refusal', key, async () => (await refusalForPage(tool, args, platform)) ?? null, answered);
+      refusals.set(key, refusal ? refusalText(tool.id, refusal.message, tool.params, refusal.field) : undefined);
     }
     const says = refusals.get(key);
-    if (!says || says.length > 300 || /PRIVATE KEY/.test(says) || limits.some((limit) => limit.says === says)) continue;
-    limits.push({ ...(example.title ? { title: example.title } : {}), says });
+    if (!says || says.length > 300 || /PRIVATE KEY/.test(says) || limits.includes(says)) continue;
+    limits.push(says);
   }
   return limits;
 }
@@ -438,6 +493,7 @@ for (const { pageId, tool, command, preset } of toolPages) {
   pageExamples.set(pageId, await examplesFor(pageId, tool, command, preset));
   pageLimits.set(pageId, await limitsFor(tool, preset));
 }
+cache.save();
 
 const exampleFiles = (label: string, files: string[]) => (files.length ? `<p class="example-files">${label}: ${files.map(esc).join('; ')}</p>` : '');
 
@@ -463,7 +519,7 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
     + (more ? `<h2>${shown.length > 2 ? `More ${esc(name)} examples` : `Another ${esc(name)} example`}</h2>${more}` : '')
     // What a file field takes, from the same list its file picker offers.
     + (fileFields.length ? `<h2>${esc(name)} formats</h2><dl class="formats">${fileFields.map(([key, param]) => `<dt>${esc(fieldLabel(key, param))}</dt><dd>${param.multiple ? 'One or more files' : 'One file'}. Accepts: ${esc(acceptedText(param.accept))}.</dd>`).join('')}</dl>` : '')
-    + (limits.length ? `<h2>${esc(name)} limits</h2><ul class="limits">${limits.map((limit) => `<li>${limit.title ? `${esc(capitalFirst(limit.title))}: ` : ''}“${esc(limit.says)}”</li>`).join('')}</ul>` : '')
+    + limitsHtml(name, limits)
     + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   return { html, first: firstText, example };
@@ -682,7 +738,9 @@ if (live) {
     }
     return { page: pageId, tool: tool.id, section: placeOf(tool.id)?.section.title, shown: shown.length, ...(why ? { why } : {}), uses: shown.map(({ ran }) => ({ ...ran.uses, chance: ran.chance })), files: shown.some(({ ran }) => Object.keys(ran.inputs).length + ran.outputs.length > 0), limits: pageLimits.get(pageId)!.length };
   });
-  console.log(`prerender: ${withOne} of ${toolPages.length} tool pages show a worked example (${tally.runs} runs, ${(tally.ms / 1000).toFixed(1)} s); ${toolPages.length - withOne} show none: ${[...none].sort((a, b) => b[1] - a[1]).map(([why, count]) => `${count} ${why}`).join('; ')}`);
+  // How many of the runs were made by this build, and how many were read from an earlier one's (scripts/page-cache.ts).
+  const from = state ? `${tally.made} made in ${(tally.ms / 1000).toFixed(1)} s, ${tally.runs - tally.made} read from .cache/page-examples/${state.key}.json` : `all made, in ${(tally.ms / 1000).toFixed(1)} s, with no cache`;
+  console.log(`prerender: ${withOne} of ${toolPages.length} tool pages show a worked example (${tally.runs} runs: ${from}); ${toolPages.length - withOne} show none: ${[...none].sort((a, b) => b[1] - a[1]).map(([why, count]) => `${count} ${why}`).join('; ')}`);
   if (process.env.GRUNTKIT_EXAMPLES_REPORT) {
     const left = [...resolved].flatMap(([key, got]) => (got.ran ? [] : [{ example: key.slice(0, 300), why: got.why, detail: got.detail?.slice(0, 300) }]));
     writeFileSync(process.env.GRUNTKIT_EXAMPLES_REPORT, JSON.stringify({ pages: report, left, runs: [...took].sort((a, b) => b[1] - a[1]).map(([key, ms]) => ({ ms, example: key.slice(0, 160), why: resolved.get(key)?.why, uses: resolved.get(key)?.ran?.uses })) }, null, 1));

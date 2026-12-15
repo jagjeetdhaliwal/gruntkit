@@ -406,6 +406,7 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .details dl.options dt code { display: block; font: 400 12.5px/1.5 var(--mono); color: var(--dim); }
 .details .limits { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--text-2); max-width: 72ch; }
 .details .limits li + li { margin-top: 6px; }
+.details .limits-lead { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .details .example-files { font: 13px/1.6 var(--mono); margin: 6px 0 0; overflow-wrap: anywhere; }
 /* The worked example under the form: what goes in beside what comes out, laid out as the form's two sides are,
    in a lighter box than the form's own. */

@@ -375,6 +375,11 @@ const SINE = 'tone is 0.5 * sin(2 pi 440 t): peak 20 log10(0.5) = -6.02 dBFS';
 const SRT = '1\n00:00:01,000 --> 00:00:02,500\nHello, <i>world</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond line\nsplit in two\n';
 const ASS = '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
   + 'Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,{\\an8}Hello, {\\i1}world{\\i0}\\NNew line\n';
+// The same two cues as SRT, as WebVTT.
+const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nHello, <i>world</i>\n\n00:00:03.000 --> 00:00:04.000\nSecond line\nsplit in two\n';
+const SBV = '0:00:01.000,0:00:02.500\nHello, world\n\n0:00:03.000,0:00:04.000\nSecond\n';
+const SCC = 'Scenarist_SCC V1.0\n\n00:00:00;21\t94ae 94ae 9420 9420 94e0 94e0 c8e5 ecec ef80 942f 942f\n\n00:00:02;15\t942c 942c\n';
+const TTML = '<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="00:00:01.000" end="00:00:02.000">One<br/>Two</p></div></body></tt>';
 
 export const mediaExamples: Examples = {
   'audio-inspector': [
@@ -658,6 +663,27 @@ export const mediaExamples: Examples = {
       text: 'Scenarist_SCC V1.0\n\n00:00:00;21\t94ae 94ae 9420 9420 94e0 94e0 c8e5 ecec ef80 942f 942f\n\n00:00:02;15\t942c 942c\n',
     }, source: 'the caption is loaded early so its doubled end-of-caption code lands on frame 30 (1 s at 29.97 fps); ffmpeg reads it back as "Hello"' },
     { title: 'TTML to SRT', args: { input: '<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="00:00:01.000" end="00:00:02.000">One<br/>Two</p></div></body></tt>', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,000\nOne\nTwo\n', data: { from: 'ttml' } } },
+    // One for each pair of formats an alias page presets (ass-to-srt and the rest), with "from" named as the preset
+    // names it, so each of those pages shows its own job.
+    { title: 'SubRip (SRT) to WebVTT', args: { input: SRT, from: 'srt', to: 'vtt' }, expect: { text: VTT, data: { from: 'srt', cues: 2 } },
+      source: 'ffmpeg -i in.srt out.vtt gives the same cues (it writes a time under an hour without the hour, which WebVTT allows)' },
+    { title: 'WebVTT to SubRip (SRT)', args: { input: VTT, from: 'vtt', to: 'srt' }, expect: { text: SRT, data: { from: 'vtt', cues: 2 } }, source: 'ffmpeg -i in.vtt out.srt gives the same file' },
+    { title: 'ASS to SubRip (SRT): italics kept, the position tag dropped', args: { input: ASS, from: 'ass', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,500\nHello, <i>world</i>\nNew line\n', data: { from: 'ass', cues: 1 } },
+      source: 'ffmpeg -i in.ass out.srt gives the same times and words (it leaves {\\an8} in the text)' },
+    { title: 'SubRip (SRT) to ASS', args: { input: SRT, from: 'srt', to: 'ass' },
+      expect: { contains: ['[V4+ Styles]', 'Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Hello, {\\i1}world{\\i0}\nDialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Second line\\Nsplit in two\n'], data: { from: 'srt', cues: 2 } },
+      source: 'ffmpeg -i in.srt out.ass writes the same two Dialogue lines' },
+    { title: 'YouTube SBV to SubRip (SRT)', args: { input: SBV, from: 'sbv', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,500\nHello, world\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond\n', data: { from: 'sbv', cues: 2 } },
+      source: 'by hand: an SBV cue starts with its start and end as h:mm:ss.mmm, separated by a comma' },
+    { title: 'Scenarist SCC to SubRip (SRT)', args: { input: SCC, from: 'scc', to: 'srt' }, expect: { text: '1\n00:00:01,001 --> 00:00:02,503\nHello\n', data: { from: 'scc', cues: 1 } },
+      source: 'by hand: one code pair is sent each frame from 00:00:00;21, so the first end-of-caption code (942f) is on frame 30, and 30 frames at 30000/1001 a second are 1001 ms; the erase code at 00:00:02;15 is frame 75, 2502.5 ms. ffmpeg -i in.scc out.srt reads the same word' },
+    { title: 'SubRip (SRT) to Scenarist SCC', args: { input: '1\n00:00:01,000 --> 00:00:02,500\nHello\n', from: 'srt', to: 'scc' }, expect: { text: SCC, data: { from: 'srt', cues: 1 } },
+      source: 'the caption is loaded early so its end-of-caption code lands on frame 30 (1 s at 29.97 fps); ffmpeg reads the file back as "Hello"' },
+    { title: 'TTML to SubRip (SRT)', args: { input: TTML, from: 'ttml', to: 'srt' }, expect: { text: '1\n00:00:01,000 --> 00:00:02,000\nOne\nTwo\n', data: { from: 'ttml', cues: 1 } },
+      source: 'by hand: begin and end are the cue times, and <br/> is a line break' },
+    { title: 'SubRip (SRT) to TTML', args: { input: SRT, from: 'srt', to: 'ttml' },
+      expect: { contains: ['<tt xmlns="http://www.w3.org/ns/ttml"', '<p begin="00:00:01.000" end="00:00:02.500">Hello, <span tts:fontStyle="italic">world</span></p>', '<p begin="00:00:03.000" end="00:00:04.000">Second line<br/>split in two</p>'], data: { from: 'srt', cues: 2 } },
+      source: 'ffmpeg -i in.srt -c:s ttml out.ttml writes the same begin, end and words for both cues' },
     { title: 'not subtitles', args: { input: 'just some words', to: 'srt' }, expect: { error: 'subtitle' } },
   ],
   'subtitle-shift': [

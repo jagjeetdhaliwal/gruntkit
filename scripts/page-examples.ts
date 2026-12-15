@@ -21,11 +21,11 @@ import { join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { detect, imageSize } from '../src/engines/files/detect.ts';
 import { readZipDirectory } from '../src/engines/files/zip.ts';
-import { fixtures } from '../src/examples/fixtures.ts';
 import type { FixtureRef } from '../src/examples/types.ts';
 import type { Platform } from '../src/platform.ts';
-import { runTool, ToolError, UnsupportedError, type Args, type FileData, type Tool } from '../src/registry.ts';
+import { ParamError, runTool, ToolError, UnsupportedError, type Args, type FileData, type Tool } from '../src/registry.ts';
 import type { FileNote } from '../web/src/views.ts';
+import { sampleFile, sampleIs } from './page-samples.ts';
 
 export { BUILD_CLOCK, BUILD_SEED, OTHER_CLOCK, pinned, type Uses } from './pinned.ts';
 
@@ -154,15 +154,14 @@ export async function fileNote(file: FileData): Promise<FileNote> {
 interface Sample { file: FileData; note: FileNote }
 const made = new Map<string, Sample | { error: unknown }>();
 /**
- * A sample file by name with what a page says of it, made once (pinned, like the runs) and handed out as a fresh
- * copy: a tool may change the bytes it is given. Never two at once: a pinned run is the only one under way.
+ * A sample file by name (a fixture of the examples, or one the build keeps for a format: scripts/page-samples.ts)
+ * with what a page says of it, made once (pinned, like the runs) and handed out as a fresh copy: a tool may change
+ * the bytes it is given. Never two at once: a pinned run is the only one under way.
  */
 async function sample(name: string, platform: Platform): Promise<Sample> {
   let entry = made.get(name);
   if (!entry) {
-    const make = fixtures[name];
-    if (!make) throw new Error(`page examples: unknown fixture "${name}"`);
-    const done = await pinned(() => make(platform));
+    const done = await pinned(() => sampleFile(name, platform));
     entry = 'error' in done ? { error: done.error } : { file: done.value!, note: await fileNote(done.value!) };
     made.set(name, entry);
   }
@@ -187,6 +186,21 @@ async function withSamples(args: Record<string, unknown>, platform: Platform): P
 
 /** What a page would say of the sample files an example takes, by argument, without running the tool. */
 export const samplesOf = async (args: Record<string, unknown>, platform: Platform): Promise<Record<string, FileNote[]>> => (await withSamples(args, platform)).inputs;
+
+/**
+ * True when one of the sample files an example takes is the format a page is named for, told from the file's bytes
+ * and not from its name (sampleIs). Undefined when a sample cannot be made: the run will say why.
+ */
+export async function samplesAre(args: Record<string, unknown>, format: string, platform: Platform): Promise<boolean | undefined> {
+  for (const value of Object.values(args)) {
+    for (const ref of [value].flat().filter(isFixture)) {
+      let file: FileData;
+      try { ({ file } = await sample(ref.fixture, platform)); } catch { return undefined; }
+      if (sampleIs(format, file)) return true;
+    }
+  }
+  return false;
+}
 
 // ----- one example, run for a page -----
 
@@ -294,12 +308,15 @@ const OTHER_DICE = [
   { seed: 0x9e37_79b9 }, { seed: 0x9e37_79b9, mirrored: true },
 ];
 
+/** A refusal as a page needs it: the tool's message, and the field it is about when it is about one (ParamError). */
+export interface Refusal { message: string; field?: { key: string; empty: boolean } }
+
 /**
  * What a tool says when it refuses an example: its own message, for the examples that are there to show a limit.
  * Undefined when the example does not end in a refusal the same on every build (it ran, crashed, read the clock
  * with another answer, used random numbers, or needed something the build does not have).
  */
-export async function refusalForPage(tool: Tool, args: Record<string, unknown>, platform: Platform): Promise<ToolError | undefined> {
+export async function refusalForPage(tool: Tool, args: Record<string, unknown>, platform: Platform): Promise<Refusal | undefined> {
   const first = await once(tool, args, platform, BUILD_CLOCK);
   if (!(first.error instanceof ToolError) || first.error instanceof UnsupportedError) return undefined;
   if (first.uses.network > 0 || first.uses.random > 0 || first.uses.unpinned > 0) return undefined;
@@ -307,5 +324,6 @@ export async function refusalForPage(tool: Tool, args: Record<string, unknown>, 
     const second = await once(tool, args, platform, OTHER_CLOCK);
     if (!(second.error instanceof ToolError) || second.error.message !== first.error.message) return undefined;
   }
-  return first.error;
+  const { message } = first.error;
+  return first.error instanceof ParamError ? { message, field: { key: first.error.key, empty: first.error.empty } } : { message };
 }
