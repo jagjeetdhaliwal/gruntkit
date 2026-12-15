@@ -46,6 +46,23 @@ function netOf(gross: Cents, deductions: Deduction[]) {
 
 export const grossToNet: Engine = {
   id: 'business-gross-to-net',
+  formula: {
+    lines: ['net = G − D', 'D = Σ(d)'],
+    where: { net: 'the net pay for the pay period', D: 'the total of the deductions', G: 'the gross pay for the pay period', d: 'the amount of each deduction' },
+    assumes: [
+      'A pre-tax deduction in percent is that share of the gross pay.',
+      'Any other deduction in percent is that share of the pay left after the pre-tax deductions.',
+      'Each deduction is rounded to the cent.',
+    ],
+    inputs: { G: 'grossPay', d: 'data:deductions.*.amount' },
+    results: { net: 'netPay', D: 'totalDeductions' },
+    within: 0.005,
+    cases: [
+      { grossPay: 3000, deductions: 'Pension, 5%, pre-tax\nIncome tax, 20%\nHealth plan, 45.50' },
+      { grossPay: 1840, deductions: 'Income tax, 12%\nSocial security, 6.2%\nMedicare, 1.45%' },
+    ],
+    covers: (args) => args.grossPay !== undefined && !String(args.employees).trim(),
+  },
   params: {
     grossPay: optNum('Gross pay for one pay period. Leave out when you list several employees.'),
     deductions: { type: 'text', required: true, description: 'Your own rates, one per line: "label, rate% or amount", such as "Income tax, 20%" or "Health plan, 45.50". Add ", pre-tax" to a line (such as a pension) to take it off before the other percentages are worked out.' },
@@ -116,6 +133,21 @@ const EMPLOYER_PRESETS: Record<string, { name: string; source: string; lines: [s
 
 export const employerCost: Engine = {
   id: 'business-employer-cost',
+  formula: {
+    lines: ['total = S + E', 'E = Σ(x)', 'monthly = total ÷ 12', 'hourly = total ÷ H', 'percent = E ÷ S × 100'],
+    where: {
+      total: 'the cost of the employee for a year', E: 'the cost on top of the salary', monthly: 'the cost for a month', hourly: 'the cost for a paid hour',
+      percent: 'the cost on top, in percent of the salary', S: 'the gross yearly salary', x: 'each employer tax, contribution and benefit for the year', H: 'the paid hours in a year',
+    },
+    assumes: [
+      'Each employer tax is its rate times the part of the salary between its two thresholds, rounded to the cent.',
+      'A year of 40-hour weeks is 2,080 paid hours.',
+    ],
+    inputs: { S: 'salary', x: 'data:items.*.amount', H: 'hoursPerYear' },
+    results: { total: 'totalYearlyCost', E: 'costOnTopOfSalary', monthly: 'monthlyCost', hourly: 'hourlyCost', percent: 'onTopPercent' },
+    within: 0.005,
+    cases: [{ salary: 40000, preset: 'uk-2025-26' }, { salary: 200000, preset: 'us-2025' }, { salary: 50000, charges: 'Social tax, 20%, above 10000, up to 40000\nLevy, 250' }, { salary: 31500, preset: 'uk-2025-26', benefits: 'Laptop, 600', hoursPerYear: 1950 }],
+  },
   params: {
     salary: numParam('Gross yearly salary.'),
     preset: { type: 'enum', values: ['custom', ...Object.keys(EMPLOYER_PRESETS)], default: 'custom', description: 'Employer taxes for a named year: uk-2025-26 (National Insurance and minimum pension) or us-2025 (federal payroll taxes), or custom to use your own lines below.' },
@@ -175,6 +207,49 @@ export const employerCost: Engine = {
 
 export const holidayEntitlement: Engine = {
   id: 'business-holiday',
+  formula: [
+    {
+      title: 'From the days worked a week',
+      when: { basis: 'days' },
+      lines: ['days = min(d × w, cap)'],
+      where: { days: 'the days of paid leave for a full year', d: 'the days worked a week', w: 'the weeks of leave a year', cap: 'the most days of leave a year' },
+      assumes: [
+        'The UK statutory minimum is 5.6 weeks a year, capped at 28 days.',
+        'For part of a leave year, the days are multiplied by the share of the year’s days employed.',
+      ],
+      inputs: { d: 'daysPerWeek', w: 'weeks', cap: 'capDays' },
+      results: { days: 'entitlementDays' },
+      within: 0.005,
+      cases: [{ daysPerWeek: 3 }, { daysPerWeek: 6 }, { daysPerWeek: 4, weeks: 6, capDays: 30 }, { daysPerWeek: 2.5 }],
+      covers: (args) => args.capDays > 0 && !String(args.startDate).trim() && !String(args.endDate).trim(),
+    },
+    {
+      title: 'In hours, from the hours worked a week',
+      when: { basis: 'hours' },
+      lines: ['hours = min(d × w, cap) × h ÷ d'],
+      where: { hours: 'the hours of paid leave for a full year', d: 'the days worked a week', w: 'the weeks of leave a year', cap: 'the most days of leave a year', h: 'the hours worked a week' },
+      assumes: ['A day of leave is worth the hours of an average working day, h ÷ d.'],
+      inputs: { d: 'daysPerWeek', w: 'weeks', cap: 'capDays', h: 'hoursPerWeek' },
+      results: { hours: 'entitlementHours' },
+      within: 0.005,
+      cases: [{ basis: 'hours', daysPerWeek: 5, hoursPerWeek: 37.5 }, { basis: 'hours', daysPerWeek: 3, hoursPerWeek: 21 }, { basis: 'hours', daysPerWeek: 4, hoursPerWeek: 30, weeks: 6, capDays: 30 }],
+      covers: (args) => args.capDays > 0 && !String(args.startDate).trim() && !String(args.endDate).trim(),
+    },
+    {
+      title: 'For irregular hours',
+      when: { basis: 'irregular-hours' },
+      lines: ['holiday = worked × 0.1207'],
+      where: { holiday: 'the hours of paid leave earned in the pay period', worked: 'the hours worked in the pay period' },
+      assumes: [
+        'UK irregular-hours and part-year workers earn 12.07% of the hours they work: 5.6 weeks of leave for 46.4 weeks of work.',
+        'The result is rounded to two decimal places.',
+      ],
+      inputs: { worked: 'hoursWorked' },
+      results: { holiday: 'holidayHours' },
+      within: 0.005,
+      cases: [{ basis: 'irregular-hours', hoursWorked: 520 }, { basis: 'irregular-hours', hoursWorked: 86.5 }],
+    },
+  ],
   params: {
     basis: { type: 'enum', values: ['days', 'hours', 'irregular-hours'], default: 'days', description: 'days: from days worked a week; hours: from hours a week; irregular-hours: 12.07% of hours actually worked (the UK accrual for irregular and part-year workers since April 2024).' },
     daysPerWeek: numParam('Days worked a week.', 5),
@@ -234,6 +309,31 @@ const fxInt = (n: number): bigint => BigInt(n) * ONE;
 
 export const proRataSalary: Engine = {
   id: 'business-pro-rata',
+  formula: [
+    {
+      lines: ['pay = S × h ÷ F', 'monthly = pay ÷ 12', 'weekly = pay ÷ 52', 'hourly = S ÷ (F × 52)'],
+      where: {
+        pay: 'the pro rata salary for a year', monthly: 'the pay for a month', weekly: 'the pay for a week', hourly: 'the pay for an hour',
+        S: 'the full-time salary for a year', h: 'the hours you work a week', F: 'the hours in the full-time week',
+      },
+      assumes: ['A year is counted as 52 weeks, and each amount is rounded to the cent.'],
+      inputs: { S: 'fullTimeSalary', h: 'hoursPerWeek', F: 'fullTimeHours' },
+      results: { pay: 'proRataSalary', monthly: 'monthly', weekly: 'weekly', hourly: 'hourlyRate' },
+      within: 0.005,
+      cases: [{ fullTimeSalary: 30000, hoursPerWeek: 22.5 }, { fullTimeSalary: 42000, hoursPerWeek: 24, fullTimeHours: 40 }],
+    },
+    {
+      title: 'For part of a year',
+      lines: ['part = S × h ÷ F × d ÷ D'],
+      where: { part: 'the pay for the part of the year worked', S: 'the full-time salary for a year', h: 'the hours you work a week', F: 'the hours in the full-time week', d: 'the days employed in the year', D: 'the days in the year' },
+      assumes: ['Every day of the year counts the same, weekends and holidays included.'],
+      inputs: { S: 'fullTimeSalary', h: 'hoursPerWeek', F: 'fullTimeHours', d: 'daysEmployed', D: 'daysInYear' },
+      results: { part: 'partYearPay' },
+      within: 0.005,
+      cases: [{ fullTimeSalary: 30000, hoursPerWeek: 22.5, daysEmployed: 92 }, { fullTimeSalary: 42000, hoursPerWeek: 24, fullTimeHours: 40, daysEmployed: 200, daysInYear: 366 }],
+      covers: (args) => args.daysEmployed !== undefined,
+    },
+  ],
   params: {
     fullTimeSalary: numParam('The full-time yearly salary for the job.'),
     hoursPerWeek: numParam('Hours you work a week.'),
@@ -418,6 +518,47 @@ const taxYearName = (start: number) => `${start}-${String((start + 1) % 100).pad
 
 export const mileageLog: Engine = {
   id: 'business-mileage',
+  formula: [
+    {
+      title: 'UK, by car or van',
+      when: { scheme: 'uk-hmrc', vehicle: 'car' },
+      lines: ['claim = 0.45 × low + 0.25 × (D − low)', 'low = min(D, max(0, 10000 − B))'],
+      where: {
+        claim: 'the amount to claim, in pounds', low: 'the miles that fall within the first 10,000 of the tax year', D: 'the business miles in the log',
+        B: 'the business miles claimed earlier in the tax year',
+      },
+      assumes: [
+        'HMRC allows 45p a mile for the first 10,000 business miles in a tax year and 25p a mile after that.',
+        'Trips dated in two tax years are worked out a year at a time, each with its own 10,000 miles.',
+        'A motorcycle gets 24p and a bicycle 20p for every mile.',
+      ],
+      inputs: { D: 'data:totalDistance', B: 'milesBefore' },
+      results: { claim: 'claim' },
+      within: 0.005,
+      cases: [{ trips: '300', milesBefore: 9800 }, { trips: 'Client visit, 86\nSite survey, 142' }, { trips: '2026-04-14, Client visit Leeds, 86\n2026-05-02, Site survey, 10164' }, { trips: 'Depot, 64.5\nDepot, 64.5', milesBefore: 11200 }],
+    },
+    {
+      title: 'United States, 2026',
+      when: { scheme: 'us-irs-2026' },
+      lines: ['claim = D × 0.725'],
+      where: { claim: 'the amount to claim, in dollars', D: 'the business miles in the log' },
+      assumes: ['The IRS standard mileage rate for business use is 72.5 cents a mile in 2026; it was 70 cents in 2025 and 67 cents in 2024.'],
+      inputs: { D: 'data:totalDistance' },
+      results: { claim: 'claim' },
+      within: 0.005,
+      cases: [{ trips: 'Visit, 120\nVisit, 80', scheme: 'us-irs-2026' }, { trips: '412', scheme: 'us-irs-2026' }, { trips: 'Airport, 38\nClient, 16\nClient, 16', scheme: 'us-irs-2026' }, { trips: '1250', scheme: 'us-irs-2026' }],
+    },
+    {
+      title: 'At your own rate',
+      when: { scheme: 'custom' },
+      lines: ['claim = D × r'],
+      where: { claim: 'the amount to claim', D: 'the distance in the log', r: 'the amount for one mile or kilometre' },
+      inputs: { D: 'data:totalDistance', r: 'ratePerUnit' },
+      results: { claim: 'claim' },
+      within: 0.005,
+      cases: [{ trips: 'Visit, 120\nVisit, 80', scheme: 'custom', ratePerUnit: 0.3 }, { trips: '412', scheme: 'custom', ratePerUnit: 0.52 }],
+    },
+  ],
   params: {
     trips: { type: 'text', required: true, description: 'One business trip per line: "date, purpose, distance", such as "2026-04-14, Client visit Leeds, 86". Only the last number is required; dates are written YYYY-MM-DD, and for uk-hmrc each trip counts in its own tax year (6 April to 5 April).' },
     scheme: { type: 'enum', values: ['uk-hmrc', 'us-irs-2026', 'us-irs-2025', 'us-irs-2024', 'custom'], default: 'uk-hmrc', description: 'Rates: uk-hmrc (45p then 25p after 10,000 miles in each tax year), us-irs-2026 (72.5 cents), us-irs-2025 (70 cents), us-irs-2024 (67 cents), or custom.' },
@@ -497,6 +638,62 @@ export const mileageLog: Engine = {
 
 export const lateFee: Engine = {
   id: 'business-late-interest',
+  formula: [
+    {
+      title: 'At your own rate',
+      when: { rule: 'simple' },
+      lines: ['I = A × R ÷ 100 × d ÷ B', 'total = A + I', 'daily = A × R ÷ 100 ÷ B'],
+      where: {
+        I: 'the interest owed', total: 'the amount to claim', daily: 'the interest for one day', A: 'the unpaid amount', R: 'the interest rate in percent a year',
+        d: 'the days from the due date to the day it was paid', B: 'the days counted in a year',
+      },
+      assumes: ['The interest is simple: it is charged on the unpaid amount only, never on earlier interest.'],
+      inputs: { A: 'amount', R: 'annualRatePercent', d: 'data:daysLate', B: 'dayBasis' },
+      results: { I: 'interest', total: 'totalClaim', daily: 'dailyInterest' },
+      within: { I: 0.005, total: 0.005, daily: 0.00005 },
+      cases: [{ amount: 1200, dueDate: '2026-01-15', paidDate: '2026-03-01', annualRatePercent: 18 }, { amount: 8460, dueDate: '2026-02-01', paidDate: '2026-02-20', annualRatePercent: 9.5, dayBasis: 360 }],
+    },
+    {
+      title: 'UK statutory interest',
+      when: { rule: 'uk-statutory' },
+      lines: ['total = A + I + F', 'I = A × (b + 8) ÷ 100 × d ÷ B'],
+      where: {
+        total: 'the amount to claim', I: 'the interest owed', A: 'the unpaid amount', F: 'the fixed sum: £40 under £1,000, £70 under £10,000, £100 from there',
+        b: 'the Bank of England base rate in percent', d: 'the days from the due date to the day it was paid', B: 'the days counted in a year',
+      },
+      assumes: [
+        'Statutory interest is 8% a year over the base rate, and applies to debts between businesses.',
+        'Paid on the due date, nothing is owed on top.',
+      ],
+      inputs: { A: 'amount', F: 'data:compensation', b: 'referenceRatePercent', d: 'data:daysLate', B: 'dayBasis' },
+      results: { total: 'totalClaim', I: 'interest' },
+      within: 0.005,
+      cases: [
+        { amount: 5000, dueDate: '2026-03-01', paidDate: '2026-05-30', rule: 'uk-statutory', referenceRatePercent: 4 },
+        { amount: 640, dueDate: '2026-01-10', paidDate: '2026-02-24', rule: 'uk-statutory', referenceRatePercent: 3.75 },
+      ],
+    },
+    {
+      title: 'EU Late Payment Directive',
+      when: { rule: 'eu-directive' },
+      lines: ['total = A + I + 40', 'I = A × (b + 8) ÷ 100 × d ÷ B'],
+      where: {
+        total: 'the amount to claim, in euros', I: 'the interest owed', A: 'the unpaid amount', b: 'the European Central Bank’s main refinancing rate in percent',
+        d: 'the days from the due date to the day it was paid', B: 'the days counted in a year',
+      },
+      assumes: [
+        'The interest is 8% a year over the reference rate, and €40 is the fixed sum for recovery costs.',
+        'Paid on the due date, nothing is owed on top.',
+      ],
+      inputs: { A: 'amount', b: 'referenceRatePercent', d: 'data:daysLate', B: 'dayBasis' },
+      results: { total: 'totalClaim', I: 'interest' },
+      within: 0.005,
+      cases: [
+        { amount: 5000, dueDate: '2026-03-01', paidDate: '2026-05-30', rule: 'eu-directive', referenceRatePercent: 2.15 },
+        { amount: 12800, dueDate: '2026-06-01', paidDate: '2026-06-22', rule: 'eu-directive', referenceRatePercent: 2 },
+      ],
+    },
+  ],
   params: {
     amount: numParam('The unpaid amount of the invoice.'),
     dueDate: { type: 'string', required: true, description: 'Date payment was due, YYYY-MM-DD.' },

@@ -71,6 +71,35 @@ function bigText(x: bigint): string {
 
 export const permutationCombination: Engine = {
   id: 'stats-permutation-combination',
+  formula: [
+    {
+      title: 'Without repetition',
+      when: { repetition: false },
+      lines: ['P = n! ÷ (n − r)!', 'C = n! ÷ (r! × (n − r)!)'],
+      where: {
+        P: 'the permutations: the ways to choose r of the n things when their order matters', C: 'the combinations: the ways to choose them when the order does not matter',
+        n: 'how many things there are to choose from', r: 'how many are chosen',
+      },
+      assumes: ['Nothing is chosen twice.', 'Here n! is the factorial of n: every whole number from 1 to n multiplied together, and the factorial of 0 is 1.'],
+      inputs: { n: 'n', r: 'r' },
+      results: { P: 'permutations', C: 'combinations' },
+      cases: [{ n: 10, r: 3 }, { n: 49, r: 6 }, { n: 8, r: 8 }],
+    },
+    {
+      title: 'With repetition',
+      when: { repetition: true },
+      lines: ['P = n^r', 'C = (n + r − 1)! ÷ (r! × (n − 1)!)'],
+      where: {
+        P: 'the permutations: the ways to choose r times from the n things when the order matters', C: 'the combinations: the ways to choose when the order does not matter',
+        n: 'how many things there are to choose from', r: 'how many are chosen',
+      },
+      assumes: ['The same thing may be chosen more than once, as with the digits of a PIN.', 'Here n! is the factorial of n: every whole number from 1 to n multiplied together, and the factorial of 0 is 1.'],
+      inputs: { n: 'n', r: 'r' },
+      results: { P: 'permutations', C: 'combinations' },
+      cases: [{ n: 10, r: 4, repetition: true }, { n: 6, r: 3, repetition: true }],
+      covers: (args) => args.n >= 1,
+    },
+  ],
   params: {
     n: num('How many things there are to choose from.'),
     r: num('How many are chosen.'),
@@ -148,6 +177,30 @@ function binomialRange(lo: number, hi: number, n: number, p: number): number {
 
 export const binomialProbability: Engine = {
   id: 'stats-binomial',
+  formula: [
+    {
+      title: 'Exactly k successes',
+      lines: ['P = n! ÷ (k! × (n − k)!) × p^k × (1 − p)^(n − k)'],
+      where: { P: 'the chance of exactly k successes in n trials', n: 'the number of trials', k: 'the number of successes', p: 'the chance of success on one trial, from 0 to 1' },
+      assumes: [
+        'Every trial has the same chance of success, and no trial changes another.',
+        'The chance of at most, or at least, k successes adds this up over every count in that range.',
+        'Here n! is the factorial of n: every whole number from 1 to n multiplied together, and the factorial of 0 is 1.',
+      ],
+      inputs: { n: 'n', k: 'k', p: 'p' },
+      // The tool names each chance after its k ("P(X = 3)"), so the test holds this line for 3 successes, over several n and p.
+      results: { P: 'P(X = 3)' },
+      cases: [{ n: 10, p: 0.5, k: 3 }, { n: 20, p: 0.3, k: 3 }, { n: 8, p: 0.12, k: 3 }, { n: 15, p: 0.65, k: 3 }],
+    },
+    {
+      title: 'Mean and spread of the number of successes',
+      lines: ['mean = n × p', 'variance = n × p × (1 − p)', 'sd = √(variance)'],
+      where: { mean: 'the number of successes to expect on average', variance: 'the variance of the number of successes', sd: 'its standard deviation', n: 'the number of trials', p: 'the chance of success on one trial, from 0 to 1' },
+      inputs: { n: 'n', p: 'p' },
+      results: { mean: 'mean', variance: 'variance', sd: 'standardDeviation' },
+      cases: [{ n: 10, p: 0.5, k: 7 }, { n: 20, p: 0.3, k: 4 }],
+    },
+  ],
   params: {
     n: num('Number of trials, such as 10 coin tosses.'),
     p: num('Chance of success on one trial, from 0 to 1 (0.5 for a fair coin).'),
@@ -179,6 +232,37 @@ export const binomialProbability: Engine = {
 
 export const sampleSize: Engine = {
   id: 'stats-sample-size',
+  formula: [
+    {
+      title: 'A large or unknown population',
+      lines: ['size = ceil(n)', 'n = z² × p × (1 − p) ÷ e²', 'p = P ÷ 100', 'e = E ÷ 100'],
+      where: {
+        size: 'the sample size needed', n: 'the sample size before it is rounded up', z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+        p: 'the expected share, as a fraction', P: 'the share expected to answer one way, in percent',
+        e: 'the margin of error, as a fraction', E: 'the margin of error that can be accepted, in percent',
+      },
+      assumes: ['A share of 50% needs the largest sample, so it is the safe choice when the share is not known.', 'Here ceil rounds up to a whole number.'],
+      inputs: { z: 'data:z', P: 'proportion', E: 'marginOfError' },
+      results: { size: 'sampleSize', n: 'exact' },
+      cases: [{}, { marginOfError: 3, confidence: 99 }, { marginOfError: 4, proportion: 30 }],
+      covers: (args) => args.population === undefined,
+    },
+    {
+      title: 'A population of known size',
+      lines: ['size = ceil(n)', 'n = n₀ ÷ (1 + (n₀ − 1) ÷ N)', 'n₀ = z² × p × (1 − p) ÷ e²', 'p = P ÷ 100', 'e = E ÷ 100'],
+      where: {
+        size: 'the sample size needed', n: 'the sample size before it is rounded up', 'n₀': 'the sample a very large population would need, before rounding', N: 'the size of the population',
+        z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+        p: 'the expected share, as a fraction', P: 'the share expected to answer one way, in percent',
+        e: 'the margin of error, as a fraction', E: 'the margin of error that can be accepted, in percent',
+      },
+      assumes: ['The smaller the population, the more this correction takes off the sample.', 'Here ceil rounds up to a whole number.'],
+      inputs: { z: 'data:z', P: 'proportion', E: 'marginOfError', N: 'population' },
+      results: { size: 'sampleSize', n: 'exact' },
+      cases: [{ population: 1000 }, { population: 25000, marginOfError: 2.5 }],
+      covers: (args) => args.population !== undefined,
+    },
+  ],
   params: {
     marginOfError: num('Margin of error you can accept, in percent (5 means ±5 percentage points).', 5),
     confidence: num('Confidence level in percent, usually 95 (or 90 or 99).', 95),
@@ -209,6 +293,39 @@ export const sampleSize: Engine = {
 
 export const marginOfError: Engine = {
   id: 'stats-margin-of-error',
+  formula: [
+    {
+      title: 'A large or unknown population',
+      lines: ['E = z × SE × 100', 'SE = √(p × (1 − p) ÷ n)', 'p = P ÷ 100'],
+      where: {
+        E: 'the margin of error, in percentage points either side of the share', SE: 'the standard error of the share, as a fraction',
+        z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+        p: 'the share, as a fraction', P: 'the share that answered one way, in percent', n: 'the sample size',
+      },
+      assumes: ['The margin rests on the normal approximation, which is unreliable when n × p or n × (1 − p) is below 10.'],
+      inputs: { z: 'data:z', P: 'proportion', n: 'sampleSize' },
+      results: { E: 'marginOfError', SE: 'standardError' },
+      cases: [{ sampleSize: 1000 }, { sampleSize: 400, proportion: 30 }, { sampleSize: 250, proportion: 62.5, confidence: 99 }],
+      covers: (args) => args.population === undefined,
+    },
+    {
+      title: 'A population of known size',
+      lines: ['E = z × SE × √((N − n) ÷ (N − 1)) × 100', 'SE = √(p × (1 − p) ÷ n)', 'p = P ÷ 100'],
+      where: {
+        E: 'the margin of error, in percentage points either side of the share', SE: 'the standard error of the share, as a fraction',
+        z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+        p: 'the share, as a fraction', P: 'the share that answered one way, in percent', n: 'the sample size', N: 'the size of the population',
+      },
+      assumes: [
+        'The larger the part of the population that was sampled, the more this correction narrows the margin.',
+        'The margin rests on the normal approximation, which is unreliable when n × p or n × (1 − p) is below 10.',
+      ],
+      inputs: { z: 'data:z', P: 'proportion', n: 'sampleSize', N: 'population' },
+      results: { E: 'marginOfError', SE: 'standardError' },
+      cases: [{ sampleSize: 400, proportion: 30, population: 2000 }, { sampleSize: 150, population: 900 }],
+      covers: (args) => args.population !== undefined,
+    },
+  ],
   params: {
     sampleSize: num('How many people (or items) were sampled.'),
     confidence: num('Confidence level in percent, usually 95.', 95),
@@ -247,6 +364,50 @@ export const marginOfError: Engine = {
 
 export const confidenceInterval: Engine = {
   id: 'stats-confidence-interval',
+  formula: [
+    {
+      title: 'A mean, with the t distribution',
+      when: { method: 't' },
+      lines: ['low = m − E', 'high = m + E', 'E = t × SE', 'SE = s ÷ √(n)'],
+      where: {
+        low: 'the lower end of the interval', high: 'the upper end of the interval', E: 'the margin of error', SE: 'the standard error of the mean',
+        m: 'the sample mean', s: 'the sample standard deviation', n: 'the sample size',
+        t: 'the t-value for the confidence level with n − 1 degrees of freedom, which the result names',
+      },
+      assumes: ['Given raw numbers instead, their mean, sample standard deviation and count are worked out first.'],
+      inputs: { m: 'mean', s: 'sd', n: 'n', t: 'data:t' },
+      results: { low: 'lower', high: 'upper', E: 'marginOfError', SE: 'standardError' },
+      cases: [{ mean: 50, sd: 10, n: 25 }, { mean: 172.4, sd: 8.9, n: 40, confidence: 99 }],
+      covers: (args) => args.successes === undefined && String(args.data).trim() === '',
+    },
+    {
+      title: 'A mean, with a known standard deviation',
+      when: { method: 'z' },
+      lines: ['low = m − E', 'high = m + E', 'E = z × SE', 'SE = σ ÷ √(n)'],
+      where: {
+        low: 'the lower end of the interval', high: 'the upper end of the interval', E: 'the margin of error', SE: 'the standard error of the mean',
+        m: 'the sample mean', σ: 'the standard deviation of the whole population', n: 'the sample size',
+        z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+      },
+      inputs: { m: 'mean', σ: 'sd', n: 'n', z: 'data:z' },
+      results: { low: 'lower', high: 'upper', E: 'marginOfError', SE: 'standardError' },
+      cases: [{ mean: 100, sd: 15, n: 36, method: 'z' }, { mean: 12.6, sd: 2.1, n: 50, method: 'z', confidence: 90 }],
+      covers: (args) => args.successes === undefined && String(args.data).trim() === '',
+    },
+    {
+      title: 'A share (proportion)',
+      lines: ['E = z × √(p × (1 − p) ÷ n)', 'p = k ÷ n'],
+      where: {
+        E: 'the margin of error of the Wald interval, which runs from p − E to p + E', p: 'the share of successes, as a fraction', k: 'the number of successes', n: 'the sample size',
+        z: 'the z-score for the confidence level (1.96 for 95%), which the result names',
+      },
+      assumes: ['The Wilson interval, which the result gives first, holds up better than the Wald interval for small samples and for shares near 0 or 1.'],
+      inputs: { k: 'successes', n: 'n', z: 'data:z' },
+      results: { E: 'marginOfError', p: 'proportion' },
+      cases: [{ successes: 45, n: 100 }, { successes: 12, n: 80, confidence: 90 }],
+      covers: (args) => args.successes !== undefined,
+    },
+  ],
   params: {
     data: { type: 'text', default: '', description: 'Optional raw numbers; the mean, standard deviation and count are worked out from them.' },
     mean: optNum('Sample mean (when no data is given).'),
@@ -322,6 +483,64 @@ function pFor(alternative: string, upper: number, lower: number): number {
 
 export const tTest: Engine = {
   id: 'stats-t-test',
+  formula: [
+    {
+      title: 'One sample',
+      lines: ['t = (m − μ₀) ÷ SE', 'SE = s ÷ √(n)', 'm = Σ(a) ÷ n', 's = √(Σ((a − m)²) ÷ (n − 1))', 'n = count(a)', 'df = n − 1'],
+      where: {
+        t: 'the t-value', SE: 'the standard error of the mean', m: 'the mean of the sample', s: 'the sample standard deviation', n: 'how many values the sample has',
+        df: 'the degrees of freedom', a: 'the values of the sample', 'μ₀': 'the mean under the null hypothesis',
+      },
+      inputs: { a: 'a', 'μ₀': 'mu' },
+      results: { t: 't', SE: 'standardError', m: 'mean', s: 'sd', df: 'degreesOfFreedom' },
+      cases: [{ a: '5.1 4.9 5.3 5.0 5.2', mu: 5 }, { a: '12 15 11 14 13 16 12 15', mu: 12 }, { a: '98.2, 99.1, 97.6, 98.8, 98.4, 99.5', mu: 98.6 }, { a: '3 7 4 9 6' }],
+      covers: (args) => String(args.b).trim() === '',
+    },
+    {
+      title: 'Two samples, Welch’s test (unequal variances)',
+      when: { type: 'welch' },
+      lines: ['t = (m₁ − m₂ − μ₀) ÷ SE', 'SE = √(s₁² ÷ n₁ + s₂² ÷ n₂)', 'df = (s₁² ÷ n₁ + s₂² ÷ n₂)² ÷ ((s₁² ÷ n₁)² ÷ (n₁ − 1) + (s₂² ÷ n₂)² ÷ (n₂ − 1))'],
+      where: {
+        t: 'the t-value', SE: 'the standard error of the difference between the means', df: 'the degrees of freedom, which need not be a whole number',
+        'm₁': 'the mean of the first sample', 'm₂': 'the mean of the second sample', 's₁': 'the sample standard deviation of the first sample', 's₂': 'the sample standard deviation of the second sample',
+        'n₁': 'how many values the first sample has', 'n₂': 'how many values the second sample has', 'μ₀': 'the difference between the means under the null hypothesis',
+      },
+      inputs: { 'm₁': 'data:meanA', 'm₂': 'data:meanB', 's₁': 'data:sdA', 's₂': 'data:sdB', 'n₁': 'data:nA', 'n₂': 'data:nB', 'μ₀': 'mu' },
+      results: { t: 't', SE: 'standardError', df: 'degreesOfFreedom' },
+      cases: [{ a: '20 22 19 24 25 21', b: '28 27 30 26 29 31' }, { a: '5.1 4.9 5.6 5.8 6.0', b: '4.2 4.8 5.0 4.4' }, { a: '101 98 110 105 96 99 104', b: '92 95 89 97 91', mu: 2 }, { a: '3 7 4 9 6', b: '8 12 10 15 9 11' }],
+      covers: (args) => String(args.b).trim() !== '',
+    },
+    {
+      title: 'Two samples, pooled variance (Student’s test)',
+      when: { type: 'pooled' },
+      lines: ['t = (m₁ − m₂ − μ₀) ÷ SE', 'SE = √(v × (1 ÷ n₁ + 1 ÷ n₂))', 'v = ((n₁ − 1) × s₁² + (n₂ − 1) × s₂²) ÷ df', 'df = n₁ + n₂ − 2'],
+      where: {
+        t: 'the t-value', SE: 'the standard error of the difference between the means', v: 'the pooled variance of the two samples', df: 'the degrees of freedom',
+        'm₁': 'the mean of the first sample', 'm₂': 'the mean of the second sample', 's₁': 'the sample standard deviation of the first sample', 's₂': 'the sample standard deviation of the second sample',
+        'n₁': 'how many values the first sample has', 'n₂': 'how many values the second sample has', 'μ₀': 'the difference between the means under the null hypothesis',
+      },
+      assumes: ['Both samples are taken to come from populations with the same variance.'],
+      inputs: { 'm₁': 'data:meanA', 'm₂': 'data:meanB', 's₁': 'data:sdA', 's₂': 'data:sdB', 'n₁': 'data:nA', 'n₂': 'data:nB', 'μ₀': 'mu' },
+      results: { t: 't', SE: 'standardError', df: 'degreesOfFreedom' },
+      cases: [{ a: '20 22 19 24 25 21', b: '28 27 30 26 29 31', type: 'pooled' }, { a: '5.1 4.9 5.6 5.8 6.0', b: '4.2 4.8 5.0 4.4', type: 'pooled' }, { a: '101 98 110 105 96 99 104', b: '92 95 89 97 91', type: 'pooled', mu: 2 }, { a: '3 7 4 9 6', b: '8 12 10 15 9 11', type: 'pooled' }],
+      covers: (args) => String(args.b).trim() !== '',
+    },
+    {
+      title: 'Paired samples',
+      when: { type: 'paired' },
+      lines: ['t = (m − μ₀) ÷ SE', 'SE = s ÷ √(n)', 'm = Σ(a − b) ÷ n', 's = √(Σ((a − b − m)²) ÷ (n − 1))', 'n = count(a)', 'df = n − 1'],
+      where: {
+        t: 'the t-value', SE: 'the standard error of the mean difference', m: 'the mean of the differences', s: 'the sample standard deviation of the differences',
+        n: 'the number of pairs', df: 'the degrees of freedom', a: 'the first measurement of each subject', b: 'the second measurement of each subject, in the same order',
+        'μ₀': 'the mean difference under the null hypothesis',
+      },
+      assumes: ['Each value of the second list is taken from the value in the same place in the first.'],
+      inputs: { a: 'a', b: 'b', 'μ₀': 'mu' },
+      results: { t: 't', SE: 'standardError', m: 'difference', s: 'sd', df: 'degreesOfFreedom' },
+      cases: [{ a: '200 190 210 205 195', b: '190 185 200 198 190', type: 'paired' }, { a: '7.1 6.8 7.4 6.9 7.7 7.0', b: '6.6 6.9 7.0 6.4 7.1 6.8', type: 'paired' }, { a: '82 75 91 68 77', b: '85 79 90 74 83', type: 'paired', mu: -2 }, { a: '12 15 11 14', b: '10 16 9 11', type: 'paired' }],
+      covers: (args) => String(args.b).trim() !== '',
+    },
+  ],
   params: {
     a: { type: 'text', required: true, description: 'The first sample: numbers separated by spaces, commas or new lines.' },
     b: { type: 'text', default: '', description: 'The second sample; leave empty for a one-sample test against "mu".' },
@@ -407,8 +626,36 @@ function readCounts(input: string): { rows: number[][]; rowLabels: string[]; col
   return { rows, rowLabels, colLabels };
 }
 
+/** True for a table that is one row of counts. */
+const oneRow = (table: unknown): boolean => !/[\r\n]/.test(String(table).trim());
+
 export const chiSquare: Engine = {
   id: 'stats-chi-square',
+  formula: [
+    {
+      title: 'Goodness of fit, with every category expected equally',
+      lines: ['chi = Σ((O − E)² ÷ E)', 'E = Σ(O) ÷ k', 'k = count(O)', 'df = k − 1'],
+      where: { chi: 'the chi-square statistic, χ²', E: 'the count expected in each category', k: 'the number of categories', df: 'the degrees of freedom', O: 'the counts observed' },
+      assumes: [
+        'For a table of several rows, each expected count is its row total times its column total, divided by the grand total.',
+        'The sum then runs over every cell, and the degrees of freedom are (rows − 1) × (columns − 1).',
+      ],
+      inputs: { O: 'table' },
+      results: { chi: 'chiSquare', df: 'degreesOfFreedom' },
+      cases: [{ table: '18 22 20 25 15' }, { table: '30 14 34 45 57 20' }, { table: '12, 8' }, { table: '41 52 39 48' }],
+      covers: (args) => oneRow(args.table) && String(args.expected).trim() === '',
+    },
+    {
+      title: 'Goodness of fit, against expected counts or shares',
+      lines: ['chi = Σ((O − E)² ÷ E)', 'E = w ÷ Σ(w) × Σ(O)', 'df = count(O) − 1'],
+      where: { chi: 'the chi-square statistic, χ²', E: 'the count expected in each category', df: 'the degrees of freedom', O: 'the counts observed', w: 'the expected counts or shares, in the same order' },
+      assumes: ['The expected counts or shares are scaled so that they add up to the total observed.'],
+      inputs: { O: 'table', w: 'expected' },
+      results: { chi: 'chiSquare', df: 'degreesOfFreedom' },
+      cases: [{ table: '50 30 20', expected: '0.5 0.3 0.2' }, { table: '18 55 27', expected: '1 2 1' }, { table: '12 9 14 25', expected: '10 10 15 25' }, { table: '44 56', expected: '0.5 0.5' }],
+      covers: (args) => oneRow(args.table) && String(args.expected).trim() !== '',
+    },
+  ],
   params: {
     table: { type: 'text', required: true, description: 'Observed counts. Several rows: a contingency table, tested for independence. One row: tested for goodness of fit against "expected". A header row and a label column are allowed.' },
     expected: { type: 'text', default: '', description: 'For one row only: expected counts or proportions (they are scaled to the observed total); empty means all equal.' },
@@ -527,6 +774,18 @@ function strength(r: number): string {
 
 export const correlation: Engine = {
   id: 'stats-correlation',
+  formula: {
+    lines: ['r = Σ((x − x̄) × (y − ȳ)) ÷ √(Σ((x − x̄)²) × Σ((y − ȳ)²))', 'x̄ = Σ(x) ÷ n', 'ȳ = Σ(y) ÷ n', 'n = count(x)', 't = r × √((n − 2) ÷ (1 − r²))'],
+    where: {
+      r: 'Pearson’s correlation coefficient, from −1 to 1', t: 'the t-value that tests r against 0, with n − 2 degrees of freedom',
+      'x̄': 'the mean of x', 'ȳ': 'the mean of y', n: 'the number of pairs', x: 'the first list of values', y: 'the second list, paired with the first in order',
+    },
+    assumes: ['Spearman’s rho is the same formula worked on the ranks of the values, with tied values sharing their average rank.'],
+    inputs: { x: 'x', y: 'y' },
+    results: { r: 'pearsonR', t: 't' },
+    cases: [{ x: '1 2 3 4 5', y: '2 4 5 4 5' }, { x: '12 15 9 20 17 11', y: '30 41 22 50 39 31' }, { x: '2.1 3.4 1.9 5.6 4.2', y: '8.0 6.1 8.8 2.9 5.5' }, { x: '10 20 30 40', y: '7 3 9 4' }],
+    covers: (args) => String(args.y).trim() !== '',
+  },
   params: {
     x: { type: 'text', required: true, description: 'The first column of numbers, or "x, y" pairs one per line (then leave y empty).' },
     y: { type: 'text', default: '', description: 'The second column, the same length as x.' },
@@ -555,6 +814,18 @@ const signed = (x: number) => (x < 0 ? `- ${clean(-x)}` : `+ ${clean(x)}`);
 
 export const linearRegression: Engine = {
   id: 'stats-linear-regression',
+  formula: {
+    lines: ['b = Σ((x − x̄) × (y − ȳ)) ÷ Σ((x − x̄)²)', 'a = ȳ − b × x̄', 'x̄ = Σ(x) ÷ n', 'ȳ = Σ(y) ÷ n', 'n = count(x)', 'fit = 1 − Σ((y − a − b × x)²) ÷ Σ((y − ȳ)²)'],
+    where: {
+      b: 'the slope of the line of best fit, y = a + b × x', a: 'its intercept: the value of y where x is 0', fit: 'R², the share of the spread in y that the line accounts for',
+      'x̄': 'the mean of x', 'ȳ': 'the mean of y', n: 'the number of points', x: 'the x values', y: 'the y values, paired with the x values in order',
+    },
+    assumes: ['The line is the one that makes the sum of the squared vertical distances from the points as small as it can be (least squares).'],
+    inputs: { x: 'x', y: 'y' },
+    results: { b: 'slope', a: 'intercept', fit: 'rSquared' },
+    cases: [{ x: '1 2 3 4 5', y: '2 4 5 4 5' }, { x: '12 15 9 20 17 11', y: '30 41 22 50 39 31' }, { x: '2.1 3.4 1.9 5.6 4.2', y: '8.0 6.1 8.8 2.9 5.5' }, { x: '10 20 30 40', y: '7 3 9 4' }],
+    covers: (args) => String(args.y).trim() !== '',
+  },
   params: {
     x: { type: 'text', required: true, description: 'The x values, or "x, y" pairs one per line (then leave y empty).' },
     y: { type: 'text', default: '', description: 'The y values, the same length as x.' },
@@ -645,6 +916,22 @@ export const pValue: Engine = {
 
 export const anova: Engine = {
   id: 'stats-anova',
+  formula: {
+    title: 'The F statistic from the sums of squares',
+    lines: ['F = MSB ÷ MSW', 'MSB = SSB ÷ (k − 1)', 'MSW = SSW ÷ (N − k)', 'share = SSB ÷ (SSB + SSW)'],
+    where: {
+      F: 'the F statistic: the spread between the groups set against the spread inside them', MSB: 'the mean square between the groups', MSW: 'the mean square within the groups',
+      share: 'eta squared: the share of all the spread that lies between the groups',
+      SSB: 'the sum of squares between the groups, which the result gives', SSW: 'the sum of squares within the groups, which the result gives',
+      k: 'the number of groups', N: 'the number of values in all the groups together',
+    },
+    inputs: { SSB: 'data:ssBetween', SSW: 'data:ssWithin', k: 'data:groupCount', N: 'data:valueCount' },
+    results: { F: 'F', share: 'etaSquared' },
+    cases: [
+      { groups: 'A: 4, 5, 6, 5\nB: 7, 8, 9, 8\nC: 5, 6, 7, 6' }, { groups: '12 15 11 14\n18 17 21 19 20\n9 13 10' },
+      { groups: 'Old: 2.1, 2.5, 1.9\nNew: 3.4, 2.8, 3.1' }, { groups: '55 61 58 60\n62 59 66 64\n70 68 73 71\n57 63 60 65' },
+    ],
+  },
   params: {
     groups: { type: 'text', required: true, description: 'One group per line, its numbers separated by commas or spaces; a line may start with a label and a colon ("Diet A: 4, 5, 6"), or be a row pasted from a spreadsheet with the label in its first cell.' },
   },
@@ -682,7 +969,9 @@ export const anova: Engine = {
       total: `SS ${clean(ssBetween + ssWithin)}, df ${N - 1}`,
       etaSquared: clean(ssBetween / (ssBetween + ssWithin)),
       means: parsed.map((g) => `${g.label} ${clean(mean(g.values))} (n ${g.values.length})`),
-    });
+      // The sums of squares and the counts as numbers are in the data only: the between, within and total lines already say them.
+      ssBetween: clean(ssBetween), ssWithin: clean(ssWithin), groupCount: k, valueCount: N,
+    }, { ssBetween: null, ssWithin: null, groupCount: null, valueCount: null });
   },
 };
 
@@ -713,6 +1002,17 @@ function readProbability(text: string): Q {
 
 export const expectedValue: Engine = {
   id: 'stats-expected-value',
+  formula: {
+    lines: ['EV = Σ(x × p)', 'variance = Σ((x − EV)² × p)', 'sd = √(variance)'],
+    where: {
+      EV: 'the expected value: the average result over many plays', variance: 'the variance', sd: 'the standard deviation',
+      x: 'the value of each outcome: a payoff, or a loss when it is negative', p: 'the chance of each outcome, from 0 to 1',
+    },
+    assumes: ['The chances of all the outcomes add up to 1; an outcome given without a chance takes whatever is left.'],
+    inputs: { x: 'data:values', p: 'data:probabilities' },
+    results: { variance: 'variance', sd: 'standardDeviation' },
+    cases: [{ outcomes: '35, 1/38\n-1' }, { outcomes: '100 10%\n20 30%\n0 60%' }, { outcomes: '10 0.5\n-4 0.25\n2 0.25' }, { outcomes: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' }],
+  },
   params: {
     outcomes: { type: 'text', required: true, description: 'One outcome per line: its value (a payoff or loss), then its probability as 0.25, 25% or 1/4. One line may leave the probability out to take whatever is left.' },
   },
@@ -747,13 +1047,18 @@ export const expectedValue: Engine = {
     // Beyond a double's range the decimals are scientific text worked out from the exact values.
     const evNumber = qApprox(ev);
     const varianceNumber = qApprox(variance);
+    // The values and their chances as plain numbers, for the data only: the lines of outcomes already say them. Left out past a double's range.
+    const values = items.map((item) => qNumber(item.value));
+    const probabilities = items.map((item) => qNumber(item.probability!));
+    const plain = [...values, ...probabilities].every(Number.isFinite);
     return out({
       expectedValue: qText(ev) === String(evNumber) ? evNumber : `${qText(ev)} ≈ ${evNumber}`,
       verdict: ev.n > 0n ? 'favourable: on average you gain this much per play' : ev.n < 0n ? 'unfavourable: on average you lose this much per play' : 'fair: on average you break even',
       variance: varianceNumber,
       standardDeviation: typeof varianceNumber === 'number' ? clean(Math.sqrt(varianceNumber)) : sqrtScientific(varianceNumber),
       outcomes: items.map((item) => `${qText(item.value)} × ${qText(item.probability!)} = ${qText(qMul(item.value, item.probability!))}`),
-    }, { expectedValue: 'expected value', standardDeviation: 'standard deviation' });
+      ...(plain ? { values, probabilities } : {}),
+    }, { expectedValue: 'expected value', standardDeviation: 'standard deviation', values: null, probabilities: null });
   },
 };
 
@@ -761,6 +1066,22 @@ export const expectedValue: Engine = {
 
 export const abTest: Engine = {
   id: 'stats-ab-test',
+  formula: {
+    lines: ['z = (pB − pA) ÷ √(p × (1 − p) × (1 ÷ nA + 1 ÷ nB))', 'pA = cA ÷ nA', 'pB = cB ÷ nB', 'p = (cA + cB) ÷ (nA + nB)', 'gap = (pB − pA) × 100'],
+    where: {
+      z: 'the z-score of the difference between the two conversion rates', gap: 'the difference between the two rates, in percentage points',
+      pA: 'the conversion rate of A, as a fraction', pB: 'the conversion rate of B, as a fraction',
+      p: 'the conversion rate of both groups taken together', cA: 'the conversions in A, the control', nA: 'the visitors in A',
+      cB: 'the conversions in B, the variant', nB: 'the visitors in B',
+    },
+    assumes: [
+      'This is the two-proportion z-test, which pools the two groups to work out the standard error.',
+      'It needs about 5 conversions and 5 non-conversions to be expected in each group; below that the result also gives Fisher’s exact test.',
+    ],
+    inputs: { cA: 'conversionsA', nA: 'visitorsA', cB: 'conversionsB', nB: 'visitorsB' },
+    results: { z: 'z', gap: 'difference' },
+    cases: [{ visitorsA: 1000, conversionsA: 100, visitorsB: 1000, conversionsB: 130 }, { visitorsA: 2400, conversionsA: 168, visitorsB: 2350, conversionsB: 204 }],
+  },
   params: {
     visitorsA: num('Visitors (or trials) in A, the control.'),
     conversionsA: num('Conversions in A.'),

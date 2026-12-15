@@ -29,6 +29,23 @@ function ratioOf(text: string): number {
 
 export const typeScale: Engine = {
   id: 'type-scale',
+  formula: {
+    lines: ['size = base × ratio^n', 'rem = size ÷ root'],
+    where: {
+      size: 'the font size at step n, in px', rem: 'the same size in rem', base: 'the base font size in px, which is step 0', ratio: 'the scale ratio',
+      n: 'the step: above 0 for the larger sizes, below 0 for the smaller ones', root: 'the root font size in px',
+    },
+    assumes: [
+      'A named ratio stands for its number: a major third is 5 ÷ 4, a perfect fourth 4 ÷ 3, the golden ratio (1 + √5) ÷ 2.',
+      'A size is rounded to two decimal places in px and to three in rem.',
+    ],
+    // The step compared is the top one, the first the result lists.
+    inputs: { base: 'base', ratio: 'ratio', n: 'data:steps.0.step', root: 'rootSize' },
+    results: { size: 'steps.0.px', rem: 'steps.0.rem' },
+    within: { size: 0.005, rem: 0.0005 },
+    cases: [{ base: 16, ratio: '1.25', stepsUp: 2, stepsDown: 1 }, { base: 18, ratio: '1.333', stepsUp: 5, rootSize: 18 }, { ratio: '1.5', stepsUp: 3 }, { base: 14, ratio: '1.2', stepsUp: 0, stepsDown: 2 }],
+    covers: (args) => DECIMAL.test(args.ratio),
+  },
   params: {
     base: { type: 'number', description: 'Base font size in px (step 0).', default: 16 },
     ratio: { type: 'string', description: 'Scale ratio as a number (1.25), a fraction (3/2) or a name: minor-second (16/15), major-second (9/8), minor-third (6/5), major-third (5/4), perfect-fourth (4/3), augmented-fourth (sqrt 2), perfect-fifth (3/2), golden, octave.', default: '1.25' },
@@ -72,6 +89,34 @@ function samples(steps: Array<{ step: number; px: number }>): string {
 
 export const spacingScale: Engine = {
   id: 'spacing-scale',
+  formula: [
+    {
+      title: 'Linear',
+      when: { progression: 'linear' },
+      lines: ['size = base × n', 'rem = size ÷ root'],
+      where: { size: 'the spacing at step n, in px', rem: 'the same spacing in rem', base: 'the base unit in px', n: 'the number of the step, counted from 1', root: 'the root font size in px' },
+      assumes: ['A spacing is rounded to two decimal places in px and to four in rem.'],
+      // The step compared is the fifth, so a call needs at least five steps.
+      inputs: { base: 'base', n: 'data:steps.4.step', root: 'rootSize' },
+      results: { size: 'steps.4.px', rem: 'steps.4.rem' },
+      within: { size: 0.005, rem: 0.00005 },
+      cases: [{ base: 8 }, { base: 4, count: 12 }, { base: 6, count: 5, rootSize: 18 }, { base: 2.5, count: 8 }],
+    },
+    {
+      title: 'Geometric',
+      when: { progression: 'geometric' },
+      lines: ['size = base × ratio^(n − 1)', 'rem = size ÷ root'],
+      where: {
+        size: 'the spacing at step n, in px', rem: 'the same spacing in rem', base: 'the base unit in px, which is step 1', ratio: 'the multiplier from one step to the next',
+        n: 'the number of the step, counted from 1', root: 'the root font size in px',
+      },
+      assumes: ['A spacing is rounded to two decimal places in px and to four in rem.'],
+      inputs: { base: 'base', ratio: 'ratio', n: 'data:steps.4.step', root: 'rootSize' },
+      results: { size: 'steps.4.px', rem: 'steps.4.rem' },
+      within: { size: 0.005, rem: 0.00005 },
+      cases: [{ base: 8, progression: 'geometric' }, { base: 4, count: 6, progression: 'geometric', ratio: 1.5 }, { base: 2, count: 5, progression: 'geometric', ratio: 1.618, rootSize: 10 }, { base: 3, progression: 'geometric', ratio: 1.25 }],
+    },
+  ],
   params: {
     base: { type: 'number', description: 'Base unit in px.', default: 8 },
     count: { type: 'number', description: 'Number of steps (1-30).', default: 10 },
@@ -101,6 +146,22 @@ export const spacingScale: Engine = {
 
 export const fluidClamp: Engine = {
   id: 'fluid-clamp',
+  formula: {
+    lines: ['vw = (S₂ − S₁) ÷ (W₂ − W₁) × 100', 'px = S₁ − (S₂ − S₁) ÷ (W₂ − W₁) × W₁'],
+    where: {
+      vw: 'the part of the size that follows the viewport, in vw: hundredths of its width', px: 'the fixed part of the size, in px',
+      'S₁': 'the size in px at the small viewport', 'S₂': 'the size in px at the large viewport',
+      'W₁': 'the viewport width in px where the size starts to change', 'W₂': 'the viewport width in px where it stops changing',
+    },
+    assumes: [
+      'Between the two widths the size is the fixed part plus the vw part, a straight line from S₁ to S₂; clamp() holds it at S₁ and S₂ outside them.',
+      'Both parts are rounded to four decimal places, and the fixed part is written in rem unless px is asked for.',
+    ],
+    inputs: { 'S₁': 'minSize', 'S₂': 'maxSize', 'W₁': 'minViewport', 'W₂': 'maxViewport' },
+    results: { vw: 'slopeVw', px: 'interceptPx' },
+    within: 0.00005,
+    cases: [{ minSize: 16, maxSize: 24 }, { minSize: 24, maxSize: 16 }, { minSize: 18, maxSize: 40, minViewport: 375, maxViewport: 1440 }, { minSize: 14, maxSize: 15.5, minViewport: 360, maxViewport: 1024 }],
+  },
   params: {
     minSize: { type: 'number', description: 'Size in px at the small viewport.', required: true },
     maxSize: { type: 'number', description: 'Size in px at the large viewport.', required: true },

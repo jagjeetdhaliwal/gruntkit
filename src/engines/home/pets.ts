@@ -14,6 +14,35 @@ const DOG_STEP: Record<string, number> = { small: 4, medium: 5, large: 6, giant:
 
 export const dogAge: Engine = {
   id: 'home-dog-age',
+  formula: [
+    {
+      title: 'A medium dog over 2 years old',
+      when: { size: 'medium' },
+      lines: [`human = 24 + ${DOG_STEP.medium} × (a − 2)`],
+      where: { human: 'the age in human years', a: 'the age of the dog in years' },
+      assumes: [
+        'The first year counts as 15 human years and the second as 9, so a dog of 2 is 24.',
+        `Each year after that counts ${DOG_STEP.small} for a small dog, ${DOG_STEP.large} for a large dog and ${DOG_STEP.giant} for a giant dog, in place of ${DOG_STEP.medium}.`,
+        'The result is rounded to one decimal place.',
+      ],
+      inputs: { a: 'age' },
+      results: { human: 'humanYears' },
+      within: 0.05,
+      cases: [{ age: 5 }, { age: 11.5 }, { age: 3.25 }],
+      covers: (args) => args.age > 2,
+    },
+    {
+      title: 'By the epigenetic clock',
+      lines: ['human = 16 × ln(a) + 31'],
+      where: { human: 'the age in human years', a: 'the age of the dog in years, 1 or more' },
+      assumes: ['This is the formula of Wang and others (Cell Systems, 2020), measured in Labradors.', 'Here ln is the natural logarithm, and the result is rounded to one decimal place.'],
+      inputs: { a: 'age' },
+      results: { human: 'epigeneticHumanYears' },
+      within: 0.05,
+      cases: [{ age: 5 }, { age: 11.5 }, { age: 1.5 }],
+      covers: (args) => args.age >= 1,
+    },
+  ],
   params: {
     age: num('The dog\'s age in years (decimals allowed, so 0.5 is six months).'),
     size: { type: 'enum', values: ['small', 'medium', 'large', 'giant'], default: 'medium', description: 'Adult size: small up to 9 kg (20 lb), medium 10 to 23 kg, large 24 to 41 kg, giant above.' },
@@ -38,6 +67,21 @@ const CAT_POINTS: [number, number][] = [[0, 0], [1 / 12, 1], [0.25, 4], [0.5, 10
 
 export const catAge: Engine = {
   id: 'home-cat-age',
+  formula: {
+    title: 'A cat of 2 years or more',
+    lines: ['human = 24 + 4 × (a − 2)'],
+    where: { human: 'the age in human years', a: 'the age of the cat in years' },
+    assumes: [
+      'A cat of 1 is counted as 15 human years and a cat of 2 as 24, as in the AAHA/AAFP Feline Life Stage Guidelines (2021).',
+      'Under 2 years the figure is read between the points of that chart.',
+      'The result is rounded to one decimal place.',
+    ],
+    inputs: { a: 'age' },
+    results: { human: 'humanYears' },
+    within: 0.05,
+    cases: [{ age: 8 }, { age: 14.5 }, { age: 2.75 }],
+    covers: (args) => args.age >= 2,
+  },
   params: {
     age: num('The cat\'s age in years (decimals allowed, so 0.5 is six months).'),
   },
@@ -71,6 +115,25 @@ const DOG_FACTOR: Record<string, [number, string]> = {
 
 export const dogFood: Engine = {
   id: 'home-dog-food',
+  formula: {
+    lines: ['RER = 70 × w^0.75', 'daily = RER × f', 'food = daily × (1 − treats ÷ 100)', 'grams = food ÷ E × 1000', 'cups = food ÷ C'],
+    where: {
+      RER: 'the resting energy requirement in kcal a day', daily: 'the calories needed in a day', food: 'the calories to give as food',
+      grams: 'the grams of food a day', cups: 'the cups of food a day', w: 'the weight of the dog in kilograms',
+      f: 'the factor for the life stage and activity, which the result names', treats: 'the share of the calories given as treats, in percent',
+      E: 'the energy in the food, in kcal for each kilogram', C: 'the energy in the food, in kcal for each cup',
+    },
+    assumes: [
+      'The resting energy requirement and the factors follow WSAVA and NRC guidance; dogs vary by up to 50% either way.',
+      'A weight in pounds is turned into kilograms first: a pound is 0.45359237 kg.',
+      'Calories and grams are rounded to a whole number, and cups to two decimal places.',
+    ],
+    inputs: { w: 'weight', f: 'data:factor', treats: 'treatsPercent', E: 'kcalPerKg', C: 'kcalPerCup' },
+    results: { RER: 'restingKcal', daily: 'dailyKcal', food: 'kcalFromFood', grams: 'gramsPerDay', cups: 'cupsPerDay' },
+    within: { RER: 0.5, daily: 0.5, food: 0.5, grams: 0.5, cups: 0.005 },
+    cases: [{ weight: 20, kcalPerKg: 3600, kcalPerCup: 380 }, { weight: 7.5, stage: 'intact-adult', kcalPerKg: 3850, kcalPerCup: 410, treatsPercent: 5 }, { weight: 32, stage: 'working-light', kcalPerKg: 4100, kcalPerCup: 445 }],
+    covers: (args) => args.unit === 'kg' && args.kcalPerKg !== undefined && args.kcalPerCup !== undefined,
+  },
   params: {
     weight: num('The dog\'s weight (its target weight for weight loss).'),
     unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
@@ -147,6 +210,26 @@ const CHOCOLATE: Record<string, [number, string]> = {
 
 export const chocolateToxicity: Engine = {
   id: 'home-chocolate-dog',
+  formula: {
+    title: 'Milk chocolate',
+    when: { chocolate: 'milk' },
+    lines: ['dose = mg ÷ w', 'mg = 64 × g ÷ 28.349523125'],
+    where: {
+      dose: 'the dose in milligrams for each kilogram of the dog', mg: 'the theobromine and caffeine eaten, in milligrams',
+      w: 'the weight of the dog in kilograms', g: 'the chocolate eaten, in grams',
+    },
+    assumes: [
+      'An ounce is 28.349523125 g, and an ounce of milk chocolate holds about 64 mg of theobromine and caffeine (Merck Veterinary Manual).',
+      `The other kinds put their own figure in place of 64: ${Object.entries(CHOCOLATE).filter(([kind]) => kind !== 'milk').map(([, [perOz, label]]) => `${label} ${perOz}`).join(', ')}.`,
+      'Signs usually start at about 20 mg/kg, heart effects at 40 and seizures at 60.',
+      'The milligrams are rounded to a whole number and the dose to one decimal place.',
+    ],
+    inputs: { w: 'dogWeight', g: 'amount' },
+    results: { dose: 'dosePerKg', mg: 'methylxanthinesMg' },
+    within: { dose: 0.05, mg: 0.5 },
+    cases: [{ dogWeight: 10, amount: 100 }, { dogWeight: 23.5, amount: 180 }, { dogWeight: 4.2, amount: 45 }],
+    covers: (args) => args.weightUnit === 'kg' && args.amountUnit === 'g',
+  },
   params: {
     dogWeight: num('The dog\'s weight.'),
     weightUnit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the dog\'s weight.' },

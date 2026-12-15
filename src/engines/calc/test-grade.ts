@@ -32,6 +32,17 @@ function shownPercent(percent: number | string, fraction: Q, scale: string): num
 
 export const testGrade: Engine = {
   id: 'calc-test-grade',
+  formula: {
+    lines: ['percent = score ÷ total × 100', 'missed = total − score'],
+    where: { percent: 'the score as a percentage', missed: 'the points missed', score: 'the points scored, or the questions right', total: 'the points possible, or the number of questions' },
+    assumes: [
+      'The letter is read from the scale chosen: on the first one, the A grades start at 90%, the B grades at 80%, the C grades at 70% and the D grades at 60%.',
+      'The percentage is never rounded up into the next grade: 89.996% is still a B+.',
+    ],
+    inputs: { score: 'score', total: 'total' },
+    results: { percent: 'percent', missed: 'missed' },
+    cases: [{ score: 17, total: 20 }, { score: 43.5, total: 60 }, { score: 78 }],
+  },
   params: {
     score: num('Points scored (or questions right).'),
     total: num('Points possible (or number of questions).', 100),

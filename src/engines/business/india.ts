@@ -8,6 +8,22 @@ import { ESTIMATE, percentOf } from './shared.ts';
 
 export const rdCalculator: Engine = {
   id: 'india-rd',
+  formula: {
+    title: 'Interest added quarterly',
+    when: { compounding: 'quarterly' },
+    lines: ['M = P × x × (x^n − 1) ÷ (x − 1)', 'x = (1 + R ÷ 100 ÷ 4)^(4 ÷ 12)'],
+    where: { M: 'the maturity value', P: 'the amount paid in each month', x: 'the growth of the deposit over one month', R: 'the interest rate in percent a year', n: 'the term in months' },
+    assumes: [
+      'Interest is added 4 times a year, as most Indian banks do; for another number of times, put it in place of both 4s.',
+      'Each instalment earns interest from the month it is paid in until maturity.',
+      'With no interest (R = 0) the maturity value is P × n; tax deducted at source is left out.',
+    ],
+    inputs: { P: 'monthlyDeposit', R: 'annualRatePercent', n: 'months' },
+    results: { M: 'maturityValue' },
+    within: 0.005,
+    cases: [{ monthlyDeposit: 5000, annualRatePercent: 7, months: 12 }, { monthlyDeposit: 1000, annualRatePercent: 6.5, months: 60 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     monthlyDeposit: numParam('Amount paid in each month.'),
     annualRatePercent: numParam('Interest rate a year in percent, as the bank quotes it.'),
@@ -38,6 +54,37 @@ export const rdCalculator: Engine = {
 
 export const ppfCalculator: Engine = {
   id: 'india-ppf',
+  formula: [
+    {
+      title: 'A year’s interest, with one deposit by 5 April',
+      when: { depositTiming: 'yearly-by-5-april' },
+      lines: ['new = B + D + I', 'I = (B + D) × R ÷ 100'],
+      where: { new: 'the balance at the end of the year', I: 'the interest for the year', B: 'the balance at the start of the year', D: 'the amount paid in each year', R: 'the interest rate in percent a year' },
+      assumes: [
+        'A deposit made by 5 April earns interest for the whole year, which is added at the year end.',
+        'Each year’s interest is rounded to the paisa, and the maturity value comes from repeating this for every year.',
+        'The same rate applies every year; the government sets the real rate each quarter.',
+      ],
+      inputs: { B: 'data:yearly.0.balance', D: 'yearlyDeposit', R: 'annualRatePercent' },
+      results: { new: 'yearly.1.balance', I: 'yearly.1.interest' },
+      within: 0.005,
+      cases: [{ yearlyDeposit: 150000 }, { yearlyDeposit: 64000, years: 20, annualRatePercent: 7.9 }],
+    },
+    {
+      title: 'A year’s interest, with a deposit by the 5th of each month',
+      when: { depositTiming: 'monthly-by-5th' },
+      lines: ['new = B + D + I', 'I = (B + D × 6.5 ÷ 12) × R ÷ 100'],
+      where: { new: 'the balance at the end of the year', I: 'the interest for the year', B: 'the balance at the start of the year', D: 'the amount paid in over the year, in twelve equal parts', R: 'the interest rate in percent a year' },
+      assumes: [
+        'Each month’s interest is on the lowest balance from the 5th to the month end, and the year’s interest is added at the year end.',
+        'The twelve deposits earn 12, 11, and so on down to 1 month of interest: 6.5 months each on average.',
+      ],
+      inputs: { B: 'data:yearly.0.balance', D: 'yearlyDeposit', R: 'annualRatePercent' },
+      results: { new: 'yearly.1.balance', I: 'yearly.1.interest' },
+      within: 0.005,
+      cases: [{ yearlyDeposit: 120000, depositTiming: 'monthly-by-5th' }, { yearlyDeposit: 60000, depositTiming: 'monthly-by-5th', years: 20, annualRatePercent: 7.9 }],
+    },
+  ],
   params: {
     yearlyDeposit: numParam('Amount paid in each financial year: from ₹500 to ₹1,50,000.'),
     years: numParam('Years: 15 for the full term, or 20, 25 and so on with five-year extensions.', 15),
@@ -83,6 +130,42 @@ export const ppfCalculator: Engine = {
 
 export const epfCalculator: Engine = {
   id: 'india-epf',
+  formula: [
+    {
+      title: 'Contributions, with no pay rise',
+      lines: ['own = 12 × Y × round(B × e ÷ 100)', 'employer = 12 × Y × round(B × 12 ÷ 100) − EPS', 'EPS = 12 × Y × round(min(B, 15000) × 8.33 ÷ 100)', 'Y = r − a'],
+      where: {
+        own: 'what you pay in until retirement', employer: 'what the employer pays into the EPF until retirement', EPS: 'what the employer pays into the pension scheme instead',
+        B: 'the basic pay plus dearness allowance for a month', e: 'your contribution in percent of that pay', Y: 'the years until retirement', r: 'the retirement age', a: 'the age now',
+      },
+      assumes: [
+        'Each month’s contribution is rounded to the rupee.',
+        'Of the employer’s 12%, 8.33% of pay up to ₹15,000 a month goes to the pension scheme (EPS) and is not part of the EPF balance.',
+        'With a yearly pay rise, each year’s contributions follow that year’s pay.',
+      ],
+      inputs: { B: 'monthlyBasic', e: 'employeePercent', r: 'retirementAge', a: 'currentAge' },
+      results: { own: 'yourContributions', employer: 'employerContributions', EPS: 'toPensionSchemeEps' },
+      cases: [{ monthlyBasic: 30000, currentAge: 30, retirementAge: 32 }, { monthlyBasic: 12400, currentAge: 41, employeePercent: 15 }],
+      covers: (args) => args.salaryIncreasePercent === 0,
+    },
+    {
+      title: 'The balance after the first year',
+      lines: ['balance = S + 12 × c + (12 × S + 66 × c) × R ÷ 1200', 'c = round(B × e ÷ 100) + round(B × 12 ÷ 100) − round(min(B, 15000) × 8.33 ÷ 100)'],
+      where: {
+        balance: 'the EPF balance after one year', S: 'the EPF balance now', c: 'what goes into the EPF each month, from you and the employer together',
+        R: 'the EPF interest rate in percent a year', B: 'the basic pay plus dearness allowance for a month', e: 'your contribution in percent of that pay',
+      },
+      assumes: [
+        'A month’s interest is its opening balance times R ÷ 1200, and the twelve are added at the year end.',
+        'Over a year the twelve opening balances add up to 12 × S + 66 × c.',
+        'Each later year is worked out the same way from the balance before it.',
+      ],
+      inputs: { S: 'currentBalance', R: 'annualRatePercent', B: 'monthlyBasic', e: 'employeePercent' },
+      results: { balance: 'yearly.0.balance' },
+      within: 0.005,
+      cases: [{ monthlyBasic: 30000, currentAge: 30, retirementAge: 32 }, { monthlyBasic: 12400, currentAge: 41, employeePercent: 15, currentBalance: 285000, annualRatePercent: 8.1 }],
+    },
+  ],
   params: {
     monthlyBasic: numParam('Basic pay plus dearness allowance per month.'),
     currentAge: numParam('Your age now, in whole years.'),
@@ -141,6 +224,34 @@ export const epfCalculator: Engine = {
 
 export const gratuityCalculator: Engine = {
   id: 'india-gratuity',
+  formula: [
+    {
+      title: 'Employer covered by the Payment of Gratuity Act',
+      when: { coveredByAct: true },
+      lines: ['G = S × 15 ÷ 26 × n', 'exempt = min(G, 2000000)'],
+      where: { G: 'the gratuity', exempt: 'the part of it that is free of tax', S: 'the last monthly basic pay plus dearness allowance', n: 'the years of service counted' },
+      assumes: [
+        'The Payment of Gratuity Act, 1972 gives 15 days of pay for each year, with a month counted as 26 working days.',
+        'A part year of more than six months counts as a full year.',
+        'Up to ₹20,00,000 of gratuity is tax-free for a private sector employee.',
+      ],
+      inputs: { S: 'monthlySalary', n: 'data:yearsCounted' },
+      results: { G: 'gratuity', exempt: 'taxExempt' },
+      within: 0.005,
+      cases: [{ monthlySalary: 60000, years: 10, months: 7 }, { monthlySalary: 400000, years: 25 }, { monthlySalary: 38500, years: 7, months: 4 }],
+    },
+    {
+      title: 'Employer not covered by the Act',
+      when: { coveredByAct: false },
+      lines: ['G = S × 15 ÷ 30 × Y'],
+      where: { G: 'the gratuity', S: 'the last monthly basic pay plus dearness allowance', Y: 'the completed years of service' },
+      assumes: ['The usual basis is 15 days of pay for each completed year, with a month counted as 30 days.'],
+      inputs: { S: 'monthlySalary', Y: 'years' },
+      results: { G: 'gratuity' },
+      within: 0.005,
+      cases: [{ monthlySalary: 60000, years: 10, months: 7, coveredByAct: false }, { monthlySalary: 38500, years: 7, coveredByAct: false }],
+    },
+  ],
   params: {
     monthlySalary: numParam('Last drawn monthly basic pay plus dearness allowance.'),
     years: numParam('Completed years of service.'),
@@ -173,6 +284,33 @@ export const gratuityCalculator: Engine = {
 
 export const hraCalculator: Engine = {
   id: 'india-hra',
+  formula: [
+    {
+      title: 'In a metro city',
+      when: { city: 'metro' },
+      lines: ['exempt = min(H, max(0, R − 0.1 × S), 0.5 × S)', 'taxable = H − exempt'],
+      where: { exempt: 'the part of the allowance that is free of tax', taxable: 'the part that is taxed', H: 'the house rent allowance received', R: 'the rent paid', S: 'the basic pay plus dearness allowance' },
+      assumes: [
+        'The exempt part is the least of three amounts: the allowance, the rent above 10% of salary, and 50% of salary.',
+        'All three figures are for the same period, and the exemption is in the old tax regime only.',
+      ],
+      inputs: { H: 'hraReceived', R: 'rentPaid', S: 'basicSalary' },
+      results: { exempt: 'exemptHra', taxable: 'taxableHra' },
+      within: 0.005,
+      cases: [{ basicSalary: 600000, hraReceived: 240000, rentPaid: 216000, city: 'metro' }, { basicSalary: 480000, hraReceived: 150000, rentPaid: 300000, city: 'metro' }, { basicSalary: 900000, hraReceived: 500000, rentPaid: 660000, city: 'metro' }],
+    },
+    {
+      title: 'In any other city',
+      when: { city: 'non-metro' },
+      lines: ['exempt = min(H, max(0, R − 0.1 × S), 0.4 × S)', 'taxable = H − exempt'],
+      where: { exempt: 'the part of the allowance that is free of tax', taxable: 'the part that is taxed', H: 'the house rent allowance received', R: 'the rent paid', S: 'the basic pay plus dearness allowance' },
+      assumes: ['The exempt part is the least of three amounts: the allowance, the rent above 10% of salary, and 40% of salary.'],
+      inputs: { H: 'hraReceived', R: 'rentPaid', S: 'basicSalary' },
+      results: { exempt: 'exemptHra', taxable: 'taxableHra' },
+      within: 0.005,
+      cases: [{ basicSalary: 600000, hraReceived: 180000, rentPaid: 360000 }, { basicSalary: 480000, hraReceived: 150000, rentPaid: 120000 }, { basicSalary: 900000, hraReceived: 500000, rentPaid: 660000 }],
+    },
+  ],
   params: {
     basicSalary: numParam('Basic pay plus dearness allowance (if it counts for retirement benefits) for the period.'),
     hraReceived: numParam('House rent allowance received for the same period.'),

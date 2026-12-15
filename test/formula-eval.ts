@@ -1,7 +1,7 @@
 // Evaluates a formula exactly as a page writes it, for the tests that hold the formulas to the tools
 // (test/formulas.test.ts, test/conversions.test.ts). It reads what Formula in src/registry.ts allows and nothing
-// else: + − × ÷ ^ and brackets, ² and ³, |x| for a size, √( ), the named functions below, π, and letters that stand for a number
-// or a list of numbers. Multiplication is always written, but for a number straight before π (2π, 50π/9).
+// else: + − × ÷ ^ and brackets, ² and ³, n! for a factorial, |x| for a size, √( ), the named functions below, π, and letters
+// that stand for a number or a list of numbers. Multiplication is always written, but for a number straight before π (2π, 50π/9).
 // A sum, product or power of a list and a number is worked out for each item of the list; Σ( ) adds a list up.
 
 export type Value = number | number[];
@@ -30,7 +30,7 @@ function tokens(text: string): Token[] {
     const name = NAME.exec(rest);
     if (name) { out.push({ kind: 'name', name: name[0].normalize('NFC') }); rest = rest.slice(name[0].length); continue; }
     const op = rest[0]!;
-    if (!'+−-×*·÷/^(),²³|'.includes(op)) throw new Error(`a formula cannot hold "${op}" (in "${text}")`);
+    if (!'+−-×*·÷/^(),²³|!'.includes(op)) throw new Error(`a formula cannot hold "${op}" (in "${text}")`);
     out.push({ kind: 'op', op: SAME[op] ?? op });
     rest = rest.slice(1);
   }
@@ -51,6 +51,23 @@ const single = (values: Value[], name: string): Value => {
   return values[0]!;
 };
 
+/** n!: the whole numbers from 1 to n multiplied together, for a whole n of 0 or more. */
+const factorial = (n: number): number => {
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${n}! is not defined: a factorial is of a whole number, 0 or more`);
+  let product = 1;
+  for (let k = 2; k <= n; k += 1) product *= k;
+  return product;
+};
+
+/**
+ * A formula means exact numbers, and a double can be a hair off a whole one: 0.3 ÷ 0.1 is 2.9999999999999996, and
+ * 5 × 4 × 1.1 ÷ 2.2 is 10.000000000000002. floor( ), ceil( ) and trunc( ) take a value within a million-millionth
+ * of a whole number as that number, as the tools do when they count whole tiles or boxes.
+ */
+const whole = (x: number): number => (Math.abs(x - Math.round(x)) <= 1e-12 * Math.max(1, Math.abs(x)) ? Math.round(x) : x);
+const floor = (x: number): number => Math.floor(whole(x));
+const ceil = (x: number): number => Math.ceil(whole(x));
+
 const FUNCTIONS: Record<string, (values: Value[]) => Value> = {
   '√': (v) => one(single(v, '√'), Math.sqrt),
   'Σ': (v) => flat(v).reduce((sum, x) => sum + x, 0),
@@ -64,9 +81,12 @@ const FUNCTIONS: Record<string, (values: Value[]) => Value> = {
   sin: (v) => one(single(v, 'sin'), Math.sin),
   cos: (v) => one(single(v, 'cos'), Math.cos),
   tan: (v) => one(single(v, 'tan'), Math.tan),
+  asin: (v) => one(single(v, 'asin'), Math.asin),
+  acos: (v) => one(single(v, 'acos'), Math.acos),
   atan: (v) => one(single(v, 'atan'), Math.atan),
-  floor: (v) => one(single(v, 'floor'), Math.floor),
-  ceil: (v) => one(single(v, 'ceil'), Math.ceil),
+  floor: (v) => one(single(v, 'floor'), floor),
+  ceil: (v) => one(single(v, 'ceil'), ceil),
+  trunc: (v) => one(single(v, 'trunc'), (x) => (x < 0 ? ceil(x) : floor(x))),
   round: (v) => one(single(v, 'round'), Math.round),
 };
 const CONSTANTS: Record<string, number> = { π: Math.PI };
@@ -115,6 +135,7 @@ export function evaluate(expression: string, values: Record<string, Value> = {})
     for (;;) {
       if (peek('²')) { at += 1; base = one(base, (x) => x * x); }
       else if (peek('³')) { at += 1; base = one(base, (x) => x * x * x); }
+      else if (peek('!')) { at += 1; base = one(base, factorial); }
       else break;
     }
     if (peek('^')) { at += 1; return each(base, signed(), (x, y) => x ** y); }

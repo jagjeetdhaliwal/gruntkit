@@ -207,6 +207,18 @@ function readPoint(text: string, name: string): Q[] {
 
 export const distanceMidpoint: Engine = {
   id: 'calc-distance-midpoint',
+  formula: {
+    lines: ['d = √(Σ((b − a)²))'],
+    where: { d: 'the distance between the two points', a: 'the coordinates of the first point', b: 'the coordinates of the second point, in the same order' },
+    assumes: [
+      'Each coordinate of the first point is taken from the same coordinate of the second, the differences are squared, and the squares are added up.',
+      'For two points on a plane that is d = √((x₂ − x₁)² + (y₂ − y₁)²).',
+      'The midpoint is half the sum of the two points, one coordinate at a time.',
+    ],
+    inputs: { a: 'a', b: 'b' },
+    results: { d: 'distance.value' },
+    cases: [{ a: '1, 2', b: '5, 8' }, { a: '0, 0', b: '3, 4' }, { a: '-2, 5', b: '6, 1' }, { a: '1, 2, 3', b: '4, 6, 8' }, { a: '0.5, 1.5', b: '3, -2' }],
+  },
   params: {
     a: { type: 'string', required: true, description: 'First point as "x, y" or "x, y, z", such as "1, 2" or "(-3, 4.5)".' },
     b: { type: 'string', required: true, description: 'Second point, written the same way.' },
@@ -376,8 +388,65 @@ function triangleSvg(s: Solved, caption = ''): string {
   ].join('');
 }
 
+/** True when exactly the measurements named in `keys` ("abC") are given. */
+const givenOnly = (args: Record<string, unknown>, keys: string): boolean => ['a', 'b', 'c', 'A', 'B', 'C'].every((key) => (args[key] !== undefined) === keys.includes(key));
+
 export const triangle: Engine = {
   id: 'calc-triangle',
+  formula: [
+    {
+      title: 'From three sides (the law of cosines)',
+      lines: ['A = acos((b² + c² − a²) ÷ (2 × b × c)) × 180 ÷ π', 'B = acos((a² + c² − b²) ÷ (2 × a × c)) × 180 ÷ π', 'C = 180 − A − B'],
+      where: { A: 'the angle opposite side a, in degrees', B: 'the angle opposite side b, in degrees', C: 'the angle opposite side c, in degrees', a: 'one side', b: 'another side', c: 'the third side' },
+      assumes: ['Each side must be shorter than the other two together, or the three make no triangle.', 'Here acos gives an angle in radians, which × 180 ÷ π turns into degrees.'],
+      inputs: { a: 'a', b: 'b', c: 'c' },
+      results: { A: 'A', B: 'B', C: 'C' },
+      cases: [{ a: 3, b: 4, c: 5 }, { a: 7, b: 10, c: 12.5 }],
+      covers: (args) => givenOnly(args, 'abc'),
+    },
+    {
+      title: 'From two sides and the angle between them (the law of cosines)',
+      lines: ['c = √(a² + b² − 2 × a × b × cos(C × π ÷ 180))', 'A = acos((b² + c² − a²) ÷ (2 × b × c)) × 180 ÷ π', 'B = 180 − A − C'],
+      where: { c: 'the side opposite the known angle', A: 'the angle opposite side a, in degrees', B: 'the angle opposite side b, in degrees', a: 'one known side', b: 'the other known side', C: 'the angle between them, in degrees' },
+      assumes: ['The same rule holds whichever two sides and the angle between them are known.', 'Here cos takes an angle in radians, which is why degrees are first multiplied by π ÷ 180.'],
+      inputs: { a: 'a', b: 'b', C: 'C' },
+      results: { c: 'c', A: 'A', B: 'B' },
+      cases: [{ a: 7, b: 10, C: 60 }, { a: 4.5, b: 3, C: 112 }],
+      covers: (args) => givenOnly(args, 'abC'),
+    },
+    {
+      title: 'From two angles and a side (the law of sines)',
+      lines: ['C = 180 − A − B', 'a = c × sin(A × π ÷ 180) ÷ sin(C × π ÷ 180)', 'b = c × sin(B × π ÷ 180) ÷ sin(C × π ÷ 180)'],
+      where: { C: 'the third angle, in degrees', a: 'the side opposite angle A', b: 'the side opposite angle B', A: 'one known angle, in degrees', B: 'the other known angle, in degrees', c: 'the known side, here the one opposite angle C' },
+      assumes: ['The angles of a triangle add up to 180°.', 'Whichever side is known, each side divided by the sine of the angle opposite it gives the same number.'],
+      inputs: { A: 'A', B: 'B', c: 'c' },
+      results: { C: 'C', a: 'a', b: 'b' },
+      cases: [{ A: 40, B: 60, c: 10 }, { A: 25, B: 110, c: 6.4 }],
+      covers: (args) => givenOnly(args, 'ABc'),
+    },
+    {
+      title: 'From two sides and an angle opposite one of them (the law of sines)',
+      lines: ['B = asin(b × sin(A × π ÷ 180) ÷ a) × 180 ÷ π', 'C = 180 − A − B', 'c = a × sin(C × π ÷ 180) ÷ sin(A × π ÷ 180)'],
+      where: { B: 'the angle opposite side b, in degrees', C: 'the third angle, in degrees', c: 'the third side', a: 'the side opposite the known angle', b: 'the other known side', A: 'the known angle, in degrees' },
+      assumes: ['Two triangles can fit these measurements: the second has 180° − B in place of B, and both are given when it does.', 'When b × sin A is more than a, no triangle fits.'],
+      inputs: { a: 'a', b: 'b', A: 'A' },
+      results: { B: 'B', C: 'C', c: 'c' },
+      cases: [{ a: 6, b: 8, A: 35 }, { a: 12, b: 7, A: 50 }],
+      covers: (args) => givenOnly(args, 'abA'),
+    },
+    {
+      title: 'Area, perimeter and circles of the solved triangle',
+      lines: ['area = b × c × sin(A × π ÷ 180) ÷ 2', 'perimeter = a + b + c', 'r = 2 × area ÷ perimeter', 'R = a ÷ (2 × sin(A × π ÷ 180))'],
+      where: {
+        area: 'the area', perimeter: 'the perimeter', r: 'the radius of the circle that fits inside the triangle', R: 'the radius of the circle through its three corners',
+        a: 'the side opposite angle A', b: 'a second side', c: 'the third side', A: 'the angle between sides b and c, in degrees',
+      },
+      assumes: ['The height onto a side is twice the area divided by that side.'],
+      inputs: { a: 'data:a', b: 'data:b', c: 'data:c', A: 'data:A' },
+      results: { area: 'area', perimeter: 'perimeter', r: 'inradius', R: 'circumradius' },
+      cases: [{ a: 3, b: 4, c: 5 }, { a: 7, b: 10, C: 60 }, { A: 40, B: 60, c: 10 }, { a: 6, b: 8, A: 35 }],
+    },
+  ],
   params: {
     a: { ...optNum('Side a, opposite angle A.'), label: 'Side a' },
     b: { ...optNum('Side b, opposite angle B.'), label: 'Side b' },

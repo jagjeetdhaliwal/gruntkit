@@ -164,6 +164,19 @@ export const youtubeChapters: Engine = {
 
 export const engagementRate: Engine = {
   id: 'engagement-rate',
+  formula: {
+    lines: ['rate = each ÷ audience × 100', 'each = total ÷ posts', 'total = likes + comments + shares + saves'],
+    where: {
+      rate: 'the engagement rate in percent', each: 'the interactions on one post, on average', total: 'the interactions on all the posts',
+      audience: 'the followers, the reach or the impressions the rate is measured against', posts: 'the number of posts the counts cover',
+      likes: 'the likes or reactions', comments: 'the comments', shares: 'the shares, reposts or sends', saves: 'the saves or bookmarks',
+    },
+    assumes: ['A like, a comment, a share and a save each count as one interaction.', 'The rate and the interactions on one post are rounded to two decimal places.'],
+    inputs: { audience: 'audience', posts: 'posts', likes: 'likes', comments: 'comments', shares: 'shares', saves: 'saves' },
+    results: { rate: 'rate', each: 'perPost', total: 'interactions' },
+    within: { rate: 0.005, each: 0.005 },
+    cases: [{ likes: 1200, comments: 80, shares: 15, saves: 5, audience: 40000 }, { likes: 900, comments: 60, audience: 8000, by: 'reach', posts: 3 }, { likes: 431, comments: 27, shares: 9, saves: 44, audience: 15250, posts: 7 }],
+  },
   params: {
     likes: { type: 'number', description: 'Likes or reactions.', default: 0 },
     comments: { type: 'number', description: 'Comments.', default: 0 },

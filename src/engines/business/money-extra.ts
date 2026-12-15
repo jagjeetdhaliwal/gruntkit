@@ -90,6 +90,26 @@ function loanFigures(amount: Cents, ratePercent: number, months: number, fees: C
 
 export const loanComparison: Engine = {
   id: 'money-loan-compare',
+  formula: {
+    title: 'The monthly payment of each offer',
+    lines: ['A = P × i ÷ (1 − (1 + i)^−n)', 'B = P × j ÷ (1 − (1 + j)^−m)', 'i = Ra ÷ 100 ÷ 12', 'j = Rb ÷ 100 ÷ 12'],
+    where: {
+      A: 'the monthly payment of offer A', B: 'the monthly payment of offer B', P: 'the amount borrowed',
+      i: 'the monthly rate of offer A, as a fraction', j: 'the monthly rate of offer B, as a fraction',
+      Ra: 'the interest rate of offer A in percent a year', Rb: 'the interest rate of offer B in percent a year',
+      n: 'the term of offer A in months', m: 'the term of offer B in months',
+    },
+    assumes: [
+      'Each payment is rounded to the cent, and the last one clears whatever is left.',
+      'An offer’s total cost is all its interest plus its fees, and the offer with the lower total cost is the cheaper one.',
+      'With no interest (a rate of 0) the payment is P divided by the months.',
+    ],
+    inputs: { P: 'amount', Ra: 'rateA', Rb: 'rateB', n: 'monthsA', m: 'monthsB' },
+    results: { A: 'a.monthlyPayment', B: 'b.monthlyPayment' },
+    within: 0.005,
+    cases: [{ amount: 20000, rateA: 6.9, monthsA: 60, rateB: 5.9, monthsB: 60, feesB: 800 }, { amount: 8500, rateA: 9.4, monthsA: 36, rateB: 11.2, monthsB: 24 }],
+    covers: (args) => args.rateA > 0 && args.rateB > 0,
+  },
   params: {
     amount: numParam('Amount to borrow, the same for both offers.'),
     rateA: numParam('Offer A: yearly interest rate in percent.'),
@@ -144,6 +164,26 @@ const GROUPED_LINE = /^[$£€₹¥]?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d
 
 export const cashCounter: Engine = {
   id: 'money-cash-count',
+  formula: [
+    {
+      lines: ['total = Σ(v × n)', 'pieces = Σ(n)'],
+      where: { total: 'the cash counted', pieces: 'the number of notes and coins', v: 'the value of each denomination', n: 'how many there are of each' },
+      inputs: { v: 'data:breakdown.*.denomination', n: 'data:breakdown.*.count' },
+      results: { total: 'total', pieces: 'pieces' },
+      within: { total: 0.0005 },
+      cases: [{ counts: '20 x 12\n10 x 7\n5 x 4\n1 x 9\n0.2 x 13', currency: 'GBP' }, { counts: '50 x 3\n20 x 18\n1 x 42\n0.25 x 31' }, { counts: '100, 4\n5, 9' }, { counts: '10 x 25\n0.5 x 17\n0.05 x 60' }],
+    },
+    {
+      title: 'Against the amount expected',
+      lines: ['difference = Σ(v × n) − E'],
+      where: { difference: 'how far the count is over the amount expected, or short of it when negative', v: 'the value of each denomination', n: 'how many there are of each', E: 'what the till should hold' },
+      inputs: { v: 'data:breakdown.*.denomination', n: 'data:breakdown.*.count', E: 'expected' },
+      results: { difference: 'difference' },
+      within: 0.0005,
+      cases: [{ counts: '20 x 12\n10 x 7\n5 x 4\n1 x 9\n0.2 x 13', currency: 'GBP', expected: 340 }, { counts: '50 x 3\n20 x 18\n1 x 42\n0.25 x 31', expected: 560 }],
+      covers: (args) => args.expected !== undefined,
+    },
+  ],
   params: {
     counts: { type: 'text', required: true, description: 'One denomination per line with how many: "20 x 12" or "20, 12" (twelve 20s), "0.25 x 40". Write thousands as 10000, or as "10,000 x 2" with an x.' },
     currency: { type: 'enum', values: ['any', ...Object.keys(DENOMINATIONS)], default: 'any', description: 'Check the denominations against a currency\'s notes and coins (and print them with its decimals: none for JPY, 3 for BHD and KWD), or any to accept every value down to 0.001.' },
@@ -198,6 +238,24 @@ export const cashCounter: Engine = {
 
 export const cryptoProfit: Engine = {
   id: 'money-crypto-profit',
+  formula: {
+    title: 'From a number of coins',
+    lines: ['profit = proceeds − cost', 'cost = q × B × (1 + f ÷ 100)', 'proceeds = q × S × (1 − g ÷ 100)', 'ROI = profit ÷ cost × 100', 'even = cost ÷ (q × (1 − g ÷ 100))'],
+    where: {
+      profit: 'the profit, or the loss when negative', cost: 'what the coins cost, the buy fee included', proceeds: 'what the sale brings in after the sell fee',
+      ROI: 'the return in percent of the cost', even: 'the sale price at which the proceeds equal the cost',
+      q: 'the number of coins', B: 'the price of one coin when bought', S: 'the price of one coin when sold', f: 'the fee on the buy in percent', g: 'the fee on the sale in percent',
+    },
+    assumes: [
+      'Given an amount spent instead, the buy fee comes out of that amount and what is left ÷ B is the number of coins.',
+      'Each amount is rounded to the cent and the return to two decimal places; tax is left out.',
+    ],
+    inputs: { q: 'quantity', B: 'buyPrice', S: 'sellPrice', f: 'buyFeePercent', g: 'sellFeePercent' },
+    results: { profit: 'profit', cost: 'totalCost', proceeds: 'proceeds', ROI: 'roiPercent', even: 'breakEvenPrice' },
+    within: 0.005,
+    cases: [{ buyPrice: 2500, sellPrice: 2100, quantity: 1.5 }, { buyPrice: 40000, sellPrice: 50000, quantity: 0.25, buyFeePercent: 0.5, sellFeePercent: 0.5 }, { buyPrice: 120, sellPrice: 186, quantity: 40, buyFeePercent: 1, sellFeePercent: 1 }],
+    covers: (args) => args.quantity !== undefined,
+  },
   params: {
     buyPrice: numParam('Price of one coin when bought.'),
     sellPrice: numParam('Price of one coin when sold (or now).'),

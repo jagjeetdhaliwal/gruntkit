@@ -176,11 +176,23 @@ export const average: Engine = {
 
 export const weightedAverage: Engine = {
   id: 'calc-weighted-average',
+  formula: {
+    lines: ['mean = Σ(x × w) ÷ Σ(w)'],
+    where: { mean: 'the weighted average', x: 'the values', w: 'the weight of each value, in the same order' },
+    assumes: [
+      'Each value is multiplied by its own weight, the products are added up, and the total is divided by the sum of the weights.',
+      'Only the sizes of the weights against each other count, so they need not add up to 1 or to 100%.',
+    ],
+    inputs: { x: 'data:values', w: 'data:weights' },
+    results: { mean: 'weightedAverage' },
+    cases: [{ input: '90, 0.3\n80, 0.7' }, { input: '4 3\n2 1' }, { input: '85, 40%\n70, 35%\n92, 25%' }, { input: '12.5 2\n9 5\n15.25 3' }],
+  },
   params: { input: { type: 'text', description: 'One "value, weight" pair per line (comma, space or tab between them), for example "90, 0.3" or "90, 30%".', required: true } },
   run({ input }) {
     const lines: string[] = input.split(/\r\n|\r|\n/).map((line: string) => line.trim()).filter(Boolean);
     need(lines.length > 0, 'Give at least one line with a value and its weight, for example "90, 0.3"');
     let weighted = 0, total = 0;
+    const values: number[] = [], weights: number[] = [];
     // Weights only count relative to each other, so "30%" is read as 30; mixing 30% with 0.7 would not add up.
     const percents = new Set<boolean>();
     for (const [i, line] of lines.entries()) {
@@ -194,9 +206,12 @@ export const weightedAverage: Engine = {
       need(weight >= 0, `Line ${i + 1}: the weight must be 0 or greater`);
       weighted += value * weight;
       total += weight;
+      values.push(value);
+      weights.push(weight);
     }
     need(total > 0, 'The weights must add up to more than 0');
-    return out({ weightedAverage: clean(weighted / total), totalWeight: clean(total), weightedSum: clean(weighted), count: lines.length });
+    // The values and weights as they were read are in the data only: the text above them already is the input.
+    return out({ weightedAverage: clean(weighted / total), totalWeight: clean(total), weightedSum: clean(weighted), count: lines.length, values, weights }, { values: null, weights: null });
   },
 };
 
@@ -216,6 +231,32 @@ function exactPower(base: Q, n: number): number | string | undefined {
 
 export const exponent: Engine = {
   id: 'calc-exponent',
+  formula: [
+    {
+      title: 'A power',
+      when: { operation: 'power' },
+      lines: ['y = b^n'],
+      where: { y: 'b raised to the power n', b: 'the base', n: 'the exponent' },
+      assumes: [
+        'A negative exponent gives 1 ÷ b^−n, and an exponent of one half gives the square root of b.',
+        'A negative base with an exponent that is not a whole number has no real result.',
+      ],
+      inputs: { b: 'base', n: 'exponent' },
+      results: { y: 'result' },
+      cases: [{ base: 2, exponent: 10 }, { base: 1.5, exponent: 4 }, { base: 7, exponent: -2 }, { base: 9, exponent: 0.5 }],
+    },
+    {
+      title: 'A root',
+      when: { operation: 'root' },
+      lines: ['y = b^(1 ÷ n)'],
+      where: { y: 'the n-th root of b: the number that gives b when raised to the power n', b: 'the number to take the root of', n: 'the degree of the root: 2 for a square root, 3 for a cube root' },
+      assumes: ['A negative number has a real root only when the degree is an odd whole number, and that root is negative.'],
+      inputs: { b: 'base', n: 'exponent' },
+      results: { y: 'result' },
+      cases: [{ base: 15625, exponent: 3, operation: 'root' }, { base: 2, exponent: 2, operation: 'root' }, { base: 81, exponent: 4, operation: 'root' }],
+      covers: (args) => args.base >= 0,
+    },
+  ],
   params: {
     base: num('The base (for a root, the number to take the root of).'),
     exponent: num('The exponent (for a root, the degree: 2 for square root, 3 for cube root).'),
@@ -253,6 +294,15 @@ const MAX_FACTORIAL = 10000;
 
 export const factorial: Engine = {
   id: 'calc-factorial',
+  formula: {
+    lines: ['F = n × (n − 1)!'],
+    where: { F: 'n!, the factorial of n: every whole number from 1 to n multiplied together', n: 'a whole number, 1 or more' },
+    assumes: ['The factorial of 0 is 1.', 'Every digit of the result is given, however long it is.'],
+    inputs: { n: 'n' },
+    results: { F: 'factorial' },
+    cases: [{ n: 5 }, { n: 12 }, { n: 20 }, { n: 25 }],
+    covers: (args) => args.n >= 1,
+  },
   params: { n: num(`A whole number from 0 to ${MAX_FACTORIAL}.`) },
   run({ n }) {
     need(Number.isInteger(n) && n >= 0 && n <= MAX_FACTORIAL, `"n" must be a whole number from 0 to ${MAX_FACTORIAL}`);
@@ -362,6 +412,21 @@ function unscale(n: bigint, places: number): number | string {
 
 export const modulo: Engine = {
   id: 'calc-modulo',
+  formula: {
+    lines: ['r = a − b × q', 'q = trunc(a ÷ b)', 'floored = a − b × floor(a ÷ b)', 'euclid = a − |b| × floor(a ÷ |b|)'],
+    where: {
+      r: 'the remainder with the sign of a, as C, Java and JavaScript give it', q: 'the quotient: a ÷ b with its fraction dropped',
+      floored: 'the remainder with the sign of b, as Python gives it', euclid: 'the remainder that is never negative',
+      a: 'the dividend', b: 'the divisor, which must not be 0',
+    },
+    assumes: [
+      'When a and b are both positive, all three remainders are the same.',
+      'Here trunc drops the fraction, so trunc(−2.3) is −2, and floor rounds down to a whole number, so floor(−2.3) is −3.',
+    ],
+    inputs: { a: 'a', b: 'b' },
+    results: { r: 'remainder', q: 'quotient', floored: 'flooredRemainder', euclid: 'euclideanRemainder' },
+    cases: [{ a: '17', b: '5' }, { a: '-7', b: '3' }, { a: '7', b: '-3' }, { a: '-22', b: '-6' }, { a: '0.3', b: '0.1' }, { a: '-7.5', b: '2' }],
+  },
   params: {
     a: { type: 'string', description: 'The dividend. Whole and decimal numbers written in digits (such as 17 or 0.3) are computed exactly; exponent notation uses floating point.', required: true },
     b: { type: 'string', description: 'The divisor (modulus); must not be 0.', required: true },
@@ -542,6 +607,18 @@ export const fraction: Engine = {
 
 export const ruleOf72: Engine = {
   id: 'calc-rule-of-72',
+  formula: {
+    lines: ['t = 72 ÷ R', 'exact = ln(2) ÷ ln(1 + R ÷ 100)'],
+    where: { t: 'the periods it takes to double, by the rule of 72', exact: 'the periods it takes to double, worked out exactly', R: 'the growth or interest rate for one period, in percent' },
+    assumes: [
+      'Growth is compounded once a period, at the same rate every period.',
+      'The rule of 72 is a shortcut: it is closest near 8% and drifts off as the rate moves away from that.',
+      'Here ln is the natural logarithm, the one to the base e.',
+    ],
+    inputs: { R: 'ratePercent' },
+    results: { t: 'periodsRuleOf72', exact: 'periodsExact' },
+    cases: [{ ratePercent: 6 }, { ratePercent: 9.5 }],
+  },
   params: { ratePercent: num('Growth or interest rate per period, in percent (for example 6).') },
   run({ ratePercent }) {
     positive('ratePercent', ratePercent);
@@ -555,6 +632,17 @@ const PHI = (1 + Math.sqrt(5)) / 2;
 
 export const goldenRatio: Engine = {
   id: 'calc-golden-ratio',
+  formula: {
+    lines: ['larger = x × φ', 'smaller = x ÷ φ', 'rest = x − smaller', 'φ = (1 + √(5)) ÷ 2'],
+    where: {
+      larger: 'the longer length that is in the golden ratio to x', smaller: 'the shorter length that x is in the golden ratio to',
+      rest: 'what is left of x when the smaller length is taken off it', φ: 'the golden ratio, about 1.618', x: 'the length or size',
+    },
+    assumes: ['Splitting x into the smaller length and the rest divides it in the golden ratio.'],
+    inputs: { x: 'value' },
+    results: { larger: 'larger', smaller: 'smaller', rest: 'remainder', φ: 'phi' },
+    cases: [{ value: 100 }, { value: 16 }, { value: 960 }],
+  },
   params: { value: num('A length or size; must be greater than 0.') },
   run({ value }) {
     positive('value', value);
@@ -564,6 +652,14 @@ export const goldenRatio: Engine = {
 
 export const grid: Engine = {
   id: 'calc-grid',
+  formula: {
+    lines: ['down = floor(x ÷ b) × b', 'up = ceil(x ÷ b) × b', 'nearest = floor(x ÷ b + 0.5) × b'],
+    where: { down: 'the grid line at or below x', up: 'the grid line at or above x', nearest: 'the closest grid line', x: 'the size in pixels', b: 'the grid step in pixels' },
+    assumes: ['Half way between two grid lines, the nearest is taken to be the upper one.', 'Here floor rounds down to a whole number and ceil rounds up.'],
+    inputs: { x: 'value', b: 'base' },
+    results: { down: 'down', up: 'up', nearest: 'nearest' },
+    cases: [{ value: 13 }, { value: 30, base: 4 }, { value: 45, base: 12 }],
+  },
   params: { value: num('A size in pixels.'), base: num('Grid step in pixels.', 8) },
   run({ value, base }) {
     positive('base', base);
@@ -593,6 +689,28 @@ function decimalOf(value: number): { digits: bigint; exp: number } {
 
 export const pxRem: Engine = {
   id: 'calc-px-rem',
+  formula: [
+    {
+      title: 'From pixels to rem',
+      when: { from: 'px' },
+      lines: ['rem = px ÷ base'],
+      where: { rem: 'the size in rem', px: 'the size in pixels', base: 'the font size in pixels that 1rem stands for' },
+      assumes: ['The base is 16 pixels, the default in every browser, unless another is given.', 'An em is worked out the same way, against the same base.'],
+      inputs: { px: 'value', base: 'base' },
+      results: { rem: 'rem' },
+      cases: [{ value: 24 }, { value: 18, base: 10 }],
+    },
+    {
+      title: 'From rem to pixels',
+      when: { from: 'rem' },
+      lines: ['px = rem × base'],
+      where: { px: 'the size in pixels', rem: 'the size in rem', base: 'the font size in pixels that 1rem stands for' },
+      assumes: ['The base is 16 pixels, the default in every browser, unless another is given.', 'An em is worked out the same way, against the same base.'],
+      inputs: { rem: 'value', base: 'base' },
+      results: { px: 'px' },
+      cases: [{ value: 1.5, from: 'rem' }, { value: 2.25, from: 'rem', base: 10 }],
+    },
+  ],
   params: {
     value: num('The size to convert.'),
     from: { type: 'enum', values: ['px', 'rem', 'em'], default: 'px', description: 'Unit of value. rem and em are both taken relative to base.' },
@@ -608,6 +726,40 @@ export const pxRem: Engine = {
 
 export const viewport: Engine = {
   id: 'calc-viewport',
+  formula: [
+    {
+      title: 'From pixels to viewport units',
+      when: { from: 'px' },
+      lines: ['vw = px ÷ W × 100', 'vh = px ÷ H × 100', 'vmin = px ÷ min(W, H) × 100', 'vmax = px ÷ max(W, H) × 100'],
+      where: {
+        vw: 'the size in vw: hundredths of the viewport’s width', vh: 'the size in vh: hundredths of the viewport’s height',
+        vmin: 'the size in vmin: hundredths of the shorter side', vmax: 'the size in vmax: hundredths of the longer side',
+        px: 'the size in pixels', W: 'the width of the viewport in pixels', H: 'the height of the viewport in pixels',
+      },
+      inputs: { px: 'value', W: 'viewportWidth', H: 'viewportHeight' },
+      results: { vw: 'vw', vh: 'vh', vmin: 'vmin', vmax: 'vmax' },
+      cases: [{ value: 375, viewportWidth: 375, viewportHeight: 812 }, { value: 96 }],
+    },
+    {
+      title: 'From vw to pixels',
+      when: { from: 'vw' },
+      lines: ['px = vw × W ÷ 100'],
+      where: { px: 'the size in pixels', vw: 'the size in vw: hundredths of the viewport’s width', W: 'the width of the viewport in pixels' },
+      assumes: ['From vmin or vmax, the shorter or the longer side of the viewport takes the place of the width.'],
+      inputs: { vw: 'value', W: 'viewportWidth' },
+      results: { px: 'px' },
+      cases: [{ value: 50, from: 'vw' }, { value: 12.5, from: 'vw', viewportWidth: 1440 }],
+    },
+    {
+      title: 'From vh to pixels',
+      when: { from: 'vh' },
+      lines: ['px = vh × H ÷ 100'],
+      where: { px: 'the size in pixels', vh: 'the size in vh: hundredths of the viewport’s height', H: 'the height of the viewport in pixels' },
+      inputs: { vh: 'value', H: 'viewportHeight' },
+      results: { px: 'px' },
+      cases: [{ value: 50, from: 'vh' }, { value: 12.5, from: 'vh', viewportHeight: 900 }],
+    },
+  ],
   params: {
     value: num('The size to convert.'),
     from: { type: 'enum', values: ['px', 'vw', 'vh', 'vmin', 'vmax'], default: 'px', description: 'Unit of value.' },

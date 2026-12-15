@@ -236,6 +236,22 @@ const RATINGS = [0.125, 0.25, 0.5, 1, 2, 3, 5, 10];
 
 export const ledResistor: Engine = {
   id: 'elec-led-resistor',
+  formula: {
+    lines: ['R = (Vs − n × Vf) ÷ (I ÷ 1000)'],
+    where: { R: 'the series resistance in ohms', Vs: 'the supply voltage in volts', n: 'the number of LEDs in series', Vf: 'the forward voltage of one LED in volts', I: 'the LED current in milliamps' },
+    assumes: [
+      'The resistor takes up the voltage the LEDs leave over, at the current chosen.',
+      'The exact value is seldom sold, so the next standard value above it (E12 and E24) is given too; it lets a little less current through.',
+    ],
+    inputs: { Vs: 'supply', n: 'ledCount', Vf: 'forwardVoltage', I: 'current' },
+    results: { R: 'resistance' },
+    cases: [{ supply: 5 }, { supply: 12, forwardVoltage: 3.2, ledCount: 3 }, { supply: 9, forwardVoltage: 2.1, current: '15' }, { supply: 24, forwardVoltage: 3.1, ledCount: 6, current: '30' }],
+    // The result is printed with an SI prefix (1.2 kΩ); the test reads it where there is none, from 1 Ω to under 1 kΩ.
+    covers: (args) => {
+      const ohms = (args.supply - args.ledCount * args.forwardVoltage) / (Number(args.current) / 1000);
+      return ohms >= 1 && ohms < 999;
+    },
+  },
   params: {
     supply: num('Supply voltage in volts.'),
     forwardVoltage: num('LED forward voltage in volts: about 2 for red, 2.1 yellow, 3 to 3.3 for blue, white and green.', 2),
@@ -304,6 +320,43 @@ function parseSize(text: string, lengthUnit: string): { area: number; label: str
 
 export const voltageDrop: Engine = {
   id: 'elec-voltage-drop',
+  formula: [
+    {
+      title: 'Single-phase and DC',
+      lines: ['drop = 2 × I × r × L', 'r = ρ × (1 + α × (T − 20)) ÷ A', 'ρ = 0.01724', 'α = 0.00393', 'percent = drop ÷ V × 100', 'load = V − drop', 'lost = drop × I'],
+      where: {
+        drop: 'the voltage lost along the cable, in volts', percent: 'the drop as a percentage of the supply voltage', load: 'the voltage left at the load', lost: 'the power lost in the cable, in watts', I: 'the load current in amps',
+        r: 'the resistance of one metre of conductor, in ohms', L: 'the one-way length of the cable in metres', V: 'the supply voltage',
+        ρ: 'the resistivity of copper at 20 °C, in Ω·mm²/m', α: 'how much the resistance of copper rises for each degree, as a fraction',
+        T: 'the temperature of the conductor in °C', A: 'the cross-section of the conductor in mm²',
+      },
+      assumes: [
+        'The current goes out along one conductor and back along the other, so the cable counts twice.',
+        'For aluminium ρ is 0.02826 and α is 0.00403.',
+        'A length in feet is turned into metres first, and an AWG size into mm².',
+      ],
+      inputs: { I: 'current', L: 'length', T: 'temperature', A: 'size', V: 'voltage' },
+      results: { drop: 'voltageDrop', percent: 'percent', load: 'voltageAtLoad', lost: 'powerLost' },
+      cases: [{ current: 16, length: 30, size: '2.5' }, { current: 32, length: 18.5, size: '6', temperature: 70 }, { current: 8, length: 12, size: '1.5', voltage: 24, system: 'dc' }],
+      covers: (args) => args.system !== 'three-phase' && args.material === 'copper' && args.lengthUnit === 'm',
+    },
+    {
+      title: 'Three-phase',
+      when: { system: 'three-phase' },
+      lines: ['drop = √(3) × I × r × L', 'r = ρ × (1 + α × (T − 20)) ÷ A', 'ρ = 0.01724', 'α = 0.00393', 'percent = drop ÷ V × 100', 'load = V − drop', 'lost = √(3) × drop × I'],
+      where: {
+        drop: 'the voltage lost along the cable, in volts', percent: 'the drop as a percentage of the supply voltage', load: 'the voltage left at the load', lost: 'the power lost in the cable, in watts', I: 'the load current in amps',
+        r: 'the resistance of one metre of conductor, in ohms', L: 'the one-way length of the cable in metres', V: 'the supply voltage',
+        ρ: 'the resistivity of copper at 20 °C, in Ω·mm²/m', α: 'how much the resistance of copper rises for each degree, as a fraction',
+        T: 'the temperature of the conductor in °C', A: 'the cross-section of the conductor in mm²',
+      },
+      assumes: ['The drop is measured between two lines of a balanced three-phase supply.', 'For aluminium ρ is 0.02826 and α is 0.00403.'],
+      inputs: { I: 'current', L: 'length', T: 'temperature', A: 'size', V: 'voltage' },
+      results: { drop: 'voltageDrop', percent: 'percent', load: 'voltageAtLoad', lost: 'powerLost' },
+      cases: [{ current: 40, length: 60, size: '10', voltage: 400, system: 'three-phase' }, { current: 63, length: 35, size: '16', voltage: 400, system: 'three-phase', temperature: 70 }],
+      covers: (args) => args.material === 'copper' && args.lengthUnit === 'm',
+    },
+  ],
   params: {
     current: num('Load current in amps.'),
     length: num('One-way cable length (the distance to the load).'),
@@ -357,6 +410,22 @@ function longRuntime(days: number): string {
 
 export const batteryLife: Engine = {
   id: 'elec-battery-life',
+  formula: {
+    lines: ['hours = C ÷ avg × u ÷ 100', 'avg = (I × a + s × (100 − a)) ÷ 100'],
+    where: {
+      hours: 'the running time in hours', C: 'the capacity of the battery', avg: 'the average draw', u: 'the share of the capacity that can be used, in percent',
+      I: 'the draw while the device is awake', a: 'the share of the time it is awake, in percent', s: 'the draw while it is asleep',
+    },
+    assumes: [
+      'The units go together: mAh with mA, Ah with A, or Wh with W.',
+      'Units that do not go together are converted first, with the battery voltage.',
+      'The battery gives its capacity at any draw, which a real one gives less of at a high draw.',
+    ],
+    inputs: { C: 'capacity', I: 'load', s: 'sleepLoad', a: 'activePercent', u: 'usablePercent' },
+    results: { hours: 'runtime', avg: 'averageLoad' },
+    cases: [{ capacity: 2000, load: 100 }, { capacity: 2400, load: 20, sleepLoad: 0.05, activePercent: 1, usablePercent: 80 }, { capacity: 50, capacityUnit: 'Wh', load: 10, loadUnit: 'W' }, { capacity: 7.2, capacityUnit: 'Ah', load: 1.5, loadUnit: 'A', usablePercent: 85 }],
+    covers: (args) => ['mAh mA', 'Ah A', 'Wh W'].includes(`${args.capacityUnit} ${args.loadUnit}`),
+  },
   params: {
     capacity: num('Battery capacity.'),
     capacityUnit: { type: 'enum', values: ['mAh', 'Ah', 'Wh'], default: 'mAh', description: 'Unit of the capacity.' },

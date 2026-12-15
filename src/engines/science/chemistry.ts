@@ -197,6 +197,45 @@ export function missingOne(values: Record<string, number | undefined>): string {
 
 export const dilution: Engine = {
   id: 'chem-dilution',
+  formula: [
+    {
+      title: 'Volume of stock to use',
+      lines: ['V₁ = C₂ × V₂ ÷ C₁', 'add = V₂ − V₁'],
+      where: { 'V₁': 'the volume of stock solution to use', add: 'the solvent to add', 'C₁': 'the concentration of the stock solution', 'C₂': 'the concentration after diluting', 'V₂': 'the final volume' },
+      assumes: ['Diluting adds solvent only, so the amount of solute stays the same: C₁ × V₁ = C₂ × V₂.', 'Both concentrations are in one unit, and both volumes in one unit.'],
+      inputs: { 'C₁': 'c1', 'C₂': 'c2', 'V₂': 'v2' },
+      results: { 'V₁': 'v1', add: 'solventToAdd' },
+      cases: [{ c1: 2, c2: 0.5, v2: 100 }, { c1: 12.1, c2: 1.5, v2: 250 }],
+      covers: (args) => args.v1 === undefined,
+    },
+    {
+      title: 'Concentration after diluting',
+      lines: ['C₂ = C₁ × V₁ ÷ V₂'],
+      where: { 'C₂': 'the concentration after diluting', 'C₁': 'the concentration of the stock solution', 'V₁': 'the volume of stock solution to use', 'V₂': 'the final volume' },
+      inputs: { 'C₁': 'c1', 'V₁': 'v1', 'V₂': 'v2' },
+      results: { 'C₂': 'c2' },
+      cases: [{ c1: 2, v1: 10, v2: 40 }, { c1: 0.85, v1: 25, v2: 500 }],
+      covers: (args) => args.c2 === undefined,
+    },
+    {
+      title: 'Final volume',
+      lines: ['V₂ = C₁ × V₁ ÷ C₂'],
+      where: { 'V₂': 'the final volume', 'C₁': 'the concentration of the stock solution', 'V₁': 'the volume of stock solution to use', 'C₂': 'the concentration after diluting' },
+      inputs: { 'C₁': 'c1', 'V₁': 'v1', 'C₂': 'c2' },
+      results: { 'V₂': 'v2' },
+      cases: [{ c1: 2, v1: 10, c2: 0.5 }, { c1: 6, v1: 7.5, c2: 0.25 }],
+      covers: (args) => args.v2 === undefined,
+    },
+    {
+      title: 'Concentration of the stock',
+      lines: ['C₁ = C₂ × V₂ ÷ V₁'],
+      where: { 'C₁': 'the concentration of the stock solution', 'V₁': 'the volume of stock solution to use', 'C₂': 'the concentration after diluting', 'V₂': 'the final volume' },
+      inputs: { 'C₂': 'c2', 'V₂': 'v2', 'V₁': 'v1' },
+      results: { 'C₁': 'c1' },
+      cases: [{ v1: 10, c2: 0.5, v2: 40 }, { v1: 2.5, c2: 0.12, v2: 100 }],
+      covers: (args) => args.c1 === undefined,
+    },
+  ],
   params: {
     c1: optNum('Concentration of the stock solution.'),
     v1: optNum('Volume of stock solution to use.'),
@@ -227,6 +266,36 @@ const VOLUME_L: Record<string, number> = { L: 1, mL: 1e-3, 'µL': 1e-6, m3: 1000
 
 export const molarity: Engine = {
   id: 'chem-molarity',
+  formula: [
+    {
+      title: 'Molarity',
+      lines: ['M = n ÷ V', 'n = m ÷ MM'],
+      where: { M: 'the molarity in moles for each litre of solution', n: 'the amount of solute in moles', V: 'the volume of the solution in litres', m: 'the mass of the solute in grams', MM: 'the molar mass of the solute in grams for each mole' },
+      assumes: ['A volume in another unit is turned into litres first.', 'Given the formula of the solute instead of its molar mass, the molar mass is added up from standard atomic weights.'],
+      inputs: { m: 'mass', MM: 'molarMass', V: 'volume' },
+      results: { M: 'molarity', n: 'moles' },
+      cases: [{ mass: 5.844, volume: 1, volumeUnit: 'L', molarMass: 58.44 }, { mass: 12.5, volume: 0.25, volumeUnit: 'L', molarMass: 180.156 }],
+      covers: (args) => args.molarity === undefined && args.volumeUnit === 'L' && args.formula === '',
+    },
+    {
+      title: 'Mass of solute',
+      lines: ['m = M × V × MM'],
+      where: { m: 'the mass of the solute in grams', M: 'the molarity in moles for each litre', V: 'the volume of the solution in litres', MM: 'the molar mass of the solute in grams for each mole' },
+      inputs: { M: 'molarity', V: 'volume', MM: 'molarMass' },
+      results: { m: 'mass' },
+      cases: [{ molarity: 0.1, volume: 0.25, volumeUnit: 'L', molarMass: 58.44 }, { molarity: 1.5, volume: 2, volumeUnit: 'L', molarMass: 40 }],
+      covers: (args) => args.mass === undefined && args.volumeUnit === 'L' && args.formula === '',
+    },
+    {
+      title: 'Volume of solution',
+      lines: ['V = m ÷ MM ÷ M'],
+      where: { V: 'the volume of the solution in litres', m: 'the mass of the solute in grams', MM: 'the molar mass of the solute in grams for each mole', M: 'the molarity in moles for each litre' },
+      inputs: { m: 'mass', MM: 'molarMass', M: 'molarity' },
+      results: { V: 'volume' },
+      cases: [{ mass: 5.844, molarity: 0.1, volumeUnit: 'L', molarMass: 58.44 }, { mass: 20, molarity: 0.75, volumeUnit: 'L', molarMass: 98.079 }],
+      covers: (args) => args.volume === undefined && args.volumeUnit === 'L' && args.formula === '',
+    },
+  ],
   params: {
     molarity: optNum('Concentration in mol/L (M).'),
     mass: optNum('Mass of solute in grams.'),
@@ -270,6 +339,49 @@ const fromKelvin = (k: number, unit: string) => (unit === 'C' ? k - 273.15 : uni
 
 export const idealGas: Engine = {
   id: 'chem-ideal-gas',
+  formula: [
+    {
+      title: 'Pressure',
+      lines: ['P = n × R × T ÷ V', 'R = 8.31446261815324'],
+      where: { P: 'the pressure in kilopascals', V: 'the volume in litres', n: 'the amount of gas in moles', T: 'the temperature in kelvin', R: 'the molar gas constant, in joules for each mole and kelvin' },
+      assumes: [
+        'The gas is ideal: its molecules take up no room and do not pull on each other.',
+        'The gas constant is the exact SI value, 8.31446261815324 J/(mol·K).',
+        'Kilopascals times litres give joules, so those units go in as they are; other units, and °C or °F, are converted first.',
+      ],
+      inputs: { n: 'moles', T: 'temperature', V: 'volume' },
+      results: { P: 'pressure' },
+      cases: [{ volume: 22.4, moles: 1, temperature: 273.15 }, { volume: 5, moles: 0.35, temperature: 310 }],
+      covers: (args) => args.pressure === undefined && args.pressureUnit === 'kPa' && args.volumeUnit === 'L' && args.temperatureUnit === 'K',
+    },
+    {
+      title: 'Volume',
+      lines: ['V = n × R × T ÷ P', 'R = 8.31446261815324'],
+      where: { V: 'the volume in litres', P: 'the pressure in kilopascals', n: 'the amount of gas in moles', T: 'the temperature in kelvin', R: 'the molar gas constant, in joules for each mole and kelvin' },
+      inputs: { n: 'moles', T: 'temperature', P: 'pressure' },
+      results: { V: 'volume' },
+      cases: [{ pressure: 101.325, moles: 1, temperature: 273.15 }, { pressure: 250, moles: 2.4, temperature: 298.15 }],
+      covers: (args) => args.volume === undefined && args.pressureUnit === 'kPa' && args.volumeUnit === 'L' && args.temperatureUnit === 'K',
+    },
+    {
+      title: 'Amount of gas',
+      lines: ['n = P × V ÷ (R × T)', 'R = 8.31446261815324'],
+      where: { n: 'the amount of gas in moles', P: 'the pressure in kilopascals', V: 'the volume in litres', T: 'the temperature in kelvin', R: 'the molar gas constant, in joules for each mole and kelvin' },
+      inputs: { P: 'pressure', V: 'volume', T: 'temperature' },
+      results: { n: 'moles' },
+      cases: [{ pressure: 100, volume: 10, temperature: 298.15 }, { pressure: 210, volume: 47, temperature: 291 }],
+      covers: (args) => args.moles === undefined && args.pressureUnit === 'kPa' && args.volumeUnit === 'L' && args.temperatureUnit === 'K',
+    },
+    {
+      title: 'Temperature',
+      lines: ['T = P × V ÷ (n × R)', 'R = 8.31446261815324'],
+      where: { T: 'the temperature in kelvin', P: 'the pressure in kilopascals', V: 'the volume in litres', n: 'the amount of gas in moles', R: 'the molar gas constant, in joules for each mole and kelvin' },
+      inputs: { P: 'pressure', V: 'volume', n: 'moles' },
+      results: { T: 'temperature' },
+      cases: [{ pressure: 101.325, volume: 24.5, moles: 1 }, { pressure: 320, volume: 12, moles: 1.6 }],
+      covers: (args) => args.temperature === undefined && args.pressureUnit === 'kPa' && args.volumeUnit === 'L' && args.temperatureUnit === 'K',
+    },
+  ],
   params: {
     pressure: optNum('Pressure P.'),
     pressureUnit: { type: 'enum', values: Object.keys(PRESSURE_PA), default: 'kPa', description: 'Unit of the pressure.' },
@@ -308,6 +420,45 @@ export const idealGas: Engine = {
 
 export const halfLife: Engine = {
   id: 'chem-half-life',
+  formula: [
+    {
+      title: 'Amount left',
+      lines: ['N = N₀ × 0.5^(t ÷ T)', 'percent = N ÷ N₀ × 100', 'λ = ln(2) ÷ T'],
+      where: { N: 'the amount left', percent: 'the amount left as a percentage of the starting amount', λ: 'the decay constant: the rate of decay for each unit of time', 'N₀': 'the starting amount', t: 'the time that has passed', T: 'the half-life, in the same unit as the time' },
+      assumes: ['Half of what is left decays in every half-life, however much there is.', 'Here ln is the natural logarithm.'],
+      inputs: { 'N₀': 'initial', t: 'time', T: 'halfLife' },
+      results: { N: 'remaining', percent: 'percentRemaining', λ: 'decayConstant' },
+      cases: [{ initial: 100, time: 11460, halfLife: 5730 }, { initial: 2.5, time: 30, halfLife: 8.02 }],
+      covers: (args) => args.remaining === undefined,
+    },
+    {
+      title: 'Starting amount',
+      lines: ['N₀ = N × 2^(t ÷ T)'],
+      where: { 'N₀': 'the starting amount', N: 'the amount left', t: 'the time that has passed', T: 'the half-life, in the same unit as the time' },
+      inputs: { N: 'remaining', t: 'time', T: 'halfLife' },
+      results: { 'N₀': 'initial' },
+      cases: [{ remaining: 25, time: 11460, halfLife: 5730 }, { remaining: 0.4, time: 30, halfLife: 8.02 }],
+      covers: (args) => args.initial === undefined,
+    },
+    {
+      title: 'Time that has passed',
+      lines: ['t = T × ln(N₀ ÷ N) ÷ ln(2)'],
+      where: { t: 'the time that has passed', N: 'the amount left', 'N₀': 'the starting amount', T: 'the half-life, in the same unit as the time' },
+      inputs: { 'N₀': 'initial', N: 'remaining', T: 'halfLife' },
+      results: { t: 'time' },
+      cases: [{ initial: 100, remaining: 25, halfLife: 5730 }, { initial: 80, remaining: 13.5, halfLife: 8.02 }],
+      covers: (args) => args.time === undefined,
+    },
+    {
+      title: 'Half-life',
+      lines: ['T = t × ln(2) ÷ ln(N₀ ÷ N)'],
+      where: { T: 'the half-life, in the same unit as the time', N: 'the amount left', 'N₀': 'the starting amount', t: 'the time that has passed' },
+      inputs: { 'N₀': 'initial', N: 'remaining', t: 'time' },
+      results: { T: 'halfLife' },
+      cases: [{ initial: 100, remaining: 25, time: 10 }, { initial: 80, remaining: 13.5, time: 42 }],
+      covers: (args) => args.halfLife === undefined,
+    },
+  ],
   params: {
     initial: optNum('Starting amount N₀ (any unit: grams, atoms, becquerels, percent).'),
     remaining: optNum('Amount left N(t), in the same unit.'),

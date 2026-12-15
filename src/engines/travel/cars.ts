@@ -72,6 +72,24 @@ export const tyreSize: Engine = {
 
 export const gearRatio: Engine = {
   id: 'car-gear-ratio',
+  formula: {
+    title: 'One gear, with the tyre diameter in millimetres',
+    lines: ['kmh = rpm × 60 × π × D ÷ (g × F × 1000000)', 'mph = kmh ÷ 1.609344', 'revs = 100 × g × F × 1000000 ÷ (60 × π × D)'],
+    where: {
+      kmh: 'the road speed in km/h', mph: 'the road speed in miles an hour', revs: 'the engine speed at 100 km/h, in revolutions a minute',
+      rpm: 'the engine speed in revolutions a minute', D: 'the overall diameter of the tyre in millimetres', g: 'the ratio of the gear', F: 'the final drive ratio',
+    },
+    assumes: [
+      'Every gear in the list is worked out the same way.',
+      'A tyre written as 205/55R16 is 16 × 25.4 + 2 × 205 × 55 ÷ 100 = 631.9 mm across.',
+      'The speeds are rounded to one decimal place and the engine speed to a whole number.',
+    ],
+    inputs: { rpm: 'rpm', D: 'tyre', g: 'gears', F: 'finalDrive' },
+    results: { kmh: 'gears.0.kmh', mph: 'gears.0.mph', revs: 'gears.0.rpmAt100kmh' },
+    within: { kmh: 0.05, mph: 0.05, revs: 0.5 },
+    cases: [{ gears: '0.87', finalDrive: 3.94, tyre: '632', rpm: 3000 }, { gears: '3.36', finalDrive: 3.94, tyre: '632', rpm: 4500 }, { gears: '1.1', finalDrive: 4.1, tyre: '668.5', rpm: 2200 }],
+    covers: (args) => /^\d+(\.\d+)?$/.test(String(args.gears).trim()) && /^\d+(\.\d+)?$/.test(String(args.tyre).trim()),
+  },
   params: {
     gears: { type: 'string', required: true, description: 'Gear ratios, separated by commas, such as 3.36, 2.09, 1.47, 1.10, 0.87. One ratio is fine.' },
     finalDrive: num('Final drive (differential) ratio, such as 3.94.'),
@@ -120,6 +138,32 @@ const W_PER_PS = 735.49875;
 
 export const horsepowerTorque: Engine = {
   id: 'car-power-torque',
+  formula: [
+    {
+      title: 'Engine speed, from horsepower and pound-feet',
+      when: { powerUnit: 'hp', torqueUnit: 'lb-ft' },
+      lines: ['rpm = P × 33000 ÷ (2 × π × T)'],
+      where: { rpm: 'the engine speed in revolutions a minute', P: 'the power in mechanical horsepower', T: 'the torque in pound-feet' },
+      assumes: ['A mechanical horsepower is 33,000 foot-pounds a minute, which gives the usual hp = lb-ft × rpm ÷ 5252.', 'The same relation gives the power from the torque and the engine speed, and the torque from the other two.'],
+      inputs: { P: 'power', T: 'torque' },
+      results: { rpm: 'rpm' },
+      within: 0.05,
+      cases: [{ power: 300, torque: 300 }, { power: 187, torque: 221 }, { power: 450, torque: 410.5 }],
+      covers: (args) => args.rpm === undefined,
+    },
+    {
+      title: 'Engine speed, from kilowatts and newton metres',
+      when: { powerUnit: 'kW', torqueUnit: 'Nm' },
+      lines: ['rpm = P × 60000 ÷ (2 × π × T)'],
+      where: { rpm: 'the engine speed in revolutions a minute', P: 'the power in kilowatts', T: 'the torque in newton metres' },
+      assumes: ['A kilowatt is 60,000 newton metres a minute, which gives the usual kW = Nm × rpm ÷ 9549.', 'The same relation gives the power from the torque and the engine speed, and the torque from the other two.'],
+      inputs: { P: 'power', T: 'torque' },
+      results: { rpm: 'rpm' },
+      within: 0.05,
+      cases: [{ power: 100, powerUnit: 'kW', torque: 240, torqueUnit: 'Nm' }, { power: 147, powerUnit: 'kW', torque: 320, torqueUnit: 'Nm' }, { power: 66.5, powerUnit: 'kW', torque: 152, torqueUnit: 'Nm' }],
+      covers: (args) => args.rpm === undefined,
+    },
+  ],
   params: {
     power: optNum('Power, in powerUnit.'),
     powerUnit: { type: 'enum', values: ['hp', 'kW', 'PS'], default: 'hp', description: 'hp: mechanical horsepower (550 ft·lbf/s); kW; PS: metric horsepower.' },
@@ -153,6 +197,30 @@ export const horsepowerTorque: Engine = {
 
 export const engineDisplacement: Engine = {
   id: 'car-displacement',
+  formula: [
+    {
+      title: 'Bore and stroke in millimetres',
+      when: { unit: 'mm' },
+      lines: ['cc = each × n', 'each = π ÷ 4 × (B ÷ 10)² × (S ÷ 10)', 'litres = cc ÷ 1000', 'cubic = cc ÷ 16.387064', 'ratio = B ÷ S'],
+      where: { cc: 'the displacement in cubic centimetres', each: 'the volume one cylinder sweeps, in cubic centimetres', litres: 'the displacement in litres', cubic: 'the displacement in cubic inches', ratio: 'the bore for each unit of stroke: above 1 is oversquare', B: 'the bore in millimetres', S: 'the stroke in millimetres', n: 'the number of cylinders' },
+      assumes: ['A cubic inch is 16.387064 cc.', 'The cubic centimetres and cubic inches are rounded to one decimal place and the litres to two.'],
+      inputs: { B: 'bore', S: 'stroke', n: 'cylinders' },
+      results: { cc: 'displacement', each: 'perCylinder', litres: 'litres', cubic: 'cubicInches', ratio: 'boreStrokeRatio' },
+      within: { cc: 0.05, each: 0.05, litres: 0.005, cubic: 0.05, ratio: 0.0005 },
+      cases: [{ bore: 86, stroke: 86, cylinders: 4 }, { bore: 92.5, stroke: 79.4, cylinders: 6 }, { bore: 72, stroke: 81.8, cylinders: 3 }],
+    },
+    {
+      title: 'Bore and stroke in inches',
+      when: { unit: 'in' },
+      lines: ['cc = each × n', 'each = π ÷ 4 × (B × 2.54)² × (S × 2.54)', 'litres = cc ÷ 1000', 'cubic = cc ÷ 16.387064', 'ratio = B ÷ S'],
+      where: { cc: 'the displacement in cubic centimetres', each: 'the volume one cylinder sweeps, in cubic centimetres', litres: 'the displacement in litres', cubic: 'the displacement in cubic inches', ratio: 'the bore for each unit of stroke: above 1 is oversquare', B: 'the bore in inches', S: 'the stroke in inches', n: 'the number of cylinders' },
+      assumes: ['An inch is 2.54 cm and a cubic inch 16.387064 cc.', 'The cubic centimetres and cubic inches are rounded to one decimal place and the litres to two.'],
+      inputs: { B: 'bore', S: 'stroke', n: 'cylinders' },
+      results: { cc: 'displacement', each: 'perCylinder', litres: 'litres', cubic: 'cubicInches', ratio: 'boreStrokeRatio' },
+      within: { cc: 0.05, each: 0.05, litres: 0.005, cubic: 0.05, ratio: 0.0005 },
+      cases: [{ bore: 4, stroke: 3.48, cylinders: 8, unit: 'in' }, { bore: 3.5, stroke: 3.1, cylinders: 6, unit: 'in' }, { bore: 2.9, stroke: 3.3, cylinders: 2, unit: 'in' }],
+    },
+  ],
   params: {
     bore: num('Cylinder bore (diameter).'),
     stroke: num('Piston stroke.'),
@@ -182,6 +250,22 @@ const FUEL_ML: Record<string, number> = { L: 1000, mL: 1, 'US gal': 3785.411784,
 
 export const twoStrokeMix: Engine = {
   id: 'car-two-stroke-mix',
+  formula: {
+    lines: ['oil = fuel × 1000 ÷ r', 'US = oil ÷ 29.5735295625', 'UK = oil ÷ 28.4130625'],
+    where: {
+      oil: 'the two-stroke oil in millilitres', US: 'the oil in US fluid ounces', UK: 'the oil in UK fluid ounces', fuel: 'the petrol in litres',
+      r: 'the parts of petrol for each part of oil: the 50 of 50:1',
+    },
+    assumes: [
+      `Petrol in another unit is turned into millilitres first: ${Object.entries(FUEL_ML).filter(([unit]) => unit.includes('gal')).map(([unit, ml]) => `a ${unit.replace('gal', 'gallon')} is ${ml} mL`).join(' and ')}.`,
+      'The oil is rounded to a tenth of a millilitre, and to two decimal places in fluid ounces.',
+    ],
+    inputs: { fuel: 'fuel', r: 'ratio' },
+    results: { oil: 'oil', US: 'oilUsFlOz', UK: 'oilUkFlOz' },
+    within: { oil: 0.05, US: 0.005, UK: 0.005 },
+    cases: [{ ratio: 50, fuel: 5 }, { ratio: 40, fuel: 2.5 }, { ratio: 32, fuel: 1.75 }],
+    covers: (args) => args.fuelUnit === 'L',
+  },
   params: {
     ratio: num('Petrol-to-oil ratio, the first number of 50:1.', 50),
     fuel: num('Amount of petrol.', 5),
@@ -206,6 +290,18 @@ export const twoStrokeMix: Engine = {
 
 export const carDepreciation: Engine = {
   id: 'car-depreciation',
+  formula: {
+    lines: ['value = price × (1 − f ÷ 100) × (1 − y ÷ 100)^(n − 1)', 'lost = price − value', 'percent = lost ÷ price × 100'],
+    where: {
+      value: 'what the car is worth at the end', lost: 'the value lost', percent: 'the value lost as a percentage of the price', price: 'the price paid',
+      f: 'the value lost in the first year, in percent', y: 'the value lost in each later year, in percent of what is left', n: 'the number of years',
+    },
+    assumes: ['The car loses the same share of what it is worth in every year after the first.', 'Money is rounded to two decimal places and the percentage to one.'],
+    inputs: { price: 'price', f: 'firstYearPercent', y: 'yearlyPercent', n: 'years' },
+    results: { value: 'value', lost: 'depreciation', percent: 'percentLost' },
+    within: { value: 0.005, lost: 0.005, percent: 0.05 },
+    cases: [{ price: 30000, years: 5 }, { price: 18500, years: 3, firstYearPercent: 18, yearlyPercent: 12 }, { price: 42750, years: 8, firstYearPercent: 22.5, yearlyPercent: 13.5 }],
+  },
   params: {
     price: num('Price paid for the car.'),
     years: num('Years to look ahead, 1 to 30.', 5),
@@ -242,6 +338,18 @@ export const carDepreciation: Engine = {
 
 export const evChargingCost: Engine = {
   id: 'ev-charging-cost',
+  formula: {
+    lines: ['cost = drawn × price', 'drawn = stored ÷ (e ÷ 100)', 'stored = B × (to − from) ÷ 100'],
+    where: {
+      cost: 'the cost of the charge', drawn: 'the energy taken from the charger, in kWh', stored: 'the energy that reaches the battery, in kWh', price: 'the price of a kWh',
+      e: 'the charging efficiency in percent', B: 'the usable battery capacity in kWh', from: 'the charge at the start, in percent', to: 'the charge to stop at, in percent',
+    },
+    assumes: ['The time is the energy drawn divided by the power of the charger, taken as steady.', 'The cost is rounded to two decimal places.'],
+    inputs: { price: 'price', e: 'efficiency', B: 'battery', from: 'from', to: 'to' },
+    results: { cost: 'cost' },
+    within: 0.005,
+    cases: [{ battery: 60, from: 20, to: 80, power: 7, price: 0.3 }, { battery: 77, from: 10, to: 90, power: 11, price: 0.285, efficiency: 88 }, { battery: 40, from: 35, to: 100, power: 50, price: 0.69, efficiency: 93.5 }],
+  },
   params: {
     battery: num('Usable battery capacity in kWh.'),
     from: num('Charge at the start, in percent.', 20),
@@ -277,6 +385,24 @@ export const evChargingCost: Engine = {
 
 export const evRange: Engine = {
   id: 'ev-range',
+  formula: {
+    title: 'Charge left after a trip',
+    lines: ['arrival = (B × charge ÷ 100 − needed) ÷ B × 100', 'needed = trip × c ÷ 100'],
+    where: {
+      arrival: 'the charge on arrival, in percent', needed: 'the energy the trip takes, in kWh', B: 'the usable battery capacity in kWh', charge: 'the charge now, in percent',
+      trip: 'the length of the trip in kilometres', c: 'the energy use in kWh for each 100 km',
+    },
+    assumes: [
+      'The car uses the same energy for every kilometre of the trip.',
+      'Miles are turned into kilometres first, and another unit of energy use into kWh for each 100 km: a mile is 1.609344 km.',
+      'The energy is rounded to two decimal places and the charge to one.',
+    ],
+    inputs: { B: 'battery', charge: 'charge', trip: 'trip', c: 'consumption' },
+    results: { arrival: 'arrivalCharge', needed: 'energyNeeded' },
+    within: { arrival: 0.05, needed: 0.005 },
+    cases: [{ battery: 75, charge: 80, consumption: 18, trip: 250 }, { battery: 58, charge: 95, consumption: 15.4, trip: 310 }, { battery: 40, charge: 62.5, consumption: 21.3, trip: 84 }],
+    covers: (args) => args.consumptionUnit === 'kWh/100km' && args.tripUnit === 'km',
+  },
   params: {
     battery: num('Usable battery capacity in kWh.'),
     charge: num('Charge now, in percent.', 100),

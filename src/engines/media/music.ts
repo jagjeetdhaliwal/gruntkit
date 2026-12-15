@@ -26,6 +26,36 @@ function seconds(value: unknown, what: string): number {
 
 export const bitrateCalc: Engine = {
   id: 'bitrate-calc',
+  formula: [
+    {
+      title: 'The bit rate that fills a file size',
+      when: { solve: 'bitrate' },
+      lines: ['total = S × 8000 × (1 − o ÷ 100) ÷ t', 'video = total − audio'],
+      where: {
+        total: 'the bit rate of the whole file in kbit/s', video: 'the bit rate left for the video in kbit/s', S: 'the file size in MB',
+        o: 'the share of the file kept for the container, in percent', t: 'the length in seconds', audio: 'the audio bit rate in kbit/s',
+      },
+      assumes: ['A megabyte is 1,000,000 bytes and a kilobit is 1,000 bits, so a megabyte holds 8,000 kilobits.', 'Both bit rates are rounded to two decimal places.'],
+      inputs: { S: 'sizeMb', o: 'overhead', t: 'data:duration', audio: 'audioKbps' },
+      results: { total: 'totalKbps', video: 'videoKbps' },
+      within: 0.005,
+      cases: [{ duration: '2:00' }, { duration: '45:30', sizeMb: 700, audioKbps: 192, overhead: 1.5 }, { duration: '90', sizeMb: 8, audioKbps: 96 }],
+    },
+    {
+      title: 'The file size that bit rates make',
+      when: { solve: 'size' },
+      lines: ['bytes = (video + audio) × 1000 × t ÷ 8 ÷ (1 − o ÷ 100)', 'MB = bytes ÷ 1000000', 'MiB = bytes ÷ 1048576'],
+      where: {
+        bytes: 'the file size in bytes', MB: 'the file size in megabytes of 1,000,000 bytes', MiB: 'the file size in mebibytes of 1,048,576 bytes',
+        video: 'the video bit rate in kbit/s', audio: 'the audio bit rate in kbit/s', t: 'the length in seconds', o: 'the share of the file kept for the container, in percent',
+      },
+      assumes: ['The bit rates are averages over the whole length.', 'The bytes are rounded to a whole number, and MB and MiB to three decimal places.'],
+      inputs: { video: 'videoKbps', audio: 'audioKbps', t: 'data:duration', o: 'overhead' },
+      results: { bytes: 'bytes', MB: 'mb', MiB: 'mib' },
+      within: { bytes: 0.5, MB: 0.0005, MiB: 0.0005 },
+      cases: [{ solve: 'size', duration: '10:00', videoKbps: 5000, audioKbps: 128 }, { solve: 'size', duration: '1:32:05', videoKbps: 1800, audioKbps: 160, overhead: 2 }, { solve: 'size', duration: '215', videoKbps: 0, audioKbps: 320 }],
+    },
+  ],
   params: {
     solve: { type: 'enum', values: ['bitrate', 'size'], default: 'bitrate', description: 'bitrate: the bit rates that fill a file size over a length. size: the file size that bit rates make over a length.' },
     duration: { type: 'string', required: true, description: 'Length: seconds (90) or a time (1:30, 1:02:03).' },

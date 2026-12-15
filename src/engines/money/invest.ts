@@ -19,6 +19,39 @@ function percentIn(name: string, value: number, low: number, high: number): void
 
 export const cdCalculator: Engine = {
   id: 'money-cd',
+  formula: [
+    {
+      title: 'From an APY',
+      when: { rateType: 'apy' },
+      lines: ['M = D × (1 + R ÷ 100)^(m ÷ 12)', 'I = M − D'],
+      where: { M: 'the value at maturity', I: 'the interest earned', D: 'the deposit', R: 'the APY in percent', m: 'the term in months' },
+      assumes: [
+        'An APY already counts the compounding, so the deposit grows by it once for each year of the term.',
+        'Given the term in days instead, the power is the days ÷ 365.',
+        'Nothing is withdrawn before maturity, and tax is not taken off.',
+      ],
+      inputs: { D: 'deposit', R: 'ratePercent', m: 'termMonths' },
+      results: { M: 'maturityValue', I: 'interestEarned' },
+      within: 0.005,
+      cases: [{ deposit: 10000, ratePercent: 5, termMonths: 12 }, { deposit: 2500, ratePercent: 4.35, termMonths: 18 }],
+      covers: (args) => args.termMonths !== undefined && args.termDays === undefined,
+    },
+    {
+      title: 'From a nominal rate, with interest added daily',
+      when: { rateType: 'nominal', compounding: 'daily' },
+      lines: ['M = D × (1 + R ÷ 100 ÷ 365)^(365 × m ÷ 12)', 'I = M − D', 'APY = ((1 + R ÷ 100 ÷ 365)^365 − 1) × 100'],
+      where: { M: 'the value at maturity', I: 'the interest earned', APY: 'the annual percentage yield, in percent', D: 'the deposit', R: 'the nominal annual rate in percent', m: 'the term in months' },
+      assumes: [
+        'Interest is added 365 times a year; for another number of times, put it in place of every 365.',
+        'Nothing is withdrawn before maturity, and tax is not taken off.',
+      ],
+      inputs: { D: 'deposit', R: 'ratePercent', m: 'termMonths' },
+      results: { M: 'maturityValue', I: 'interestEarned', APY: 'apyPercent' },
+      within: { M: 0.005, I: 0.005 },
+      cases: [{ deposit: 10000, ratePercent: 4.5, rateType: 'nominal', termMonths: 18 }, { deposit: 2500, ratePercent: 3.9, rateType: 'nominal', termMonths: 6 }],
+      covers: (args) => args.termMonths !== undefined && args.termDays === undefined,
+    },
+  ],
   params: {
     deposit: numParam('Amount deposited at the start.'),
     ratePercent: numParam('The rate in percent, as the bank quotes it.'),
@@ -71,6 +104,60 @@ export const cdCalculator: Engine = {
 
 export const investmentCalculator: Engine = {
   id: 'money-investment',
+  formula: [
+    {
+      title: 'Adding every month, at the end of the month',
+      when: { contributionFrequency: 'monthly', contributionTiming: 'end' },
+      lines: ['FV = P × (1 + i)^n + C × ((1 + i)^n − 1) ÷ i', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { FV: 'the value at the end', P: 'the amount invested at the start', C: 'the amount added each month', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of months', Y: 'the years invested' },
+      assumes: [
+        'The return is compounded monthly, at one twelfth of the yearly rate, and is the same every month.',
+        'With a yearly raise of the amount added, the balance is worked out month by month instead.',
+        'Fees and tax are left out.',
+      ],
+      inputs: { P: 'initialAmount', C: 'contribution', R: 'annualReturnPercent', Y: 'years' },
+      results: { FV: 'finalValue' },
+      within: 0.005,
+      cases: [{ initialAmount: 1000, contribution: 200, annualReturnPercent: 7, years: 5 }, { initialAmount: 15000, contribution: 350, annualReturnPercent: 5.5, years: 20 }],
+      covers: (args) => args.annualReturnPercent !== 0 && args.contributionIncreasePercent === 0,
+    },
+    {
+      title: 'Adding every month, at the start of the month',
+      when: { contributionFrequency: 'monthly', contributionTiming: 'start' },
+      lines: ['FV = P × (1 + i)^n + C × ((1 + i)^n − 1) ÷ i × (1 + i)', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { FV: 'the value at the end', P: 'the amount invested at the start', C: 'the amount added each month', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of months', Y: 'the years invested' },
+      assumes: ['Each amount added earns the return of the month it goes in.'],
+      inputs: { P: 'initialAmount', C: 'contribution', R: 'annualReturnPercent', Y: 'years' },
+      results: { FV: 'finalValue' },
+      within: 0.005,
+      cases: [{ initialAmount: 1000, contribution: 200, annualReturnPercent: 7, years: 5, contributionTiming: 'start' }, { initialAmount: 15000, contribution: 350, annualReturnPercent: 5.5, years: 20, contributionTiming: 'start' }],
+      covers: (args) => args.annualReturnPercent !== 0 && args.contributionIncreasePercent === 0,
+    },
+    {
+      title: 'Adding once a year, at the end of the year',
+      when: { contributionFrequency: 'yearly', contributionTiming: 'end' },
+      lines: ['FV = P × (1 + i)^n + C × ((1 + i)^n − 1) ÷ ((1 + i)^12 − 1)', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { FV: 'the value at the end', P: 'the amount invested at the start', C: 'the amount added each year', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of months', Y: 'the years invested' },
+      assumes: ['The return is still compounded monthly, so a year’s growth is (1 + i)^12.'],
+      inputs: { P: 'initialAmount', C: 'contribution', R: 'annualReturnPercent', Y: 'years' },
+      results: { FV: 'finalValue' },
+      within: 0.005,
+      cases: [{ initialAmount: 1000, contribution: 2400, annualReturnPercent: 7, years: 5, contributionFrequency: 'yearly' }, { initialAmount: 15000, contribution: 4000, annualReturnPercent: 5.5, years: 20, contributionFrequency: 'yearly' }],
+      covers: (args) => args.annualReturnPercent !== 0 && args.contributionIncreasePercent === 0,
+    },
+    {
+      title: 'Adding once a year, at the start of the year',
+      when: { contributionFrequency: 'yearly', contributionTiming: 'start' },
+      lines: ['FV = P × (1 + i)^n + C × ((1 + i)^n − 1) ÷ ((1 + i)^12 − 1) × (1 + i)^12', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { FV: 'the value at the end', P: 'the amount invested at the start', C: 'the amount added each year', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of months', Y: 'the years invested' },
+      assumes: ['Each amount added earns the return of the whole year it goes in.'],
+      inputs: { P: 'initialAmount', C: 'contribution', R: 'annualReturnPercent', Y: 'years' },
+      results: { FV: 'finalValue' },
+      within: 0.005,
+      cases: [{ initialAmount: 1000, contribution: 2400, annualReturnPercent: 7, years: 5, contributionFrequency: 'yearly', contributionTiming: 'start' }, { initialAmount: 15000, contribution: 4000, annualReturnPercent: 5.5, years: 20, contributionFrequency: 'yearly', contributionTiming: 'start' }],
+      covers: (args) => args.annualReturnPercent !== 0 && args.contributionIncreasePercent === 0,
+    },
+  ],
   params: {
     initialAmount: numParam('Amount invested at the start.', 0),
     contribution: numParam('Amount added each period.', 0),
@@ -129,6 +216,70 @@ const SOLVE = ['presentValue', 'futureValue', 'payment', 'periods', 'ratePercent
 
 export const timeValue: Engine = {
   id: 'money-time-value',
+  formula: [
+    {
+      title: 'Present value',
+      when: { solveFor: 'presentValue', timing: 'end' },
+      lines: ['PV = −(FV + PMT × ((1 + r)^n − 1) ÷ r) ÷ (1 + r)^n', 'r = R ÷ 100'],
+      where: { PV: 'the value now', FV: 'the value at the end', PMT: 'the payment each period', r: 'the interest rate for one period, as a fraction', R: 'the interest rate for one period in percent', n: 'the number of periods' },
+      assumes: [
+        'Money paid out is negative and money received is positive, as in a spreadsheet’s PV and FV.',
+        'Payments fall at the end of each period; at the start of it, the PMT term is multiplied by (1 + r).',
+        'With no interest (R = 0), PV + PMT × n + FV = 0.',
+      ],
+      inputs: { FV: 'futureValue', PMT: 'payment', R: 'ratePercent', n: 'periods' },
+      results: { PV: 'presentValue' },
+      within: 0.005,
+      cases: [{ futureValue: 10000, payment: 0, ratePercent: 5, periods: 10 }, { futureValue: 0, payment: -250, ratePercent: 0.5, periods: 60 }, { futureValue: 5000, payment: 120, ratePercent: 1.25, periods: 24 }],
+      covers: (args) => args.ratePercent !== 0,
+    },
+    {
+      title: 'Future value',
+      when: { solveFor: 'futureValue', timing: 'end' },
+      lines: ['FV = −(PV × (1 + r)^n + PMT × ((1 + r)^n − 1) ÷ r)', 'r = R ÷ 100'],
+      where: { FV: 'the value at the end', PV: 'the value now', PMT: 'the payment each period', r: 'the interest rate for one period, as a fraction', R: 'the interest rate for one period in percent', n: 'the number of periods' },
+      assumes: [
+        'Money paid out is negative and money received is positive, as in a spreadsheet’s PV and FV.',
+        'Payments fall at the end of each period; at the start of it, the PMT term is multiplied by (1 + r).',
+      ],
+      inputs: { PV: 'presentValue', PMT: 'payment', R: 'ratePercent', n: 'periods' },
+      results: { FV: 'futureValue' },
+      within: 0.005,
+      cases: [{ solveFor: 'futureValue', presentValue: -1000, payment: 0, ratePercent: 5, periods: 10 }, { solveFor: 'futureValue', presentValue: 0, payment: -100, ratePercent: 1, periods: 12 }, { solveFor: 'futureValue', presentValue: -2500, payment: -150, ratePercent: 0.4, periods: 36 }],
+      covers: (args) => args.ratePercent !== 0,
+    },
+    {
+      title: 'Payment',
+      when: { solveFor: 'payment', timing: 'end' },
+      lines: ['PMT = −(FV + PV × (1 + r)^n) × r ÷ ((1 + r)^n − 1)', 'r = R ÷ 100'],
+      where: { PMT: 'the payment each period', PV: 'the value now', FV: 'the value at the end', r: 'the interest rate for one period, as a fraction', R: 'the interest rate for one period in percent', n: 'the number of periods' },
+      assumes: [
+        'Money paid out is negative and money received is positive, as in a spreadsheet’s PV and FV.',
+        'Payments fall at the end of each period; at the start of it, the payment is divided by (1 + r).',
+      ],
+      inputs: { PV: 'presentValue', FV: 'futureValue', R: 'ratePercent', n: 'periods' },
+      results: { PMT: 'payment' },
+      within: 0.005,
+      cases: [{ solveFor: 'payment', presentValue: 200000, futureValue: 0, ratePercent: 0.5, periods: 360 }, { solveFor: 'payment', presentValue: 0, futureValue: 25000, ratePercent: 0.3, periods: 48 }, { solveFor: 'payment', presentValue: 18000, futureValue: -6000, ratePercent: 0.45, periods: 36 }],
+      covers: (args) => args.ratePercent !== 0,
+    },
+    {
+      title: 'Number of periods',
+      when: { solveFor: 'periods', timing: 'end' },
+      lines: ['n = ln((PMT − FV × r) ÷ (PMT + PV × r)) ÷ ln(1 + r)', 'r = R ÷ 100'],
+      where: { n: 'the number of periods', PMT: 'the payment each period', PV: 'the value now', FV: 'the value at the end', r: 'the interest rate for one period, as a fraction', R: 'the interest rate for one period in percent' },
+      assumes: [
+        'Here ln is the natural logarithm, the one to the base e.',
+        'Money paid out is negative and money received is positive, as in a spreadsheet’s PV and FV.',
+        'The result is rounded to six decimal places.',
+      ],
+      inputs: { PV: 'presentValue', FV: 'futureValue', PMT: 'payment', R: 'ratePercent' },
+      results: { n: 'periods' },
+      within: 0.0000005,
+      cases: [{ solveFor: 'periods', presentValue: -1000, futureValue: 2000, payment: 0, ratePercent: 5 }, { solveFor: 'periods', presentValue: 12000, futureValue: 0, payment: -300, ratePercent: 0.75 }, { solveFor: 'periods', presentValue: 0, futureValue: 50000, payment: -400, ratePercent: 0.5 }],
+      covers: (args) => args.ratePercent !== 0,
+    },
+  ],
   params: {
     solveFor: { type: 'enum', values: SOLVE, default: 'presentValue', description: 'The value to find; give the other four.' },
     ratePercent: optNum('Interest rate per period, in percent.'),
@@ -214,6 +365,27 @@ export const timeValue: Engine = {
 
 export const npvIrr: Engine = {
   id: 'money-npv-irr',
+  formula: {
+    title: 'Net present value',
+    lines: ['NPV = Σ(CF ÷ (1 + r)^t)', 'r = R ÷ 100'],
+    where: {
+      NPV: 'the net present value: every cash flow in today’s money, added up', CF: 'the cash flows, one for each period, money paid out as a negative number',
+      t: 'the period each cash flow falls in: 0 for the first, then 1, 2 and so on', r: 'the discount rate for one period, as a fraction', R: 'the discount rate for one period in percent',
+    },
+    assumes: [
+      'The first cash flow is at period 0, which is now, so it is not discounted.',
+      'The NPV is rounded to the cent.',
+      'The IRR is the rate at which the NPV is 0; it has no formula, and is found by trying rates between −99% and 1000%.',
+    ],
+    inputs: { CF: 'cashFlows', t: 'index:cashFlows', R: 'discountRatePercent' },
+    results: { NPV: 'npv' },
+    within: 0.005,
+    cases: [
+      { cashFlows: '-1000, 300, 420, 680', discountRatePercent: 8 }, { cashFlows: '-25000 6000 7500 9000 11000', discountRatePercent: 6.5 },
+      { cashFlows: '-500, 200, 200, 200', discountRatePercent: 10 }, { cashFlows: '-12000, 4000, 4000, -1500, 9000', discountRatePercent: 4.25 },
+    ],
+    covers: (args) => args.discountRatePercent !== undefined,
+  },
   params: {
     cashFlows: { type: 'text', required: true, description: 'Cash flows one per period, starting with period 0 (usually the negative investment), separated by newlines, commas or spaces; no thousands separators.' },
     discountRatePercent: optNum('Discount rate per period in percent, for NPV, the discounted payback and the profitability index.'),
@@ -281,6 +453,36 @@ export const npvIrr: Engine = {
 
 export const annuityCalculator: Engine = {
   id: 'money-annuity',
+  formula: [
+    {
+      title: 'The payment a balance gives',
+      when: { solveFor: 'payment', frequency: 'monthly', timing: 'end' },
+      lines: ['P = B × i ÷ (1 − (1 + i)^−n)', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { P: 'the payment each month', B: 'the balance at the start', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of payments', Y: 'the years the payments last' },
+      assumes: [
+        'Payments are monthly; for another frequency, put its number of payments a year in place of each 12.',
+        'Each payment comes at the end of its period; at the start of it, the payment is divided by (1 + i).',
+        'The return never changes; the payment is rounded to the cent, and the last one takes whatever is left.',
+      ],
+      inputs: { B: 'balance', R: 'annualRatePercent', Y: 'years' },
+      results: { P: 'payment' },
+      within: 0.005,
+      cases: [{ balance: 250000, years: 25, annualRatePercent: 5 }, { balance: 80000, years: 12, annualRatePercent: 3.6 }],
+      covers: (args) => args.annualRatePercent !== 0,
+    },
+    {
+      title: 'The balance needed for a payment',
+      when: { solveFor: 'balance', frequency: 'monthly', timing: 'end' },
+      lines: ['B = P × (1 − (1 + i)^−n) ÷ i', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+      where: { B: 'the balance needed at the start', P: 'the payment each month', i: 'the return for one month, as a fraction', R: 'the yearly return in percent', n: 'the number of payments', Y: 'the years the payments last' },
+      assumes: ['Each payment comes at the end of its period; at the start of it, the balance needed is (1 + i) times as much.'],
+      inputs: { P: 'payment', R: 'annualRatePercent', Y: 'years' },
+      results: { B: 'balance' },
+      within: 0.005,
+      cases: [{ solveFor: 'balance', payment: 1500, years: 25, annualRatePercent: 5 }, { solveFor: 'balance', payment: 640, years: 12, annualRatePercent: 3.6 }],
+      covers: (args) => args.annualRatePercent !== 0,
+    },
+  ],
   params: {
     solveFor: { type: 'enum', values: ['payment', 'years', 'balance'], default: 'payment', description: 'payment: the income a balance pays; years: how long it lasts; balance: the sum needed for an income.' },
     balance: optNum('Amount at the start.'),
@@ -363,6 +565,38 @@ export const annuityCalculator: Engine = {
 
 export const bondYield: Engine = {
   id: 'money-bond-yield',
+  formula: [
+    {
+      title: 'Price from a yield to maturity',
+      when: { frequency: 'semiannually' },
+      lines: ['P = C × (1 − (1 + j)^−n) ÷ j + F ÷ (1 + j)^n', 'C = F × c ÷ 100 ÷ 2', 'j = y ÷ 100 ÷ 2', 'n = Y × 2'],
+      where: {
+        P: 'the price of the bond', C: 'one coupon payment', F: 'the face value repaid at maturity', c: 'the yearly coupon in percent of the face value',
+        j: 'the yield for one coupon period, as a fraction', y: 'the yield to maturity in percent a year', n: 'the number of coupons left', Y: 'the years to maturity',
+      },
+      assumes: [
+        'Coupons are paid twice a year; for another frequency, put its number of coupons a year in place of each 2.',
+        'The price is for a coupon date, so no interest has built up since the last coupon.',
+        'Every coupon and the face value are paid in full.',
+      ],
+      inputs: { F: 'faceValue', c: 'couponRatePercent', y: 'yieldPercent', Y: 'years' },
+      results: { P: 'price', C: 'couponPayment' },
+      within: 0.005,
+      cases: [{ couponRatePercent: 5, years: 10, yieldPercent: 6 }, { faceValue: 5000, couponRatePercent: 3.75, years: 7.5, yieldPercent: 2.9 }],
+      covers: (args) => args.yieldPercent !== undefined && args.yieldPercent !== 0,
+    },
+    {
+      title: 'Current yield, from a price',
+      lines: ['CY = F × c ÷ P'],
+      where: { CY: 'the current yield in percent: a year of coupons as a share of the price', F: 'the face value', c: 'the yearly coupon in percent of the face value', P: 'the price paid' },
+      assumes: ['The result is rounded to six decimal places.'],
+      inputs: { F: 'faceValue', c: 'couponRatePercent', P: 'price' },
+      results: { CY: 'currentYieldPercent' },
+      within: 0.0000005,
+      cases: [{ couponRatePercent: 5, years: 10, price: 950 }, { faceValue: 5000, couponRatePercent: 3.75, years: 7.5, price: 5210 }],
+      covers: (args) => args.price !== undefined,
+    },
+  ],
   params: {
     faceValue: numParam('Face (par) value repaid at maturity.', 1000),
     couponRatePercent: numParam('Yearly coupon as a percent of face value.'),
@@ -437,6 +671,19 @@ export const bondYield: Engine = {
 
 export const dividendYield: Engine = {
   id: 'money-dividend-yield',
+  formula: {
+    lines: ['yield = D ÷ P × 100', 'income = S × D', 'payment = income ÷ k'],
+    where: { yield: 'the dividend yield in percent', income: 'the dividends in a year', payment: 'one dividend payment', D: 'the dividends for one share over a year', P: 'the price of one share', S: 'the number of shares held', k: 'the dividend payments in a year' },
+    assumes: [
+      'Given an amount invested instead of a number of shares, the shares are that amount ÷ P.',
+      'The yield is rounded to four decimal places and the amounts to the cent, before tax.',
+    ],
+    inputs: { D: 'annualDividend', P: 'sharePrice', S: 'shares', k: 'paymentsPerYear' },
+    results: { yield: 'dividendYieldPercent', income: 'annualIncome', payment: 'incomePerPayment' },
+    within: { yield: 0.00005, income: 0.005, payment: 0.005 },
+    cases: [{ sharePrice: 80, annualDividend: 3.2, shares: 150 }, { sharePrice: 46.5, annualDividend: 1.86, shares: 320, paymentsPerYear: 12 }],
+    covers: (args) => args.shares !== undefined,
+  },
   params: {
     sharePrice: numParam('Price of one share now.'),
     annualDividend: numParam('Dividends per share over a year.'),
@@ -504,6 +751,38 @@ export const dividendYield: Engine = {
 
 export const stockReturn: Engine = {
   id: 'money-stock-return',
+  formula: [
+    {
+      title: 'Gain and return',
+      lines: ['gain = S × n − f₂ + D − cost', 'cost = B × n + f₁', 'return = gain ÷ cost × 100'],
+      where: {
+        gain: 'the gain, or the loss when negative', cost: 'the cost basis: what the shares cost, fees included', return: 'the return in percent of the cost',
+        S: 'the price of one share when sold', B: 'the price of one share when bought', n: 'the number of shares', 'f₁': 'the fees paid to buy', 'f₂': 'the fees paid to sell', D: 'the dividends received while holding',
+      },
+      assumes: ['Amounts are rounded to the cent and the return to four decimal places, before tax.'],
+      inputs: { S: 'sellPrice', B: 'buyPrice', n: 'shares', 'f₁': 'buyFees', 'f₂': 'sellFees', D: 'dividends' },
+      results: { gain: 'gain', cost: 'costBasis', return: 'returnPercent' },
+      within: { gain: 0.005, cost: 0.005, return: 0.00005 },
+      cases: [{ buyPrice: 42.5, sellPrice: 51.2, shares: 100, buyFees: 5, sellFees: 5 }, { buyPrice: 18.75, sellPrice: 16.2, shares: 40, dividends: 12 }],
+    },
+    {
+      title: 'Annualised, when a holding period is given',
+      lines: ['annual = (((S × n − f₂ + D) ÷ (B × n + f₁))^(1 ÷ t) − 1) × 100'],
+      where: {
+        annual: 'the return for one year in percent', S: 'the price of one share when sold', B: 'the price of one share when bought', n: 'the number of shares',
+        'f₁': 'the fees paid to buy', 'f₂': 'the fees paid to sell', D: 'the dividends received while holding', t: 'the holding period in years',
+      },
+      assumes: [
+        'The return is compounded once a year, at the same rate every year.',
+        'Given two dates instead, the years are the days between them ÷ 365; under 30 days nothing is annualised.',
+      ],
+      inputs: { S: 'sellPrice', B: 'buyPrice', n: 'shares', 'f₁': 'buyFees', 'f₂': 'sellFees', D: 'dividends', t: 'years' },
+      results: { annual: 'annualisedReturnPercent' },
+      within: 0.00005,
+      cases: [{ buyPrice: 42.5, sellPrice: 51.2, shares: 100, buyFees: 5, sellFees: 5, years: 2.5 }, { buyPrice: 18.75, sellPrice: 16.2, shares: 40, dividends: 12, years: 4 }],
+      covers: (args) => args.years !== undefined && args.years * 365 >= 30,
+    },
+  ],
   params: {
     buyPrice: numParam('Price per share when bought.'),
     sellPrice: numParam('Price per share when sold (or now).'),
@@ -578,6 +857,32 @@ function parseLots(input: string, notes: string[]): { shares: Fx; price: Fx; fee
 
 export const averageCost: Engine = {
   id: 'money-average-cost',
+  formula: [
+    {
+      title: 'Average cost',
+      lines: ['average = C ÷ S'],
+      where: { average: 'the average cost of one share', C: 'the total paid for every purchase, fees included', S: 'the total number of shares bought' },
+      assumes: ['The average is rounded to four decimal places.'],
+      inputs: { C: 'data:totalCost', S: 'data:totalShares' },
+      results: { average: 'averageCost' },
+      within: 0.00005,
+      cases: [{ purchases: '10 @ 150\n20 @ 120' }, { purchases: '10 @ 152.30, 4.95\n5 @ 140, 1.50\n12 @ 133.25' }, { purchases: '100 @ 8.4\n250 @ 7.15\n75 @ 6.9' }, { purchases: '3 @ 412.5\n2 @ 388' }],
+    },
+    {
+      title: 'Shares to buy to reach a target average',
+      lines: ['x = (C − T × S) ÷ (T − N)'],
+      where: { x: 'the number of shares to buy at the next price', C: 'the total paid so far, fees included', S: 'the number of shares held', T: 'the average cost wanted', N: 'the price of the next purchase' },
+      assumes: [
+        'The target must lie between the next price and the average now.',
+        'Part of a share cannot always be bought, so the next whole number of shares is given too.',
+      ],
+      inputs: { C: 'data:totalCost', S: 'data:totalShares', T: 'targetAverage', N: 'nextPrice' },
+      results: { x: 'sharesToBuy' },
+      within: 0.0000005,
+      cases: [{ purchases: '10 @ 150\n20 @ 120', nextPrice: 100, targetAverage: 115 }, { purchases: '100 @ 8.4\n250 @ 7.15', nextPrice: 6.2, targetAverage: 7 }],
+      covers: (args) => args.nextPrice !== undefined && args.targetAverage !== undefined,
+    },
+  ],
   params: {
     purchases: { type: 'text', required: true, description: 'One purchase per line: shares, price, and optionally fees, such as "10 @ 152.30", "10 @ 152.30, 4.95" or "5, 140, 1.50". A comma between digits belongs to the number (1,000 or a decimal comma, 158,40).' },
     nextPrice: optNum('Price of a planned purchase, to see how many shares bring the average to targetAverage.'),
@@ -620,6 +925,33 @@ export const averageCost: Engine = {
 
 export const positionSize: Engine = {
   id: 'money-position-size',
+  formula: [
+    {
+      title: 'Position size',
+      when: { wholeUnits: true },
+      lines: ['units = floor(risk ÷ |E − S|)', 'risk = A × r ÷ 100', 'value = units × E'],
+      where: { units: 'the number of shares or units to trade', risk: 'the most to lose if the stop is hit', value: 'the value of the position', A: 'the value of the trading account', r: 'the share of the account to risk, in percent', E: 'the entry price', S: 'the stop-loss price' },
+      assumes: [
+        'The size is rounded down to a whole number of units; with fractions allowed it is kept to six decimal places.',
+        'Fees, slippage and a price that jumps past the stop are left out.',
+      ],
+      inputs: { A: 'accountSize', r: 'riskPercent', E: 'entryPrice', S: 'stopPrice' },
+      results: { units: 'units', risk: 'riskAmount', value: 'positionValue' },
+      within: { risk: 0.005, value: 0.005 },
+      cases: [{ accountSize: 25000, entryPrice: 50, stopPrice: 47.5 }, { accountSize: 10000, riskPercent: 2, entryPrice: 30, stopPrice: 33 }, { accountSize: 48000, riskPercent: 0.75, entryPrice: 112.4, stopPrice: 108.9 }],
+    },
+    {
+      title: 'Reward to risk, when a target is given',
+      lines: ['RR = |T − E| ÷ |E − S|'],
+      where: { RR: 'the reward-to-risk ratio: the gain at the target for each unit of money risked', T: 'the target price', E: 'the entry price', S: 'the stop-loss price' },
+      assumes: ['The ratio is rounded to two decimal places.'],
+      inputs: { T: 'targetPrice', E: 'entryPrice', S: 'stopPrice' },
+      results: { RR: 'rewardToRisk' },
+      within: 0.005,
+      cases: [{ accountSize: 25000, entryPrice: 50, stopPrice: 47.5, targetPrice: 57.5 }, { accountSize: 10000, riskPercent: 2, entryPrice: 30, stopPrice: 33, targetPrice: 22.8 }],
+      covers: (args) => args.targetPrice !== undefined,
+    },
+  ],
   params: {
     accountSize: numParam('Value of the trading account.'),
     riskPercent: numParam('Most of the account to lose if the stop is hit, in percent.', 1),
@@ -765,6 +1097,34 @@ export const optionsProfit: Engine = {
 
 export const retirement: Engine = {
   id: 'money-retirement',
+  formula: {
+    lines: [
+      'target = S ÷ (w ÷ 100)',
+      'P = B × (1 + i)^n + C × ((1 + i)^n − 1) ÷ i',
+      'needed = max(0, (target − B × (1 + i)^n) × i ÷ ((1 + i)^n − 1))',
+      'i = (1 + R ÷ 1200) ÷ (1 + I ÷ 1200) − 1',
+      'n = (r − a) × 12',
+    ],
+    where: {
+      target: 'the pot to retire on', P: 'the pot at retirement, in today’s money', needed: 'the amount to add each month to reach the target',
+      S: 'the yearly spending wanted in retirement, in today’s money', w: 'the share of the pot spent each year, in percent',
+      B: 'the amount saved so far', C: 'the amount added each month', i: 'the return for one month after inflation, as a fraction',
+      R: 'the yearly return in percent', I: 'the yearly inflation in percent', n: 'the number of months until retirement', r: 'the retirement age', a: 'the age now',
+    },
+    assumes: [
+      'The target is the yearly spending divided by the withdrawal rate: 25 times the spending at 4%.',
+      'Each month’s amount goes in at the end of the month, and the return and inflation never change.',
+      'The amount needed each month is rounded up to the cent; tax, fees and pensions are left out.',
+    ],
+    inputs: { S: 'annualSpending', w: 'withdrawalRatePercent', B: 'currentSavings', C: 'monthlyContribution', R: 'annualReturnPercent', I: 'inflationPercent', r: 'retirementAge', a: 'currentAge' },
+    results: { target: 'targetNestEgg', P: 'projectedAtRetirement', needed: 'monthlyContributionNeeded' },
+    within: { target: 0.005, P: 0.005, needed: 0.01 },
+    cases: [
+      { currentAge: 30, retirementAge: 60, currentSavings: 50000, monthlyContribution: 1000, annualSpending: 40000, annualReturnPercent: 7, inflationPercent: 3 },
+      { currentAge: 42, retirementAge: 67, currentSavings: 120000, monthlyContribution: 650, annualSpending: 36000, annualReturnPercent: 5.5, inflationPercent: 2.2, withdrawalRatePercent: 3.5 },
+    ],
+    covers: (args) => args.annualReturnPercent !== args.inflationPercent,
+  },
   params: {
     currentAge: numParam('Your age now.'),
     retirementAge: numParam('The age you want to stop working.', 65),
@@ -825,6 +1185,43 @@ export const retirement: Engine = {
 
 export const retirementAccount: Engine = {
   id: 'money-401k',
+  formula: [
+    {
+      title: 'What you put in over the first year',
+      lines: ['own = S × c ÷ 100'],
+      where: { own: 'what you put in over the year', S: 'the yearly salary', c: 'your contribution in percent of the salary' },
+      assumes: [
+        'With a yearly pay rise, each later year is worked out the same way on that year’s salary.',
+        'The balance is then built up month by month, each year’s amount going in as twelve equal parts.',
+      ],
+      inputs: { S: 'salary', c: 'contributionPercent' },
+      results: { own: 'byYear.0.yourContribution' },
+      within: 0.005,
+      cases: [
+        { currentAge: 60, retirementAge: 65, salary: 80000, contributionPercent: 10, employerMatchPercent: 50, matchLimitPercent: 6, annualReturnPercent: 6, currentBalance: 100000, salaryIncreasePercent: 2 },
+        { currentAge: 34, retirementAge: 67, salary: 61200, contributionPercent: 3, annualReturnPercent: 5.5 },
+      ],
+      covers: (args) => args.contributionPercent !== undefined && args.contributionLimit === undefined,
+    },
+    {
+      title: 'What the employer adds over the first year',
+      unless: { employerMatchPercent: 0 },
+      lines: ['match = min(own, S × L ÷ 100) × m ÷ 100', 'own = S × c ÷ 100'],
+      where: {
+        match: 'what the employer adds over the year', own: 'what you put in over the year', S: 'the yearly salary', c: 'your contribution in percent of the salary',
+        L: 'the share of the salary the employer matches up to, in percent', m: 'the employer match in percent of what you put in',
+      },
+      assumes: ['The employer’s match counts only the part of what you put in that is within L percent of the salary.'],
+      inputs: { S: 'salary', c: 'contributionPercent', L: 'matchLimitPercent', m: 'employerMatchPercent' },
+      results: { match: 'byYear.0.employerContribution' },
+      within: 0.005,
+      cases: [
+        { currentAge: 60, retirementAge: 65, salary: 80000, contributionPercent: 10, employerMatchPercent: 50, matchLimitPercent: 6, annualReturnPercent: 6, currentBalance: 100000, salaryIncreasePercent: 2 },
+        { currentAge: 34, retirementAge: 67, salary: 61200, contributionPercent: 3, employerMatchPercent: 100, matchLimitPercent: 4, annualReturnPercent: 5.5 },
+      ],
+      covers: (args) => args.contributionPercent !== undefined && args.matchLimitPercent !== undefined && args.contributionLimit === undefined,
+    },
+  ],
   params: {
     currentAge: numParam('Your age now.'),
     retirementAge: numParam('Age you will stop contributing and retire.', 65),

@@ -15,6 +15,28 @@ function amount(name: string, value: number): Rational {
 
 export const heightConvert: Engine = {
   id: 'height-convert',
+  formula: [
+    {
+      title: 'Feet and inches to centimetres',
+      lines: ['cm = (feet × 12 + inches) × 2.54', 'm = cm ÷ 100'],
+      where: { cm: 'the height in centimetres', m: 'the height in metres', feet: 'the feet of the height', inches: 'the inches on top of the feet' },
+      assumes: ['A foot is 12 inches and an inch is exactly 2.54 cm, by definition.'],
+      inputs: { feet: 'feet', inches: 'inches' },
+      results: { cm: 'cm', m: 'm' },
+      cases: [{ feet: 5, inches: 10 }, { feet: 6, inches: 0.5 }, { feet: 4, inches: 11.25 }],
+      covers: (args) => args.cm === undefined,
+    },
+    {
+      title: 'Centimetres to feet and inches',
+      lines: ['feet = floor(total ÷ 12)', 'inches = total − feet × 12', 'total = cm ÷ 2.54'],
+      where: { feet: 'the whole feet in the height', inches: 'the inches left over', total: 'the height in inches', cm: 'the height in centimetres' },
+      assumes: ['An inch is exactly 2.54 cm, by definition; floor( ) drops the part after the decimal point.', 'The result also gives the inches rounded to one decimal place.'],
+      inputs: { cm: 'cm' },
+      results: { feet: 'feet', inches: 'inches', total: 'totalInches' },
+      cases: [{ cm: 180 }, { cm: 182.8 }, { cm: 157.5 }, { cm: 201 }],
+      covers: (args) => args.cm !== undefined,
+    },
+  ],
   params: {
     feet: { type: 'number', default: 0, description: 'Feet, such as 5.' },
     inches: { type: 'number', default: 0, description: 'Inches on top of the feet, such as 10 or 10.5.' },

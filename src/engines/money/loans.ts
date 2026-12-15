@@ -35,6 +35,23 @@ const yearTable = (run: Run): string => table(['year', 'paid', 'interest', 'prin
 
 export const amortizationSchedule: Engine = {
   id: 'money-amortization-schedule',
+  formula: {
+    lines: ['M = P × r ÷ (1 − (1 + r)^−n)', 'I₁ = P × r', 'r = R ÷ 100 ÷ 12'],
+    where: {
+      M: 'the monthly payment', 'I₁': 'the interest in the first month', P: 'the amount borrowed',
+      r: 'the interest rate for one month, as a fraction', R: 'the annual interest rate in percent', n: 'the number of monthly payments',
+    },
+    assumes: [
+      'Each month’s interest is the balance left times r, rounded to the cent; the rest of the payment comes off the balance.',
+      'Every payment is the same, rounded to the cent, and the last one clears whatever is left.',
+      'With no interest (R = 0) the payment is P ÷ n.',
+    ],
+    inputs: { P: 'principal', R: 'annualRatePercent', n: 'months' },
+    results: { M: 'monthlyPayment', 'I₁': 'schedule.0.interest' },
+    within: 0.005,
+    cases: [{ principal: 200000, annualRatePercent: 6, months: 360 }, { principal: 18500, annualRatePercent: 7.4, months: 48 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   outputsFiles: true,
   params: {
     principal: numParam('Amount borrowed.'),
@@ -132,6 +149,20 @@ export const aprCalculator: Engine = {
 
 export const creditCardPayoff: Engine = {
   id: 'money-credit-card-payoff',
+  formula: {
+    title: 'The payment that clears the card in a set number of months',
+    lines: ['M = B × r ÷ (1 − (1 + r)^−n)', 'r = APR ÷ 100 ÷ 12'],
+    where: { M: 'the payment each month', B: 'the balance owed now', r: 'the interest rate for one month, as a fraction', APR: 'the card’s APR in percent', n: 'the number of months' },
+    assumes: [
+      'Interest is added every month at one twelfth of the APR, and nothing more is spent on the card.',
+      'The payment is rounded up to the cent, so the card is clear within the months asked for.',
+    ],
+    inputs: { B: 'balance', APR: 'aprPercent', n: 'months' },
+    results: { M: 'monthlyPayment' },
+    within: 0.01,
+    cases: [{ balance: 5000, aprPercent: 19.99, months: 24 }, { balance: 1840, aprPercent: 24.9, months: 10 }],
+    covers: (args) => args.months !== undefined && args.aprPercent > 0,
+  },
   params: {
     balance: numParam('Balance owed on the card now.'),
     aprPercent: numParam('The card\'s purchase APR in percent.'),
@@ -330,6 +361,22 @@ export const debtPayoff: Engine = {
 
 export const debtToIncome: Engine = {
   id: 'money-debt-to-income',
+  formula: {
+    lines: ['DTI = (H + D) ÷ I × 100', 'front = H ÷ I × 100', 'room = I × T ÷ 100 − (H + D)'],
+    where: {
+      DTI: 'the debt-to-income ratio in percent', front: 'the housing (front-end) ratio in percent', room: 'what is left each month under the limit, or over it when negative',
+      H: 'the monthly housing cost', D: 'the monthly payments on other debts', I: 'the income before tax for a month', T: 'the limit to compare with, in percent',
+    },
+    assumes: [
+      'Both ratios are rounded to two decimal places.',
+      'The total is compared with the limit given (36% unless another is set), and housing alone with 28%.',
+    ],
+    inputs: { H: 'housingPayment', D: 'monthlyDebtPayments', I: 'grossMonthlyIncome', T: 'targetPercent' },
+    results: { DTI: 'debtToIncomePercent', front: 'housingRatioPercent', room: 'roomAtTarget' },
+    within: 0.005,
+    cases: [{ grossMonthlyIncome: 6000, monthlyDebtPayments: 450, housingPayment: 1500 }, { grossMonthlyIncome: 4350, monthlyDebtPayments: 620, housingPayment: 1180, targetPercent: 43 }],
+    covers: (args) => args.housingPayment > 0,
+  },
   params: {
     grossMonthlyIncome: numParam('Income before tax per month.'),
     monthlyDebtPayments: numParam('Monthly payments on other debts: cards, car, student and personal loans, support. Leave out rent or the mortgage; put that in housingPayment.'),
@@ -374,6 +421,44 @@ export const debtToIncome: Engine = {
 
 export const carLease: Engine = {
   id: 'money-car-lease',
+  formula: [
+    {
+      title: 'Monthly payment before tax',
+      lines: ['base = dep + rent', 'dep = (C − V) ÷ n', 'rent = (C + V) × MF', 'C = price + fees − down − trade'],
+      where: {
+        base: 'the monthly payment before sales tax', dep: 'the depreciation part: the value the car loses, spread over the term', rent: 'the rent charge: the finance cost for a month',
+        C: 'the adjusted capitalised cost', V: 'the residual value: what the car is worth at the end of the lease', MF: 'the money factor', n: 'the lease term in months',
+        price: 'the agreed price of the car', fees: 'the fees added to the cost', down: 'the cash paid at the start', trade: 'the trade-in equity',
+      },
+      assumes: [
+        'A residual given in percent is that share of the list price (MSRP).',
+        'Given an APR instead of a money factor, the money factor is the APR in percent ÷ 2400.',
+        'Each amount is rounded to the cent.',
+      ],
+      inputs: { V: 'data:residualValue', MF: 'moneyFactor', n: 'months', price: 'price', fees: 'fees', down: 'downPayment', trade: 'tradeIn' },
+      results: { base: 'basePayment', dep: 'depreciationPart', rent: 'rentChargePart', C: 'adjustedCapitalizedCost' },
+      within: { base: 0.005, dep: 0.005, rent: 0.005 },
+      cases: [
+        { price: 32000, msrp: 35000, residualPercent: 58, months: 36, moneyFactor: 0.00125, downPayment: 2000, fees: 895 },
+        { price: 27450, residualValue: 15900, months: 48, moneyFactor: 0.0021, tradeIn: 1500 },
+      ],
+      covers: (args) => args.moneyFactor !== undefined,
+    },
+    {
+      title: 'Sales tax on the payment',
+      lines: ['payment = base + tax', 'tax = base × t ÷ 100'],
+      where: { payment: 'the monthly payment', tax: 'the sales tax on one payment', base: 'the monthly payment before sales tax, from the formula above', t: 'the sales tax in percent' },
+      assumes: ['The tax is charged on each payment, not on the price of the car, and is rounded to the cent.'],
+      inputs: { base: 'data:basePayment', t: 'salesTaxPercent' },
+      results: { payment: 'monthlyPayment', tax: 'monthlyTax' },
+      within: 0.005,
+      cases: [
+        { price: 32000, msrp: 35000, residualPercent: 58, months: 36, moneyFactor: 0.00125, downPayment: 2000, fees: 895, salesTaxPercent: 7 },
+        { price: 27450, residualValue: 15900, months: 48, aprPercent: 4.8, salesTaxPercent: 8.25 },
+      ],
+      covers: (args) => args.salesTaxPercent > 0,
+    },
+  ],
   params: {
     price: numParam('Agreed price of the car (the capitalised cost before fees and reductions).'),
     msrp: optNum('List price (MSRP) the residual percent is taken from; defaults to price.'),
@@ -442,6 +527,39 @@ export const carLease: Engine = {
 
 export const refinance: Engine = {
   id: 'money-refinance',
+  formula: [
+    {
+      title: 'The monthly payment of each loan',
+      when: { financeCosts: false },
+      lines: ['new = B × j ÷ (1 − (1 + j)^−m)', 'old = B × i ÷ (1 − (1 + i)^−n)', 'i = R₁ ÷ 100 ÷ 12', 'j = R₂ ÷ 100 ÷ 12'],
+      where: {
+        new: 'the monthly payment of the new loan', old: 'the monthly payment of the current loan', B: 'the balance still owed',
+        i: 'the monthly rate of the current loan, as a fraction', j: 'the monthly rate of the new loan, as a fraction',
+        'R₁': 'the rate of the current loan in percent a year', 'R₂': 'the rate of the new loan in percent a year',
+        n: 'the monthly payments left on the current loan', m: 'the term of the new loan in months',
+      },
+      assumes: [
+        'Each payment is rounded to the cent.',
+        'With the closing costs added to the new loan, the new payment is worked out on B plus those costs.',
+        'Given your current payment, that figure is used in place of the one worked out.',
+      ],
+      inputs: { B: 'balance', 'R₁': 'currentRatePercent', 'R₂': 'newRatePercent', n: 'monthsLeft', m: 'newMonths' },
+      results: { new: 'newPayment', old: 'currentPayment' },
+      within: 0.005,
+      cases: [{ balance: 250000, currentRatePercent: 7, monthsLeft: 336, newRatePercent: 6, newMonths: 360, closingCosts: 4000 }, { balance: 118500, currentRatePercent: 5.4, monthsLeft: 204, newRatePercent: 4.6, newMonths: 180 }],
+      covers: (args) => args.currentPayment === undefined && args.currentRatePercent > 0 && args.newRatePercent > 0,
+    },
+    {
+      title: 'Months to break even',
+      lines: ['months = ceil(C ÷ S)'],
+      where: { months: 'the months until the monthly saving has covered the closing costs', C: 'the closing costs', S: 'the monthly saving: the current payment less the new one' },
+      assumes: ['Part of a month counts as a whole month.'],
+      inputs: { C: 'closingCosts', S: 'data:monthlySaving' },
+      results: { months: 'breakEvenMonths' },
+      cases: [{ balance: 250000, currentRatePercent: 7, monthsLeft: 336, newRatePercent: 6, newMonths: 360, closingCosts: 4000 }, { balance: 118500, currentRatePercent: 5.4, monthsLeft: 204, newRatePercent: 4.6, newMonths: 204, closingCosts: 2150 }],
+      covers: (args) => args.closingCosts > 0,
+    },
+  ],
   params: {
     balance: numParam('What you still owe on the current loan.'),
     currentRatePercent: numParam('Interest rate on the current loan, in percent.'),
@@ -522,6 +640,36 @@ export const refinance: Engine = {
 
 export const houseAffordability: Engine = {
   id: 'money-house-affordability',
+  formula: {
+    lines: [
+      'price = (room + D × f) ÷ (f + T ÷ 1200)',
+      'room = budget − S ÷ 12 − A',
+      'budget = min(I ÷ 12 × h ÷ 100, I ÷ 12 × d ÷ 100 − O)',
+      'f = r ÷ (1 − (1 + r)^−n)',
+      'r = R ÷ 100 ÷ 12',
+      'n = Y × 12',
+    ],
+    where: {
+      price: 'the most expensive home the budget allows', room: 'what is left of the budget each month for the mortgage and property tax',
+      budget: 'the most to spend on housing each month', f: 'the monthly payment for each unit of money borrowed',
+      I: 'the household income before tax, for a year', h: 'the housing ratio in percent', d: 'the debt ratio in percent', O: 'the monthly payments on other debts',
+      D: 'the down payment', T: 'the property tax for a year, in percent of the price', S: 'the home insurance for a year', A: 'the HOA or service fees for a month',
+      r: 'the mortgage rate for one month, as a fraction', R: 'the mortgage rate in percent a year', n: 'the number of monthly payments', Y: 'the mortgage term in years',
+    },
+    assumes: [
+      'Housing means principal, interest, property tax, insurance and fees, and it must fit both ratios.',
+      'The price is rounded down to the cent, so the costs stay within the budget.',
+      'The mortgage has a fixed rate, charged monthly at one twelfth of the annual rate.',
+    ],
+    inputs: { I: 'grossAnnualIncome', h: 'housingRatioPercent', d: 'debtRatioPercent', O: 'monthlyDebts', D: 'downPayment', T: 'propertyTaxPercent', S: 'insurancePerYear', A: 'hoaPerMonth', R: 'annualRatePercent', Y: 'years' },
+    results: { price: 'maxHomePrice', budget: 'maxHousingBudget' },
+    within: { price: 0.01, budget: 0.005 },
+    cases: [
+      { grossAnnualIncome: 100000, monthlyDebts: 500, downPayment: 60000, annualRatePercent: 6.5, propertyTaxPercent: 1.2, insurancePerYear: 1500 },
+      { grossAnnualIncome: 72000, monthlyDebts: 900, downPayment: 25000, annualRatePercent: 5.8, years: 25, hoaPerMonth: 120 },
+    ],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     grossAnnualIncome: numParam('Household income before tax, per year.'),
     monthlyDebts: numParam('Monthly payments on other debts (cards, car, student loans).', 0),
@@ -673,6 +821,23 @@ export const rentVsBuy: Engine = {
 
 export const extraPayment: Engine = {
   id: 'money-extra-payment',
+  formula: {
+    title: 'The normal monthly payment',
+    lines: ['M = B × r ÷ (1 − (1 + r)^−n)', 'W = M + E', 'r = R ÷ 100 ÷ 12', 'n = Y × 12'],
+    where: {
+      M: 'the normal monthly payment', W: 'the payment with the monthly extra', B: 'the balance owed now', E: 'the extra paid every month',
+      r: 'the interest rate for one month, as a fraction', R: 'the interest rate in percent a year', n: 'the number of monthly payments left', Y: 'the years left on the mortgage',
+    },
+    assumes: [
+      'Every normal payment is the same, rounded to the cent.',
+      'Given your own payment, that figure is used in place of the one worked out.',
+    ],
+    inputs: { B: 'balance', E: 'extraMonthly', R: 'annualRatePercent', Y: 'years' },
+    results: { M: 'normalPayment', W: 'paymentWithExtra' },
+    within: 0.005,
+    cases: [{ balance: 300000, annualRatePercent: 6, years: 30, extraMonthly: 200 }, { balance: 142000, annualRatePercent: 4.75, years: 17.5, extraMonthly: 150 }],
+    covers: (args) => args.payment === undefined && args.annualRatePercent > 0,
+  },
   params: {
     balance: numParam('What you owe on the mortgage now.'),
     annualRatePercent: numParam('Interest rate in percent.'),
@@ -725,6 +890,41 @@ export const extraPayment: Engine = {
 
 export const downPaymentCalc: Engine = {
   id: 'money-down-payment',
+  formula: [
+    {
+      title: 'Cash needed',
+      lines: ['cash = down + closing', 'down = P × d ÷ 100', 'closing = P × c ÷ 100', 'loan = P − down', 'left = max(0, cash − S)'],
+      where: {
+        cash: 'the cash needed to buy', down: 'the down payment', closing: 'the buying costs', loan: 'the amount to borrow', left: 'what is still to be saved',
+        P: 'the price of the home', d: 'the down payment in percent of the price', c: 'the buying costs in percent of the price', S: 'the amount saved already',
+      },
+      assumes: ['The down payment and the buying costs are each rounded to the cent.'],
+      inputs: { P: 'homePrice', d: 'downPaymentPercent', c: 'closingCostsPercent', S: 'currentSavings' },
+      results: { cash: 'cashNeeded', down: 'downPayment', closing: 'closingCosts', loan: 'loanAmount', left: 'stillToSave' },
+      within: 0.005,
+      cases: [{ homePrice: 350000, downPaymentPercent: 10, closingCostsPercent: 3, currentSavings: 20000 }, { homePrice: 268000, closingCostsPercent: 2.5, currentSavings: 12400 }],
+    },
+    {
+      title: 'Saving needed each month, given the months',
+      lines: ['save = (cash − S × (1 + i)^n) × i ÷ ((1 + i)^n − 1)', 'cash = P × (d + c) ÷ 100', 'i = R ÷ 100 ÷ 12'],
+      where: {
+        save: 'the amount to save each month', cash: 'the cash needed to buy', S: 'the amount saved already', i: 'the interest rate for one month, as a fraction',
+        R: 'the interest on the savings in percent a year', n: 'the number of months', P: 'the price of the home',
+        d: 'the down payment in percent of the price', c: 'the buying costs in percent of the price',
+      },
+      assumes: [
+        'Each amount saved goes in at the end of its month, and interest is compounded monthly.',
+        'The amount is rounded up to the cent, so the cash is there in time.',
+        'With no interest (R = 0) the amount is (cash − S) ÷ n.',
+      ],
+      inputs: { P: 'homePrice', d: 'downPaymentPercent', c: 'closingCostsPercent', S: 'currentSavings', R: 'annualRatePercent', n: 'months' },
+      results: { save: 'monthlySavingNeeded' },
+      within: 0.01,
+      cases: [{ homePrice: 350000, downPaymentPercent: 10, closingCostsPercent: 3, months: 36, annualRatePercent: 4 }, { homePrice: 268000, closingCostsPercent: 2.5, currentSavings: 12400, months: 60, annualRatePercent: 3.2 }],
+      covers: (args) => args.months !== undefined && args.annualRatePercent > 0
+        && args.currentSavings * (1 + args.annualRatePercent / 1200) ** args.months < (args.homePrice * (args.downPaymentPercent + args.closingCostsPercent)) / 100,
+    },
+  ],
   params: {
     homePrice: numParam('Price of the home you are saving for.'),
     downPaymentPercent: numParam('Down payment as a percent of the price.', 20),
@@ -780,6 +980,22 @@ export const downPaymentCalc: Engine = {
 
 export const studentLoan: Engine = {
   id: 'money-student-loan',
+  formula: {
+    lines: ['M = L × r ÷ (1 − (1 + r)^−n) + E', 'r = R ÷ 100 ÷ 12', 'n = Y × 12'],
+    where: {
+      M: 'the monthly payment', L: 'the balance when repayment starts: the amount owed plus the interest of any grace period', E: 'the extra paid each month',
+      r: 'the interest rate for one month, as a fraction', R: 'the interest rate in percent a year', n: 'the number of monthly payments', Y: 'the repayment term in years',
+    },
+    assumes: [
+      'In a grace period each month adds the amount owed times r, rounded to the cent, and the total joins the balance.',
+      'This is a standard plan with one fixed payment, rounded to the cent; income-driven plans are not worked out.',
+    ],
+    inputs: { L: 'data:balanceAtRepayment', E: 'extraMonthly', R: 'annualRatePercent', Y: 'years' },
+    results: { M: 'monthlyPayment' },
+    within: 0.005,
+    cases: [{ balance: 30000, annualRatePercent: 5.5, graceMonths: 6, extraMonthly: 100 }, { balance: 20000, annualRatePercent: 6 }, { balance: 46800, annualRatePercent: 4.45, years: 15 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     balance: numParam('Amount owed.'),
     annualRatePercent: numParam('Interest rate in percent.'),

@@ -137,6 +137,37 @@ function kitchenMeasure(ml: number, unit: string): string {
 
 export const kitchen: Engine = {
   id: 'calc-kitchen',
+  formula: [
+    {
+      title: 'Grams to cups',
+      when: { from: 'g', to: 'cup' },
+      lines: ['cups = g ÷ d'],
+      where: { cups: 'the amount in US cups', g: 'the weight in grams', d: 'the grams in one level US cup of the ingredient, which the result names' },
+      assumes: [
+        'A cup of all-purpose flour weighs about 120 g, of granulated sugar 200 g and of butter 227 g.',
+        'The ingredient is spooned in and levelled; a packed or heaped cup weighs more.',
+        'The result is rounded to three decimal places.',
+      ],
+      inputs: { g: 'amount', d: 'data:gramsPerCup' },
+      results: { cups: 'result' },
+      within: 0.0005,
+      cases: [{ amount: 250 }, { amount: 100, ingredient: 'granulated-sugar' }, { amount: 340, ingredient: 'butter' }],
+    },
+    {
+      title: 'Cups to grams',
+      when: { from: 'cup', to: 'g' },
+      lines: ['g = cups × d'],
+      where: { g: 'the weight in grams', cups: 'the amount in US cups', d: 'the grams in one level US cup of the ingredient, which the result names' },
+      assumes: [
+        'A US cup is 236.588 mL: 16 tablespoons or 48 teaspoons.',
+        'The result is rounded to three decimal places.',
+      ],
+      inputs: { cups: 'amount', d: 'data:gramsPerCup' },
+      results: { g: 'result' },
+      within: 0.0005,
+      cases: [{ amount: 1, from: 'cup', to: 'g', ingredient: 'butter' }, { amount: 2.5, from: 'cup', to: 'g' }, { amount: 0.75, from: 'cup', to: 'g', ingredient: 'granulated-sugar' }],
+    },
+  ],
   params: {
     amount: num('How much you have, in "from" units.'),
     from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight), stick (a US stick of butter, 4 oz) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).' },
@@ -190,6 +221,26 @@ export const apy: Engine = {
       inputs: { APR: 'ratePercent' },
       results: { APY: 'apyPercent' },
       cases: [{ ratePercent: 5, compounding: 'daily' }, { ratePercent: 4.35, compounding: 'daily' }],
+    },
+    {
+      title: 'Interest added continuously',
+      when: { direction: 'apr-to-apy', compounding: 'continuously' },
+      lines: ['APY = (exp(APR ÷ 100) − 1) × 100'],
+      where: { APY: 'the annual percentage yield, in percent', APR: 'the nominal annual rate, in percent' },
+      assumes: ['Here exp(x) is e to the power x: what adding interest ever more often tends to.'],
+      inputs: { APR: 'ratePercent' },
+      results: { APY: 'apyPercent' },
+      cases: [{ ratePercent: 4, compounding: 'continuously' }, { ratePercent: 6.2, compounding: 'continuously' }],
+    },
+    {
+      title: 'APR from an APY, interest added monthly',
+      when: { direction: 'apy-to-apr', compounding: 'monthly' },
+      lines: ['APR = ((1 + APY ÷ 100)^(1 ÷ 12) − 1) × 12 × 100'],
+      where: { APR: 'the nominal annual rate, in percent', APY: 'the annual percentage yield, in percent' },
+      assumes: ['Interest is added 12 times a year; for another number of times, put it in place of both 12s.'],
+      inputs: { APY: 'ratePercent' },
+      results: { APR: 'aprPercent' },
+      cases: [{ ratePercent: 5, direction: 'apy-to-apr' }, { ratePercent: 4.35, direction: 'apy-to-apr' }],
     },
   ],
   params: {
@@ -260,6 +311,34 @@ function heightCm(value: unknown, name: string, unit: string): number {
 
 export const childHeight: Engine = {
   id: 'calc-child-height',
+  formula: [
+    {
+      title: 'For a boy',
+      when: { sex: 'boy', unit: 'cm' },
+      lines: ['H = (m + f + 13) ÷ 2', 'low = H − 8.5', 'high = H + 8.5'],
+      where: { H: 'the predicted adult height in cm', low: 'the lower end of the likely range', high: 'the upper end of the likely range', m: 'the mother’s height in cm', f: 'the father’s height in cm' },
+      assumes: [
+        'This is the mid-parental (Tanner) method: the parents’ average, moved up 6.5 cm for a boy.',
+        'About 95% of children end within 8.5 cm either side; nutrition, health and the timing of puberty move it.',
+        'A height in inches or in feet and inches is turned into centimetres first, at 2.54 cm to the inch.',
+      ],
+      inputs: { m: 'motherHeight', f: 'fatherHeight' },
+      results: { H: 'predictedCm', low: 'rangeCm.0', high: 'rangeCm.1' },
+      within: 0.05,
+      cases: [{ motherHeight: '165', fatherHeight: '180', sex: 'boy' }, { motherHeight: '158', fatherHeight: '171', sex: 'boy' }],
+    },
+    {
+      title: 'For a girl',
+      when: { sex: 'girl', unit: 'cm' },
+      lines: ['H = (m + f − 13) ÷ 2', 'low = H − 8.5', 'high = H + 8.5'],
+      where: { H: 'the predicted adult height in cm', low: 'the lower end of the likely range', high: 'the upper end of the likely range', m: 'the mother’s height in cm', f: 'the father’s height in cm' },
+      assumes: ['The parents’ average is moved down 6.5 cm for a girl.'],
+      inputs: { m: 'motherHeight', f: 'fatherHeight' },
+      results: { H: 'predictedCm', low: 'rangeCm.0', high: 'rangeCm.1' },
+      within: 0.05,
+      cases: [{ motherHeight: '165', fatherHeight: '180', sex: 'girl' }, { motherHeight: '158', fatherHeight: '171', sex: 'girl' }],
+    },
+  ],
   params: {
     motherHeight: { type: 'string', required: true, description: 'The mother\'s height in the chosen unit (163, or 64 for inches), or in feet and inches such as 5\'4" or 5 ft 4.' },
     fatherHeight: { type: 'string', required: true, description: 'The father\'s height in the chosen unit (178, or 70 for inches), or in feet and inches such as 5\'10" or 5 ft 10.' },
@@ -436,6 +515,45 @@ function chartText(title: string, header: string[], rows: (string | number)[][],
 
 export const shoeSize: Engine = {
   id: 'calc-shoe-size',
+  formula: [
+    {
+      title: 'From a US men’s size',
+      when: { from: 'us', fit: 'men' },
+      lines: ['UK = US − 1', 'EU = L × 1.5', 'foot = L − 1', 'L = (US + 24) × 2.54 ÷ 3'],
+      where: { UK: 'the UK size', EU: 'the EU size', foot: 'the foot length in cm, which is also the Japanese size', L: 'the length of the last the shoe is made on, in cm', US: 'the US men’s size' },
+      assumes: [
+        'A US or UK size is a third of an inch of last, and an EU size two thirds of a centimetre.',
+        'The last is 1 cm longer than the foot, for toe room.',
+        'Sizes are shown to the nearest half; brands differ by up to a size, so check the maker’s own chart.',
+      ],
+      inputs: { US: 'size' },
+      results: { UK: 'exact.uk', EU: 'exact.eu', foot: 'footLengthCm', L: 'exact.lastCm' },
+      within: { UK: 0.005, EU: 0.005, foot: 0.05, L: 0.005 },
+      cases: [{ size: 9 }, { size: 11.5 }],
+    },
+    {
+      title: 'From a US women’s size',
+      when: { from: 'us', fit: 'women' },
+      lines: ['UK = US − 2', 'EU = L × 1.5', 'foot = L − 1', 'L = (US + 23) × 2.54 ÷ 3'],
+      where: { UK: 'the UK size', EU: 'the EU size', foot: 'the foot length in cm, which is also the Japanese size', L: 'the length of the last the shoe is made on, in cm', US: 'the US women’s size' },
+      assumes: ['A US women’s size is one more than the US men’s size for the same last.'],
+      inputs: { US: 'size' },
+      results: { UK: 'exact.uk', EU: 'exact.eu', foot: 'footLengthCm', L: 'exact.lastCm' },
+      within: { UK: 0.005, EU: 0.005, foot: 0.05, L: 0.005 },
+      cases: [{ size: 7, fit: 'women' }, { size: 9.5, fit: 'women' }],
+    },
+    {
+      title: 'From a US children’s size',
+      when: { from: 'us', fit: 'kids' },
+      lines: ['UK = US − 1', 'EU = L × 1.5', 'foot = L − 1', 'L = (US + 11) × 2.54 ÷ 3'],
+      where: { UK: 'the UK size', EU: 'the EU size', foot: 'the foot length in cm, which is also the Japanese size', L: 'the length of the last the shoe is made on, in cm', US: 'the US children’s size' },
+      assumes: ['Children’s sizes run to 13½; the next size up is 1 on the adult scale.'],
+      inputs: { US: 'size' },
+      results: { UK: 'exact.uk', EU: 'exact.eu', foot: 'footLengthCm', L: 'exact.lastCm' },
+      within: { UK: 0.005, EU: 0.005, foot: 0.05, L: 0.005 },
+      cases: [{ size: 13, fit: 'kids' }, { size: 8.5, fit: 'kids' }],
+    },
+  ],
   params: {
     size: optNum('The size you know. Leave it out for the whole chart of the fit.'),
     from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'foot-cm'], default: 'us', description: 'Sizing system of "size"; jp (and Mondopoint) is the foot length in cm, as is foot-cm.' },
@@ -515,6 +633,21 @@ function ringChart(given?: number): ReturnType<typeof ringSizes>[] {
 
 export const ringSize: Engine = {
   id: 'calc-ring-size',
+  formula: {
+    title: 'From a US size',
+    when: { from: 'us' },
+    lines: ['d = 11.6332 + 0.8128 × US', 'C = π × d', 'EU = round(C)'],
+    where: { d: 'the inside diameter in mm', C: 'the inside circumference in mm', EU: 'the EU size', US: 'the US size' },
+    assumes: [
+      'A US size is 0.032 in (0.8128 mm) of inside diameter, and the EU size (ISO 8653) is the inside circumference in mm.',
+      'A Japanese size is about the circumference less 40, and a UK letter is 1.25 mm of circumference, from A at 37.5 mm.',
+      'The diameter and the circumference are rounded to two decimal places; jewellers’ gauges differ slightly.',
+    ],
+    inputs: { US: 'size' },
+    results: { d: 'diameterMm', C: 'circumferenceMm', EU: 'eu' },
+    within: { d: 0.005, C: 0.005 },
+    cases: [{ size: '7' }, { size: '4.5' }, { size: '10.25' }],
+  },
   params: {
     size: { type: 'string', description: 'The size or measurement you know, such as 7, N½, 54 or 17.3 (or 17,3). Leave it out for the whole chart.' },
     from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.' },

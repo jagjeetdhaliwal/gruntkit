@@ -518,12 +518,14 @@ export function carriedExample(first: string | undefined, carried: string | unde
 
 /**
  * The formulas a page shows: all of its tool's engine, less those that belong to another setting of an option the
- * page fixes (the circle's on /circle-calculator, the metric and the imperial one on /bmi-calculator). `preset` is
- * what a page under another name sets; a tool's own preset cannot be changed, so it comes first.
+ * page fixes (the circle's on /circle-calculator, the metric and the imperial one on /bmi-calculator), and those
+ * with nothing to say for a setting it fixes (the employer's match on /roth-ira-calculator, which fixes it at 0).
+ * `preset` is what a page under another name sets; a tool's own preset cannot be changed, so it comes first.
  */
 export function formulasFor(tool: { engine: { formula?: Formula | Formula[] }; preset: Args }, preset: Args = {}): Formula[] {
   const fixed: Args = { ...preset, ...tool.preset };
-  return [tool.engine.formula ?? []].flat().filter((formula) => Object.entries(formula.when ?? {}).every(([key, value]) => !(key in fixed) || fixed[key] === value));
+  return [tool.engine.formula ?? []].flat().filter((formula) => Object.entries(formula.when ?? {}).every(([key, value]) => !(key in fixed) || fixed[key] === value)
+    && !Object.entries(formula.unless ?? {}).some(([key, value]) => key in fixed && fixed[key] === value));
 }
 
 /**

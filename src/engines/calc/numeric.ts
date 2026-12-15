@@ -193,6 +193,19 @@ const rootSign = (k: bigint) => (k === 2n ? '√' : k === 3n ? '∛' : k === 4n 
 
 export const squareRoot: Engine = {
   id: 'calc-square-root',
+  formula: {
+    lines: ['r = x^(1 ÷ n)'],
+    where: { r: 'the root: the number that gives x when raised to the power n', x: 'the number under the root', n: 'which root: 2 for a square root, 3 for a cube root' },
+    assumes: [
+      'The exact form takes every factor that appears n times out from under the root: √72 = √(6² × 2) = 6√2.',
+      'An odd root of a negative number is negative, and an even root of one is imaginary.',
+    ],
+    inputs: { x: 'value', n: 'index' },
+    results: { r: 'decimal' },
+    cases: [{ value: '72' }, { value: '2', index: 3 }, { value: '0.5' }, { value: '1000', index: 4 }],
+    // The test compares to 9 digits, so it leaves out a decimal asked for with fewer.
+    covers: (args) => Number(args.value) >= 0 && args.digits >= 12,
+  },
   params: {
     value: { type: 'string', required: true, description: 'The number under the root: a whole number, decimal or fraction, such as 72, 0.5 or 8/27.' },
     index: { type: 'number', default: 2, description: 'Which root: 2 for a square root, 3 for a cube root, up to 100.' },
@@ -314,6 +327,45 @@ const ordinal = (n: number) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3
 
 export const rounding: Engine = {
   id: 'calc-rounding',
+  formula: [
+    {
+      title: 'Halves away from zero (half-up)',
+      when: { method: 'half-up' },
+      lines: ['y = floor(x × 10^p + 0.5) ÷ 10^p'],
+      where: { y: 'the rounded number', x: 'the number to round, 0 or more', p: 'the decimal places to keep: 0 for a whole number, −1 for the nearest 10' },
+      assumes: [
+        'A negative number is rounded as if it were positive and keeps its sign, so −2.5 becomes −3.',
+        'To round to the nearest multiple of a step instead, x is divided by the step, rounded to a whole number and multiplied back.',
+        'Here floor rounds down to a whole number.',
+      ],
+      inputs: { x: 'value', p: 'places' },
+      results: { y: 'resultNumber' },
+      cases: [{ value: '3.14159', places: 2 }, { value: '1234.5678', places: 1 }, { value: '0.04567', places: 3 }, { value: '1234.5678', places: -2 }, { value: '2.675', places: 2 }, { value: '0.5', places: 0 }],
+      covers: (args) => args.nearest === '' && Number(args.value) >= 0,
+    },
+    {
+      title: 'Always up (ceiling)',
+      when: { method: 'ceiling' },
+      lines: ['y = ceil(x × 10^p) ÷ 10^p'],
+      where: { y: 'the rounded number: the next step at or above x', x: 'the number to round', p: 'the decimal places to keep: 0 for a whole number, −1 for the nearest 10' },
+      assumes: ['Here ceil rounds up to a whole number, so ceil(−2.5) is −2.'],
+      inputs: { x: 'value', p: 'places' },
+      results: { y: 'resultNumber' },
+      cases: [{ value: '3.14159', places: 2, method: 'ceiling' }, { value: '1234.5678', places: 1, method: 'ceiling' }, { value: '-0.04567', places: 3, method: 'ceiling' }],
+      covers: (args) => args.nearest === '',
+    },
+    {
+      title: 'Always down (floor)',
+      when: { method: 'floor' },
+      lines: ['y = floor(x × 10^p) ÷ 10^p'],
+      where: { y: 'the rounded number: the next step at or below x', x: 'the number to round', p: 'the decimal places to keep: 0 for a whole number, −1 for the nearest 10' },
+      assumes: ['Here floor rounds down to a whole number, so floor(−2.5) is −3.'],
+      inputs: { x: 'value', p: 'places' },
+      results: { y: 'resultNumber' },
+      cases: [{ value: '3.14159', places: 2, method: 'floor' }, { value: '1234.5678', places: 1, method: 'floor' }, { value: '-0.04567', places: 3, method: 'floor' }],
+      covers: (args) => args.nearest === '',
+    },
+  ],
   params: {
     value: { type: 'string', required: true, description: 'The number to round, such as 3.14159, -2.5 or 1234.5678.' },
     places: { type: 'number', default: 2, description: 'Decimal places to keep; 0 rounds to a whole number and -1, -2 to the nearest 10, 100.' },
@@ -587,6 +639,20 @@ const SI_PREFIXES: Record<number, string> = {
 
 export const scientificNotation: Engine = {
   id: 'calc-scientific-notation',
+  formula: {
+    lines: ['n = floor(log10(|x|))'],
+    where: { n: 'the power of ten in x = m × 10^n', x: 'the number, which is not 0' },
+    assumes: [
+      'The number in front, m, is x ÷ 10^n, which is at least 1 and under 10 once its sign is dropped.',
+      'When rounding to fewer figures carries into a new digit, as 9.996 to three figures gives 10.0, n is one more.',
+      'Engineering notation lowers n to a multiple of 3, which leaves the number in front at least 1 and under 1000.',
+      'Here log10 is the logarithm to the base 10 and floor rounds down to a whole number.',
+    ],
+    inputs: { x: 'value' },
+    results: { n: 'exponent' },
+    cases: [{ value: '602200000000000000000000' }, { value: '0.000123' }, { value: '45600' }, { value: '-0.0789' }],
+    covers: (args) => args.figures === 0 && Number(args.value) !== 0,
+  },
   params: {
     value: { type: 'string', required: true, description: 'A number in any form: 602200000000000000000000, 0.000123, 6.022e23 or 6.022 × 10^23.' },
     figures: { type: 'number', default: 0, description: 'Significant figures to round to (1 to 100); 0 keeps the significant figures of the number as written.' },

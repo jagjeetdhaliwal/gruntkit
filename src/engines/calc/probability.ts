@@ -181,6 +181,19 @@ function bellSvg(mean: number, sd: number, from: number, to: number, label: stri
 
 export const normalDistribution: Engine = {
   id: 'calc-normal-distribution',
+  formula: {
+    title: 'From a probability back to a value',
+    lines: ['x = μ + z × σ'],
+    where: {
+      x: 'the value with the given share of the distribution below it', μ: 'the mean', σ: 'the standard deviation',
+      z: 'the z-score with that share of the standard normal distribution below it, which the result names',
+    },
+    assumes: ['Going the other way, a bound is first turned into a z-score, z = (x − μ) ÷ σ, and the share below it is read from the standard normal distribution.'],
+    inputs: { μ: 'mean', σ: 'sd', z: 'data:z' },
+    results: { x: 'x' },
+    cases: [{ mean: 100, sd: 15, probability: 0.95 }, { mean: 70, sd: 8, probability: 0.25 }, { probability: 0.8 }],
+    covers: (args) => args.probability !== undefined,
+  },
   params: {
     mean: { type: 'number', default: 0, description: 'The mean μ.' },
     sd: { type: 'number', default: 1, description: 'The standard deviation σ; greater than 0.' },
@@ -271,6 +284,53 @@ const show = (p: Q) => {
 
 export const probabilityCalculator: Engine = {
   id: 'calc-probability',
+  formula: [
+    {
+      title: 'Independent events',
+      when: { relation: 'independent' },
+      lines: ['both = A × B', 'either = A + B − both', 'neither = 1 − either'],
+      where: { both: 'the chance that A and B both happen', either: 'the chance that A or B happens, or both', neither: 'the chance that neither happens', A: 'the chance of A, from 0 to 1', B: 'the chance of B, from 0 to 1' },
+      assumes: ['Whether one of the events happens does not change the chance of the other.'],
+      inputs: { A: 'pA', B: 'pB' },
+      results: { both: 'both.value', either: 'either.value', neither: 'neither.value' },
+      cases: [{ pA: '0.3', pB: '0.5' }, { pA: '0.125', pB: '0.72' }],
+      covers: (args) => args.pB !== '',
+    },
+    {
+      title: 'Mutually exclusive events',
+      when: { relation: 'mutually-exclusive' },
+      lines: ['either = A + B', 'neither = 1 − either'],
+      where: { either: 'the chance that A or B happens', neither: 'the chance that neither happens', A: 'the chance of A, from 0 to 1', B: 'the chance of B, from 0 to 1' },
+      assumes: ['The two events never happen together, so the chance of both is 0.'],
+      inputs: { A: 'pA', B: 'pB' },
+      results: { either: 'either.value', neither: 'neither.value' },
+      cases: [{ pA: '0.3', pB: '0.5', relation: 'mutually-exclusive' }, { pA: '0.125', pB: '0.42', relation: 'mutually-exclusive' }],
+      covers: (args) => args.pB !== '',
+    },
+    {
+      title: 'When the chance of both is known',
+      when: { relation: 'given' },
+      lines: ['either = A + B − both', 'given = both ÷ B'],
+      where: {
+        either: 'the chance that A or B happens, or both', given: 'the chance of A once B is known to have happened',
+        A: 'the chance of A, from 0 to 1', B: 'the chance of B, from 0 to 1', both: 'the chance that A and B both happen',
+      },
+      inputs: { A: 'pA', B: 'pB', both: 'pAandB' },
+      results: { either: 'either.value', given: 'aGivenB.value' },
+      cases: [{ pA: '0.3', pB: '0.5', relation: 'given', pAandB: '0.1' }, { pA: '0.6', pB: '0.45', relation: 'given', pAandB: '0.27' }],
+      covers: (args) => args.pB !== '',
+    },
+    {
+      title: 'At least once in several tries',
+      lines: ['once = 1 − (1 − A)^n'],
+      where: { once: 'the chance that A happens at least once', A: 'the chance of A on one try, from 0 to 1', n: 'the number of tries' },
+      assumes: ['Every try has the same chance, and no try changes another.'],
+      inputs: { A: 'pA', n: 'trials' },
+      results: { once: 'atLeastOnce.value' },
+      cases: [{ pA: '0.25', trials: 4 }, { pA: '0.02', trials: 50 }],
+      covers: (args) => args.trials > 0,
+    },
+  ],
   params: {
     pA: { label: 'P(A)', type: 'string', required: true, description: 'P(A), as a fraction, decimal or percentage: 1/6, 0.5 or 30%.' },
     pB: { label: 'P(B)', type: 'string', default: '', description: 'P(B), written the same way.' },
