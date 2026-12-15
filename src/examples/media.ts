@@ -489,9 +489,9 @@ export const mediaExamples: Examples = {
     { title: 'a target too small for the length', args: { input: clip, targetMb: 0.002 }, expect: { error: 'is too small for 1 s of video' },
       source: '2,000 bytes is 15.2 kbit/s for 1 s, less than the 16 kbit/s floor even with the audio lowered to 32' },
     { title: 'the attachment limit of Outlook.com as the target', args: { input: clip, service: 'outlook' },
-      expect: { files: { count: 1, type: 'video/mp4' }, data: { name: 'clip-20mb.mp4', targetBytes: 20_000_000, unchanged: true, service: 'outlook' }, contains: ['Target: 20 MB, the attachment limit of Outlook.com.', 'already under the 20 MB target'] },
-      source: 'Outlook.com takes attachments up to 20 MB; clip.mp4 is 5,696 bytes' },
-    { title: 'a target and a service together', args: { input: clip, targetMb: 10, service: 'gmail' }, expect: { error: 'Give either targetMb or service, not both: Gmail sets the target to 25 MB' } },
+      expect: { files: { count: 1, type: 'video/mp4' }, data: { name: 'clip-14.56mb.mp4', targetBytes: 14_560_000, unchanged: true, service: 'outlook' }, contains: ["Target: 14.56 MB, the largest file that fits Outlook.com's 20 MB message limit once encoded for email.", 'already under the 14.56 MB target'] },
+      source: 'by hand: (20,000,000 − 65,536 bytes for headers) × 76/78 for line breaks × 3/4 for base64 is 14,567,493 bytes, 14.56 MB to two places; clip.mp4 is 5,696 bytes' },
+    { title: 'a target and a service together', args: { input: clip, targetMb: 10, service: 'gmail' }, expect: { error: 'Give either targetMb or service, not both: Gmail sets the target to 18.22 MB' } },
     { title: 'neither a target nor a service', args: { input: clip }, expect: { error: 'Give targetMb, the largest size wanted in MB, or the email service' } },
   ],
   'video-resize': [

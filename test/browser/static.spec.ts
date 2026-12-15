@@ -986,7 +986,7 @@ test('every preset page shows data of its own, or is listed with the reason it d
     expect(page.match(/<table class="facts-table">/g)?.length ?? 0, alias.id).toBeGreaterThan(0);
   }
   // The email page lists the services, the 25 MB page the plain bit rates of 25 MB.
-  expect(read('compress-video-for-email.html')).toContain('<td>Outlook.com</td> <td>20 MB</td> <td>20,000,000 bytes</td>');
+  expect(read('compress-video-for-email.html')).toContain('<td>Outlook.com</td> <td>20 MB</td> <td>14.56 MB</td>');
   expect(read('compress-video-to-25mb.html')).not.toContain('The attachment limit of each email service');
   // The Schengen page makes one photo of 35 x 45 mm; the passport sheet page fills a sheet with them.
   expect(read('schengen-visa-photo.html')).toContain('one 35 x 45 mm photo, 413 x 531 pixels at 300 DPI');

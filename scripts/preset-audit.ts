@@ -143,7 +143,7 @@ export const WITHOUT: Record<string, { why: string; pages: string[] }> = {
     pages: ['pgp-sign'],
   },
   timer: {
-    why: 'a countdown has no result to show before it is run',
+    why: 'a countdown has no result to show before it is run: its own length (and, for the meditation timer, its bells) is what it gives',
     pages: ['5-minute-timer', '10-minute-timer', '30-minute-timer', '1-hour-timer', 'meditation-timer', 'tabata-timer'],
   },
   diagrams: {
