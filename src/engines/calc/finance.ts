@@ -70,6 +70,20 @@ const LOAN_AMOUNTS = ['monthlyPayment', 'finalPayment', 'totalPaid', 'totalInter
 
 export const loan: Engine = {
   id: 'calc-loan',
+  formula: {
+    lines: ['M = P × r ÷ (1 − (1 + r)^−n)', 'r = R ÷ 100 ÷ 12'],
+    where: { M: 'the monthly payment', P: 'the amount borrowed', r: 'the interest rate for one month, as a fraction', R: 'the annual interest rate in percent', n: 'the number of monthly payments' },
+    assumes: [
+      'Interest is charged every month, at one twelfth of the annual rate.',
+      'Every payment is the same, rounded to the cent, and the last one clears whatever is left.',
+      'With no interest (R = 0) the payment is P ÷ n.',
+    ],
+    inputs: { P: 'principal', R: 'annualRatePercent', n: 'months' },
+    results: { M: 'monthlyPayment' },
+    within: 0.01,
+    cases: [{ principal: 20000, annualRatePercent: 6.5, months: 60 }, { principal: 250000, annualRatePercent: 4.2, months: 360 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     principal: num('Amount borrowed.'),
     annualRatePercent: num('Nominal annual interest rate in percent (for example 6.5).'),
@@ -86,6 +100,23 @@ export const loan: Engine = {
 
 export const mortgage: Engine = {
   id: 'calc-mortgage',
+  formula: {
+    lines: ['M = L × r ÷ (1 − (1 + r)^−n)', 'L = H − D', 'r = R ÷ 100 ÷ 12', 'n = Y × 12'],
+    where: {
+      M: 'the monthly payment of principal and interest', L: 'the amount borrowed', H: 'the home price', D: 'the down payment',
+      r: 'the interest rate for one month, as a fraction', R: 'the annual interest rate in percent', n: 'the number of monthly payments', Y: 'the loan term in years',
+    },
+    assumes: [
+      'The payment covers principal and interest only: property tax, insurance and fees are not in it.',
+      'Interest is charged every month, at one twelfth of the annual rate, and the rate never changes.',
+      'Every payment is the same, rounded to the cent, and the last one clears whatever is left.',
+    ],
+    inputs: { H: 'homePrice', D: 'downPayment', R: 'annualRatePercent', Y: 'years' },
+    results: { M: 'monthlyPayment', L: 'loanAmount' },
+    within: 0.01,
+    cases: [{ homePrice: 400000, downPayment: 80000, annualRatePercent: 6.5, years: 30 }, { homePrice: 250000, downPayment: 25000, annualRatePercent: 3.9, years: 15 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     homePrice: num('Purchase price of the property.'),
     downPayment: num('Amount paid up front.', 0),
@@ -109,6 +140,24 @@ export const mortgage: Engine = {
 
 export const compoundInterest: Engine = {
   id: 'calc-compound-interest',
+  formula: {
+    lines: ['A = P × (1 + i)^N + C × ((1 + i)^N − 1) ÷ i', 'i = R ÷ 100 ÷ m', 'N = m × t'],
+    where: {
+      A: 'the final amount', P: 'the starting amount', C: 'the amount added at the end of every compounding period',
+      i: 'the interest rate for one compounding period, as a fraction', R: 'the annual interest rate in percent',
+      m: 'the number of times interest is compounded in a year', N: 'the number of compounding periods', t: 'the time in years',
+    },
+    assumes: [
+      'Interest is added m times a year, each time at one m-th of the annual rate.',
+      'The rate stays the same for the whole time.',
+      'Each added amount goes in at the end of a compounding period, so it earns nothing in that period.',
+    ],
+    inputs: { P: 'principal', C: 'contribution', R: 'annualRatePercent', m: 'compoundsPerYear', t: 'years' },
+    results: { A: 'finalAmount' },
+    within: 0.005,
+    cases: [{ principal: 1000, annualRatePercent: 5, years: 10 }, { principal: 5000, annualRatePercent: 4, years: 3, compoundsPerYear: 4, contribution: 250 }, { principal: 2500, annualRatePercent: 7.5, years: 20, compoundsPerYear: 1 }],
+    covers: (args) => args.annualRatePercent !== 0,
+  },
   params: {
     principal: num('Starting amount.'),
     annualRatePercent: num('Nominal annual interest rate in percent.'),
@@ -147,6 +196,15 @@ export const compoundInterest: Engine = {
 
 export const simpleInterest: Engine = {
   id: 'calc-simple-interest',
+  formula: {
+    lines: ['I = P × R × t ÷ 100', 'A = P + I'],
+    where: { I: 'the interest', A: 'the amount with its interest', P: 'the starting amount', R: 'the annual interest rate in percent', t: 'the time in years' },
+    assumes: ['Interest is worked out on the starting amount only: it is never added to it, so there is no compounding.'],
+    inputs: { P: 'principal', R: 'annualRatePercent', t: 'years' },
+    results: { I: 'interest', A: 'total' },
+    within: 0.005,
+    cases: [{ principal: 1000, annualRatePercent: 5, years: 3 }, { principal: 7500, annualRatePercent: 3.25, years: 1.5 }],
+  },
   params: { principal: num('Starting amount.'), annualRatePercent: num('Annual interest rate in percent.'), years: num('Time in years.') },
   run({ principal, annualRatePercent, years }) {
     nonNegative('years', years);
@@ -157,6 +215,14 @@ export const simpleInterest: Engine = {
 
 export const cagr: Engine = {
   id: 'calc-cagr',
+  formula: {
+    lines: ['CAGR = ((E ÷ S)^(1 ÷ t) − 1) × 100', 'G = (E ÷ S − 1) × 100'],
+    where: { CAGR: 'the compound annual growth rate in percent', G: 'the growth over the whole time in percent', E: 'the value at the end', S: 'the value at the start', t: 'the number of years' },
+    assumes: ['The rate is the one steady yearly rate that turns the start value into the end value: the ups and downs in between do not count.'],
+    inputs: { E: 'endValue', S: 'startValue', t: 'years' },
+    results: { CAGR: 'cagrPercent', G: 'totalGrowthPercent' },
+    cases: [{ startValue: 1000, endValue: 2000, years: 5 }, { startValue: 12500, endValue: 9800, years: 3 }],
+  },
   params: { startValue: num('Value at the start; must be greater than 0.'), endValue: num('Value at the end; 0 or greater.'), years: num('Number of years between the two values.') },
   run({ startValue, endValue, years }) {
     positive('startValue', startValue);
@@ -171,6 +237,19 @@ export const cagr: Engine = {
 
 export const sip: Engine = {
   id: 'calc-sip',
+  formula: {
+    lines: ['FV = P × ((1 + i)^n − 1) ÷ i × (1 + i)', 'i = R ÷ 100 ÷ 12', 'n = Y × 12'],
+    where: { FV: 'the value at the end', P: 'the amount invested every month', i: 'the return for one month, as a fraction', R: 'the expected annual return in percent', n: 'the number of monthly instalments', Y: 'the investment period in years' },
+    assumes: [
+      'Each instalment is paid at the start of its month.',
+      'The return is the same every month, one twelfth of the annual rate, and is compounded monthly.',
+    ],
+    inputs: { P: 'monthlyInvestment', R: 'annualRatePercent', Y: 'years' },
+    results: { FV: 'futureValue' },
+    within: 0.005,
+    cases: [{ monthlyInvestment: 5000, annualRatePercent: 12, years: 10 }, { monthlyInvestment: 250, annualRatePercent: 7, years: 25 }],
+    covers: (args) => args.annualRatePercent > 0,
+  },
   params: {
     monthlyInvestment: num('Amount invested at the start of every month.'),
     annualRatePercent: num('Expected annual return in percent.'),
@@ -190,6 +269,20 @@ export const sip: Engine = {
 
 export const savingsGoal: Engine = {
   id: 'calc-savings-goal',
+  formula: {
+    lines: ['D = (G − S × (1 + i)^n) × i ÷ ((1 + i)^n − 1)', 'i = R ÷ 100 ÷ 12'],
+    where: { D: 'the amount to save each month', G: 'the goal', S: 'the amount already saved', i: 'the interest rate for one month, as a fraction', R: 'the annual interest rate in percent', n: 'the number of months' },
+    assumes: [
+      'Each deposit is made at the end of its month, and interest is compounded monthly.',
+      'The deposit is rounded up to the cent, so the goal is reached.',
+      'With no interest (R = 0) the deposit is (G − S) ÷ n.',
+    ],
+    inputs: { G: 'goal', S: 'currentSavings', R: 'annualRatePercent', n: 'months' },
+    results: { D: 'monthlyContribution' },
+    within: 0.01,
+    cases: [{ goal: 10000, months: 24, currentSavings: 1500, annualRatePercent: 4 }, { goal: 50000, months: 60, annualRatePercent: 3.5 }],
+    covers: (args) => args.annualRatePercent > 0 && args.goal > args.currentSavings * (1 + args.annualRatePercent / 1200) ** args.months,
+  },
   params: {
     goal: num('Target amount.'),
     months: num('Number of months to reach it.'),
@@ -220,6 +313,15 @@ export const savingsGoal: Engine = {
 
 export const inflation: Engine = {
   id: 'calc-inflation',
+  formula: {
+    lines: ['F = A × (1 + R ÷ 100)^t', 'V = A ÷ (1 + R ÷ 100)^t'],
+    where: { F: 'what the same goods cost after t years', V: 'what the amount buys after t years, in today’s money', A: 'the amount of money today', R: 'the annual inflation rate in percent', t: 'the number of years' },
+    assumes: ['Inflation is the same every year.'],
+    inputs: { A: 'amount', R: 'annualRatePercent', t: 'years' },
+    results: { F: 'futureCost', V: 'purchasingPower' },
+    within: 0.005,
+    cases: [{ amount: 1000, annualRatePercent: 3, years: 10 }, { amount: 45000, annualRatePercent: 2.4, years: 25 }],
+  },
   params: { amount: num('Amount of money today.'), annualRatePercent: num('Assumed constant annual inflation rate in percent.'), years: num('Number of years.') },
   run({ amount, annualRatePercent, years }) {
     nonNegative('amount', amount);
@@ -232,6 +334,15 @@ export const inflation: Engine = {
 
 export const discount: Engine = {
   id: 'calc-discount',
+  formula: {
+    lines: ['saved = price × discount ÷ 100', 'final = price − saved'],
+    where: { saved: 'the amount taken off', final: 'the price you pay', price: 'the original price', discount: 'the discount in percent' },
+    assumes: ['The amount taken off is rounded to the cent.'],
+    inputs: { price: 'price', discount: 'discountPercent' },
+    results: { saved: 'saved', final: 'finalPrice' },
+    within: 0.01,
+    cases: [{ price: 80, discountPercent: 25 }, { price: 249.99, discountPercent: 15 }],
+  },
   params: { price: num('Original price.'), discountPercent: num('Discount in percent, 0 to 100.') },
   run({ price, discountPercent }) {
     nonNegative('price', price);
@@ -244,6 +355,30 @@ export const discount: Engine = {
 
 export const vat: Engine = {
   id: 'calc-vat',
+  formula: [
+    {
+      title: 'Adding tax to a price',
+      when: { amountIncludesTax: false },
+      lines: ['gross = net × (1 + rate ÷ 100)', 'tax = gross − net'],
+      where: { gross: 'the price with tax', tax: 'the tax', net: 'the price before tax', rate: 'the tax rate in percent' },
+      assumes: ['Net and gross are rounded to the cent, and the tax is the difference between them.'],
+      inputs: { net: 'amount', rate: 'ratePercent' },
+      results: { gross: 'gross', tax: 'tax' },
+      within: 0.01,
+      cases: [{ amount: 100, ratePercent: 20 }, { amount: 49.99, ratePercent: 7.5 }],
+    },
+    {
+      title: 'Taking the tax out of a price that includes it',
+      when: { amountIncludesTax: true },
+      lines: ['net = gross ÷ (1 + rate ÷ 100)', 'tax = gross − net'],
+      where: { net: 'the price before tax', tax: 'the tax', gross: 'the price with tax', rate: 'the tax rate in percent' },
+      assumes: ['Net and gross are rounded to the cent, and the tax is the difference between them.'],
+      inputs: { gross: 'amount', rate: 'ratePercent' },
+      results: { net: 'net', tax: 'tax' },
+      within: 0.01,
+      cases: [{ amount: 120, ratePercent: 20, amountIncludesTax: true }, { amount: 53.74, ratePercent: 7.5, amountIncludesTax: true }],
+    },
+  ],
   params: {
     amount: num('The price.'),
     ratePercent: num('Tax rate in percent (for example 20).'),
@@ -264,6 +399,18 @@ export const vat: Engine = {
 
 export const tip: Engine = {
   id: 'calc-tip',
+  formula: {
+    lines: ['tip = bill × rate ÷ 100', 'total = bill + tip', 'each = total ÷ people'],
+    where: { tip: 'the tip', total: 'the bill with the tip', each: 'what each person pays', bill: 'the bill before the tip', rate: 'the tip in percent', people: 'the number of people sharing the total' },
+    assumes: [
+      'The tip is worked out on the bill as you enter it, whether or not that includes tax.',
+      'Amounts are rounded to the cent; when the total does not divide evenly, some people pay one cent more.',
+    ],
+    inputs: { bill: 'bill', rate: 'tipPercent', people: 'people' },
+    results: { tip: 'tip', total: 'total', each: 'perPerson' },
+    within: 0.01,
+    cases: [{ bill: 80, tipPercent: 15, people: 4 }, { bill: 54.5, tipPercent: 20, people: 2 }, { bill: 120, tipPercent: 18, people: 3 }, { bill: 36.4, tipPercent: 12.5 }],
+  },
   params: { bill: num('Bill amount before the tip.'), tipPercent: num('Tip in percent.', 15), people: num('Number of people sharing the total.', 1) },
   run({ bill, tipPercent, people }) {
     nonNegative('bill', bill);
@@ -290,6 +437,18 @@ function realWeek(hoursName: string, hours: number, weeksName: string, weeks: nu
 
 export const breakEven: Engine = {
   id: 'calc-break-even',
+  formula: {
+    lines: ['Q = F ÷ (P − V)', 'S = Q × P'],
+    where: { Q: 'the number of units to sell to break even', S: 'the sales at break-even', F: 'the fixed costs for the period', P: 'the selling price of one unit', V: 'the variable cost of one unit' },
+    assumes: [
+      'Every unit sells at the same price and costs the same to make.',
+      'Fixed costs stay the same however many units are sold.',
+      'Part of a unit cannot be sold, so the next whole number of units is given too.',
+    ],
+    inputs: { F: 'fixedCosts', P: 'pricePerUnit', V: 'variableCostPerUnit' },
+    results: { Q: 'breakEvenUnits', S: 'breakEvenRevenue' },
+    cases: [{ fixedCosts: 10000, pricePerUnit: 50, variableCostPerUnit: 30 }, { fixedCosts: 2750, pricePerUnit: 19.99, variableCostPerUnit: 7.4 }],
+  },
   params: { fixedCosts: num('Total fixed costs for the period.'), pricePerUnit: num('Selling price per unit.'), variableCostPerUnit: num('Variable cost per unit.') },
   run({ fixedCosts, pricePerUnit, variableCostPerUnit }) {
     nonNegative('fixedCosts', fixedCosts);
@@ -311,6 +470,15 @@ export const breakEven: Engine = {
 
 export const commission: Engine = {
   id: 'calc-commission',
+  formula: {
+    lines: ['commission = sales × rate ÷ 100', 'rest = sales − commission'],
+    where: { commission: 'the commission', rest: 'what is left of the sales after the commission', sales: 'the sales the commission is paid on', rate: 'the commission rate in percent' },
+    assumes: ['One rate applies to all of the sales, and the commission is rounded to the cent.'],
+    inputs: { sales: 'sales', rate: 'ratePercent' },
+    results: { commission: 'commission', rest: 'salesAfterCommission' },
+    within: 0.005,
+    cases: [{ sales: 12000, ratePercent: 5 }, { sales: 3499.5, ratePercent: 7.25 }],
+  },
   params: { sales: num('Sales amount the commission is paid on; 0 or more.'), ratePercent: num('Commission rate in percent, 0 to 100.') },
   run({ sales, ratePercent }) {
     nonNegative('sales', sales);
@@ -334,13 +502,57 @@ const rate = (id: string, top: string, bottom: string, topHelp: string, bottomHe
   },
 });
 
-export const conversionRate = rate('calc-conversion-rate', 'conversions', 'visitors', 'Number of conversions; at most the number of visitors.', 'Number of visitors or sessions.', 'conversionRatePercent', 100, true);
-export const cpc = rate('calc-cpc', 'cost', 'clicks', 'Total ad spend.', 'Number of clicks.', 'cpc', 1);
-export const cpm = rate('calc-cpm', 'cost', 'impressions', 'Total ad spend.', 'Number of impressions.', 'cpm', 1000);
-export const ctr = rate('calc-ctr', 'clicks', 'impressions', 'Number of clicks; at most the number of impressions.', 'Number of impressions.', 'ctrPercent', 100, true);
+export const conversionRate: Engine = {
+  ...rate('calc-conversion-rate', 'conversions', 'visitors', 'Number of conversions; at most the number of visitors.', 'Number of visitors or sessions.', 'conversionRatePercent', 100, true),
+  formula: {
+    lines: ['rate = conversions ÷ visitors × 100'],
+    where: { rate: 'the conversion rate in percent', conversions: 'the number of conversions', visitors: 'the number of visitors or sessions' },
+    inputs: { conversions: 'conversions', visitors: 'visitors' },
+    results: { rate: 'conversionRatePercent' },
+    cases: [{ conversions: 50, visitors: 2000 }, { conversions: 37, visitors: 1260 }],
+  },
+};
+export const cpc: Engine = {
+  ...rate('calc-cpc', 'cost', 'clicks', 'Total ad spend.', 'Number of clicks.', 'cpc', 1),
+  formula: {
+    lines: ['CPC = cost ÷ clicks'],
+    where: { CPC: 'the cost of one click', cost: 'the total ad spend', clicks: 'the number of clicks' },
+    inputs: { cost: 'cost', clicks: 'clicks' },
+    results: { CPC: 'cpc' },
+    cases: [{ cost: 250, clicks: 400 }, { cost: 86.4, clicks: 135 }],
+  },
+};
+export const cpm: Engine = {
+  ...rate('calc-cpm', 'cost', 'impressions', 'Total ad spend.', 'Number of impressions.', 'cpm', 1000),
+  formula: {
+    lines: ['CPM = cost ÷ impressions × 1000'],
+    where: { CPM: 'the cost of a thousand impressions', cost: 'the total ad spend', impressions: 'the number of impressions' },
+    inputs: { cost: 'cost', impressions: 'impressions' },
+    results: { CPM: 'cpm' },
+    cases: [{ cost: 500, impressions: 125000 }, { cost: 86.4, impressions: 31000 }],
+  },
+};
+export const ctr: Engine = {
+  ...rate('calc-ctr', 'clicks', 'impressions', 'Number of clicks; at most the number of impressions.', 'Number of impressions.', 'ctrPercent', 100, true),
+  formula: {
+    lines: ['CTR = clicks ÷ impressions × 100'],
+    where: { CTR: 'the click-through rate in percent', clicks: 'the number of clicks', impressions: 'the number of impressions' },
+    inputs: { clicks: 'clicks', impressions: 'impressions' },
+    results: { CTR: 'ctrPercent' },
+    cases: [{ clicks: 240, impressions: 12000 }, { clicks: 37, impressions: 5400 }],
+  },
+};
 
 export const roas: Engine = {
   id: 'calc-roas',
+  formula: {
+    lines: ['ROAS = revenue ÷ spend'],
+    where: { ROAS: 'the return on ad spend: the revenue for each unit of money spent', revenue: 'the revenue that came from the ads', spend: 'the amount spent on the ads' },
+    assumes: ['Only the ad spend counts as cost: the cost of the goods sold is not taken off.'],
+    inputs: { revenue: 'revenue', spend: 'adSpend' },
+    results: { ROAS: 'roas' },
+    cases: [{ revenue: 5000, adSpend: 1250 }, { revenue: 1820, adSpend: 700 }],
+  },
   params: { revenue: num('Revenue attributed to the ads; 0 or more.'), adSpend: num('Amount spent on the ads.') },
   run({ revenue, adSpend }) {
     nonNegative('revenue', revenue);
@@ -353,6 +565,26 @@ export const roas: Engine = {
 
 export const roi: Engine = {
   id: 'calc-roi',
+  formula: [
+    {
+      title: 'Return on investment',
+      lines: ['ROI = (returned − invested) ÷ invested × 100', 'profit = returned − invested'],
+      where: { ROI: 'the return on investment in percent', profit: 'the net profit', returned: 'the final value received back, the original amount included', invested: 'the amount invested' },
+      inputs: { returned: 'returned', invested: 'invested' },
+      results: { ROI: 'roiPercent', profit: 'netProfit' },
+      cases: [{ invested: 1000, returned: 1250 }, { invested: 6400, returned: 5100 }],
+    },
+    {
+      title: 'Annualised, when a holding period is given',
+      lines: ['annual = ((returned ÷ invested)^(1 ÷ years) − 1) × 100'],
+      where: { annual: 'the return for one year in percent', returned: 'the final value received back, the original amount included', invested: 'the amount invested', years: 'the holding period in years' },
+      assumes: ['The return is compounded once a year, at the same rate every year.'],
+      inputs: { returned: 'returned', invested: 'invested', years: 'years' },
+      results: { annual: 'annualisedRoiPercent' },
+      cases: [{ invested: 1000, returned: 1500, years: 3 }, { invested: 6400, returned: 5100, years: 2.5 }],
+      covers: (args) => args.years !== undefined,
+    },
+  ],
   params: {
     invested: num('Amount invested (the cost).'),
     returned: num('Final value received back, including the original amount; 0 or more.'),
@@ -374,6 +606,14 @@ export const roi: Engine = {
 
 export const revenue: Engine = {
   id: 'calc-revenue',
+  formula: {
+    lines: ['revenue = units × price'],
+    where: { revenue: 'the revenue', units: 'the number of units sold', price: 'the selling price of one unit' },
+    assumes: ['Every unit sells at the same price, with no discounts or returns.'],
+    inputs: { units: 'unitsSold', price: 'pricePerUnit' },
+    results: { revenue: 'revenue' },
+    cases: [{ unitsSold: 150, pricePerUnit: 24.99 }, { unitsSold: 1200, pricePerUnit: 3.5 }],
+  },
   params: { unitsSold: num('Number of units sold.'), pricePerUnit: num('Selling price per unit; 0 or more.') },
   run({ unitsSold, pricePerUnit }) {
     nonNegative('unitsSold', unitsSold);
@@ -384,6 +624,26 @@ export const revenue: Engine = {
 
 export const markup: Engine = {
   id: 'calc-markup',
+  formula: [
+    {
+      title: 'From a markup',
+      lines: ['price = cost × (1 + markup ÷ 100)', 'profit = price − cost', 'margin = profit ÷ price × 100'],
+      where: { price: 'the selling price', profit: 'the profit on one item', margin: 'the profit as a percentage of the selling price', cost: 'the cost of the item', markup: 'the markup on cost in percent' },
+      inputs: { cost: 'cost', markup: 'markupPercent' },
+      results: { price: 'sellingPrice', profit: 'profit', margin: 'marginPercent' },
+      cases: [{ cost: 40, markupPercent: 50 }, { cost: 12.8, markupPercent: 35 }],
+      covers: (args) => args.markupPercent !== undefined && args.markupPercent > -100,
+    },
+    {
+      title: 'From a selling price',
+      lines: ['markup = (price − cost) ÷ cost × 100', 'margin = (price − cost) ÷ price × 100'],
+      where: { markup: 'the profit as a percentage of the cost', margin: 'the profit as a percentage of the selling price', price: 'the selling price', cost: 'the cost of the item' },
+      inputs: { cost: 'cost', price: 'sellingPrice' },
+      results: { markup: 'markupPercent', margin: 'marginPercent' },
+      cases: [{ cost: 40, sellingPrice: 60 }, { cost: 12.8, sellingPrice: 19.95 }],
+      covers: (args) => args.sellingPrice !== undefined && args.sellingPrice > 0,
+    },
+  ],
   params: {
     cost: num('Cost of the item; must be greater than 0.'),
     markupPercent: optNum('Markup on cost in percent, -100 or more. Give this or sellingPrice.'),
@@ -407,6 +667,15 @@ export const markup: Engine = {
 
 export const profitMargin: Engine = {
   id: 'calc-profit-margin',
+  formula: {
+    lines: ['margin = (revenue − cost) ÷ revenue × 100', 'markup = (revenue − cost) ÷ cost × 100', 'profit = revenue − cost'],
+    where: { margin: 'the profit as a percentage of the revenue', markup: 'the profit as a percentage of the cost', profit: 'the profit', revenue: 'the revenue, or the selling price', cost: 'the total cost' },
+    assumes: ['Margin is measured against the revenue and markup against the cost, so the same profit gives two different percentages.'],
+    inputs: { revenue: 'revenue', cost: 'cost' },
+    results: { margin: 'marginPercent', markup: 'markupPercent', profit: 'profit' },
+    cases: [{ cost: 60, revenue: 100 }, { cost: 1340, revenue: 1675.5 }],
+    covers: (args) => args.cost > 0,
+  },
   params: { cost: num('Total cost.'), revenue: num('Revenue (selling price); must be greater than 0.') },
   run({ cost, revenue: income }) {
     nonNegative('cost', cost);
@@ -425,6 +694,30 @@ const PERIODS = ['hourly', 'daily', 'weekly', 'monthly', 'annual'] as const;
 
 export const salary: Engine = {
   id: 'calc-salary',
+  formula: [
+    {
+      title: 'From an hourly wage',
+      when: { period: 'hourly' },
+      lines: ['annual = hourly × hours × weeks', 'monthly = annual ÷ 12', 'weekly = annual ÷ weeks', 'daily = annual ÷ (days × weeks)'],
+      where: { annual: 'the pay for a year', monthly: 'the pay for a month', weekly: 'the pay for a week', daily: 'the pay for a day', hourly: 'the pay for an hour', hours: 'the hours worked in a week', weeks: 'the paid weeks in a year', days: 'the days worked in a week' },
+      assumes: ['Every week has the same hours and every paid week counts, with no overtime, tax or deductions.', 'A month is one twelfth of a year.'],
+      inputs: { hourly: 'amount', hours: 'hoursPerWeek', weeks: 'weeksPerYear', days: 'daysPerWeek' },
+      results: { annual: 'annual', monthly: 'monthly', weekly: 'weekly', daily: 'daily' },
+      within: 0.005,
+      cases: [{ amount: 25, period: 'hourly' }, { amount: 18.5, period: 'hourly', hoursPerWeek: 37.5, weeksPerYear: 48, daysPerWeek: 4 }],
+    },
+    {
+      title: 'From a yearly salary',
+      when: { period: 'annual' },
+      lines: ['hourly = annual ÷ (hours × weeks)', 'monthly = annual ÷ 12', 'weekly = annual ÷ weeks', 'daily = annual ÷ (days × weeks)'],
+      where: { hourly: 'the pay for an hour', monthly: 'the pay for a month', weekly: 'the pay for a week', daily: 'the pay for a day', annual: 'the pay for a year', hours: 'the hours worked in a week', weeks: 'the paid weeks in a year', days: 'the days worked in a week' },
+      assumes: ['Every week has the same hours and every paid week counts, with no overtime, tax or deductions.', 'A month is one twelfth of a year.'],
+      inputs: { annual: 'amount', hours: 'hoursPerWeek', weeks: 'weeksPerYear', days: 'daysPerWeek' },
+      results: { hourly: 'hourly', monthly: 'monthly', weekly: 'weekly', daily: 'daily' },
+      within: 0.005,
+      cases: [{ amount: 52000, period: 'annual' }, { amount: 38500, period: 'annual', hoursPerWeek: 37.5, weeksPerYear: 48, daysPerWeek: 4 }],
+    },
+  ],
   params: {
     amount: num('The pay amount; 0 or more.'),
     period: { type: 'enum', values: PERIODS, required: true, description: 'The period that amount is paid for.' },
@@ -449,6 +742,15 @@ export const salary: Engine = {
 
 export const freelanceRate: Engine = {
   id: 'calc-freelance-rate',
+  formula: {
+    lines: ['rate = (income + costs) ÷ (hours × weeks)', 'day = rate × 8'],
+    where: { rate: 'the hourly rate to charge', day: 'the rate for a day of 8 hours', income: 'the income you want to keep in a year', costs: 'the business costs in a year', hours: 'the hours a week you can bill to clients', weeks: 'the weeks worked in a year' },
+    assumes: ['Every billable hour is paid for, and tax is not taken off.'],
+    inputs: { income: 'targetIncome', costs: 'annualExpenses', hours: 'billableHoursPerWeek', weeks: 'weeksPerYear' },
+    results: { rate: 'hourlyRate', day: 'dayRate8h' },
+    within: 0.01,
+    cases: [{ targetIncome: 60000, annualExpenses: 8000, billableHoursPerWeek: 25 }, { targetIncome: 42000, billableHoursPerWeek: 30, weeksPerYear: 44 }],
+  },
   params: {
     targetIncome: num('Income you want to keep per year.'),
     annualExpenses: num('Business costs per year.', 0),

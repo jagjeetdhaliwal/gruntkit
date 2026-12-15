@@ -362,6 +362,20 @@ export const equitySplit: Engine = {
 
 export const inventoryTurnover: Engine = {
   id: 'business-inventory-turnover',
+  formula: {
+    lines: ['turnover = COGS ÷ average', 'average = (start + end) ÷ 2', 'days = period ÷ turnover'],
+    where: {
+      turnover: 'how many times the stock was sold and replaced in the period', average: 'the average stock, at cost',
+      days: 'the days a unit of stock sits before it is sold', COGS: 'the cost of goods sold in the period',
+      start: 'the stock at the start of the period, at cost', end: 'the stock at the end', period: 'the days in the period',
+    },
+    assumes: ['The period is a year of 365 days unless another is given.', 'The turnover and the days are rounded to two decimal places.'],
+    inputs: { COGS: 'costOfGoodsSold', start: 'beginningInventory', end: 'endingInventory', period: 'periodDays' },
+    results: { turnover: 'inventoryTurnover', average: 'averageInventory', days: 'daysInventoryOutstanding' },
+    within: 0.005,
+    cases: [{ costOfGoodsSold: 500000, beginningInventory: 80000, endingInventory: 120000 }, { costOfGoodsSold: 73000, beginningInventory: 9500, endingInventory: 14200, periodDays: 90 }],
+    covers: (args) => args.averageInventory === undefined,
+  },
   params: {
     costOfGoodsSold: numParam('Cost of goods sold over the period.'),
     beginningInventory: optNum('Stock value at the start of the period (at cost).'),
@@ -443,6 +457,15 @@ export const reorderPoint: Engine = {
 
 export const dso: Engine = {
   id: 'business-dso',
+  formula: {
+    lines: ['DSO = AR ÷ sales × days'],
+    where: { DSO: 'days sales outstanding: the days it takes, on average, to be paid', AR: 'the money customers owe at the end of the period', sales: 'the sales made on credit in the period', days: 'the days in the period' },
+    assumes: ['The period is a year of 365 days unless another is given.', 'The result is rounded to two decimal places.'],
+    inputs: { AR: 'accountsReceivable', sales: 'creditSales', days: 'periodDays' },
+    results: { DSO: 'dsoDays' },
+    within: 0.005,
+    cases: [{ accountsReceivable: 45000, creditSales: 400000 }, { accountsReceivable: 12800, creditSales: 96000, periodDays: 90 }],
+  },
   params: {
     accountsReceivable: numParam('Money customers owe you at the end of the period.'),
     creditSales: numParam('Sales made on credit during the period.'),
@@ -476,6 +499,16 @@ export const dso: Engine = {
 
 export const nps: Engine = {
   id: 'business-nps',
+  formula: {
+    lines: ['NPS = (p − d) ÷ n × 100', 'n = p + m + d'],
+    where: { NPS: 'the Net Promoter Score, from −100 to 100', n: 'the number of answers', p: 'the promoters, who answered 9 or 10', m: 'the passives, who answered 7 or 8', d: 'the detractors, who answered 0 to 6' },
+    assumes: ['The score is rounded to two decimal places.'],
+    inputs: { p: 'promoters', m: 'passives', d: 'detractors' },
+    results: { NPS: 'nps', n: 'responses' },
+    within: 0.005,
+    cases: [{ promoters: 60, passives: 25, detractors: 15 }, { promoters: 112, passives: 240, detractors: 97 }, { promoters: 8, passives: 3, detractors: 14 }],
+    covers: (args) => args.promoters !== undefined && args.passives !== undefined && args.detractors !== undefined,
+  },
   params: {
     scores: { type: 'text', default: '', description: 'Answers to "how likely are you to recommend us?" (0-10), separated by spaces, commas or new lines.' },
     promoters: optNum('Number answering 9 or 10, instead of listing scores.'),
@@ -612,6 +645,15 @@ export const fte: Engine = {
 
 export const cpa: Engine = {
   id: 'business-cpa',
+  formula: {
+    lines: ['CPA = cost ÷ conversions'],
+    where: { CPA: 'the cost per acquisition', cost: 'the total spent on the campaign', conversions: 'the sales, sign-ups or other actions it brought' },
+    assumes: ['The result is rounded to the cent.'],
+    inputs: { cost: 'cost', conversions: 'conversions' },
+    results: { CPA: 'cpa' },
+    within: 0.005,
+    cases: [{ cost: 1200, conversions: 37 }, { cost: 8450.5, conversions: 212 }],
+  },
   params: {
     cost: numParam('Total spent on the campaign.'),
     conversions: numParam('Sales, sign-ups or other actions you paid for (0 is allowed with leads, for the cost per lead alone).'),

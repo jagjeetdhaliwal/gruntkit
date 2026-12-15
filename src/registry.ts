@@ -68,6 +68,92 @@ export interface ToolResult {
 
 export type Args = Record<string, any>;
 
+/**
+ * A formula a calculator works by, written by hand beside the code it describes and shown on the tool's page.
+ * test/formulas.test.ts evaluates every line exactly as it is written here, with the tool's own arguments, and
+ * compares it with what the tool answers, so a formula that drifts from the code fails. A formula no test can
+ * tie to the tool is not written down.
+ *
+ * In a line: + − × ÷ ^ and brackets, √( ), ² and ³, |x| for the size of x, min( ), max( ), ln( ), log10( ),
+ * exp( ), sin( ), cos( ), tan( ) of an angle in radians, π, Σ( ) for the sum of a list and count( ) for how
+ * many it holds. Multiplication is always written.
+ */
+export interface Formula {
+  /** Which of a tool's jobs this is, when it has several ("Metric units", "What is X% of Y"). */
+  title?: string;
+  /**
+   * The arguments this formula belongs to ({ units: 'metric' }). A page whose tool or preset fixes one of them
+   * another way does not show it; a page that leaves them open shows every variant.
+   */
+  when?: Args;
+  /** One line for each thing worked out, the answer first: "M = P × r ÷ (1 − (1 + r)^−n)", then "r = R ÷ 100 ÷ 12". */
+  lines: string[];
+  /** What each letter stands for, in the order the page lists them. */
+  where: Record<string, string>;
+  /** What the tool takes for granted: monthly payments, a 365-day year. Each a short sentence. */
+  assumes?: string[];
+  /**
+   * For the test: the argument each letter is read from. A text of numbers is read as a list. `data:<field>` reads
+   * a figure the tool reports in its result for a choice that was made (the factor for an activity level).
+   */
+  inputs: Record<string, string>;
+  /**
+   * For the test: the field of the tool's `data` each worked-out letter must equal (a dotted path). A text there
+   * is read as its number when it gives one, alone, before its unit ("80 km/h") or in brackets ("1:30:00 (1.5 h)").
+   */
+  results: Record<string, string>;
+  /** For the test: how far a result may be from the tool's (it rounds to the cent: 0.005). Otherwise they agree to 9 digits. */
+  within?: number;
+  /** For the test: arguments to try, as well as the tool's own examples and others near them. */
+  cases: Args[];
+  /** For the test: false for arguments the formula does not cover (a rate of 0, which the tool works out another way). */
+  covers?: (args: Args) => boolean;
+}
+
+/** A unit as a converter page names it. */
+export interface UnitWords {
+  /** As the tool takes and prints it: "kg", "C". */
+  symbol: string;
+  /** As it is written in a formula: "kg", "°C". */
+  sign: string;
+  name: string;
+  plural: string;
+}
+
+/** One step of a conversion as a page writes it: multiply by 2.54, add 32. `by` is exact unless the conversion says it is rounded. */
+export interface ConversionStep { op: '×' | '÷' | '+' | '−'; by: string }
+
+/** How one unit becomes another, from an engine's own table of units. */
+export interface UnitRelation {
+  from: UnitWords;
+  to: UnitWords;
+  /** In order: "× 9/5" then "+ 32"; one step for a plain factor; none when the two units are the same size. */
+  steps: ConversionStep[];
+  /** True when every number in the steps is exact; false when the factor is rounded to ROUNDED_FIGURES significant figures. */
+  exact: boolean;
+}
+
+/** A run of the tool whose answer a page shows, and how the page reads it. */
+export interface ConversionRun { args: Args; value: string }
+
+/**
+ * What a converter's page says about the conversion its arguments fix (Engine.conversion). The facts come from
+ * the engine's table of units; every figure a page shows beside them is one of these runs of the tool, made when
+ * the page is built.
+ */
+export interface Conversion {
+  /** How many significant figures a rounded factor and the figures of a pair's table keep. */
+  figures: number;
+  /** One unit to another (kg to lb): the rule, the tool's answer for one unit when the rule is a plain factor, and a table of common values. */
+  pair?: UnitRelation & { one?: ConversionRun; rows: ConversionRun[] };
+  /** Every unit of one kind, each as the tool gives one of it in the kind's base unit. */
+  units?: { base: UnitWords; rows: (ConversionRun & { unit: UnitWords })[] };
+  /** Every pair of a kind whose units do not start at the same zero (temperature), as rules. */
+  rules?: UnitRelation[];
+  /** Reads a run's `data`: the converted figure, and a note to put beside it (π/6 for 0.523599 rad). */
+  read(data: unknown): { result: string; exact: boolean; note?: string };
+}
+
 export interface Engine {
   id: string;
   params: Record<string, Param>;
@@ -85,6 +171,10 @@ export interface Engine {
    * `original`: the result pictures are versions of the input picture, so the page shows the input first, beside them.
    */
   display?: { pre?: boolean; sans?: boolean; crisp?: boolean; original?: boolean };
+  /** The formulas the engine works by, for its tools' pages: see Formula. */
+  formula?: Formula | Formula[];
+  /** For a converter with a table of units: what a page says of the conversion these arguments fix, if they fix one. See Conversion. */
+  conversion?(args: Args): Conversion | undefined;
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }

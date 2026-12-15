@@ -624,6 +624,14 @@ export const scientificNotation: Engine = {
 
 export const percentError: Engine = {
   id: 'calc-percent-error',
+  formula: {
+    lines: ['error = |m − a| ÷ |a| × 100'],
+    where: { error: 'the percent error', m: 'the measured value', a: 'the accepted value' },
+    assumes: ['The sign is dropped: the error says how far off the measurement is, not which way. The result also gives it signed.'],
+    inputs: { m: 'measured', a: 'accepted' },
+    results: { error: 'percentError' },
+    cases: [{ measured: '9.6', accepted: '9.81' }, { measured: '102.4', accepted: '100' }, { measured: '0.0821', accepted: '0.08206' }, { measured: '-4.1', accepted: '-4.2' }],
+  },
   params: {
     measured: { type: 'string', required: true, description: 'The experimental or measured value, such as 9.6.' },
     accepted: { type: 'string', required: true, description: 'The accepted, true or theoretical value, such as 9.81; not 0.' },

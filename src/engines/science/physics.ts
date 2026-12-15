@@ -122,6 +122,36 @@ const pace = (secondsPerUnit: number) => { finite(secondsPerUnit); const m = Mat
 
 export const speedDistanceTime: Engine = {
   id: 'phys-speed-distance-time',
+  formula: [
+    {
+      title: 'Speed',
+      lines: ['v = d ÷ t'],
+      where: { v: 'the average speed', d: 'the distance', t: 'the time taken, in hours' },
+      assumes: ['The units go together: kilometres and hours give kilometres an hour, miles and hours give miles an hour.', 'Units that do not go together are converted first.'],
+      inputs: { d: 'distance', t: 'time' },
+      results: { v: 'speed' },
+      cases: [{ distance: 120, time: '1.5' }, { distance: 26.2, time: '4.25', distanceUnit: 'mi', speedUnit: 'mph' }],
+      covers: (args) => args.speed === undefined && ['km km/h', 'mi mph', 'nmi knots'].includes(`${args.distanceUnit} ${args.speedUnit}`),
+    },
+    {
+      title: 'Distance',
+      lines: ['d = v × t'],
+      where: { d: 'the distance', v: 'the average speed', t: 'the time taken, in hours' },
+      inputs: { v: 'speed', t: 'time' },
+      results: { d: 'distance' },
+      cases: [{ speed: 80, time: '1.5' }, { speed: 55, time: '3.2', distanceUnit: 'mi', speedUnit: 'mph' }],
+      covers: (args) => args.distance === undefined && ['km km/h', 'mi mph', 'nmi knots'].includes(`${args.distanceUnit} ${args.speedUnit}`),
+    },
+    {
+      title: 'Time',
+      lines: ['t = d ÷ v'],
+      where: { t: 'the time taken, in hours', d: 'the distance', v: 'the average speed' },
+      inputs: { d: 'distance', v: 'speed' },
+      results: { t: 'time' },
+      cases: [{ distance: 120, speed: 80 }, { distance: 310, speed: 62, distanceUnit: 'mi', speedUnit: 'mph' }],
+      covers: (args) => args.time === '' && ['km km/h', 'mi mph', 'nmi knots'].includes(`${args.distanceUnit} ${args.speedUnit}`),
+    },
+  ],
   params: {
     distance: optNum('Distance travelled.'),
     distanceUnit: { type: 'enum', values: Object.keys(DISTANCE_M), default: 'km', description: 'Unit of the distance.' },

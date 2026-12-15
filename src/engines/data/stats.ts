@@ -41,6 +41,35 @@ const formatLine = (label: string, value: unknown) => `${label}: ${Array.isArray
 
 export const statistics: Engine = {
   id: 'statistics',
+  formula: [{
+    title: 'Standard deviation and mean',
+    when: { lead: 'summary' },
+    lines: ['s = √(Σ((x − mean)²) ÷ (n − 1))', 'σ = √(Σ((x − mean)²) ÷ n)', 'mean = Σ(x) ÷ n', 'n = count(x)'],
+    where: {
+      s: 'the sample standard deviation, for numbers that are a sample of a larger group',
+      σ: 'the population standard deviation, for numbers that are the whole group',
+      mean: 'the mean of the numbers', n: 'how many numbers there are', x: 'the numbers',
+    },
+    assumes: [
+      'The variance is the standard deviation squared, so the sample variance is s² and the population variance σ².',
+      'A sample needs two or more numbers, as it divides by n − 1.',
+    ],
+    inputs: { x: 'input' },
+    results: { s: 'sampleStdDev', σ: 'populationStdDev', mean: 'mean' },
+    cases: [{ input: '2, 4, 4, 4, 5, 5, 7, 9' }, { input: '12.5 14 9.75 11 16.25' }, { input: '100, 250, 175' }, { input: '-3 0 3 8 21' }, { input: '1.2, 1.9' }],
+  }, {
+    title: 'Outliers',
+    when: { lead: 'outliers' },
+    lines: ['low = Q1 − 1.5 × IQR', 'high = Q3 + 1.5 × IQR', 'IQR = Q3 − Q1'],
+    where: {
+      low: 'the lower fence: a number below it is an outlier', high: 'the upper fence: a number above it is an outlier',
+      IQR: 'the interquartile range', Q1: 'the first quartile, which a quarter of the numbers lie below', Q3: 'the third quartile, which three quarters lie below',
+    },
+    assumes: ['These are Tukey’s fences.', 'The quartiles are worked out as Excel’s PERCENTILE.INC does, by reading between the two nearest numbers.'],
+    inputs: { Q1: 'data:q1', Q3: 'data:q3' },
+    results: { low: 'lowerFence', high: 'upperFence', IQR: 'iqr' },
+    cases: [{ input: '2, 4, 4, 4, 5, 5, 7, 9', lead: 'outliers' }, { input: '12.5 14 9.75 11 16.25 48', lead: 'outliers' }, { input: '100, 250, 175, 90', lead: 'outliers' }, { input: '-3 0 3 8 21', lead: 'outliers' }],
+  }],
   params: {
     input: { type: 'text', description: 'Numbers separated by spaces, commas, semicolons or new lines.', required: true },
     lead: { type: 'enum', values: ['summary', 'outliers'], default: 'summary', description: 'What the text starts with: summary gives count, mean, median and the rest in the usual order; outliers puts the outliers and the fences first.' },

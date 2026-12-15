@@ -6,6 +6,44 @@ import { maxOf } from '../extremes.ts';
 
 export const percentage: Engine = {
   id: 'calc-percentage',
+  formula: [
+    {
+      title: 'What is x% of y',
+      when: { operation: 'percent-of' },
+      lines: ['result = x ÷ 100 × y'],
+      where: { result: 'x percent of y', x: 'the percentage', y: 'the number the percentage is taken of' },
+      inputs: { x: 'x', y: 'y' },
+      results: { result: 'result' },
+      cases: [{ operation: 'percent-of', x: 15, y: 80 }, { operation: 'percent-of', x: 7.5, y: 1240 }],
+    },
+    {
+      title: 'x is what percent of y',
+      when: { operation: 'what-percent' },
+      lines: ['percent = x ÷ y × 100'],
+      where: { percent: 'the percentage that x is of y', x: 'the part', y: 'the whole' },
+      inputs: { x: 'x', y: 'y' },
+      results: { percent: 'percent' },
+      cases: [{ operation: 'what-percent', x: 45, y: 60 }, { operation: 'what-percent', x: 372, y: 480 }],
+    },
+    {
+      title: 'y increased by x%',
+      when: { operation: 'increase' },
+      lines: ['result = y × (1 + x ÷ 100)', 'change = y × x ÷ 100'],
+      where: { result: 'y after the increase', change: 'the amount added', x: 'the percentage', y: 'the starting number' },
+      inputs: { x: 'x', y: 'y' },
+      results: { result: 'result', change: 'change' },
+      cases: [{ operation: 'increase', x: 20, y: 150 }, { operation: 'increase', x: 3.5, y: 42000 }],
+    },
+    {
+      title: 'y decreased by x%',
+      when: { operation: 'decrease' },
+      lines: ['result = y × (1 − x ÷ 100)', 'change = −y × x ÷ 100'],
+      where: { result: 'y after the decrease', change: 'the amount taken off, as a negative number', x: 'the percentage', y: 'the starting number' },
+      inputs: { x: 'x', y: 'y' },
+      results: { result: 'result', change: 'change' },
+      cases: [{ operation: 'decrease', x: 20, y: 150 }, { operation: 'decrease', x: 12.5, y: 64 }],
+    },
+  ],
   params: {
     operation: {
       type: 'enum', values: ['percent-of', 'what-percent', 'increase', 'decrease'], required: true,
@@ -28,6 +66,14 @@ export const percentage: Engine = {
 
 export const percentageChange: Engine = {
   id: 'calc-percentage-change',
+  formula: {
+    lines: ['change = (new − old) ÷ |old| × 100', 'difference = new − old'],
+    where: { change: 'the change in percent: above 0 for an increase, below 0 for a decrease', difference: 'the change as a number', new: 'the ending value', old: 'the starting value' },
+    assumes: ['The change is measured against the size of the starting value, with its sign dropped, so the starting value must not be 0.'],
+    inputs: { old: 'from', new: 'to' },
+    results: { change: 'percentChange', difference: 'difference' },
+    cases: [{ from: 80, to: 100 }, { from: 250, to: 180 }, { from: -40, to: -25 }],
+  },
   params: { from: num('The starting value.'), to: num('The ending value.') },
   run({ from, to }) {
     need(from !== 0, '"from" must not be 0: percentage change from zero is undefined');
@@ -59,6 +105,13 @@ export const ratio: Engine = {
 
 export const proportion: Engine = {
   id: 'calc-proportion',
+  formula: {
+    lines: ['x = b × c ÷ a'],
+    where: { x: 'the missing term, which makes a:b the same ratio as c:x', a: 'the first term of the known ratio', b: 'its second term', c: 'the first term of the second ratio' },
+    inputs: { a: 'a', b: 'b', c: 'c' },
+    results: { x: 'x' },
+    cases: [{ a: 2, b: 3, c: 10 }, { a: 4.5, b: 12, c: 7 }],
+  },
   params: { a: num('First term of the known ratio a:b.'), b: num('Second term of the known ratio a:b.'), c: num('First term of the second ratio c:x.') },
   run({ a, b, c }) {
     need(a !== 0, '"a" must not be 0');
@@ -86,6 +139,17 @@ function exactShow(a: Q): number | string {
 
 export const average: Engine = {
   id: 'calc-average',
+  formula: {
+    lines: ['mean = Σ(x) ÷ n', 'n = count(x)', 'range = max(x) − min(x)'],
+    where: { mean: 'the mean, which is what "the average" usually means', range: 'the gap between the largest and the smallest number', n: 'how many numbers there are', x: 'the numbers' },
+    assumes: [
+      'The median is the middle number once they are sorted, or the mean of the two in the middle when there is an even count.',
+      'The mode is the number that comes up most often; when no number comes up twice there is none.',
+    ],
+    inputs: { x: 'input' },
+    results: { mean: 'mean', n: 'count', range: 'range' },
+    cases: [{ input: '4, 8, 15, 16, 23, 42' }, { input: '2.5 3.5 9' }, { input: '12, 7, 3, 7, 18, 1, 9' }, { input: '100, 250' }],
+  },
   params: { input: { type: 'text', description: 'Numbers separated by newlines, spaces or commas.', required: true } },
   run({ input }) {
     // Each number is read exactly as written, so whole numbers beyond 2^53 and long decimals keep their digits.
@@ -332,6 +396,14 @@ export const modulo: Engine = {
 
 export const logarithm: Engine = {
   id: 'calc-logarithm',
+  formula: {
+    lines: ['y = ln(x) ÷ ln(b)'],
+    where: { y: 'the logarithm of x to the base b: the power b is raised to, to give x', x: 'the number', b: 'the base' },
+    assumes: ['Here ln is the natural logarithm, the one to the base e.'],
+    inputs: { x: 'value', b: 'base' },
+    results: { y: 'result' },
+    cases: [{ value: 1000 }, { value: 64, base: 2 }, { value: 50, base: 7 }],
+  },
   params: { value: num('The number to take the logarithm of; must be greater than 0.'), base: num('The base; greater than 0 and not 1.', 10) },
   run({ value, base }) {
     positive('value', value);
@@ -343,6 +415,29 @@ export const logarithm: Engine = {
 
 export const quadratic: Engine = {
   id: 'calc-quadratic',
+  formula: [
+    {
+      title: 'The roots of a × x² + b × x + c = 0',
+      lines: ['x₁ = (−b − √(D)) ÷ (2 × a)', 'x₂ = (−b + √(D)) ÷ (2 × a)', 'D = b² − 4 × a × c'],
+      where: { 'x₁': 'one root', 'x₂': 'the other root', D: 'the discriminant', a: 'the number in front of x²', b: 'the number in front of x', c: 'the number on its own' },
+      assumes: [
+        'With D above 0 there are two real roots, with D equal to 0 the two are the same number, and with D below 0 they are complex.',
+        'The roots are listed smallest first.',
+      ],
+      inputs: { a: 'a', b: 'b', c: 'c' },
+      results: { 'x₁': 'roots.0', 'x₂': 'roots.1', D: 'discriminant' },
+      cases: [{ a: 1, b: -5, c: 6 }, { a: 2, b: 3, c: -9 }, { a: 0.5, b: -4, c: 1.5 }],
+      covers: (args) => args.a > 0 && args.b * args.b - 4 * args.a * args.c > 0,
+    },
+    {
+      title: 'The vertex of the parabola',
+      lines: ['h = −b ÷ (2 × a)', 'k = c − b² ÷ (4 × a)'],
+      where: { h: 'x at the turning point', k: 'y at the turning point', a: 'the number in front of x²', b: 'the number in front of x', c: 'the number on its own' },
+      inputs: { a: 'a', b: 'b', c: 'c' },
+      results: { h: 'vertex.x', k: 'vertex.y' },
+      cases: [{ a: 1, b: -5, c: 6 }, { a: -2, b: 3, c: 4 }],
+    },
+  ],
   params: { a: num('Coefficient of x^2; must not be 0.'), b: num('Coefficient of x.'), c: num('Constant term.') },
   run({ a, b, c }) {
     need(a !== 0, '"a" must not be 0; with a = 0 the equation is linear (x = -c / b)');

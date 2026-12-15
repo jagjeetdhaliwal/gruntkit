@@ -133,6 +133,19 @@ const ONE_RM: [string, (w: number, r: number) => number][] = [
 
 export const oneRepMax: Engine = {
   id: 'health-one-rep-max',
+  formula: {
+    lines: ['Epley = w × (1 + r ÷ 30)', 'Brzycki = w × 36 ÷ (37 − r)'],
+    where: { Epley: 'the one-rep max by Epley (1985)', Brzycki: 'the one-rep max by Brzycki (1993)', w: 'the weight lifted', r: 'the repetitions done with it' },
+    assumes: [
+      'These are two of the seven formulas the estimate is the average of; each is rounded to one decimal place.',
+      'A single repetition is its own one-rep max, and past about 10 repetitions the formulas lose accuracy.',
+    ],
+    inputs: { w: 'weight', r: 'reps' },
+    results: { Epley: 'formulas.epley', Brzycki: 'formulas.brzycki' },
+    within: 0.05,
+    cases: [{ weight: 100, reps: 5 }, { weight: 82.5, reps: 8 }, { weight: 140, reps: 3 }],
+    covers: (args) => args.reps > 1,
+  },
   params: {
     weight: num('Weight lifted, in any unit.'),
     reps: num('Clean repetitions done with it, 1 to 12.'),
