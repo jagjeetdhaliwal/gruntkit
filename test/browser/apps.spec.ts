@@ -917,7 +917,8 @@ test('photo-editor says clearly when the AVIF encoder cannot be loaded', async (
   await page.getByLabel('Format').selectOption('avif');
   await page.getByRole('button', { name: 'Export at full size' }).click();
   // The one sentence for a request that got no answer (src/load-failure.ts), the same in every browser, and then what it means here.
-  await expect(status(page)).toHaveText('The AVIF encoder could not be downloaded: the connection failed; check your connection and try again. This browser cannot write AVIF images without it.');
+  // Safari answers a refused request from a Worker late when the machine is busy (seen in full runs only), hence the longer wait.
+  await expect(status(page)).toHaveText('The AVIF encoder could not be downloaded: the connection failed; check your connection and try again. This browser cannot write AVIF images without it.', { timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Export at full size' })).toBeEnabled();
   // The other formats are unaffected.
   await page.getByLabel('Format').selectOption('webp');
@@ -2341,4 +2342,13 @@ test('breathing-exercise paces each step and stops', async ({ page }) => {
   await expect(page.locator('.wa-phase')).toHaveText('Hold', { timeout: 6000 });
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toHaveText('Stopped.');
+});
+
+test('photo-editor says so, and does not wait for ever, when its Worker stops', async ({ page, problems }) => {
+  problems.allow.push(/photo-worker|Worker|stopped on purpose/i);
+  // The Worker's code arrives and fails as it starts: it will answer nothing.
+  await page.route(/photo-worker-[^/]*\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("stopped on purpose");' }));
+  await openPage(page, '/photo-editor');
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer: makePng(40, 30) });
+  await expect(status(page)).toHaveText('The photo editor stopped before it finished. Reload the page to go on editing.');
 });

@@ -62,12 +62,25 @@ function largest(ratio: number, width: number, height: number): Rect {
   return { x: Math.floor((width - w) / 2), y: Math.floor((height - hgt) / 2), width: w, height: hgt };
 }
 
-/** Talks to the edit host, in a Worker if one can be started. */
-function startHost(onReply: (reply: Reply) => void): { send(request: Request, transfer?: Transferable[]): void; stop(): void; inWorker: boolean } {
+/** What the editor says when its Worker stops without answering (its code did not arrive, or the browser ended it). */
+export const EDITOR_STOPPED = 'The photo editor stopped before it finished. Reload the page to go on editing.';
+
+/**
+ * Talks to the edit host, in a Worker if one can be started. `onStopped` is called if the Worker fails outside any
+ * request it can answer for: whatever was asked of it then gets no answer, and the page must not wait for one.
+ */
+function startHost(onReply: (reply: Reply) => void, onStopped: () => void): { send(request: Request, transfer?: Transferable[]): void; stop(): void; inWorker: boolean } {
   try {
     const worker = new Worker(new URL('./photo-worker.ts', import.meta.url), { type: 'module' });
+    // Once stopped it answers nothing more, so each later request is told so at once.
+    let stopped = false;
     worker.onmessage = (event: MessageEvent<Reply>) => onReply(event.data);
-    return { send: (request, transfer = []) => worker.postMessage(request, transfer), stop: () => worker.terminate(), inWorker: true };
+    worker.onerror = (event) => { event.preventDefault(); stopped = true; onStopped(); };
+    return {
+      send: (request, transfer = []) => { if (stopped) queueMicrotask(onStopped); else worker.postMessage(request, transfer); },
+      stop: () => worker.terminate(),
+      inWorker: true,
+    };
   } catch {
     const handle = createPhotoHost((reply) => queueMicrotask(() => onReply(reply)));
     let stopped = false;
@@ -149,6 +162,12 @@ export const photoEditor: WebApp = {
           setStatus(status, reply.id === 0 ? `Could not open the image: ${reply.message}` : reply.message, 'error');
           break;
       }
+    }, () => {
+      if (scope.done) return;
+      inFlight = 0;
+      exportId = 0;
+      exportButton.disabled = false;
+      setStatus(status, EDITOR_STOPPED, 'error');
     });
     scope.add(() => host.stop());
     scope.add(() => { if (rendered) { rendered.before.close(); rendered.after.close(); } });
