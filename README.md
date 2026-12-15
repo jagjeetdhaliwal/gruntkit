@@ -59,7 +59,7 @@ npm run build:web    # write catalog.json, llms.txt + llms-full.txt, build the s
 - `web/src/apps/`: interactive browser-only apps (timers, recorders, viewers). They are not offered over MCP or the CLI.
 - `src/taxonomy.ts`: how the website groups tools and apps: sections by what you have (Images, PDFs, Text…, each a page such as `/images`) and job groups within them, with short labels. Every tool and app must sit in exactly one group (`test/taxonomy.test.ts`).
 - `src/search.ts`: the ranking used by the CLI, the MCP server and the website's search.
-- `web/src/`: the site. `main.ts` routes; `views.ts` holds markup shared with `scripts/prerender.ts`; `home.ts`, `category.ts`, `tool-page.ts`, `pages.ts`, `palette.ts` (⌘K search), `storage.ts` (everything kept in the browser, under the `gruntkit:v1:` prefix) and `theme.ts`.
+- `web/src/`: the site. `main.ts` routes; `views.ts` holds markup shared with `scripts/prerender.ts`; `home.ts`, `category.ts`, `tool-page.ts`, `pages.ts`, `palette.ts` (⌘K search), `storage.ts` (everything kept in the browser, under the `gruntkit:v1:` prefix), `offline-sw.ts` (the service worker that keeps used pages for offline use; see "Offline copies" below) and `theme.ts`.
 - `parity/`: which reference tools each group built, covered or skipped, and why.
 - `src/cli.ts`, `src/mcp.ts`, `src/catalog.ts`, `web/`: all generated from the tool list. None of them names a tool.
 
@@ -96,6 +96,18 @@ node scripts/fetch-pandoc.ts && node scripts/upload-vendor.ts pandoc   # pandoc.
 `vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
 
 `web/worker.js` also decides how long a browser keeps each file after a deploy. Pages, `robots.txt`, the sitemap, `llms.txt`, `llms-full.txt` and `catalog.json` are checked on every visit. Files in `/assets/` (named by Vite after a hash of their content) and the libraries in a folder named by their version (`/pyodide/`, `/typescript-lib/`, `/bergamot/`) are kept for a year, so never put a file in `web/public/assets/`. Fonts are kept for 30 days and icons, `preview.png` and the manifest for a day: to change one at once, give it a new name. On `https://gruntkit.com` the worker sends `Strict-Transport-Security: max-age=31536000`, so the domain has to stay on https for a year after the last answer that carried it.
+
+### Offline copies (service worker)
+
+Every page registers `/sw.js` (`web/src/offline-sw.ts`, rules in `web/src/offline-rules.ts`, built by `scripts/build-sw.ts` from `scripts/prerender.ts`), which keeps what a visitor has used so it opens again without a connection, and nothing else:
+
+- A page's HTML is kept when it is opened or fetched by a link inside the site. Pages are network first: after 3 s without an answer the kept copy is shown, and offline with no copy a small page lists the pages that are kept. HTML is never served from the copy while the network answers in time.
+- The files that page used are kept with it: `/assets/` (named by their content), the versioned libraries, the `/vendor/` engines and models a tool fetched (FFmpeg, pandoc, the speech model...), fonts, icons, the manifest and pdf.js data. The AI image models are not, since their tools keep them in a cache of their own; nor are range requests (the GPX basemap, the city tables), non-GET requests, other sites, `/api/`, `pages.json`, `catalog.json`, `llms*.txt`, sitemaps, or any answer marked `no-store`.
+- Beyond 500 MB (or a third of the browser's quota, if that is less) the pages used least recently are let go, with the files no remaining page uses. When the browser refuses a write for lack of space, the least recently used half goes and the write is tried once more.
+- Pages and the index of what is kept live in `gruntkit-offline-pages-<build>` (the build name is a hash of the worker and of `/assets/`); files in `gruntkit-offline-files-v1`, since their addresses change with their content. A new build's worker takes over at once, copies the kept pages into its own cache, deletes the old one and deletes files no kept page uses. A page whose code is gone because a newer build is live loads itself again from that build, once (`web/src/new-build.ts`).
+- `/your-data` lists the kept pages and their total size from the same index, and clears them.
+
+To turn the worker off everywhere without a new build, set the Worker variable `OFFLINE` to `"off"` (`wrangler.jsonc` `vars`, or the dashboard): `/sw.js` is then a worker that deletes the copies and answers nothing. Rolling back to a build from before the worker needs nothing: its pages lack `<meta name="gruntkit-offline" content="keep">`, and a worker that reads such a page deletes its copies and unregisters.
 
 ### AI search (one-time setup)
 

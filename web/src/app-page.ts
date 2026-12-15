@@ -6,6 +6,7 @@ import type { WebApp } from './apps/types.ts';
 import type { PageParts } from './built-page.ts';
 import { h } from './dom.ts';
 import { appNotesHtml } from './app-notices.ts';
+import { reloadIfNewBuild } from './new-build.ts';
 import { header, shared } from './page-head.ts';
 import { carriedTables, tablesHtml } from './views.ts';
 
@@ -29,6 +30,7 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
     if (!current()) { cleanup?.(); return; }
     return cleanup;
   } catch {
-    if (current()) root.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
+    // An app that fetches more of its code as it starts meets a newer build the same way (new-build.ts).
+    if (current() && !(await reloadIfNewBuild()) && current()) root.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
   }
 }

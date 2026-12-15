@@ -876,6 +876,36 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
   await expect(page.locator('main')).toHaveText('This tool could not be loaded. Check your connection and reload the page.');
 });
 
+test('an app whose code is gone because a newer build is live loads its page again from that build, once', async ({ page, problems }) => {
+  // Seconds after a deploy, a page of the build before asks for its app's file, which the host no longer has.
+  problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
+  let newBuildLive = false;
+  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => (newBuildLive ? route.continue() : route.fulfill({ status: 404, body: 'Not found' })));
+  // The page's script asks for the page's HTML: it names another start script, so a newer build is live.
+  await page.route('**/stopwatch', async (route) => {
+    if (route.request().resourceType() !== 'fetch') return route.continue();
+    const served = await route.fetch();
+    newBuildLive = true;
+    await route.fulfill({ response: served, body: (await served.text()).replace(/(<script type="module"[^>]*src="\/assets\/)index-[\w-]+\.js/, '$1index-NEWBUILD.js') });
+  });
+  const loads: string[] = [];
+  page.on('load', () => loads.push(new URL(page.url()).pathname));
+  await page.goto('/stopwatch');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  expect(loads).toEqual(['/stopwatch', '/stopwatch']);
+  await expect(page.locator('main .load-failed')).toHaveCount(0);
+});
+
+test('an app whose code is gone while the page is of the live build says so, and does not load again', async ({ page, problems }) => {
+  problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
+  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  const loads: string[] = [];
+  page.on('load', () => loads.push(new URL(page.url()).pathname));
+  await page.goto('/stopwatch');
+  await expect(page.locator('main .load-failed')).toHaveText('This app could not be loaded. Check your connection and reload the page.');
+  expect(loads).toEqual(['/stopwatch']);
+});
+
 // ----- what a first visit downloads -----
 //
 // The script every page starts with holds no list of the site's pages and no app. A tool's page opened at its own

@@ -20,6 +20,7 @@ import { foundIn, type Found, type Trail } from './built-page.ts';
 import { catalogue, fetchWhenIdle, known } from './catalogue-load.ts';
 import { h, setNamedTitle, setNavigator } from './dom.ts';
 import { renderHome } from './home.ts';
+import { reloadIfNewBuild } from './new-build.ts';
 import { startOffline } from './offline.ts';
 import { loadFrom, loaders } from './loaders.ts';
 import { initPalette } from './palette.ts';
@@ -88,7 +89,13 @@ const appFiles = () => import('./app-files.ts');
  * scripts reads the tool's own text and not an error in its place. Reached from another page there is nothing
  * built to keep, and the line stands alone.
  */
-function showLoadFailure(what: 'tool' | 'app' | 'page'): void {
+function showLoadFailure(what: 'tool' | 'app' | 'page', current: () => boolean): void {
+  // A page from the build before the one now live asks for files that are gone: it is loaded again, once, from the
+  // new build (new-build.ts). Otherwise the line says so.
+  void reloadIfNewBuild().then((reloading) => { if (!reloading && current()) sayLoadFailure(what); });
+}
+
+function sayLoadFailure(what: 'tool' | 'app' | 'page'): void {
   // A <div> with data-nosnippet: search engines honour it on div, span and section, and leave the line out of results.
   const notice = h('div', { className: 'load-failed', attrs: { role: 'alert', 'data-nosnippet': '' }, textContent: `This ${what} could not be loaded. Check your connection and reload the page.` });
   const built = builtPage();
@@ -107,7 +114,7 @@ async function pageCode<T>(load: () => Promise<T>, current: () => boolean): Prom
   try {
     return await load();
   } catch {
-    if (current()) showLoadFailure('page');
+    if (current()) showLoadFailure('page', current);
     return undefined;
   }
 }
@@ -219,7 +226,7 @@ async function route() {
         // The page frame and the tool's own code arrive together, and with them what the page was built with.
         [tool, page, made] = await Promise.all([loadFrom(found.group, found.id), import('./tool-page.ts'), builtOf(path)]);
       } catch {
-        if (current()) showLoadFailure('tool');
+        if (current()) showLoadFailure('tool', current);
         return;
       }
       if (!current()) return; // The visitor moved on while it loaded.
@@ -238,7 +245,7 @@ async function route() {
         // As for a tool: the page's frame and the code of this app, from the one file that holds it.
         [app, page, made] = await Promise.all([appFiles().then((files) => files.loadApp(found.file, found.id)), import('./app-page.ts'), builtOf(path)]);
       } catch {
-        if (current()) showLoadFailure('app');
+        if (current()) showLoadFailure('app', current);
         return;
       }
       if (!current()) return;
