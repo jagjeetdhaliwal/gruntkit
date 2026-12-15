@@ -278,5 +278,9 @@ export default defineConfig({
   plugins: [ffmpegVendor(), basemapVendor(), pandocVendor(), djvuVendor(), translateModelsVendor(), duckdbVendor(), pinnedVendor(), pinnedSetVendor('fonttools', FONTTOOLS_VERSION, { [FONTTOOLS_WHEEL.name]: 'application/zip' }),
     pinnedSetVendor('dbip', DBIP_VERSION, Object.fromEntries(DBIP_FILES.map(({ name }) => [name, name.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream']))), ...aiModelsVendor(), wawoff2Export(), onnxWasmUrls()],
   worker: { format: 'es', plugins: () => [onnxWasmUrls()] },
+  // Vite's own record of what it built: each source file's chunk under its hashed name, and the chunks that one
+  // imports. scripts/prerender.ts reads it to name, in each page, the files that page's script will ask for, and
+  // then removes it, so it is not served.
+  build: { manifest: true },
   define: { __FFMPEG_CORE_VERSION__: JSON.stringify(version), __DUCKDB_VERSION__: JSON.stringify(duckdbVersion) },
 });

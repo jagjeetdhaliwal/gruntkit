@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import type { Page, Request } from '@playwright/test';
 import { writeCfb } from '../../src/engines/files/cfb.ts';
+import { listed, type Index } from '../../web/src/index-rows.ts';
 import { LIST_FAILED, LIST_LOADING } from '../../web/src/search-box.ts';
 import { download, expect, makePdf, makePng, openPage, test } from './helpers.ts';
 
@@ -905,6 +906,10 @@ function appCode(): string[] {
   return files;
 }
 
+/** The files a built page names for its script to find fetched (scripts/page-preloads.ts), and the page without those lines. */
+const PRELOAD_LINE = /\n\s*<link rel="(modulepreload|preload" as="style)" crossorigin href="([^"]*)">/g;
+const namedIn = (html: string) => [...html.matchAll(PRELOAD_LINE)].map((match) => match[2]!);
+const builtPage = (path: string) => distFile(`${path}.html`).toString('utf8');
 
 /** The path of every script the page asks for, in the order asked. */
 function watchScripts(page: Page): string[] {
@@ -953,7 +958,7 @@ async function scriptsBeforeReady(page: Page, path: string, frame: RegExp): Prom
   await expect.poll(() => scripts.filter((script) => CATALOGUE.test(script)).length).toBe(1);
   const first = scripts.slice(0, scripts.findIndex((script) => CATALOGUE.test(script)));
   expect(first[0]).toMatch(ENTRY);
-  // Each file once.
+  // Each file once: what the page names in its preload lines is the fetch its script's import then uses.
   expect(first.filter((script, at) => first.indexOf(script) !== at), 'scripts asked for twice').toEqual([]);
   return first;
 }
@@ -1062,6 +1067,106 @@ test('an app reached by a link is fetched when the link is followed: the page wa
   await expect(page.locator('main h1')).toHaveText('Reaction Time Test');
   await expect(page.locator('main .prerendered')).toHaveCount(0);
   await expect(page.locator('main .app-frame .app > *').first()).toBeVisible();
+});
+
+// ----- the files a page names for its script -----
+//
+// A tool's or app's page names, in <link rel="modulepreload"> lines, the files its script will ask for the moment it
+// runs, so the browser fetches them beside that script (scripts/page-preloads.ts reads them from Vite's manifest).
+// A line for a file the script would not ask for is a download wasted on every visit. So each page here is opened
+// with those lines taken out, and what its script then asks for by itself is held against what the lines named.
+// One engine reads it: which files a script imports does not depend on the browser that runs it.
+
+/**
+ * Opens `path` without its preload lines and returns the files those lines named, with every script the page then
+ * asked for. `late` says the script was asked for when all the named files had already arrived: by then the page's
+ * code is running, and what it fetches is its own to ask for (a tool's preview, an app's library), which no line
+ * names. A script asked for sooner is one the page's code is waiting for.
+ */
+async function openWithoutPreloads(page: Page, path: string): Promise<{ named: string[]; asked: { script: string; late: boolean }[] }> {
+  const html = builtPage(path);
+  const named = namedIn(html);
+  const arrived = new Set<string>();
+  const asked: { script: string; late: boolean }[] = [];
+  page.on('requestfinished', (request) => { arrived.add(new URL(request.url()).pathname); });
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith('.js')) asked.push({ script: pathname, late: named.every((file) => arrived.has(file)) });
+  });
+  await page.route((url) => url.pathname === path, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace(PRELOAD_LINE, '') }));
+  await page.goto(path, { waitUntil: 'commit' });
+  await expect(page.locator('main .prerendered'), path).toHaveCount(0);
+  return { named, asked };
+}
+
+/** Ends what `openWithoutPreloads` set up, and whatever the page started (a camera, a timer, a worker). */
+async function closeIt(page: Page): Promise<void> {
+  page.removeAllListeners('request');
+  page.removeAllListeners('requestfinished');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.goto('about:blank');
+}
+
+test('a tool’s page names exactly the scripts its code waits for, whichever file of tools it is in', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'which files a script imports does not depend on the browser');
+  test.setTimeout(240_000);
+  // One tool of each file of src/tools/, and a page under another name, which names what its tool's page names.
+  const index = listed(JSON.parse(readFileSync(new URL('../../web/src/generated/tools-index.json', import.meta.url), 'utf8')) as Index);
+  const byFile = new Map(index.map((tool) => [tool.group, tool.id]));
+  expect(byFile.size).toBeGreaterThan(50);
+  expect(namedIn(builtPage('/kg-to-lbs'))).toEqual(namedIn(builtPage('/weight-converter')));
+  for (const id of [...byFile.values(), 'kg-to-lbs']) {
+    const path = `/${id}`;
+    const { named, asked } = await openWithoutPreloads(page, path);
+    expect(named.length, `${path} names its files`).toBeGreaterThan(3);
+    expect(named.filter((file) => !file.endsWith('.js')), `${path} names scripts only`).toEqual([]);
+    expect(named.some((file) => FRAME.test(file)), `${path} names the frame of a tool’s page`).toBe(true);
+    await expect.poll(() => asked.some(({ script }) => CATALOGUE.test(script)), path).toBe(true);
+    expect(asked[0]!.script, path).toMatch(ENTRY);
+    const scripts = asked.map(({ script }) => script);
+    expect(named.filter((file) => !scripts.includes(file)), `${path} names files its script does not ask for`).toEqual([]);
+    expect(asked.slice(1).filter(({ script, late }) => !late && !named.includes(script)).map(({ script }) => script), `${path} waits for files it does not name`).toEqual([]);
+    await closeIt(page);
+  }
+});
+
+test('every app’s page opens its app from the one file that holds it, and names the files its code waits for', async ({ page, browserName, problems }) => {
+  test.skip(browserName !== 'chromium', 'which files a script imports does not depend on the browser');
+  test.setTimeout(240_000);
+  // The book readers show a chapter in a frame that runs no scripts, and Chromium says so when the page is left.
+  problems.allow.push(/Blocked script execution in '(about:(blank|srcdoc)|blob:[^']*)'/);
+  const index = listed(JSON.parse(readFileSync(new URL('../../web/src/generated/apps-index.json', import.meta.url), 'utf8')) as Index);
+  expect(index.length).toBeGreaterThan(80);
+  const apps = appCode();
+  const entry = readdirSync(new URL('../../web/dist/assets/', import.meta.url)).filter((name) => ENTRY.test(`/assets/${name}`)).map((name) => `/assets/${name}`);
+  let largest = { raw: 0, gzip: 0, path: '' };
+  for (const app of index) {
+    const path = `/${app.id}`;
+    const { named, asked } = await openWithoutPreloads(page, path);
+    // The app's own page, not the one for an address the site does not have, which is what a file without the app gives.
+    await expect(page.locator('main h1.tool-title'), path).toHaveText(app.name);
+    await expect(page.locator('main .app-frame .app'), path).toHaveCount(1);
+    await expect(page.locator('main .load-failed'), path).toHaveCount(0);
+    const scripts = asked.map(({ script }) => script);
+    const code = named.filter((file) => file.endsWith('.js'));
+    expect(code.filter((file) => !scripts.includes(file)), `${path} names files its script does not ask for`).toEqual([]);
+    expect(asked.slice(1).filter(({ script, late }) => !late && !code.includes(script)).map(({ script }) => script), `${path} waits for files it does not name`).toEqual([]);
+    // Its own file of apps and no other; the PDF editors' file needs the page organiser's as well.
+    expect(scripts.filter((script) => apps.includes(script)), `${path}: files of apps`).toHaveLength(app.group === 'pdf-edit' ? 2 : 1);
+    expect(scripts.filter((script) => FRAME.test(script)), `${path}: the frame of a tool’s page`).toEqual([]);
+    expect(code.some((file) => APP_FRAME.test(file)) && code.some((file) => APP_FILES.test(file)), `${path} names the app frame and the list of files`).toBe(true);
+    // A stylesheet the page names is one its script goes on to add.
+    const styles = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => links.map((link) => new URL((link as HTMLLinkElement).href).pathname));
+    expect(named.filter((file) => file.endsWith('.css') && !styles.includes(file)), `${path} names stylesheets its script does not add`).toEqual([]);
+    const total = weigh([...entry, ...code]);
+    if (total.raw > largest.raw) largest = { ...total, path };
+    await closeIt(page);
+  }
+  // No app's page waits for more script than this: a little above the largest today (the two apps that query files
+  // with DuckDB, 320 KB, 97 KB gzipped). Every app's page waited for 452 KB when the apps were one file.
+  expect(largest.raw, `the most script an app’s page names: ${largest.path}`).toBeLessThanOrEqual(350_000);
+  expect(largest.gzip, `the most script an app’s page names, gzipped: ${largest.path}`).toBeLessThanOrEqual(130_000);
+  expect(largest.raw).toBeGreaterThan(250_000);
 });
 
 test('the catalogue is one file with every page in it, and the script a page starts with has none of it', () => {

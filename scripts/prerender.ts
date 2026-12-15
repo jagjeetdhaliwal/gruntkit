@@ -7,13 +7,14 @@
 // (asked for with Accept: text/markdown) leaves out everything inside <header>. The site's top bar stays one.
 // First, before any tool's code loads: the stand-ins for the clock, the dice and the network (see the file).
 import './pinned.ts';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, PageTable, Tool } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { loadApps, type ListedApp } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
+import { appFile, preloadsOf, preloadTags, toolFile, APP_FRAME, TOOL_FRAME, type Manifest } from './page-preloads.ts';
 import { pagePlatform, refusalForPage, runForPage, samplesAre, takesFixture, type Outcome, type Ran } from './page-examples.ts';
 import { format, sampleOf } from './page-samples.ts';
 import { fieldLabel, openingFields, paramName, refusalText } from '../web/src/labels.ts';
@@ -34,6 +35,10 @@ const SITE = 'https://gruntkit.com';
 // GRUNTKIT_DIST names another build folder under web/ (a build made beside the one being served, then swapped in).
 const dist = new URL(`../web/${process.env.GRUNTKIT_DIST ?? 'dist'}/`, import.meta.url);
 const template = readFileSync(new URL('index.html', dist), 'utf8');
+// Vite's record of what it built (web/vite.config.ts asks for it): read here for the files each page's script will
+// ask for (scripts/page-preloads.ts), and removed at the end, so that it is not served with the site.
+const manifestFolder = new URL('.vite/', dist);
+const manifest = JSON.parse(readFileSync(new URL('manifest.json', manifestFolder), 'utf8')) as Manifest;
 
 // The browser apps are only importable through Vite (they use browser-only modules).
 const apps = await loadApps();
@@ -108,6 +113,24 @@ const fingerprints = new Map<string, string>();
 // its pages from the same file, so a page built here and the live one say the same.
 const facts = JSON.parse(readFileSync(new URL('../web/src/generated/agents-facts.json', import.meta.url), 'utf8')) as AgentsFacts;
 
+/** The script tag Vite wrote for the script every page starts with: a page's preload lines go after it. */
+const ENTRY_TAG = /<script type="module" crossorigin src="[^"]*"><\/script>/;
+const entryTag = template.match(ENTRY_TAG)?.[0];
+if (!entryTag) throw new Error(`prerender: the built index.html has no ${ENTRY_TAG}`);
+/**
+ * The lines that name the files a page's script will ask for, by what the page is: a tool's page its frame and the
+ * tool's file, an app's page its frame and the app's file. Pages of the same file share one answer. A section and
+ * every other page need the first script alone.
+ */
+const preloadLines = new Map<string, string[]>();
+function preloadsFor(said: Said | undefined): string[] {
+  if (!said || 'section' in said) return [];
+  const sources = 'tool' in said ? [...TOOL_FRAME, toolFile(said.group)] : [...APP_FRAME, appFile(said.file)];
+  const key = sources.join(' ');
+  if (!preloadLines.has(key)) preloadLines.set(key, preloadTags(preloadsOf(manifest, sources)));
+  return preloadLines.get(key)!;
+}
+
 function page({ path, title, name = unbranded(title), description, tagline, body, said, trail = [], index = true, app, ld, canonical, address = true }: Page): string {
   const url = `${SITE}/${path}`;
   // A page that repeats another (an alias with its target's name) describes the original in its structured data.
@@ -154,10 +177,12 @@ function page({ path, title, name = unbranded(title), description, tagline, body
     [/<nav class="crumb" id="crumb" aria-label="Breadcrumb"><\/nav>/, `<nav class="crumb" id="crumb" aria-label="Breadcrumb">${crumbHtml(trail)}</nav>`],
     [/<span class="search-label">Search tools<\/span>/, `<span class="search-label">Search ${totalCount()} tools</span>`],
     [/<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="prerendered"${said ? ` data-page="${esc(saidAttribute(said))}"` : ''}>${body}</div></main>`],
+    [ENTRY_TAG, [entryTag, ...preloadsFor(said)].join('\n  ')],
   ];
   // The page's own parts, and none of the shell every page shares (the sidebar, the scripts' file names): a build
   // that changes nothing the page says leaves its fingerprint, and so its date in the sitemap, as they were. What
-  // the page tells its own script (`said`) is no part of what it says to a reader, and is left out too.
+  // the page tells its own script (`said`) and the files it names for it are no part of what it says to a reader,
+  // and are left out too.
   fingerprints.set(path, fingerprint([title, short, address ? canonical ?? url : '', head, crumbHtml(trail), body]));
   let html = template;
   for (const [pattern, replacement] of swaps) {
@@ -910,6 +935,8 @@ writeFileSync(new URL('sitemap-index.xml', dist), sitemapIndexXml(PAGE_KINDS.map
 // pages and AI systems may quote and train on them; the search service's own crawler is turned away by
 // search=no or ai-input=no, so those two stay yes.
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// Vite's manifest has been read: it is the build's own note, and no part of the site.
+rmSync(manifestFolder, { recursive: true });
 console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses (${[...byKind].map(([kind, paths]) => `${paths.length} in ${sitemapFile(kind)}`).join(', ')})`);
 if (live) {
   const dated = Object.values(record.pages).filter((page) => page.lastmod).length;

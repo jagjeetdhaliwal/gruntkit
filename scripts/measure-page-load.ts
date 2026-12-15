@@ -1,19 +1,23 @@
 // What a first visit to a page downloads as script before the page can be used, measured on the built site.
 //
 //   sh scripts/build-web-swap.sh
-//   node scripts/measure-page-load.ts [--port 4397] [--runs 5] [--json out.json] [/path ...]
+//   node scripts/measure-page-load.ts [--port 4397] [--runs 5] [--json out.json] [--dist web/dist] [/path ...]
 //
-// It serves web/dist itself, gzipped as the site's host sends it, and opens each page in Chromium with nothing
-// stored or cached. For each page it lists the scripts asked for up to the moment the page is ready to use (the page
-// built ahead of time has been taken over: `main .prerendered` is gone, as the page itself timed it), with their
-// size on disk and gzipped, then the scripts asked for after that while the page sat idle, each with how long
-// after. The catalogue (web/src/catalogue.ts: the list of every page, for search and for links) belongs there.
+// It serves web/dist itself (or the folder --dist names, for one build held against another), gzipped as the site's
+// host sends it, and opens each page in Chromium with nothing stored or cached. For each page it lists the scripts
+// asked for up to the moment the page is ready to use (the page built ahead of time has been taken over:
+// `main .prerendered` is gone, as the page itself timed it), with their size on disk and gzipped, then the scripts
+// asked for after that while the page sat idle, each with how long after. The catalogue (web/src/catalogue.ts: the
+// list of every page, for search and for links) belongs there. A file the page names in a preload line counts from
+// the moment the browser asks for it, whether or not the page's script goes on to use it.
 //
 // Two times, each the median of --runs visits, from the start of the navigation to that moment: "ready" on this
 // machine as it is, and "ready, slow" on a phone as Lighthouse imagines one (a processor four times slower, 150 ms
 // to the server and back, 1.6 Mbit/s). They are for comparing one build with another, not figures a visitor would see.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { chromium, type Page } from '@playwright/test';
 
@@ -22,10 +26,10 @@ const option = (name: string) => { const at = argv.indexOf(name); return at < 0 
 const port = Number(option('--port') ?? 4397);
 const runs = Number(option('--runs') ?? 5);
 const named = argv.filter((arg, at) => arg.startsWith('/') && !argv[at - 1]?.startsWith('--'));
-// A tool, a preset page, a section, the home page.
-const paths = named.length ? named : ['/json-format', '/kg-to-lbs', '/images', '/'];
+// A tool, a preset page, a small app, a large app, a section, the home page.
+const paths = named.length ? named : ['/json-format', '/kg-to-lbs', '/stopwatch', '/pdf-editor', '/images', '/'];
 
-const dist = new URL('../web/dist/', import.meta.url);
+const dist = pathToFileURL(`${resolve(option('--dist') ?? fileURLToPath(new URL('../web/dist', import.meta.url)))}/`);
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon', woff2: 'font/woff2', wasm: 'application/wasm' };
 const files = new Map<string, { raw: Buffer; gzip: Buffer; type: string } | null>();
 /** A file of the built site by its address: /json-format is json-format.html, as the host serves it. */

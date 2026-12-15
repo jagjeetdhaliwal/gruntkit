@@ -5,7 +5,8 @@
 // This script holds no list of the site's pages and no app. The page the site was opened at says what it is and
 // what it has to say about other pages (built-page.ts), so a tool's page needs this script, the frame of a tool's
 // page (tool-page.ts) and the tool's own code; an app's page this script, the frame of an app's page (app-page.ts)
-// and the one file that holds the app (app-files.ts); and no more. Every other page is looked up in the catalogue
+// and the one file that holds the app (app-files.ts); and no more. The built page names those files, so the browser
+// fetches them beside this script (scripts/page-preloads.ts). Every other page is looked up in the catalogue
 // (catalogue.ts), which is fetched once the first page is drawn, or the moment a link or a search asks for it
 // (catalogue-load.ts).
 // First, before any tool's code can keep a reference to the browser's random numbers: see draws.ts.

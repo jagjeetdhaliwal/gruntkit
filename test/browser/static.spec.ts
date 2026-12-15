@@ -470,6 +470,41 @@ test('every pre-built page carries the site frame: sidebar with sections, breadc
   for (const page of ['recent.html', 'favourites.html']) expect(headOf(read(page)).noindex, page).toBe(true);
 });
 
+test('every file a page names for its script was built, a tool’s or app’s page names its own, and no other page names any', () => {
+  // scripts/page-preloads.ts writes the lines from Vite's manifest; test/browser/site.spec.ts opens a page of every
+  // file of tools and every app's page and holds the lines to what the page's script asks for.
+  const LINE = /<link rel="(modulepreload|preload" as="style)" crossorigin href="([^"]*)">/g;
+  const named = (file: string) => [...read(file).matchAll(LINE)].map((match) => match[2]!);
+  const said = (file: string) => JSON.parse(unescape(read(file).match(/<div class="prerendered" data-page="([^"]*)">/)?.[1] ?? 'null')) as { tool?: string; group?: string; app?: string; file?: string; section?: string } | null;
+  const pages = readdirSync(dist).filter((name) => name.endsWith('.html'));
+  expect(pages.length).toBeGreaterThan(1800);
+  const built = new Set(readdirSync(new URL('assets/', dist)).map((name) => `/assets/${name}`));
+  const byFile = new Map<string, string>();
+  let withLines = 0;
+  for (const file of pages) {
+    const lines = named(file);
+    const page = said(file);
+    expect(lines.filter((href) => !built.has(href)), `${file} names files the build did not write`).toEqual([]);
+    expect(new Set(lines).size, `${file} names a file twice`).toBe(lines.length);
+    if (!page || page.section) { expect(lines, `${file}: a page that needs the first script alone`).toEqual([]); continue; }
+    withLines += 1;
+    const frame = page.tool ? /^\/assets\/tool-page-[\w-]+\.js$/ : /^\/assets\/app-page-[\w-]+\.js$/;
+    expect(lines.filter((href) => /^\/assets\/(?:tool|app)-page-/.test(href)).map((href) => frame.test(href)), `${file} names its own frame and not the other`).toEqual([true]);
+    expect(lines.some((href) => /^\/assets\/catalogue-/.test(href)), `${file} names the list of every page`).toBe(false);
+    // Pages of the same file of tools, or of apps, name the same files: the one opened in a browser stands for all.
+    const key = page.tool ? `tool ${page.group}` : `app ${page.file}`;
+    expect(key, file).not.toMatch(/undefined/);
+    if (!byFile.has(key)) byFile.set(key, lines.join(' '));
+    expect(lines.join(' '), `${file} and another page of ${key}`).toBe(byFile.get(key));
+  }
+  // Every tool, app and other name has such a page, and the lines are there after the script that asks for them.
+  expect(withLines).toBe(tools.length + APP_IDS.length + aliases.length);
+  expect(byFile.size).toBeGreaterThan(90);
+  expect(read('json-format.html')).toMatch(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js"><\/script>\n  <link rel="modulepreload" crossorigin href="\/assets\/tool-page-/);
+  // Vite's manifest, which the lines were read from, is not part of the site.
+  expect(existsSync(new URL('.vite', dist)), 'web/dist/.vite').toBe(false);
+});
+
 test('the pre-built home page leads with the count and the privacy promise, with three proof points', () => {
   const html = read('index.html');
   const total = totalCount();
