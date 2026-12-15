@@ -1,7 +1,9 @@
 // web/worker.js, run in Node with a fake environment: /api/search (validation, rate
 // limit, cache, missing binding), /api/pwned with a fake fetch in place of Have I Been
-// Pwned, and the ffmpeg route it must keep serving.
+// Pwned, the ffmpeg route it must keep serving, and what it does around the static
+// assets: one address per page, cache lifetimes, headers, and /.well-known/api-catalog.
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
 import { MODEL_FILES, MODELS_VERSION } from '../src/engines/language/translate-models.ts';
@@ -10,7 +12,7 @@ import { LIBREDWG_FILES, SOUNDFONT_FILE, vendorPath } from '../src/engines/heavy
 import { AUDIO_MODEL_SETS } from '../src/engines/audio-ai/models.ts';
 import { FONTTOOLS_VERSION, FONTTOOLS_WHEEL } from '../src/engines/design/fonttools.ts';
 import { DBIP_FILES, DBIP_VERSION } from '../src/engines/developer/dbip.ts';
-import worker, { MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, toolIdOf, VENDOR_FILES } from '../web/worker.js';
+import worker, { API_CATALOG, API_CATALOG_PATH, cacheControl, canonicalUrl, DISCOVERY_LINKS, MACHINE_FILES, MAX_QUERY, MAX_RESULTS, PWNED_RATE_LIMIT, PWNED_USER_AGENT, RATE_LIMIT, SITE, toolIdOf, VENDOR_FILES } from '../web/worker.js';
 
 // The Cache API, as Workers provide it on `caches.default`.
 const store = new Map<string, Response>();
@@ -554,4 +556,429 @@ test('the fontTools wheel and the DB-IP tables are served from R2, the city tabl
     assert.equal((await worker.fetch(new Request(`https://gruntkit.com${path}`), withMedia, ctx)).status, 404, path);
   }
   assert.equal(keys.length, 2 + DBIP_FILES.length, 'paths that are not listed never reach the bucket');
+});
+
+// ----- The static assets, and what the worker does around them -----
+
+// The assets as Cloudflare answers for them: every file "ask again on every visit", a Content-Type
+// with no charset (or none at all), an ETag, a 304 for a matching If-None-Match, no body for a HEAD,
+// a part for a Range, and the 404 page for anything else.
+const REVALIDATE = 'public, max-age=0, must-revalidate';
+const YEAR = 'public, max-age=31536000, immutable';
+const MONTH = 'public, max-age=2592000';
+const DAY = 'public, max-age=86400';
+const SITE_FILES: Record<string, string> = {
+  '/': 'text/html', '/pdf-compress': 'text/html', '/agents': 'text/html',
+  '/robots.txt': 'text/plain', '/sitemap.xml': 'application/xml', '/llms.txt': 'text/plain', '/catalog.json': 'application/json',
+  '/assets/index-BkzYGkJP.js': 'text/javascript', '/assets/index-CW6fSUdB.css': 'text/css', '/assets/avif_enc-Co4TcJko.wasm': 'application/wasm',
+  '/pyodide/314.0.8/pyodide.asm.wasm': 'application/wasm', '/typescript-lib/5.9.3/lib.dom.d.ts': 'video/mp2t', '/bergamot/0.4.9/translator-worker.js': 'text/javascript',
+  '/fonts/inter.woff2': 'font/woff2', '/fonts/LICENSE-inter.txt': 'text/plain',
+  '/pdfjs/cmaps/78-EUC-V.bcmap': '', '/pdfjs/standard_fonts/FoxitSerif.pfb': 'application/x-font-type1', '/pdfjs/iccs/CGATS001Compat-v2-micro.icc': 'application/vnd.iccprofile',
+  '/pdfjs/wasm/openjpeg.wasm': 'application/wasm', '/pdfjs/wasm/quickjs-eval.js': 'text/javascript',
+  '/icon.svg': 'image/svg+xml', '/favicon.ico': 'image/vnd.microsoft.icon', '/apple-touch-icon.png': 'image/png', '/preview.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
+};
+function fakeSite(files: Record<string, string> = SITE_FILES) {
+  const asked: string[] = [];
+  const fetch = async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    asked.push(pathname);
+    const type = files[pathname];
+    if (type === undefined) return new Response(request.method === 'HEAD' ? null : '<h1>Not found</h1>', { status: 404, headers: { 'Content-Type': 'text/html', 'Cache-Control': REVALIDATE } });
+    // Bytes, not a string: a string body would be given a Content-Type of its own.
+    const body = new TextEncoder().encode(`file ${pathname}`);
+    const headers = new Headers({ ETag: `"${pathname}"`, 'Cache-Control': REVALIDATE });
+    if (type) headers.set('Content-Type', type);
+    if (request.headers.get('If-None-Match') === headers.get('ETag')) return new Response(null, { status: 304, headers });
+    const part = /^bytes=(\d+)-(\d+)$/.exec(request.headers.get('Range') ?? '');
+    if (part) {
+      // Cloudflare's assets send no Cache-Control with the answer to a range request.
+      headers.delete('Cache-Control');
+      headers.set('Content-Range', `bytes ${part[1]}-${part[2]}/${body.length}`);
+      return new Response(body.slice(Number(part[1]), Number(part[2]) + 1), { status: 206, headers });
+    }
+    headers.set('Content-Length', String(body.length));
+    return new Response(request.method === 'HEAD' ? null : body, { headers });
+  };
+  return { asked, env: { ASSETS: { fetch } } };
+}
+const get = (address: string, site: object, init?: RequestInit) => call(new Request(address, init), site);
+
+test('every other spelling of an address moves once, permanently, to the one address, and keeps its query', async () => {
+  const { env: site, asked } = fakeSite();
+  for (const [from, to] of [
+    // As measured on the live site before this: 200 over http, two hops from www, 307 for the rest.
+    ['http://gruntkit.com/pdf-compress', 'https://gruntkit.com/pdf-compress'],
+    ['http://www.gruntkit.com/pdf-compress/', 'https://gruntkit.com/pdf-compress'],
+    ['https://gruntkit.com/pdf-compress.html', 'https://gruntkit.com/pdf-compress'],
+    ['https://gruntkit.com/index.html', 'https://gruntkit.com/'],
+    ['https://gruntkit.com/index', 'https://gruntkit.com/'],
+    ['https://gruntkit.com//pdf-compress', 'https://gruntkit.com/pdf-compress'],
+    // Each rule alone, and all of them at once.
+    ['https://www.gruntkit.com/pdf-compress', 'https://gruntkit.com/pdf-compress'],
+    ['https://gruntkit.com/pdf-compress/', 'https://gruntkit.com/pdf-compress'],
+    ['http://gruntkit.com/', 'https://gruntkit.com/'],
+    ['https://www.gruntkit.com/', 'https://gruntkit.com/'],
+    ['http://www.gruntkit.com//pdf-compress.html/?x=1', 'https://gruntkit.com/pdf-compress?x=1'],
+    ['https://gruntkit.com/pdf-compress/?x=1&y=a%20b', 'https://gruntkit.com/pdf-compress?x=1&y=a%20b'],
+    ['http://gruntkit.com/index.html?utm_source=x', 'https://gruntkit.com/?utm_source=x'],
+    ['https://gruntkit.com/a//b/', 'https://gruntkit.com/a/b'],
+    // Cloudflare answers on a few other ports too; the one address has none.
+    ['http://gruntkit.com:8080/pdf-compress', 'https://gruntkit.com/pdf-compress'],
+    // A doubled slash never sends anyone to another site.
+    ['https://gruntkit.com//evil.example/', 'https://gruntkit.com/evil.example'],
+    // Files and API routes move to https and the root domain as pages do.
+    ['http://gruntkit.com/api/rates', 'https://gruntkit.com/api/rates'],
+    ['http://www.gruntkit.com/vendor/ffmpeg/0.12.10/ffmpeg-core.wasm', 'https://gruntkit.com/vendor/ffmpeg/0.12.10/ffmpeg-core.wasm'],
+    ['https://gruntkit.com/assets/index-BkzYGkJP.js/', 'https://gruntkit.com/assets/index-BkzYGkJP.js'],
+    ['https://gruntkit.com/.well-known/api-catalog/', 'https://gruntkit.com/.well-known/api-catalog'],
+  ] as const) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await get(from, site, { method });
+      assert.equal(response.status, 301, `${method} ${from}`);
+      assert.equal(response.headers.get('Location'), to, `${method} ${from}`);
+      assert.equal(await response.text(), '');
+    }
+    assert.equal(canonicalUrl(new URL(to)), to, `${to} is not moved again`);
+  }
+  assert.deepEqual(asked, [], 'a request that is moved never reaches the assets');
+});
+
+test('an address a request is moved to is never moved again, whatever the path: no second hop and no loop', () => {
+  // The same 20,000 addresses on every run, put together from the pieces the rules look at and from
+  // characters a URL writes in more than one way.
+  let seed = 20261215;
+  const next = (below: number) => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor((seed / 2 ** 32) * below); };
+  const pieces = ['/', '/', '//', '.', '..', '%2e', '%2F', '\\', 'index', '.html', '.HTML', 'a', 'b-c', 'é', '%C3%A9', ' ', '%20', '|', '^', '{', '[', '"', '<', '~', '$1', '$&', ';', ':', '@', '=', '+', '%', '%zz', 'api', 'assets', '.well-known'];
+  const origins = ['https://gruntkit.com', 'http://gruntkit.com', 'https://www.gruntkit.com', 'http://www.gruntkit.com:8080', 'http://localhost:8787', 'https://gruntkit.example.workers.dev'];
+  const queries = ['', '?', '?x=1', '?a=%2F&b=//', '?q=a b'];
+  let moved = 0;
+  for (let i = 0; i < 20_000; i++) {
+    const origin = origins[next(origins.length)]!;
+    const url = new URL(origin + '/' + Array.from({ length: next(7) }, () => pieces[next(pieces.length)]).join('') + queries[next(queries.length)]);
+    const once = canonicalUrl(url);
+    if (once !== url.href) moved += 1;
+    assert.equal(canonicalUrl(new URL(once)), once, url.href);
+    const there = new URL(once);
+    assert.equal(there.search, url.search, url.href);
+    assert.equal(there.origin, /(^|\/\/)(www\.)?gruntkit\.com(:|$)/.test(origin) ? 'https://gruntkit.com' : origin, url.href);
+  }
+  assert.ok(moved > 5_000 && moved < 20_000, `${moved} of 20000 were moved`);
+});
+
+test('an address already in its one form is served, and only pages lose .html and /index: files in folders keep their names', async () => {
+  const { env: site, asked } = fakeSite();
+  const paths = [
+    '/', '/pdf-compress', '/pdf-compress?x=1', '/robots.txt', '/assets/index-BkzYGkJP.js', '/fonts/inter.woff2', '/pdfjs/wasm/quickjs-eval.js', '/typescript-lib/5.9.3/lib.dom.d.ts',
+    '/assets/page-BkzYGkJP.html', '/pdfjs/index.html', '/pdfjs/index', '/api/index.html', '/index.htm', '/indexes', '/.html',
+  ];
+  for (const path of paths) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.ok(response.status === 200 || response.status === 404, `${path} answered ${response.status}`);
+    assert.equal(response.headers.get('Location'), null, path);
+  }
+  assert.deepEqual(asked, paths.map((path) => path.replace(/\?.*$/, '')), 'each reached the assets under the path it was asked for');
+  // The vendor and API routes are not pages either.
+  assert.equal((await get('https://gruntkit.com/vendor/ffmpeg/0.12.10/ffmpeg-core.html', site)).status, 404);
+  assert.equal((await get('https://gruntkit.com/api/pwned/index.html', site)).status, 400);
+});
+
+test('only gruntkit.com is moved to https and the root domain: local and preview addresses keep their scheme, host and port', async () => {
+  const { env: site } = fakeSite();
+  for (const origin of ['http://localhost:8787', 'http://127.0.0.1:8787', 'http://gruntkit.example.workers.dev', 'https://gruntkit.example.workers.dev', 'http://www.example.test', 'http://notgruntkit.com']) {
+    const page = await get(`${origin}/pdf-compress`, site);
+    assert.equal(page.status, 200, origin);
+    assert.equal(await page.text(), 'file /pdf-compress');
+    // The path rules apply there too.
+    for (const [from, to] of [['/pdf-compress/', '/pdf-compress'], ['/pdf-compress.html?x=1', '/pdf-compress?x=1'], ['/index.html', '/'], ['//pdf-compress', '/pdf-compress']] as const) {
+      const moved = await get(`${origin}${from}`, site);
+      assert.equal(moved.status, 301, `${origin}${from}`);
+      assert.equal(moved.headers.get('Location'), `${origin}${to}`);
+    }
+  }
+});
+
+test('a POST that has to move is told to POST again with a 308, and a POST to the one address is answered', async () => {
+  const { env: searching, calls } = fakeSearch(CHUNKS);
+  for (const from of ['http://gruntkit.com/api/search', 'https://www.gruntkit.com/api/search', 'https://gruntkit.com/api/search/', 'http://www.gruntkit.com//api/search/']) {
+    const response = await call(new Request(from, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'compress a photo' }) }), searching);
+    assert.equal(response.status, 308, from);
+    assert.equal(response.headers.get('Location'), 'https://gruntkit.com/api/search', from);
+  }
+  assert.equal(calls.length, 0);
+  const answered = await call(post({ query: 'compress a photo' }), searching);
+  assert.equal(answered.status, 200);
+  assert.equal(answered.headers.get('Location'), null);
+  assert.equal(calls.length, 1);
+});
+
+test('a file whose address changes with its content is kept for a year, a font for 30 days, an icon or PDF data file for a day', async () => {
+  const { env: site } = fakeSite();
+  for (const [path, lifetime] of [
+    ['/assets/index-BkzYGkJP.js', YEAR], ['/assets/index-CW6fSUdB.css', YEAR], ['/assets/avif_enc-Co4TcJko.wasm', YEAR],
+    ['/pyodide/314.0.8/pyodide.asm.wasm', YEAR], ['/typescript-lib/5.9.3/lib.dom.d.ts', YEAR], ['/bergamot/0.4.9/translator-worker.js', YEAR],
+    ['/fonts/inter.woff2', MONTH], ['/fonts/LICENSE-inter.txt', MONTH],
+    ['/pdfjs/cmaps/78-EUC-V.bcmap', DAY], ['/pdfjs/standard_fonts/FoxitSerif.pfb', DAY], ['/pdfjs/iccs/CGATS001Compat-v2-micro.icc', DAY],
+    ['/icon.svg', DAY], ['/favicon.ico', DAY], ['/apple-touch-icon.png', DAY], ['/preview.png', DAY], ['/site.webmanifest', DAY],
+  ] as const) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('Cache-Control'), lifetime, path);
+    assert.equal(await response.text(), `file ${path}`);
+  }
+});
+
+test('pages, robots.txt, sitemaps, llms.txt, catalog.json and the PDF code are still asked for on every visit', async () => {
+  const { env: site } = fakeSite();
+  for (const path of ['/', '/pdf-compress', '/agents', '/robots.txt', '/sitemap.xml', '/llms.txt', '/catalog.json', '/pdfjs/wasm/openjpeg.wasm', '/pdfjs/wasm/quickjs-eval.js']) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('Cache-Control'), REVALIDATE, path);
+  }
+  // Paths that only look like the long-lived ones get no lifetime either.
+  for (const path of ['/sitemap-tools.xml', '/pyodide/latest/pyodide.mjs', '/pyodide/314.0.8', '/images/icon.png', '/assetsx/index-BkzYGkJP.js', '/fontsx/inter.woff2', '/pdfjs/LICENSE', '/tools.json']) {
+    assert.equal(cacheControl(path), undefined, path);
+  }
+});
+
+test('a missing file, or a redirect from the assets, is never given a lifetime', async () => {
+  const { env: site } = fakeSite();
+  for (const path of ['/assets/gone-AAAAAAAA.js', '/pyodide/314.0.8/gone.wasm', '/fonts/gone.woff2', '/pdfjs/cmaps/gone.bcmap', '/gone.png']) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get('Cache-Control'), REVALIDATE, path);
+    assert.equal(await response.text(), '<h1>Not found</h1>');
+  }
+  const redirecting = { ASSETS: { fetch: async () => new Response(null, { status: 307, headers: { Location: '/assets/other-BBBBBBBB.js' } }) } };
+  const response = await get('https://gruntkit.com/assets/index-BkzYGkJP.js', redirecting);
+  assert.equal(response.status, 307);
+  assert.equal(response.headers.get('Location'), '/assets/other-BBBBBBBB.js');
+  assert.equal(response.headers.get('Cache-Control'), null);
+});
+
+test('a conditional request still gets its 304, a HEAD no body and a range its part, each with the file\'s lifetime', async () => {
+  const { env: site } = fakeSite();
+  const script = 'https://gruntkit.com/assets/index-BkzYGkJP.js';
+  const unchanged = await get(script, site, { headers: { 'If-None-Match': '"/assets/index-BkzYGkJP.js"' } });
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.body, null);
+  assert.equal(unchanged.headers.get('ETag'), '"/assets/index-BkzYGkJP.js"');
+  assert.equal(unchanged.headers.get('Cache-Control'), YEAR);
+  const changed = await get(script, site, { headers: { 'If-None-Match': '"an older copy"' } });
+  assert.equal(changed.status, 200);
+  assert.equal(changed.headers.get('ETag'), '"/assets/index-BkzYGkJP.js"');
+  assert.equal(await changed.text(), 'file /assets/index-BkzYGkJP.js');
+
+  const head = await get(script, site, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal(head.headers.get('Content-Length'), String('file /assets/index-BkzYGkJP.js'.length));
+  assert.equal(head.headers.get('Content-Type'), 'text/javascript');
+  assert.equal(head.headers.get('Cache-Control'), YEAR);
+
+  const part = await get(script, site, { headers: { Range: 'bytes=5-11' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('Content-Range'), `bytes 5-11/${'file /assets/index-BkzYGkJP.js'.length}`);
+  assert.equal(part.headers.get('Cache-Control'), YEAR);
+  assert.equal(await part.text(), '/assets');
+
+  // A page: the same answers, still with no lifetime.
+  const page = await get('https://gruntkit.com/pdf-compress', site, { headers: { 'If-None-Match': '"/pdf-compress"' } });
+  assert.equal(page.status, 304);
+  assert.equal(page.body, null);
+  assert.equal(page.headers.get('ETag'), '"/pdf-compress"');
+  assert.equal(page.headers.get('Cache-Control'), REVALIDATE);
+  assert.equal(page.headers.get('Content-Type'), 'text/html; charset=utf-8');
+  const pagePart = await get('https://gruntkit.com/pdf-compress', site, { headers: { Range: 'bytes=0-3' } });
+  assert.equal(pagePart.status, 206);
+  assert.equal(pagePart.headers.get('Cache-Control'), null, 'none is invented where the assets sent none');
+
+  // A 304 handed over with an empty stream for a body (a Response cannot be built that way here, so
+  // this is only shaped like one) is still passed on as a 304, not turned into an error.
+  const streamed = { ASSETS: { fetch: async () => ({ status: 304, statusText: '', headers: new Headers({ ETag: '"e1"', 'Content-Type': 'text/html' }), body: new Blob([]).stream() }) } };
+  const still = await get('https://gruntkit.com/', streamed, { headers: { 'If-None-Match': '"e1"' } });
+  assert.equal(still.status, 304);
+  assert.equal(still.body, null);
+  assert.equal(still.headers.get('ETag'), '"e1"');
+});
+
+test('nothing is built into /assets/ under a name without a content hash, since those files are kept for a year', () => {
+  // Vite's defaults name every file in /assets/ after a hash of its content. A file put there by hand, or an
+  // output name set in the config, would stay in browsers for a year whatever a later deploy changed.
+  assert.ok(!existsSync(new URL('../web/public/assets', import.meta.url)), 'web/public/assets would be copied to /assets/ under its own names');
+  assert.doesNotMatch(readFileSync(new URL('../web/vite.config.ts', import.meta.url), 'utf8'), /assetFileNames|chunkFileNames|entryFileNames|assetsDir/);
+});
+
+test('every static answer says not to guess its type and what to tell other sites, and nothing restricts what a page may load', async () => {
+  const { env: site } = fakeSite();
+  for (const path of ['/', '/pdf-compress', '/assets/index-BkzYGkJP.js', '/pdfjs/cmaps/78-EUC-V.bcmap', '/llms.txt', '/no-such-page']) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff', path);
+    assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin', path);
+    // The tools load WebAssembly, workers and blob: and data: URLs, and none of these is set up for that.
+    for (const header of ['Content-Security-Policy', 'Content-Security-Policy-Report-Only', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Embedder-Policy', 'Cross-Origin-Resource-Policy', 'Permissions-Policy', 'X-Frame-Options']) {
+      assert.equal(response.headers.get(header), null, `${path} ${header}`);
+    }
+  }
+});
+
+test('https on gruntkit.com promises https for a year, without subdomains or preload, and no other address promises anything', async () => {
+  const { env: site } = fakeSite();
+  for (const [address, status] of [
+    ['https://gruntkit.com/', 200], ['https://gruntkit.com/assets/index-BkzYGkJP.js', 200], ['https://gruntkit.com/no-such-page', 404],
+    ['https://gruntkit.com/pdf-compress/', 301], ['https://gruntkit.com/.well-known/api-catalog', 200], ['https://gruntkit.com/api/search', 405], ['https://gruntkit.com/vendor/nothing/1.0.0/file', 404],
+  ] as const) {
+    const response = await get(address, site);
+    assert.equal(response.status, status, address);
+    assert.equal(response.headers.get('Strict-Transport-Security'), 'max-age=31536000', address);
+  }
+  for (const [address, status] of [
+    ['http://gruntkit.com/', 301], ['http://www.gruntkit.com/', 301], ['https://www.gruntkit.com/', 301],
+    ['http://localhost:8787/', 200], ['http://localhost:8787/pdf-compress/', 301], ['https://gruntkit.example.workers.dev/', 200], ['https://notgruntkit.com/', 200],
+  ] as const) {
+    const response = await get(address, site);
+    assert.equal(response.status, status, address);
+    assert.equal(response.headers.get('Strict-Transport-Security'), null, address);
+  }
+});
+
+test('catalog.json and llms.txt are kept out of search results and pages are not; pages and llms.txt are declared UTF-8', async () => {
+  const { env: site } = fakeSite();
+  assert.deepEqual(MACHINE_FILES, ['/catalog.json', '/llms.txt']);
+  for (const method of ['GET', 'HEAD']) {
+    const catalog = await get('https://gruntkit.com/catalog.json', site, { method });
+    assert.equal(catalog.status, 200);
+    assert.equal(catalog.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal(catalog.headers.get('Content-Type'), 'application/json');
+    const llms = await get('https://gruntkit.com/llms.txt', site, { method });
+    assert.equal(llms.status, 200);
+    assert.equal(llms.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal(llms.headers.get('Content-Type'), 'text/plain; charset=utf-8');
+    assert.equal(await llms.text(), method === 'GET' ? 'file /llms.txt' : '', 'agents still get the file');
+  }
+  for (const path of ['/', '/pdf-compress', '/agents', '/no-such-page']) {
+    const page = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(page.headers.get('Content-Type'), 'text/html; charset=utf-8', path);
+    assert.equal(page.headers.get('X-Robots-Tag'), null, path);
+  }
+  // Other files keep the type the assets gave them, and are not hidden from search engines.
+  for (const [path, type] of [['/robots.txt', 'text/plain'], ['/sitemap.xml', 'application/xml'], ['/fonts/LICENSE-inter.txt', 'text/plain'], ['/assets/index-BkzYGkJP.js', 'text/javascript'], ['/pdfjs/cmaps/78-EUC-V.bcmap', null]] as const) {
+    const response = await get(`https://gruntkit.com${path}`, site);
+    assert.equal(response.headers.get('Content-Type'), type, path);
+    assert.equal(response.headers.get('X-Robots-Tag'), null, path);
+  }
+  // A charset the assets do send is left as it is.
+  const { env: declared } = fakeSite({ '/': 'text/html; charset=UTF-8', '/llms.txt': 'text/plain;charset=utf-8' });
+  assert.equal((await get('https://gruntkit.com/', declared)).headers.get('Content-Type'), 'text/html; charset=UTF-8');
+  assert.equal((await get('https://gruntkit.com/llms.txt', declared)).headers.get('Content-Type'), 'text/plain;charset=utf-8');
+});
+
+test('answers under /api/ are kept out of search results: found, cached, refused or failed', async () => {
+  const { env: searching } = fakeSearch(CHUNKS);
+  const first = await call(post({ query: 'crop a photo to a square' }), searching);
+  assert.equal(first.headers.get('X-Cache'), 'MISS');
+  // A copy cached before this header existed has none of its own.
+  for (const stored of store.values()) stored.headers.delete('X-Robots-Tag');
+  const again = await call(post({ query: 'crop a photo to a square' }), searching);
+  assert.equal(again.headers.get('X-Cache'), 'HIT');
+  const answers = [first, again, await call(post({}), searching), await get('https://gruntkit.com/api/search', searching), await call(post({ query: 'anything' }), { ASSETS: searching.ASSETS })];
+  assert.deepEqual(answers.map((response) => response.status), [200, 200, 400, 405, 503]);
+
+  const hibp = fakeHibp(() => new Response(RANGE));
+  try {
+    answers.push(await call(range('5BAA6'), env), await call(range('nothex'), env));
+    assert.deepEqual(answers.slice(-2).map((response) => response.status), [200, 400]);
+  } finally {
+    hibp.restore();
+  }
+  const upstream = fakeFrankfurter();
+  try {
+    answers.push(await call(rates(), env), await call(rates(), env), await call(rates('/1998-12-31'), env));
+    assert.deepEqual(answers.slice(-3).map((response) => [response.status, response.headers.get('X-Cache')]), [[200, 'MISS'], [200, 'HIT'], [400, null]]);
+  } finally {
+    upstream.restore();
+  }
+  for (const response of answers) assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', `${response.status} ${response.headers.get('Content-Type')}`);
+});
+
+// ----- /.well-known/api-catalog and the Link header -----
+
+// Link relation types on IANA's registry that say what a target is to a program: RFC 9727
+// (api-catalog), RFC 8631 (service-*, status), RFC 6573 (item) and POWDER (describedby).
+const REGISTERED_RELATIONS = ['api-catalog', 'describedby', 'item', 'service-desc', 'service-doc', 'service-meta', 'status'];
+
+test('/.well-known/api-catalog is an RFC 9727 set of links to what the site offers programs, and to no API it does not have', async () => {
+  const { env: site, asked } = fakeSite();
+  assert.equal(API_CATALOG_PATH, '/.well-known/api-catalog');
+  const response = await get('https://gruntkit.com/.well-known/api-catalog', site);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Type'), 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"');
+  assert.equal(response.headers.get('Link'), '</.well-known/api-catalog>; rel="api-catalog"');
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  const body = await response.json() as { linkset: Record<string, unknown>[] };
+  assert.deepEqual(body, API_CATALOG);
+  assert.deepEqual(Object.keys(body), ['linkset']);
+  assert.equal(body.linkset.length, 1);
+  const { anchor, ...rest } = body.linkset[0]!;
+  const relations = rest as Record<string, { href: string; type: string; title: string }[]>;
+  assert.equal(anchor, 'https://gruntkit.com/');
+  assert.equal(SITE, 'https://gruntkit.com');
+  assert.deepEqual(Object.keys(relations), ['service-desc', 'service-doc']);
+  for (const relation of Object.keys(relations)) assert.ok(REGISTERED_RELATIONS.includes(relation), relation);
+  assert.deepEqual(relations['service-desc']!.map((target) => [target.href, target.type]), [['https://gruntkit.com/catalog.json', 'application/json']]);
+  assert.deepEqual(relations['service-doc']!.map((target) => [target.href, target.type]), [['https://gruntkit.com/llms.txt', 'text/plain'], ['https://gruntkit.com/agents', 'text/html']]);
+  // Every target is a file the site serves, with the type the link gives; none is one of the /api/ routes.
+  assert.deepEqual(asked, [], 'the catalog itself comes from the worker');
+  for (const target of Object.values(relations).flat()) {
+    assert.deepEqual(Object.keys(target), ['href', 'type', 'title']);
+    assert.ok(!new URL(target.href).pathname.startsWith('/api/'), target.href);
+    const served = await get(target.href, site);
+    assert.equal(served.status, 200, target.href);
+    assert.equal(served.headers.get('Content-Type')!.split(';')[0], target.type, target.href);
+  }
+  assert.deepEqual(asked, ['/catalog.json', '/llms.txt', '/agents']);
+
+  // RFC 9727, section 2: a HEAD is answered with a Link header naming the catalog.
+  const head = await get('https://gruntkit.com/.well-known/api-catalog', site, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal(head.headers.get('Link'), '</.well-known/api-catalog>; rel="api-catalog"');
+  assert.equal(head.headers.get('Content-Type'), response.headers.get('Content-Type'));
+  const refused = await get('https://gruntkit.com/.well-known/api-catalog', site, { method: 'POST' });
+  assert.equal(refused.status, 405);
+  assert.equal(refused.headers.get('Allow'), 'GET, HEAD');
+  // On a preview address it is the same document: the links are to the published site.
+  assert.deepEqual(await (await get('http://localhost:8787/.well-known/api-catalog', site)).json(), API_CATALOG);
+});
+
+test('every page carries a short Link header to the API catalog, the tool catalogue and llms.txt; other files and the 404 page do not', async () => {
+  const { env: site } = fakeSite();
+  const expected = '</.well-known/api-catalog>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain"';
+  assert.equal(DISCOVERY_LINKS, expected);
+  assert.ok(expected.length < 200, `${expected.length} bytes`);
+  for (const path of ['/', '/pdf-compress', '/agents']) {
+    assert.equal((await get(`https://gruntkit.com${path}`, site)).headers.get('Link'), expected, path);
+    assert.equal((await get(`https://gruntkit.com${path}`, site, { method: 'HEAD' })).headers.get('Link'), expected, `HEAD ${path}`);
+    assert.equal((await get(`https://gruntkit.com${path}`, site, { headers: { 'If-None-Match': `"${path}"` } })).headers.get('Link'), expected, `304 ${path}`);
+  }
+  // Each link has a registered relation type and a target the site serves, from any page.
+  const links = [...expected.matchAll(/<([^>]+)>; rel="([^"]+)"(?:; type="([^"]+)")?(?:, |$)/g)].map(([, target, rel, type]) => ({ target: target!, rel: rel!, type }));
+  assert.deepEqual(links.map((link) => link.rel), ['api-catalog', 'service-desc', 'service-doc']);
+  for (const link of links) {
+    assert.ok(REGISTERED_RELATIONS.includes(link.rel), link.rel);
+    const served = await get(new URL(link.target, 'https://gruntkit.com/pdf-compress').href, site);
+    assert.equal(served.status, 200, link.target);
+    if (link.type) assert.equal(served.headers.get('Content-Type')!.split(';')[0], link.type, link.target);
+  }
+  // The header says the same as the catalog: one description for programs, and llms.txt as documentation.
+  const [entry] = API_CATALOG.linkset;
+  assert.equal(entry['service-desc'][0].href, new URL(links[1]!.target, SITE).href);
+  assert.equal(entry['service-doc'][0].href, new URL(links[2]!.target, SITE).href);
+
+  for (const path of ['/catalog.json', '/llms.txt', '/robots.txt', '/assets/index-BkzYGkJP.js', '/icon.svg', '/no-such-page']) {
+    assert.equal((await get(`https://gruntkit.com${path}`, site)).headers.get('Link'), null, path);
+  }
+  // A Link header the assets send themselves is kept beside it.
+  const preloading = { ASSETS: { fetch: async () => new Response('<h1>Home</h1>', { headers: { 'Content-Type': 'text/html', Link: '</fonts/inter.woff2>; rel="preload"; as="font"' } }) } };
+  assert.equal((await get('https://gruntkit.com/', preloading)).headers.get('Link'), `</fonts/inter.woff2>; rel="preload"; as="font", ${expected}`);
 });

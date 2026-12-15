@@ -1,12 +1,15 @@
-// Runs in front of the static site. It sends www to the root domain so the site
-// has one address, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
+// Runs in front of the static site. It sends every other spelling of an address (http, www, a
+// trailing slash, .html, /index, a doubled slash) to the page's one address in a single permanent
+// redirect, serves vendor files (the ffmpeg.wasm core, pandoc.wasm, DuckDB-wasm, the
 // world basemap, the translation models, DjVu.js, LibreDWG, the SoundFont, the fontTools wheel, the DB-IP tables,
 // the AI image and audio models, and ONNX Runtime's WebGPU build) from the MEDIA R2 bucket (they are over the
 // 25 MiB limit for static assets, downloaded rather than kept in the repository, or GPL code
 // kept apart from the site's own), answers /api/search, the site's search service (suggestions for a
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
-// password checker's breach check from Have I Been Pwned, and answers /api/rates
-// with whole exchange-rate tables from Frankfurter. Everything else is served from assets.
+// password checker's breach check from Have I Been Pwned, answers /api/rates
+// with whole exchange-rate tables from Frankfurter, and answers /.well-known/api-catalog with the
+// links a program follows to learn what the site offers it. Everything else is served from assets,
+// with a cache lifetime that suits each kind of file and the headers the assets do not send themselves.
 
 // ----- /vendor/<name>/<version>/<file> -----
 // Stored in the bucket as <name>/<version>/<file>. Only the names, versions and files
@@ -453,27 +456,177 @@ async function rates(request, ctx, day, rawBase, range) {
   return reply(body, 'MISS');
 }
 
+// ----- One address per page -----
+// Each page has one address: https://gruntkit.com/<page>, with no www, trailing slash, .html,
+// /index or doubled slash. A request for any other spelling is sent there in one permanent
+// redirect with its query string, so a search engine counts one page and nobody takes two hops.
+// (Left alone, the static assets answer .html, /index and a doubled slash with a temporary 307,
+// and plain http is answered with the page itself.)
+// Only gruntkit.com and www.gruntkit.com are moved to https and to the root domain. A request on
+// any other host (localhost, a *.workers.dev preview, the tests) keeps its scheme, host and port
+// and gets the path rules alone.
+export const SITE = 'https://gruntkit.com';
+const SITE_HOST = 'gruntkit.com';
+const PRODUCTION_HOSTS = [SITE_HOST, `www.${SITE_HOST}`];
+// A page asked for by its file name: /pdf-compress.html. Pages are the files in the root folder, so
+// the rule stops there: a file in a folder (/assets/..., /pdfjs/..., /vendor/...) keeps its name.
+const PAGE_FILE = /^\/([^/]+?)(?:\.html)+$/;
+
+/** The one address of the page or file a URL names. It equals url.href when the URL is already that address. */
+export function canonicalUrl(url) {
+  const target = new URL(url);
+  if (PRODUCTION_HOSTS.includes(target.hostname)) {
+    target.protocol = 'https:';
+    target.hostname = SITE_HOST;
+    // Cloudflare also listens on a few other ports (8080, 8443...); the one address has none.
+    target.port = '';
+  }
+  let path = target.pathname.replace(/\/{2,}/g, '/');
+  if (path.length > 1) path = path.replace(/\/$/, '');
+  path = path.replace(PAGE_FILE, '/$1');
+  target.pathname = path === '/index' ? '/' : path;
+  return target.href;
+}
+
+// A GET or HEAD moves with a 301. Any other method (a POST to /api/search) moves with a 308, which
+// has the client send the same method and body to the new address; after a 301 most switch to GET.
+const moved = (location, method) => new Response(null, { status: method === 'GET' || method === 'HEAD' ? 301 : 308, headers: { Location: location } });
+
+// A browser that has been to https://gruntkit.com once goes straight to https for the next year,
+// without asking over http first. Sent only with https answers from the root domain (browsers ignore
+// it over http). It does not cover subdomains and does not ask for a place on browsers' preload lists.
+const HSTS = 'max-age=31536000';
+
+// ----- /.well-known/api-catalog -----
+// Where a program looks first to learn what a site offers it (RFC 9727): a set of links in the
+// Linkset JSON format (RFC 9264). Gruntkit's tools run on the visitor's or the agent's own machine
+// (in the page, from the command line, or over MCP), so there is no HTTP API for running them and
+// none is listed. What the site publishes for programs is the tool catalogue, which is its
+// machine-readable description (service-desc, RFC 8631), and two documents about using the tools
+// (service-doc): llms.txt and the "For agents" page. The /api/ routes above serve this site's own
+// pages and are not offered here.
+export const API_CATALOG_PATH = '/.well-known/api-catalog';
+export const API_CATALOG = {
+  linkset: [{
+    anchor: `${SITE}/`,
+    'service-desc': [{ href: `${SITE}/catalog.json`, type: 'application/json', title: 'Every tool, with a JSON Schema for its input' }],
+    'service-doc': [
+      { href: `${SITE}/llms.txt`, type: 'text/plain', title: 'How to run the tools over MCP or the command line, and a line about each tool' },
+      { href: `${SITE}/agents`, type: 'text/html', title: 'For agents: connecting over MCP and the command line' },
+    ],
+  }],
+};
+const API_CATALOG_BODY = `${JSON.stringify(API_CATALOG, null, 2)}\n`;
+// The profile says that this set of links is an API catalog (RFC 9727, section 4.2).
+const API_CATALOG_TYPE = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"';
+
+function apiCatalog(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+  return new Response(request.method === 'HEAD' ? null : API_CATALOG_BODY, {
+    headers: {
+      'Content-Type': API_CATALOG_TYPE,
+      // RFC 9727 has a HEAD request answered with this link; a GET carries it too.
+      Link: `<${API_CATALOG_PATH}>; rel="api-catalog"`,
+      'Cache-Control': 'public, max-age=3600',
+      'X-Robots-Tag': 'noindex',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+// ----- Static files -----
+// Whatever is not one of the routes above comes from the static assets, which answer every file
+// alike: "Cache-Control: public, max-age=0, must-revalidate" (ask again on every visit), a
+// Content-Type with no charset, and nothing else. The rest is added here.
+//
+// How long a browser may keep a file without asking again:
+//   - a year, without ever asking, where the address changes whenever the content does: /assets/
+//     (Vite puts a hash of the content in every name there) and the libraries copied from an npm
+//     package into a folder named by the package's version (/pyodide/<version>/,
+//     /typescript-lib/<version>/, /bergamot/<version>/);
+//   - 30 days for the fonts, whose names stay the same;
+//   - a day for the icons, the share picture, the web manifest and the data pdf.js reads (character
+//     maps, standard fonts, colour profiles), which keep their names too;
+//   - not at all (the assets' own header, left as it is) for pages, robots.txt, sitemaps, llms.txt,
+//     catalog.json and anything not named above. /pdfjs/wasm/ is left out on purpose: its files are
+//     code that has to match the pdf.js in /assets/, and they keep their names when pdf.js is
+//     upgraded, so a copy kept for a day could be run by a newer pdf.js than it was built for.
+// Only an answer that carries the file (200, 206 or 304) gets a lifetime: a 404 for a file that a
+// new deploy has removed must not be kept for a year.
+const KEEP_FOR_A_YEAR = 'public, max-age=31536000, immutable';
+const KEEP_FOR_30_DAYS = 'public, max-age=2592000';
+const KEEP_FOR_A_DAY = 'public, max-age=86400';
+const VERSIONED_LIBRARY = /^\/(?:pyodide|typescript-lib|bergamot)\/\d+(?:\.\d+)+\/./;
+const PDFJS_DATA = /^\/pdfjs\/(?:cmaps|iccs|standard_fonts)\/./;
+const ICON_OR_MANIFEST = /^\/[^/]+\.(?:png|ico|svg|webmanifest)$/;
+
+/** The Cache-Control for a static file's path, or undefined to leave the assets' own (ask every time). */
+export function cacheControl(pathname) {
+  if (pathname.startsWith('/assets/') || VERSIONED_LIBRARY.test(pathname)) return KEEP_FOR_A_YEAR;
+  if (pathname.startsWith('/fonts/')) return KEEP_FOR_30_DAYS;
+  if (PDFJS_DATA.test(pathname) || ICON_OR_MANIFEST.test(pathname)) return KEEP_FOR_A_DAY;
+  return undefined;
+}
+
+// Files written for programs, not for a page of search results. Agents fetch them as before; search
+// engines are asked not to list them.
+export const MACHINE_FILES = ['/catalog.json', '/llms.txt'];
+// Sent with every page, so a program finds these without reading the HTML (RFC 8288): the API
+// catalog (RFC 9727), then the site's machine-readable description and its documentation (RFC 8631).
+export const DISCOVERY_LINKS = `<${API_CATALOG_PATH}>; rel="api-catalog", </catalog.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="service-doc"; type="text/plain"`;
+// Statuses whose answer never has a body.
+const BODILESS = [204, 205, 304];
+
+async function staticFile(request, env, url) {
+  const found = await env.ASSETS.fetch(request);
+  // A copy, because the headers of the assets' own answer cannot be changed. An answer that must
+  // not have a body (a 304 above all) is copied without one, or making the copy would fail.
+  const response = new Response(BODILESS.includes(found.status) ? null : found.body, found);
+  const { headers } = response;
+  // No guessing a file's type from its bytes, and other sites are told the origin they were reached
+  // from, not the page. Nothing here restricts what a page may load or run: the tools need that.
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const type = headers.get('Content-Type') ?? '';
+  const kind = type.split(';')[0].trim().toLowerCase();
+  const page = kind === 'text/html';
+  // Pages and llms.txt are UTF-8 with characters outside ASCII, which a browser left to guess can
+  // show as the wrong letters.
+  if ((page || (kind === 'text/plain' && url.pathname === '/llms.txt')) && !/;\s*charset\s*=/i.test(type)) headers.set('Content-Type', `${kind}; charset=utf-8`);
+  const keep = [200, 206, 304].includes(found.status) ? cacheControl(url.pathname) : undefined;
+  if (keep) headers.set('Cache-Control', keep);
+  if (MACHINE_FILES.includes(url.pathname)) headers.set('X-Robots-Tag', 'noindex');
+  if (page && (found.status === 200 || found.status === 304)) headers.append('Link', DISCOVERY_LINKS);
+  return response;
+}
+
+// The /api/ routes answer this site's own pages, so search engines are asked not to list the answers.
+async function unlisted(answer) {
+  const response = await answer;
+  response.headers.set('X-Robots-Tag', 'noindex');
+  return response;
+}
+
+function route(request, env, ctx, url) {
+  if (url.pathname === API_CATALOG_PATH) return apiCatalog(request);
+  if (url.pathname === '/api/search') return unlisted(search(request, env, ctx));
+  const range = PWNED_PATH.exec(url.pathname);
+  if (range) return unlisted(pwned(request, ctx, range[1]));
+  const table = RATES_PATH.exec(url.pathname);
+  if (table) return unlisted(rates(request, ctx, table[1], table[2], table[3]));
+  if (url.pathname.startsWith('/vendor/')) {
+    const file = vendorFile(url.pathname);
+    return file ? vendor(request, env, file) : new Response('Not found', { status: 404 });
+  }
+  return staticFile(request, env, url);
+}
+
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.hostname === 'www.gruntkit.com') {
-      url.hostname = 'gruntkit.com';
-      return Response.redirect(url.toString(), 301);
-    }
-    // One address per page: /tool/ moves permanently to /tool (the static assets would answer 307).
-    if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
-      url.pathname = url.pathname.replace(/\/+$/, '') || '/';
-      return Response.redirect(url.toString(), 301);
-    }
-    if (url.pathname === '/api/search') return search(request, env, ctx);
-    const range = PWNED_PATH.exec(url.pathname);
-    if (range) return pwned(request, ctx, range[1]);
-    const table = RATES_PATH.exec(url.pathname);
-    if (table) return rates(request, ctx, table[1], table[2], table[3]);
-    if (url.pathname.startsWith('/vendor/')) {
-      const file = vendorFile(url.pathname);
-      return file ? vendor(request, env, file) : new Response('Not found', { status: 404 });
-    }
-    return env.ASSETS.fetch(request);
+    const canonical = canonicalUrl(url);
+    const response = canonical === url.href ? await route(request, env, ctx, url) : moved(canonical, request.method);
+    if (url.protocol === 'https:' && url.hostname === SITE_HOST) response.headers.set('Strict-Transport-Security', HSTS);
+    return response;
   },
 };

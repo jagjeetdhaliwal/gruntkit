@@ -83,6 +83,8 @@ node scripts/fetch-pandoc.ts && node scripts/upload-vendor.ts pandoc   # pandoc.
 
 `vite dev`, `vite preview` and the browser tests serve the same paths from `node_modules` (see `web/vite.config.ts`).
 
+`web/worker.js` also decides how long a browser keeps each file after a deploy. Pages, `robots.txt`, the sitemap, `llms.txt` and `catalog.json` are checked on every visit. Files in `/assets/` (named by Vite after a hash of their content) and the libraries in a folder named by their version (`/pyodide/`, `/typescript-lib/`, `/bergamot/`) are kept for a year, so never put a file in `web/public/assets/`. Fonts are kept for 30 days and icons, `preview.png` and the manifest for a day: to change one at once, give it a new name. On `https://gruntkit.com` the worker sends `Strict-Transport-Security: max-age=31536000`, so the domain has to stay on https for a year after the last answer that carried it.
+
 ### AI search (one-time setup)
 
 The home search box and the ⌘K palette rank tools on the visitor's device as they type. When a query has three or more words and the local matches are weak (`weakMatches` in `src/search.ts`), the box waits for a 700 ms pause and sends only the typed words to `/api/search`, at most once per normalised query per page session; the last row, “Describe it, and we’ll find the tool”, sends any query at once (`web/src/search-box.ts`, `web/src/palette-ai.ts`). `web/worker.js` answers with [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (search-only retrieval), caches per normalised query for a day, and limits to 20 requests a minute per IP address. Until the binding exists the endpoint answers 503 and the box shows one quiet line, “Suggestions are unavailable right now.”; everything else works.
