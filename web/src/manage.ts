@@ -86,7 +86,7 @@ export function renderManage(main: HTMLElement): () => void {
   draw();
   addEventListener(CHANGED, draw);
   main.replaceChildren(h('div', { className: 'prose' },
-    h('header', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: 'Favourites' }),
+    h('div', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: 'Favourites' }),
       h('p', { className: 'lede', textContent: 'The tools you starred, in the order they appear on the home page and in the sidebar. They are kept in this browser only; export them to move them to another.' })),
     h('div', { className: 'card' }, list),
     h('div', { className: 'actions' }, exportButton, importButton, picker),

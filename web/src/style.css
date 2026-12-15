@@ -163,6 +163,8 @@ main:focus { outline: none; }
 .tid.dim { color: var(--dim); }
 .count { font: 12px var(--mono); color: var(--dim); }
 .note, .empty { color: var(--dim); font-size: 14px; max-width: 72ch; }
+/* A tool or app whose code did not arrive (main.ts): one line, under the heading of the page built ahead of time. */
+.load-failed { margin: 0 0 24px; padding: 12px 14px; max-width: 72ch; background: var(--panel); border: 2px solid var(--bad); font-size: 14px; }
 .block { display: flex; flex-direction: column; gap: 16px; }
 .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .sec-head h2 { margin: 0; font: 600 28px var(--head); }

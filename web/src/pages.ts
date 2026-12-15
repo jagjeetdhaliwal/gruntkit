@@ -21,7 +21,7 @@ function snippet(label: string, code: string): HTMLElement {
   return h('div', { className: 'snippet' }, h('span', { className: 'label', textContent: label }), h('pre', {}, h('code', { textContent: code })), button);
 }
 
-const intro = (title: string, lede: string | Node) => h('header', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: title }), h('p', { className: 'lede' }, lede));
+const intro = (title: string, lede: string | Node) => h('div', { className: 'page-head' }, h('h1', { className: 'tool-title', textContent: title }), h('p', { className: 'lede' }, lede));
 
 export function renderAgents(main: HTMLElement): void {
   main.replaceChildren(h('div', { className: 'prose' },

@@ -685,3 +685,35 @@ test('Open file puts a Word file in the file field instead of pouring its bytes 
   await expect(page.locator('.open-note')).toHaveText('report.docx is not plain text, so it was put in the file field instead.');
   expect(await page.locator('form.tool-form textarea').first().inputValue()).not.toContain('PK');
 });
+
+test('a tool or app whose code cannot be fetched keeps its pre-built page, with one line saying so', async ({ page, problems }) => {
+  // What a visitor (or a search engine drawing the page) gets when the site was updated under an open page: the
+  // files its script asks for are gone.
+  problems.allow.push(/Failed to load resource|net::ERR|dynamically imported module|Importing a module script failed/);
+  await page.route(/\/assets\/tool-page-[\w-]+\.js$/, (route) => route.abort());
+  for (const [path, name, what] of [['/word-counter', 'Word Counter', 'tool'], ['/stopwatch', 'Stopwatch', 'app'], ['/lbs-to-kg', 'lbs to kg Converter', 'tool']] as const) {
+    await page.goto(path);
+    const notice = page.locator('main .load-failed');
+    await expect(notice, path).toHaveText(`This ${what} could not be loaded. Check your connection and reload the page.`);
+    await expect(notice, path).toHaveAttribute('role', 'alert');
+    // Search engines leave the line out of their results.
+    await expect(notice, path).toHaveAttribute('data-nosnippet', '');
+    // The page built ahead of time is all still there, with the line under its heading.
+    const built = page.locator('main > .prerendered');
+    await expect(built.locator('h1'), path).toHaveText(name);
+    await expect(built.locator('.tool-head .lede'), path).toBeVisible();
+    await expect(built.locator('.tool-head + .load-failed'), path).toHaveCount(1);
+    await expect(built.locator('.related-list a').first(), path).toBeVisible();
+    await expect(page, path).toHaveTitle(`${name} · Gruntkit`);
+  }
+  await expect(page.locator('main > .prerendered #details')).toContainText('Options');
+  // From there to another tool: the first tool's page is not left under the second tool's address.
+  await page.locator('.related-list a').first().click();
+  await expect(page).not.toHaveURL('/lbs-to-kg');
+  await expect(page.locator('main')).toHaveText('This tool could not be loaded. Check your connection and reload the page.');
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  // Back at the first address the line is alone too: its page is no longer on screen to keep.
+  await page.goBack();
+  await expect(page).toHaveURL('/lbs-to-kg');
+  await expect(page.locator('main')).toHaveText('This tool could not be loaded. Check your connection and reload the page.');
+});

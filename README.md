@@ -89,6 +89,8 @@ The home search box and the ⌘K palette rank tools on the visitor's device as t
 
 The AI Search instance crawls gruntkit.com from its sitemap. Every tool, app and alias has a pre-built page whose address is its id, so a result's page is the tool; results from other pages (home, sections) are dropped. It picks up new tools when it re-crawls; nothing is uploaded by hand.
 
+With no sitemap of its own set under Parser options, the instance reads every `Sitemap:` line of `robots.txt` and follows sitemap index files ([parse types](https://developers.cloudflare.com/ai-search/configuration/data-source/website/parse-types/)). `scripts/prerender.ts` therefore writes one `Sitemap:` line, for `/sitemap.xml`, which lists every page to index in one file. The same addresses are also split by kind of page into `/sitemap-tools.xml`, `/sitemap-apps.xml`, `/sitemap-aliases.xml` and `/sitemap-pages.xml`, listed by `/sitemap-index.xml`: submit that index in Search Console to see indexing for each kind. It is left out of `robots.txt` so that the instance does not read every page twice. The instance's crawler declares the purposes `search` and `ai-input`, and is turned away if the `Content-Signal` line of `robots.txt` sets either to `no`.
+
 Create it in the dashboard (AI → AI Search → Create, namespace `default`). `wrangler ai-search create` (wrangler 4.173) refuses without an AI Search service token, although a website source does not need one; the dashboard does not ask for it.
 
 1. **Data source:** Website, `https://gruntkit.com`, parse type **Sitemap**. The domain must be on the same Cloudflare account.

@@ -2,6 +2,11 @@
 // (scripts/prerender.ts, in Node) and the live pages in the browser, so both show
 // exactly the same thing. Every value from data goes through esc(); attributes are
 // always double-quoted.
+//
+// Two rules for whoever reads a page as plain text (a search engine, the markdown version made for agents):
+// a page's heading and intro go in a <div>, never a <header>, which the markdown version leaves out; and the
+// parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
+// where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
 import { COMMON_JOBS, SECTIONS, type Section } from '../../src/taxonomy.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
@@ -99,7 +104,7 @@ const SIDE_ICONS = {
 export function sidebarHtml(): string {
   // data-tip names the link in a tooltip when the sidebar is collapsed to icons.
   const link = (href: string, glyph: string, label: string, extra = '', svg = '') =>
-    `<a class="side-link${extra ? '' : ' plain'}" href="${href}" data-tip="${esc(label)}">${svg || `<span class="side-glyph" aria-hidden="true">${esc(glyph)}</span>`}<span class="side-label">${esc(label)}</span>${extra}</a>`;
+    `<a class="side-link${extra ? '' : ' plain'}" href="${href}" data-tip="${esc(label)}">${svg || `<span class="side-glyph" aria-hidden="true">${esc(glyph)}</span>`} <span class="side-label">${esc(label)}</span>${extra ? ` ${extra}` : ''}</a>`;
   const section = (entry: Section) =>
     `<li>${link(`/${entry.slug}`, entry.glyph, entry.title, `<span class="side-count">${sectionCount(entry)}<span class="vh"> tools</span></span>`)}</li>`;
   return link('/', '', 'Home', '', SIDE_ICONS.home)
@@ -172,9 +177,9 @@ const DROP_EXAMPLE: [string, string][] = [['image-compress', 'Make it smaller'],
 
 export function homeHtml(lookup: Lookup): string {
   const total = totalCount();
-  const jobs = COMMON_JOBS.map((job) => `<a class="job" href="/${esc(job.id)}"><span class="job-title">${esc(job.title)}</span><span class="job-blurb">${esc(job.blurb)}</span><span class="tid">${esc(job.id)}</span></a>`).join('');
+  const jobs = COMMON_JOBS.map((job) => `<a class="job" href="/${esc(job.id)}"><span class="job-title">${esc(job.title)}</span> <span class="job-blurb">${esc(job.blurb)}</span> <span class="tid">${esc(job.id)}</span></a>`).join('');
   const sections = SECTIONS.map((section) =>
-    `<a class="cat-card" href="/${section.slug}"><span class="cat-card-top"><span class="cat-card-name">${esc(section.title)}</span><span class="count">${sectionCount(section)}</span></span><span class="cat-card-verbs">${esc(section.verbs)}</span></a>`).join('');
+    `<a class="cat-card" href="/${section.slug}"><span class="cat-card-top"><span class="cat-card-name">${esc(section.title)}</span> <span class="count">${sectionCount(section)}</span></span> <span class="cat-card-verbs">${esc(section.verbs)}</span></a>`).join('');
   const example = DROP_EXAMPLE.filter(([id]) => lookup(id)).map(([id, label]) => `<a class="chip" href="/${id}">${esc(label)}</a>`).join('');
   return `<div class="home">
 <section class="hero">
@@ -219,17 +224,17 @@ export function categoryHtml(section: Section, lookup: Lookup): string {
   const name = (id: string, label: string) => label || lookup(id)?.name || id;
   const featured = section.featured.map((item, i) => {
     const entry = lookup(item.id);
-    return `<a class="feature${i === 0 ? ' feature-dark' : ''}" href="/${esc(item.id)}"><span class="eyebrow">${esc(item.kicker)}</span><span class="feature-name">${esc(entry?.name ?? item.id)}</span><span class="feature-text">${esc(item.blurb)}</span></a>`;
+    return `<a class="feature${i === 0 ? ' feature-dark' : ''}" href="/${esc(item.id)}"><span class="eyebrow">${esc(item.kicker)}</span> <span class="feature-name">${esc(entry?.name ?? item.id)}</span> <span class="feature-text">${esc(item.blurb)}</span></a>`;
   }).join('');
   const groups = section.groups.map((group) => `<section class="group" id="${esc(group.id)}" aria-labelledby="g-${esc(group.id)}">
 <div class="sec-head"><h2 id="g-${esc(group.id)}">${esc(group.title)}</h2><span class="count">${plural(group.items.length, 'tool')}</span></div>
-<ul class="tool-grid">${group.items.map((item) => `<li><a href="/${esc(item.id)}" title="${esc(lookup(item.id)?.description ?? '')}"><span class="tool-name">${esc(name(item.id, item.label))}</span><span class="tid">${esc(item.id)}</span></a></li>`).join('')}</ul>
+<ul class="tool-grid">${group.items.map((item) => `<li><a href="/${esc(item.id)}" title="${esc(lookup(item.id)?.description ?? '')}"><span class="tool-name">${esc(name(item.id, item.label))}</span> <span class="tid">${esc(item.id)}</span></a></li>`).join('')}</ul>
 </section>`).join('\n');
   return `<div class="category">
-<header class="cat-head">
+<div class="cat-head">
 <div class="cat-intro"><p class="eyebrow accent">${esc(section.title)} · ${plural(sectionCount(section), 'tool')}</p><h1>${esc(section.heading)}</h1><p class="lede">${esc(section.blurb)}</p></div>
 <nav class="jumps" aria-label="Jobs on this page">${section.groups.map((group) => `<a class="chip" href="#${esc(group.id)}">${esc(group.title)}</a>`).join('')}</nav>
-</header>
+</div>
 <section class="featured" aria-label="Featured">${featured}</section>
 ${groups}
 </div>`;

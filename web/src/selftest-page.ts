@@ -74,7 +74,7 @@ export async function renderSelftest(main: HTMLElement, loadAll: () => Promise<T
   const skippedSummary = document.createElement('summary');
   skippedBox.append(skippedSummary, skippedList);
   // The same heading block as every other page, so the spacing matches.
-  const head = document.createElement('header');
+  const head = document.createElement('div');
   head.className = 'page-head';
   head.append(heading, lede);
   const page = document.createElement('div');

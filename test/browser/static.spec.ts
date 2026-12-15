@@ -1,6 +1,6 @@
 // The pre-built pages in web/dist, read as files: no browser is needed. The
 // web server in playwright.config.ts builds the site before this runs.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { SECTIONS } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
@@ -93,15 +93,123 @@ test('every browser app has a pre-built page, and every app is covered by a test
   }
 });
 
+const locs = (file: string) => [...read(file).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!);
+const at = (paths: string[]) => paths.map((path) => `${SITE}/${path}`);
+
 test('the sitemap lists exactly the pages to index, and robots.txt points at it', () => {
-  const sitemap = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!);
-  const expected = ['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data'].map((path) => `${SITE}/${path}`);
+  const sitemap = locs('sitemap.xml');
+  const expected = at(['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']);
   expect(new Set(sitemap).size, 'no address twice').toBe(sitemap.length);
   expect([...sitemap].sort()).toEqual([...expected].sort());
-  const robots = read('robots.txt');
-  expect(robots).toMatch(/^User-agent: \*$/m);
-  expect(robots).toMatch(/^Disallow: \/selftest$/m);
-  expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap.xml$`, 'm'));
+  // Crawlers are told what the pages may be used for; the search service's crawler needs search and ai-input allowed.
+  // One Sitemap line: the search service reads every sitemap listed here, so the index is not listed beside it.
+  expect(read('robots.txt')).toBe(`User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
+});
+
+test('the same pages are also listed by kind, once each, under a sitemap index', () => {
+  const byKind = {
+    'sitemap-tools.xml': at(tools.map((t) => t.id)),
+    'sitemap-apps.xml': at(APP_IDS),
+    'sitemap-aliases.xml': at(aliases.filter((a) => !sameAsTarget(a)).map((a) => a.id)),
+    'sitemap-pages.xml': at(['', ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']),
+  };
+  // The files sit at the top of the site: a sitemap only counts for addresses under its own folder.
+  expect(locs('sitemap-index.xml')).toEqual(Object.keys(byKind).map((file) => `${SITE}/${file}`));
+  expect(read('sitemap-index.xml')).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+  for (const [file, expected] of Object.entries(byKind)) {
+    expect(read(file), file).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect([...locs(file)].sort(), file).toEqual([...expected].sort());
+  }
+  const all = Object.keys(byKind).flatMap(locs);
+  expect(new Set(all).size, 'no address in two files').toBe(all.length);
+  expect([...all].sort()).toEqual([...locs('sitemap.xml')].sort());
+  // Dates are left out until the pages settle: a date that moves with every build would say nothing.
+  for (const file of ['sitemap.xml', 'sitemap-index.xml', ...Object.keys(byKind)]) expect(read(file), file).not.toContain('<lastmod>');
+});
+
+/** What sits inside <main> in a pre-built page. */
+const mainOf = (html: string) => html.slice(html.indexOf('<main id="main"'), html.indexOf('</main>'));
+/** The text a reader without styles gets: tags dropped, entities read, white space run together. */
+const plain = (html: string) => unescape(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
+
+test('every pre-built page reads whole as plain text: its heading is not in a <header>, and link names are spaced', () => {
+  // The markdown version of a page (Accept: text/markdown) leaves out <header> elements, so a page's own
+  // heading and intro must not be in one. The site's top bar is the one <header>, outside <main>.
+  const files = readdirSync(dist).filter((name) => name.endsWith('.html'));
+  expect(files.length).toBeGreaterThan(tools.length + aliases.length);
+  for (const file of files) {
+    const html = read(file);
+    const body = mainOf(html);
+    expect(body, file).not.toMatch(/<\/?header\b/);
+    expect(body, file).toMatch(/<h1[ >]/);
+    expect((html.match(/<header\b/g) ?? []).length, file).toBe(1);
+    // Two parts of one link (a name, then its id) are never run together.
+    expect(body, file).not.toMatch(/<\/span><span class="(tid|count|job-blurb|feature-name|feature-text|cat-card-verbs)\b/);
+    // The sidebar's "PDF PDFs 97 tools" too.
+    expect(html, file).not.toMatch(/<\/span><span class="side-(label|count)">/);
+  }
+  for (const file of ['word-counter.html', 'stopwatch.html', 'lbs-to-kg.html', 'agents.html', 'your-data.html', 'pdf.html']) {
+    expect(mainOf(read(file)), file).toMatch(/<div class="(tool-head|page-head|cat-head)">[\s\S]*?<h1[^>]*>[^<]+<\/h1>\s*<p class="lede">[^<]/);
+  }
+  const related = read('pdf-compress.html').match(/<ul class="related-list">([\s\S]*?)<\/ul>/)![1]!;
+  expect([...related.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => plain(m[1]!))).toContain('PDF Size Breakdown pdf-size-analyzer');
+  expect(plain(read('pdf.html').match(/<ul class="tool-grid">[\s\S]*?(<a href="\/pdf-merge"[\s\S]*?<\/a>)/)![1]!)).toMatch(/^.+ pdf-merge$/);
+  expect(plain(mainOf(read('index.html')))).toContain(`${SECTIONS[0]!.title} ${SECTIONS[0]!.groups.reduce((sum, group) => sum + group.items.length, 0)} ${SECTIONS[0]!.verbs}`);
+});
+
+/** A page's structured data, each block parsed, with the nodes of a @graph laid out flat. */
+function ldOf(file: string): Record<string, any>[] {
+  return [...read(file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    const data = JSON.parse(m[1]!);
+    expect(data['@context'], file).toBe('https://schema.org');
+    return data['@graph'] ?? [data];
+  });
+}
+const typed = (file: string, type: string) => ldOf(file).filter((node) => node['@type'] === type);
+
+test('structured data: the home page describes the site and its publisher, and tool pages point at both', () => {
+  const [site] = typed('index.html', 'WebSite');
+  const [org] = typed('index.html', 'Organization');
+  expect(ldOf('index.html').length).toBe(2);
+  expect(org).toEqual({ '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Gruntkit', url: `${SITE}/`, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit'] });
+  expect(existsSync(new URL('icon-512.png', dist))).toBe(true);
+  expect(site).toMatchObject({ '@id': `${SITE}/#website`, name: 'Gruntkit', url: `${SITE}/`, publisher: { '@id': org!['@id'] } });
+  // Every page that names the site or its publisher uses the ids the home page defines.
+  const samples = ['word-counter.html', 'stopwatch.html', 'lbs-to-kg.html', ...SECTIONS.map((section) => `${section.slug}.html`), 'agents.html', 'your-data.html'];
+  for (const file of samples) {
+    for (const node of ldOf(file)) {
+      if (node.isPartOf) expect(node.isPartOf, file).toEqual({ '@type': 'WebSite', '@id': site!['@id'], name: site!.name, url: site!.url });
+      if (node.publisher) expect(node.publisher, file).toEqual({ '@type': 'Organization', '@id': org!['@id'], name: org!.name, url: org!.url });
+    }
+  }
+  for (const [file, name] of [['word-counter.html', 'Word Counter'], ['stopwatch.html', 'Stopwatch']] as const) {
+    const [app] = typed(file, 'WebApplication');
+    expect(app, file).toMatchObject({ name, url: `${SITE}/${file.slice(0, -5)}`, isPartOf: { '@id': site!['@id'] }, publisher: { '@id': org!['@id'] }, offers: { price: '0' } });
+    expect(typed(file, 'BreadcrumbList')[0]!.itemListElement.at(-1), file).toMatchObject({ name, item: `${SITE}/${file.slice(0, -5)}` });
+  }
+  // Nothing the pages cannot back up: no ratings, reviews, questions, how-to steps or a search box.
+  for (const file of ['index.html', ...samples]) expect(JSON.stringify(ldOf(file)), file).not.toMatch(/"(aggregateRating|review|FAQPage|HowTo|SearchAction)"/);
+});
+
+test('structured data: an alias that repeats its target describes the target, and a section names only its featured pair', () => {
+  const repeats = aliases.filter(sameAsTarget);
+  expect(repeats.length).toBeGreaterThan(0);
+  for (const alias of repeats) {
+    const file = `${alias.id}.html`;
+    const original = `${SITE}/${alias.target}`;
+    expect(typed(file, 'WebApplication').map((node) => node.url), file).toEqual([original]);
+    expect(typed(file, 'BreadcrumbList')[0]!.itemListElement.at(-1).item, file).toBe(original);
+    expect(JSON.stringify(ldOf(file)), file).not.toContain(`"${SITE}/${alias.id}"`);
+  }
+  for (const section of SECTIONS) {
+    const file = `${section.slug}.html`;
+    const [page] = typed(file, 'CollectionPage');
+    const count = section.groups.reduce((sum, group) => sum + group.items.length, 0);
+    expect(page, file).toMatchObject({ name: section.heading, url: `${SITE}/${section.slug}`, mainEntity: { '@type': 'ItemList', numberOfItems: count } });
+    // Every tool is a link in the page; written out again as data the list was a quarter of a large section's HTML.
+    expect(page!.mainEntity.itemListElement.map((item: { url: string }) => item.url), file).toEqual(section.featured.map((item) => `${SITE}/${item.id}`));
+    expect(JSON.stringify(page).length, file).toBeLessThan(1500);
+  }
 });
 
 test('every page in the sitemap has a preview picture, a large-image card, a short description and a unique title', () => {

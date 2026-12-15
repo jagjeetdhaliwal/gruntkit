@@ -17,6 +17,10 @@ import { initTheme } from './theme.ts';
 import { homeTitle, snippet } from './views.ts';
 
 const main = document.getElementById('main')!;
+/** The address the site was opened at: the page built ahead of time (scripts/prerender.ts) is that address's page. */
+const OPENED = location.pathname;
+/** The page built ahead of time, while it is still on screen and the address is still its own. */
+const builtPage = (): HTMLElement | null => (location.pathname === OPENED ? main.querySelector<HTMLElement>('.prerendered') : null);
 const HOME_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
 
 /** Keep the title, description and canonical address in step with the page shown. */
@@ -35,6 +39,23 @@ function trailFor(id: string, name: string): [string, string?][] {
 let navigation = 0;
 let cleanup: (() => void) | void;
 
+/**
+ * Says that a tool's or app's code did not arrive: the device is offline, or the site was updated and the files
+ * this page's script asks for are gone. The page built ahead of time stays, with the line under its heading, so
+ * a visitor still has the description, options and examples, and a search engine that draws the page with stale
+ * scripts reads the tool's own text and not an error in its place. Reached from another page there is nothing
+ * built to keep, and the line stands alone.
+ */
+function showLoadFailure(what: 'tool' | 'app'): void {
+  // A <div> with data-nosnippet: search engines honour it on div, span and section, and leave the line out of results.
+  const notice = h('div', { className: 'load-failed', attrs: { role: 'alert', 'data-nosnippet': '' }, textContent: `This ${what} could not be loaded. Check your connection and reload the page.` });
+  const built = builtPage();
+  if (!built) return main.replaceChildren(notice);
+  const head = built.querySelector('.tool-head');
+  if (head) head.after(notice);
+  else built.prepend(notice);
+}
+
 async function route() {
   const path = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
   const turn = ++navigation;
@@ -42,6 +63,7 @@ async function route() {
   // Stop whatever the previous page left running (timers, camera, audio, listeners).
   cleanup?.();
   cleanup = undefined;
+  main.querySelector('.load-failed')?.remove();
   const alias: Alias | undefined = getAlias(path);
   const toolId = alias && !alias.app ? alias.target : path;
   const app = apps.find((candidate) => candidate.id === (alias?.app ? alias.target : path));
@@ -50,14 +72,14 @@ async function route() {
 
   if (index.some((entry) => entry.id === toolId)) {
     // A page built ahead of time already shows the tool, so keep it until the code arrives.
-    if (!main.querySelector('.prerendered')) main.replaceChildren(h('p', { className: 'note', attrs: { role: 'status' }, textContent: 'Loading tool…' }));
+    if (!builtPage()) main.replaceChildren(h('p', { className: 'note', attrs: { role: 'status' }, textContent: 'Loading tool…' }));
     let tool: Tool | undefined;
     let page: typeof import('./tool-page.ts');
     try {
       // The page frame and the tool's own code arrive together.
       [tool, page] = await Promise.all([loadTool(toolId), import('./tool-page.ts')]);
     } catch {
-      if (current()) main.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This tool could not be loaded. Check your connection and reload the page.' }));
+      if (current()) showLoadFailure('tool');
       return;
     }
     if (!current()) return; // The visitor moved on while it loaded.
@@ -78,7 +100,7 @@ async function route() {
     try {
       page = await import('./tool-page.ts');
     } catch {
-      if (current()) main.replaceChildren(h('p', { className: 'note', attrs: { role: 'alert' }, textContent: 'This app could not be loaded. Check your connection and reload the page.' }));
+      if (current()) showLoadFailure('app');
       return;
     }
     if (!current()) return;
@@ -137,7 +159,7 @@ function renderNotFoundPage(path: string) {
   setMeta('Not found · Gruntkit', HOME_DESCRIPTION, `/${path}`);
   // A mistyped address (/json-formater) most often means a tool with a near name: offer the closest few.
   const near = rankScored(path.replace(/[-_/.]+/g, ' ').trim(), 5).map((match) => match.entry);
-  main.replaceChildren(h('div', { className: 'prose' }, h('header', { className: 'page-head' },
+  main.replaceChildren(h('div', { className: 'prose' }, h('div', { className: 'page-head' },
     h('h1', { className: 'tool-title', textContent: 'No such page' }),
     h('p', { className: 'lede' }, `There is no tool called “${path.length > 60 ? `${path.slice(0, 60)}…` : path}”. `, near.length ? 'Did you mean one of these?' : h('a', { href: '/', textContent: 'See every tool' }), near.length ? '' : '.')),
     near.length ? h('ul', { className: 'near-list' }, ...near.map((entry) => h('li', {}, h('a', { href: `/${entry.id}`, textContent: entry.name }), ` · ${snippet(entry.description).replace(/ Free, runs in your browser.*$/, '')}`))) : '',

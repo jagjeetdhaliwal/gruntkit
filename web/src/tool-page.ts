@@ -425,8 +425,9 @@ function lede(pageId: string, blurb: string, toolId: string): HTMLElement {
   return h('p', { className: 'lede' }, ...parts, blurb.slice(at));
 }
 
+/** The page's heading block. A <div>, as scripts/prerender.ts writes it: the markdown version of a page leaves out <header>. */
 function header(pageId: string, name: string, blurb: string, note: Child, toolId = pageId): HTMLElement {
-  return h('header', { className: 'tool-head' },
+  return h('div', { className: 'tool-head' },
     h('div', { className: 'tool-intro' }, h('h1', { className: 'tool-title', textContent: name }), lede(pageId, blurb, toolId), note),
     h('div', { className: 'tool-actions' }, starButton(pageId, name), shareButton()));
 }
@@ -439,7 +440,8 @@ function related(pageId: string, targetId: string): HTMLElement | '' {
   return h('div', { className: 'related' },
     h('h2', { textContent: 'Related' }),
     h('ul', { className: 'related-list' }, ...others.map((item) => h('li', {}, h('a', { href: `/${item.id}` },
-      h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), h('span', { className: 'tid dim', textContent: item.id }))))),
+      // The space is not drawn (the link is a flex row); it keeps the name and the id apart as plain text.
+      h('span', { className: 'related-name', textContent: lookup(item.id)?.name ?? item.id }), ' ', h('span', { className: 'tid dim', textContent: item.id }))))),
     h('a', { href: `/${section.slug}`, className: 'small-link', textContent: sectionLink(section.heading) }));
 }
 

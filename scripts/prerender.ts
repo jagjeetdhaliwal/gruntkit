@@ -1,7 +1,10 @@
 // Runs after `vite build web`. Writes one HTML page per tool, browser app, alias and
 // section (web/dist/<id>.html, served at /<id>), so each has its own address, title,
 // description and readable content before any script runs, inside the same frame
-// (sidebar, top bar) the live site draws. Also writes sitemap.xml, robots.txt and 404.html.
+// (sidebar, top bar) the live site draws. Also writes the sitemaps, robots.txt and 404.html.
+//
+// The heading and intro of a page sit in a <div>, never a <header>: the host's markdown version of a page
+// (asked for with Accept: text/markdown) leaves out everything inside <header>. The site's top bar stays one.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { aliases, getAlias } from '../src/aliases.ts';
@@ -65,26 +68,41 @@ interface Page {
   trail?: [string, string?][];
   index?: boolean;
   app?: boolean;
-  /** Structured data other than the WebApplication of a tool or app page. */
-  ld?: object;
+  /** Structured data other than the breadcrumb and the WebApplication of a tool or app page: whole nodes, each with its own url. */
+  ld?: object[];
   /** The address search engines should treat as the original, when this page repeats another. */
   canonical?: string;
+  /** Which sitemap lists the page (sitemap-<kind>s.xml); pages left out of search results are in none. */
+  kind?: PageKind;
 }
+
+const PAGE_KINDS = ['tool', 'app', 'alias', 'page'] as const;
+type PageKind = (typeof PAGE_KINDS)[number];
 
 /** Every page shares one preview picture: the logo. */
 const image = `${SITE}/preview.png`;
 
+// Structured data. The site and its publisher are described in full on the home page; every other page names
+// them by the same @id, so a reader of any one page can tell what the tool belongs to.
+const HOME = `${SITE}/`;
+const WEBSITE_ID = `${SITE}/#website`;
+const ORGANIZATION_ID = `${SITE}/#organization`;
+const partOfSite = { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'Gruntkit', url: HOME };
+const publishedBy = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'Gruntkit', url: HOME };
+const ldScript = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 const sidebar = sidebarHtml();
 
 function page({ path, title, description, body, trail = [], index = true, app, ld, canonical }: Page): string {
   const url = `${SITE}/${path}`;
+  // A page that repeats another (an alias with its target's name) describes the original in its structured data.
+  const subject = canonical ?? url;
   const short = snippet(description);
   const name = title.replace(/ · Gruntkit$/, '');
   const crumbs = trail.length && index ? {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: [['Home', '/'] as [string, string?], ...trail].map(([label, href], i, all) => ({
-      '@type': 'ListItem', position: i + 1, name: label, item: i === all.length - 1 ? url : `${SITE}${href}`,
+      '@type': 'ListItem', position: i + 1, name: label, item: i === all.length - 1 ? subject : `${SITE}${href}`,
     })),
   } : undefined;
   const head = [
@@ -104,13 +122,14 @@ function page({ path, title, description, body, trail = [], index = true, app, l
       `<meta name="twitter:image" content="${image}">`,
     ] : [`<meta name="twitter:card" content="summary">`]),
     `<meta name="robots" content="${index ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex'}">`,
-    crumbs ? `<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g, '\\u003c')}</script>` : '',
-    app === undefined ? '' : `<script type="application/ld+json">${JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'WebApplication', name: title.replace(/ · Gruntkit$/, ''), description, url,
+    crumbs ? ldScript(crumbs) : '',
+    app === undefined ? '' : ldScript({
+      '@context': 'https://schema.org', '@type': 'WebApplication', name, description, url: subject,
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    }).replace(/</g, '\\u003c')}</script>`,
-    ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...ld, url }).replace(/</g, '\\u003c')}</script>` : '',
+      isPartOf: partOfSite, publisher: publishedBy,
+    }),
+    ld?.length ? ldScript(ld.length === 1 ? { '@context': 'https://schema.org', ...ld[0] } : { '@context': 'https://schema.org', '@graph': ld }) : '',
   ].filter(Boolean).join('\n  ');
   const swaps: [RegExp, string][] = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
@@ -260,15 +279,16 @@ const trailFor = (targetId: string, name: string): [string, string?][] => {
   return section ? [[section.title, `/${section.slug}`], [name]] : [[name]];
 };
 
+/** As tool-page.ts draws it. The space between a name and its id is not drawn (the link is a flex row); it keeps them apart as plain text. */
 function related(pageId: string, targetId: string): string {
   const picked = relatedTools(pageId, targetId, (id) => entries.get(id));
   if (!picked) return '';
   const { items: others, section } = picked;
-  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span><span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
+  return `<div class="related"><h2>Related</h2><ul class="related-list">${others.map((item) => `<li><a href="/${esc(item.id)}"><span class="related-name">${esc(lookup(item.id)?.name ?? item.id)}</span> <span class="tid dim">${esc(item.id)}</span></a></li>`).join('')}</ul><a href="/${section.slug}" class="small-link">${esc(sectionLink(section.heading))}</a></div>`;
 }
 
 const head = (pageId: string, name: string, blurb: string, note = '', toolId = pageId) =>
-  `<header class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${note}</div></header>`;
+  `<div class="tool-head"><div class="tool-intro"><h1 class="tool-title">${esc(name)}</h1><p class="lede">${ledeHtml(blurb, (id) => entries.has(id) && id !== toolId && getAlias(id)?.target !== toolId, pageId)}</p>${note}</div></div>`;
 
 /** Where the form and result go once the script runs, so the page does not jump. */
 const bench = (name: string) => `<section class="workbench" aria-label="${esc(name)} tool"><div class="pane pane-in"><div class="pane-head"><span class="eyebrow">Input</span></div><div class="pane-body"><p class="note">The options and worked examples for this tool are listed below.</p></div></div><div class="pane pane-out"><div class="pane-head"><span class="eyebrow">Result</span></div><div class="pane-body"></div></div></section>`;
@@ -293,10 +313,10 @@ const add = (entry: Page) => {
 };
 
 for (const tool of tools) {
-  add({ path: tool.id, title: `${tool.name} · Gruntkit`, description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
+  add({ path: tool.id, kind: 'tool', title: `${tool.name} · Gruntkit`, description: tool.description, app: false, trail: trailFor(tool.id, tool.name), body: toolPage(tool.id, tool.name, tool.description, tool, tool.id) });
 }
 for (const app of apps) {
-  add({ path: app.id, title: `${app.name} · Gruntkit`, description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
+  add({ path: app.id, kind: 'app', title: `${app.name} · Gruntkit`, description: app.description, app: true, trail: trailFor(app.id, app.name), body: appPage(app.id, app.name, app.description, app) });
 }
 for (const alias of aliases) {
   const target = alias.app ? apps.find((app) => app.id === alias.target) : tools.find((tool) => tool.id === alias.target);
@@ -307,7 +327,7 @@ for (const alias of aliases) {
   // An alias with the same name and no preset is the same page as its target: say so to search engines.
   const same = !alias.preset && alias.name === target.name;
   add({
-    path: alias.id, title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
+    path: alias.id, kind: 'alias', title: `${alias.name} · Gruntkit`, description: alias.blurb, app: Boolean(alias.app), trail: trailFor(target.id, alias.name),
     ...(same ? { canonical: `${SITE}/${target.id}` } : {}),
     body: alias.app ? appPage(alias.id, alias.name, alias.blurb, target as WebApp, note) : toolPage(alias.id, alias.name, alias.blurb, target as Tool, alias.preset ? target.id : alias.id, note),
   });
@@ -315,29 +335,34 @@ for (const alias of aliases) {
 
 // One page per section, with its tools grouped by job.
 for (const section of SECTIONS) {
-  const items = section.groups.flatMap((group) => group.items);
   add({
-    path: section.slug, title: `${section.heading} · Gruntkit`, description: `${section.blurb} ${sectionCount(section)} free tools that run in your browser.`,
+    path: section.slug, kind: 'page', title: `${section.heading} · Gruntkit`, description: `${section.blurb} ${sectionCount(section)} free tools that run in your browser.`,
     trail: [[section.title]], body: categoryHtml(section, lookup),
-    ld: {
-      '@type': 'CollectionPage', name: section.heading, description: section.blurb,
-      mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/${item.id}`, name: lookup(item.id)?.name ?? item.id })) },
-    },
+    // The list says how many tools the page holds and names only the featured pair: every tool is a link in the
+    // page itself, and written out here as well the list was a quarter of a large section's HTML.
+    ld: [{
+      '@type': 'CollectionPage', name: section.heading, description: section.blurb, url: `${SITE}/${section.slug}`, isPartOf: partOfSite,
+      mainEntity: { '@type': 'ItemList', numberOfItems: sectionCount(section), itemListElement: section.featured.map((item, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/${item.id}`, name: lookup(item.id)?.name ?? item.id })) },
+    }],
   });
 }
 
 const homeDescription = template.match(/<meta name="description" content="([^"]*)">/)![1]!;
 writeFileSync(new URL('index.html', dist), page({
   path: '', title: homeTitle(), description: homeDescription, body: homeHtml(lookup),
-  ld: { '@type': 'WebSite', name: 'Gruntkit', description: homeDescription },
+  ld: [
+    // The npm package is the one other place Gruntkit is published under its own name.
+    { ...publishedBy, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit'] },
+    { ...partOfSite, description: homeDescription, publisher: { '@id': ORGANIZATION_ID } },
+  ],
 }));
-const prose = (title: string, lede: string, rest = '') => `<div class="prose"><header class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></header>${rest}</div>`;
+const prose = (title: string, lede: string, rest = '') => `<div class="prose"><div class="page-head"><h1 class="tool-title">${esc(title)}</h1><p class="lede">${esc(lede)}</p></div>${rest}</div>`;
 add({
-  path: 'agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
+  path: 'agents', kind: 'page', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.', trail: [['For agents']],
   body: prose('For agents', 'Every tool takes plain arguments and returns plain text, over MCP or the command line.', `<div class="snippet"><span class="label">Claude Code</span><pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre></div><p><a href="/catalog.json">catalog.json</a> lists every tool with a JSON Schema for its input. <a href="/llms.txt">llms.txt</a> is the short version.</p><p class="note"><a href="https://db-ip.com">IP Geolocation by DB-IP</a>: ip-geolocation-offline uses the DB-IP Lite database under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 licence</a>.</p>`),
 });
 add({
-  path: 'your-data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
+  path: 'your-data', kind: 'page', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.', trail: [['Your data']],
   body: prose('Your data', 'There are no accounts, and the tools run on your device, so no server ever sees your files or what you type into a tool. This browser keeps a few small things so the site remembers you: your theme, whether the sidebar is collapsed, your recently visited tools and your favourites.',
     `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`),
 });
@@ -349,19 +374,48 @@ add({ path: 'selftest', title: 'Self-test · Gruntkit', description: 'Runs every
 for (const entry of pages.values()) writeFileSync(new URL(`${entry.path}.html`, dist), page(entry));
 writeFileSync(new URL('404.html', dist), page({ path: '404', title: 'Not found · Gruntkit', description: homeDescription, index: false, trail: [['Not found']], body: prose('No such page', 'There is no page at this address.', '<p><a href="/">See every tool</a>.</p>') }));
 
-const indexed = ['', ...[...pages.values()].filter((entry) => entry.index !== false && !entry.canonical).map((entry) => entry.path)];
 // Every page carries a title and a search snippet of its own.
+const listedPages = [...pages.values()].filter((entry) => entry.index !== false && !entry.canonical);
 const seen = new Map<string, string>();
-for (const entry of [...pages.values()].filter((p) => p.index !== false && !p.canonical)) {
+for (const entry of listedPages) {
   const other = seen.get(entry.title);
   if (other) throw new Error(`prerender: /${entry.path} and /${other} share the title "${entry.title}"`);
   seen.set(entry.title, entry.path);
   if (entry.title.length > 70) throw new Error(`prerender: the title of /${entry.path} is over 70 characters`);
   if (snippet(entry.description).length > 160) throw new Error(`prerender: the description of /${entry.path} is over 160 characters`);
 }
-writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${SITE}/${path}</loc></url>`).join('\n')}\n</urlset>\n`);
-writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses`);
+
+// Sitemaps. sitemap.xml is the whole list in one file, as it has always been: robots.txt names it, and it is what
+// the search service reads (README, "AI search"). The same addresses are also written once each into a file per
+// kind of page (sitemap-tools.xml, -apps, -aliases, -pages) with sitemap-index.xml listing those, so Search
+// Console, given the index, reports indexing for each kind. They sit at the top of the site because a sitemap
+// only counts for addresses under its own folder. No <lastmod> yet: a date that moves on every build says nothing.
+const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
+const urlset = (paths: string[]) => `${XML}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${SITE}/${path}</loc></url>`).join('\n')}\n</urlset>\n`;
+const indexed = ['', ...listedPages.map((entry) => entry.path)];
+const byKind = new Map<PageKind, string[]>(PAGE_KINDS.map((kind) => [kind, kind === 'page' ? [''] : []]));
+for (const entry of listedPages) {
+  if (!entry.kind) throw new Error(`prerender: /${entry.path} is in the sitemap but has no kind, so no sitemap of its kind lists it`);
+  byKind.get(entry.kind)!.push(entry.path);
+}
+const split = [...byKind.values()].flat();
+if (new Set(indexed).size !== indexed.length) throw new Error('prerender: sitemap.xml lists an address twice');
+if (split.length !== indexed.length || new Set(split).size !== split.length || indexed.some((path) => !split.includes(path))) {
+  throw new Error(`prerender: the sitemaps by kind (${split.length} addresses) do not hold exactly the ${indexed.length} addresses of sitemap.xml`);
+}
+const sitemapFile = (kind: PageKind) => `sitemap-${kind === 'alias' ? 'aliases' : `${kind}s`}.xml`;
+writeFileSync(new URL('sitemap.xml', dist), urlset(indexed));
+for (const [kind, paths] of byKind) {
+  if (paths.length === 0) throw new Error(`prerender: no ${kind} pages for ${sitemapFile(kind)}`);
+  writeFileSync(new URL(sitemapFile(kind), dist), urlset(paths));
+}
+writeFileSync(new URL('sitemap-index.xml', dist), `${XML}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGE_KINDS.map((kind) => `  <sitemap><loc>${SITE}/${sitemapFile(kind)}</loc></sitemap>`).join('\n')}\n</sitemapindex>\n`);
+// One Sitemap line, and it stays sitemap.xml: the search service crawls every sitemap robots.txt lists, so the
+// index beside it would have each page read twice. The Content-Signal line says search engines may index the
+// pages and AI systems may quote and train on them; the search service's own crawler is turned away by
+// search=no or ai-input=no, so those two stay yes.
+writeFileSync(new URL('robots.txt', dist), `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
+console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses (${[...byKind].map(([kind, paths]) => `${paths.length} in ${sitemapFile(kind)}`).join(', ')})`);
 
 /** Ends a description with a full stop, so the notes after it read as separate sentences. */
 function sentence(text: string): string {
