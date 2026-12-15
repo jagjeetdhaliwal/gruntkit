@@ -29,6 +29,14 @@ export const test = base.extend<{ problems: Problems }>({
   }, { auto: true }],
 });
 
+/**
+ * The key that moves keyboard focus to the next control of any kind. Safari on a Mac stops plain Tab only at text
+ * boxes and lists unless "Press Tab to highlight each item on a webpage" is switched on; Option+Tab stops at every
+ * control, which is how its keyboard users reach buttons and checkboxes. (Seen in WebKit on macOS; elsewhere
+ * WebKit, like Chromium and Firefox, stops plain Tab at every control.)
+ */
+export const nextControlKey = (browserName: string): string => (browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+
 /** Open an app (or any page) and wait until the page script has replaced the pre-built content. */
 export async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path);
