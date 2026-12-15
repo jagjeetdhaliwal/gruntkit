@@ -104,8 +104,18 @@ const waiting = (text: string): void => main.replaceChildren(h('p', { className:
 /** Takes over the page built ahead of time just as it stands: nothing in it is drawn again. */
 const keep = (built: HTMLElement): void => main.replaceChildren(...built.childNodes);
 
+/**
+ * The address the page now shown was drawn for. A move within it (a link to a heading on the page, the skip link,
+ * back and forward between such places) is the browser's to scroll, and the page is not drawn again: that would
+ * empty a tool's form, and while the list of pages is on its way it would put "Loading…" in the page's place and
+ * lose the place scrolled to.
+ */
+let drawnFor: string | undefined;
+const address = (): string => location.pathname + location.search;
+
 async function route() {
   const path = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
+  drawnFor = address();
   const turn = ++navigation;
   const current = () => turn === navigation;
   // Stop whatever the previous page left running (timers, camera, audio, listeners).
@@ -287,7 +297,8 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   go(url.pathname);
 });
-addEventListener('popstate', () => void route());
+// Back, forward, and a link within the page: only a change of address draws a page.
+addEventListener('popstate', () => { if (address() !== drawnFor) void route(); });
 
 setNavigator(go);
 initTheme(document.getElementById('theme-btn') as HTMLButtonElement | null);

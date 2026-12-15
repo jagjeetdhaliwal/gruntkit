@@ -905,6 +905,16 @@ async function hold(page: Page, pattern: RegExp): Promise<{ asked: Promise<void>
 }
 
 /**
+ * Opens a page while a script it will ask for is held back, and waits until its own script has taken it over. Not
+ * until it has loaded: a browser may count a page as loading for as long as a script it asked for is on its way
+ * (Firefox and Safari do, when the script is asked for before the page has loaded).
+ */
+async function openMeanwhile(page: Page, path: string): Promise<void> {
+  await page.goto(path, { waitUntil: 'commit' });
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+}
+
+/**
  * What a tool's page may ask for as script before it can be used, in bytes: a little above what it asks for today
  * (/json-format 199 KB, 82 KB gzipped; /kg-to-lbs, whose tool is in a larger file, 272 KB, 112 KB gzipped). A tool
  * added to the same file of src/tools/ raises the figure a little and may call for a higher line here; a list of
@@ -918,7 +928,8 @@ for (const [path, raw, gzip] of FIRST_SCRIPT) {
     // The page cannot be taken over until its frame arrives. While that is held back the catalogue is not asked
     // for: nothing fetches it ahead of the page's own code.
     const frame = await hold(page, FRAME);
-    await page.goto(path);
+    // Not until the page has loaded: Safari counts the page as loading for as long as a script it asked for is held back.
+    await page.goto(path, { waitUntil: 'commit' });
     await frame.asked;
     await page.waitForTimeout(500);
     expect(scripts.filter((script) => CATALOGUE.test(script)), 'the catalogue, before the page is ready').toEqual([]);
@@ -963,7 +974,7 @@ test('the catalogue is one file with every page in it, and the script a page sta
 
 test('a tool can be used, and search asked, before the list of pages has arrived; search answers the moment it does', async ({ page }) => {
   const list = await hold(page, CATALOGUE);
-  await openPage(page, '/word-counter');
+  await openMeanwhile(page, '/word-counter');
   // The tool's own page needs none of it.
   await page.getByLabel('Input (required)').pressSequentially('one two three');
   await expect(page.getByLabel('Output')).toContainText('words: 3');
@@ -995,7 +1006,7 @@ test('a tool can be used, and search asked, before the list of pages has arrived
 
 test('a link followed before the list of pages has arrived waits for it, in the page, and back and forward work', async ({ page }) => {
   const list = await hold(page, CATALOGUE);
-  await openPage(page, '/json-format');
+  await openMeanwhile(page, '/json-format');
   await page.evaluate(() => { (window as { stayed?: boolean }).stayed = true; });
   const link = page.locator('main .related-list a', { hasText: 'json-validate' });
   await link.click();
@@ -1110,4 +1121,51 @@ test('when the HTML of a page reached by a link cannot be fetched, the page is d
   await page.goForward();
   await expect(page).toHaveURL('/kg-to-lbs');
   await expect(page.locator('main .worked h2')).toHaveText('kg to lbs Converter example');
+});
+
+test('a link to a place on the same page scrolls there and draws nothing again, with or without the list of pages', async ({ page }) => {
+  // The list of pages is held back: a page drawn again would have to wait for it, with "Loading…" in its place.
+  const list = await hold(page, CATALOGUE);
+  await openMeanwhile(page, '/pdf');
+  await page.evaluate(() => { document.querySelector('main h1')!.setAttribute('data-as-drawn', ''); });
+  await page.getByRole('navigation', { name: 'Jobs on this page' }).getByRole('link', { name: 'Convert' }).click();
+  await expect(page).toHaveURL('/pdf#convert');
+  await expect(page.getByRole('heading', { name: 'Convert' })).toBeInViewport();
+  await expect(page.locator('main h1[data-as-drawn]')).toHaveCount(1);
+  // Back to the top of the page and forward again, still the same page.
+  await page.goBack();
+  await expect(page).toHaveURL('/pdf');
+  await page.goForward();
+  await expect(page).toHaveURL('/pdf#convert');
+  await expect(page.getByRole('heading', { name: 'Convert' })).toBeInViewport();
+  await expect(page.locator('main h1[data-as-drawn]')).toHaveCount(1);
+  list.release();
+
+  // On a tool's page, the skip link leaves what was typed where it is.
+  await openPage(page, '/word-counter');
+  await page.getByLabel('Input (required)').fill('one two three');
+  await expect(page.getByLabel('Output')).toContainText('words: 3');
+  await page.evaluate(() => { (document.querySelector('a[href="#main"]') as HTMLAnchorElement).click(); });
+  await expect(page).toHaveURL('/word-counter#main');
+  await expect(page.getByLabel('Input (required)')).toHaveValue('one two three');
+  await expect(page.getByLabel('Output')).toContainText('words: 3');
+  // A link to another page still opens it, and back returns to the tool.
+  await page.locator('main .related-list a').first().click();
+  await expect(page).not.toHaveURL(/word-counter/);
+  await page.goBack();
+  await expect(page).toHaveURL('/word-counter#main');
+  await expect(page.locator('main h1')).toHaveText('Word Counter');
+});
+
+test('a page opened at its own address does not ask for its own HTML a second time', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => { const { pathname } = new URL(request.url()); if (!pathname.includes('.')) asked.push(pathname); });
+  // An app's page carries no section of examples; a tool's page carries one.
+  for (const path of ['/stopwatch', '/json-format']) {
+    asked.length = 0;
+    await openPage(page, path);
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(asked.filter((each) => each === path), path).toHaveLength(1);
+  }
 });

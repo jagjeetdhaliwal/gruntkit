@@ -7,6 +7,13 @@
 
 /** The section in the document the site was opened at, read before the page is redrawn. */
 const opened = typeof document === 'object' ? document.getElementById('details') : null;
+/** The address that document was served at. Its HTML is the document: the page's section is in it, or the page has none. */
+const openedAt = typeof location === 'object' ? addressOf(location.pathname) : undefined;
+
+/** An address as the router (main.ts) reads it: without the slashes around it. */
+function addressOf(pathname: string): string {
+  return decodeURIComponent(pathname).replace(/^\/+|\/+$/g, '');
+}
 
 /** How many pages' sections are kept: enough for going back and forward, without holding every page visited. */
 const KEPT = 24;
@@ -30,6 +37,8 @@ async function fetched(path: string): Promise<HTMLElement | undefined> {
  */
 export function detailsOf(path: string): Promise<HTMLElement | undefined> {
   if (opened && opened.dataset.path === path) return Promise.resolve(opened);
+  // A page opened at its own address with no section in it (most app pages) has none: its HTML is not asked for again.
+  if (path === openedAt) return Promise.resolve(undefined);
   const known = kept.get(path);
   if (known) return known;
   const asked = fetched(path).catch(() => {
