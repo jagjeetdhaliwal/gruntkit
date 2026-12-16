@@ -1639,7 +1639,7 @@ test('tally-counter counts with buttons and keys and keeps the count after a rel
   await expect(page.getByRole('button', { name: 'Undo reset' })).toBeHidden();
   // After a mouse click on a button, the keys still count: Space adds rather than pressing that button again.
   await page.getByLabel('Step').fill('1');
-  await page.getByRole('button', { name: 'Take one away' }).click();
+  await page.getByRole('button', { name: 'Take away', exact: true }).click();
   await expect(count).toHaveText('6');
   await page.keyboard.press('Space');
   await expect(count).toHaveText('7');
@@ -2048,6 +2048,21 @@ test('todo-list adds, ticks, filters and keeps tasks after a reload', async ({ p
   await expect(status(page)).toHaveText('Cleared 1 done task.');
   await expect(tasks).toHaveCount(1);
   await expect(tasks).toHaveValue('Post the letter');
+});
+
+test('todo-list moves a task past the next one on screen when a filter hides those between', async ({ page }) => {
+  await openPage(page, '/todo-list');
+  for (const task of ['First', 'Second', 'Third']) {
+    await page.getByLabel('New task').fill(task);
+    await page.getByLabel('New task').press('Enter');
+  }
+  await page.getByLabel('Done: Second').check();
+  await page.getByRole('button', { name: 'To do', exact: true }).click();
+  await page.getByRole('button', { name: 'Move up: Third' }).click();
+  const tasks = page.getByRole('textbox', { name: 'Task', exact: true });
+  await expect(tasks).toHaveCount(2);
+  await expect(tasks.first()).toHaveValue('Third');
+  await expect(tasks.nth(1)).toHaveValue('First');
 });
 
 test('todo-list keeps keyboard focus in place when a task is ticked, edited or deleted', async ({ page, browserName }) => {
