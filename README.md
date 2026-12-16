@@ -28,7 +28,13 @@ claude plugin marketplace add jagjeetdhaliwal/gruntkit
 claude plugin install gruntkit@gruntkit
 ```
 
-The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server for the [MCP Registry](https://registry.modelcontextprotocol.io). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
+The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server for the [MCP Registry](https://registry.modelcontextprotocol.io), where it is listed as `com.gruntkit/gruntkit`; `npm publish` updates that listing afterwards (`scripts/publish-registry.ts`). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
+
+### Try it on Glama
+
+[![Gruntkit MCP server](https://glama.ai/mcp/servers/jagjeetdhaliwal/gruntkit/badges/card.svg)](https://glama.ai/mcp/servers/jagjeetdhaliwal/gruntkit)
+
+Gruntkit is listed on [Glama](https://glama.ai/mcp/servers/jagjeetdhaliwal/gruntkit). There you can browse the server's tools and check its quality score, and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
 
 ## Develop
 
