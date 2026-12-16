@@ -292,7 +292,7 @@ test('structured data: the home page describes the site and its publisher, and t
   const [site] = typed('index.html', 'WebSite');
   const [org] = typed('index.html', 'Organization');
   expect(ldOf('index.html').length).toBe(2);
-  expect(org).toEqual({ '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Gruntkit', url: `${SITE}/`, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit'] });
+  expect(org).toEqual({ '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Gruntkit', url: `${SITE}/`, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit', 'https://github.com/jagjeetdhaliwal/gruntkit'] });
   expect(existsSync(new URL('icon-512.png', dist))).toBe(true);
   expect(site).toMatchObject({ '@id': `${SITE}/#website`, name: 'Gruntkit', url: `${SITE}/`, publisher: { '@id': org!['@id'] } });
   // Every page that names the site or its publisher uses the ids the home page defines.
