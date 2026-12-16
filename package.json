@@ -60,7 +60,9 @@
     "indexnow": "node scripts/indexnow.ts",
     "cli": "node src/cli.ts",
     "mcp": "node src/cli.ts mcp",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "postpublish": "node scripts/publish-registry.ts",
+    "registry": "node scripts/publish-registry.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

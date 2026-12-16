@@ -149,6 +149,8 @@ test('server.json and the Claude Code plugin name this package at its current ve
   assert.equal(server.name, pkg.mcpName, 'server.json "name" must be the mcpName in package.json');
   assert.equal(server.version, pkg.version, 'server.json "version" must be the version in package.json');
   assert.ok(server.description.length <= 100, 'the registry allows a description of at most 100 characters');
+  // Every npm release updates the Registry listing too (scripts/publish-registry.ts), so it never names an old version.
+  assert.equal(pkg.scripts.postpublish, 'node scripts/publish-registry.ts', 'npm publish must be followed by the MCP Registry update');
   const packages = server.packages.map((entry: { registryType: string; identifier: string; version: string; transport: { type: string }; packageArguments: { value: string }[] }) =>
     [entry.registryType, entry.identifier, entry.version, entry.transport.type, entry.packageArguments.map((argument) => argument.value)]);
   assert.deepEqual(packages, [['npm', pkg.name, pkg.version, 'stdio', ['mcp']]], 'server.json must name this npm package at the version in package.json, started with "mcp"');
