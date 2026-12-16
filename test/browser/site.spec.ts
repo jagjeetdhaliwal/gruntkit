@@ -880,7 +880,7 @@ test('an app whose code is gone because a newer build is live loads its page aga
   // Seconds after a deploy, a page of the build before asks for its app's file, which the host no longer has.
   problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
   let newBuildLive = false;
-  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => (newBuildLive ? route.continue() : route.fulfill({ status: 404, body: 'Not found' })));
+  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => (newBuildLive ? route.continue() : route.fulfill({ status: 404, headers: { 'Cache-Control': 'no-store' }, body: 'Not found' })));
   // The page's script asks for the page's HTML: it names another start script, so a newer build is live.
   await page.route('**/stopwatch', async (route) => {
     if (route.request().resourceType() !== 'fetch') return route.continue();
@@ -889,10 +889,11 @@ test('an app whose code is gone because a newer build is live loads its page aga
     await route.fulfill({ response: served, body: (await served.text()).replace(/(<script type="module"[^>]*src="\/assets\/)index-[\w-]+\.js/, '$1index-NEWBUILD.js') });
   });
   const loads: string[] = [];
-  page.on('load', () => loads.push(new URL(page.url()).pathname));
+  page.on('request', (request) => { if (request.resourceType() === 'document') loads.push(new URL(request.url()).pathname); });
   await page.goto('/stopwatch');
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
-  expect(loads).toEqual(['/stopwatch', '/stopwatch']);
+  // The page was loaded twice (the browser may report the second load a moment after the app is drawn).
+  await expect.poll(() => loads).toEqual(['/stopwatch', '/stopwatch']);
   await expect(page.locator('main .load-failed')).toHaveCount(0);
 });
 
@@ -900,7 +901,7 @@ test('an app whose code is gone while the page is of the live build says so, and
   problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
   await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => route.fulfill({ status: 404, body: 'Not found' }));
   const loads: string[] = [];
-  page.on('load', () => loads.push(new URL(page.url()).pathname));
+  page.on('request', (request) => { if (request.resourceType() === 'document') loads.push(new URL(request.url()).pathname); });
   await page.goto('/stopwatch');
   await expect(page.locator('main .load-failed')).toHaveText('This app could not be loaded. Check your connection and reload the page.');
   expect(loads).toEqual(['/stopwatch']);
