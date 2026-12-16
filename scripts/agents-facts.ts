@@ -7,6 +7,7 @@ import { appCount, buildCatalog, nodeRequirement, sectionCounts } from '../src/c
 import { examples } from '../src/examples/index.ts';
 import { listingBytes } from '../src/mcp.ts';
 import { ON_DEMAND } from '../src/node/on-demand.ts';
+import { runsRemotely } from '../src/remote.ts';
 import { tools } from '../src/tools.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
 
@@ -29,6 +30,7 @@ export async function agentsFacts(): Promise<AgentsFacts> {
     takeFiles: tools.filter((tool) => Object.values(tool.params).some((param) => param.type === 'file')).length,
     writeFiles: tools.filter((tool) => tool.engine.outputsFiles).length,
     examples: tools.reduce((total, tool) => total + (examples[tool.id] ?? []).length, 0),
+    remoteTools: tools.filter(runsRemotely).length,
     listing: { lookup: listingBytes(), all: listingBytes({ all: true }) },
     catalogBytes: Buffer.byteLength(JSON.stringify(buildCatalog(), null, 2) + '\n'),
     ffmpeg: { version: FFMPEG_VERSION, source: FFMPEG_SOURCE, core: FFMPEG_CORE_VERSION, coreSource: FFMPEG_CORE_SOURCE },

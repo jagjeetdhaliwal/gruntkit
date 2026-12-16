@@ -418,6 +418,9 @@ function distinctNames(result: ToolResult): ToolResult {
   return changed ? { ...result, files } : result;
 }
 
+/** The extra argument file-producing tools accept from the command line and the local MCP server: where to save. */
+export const OUTPUT_DIR = 'outputDir';
+
 /** True when a tool takes at least one file. */
 export const takesFiles = (tool: Tool): boolean => Object.values(tool.params).some((param) => param.type === 'file');
 

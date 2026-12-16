@@ -155,14 +155,22 @@ test('server.json and the Claude Code plugin name this package at its current ve
     [entry.registryType, entry.identifier, entry.version, entry.transport.type, entry.packageArguments.map((argument) => argument.value)]);
   assert.deepEqual(packages, [['npm', pkg.name, pkg.version, 'stdio', ['mcp']]], 'server.json must name this npm package at the version in package.json, started with "mcp"');
 
+  // The hosted server is listed beside the package (src/mcp-http.ts answers it).
+  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://gruntkit.com/mcp' }]);
+
   const plugin = await json('plugins/gruntkit/.claude-plugin/plugin.json');
+  const remote = await json('plugins/gruntkit-remote/.claude-plugin/plugin.json');
   assert.equal(plugin.version, pkg.version, 'plugins/gruntkit/.claude-plugin/plugin.json "version" must be the version in package.json');
+  assert.equal(remote.version, pkg.version, 'plugins/gruntkit-remote/.claude-plugin/plugin.json "version" must be the version in package.json');
   const marketplace = await json('.claude-plugin/marketplace.json');
-  assert.deepEqual(marketplace.plugins.map((entry: { name: string; source: string }) => [entry.name, entry.source]), [[plugin.name, './plugins/gruntkit']]);
+  assert.deepEqual(marketplace.plugins.map((entry: { name: string; source: string }) => [entry.name, entry.source]), [[plugin.name, './plugins/gruntkit'], [remote.name, './plugins/gruntkit-remote']]);
   // The plugin runs the version released with it, so what the Claude directory reviewed is what runs.
   assert.deepEqual((await json('plugins/gruntkit/.mcp.json')).mcpServers, { gruntkit: { command: 'npx', args: ['-y', `${pkg.name}@${pkg.version}`, 'mcp'] } });
+  // The hosted plugin names the endpoint and nothing else: no command runs on the user's machine.
+  assert.deepEqual(await json('plugins/gruntkit-remote/.mcp.json'), { mcpServers: { gruntkit: { type: 'http', url: 'https://gruntkit.com/mcp' } } });
   // Claude Code reads only its own fields, and the directory refuses others (such as "network").
-  assert.equal(plugin.network, undefined);
+  const allowed = ['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'categories', 'tags'];
+  for (const manifest of [plugin, remote]) assert.deepEqual(Object.keys(manifest).filter((key) => !allowed.includes(key)), [], manifest.name);
 });
 
 /** Run a shell command line in a folder with no standard input, and return what it printed. */

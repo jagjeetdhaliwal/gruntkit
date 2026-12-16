@@ -65,8 +65,8 @@ export interface Asked {
 
 /** Folders named by the version of what is in them, as web/worker.js keeps them a year (VERSIONED_LIBRARY there). */
 const VERSIONED_LIBRARY = /^\/(?:pyodide|typescript-lib|bergamot)\/\d+(?:\.\d+)+\//;
-/** Files for programs and search engines, which a page never needs: always asked of the network. */
-const NEVER = /^\/(?:sw\.js|pages\.json|catalog\.json|api\/|\.well-known\/|__offline\/)|\.(?:xml|txt)$/;
+/** Files for programs and search engines, and the MCP endpoint, which a page never needs: always asked of the network. */
+const NEVER = /^\/(?:sw\.js|pages\.json|catalog\.json|api\/|mcp(?:\/|$)|\.well-known\/|__offline\/)|\.(?:xml|txt)$/;
 /**
  * The vendor sets the AI image tools keep in a cache of their own (model-cache.ts), checked against their hashes:
  * a second copy here would only double what the browser stores. test/offline.test.ts keeps this list in step with

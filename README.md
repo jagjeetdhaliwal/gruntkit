@@ -7,6 +7,7 @@ There are 1,232 tools, plus 92 apps that run only in the browser. The tools are 
 | Surface | How |
 |---|---|
 | MCP server (stdio) | `gruntkit mcp` |
+| MCP server (hosted, Streamable HTTP) | `https://gruntkit.com/mcp`, the tools that take text and numbers |
 | Command line | `gruntkit <tool> [input] [--param value] [--json]`, `gruntkit search <words>` |
 | Website | `npm run dev`, every tool runs in the browser |
 
@@ -21,6 +22,14 @@ Listing every tool puts more than a megabyte of JSON Schema, over 300,000 tokens
 
 File parameters take local paths. Tools that produce files save them beside the input, or in `--output-dir` (`outputDir` over MCP), and never overwrite. On the website, files are picked and downloaded in the browser.
 
+### The hosted MCP server
+
+`https://gruntkit.com/mcp` serves the same three tools over Streamable HTTP, for clients that take a URL instead of starting a program (Claude's connectors and plugin directory, `claude mcp add --transport http gruntkit https://gruntkit.com/mcp`, Cursor, VS Code). A remote run sends its arguments to gruntkit.com, where the tool runs; they are processed there and not stored, and there are no sessions or accounts. The local install (`npx -y gruntkit mcp`) keeps everything on your machine and runs every tool. The website's tools still run in the browser: only the hosted server sends anything to gruntkit.com.
+
+It runs over 700 of the tools: those that take text and numbers. `src/remote.ts` decides from the registry: a tool that takes or writes files, needs FFmpeg, is in `HEAVY` (key generation, key stretching), or whose engine needs a data set, a worker thread or code made from strings at run time (`LOCAL_ENGINES`) runs only in the local install. `search_tools` marks those `[local install only]`, `describe_tool` says why, and `run_tool` answers with the install line. Requests are capped at 1 MB, replies at 1 MB (a longer result is cut to its first 20,000 characters) and each IP address at 120 requests a minute.
+
+It is a Worker of its own, `gruntkit-mcp` (`src/mcp-worker.ts`, `wrangler.mcp.jsonc`): the registry it loads is about 23 MB of code (5.8 MB gzipped), and kept apart it never slows the startup of the site's Worker, whose script stays at about 30 KB, nor shares its CPU time. The site's Worker passes `/mcp` to it through the service binding `MCP` and answers 503 without it; it reaches the site's `/api/rates` and `/api/pwned/` through its binding `SITE`. Each run may use 10 seconds of CPU time (`limits.cpu_ms`). `src/mcp-server.ts` builds the server for both transports, so the stdio and hosted servers share their tools and answers; `src/mcp-http.ts` adds the HTTP side (CORS for any web page, Origin checks, body and reply limits, the rate limit). `test/mcp-http.test.ts` covers it in Node, `test/remote.test.ts` checks `LOCAL_ENGINES` against every example run on the Worker's platform with code generation refused as in Workers, and `npm run test:workerd` runs both Workers with `wrangler dev` and every example of every remote tool through `/mcp` (it needs `web/dist` to exist).
+
 ### Install as a Claude Code plugin
 
 ```sh
@@ -28,7 +37,9 @@ claude plugin marketplace add jagjeetdhaliwal/gruntkit
 claude plugin install gruntkit@gruntkit
 ```
 
-The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server for the [MCP Registry](https://registry.modelcontextprotocol.io), where it is listed as `com.gruntkit/gruntkit`; `npm publish` updates that listing afterwards (`scripts/publish-registry.ts`). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
+`claude plugin install gruntkit-remote@gruntkit` installs the hosted server instead: `plugins/gruntkit-remote/` names only `https://gruntkit.com/mcp`, runs nothing on the machine, and is the one for Claude's plugin directory, which takes remote servers.
+
+The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server, and the hosted one under `remotes`, for the [MCP Registry](https://registry.modelcontextprotocol.io), where it is listed as `com.gruntkit/gruntkit`; `npm publish` updates that listing afterwards (`scripts/publish-registry.ts`). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
 
 ### Try it on Glama
 
@@ -81,10 +92,10 @@ Engines must work in both Node and the browser: use web-standard APIs (`crypto.s
 
 ## Deploy the site
 
-`wrangler.jsonc` serves `web/dist` as a static site on Cloudflare:
+`wrangler.jsonc` serves `web/dist` as a static site on Cloudflare, and `wrangler.mcp.jsonc` the hosted MCP server, which is deployed first because the site's Worker binds to it:
 
 ```sh
-npm run deploy                 # npm run pages:snapshot && npm run build:web && npx wrangler deploy
+npm run deploy                 # npm run pages:snapshot && npm run build:web && npx wrangler deploy -c wrangler.mcp.jsonc && npx wrangler deploy
 npm run indexnow -- --send     # optional, after the deploy: tells Bing and other IndexNow engines which pages changed
 ```
 

@@ -589,10 +589,11 @@ test('llms.txt is a small index whose every address the build wrote, and llms-fu
 test('the pre-built "For agents" page has its sections, and its links lead to pages the build wrote', () => {
   const body = mainOf(read('agents.html'));
   expect([...body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => unescape(m[1]!))).toEqual([
-    'Install the MCP server', `Why the server lists three tools, not ${tools.length.toLocaleString('en-US')}`, 'One job from start to finish', 'What is in the catalogue',
+    'Install the MCP server', 'Remote (no install)', `Why the server lists three tools, not ${tools.length.toLocaleString('en-US')}`, 'One job from start to finish', 'What is in the catalogue',
     'What you can rely on', 'Files, limits and downloads', 'Machine-readable resources', 'Licences',
   ]);
   expect(body).toContain('<pre><code>claude mcp add gruntkit -- npx -y gruntkit mcp</code></pre>');
+  expect(body).toContain('<pre><code>claude mcp add --transport http gruntkit https://gruntkit.com/mcp</code></pre>');
   // DB-IP Lite's licence asks for this line wherever the database is used.
   expect(body).toContain('<a href="https://db-ip.com">IP Geolocation by DB-IP</a>');
   const inside = [...body.matchAll(/<a href="(\/[^"]*)">/g)].map((m) => m[1]!);

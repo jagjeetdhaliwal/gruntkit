@@ -2,6 +2,7 @@ import { inputSchema } from './registry.ts';
 import { aliases } from './aliases.ts';
 import { SECTIONS, listedIds } from './taxonomy.ts';
 import { tools } from './tools.ts';
+import { REMOTE_URL, runsRemotely } from './remote.ts';
 
 export const VERSION = '0.6.1';
 /** The licence and the Node.js range in package.json. test/llms.test.ts keeps them equal to it, as test/version.test.ts does VERSION. */
@@ -73,10 +74,11 @@ export function buildLlmsTxt(): string {
     '',
     `> Small, exact utilities for AI agents: ${count(tools.length)} tools for mechanical work that language models are unreliable at, such as hashing, encoding, counting, diffing, converting, and work on PDF, image, audio and video files. Each tool can be called over MCP, from the command line, and in the browser at ${SITE}/<tool-id>. The website also has ${count(appCount())} apps that run only in the browser.`,
     '',
-    `Gruntkit is the npm package \`gruntkit\`, version ${VERSION}, under the ${LICENCE} licence. It needs Node.js ${nodeRequirement(NODE_RANGE)}. Tools run on the machine that calls them.`,
+    `Gruntkit is the npm package \`gruntkit\`, version ${VERSION}, under the ${LICENCE} licence. It needs Node.js ${nodeRequirement(NODE_RANGE)}. Tools run on the machine that calls them, or on gruntkit.com through the hosted MCP server below.`,
     '',
     '- MCP server (stdio): `npx -y gruntkit mcp`. It lists three tools: `search_tools`, `describe_tool` and `run_tool`. Add `--all` to list every tool directly, or `--tools id,id` to list chosen ones.',
     '- Claude Code: `claude mcp add gruntkit -- npx -y gruntkit mcp`',
+    `- Hosted MCP server, nothing to install (Streamable HTTP): \`${REMOTE_URL}\`. It lists the same three tools and runs the ${count(tools.filter(runsRemotely).length)} tools that take text and numbers; the arguments of a run are sent to gruntkit.com, processed there and not stored. Tools that read or write files run only in the local install. Claude Code: \`claude mcp add --transport http gruntkit ${REMOTE_URL}\``,
     '- Find a tool from a shell: `npx -y gruntkit search <words>`',
     '- See a tool\'s parameters: `npx -y gruntkit describe <tool-id>`',
     '- Run a tool: `npx -y gruntkit <tool-id> --param value` (add `--json` for structured output)',

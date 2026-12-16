@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { agentsFacts } from '../scripts/agents-facts.ts';
+import { runsRemotely } from '../src/remote.ts';
 import { VERSION, buildCatalog, buildLlmsTxt } from '../src/catalog.ts';
 import { examples } from '../src/examples/index.ts';
 import { listingBytes } from '../src/mcp.ts';
@@ -31,13 +32,14 @@ test('the figures on the "For agents" page come from package.json, the registry,
   assert.equal(facts.tools + facts.apps, listedIds().length, 'tools and browser-only apps together are everything the site lists');
   assert.deepEqual(facts.sections.map((section) => section.slug), SECTIONS.map((section) => section.slug));
   for (const section of facts.sections) assert.equal(section.tools, tools.filter((tool) => tool.category === section.category).length, `${section.slug} holds the tools of category ${section.category}`);
+  assert.equal(facts.remoteTools, tools.filter(runsRemotely).length);
   assert.equal(facts.examples, Object.entries(examples).filter(([id]) => tools.some((tool) => tool.id === id)).reduce((total, [, list]) => total + list.length, 0));
   assert.ok(tools.every((tool) => (examples[tool.id] ?? []).length > 0), 'the page says every tool has a worked example');
   assert.deepEqual(facts.listing, { lookup: listingBytes(), all: listingBytes({ all: true }) });
   assert.equal(facts.catalogBytes, Buffer.byteLength(JSON.stringify(buildCatalog(), null, 2) + '\n'));
 
   // Each figure is on the page, written as the page writes numbers.
-  for (const figure of [facts.tools, facts.apps, facts.tools + facts.apps, facts.examples, facts.listing.lookup, facts.listing.all, facts.takeFiles, facts.writeFiles]) {
+  for (const figure of [facts.tools, facts.apps, facts.tools + facts.apps, facts.examples, facts.listing.lookup, facts.listing.all, facts.takeFiles, facts.writeFiles, facts.remoteTools]) {
     assert.ok(html.includes(count(figure)), `the page states ${count(figure)}`);
   }
   assert.ok(html.includes(`${count(facts.tools)} tools that an agent calls over MCP or from the command line, plus ${count(facts.apps)} apps that run only in the browser`), 'the count says what it counts');
@@ -50,7 +52,7 @@ test('the figures on the "For agents" page come from package.json, the registry,
 
 test('the page has its sections in order, and keeps the DB-IP attribution', () => {
   assert.deepEqual([...html.matchAll(/<h2>([^<]*)<\/h2>/g)].map((match) => unescape(match[1]!)), [
-    'Install the MCP server', `Why the server lists three tools, not ${count(facts.tools)}`, 'One job from start to finish', 'What is in the catalogue',
+    'Install the MCP server', 'Remote (no install)', `Why the server lists three tools, not ${count(facts.tools)}`, 'One job from start to finish', 'What is in the catalogue',
     'What you can rely on', 'Files, limits and downloads', 'Machine-readable resources', 'Licences',
   ]);
   assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1);
@@ -61,7 +63,7 @@ test('the page has its sections in order, and keeps the DB-IP attribution', () =
 
 test('every client is given the same command, and every config block is valid JSON', () => {
   const labels = snippets.map((snippet) => snippet.label);
-  assert.deepEqual(labels.filter((label) => label !== 'Claude Code plugin'), ['Claude Code', 'mcpServers', '.cursor/mcp.json', '.mcp.json', 'Codex CLI', '.gemini/settings.json', 'Command line', 'tools/call']);
+  assert.deepEqual(labels.filter((label) => !label.startsWith('Claude Code plugin')), ['Claude Code', 'mcpServers', '.cursor/mcp.json', '.mcp.json', 'Codex CLI', '.gemini/settings.json', 'Command line', 'Claude Code (remote)', '.cursor/mcp.json (remote)', '.mcp.json (remote)', 'tools/call']);
   const by = (label: string) => snippets.find((snippet) => snippet.label === label)!.code;
   assert.equal(by('Claude Code'), 'claude mcp add gruntkit -- npx -y gruntkit mcp');
   assert.equal(by('Codex CLI'), 'codex mcp add gruntkit -- npx -y gruntkit mcp');
@@ -72,11 +74,18 @@ test('every client is given the same command, and every config block is valid JS
     assert.equal(gruntkit!.command, 'npx', label);
     assert.deepEqual(gruntkit!.args, ['-y', 'gruntkit', 'mcp'], label);
   }
+  // The hosted server: every client is given the one URL, and nothing that runs on the machine.
+  assert.equal(by('Claude Code (remote)'), 'claude mcp add --transport http gruntkit https://gruntkit.com/mcp');
+  assert.deepEqual(JSON.parse(by('.cursor/mcp.json (remote)')), { mcpServers: { gruntkit: { url: 'https://gruntkit.com/mcp' } } });
+  assert.deepEqual(JSON.parse(by('.mcp.json (remote)')), { mcpServers: { gruntkit: { type: 'http', url: 'https://gruntkit.com/mcp' } } });
+  assert.match(html, /A remote run sends its arguments to gruntkit\.com, where the tool runs; they are processed there and not stored/);
+  assert.match(html, /The local install keeps everything on your machine and runs every tool/);
   // Each line of the command-line example names a real command or tool.
   assert.deepEqual(by('Command line').split('\n'), ['npx -y gruntkit search sha256 hash', 'npx -y gruntkit describe hash-sha256', 'npx -y gruntkit hash-sha256 hello --json']);
 
   // The plugin installs from the GitHub repository, so its lines are shown only once that is public.
   assert.equal(labels.includes('Claude Code plugin'), PLUGIN_REPO_PUBLIC);
+  assert.equal(labels.includes('Claude Code plugin (remote)'), PLUGIN_REPO_PUBLIC);
   assert.equal(html.includes('claude plugin install'), PLUGIN_REPO_PUBLIC);
 });
 
