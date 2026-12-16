@@ -1,6 +1,6 @@
 {
   "name": "gruntkit",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Small, exact utilities for AI agents: one registry, callable over MCP, the command line, or the web.",
   "type": "module",
   "license": "MIT",
