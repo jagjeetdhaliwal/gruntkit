@@ -1,7 +1,8 @@
 import { ToolError, type Engine } from '../registry.ts';
 import { hex, readDataUri } from './payloads/bytes.ts';
 import { encodeComponent } from './uri.ts';
-import { encodingTable } from './hashing/standards.ts';
+/** The standards' data, which only a page's tables use: imported when the build asks for them, never in the browser. */
+const standards = () => import('./hashing/standards.ts');
 
 const direction = { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', required: true } as const;
 
@@ -13,7 +14,7 @@ export const base64: Engine = {
     urlSafe: { type: 'boolean', description: 'Use the URL-safe alphabet (-_ and no padding).', default: false },
   },
   /** The rule, the standard and the test vectors of RFC 4648 (see standards.ts). */
-  tables: (fixed) => (fixed.urlSafe ? undefined : [encodingTable('base64', fixed.direction)]),
+  tables: async (fixed) => (fixed.urlSafe ? undefined : [(await standards()).encodingTable('base64', fixed.direction)]),
   run({ input, direction, urlSafe }) {
     if (direction === 'encode') {
       const bytes = new TextEncoder().encode(input);
@@ -66,7 +67,7 @@ export const url: Engine = {
     plusAsSpace: { type: 'boolean', description: 'Read + as a space, as HTML forms and many query strings write it (scope=openid+profile). Off: + is kept, and only %20 is a space.', default: false },
   },
   /** The rule, the standard and the tool's answers for a few inputs (see standards.ts). */
-  tables: (fixed) => [encodingTable('url', fixed.direction)],
+  tables: async (fixed) => [(await standards()).encodingTable('url', fixed.direction)],
   run({ input, direction, plusAsSpace }) {
     if (direction === 'encode') return { text: encodeComponent(input, 'The input') };
     return { text: percentDecode(input, plusAsSpace) };
