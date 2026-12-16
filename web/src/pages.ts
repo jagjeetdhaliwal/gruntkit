@@ -4,10 +4,10 @@ import { copyText, h } from './dom.ts';
 import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
 import { cachedModels, eraseModels } from './model-cache.ts';
-import { OFFLINE_OFF_KEY, clearOffline, offlineKept, offlineTurnedOff, setOfflineKeeping } from './offline.ts';
+import { clearOffline, offlineKept, offlineTurnedOff, setOfflineKeeping } from './offline.ts';
 import { shortTitle } from './offline-rules.ts';
 import { PERSONAL_PAGES, pageHeadHtml, type Lookup } from './views.ts';
-import { CHANGED, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
+import { CHANGED, KEYS, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored, writeSetting } from './storage.ts';
 import { KEPT, yourDataHtml } from './your-data-view.ts';
 
 /** A page's heading and intro, in the markup the page built ahead of time has (pageHeadHtml). */
@@ -168,7 +168,7 @@ export function renderYourData(main: HTMLElement): () => void {
     // A choice not to keep pages is a choice to store less: erasing keeps it.
     const keepOff = offlineTurnedOff();
     eraseAll();
-    if (keepOff) try { localStorage.setItem(OFFLINE_OFF_KEY, '1'); } catch { /* not saved: pages are kept again */ }
+    if (keepOff) writeSetting(KEYS.offlineOff, '1');
     confirmBox.hidden = true;
     erase.hidden = false;
     erase.focus();

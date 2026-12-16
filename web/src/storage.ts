@@ -25,6 +25,7 @@ export const KEYS = {
   latex: `${PREFIX}latex`,
   soundMeter: `${PREFIX}sound-meter`,
   epubReader: `${PREFIX}epub-reader`,
+  offlineOff: `${PREFIX}offline-off`,
 } as const;
 
 /** Kept only until the tab closes (sessionStorage): a game in progress that should outlive a reload, no longer. */

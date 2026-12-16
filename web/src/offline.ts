@@ -1,31 +1,19 @@
 // The page's side of keeping pages for offline use (the service worker is offline-sw.ts): registering the worker,
 // telling it what a page used before it was there, and, for "Your data", reading what it keeps and clearing it.
 // Both sides read the same index through offline-rules.ts.
+import { KEYS, readSetting, writeSetting } from './storage.ts';
 import { CACHE_PREFIX, INDEX_PATH, MARKER_NAME, MARKER_ON, PAGES_PREFIX, keptPages, readIndex, totalBytes } from './offline-rules.ts';
 
-/** Where a visitor's choice not to keep pages is stored; it outlives "Erase all", which keeps it (pages.ts). */
-export const OFFLINE_OFF_KEY = 'gruntkit:offline-off';
-
-/** Whether the visitor has asked this browser not to keep pages for offline use. */
-export function offlineTurnedOff(): boolean {
-  try {
-    return localStorage.getItem(OFFLINE_OFF_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+/** Whether the visitor has asked this browser not to keep pages for offline use (KEYS.offlineOff; "Erase all" keeps it: pages.ts). */
+export const offlineTurnedOff = (): boolean => readSetting(KEYS.offlineOff) === '1';
 
 /**
  * Keeps pages again, or stops keeping them: off takes the worker away and deletes every copy. Returns true when
  * the change took (storage the browser will not write to keeps the choice from being saved).
  */
 export async function setOfflineKeeping(on: boolean): Promise<boolean> {
-  try {
-    if (on) localStorage.removeItem(OFFLINE_OFF_KEY);
-    else localStorage.setItem(OFFLINE_OFF_KEY, '1');
-  } catch {
-    return false;
-  }
+  writeSetting(KEYS.offlineOff, on ? null : '1');
+  if (offlineTurnedOff() === on) return false;
   if (on) startOffline();
   else {
     await clearOffline();
