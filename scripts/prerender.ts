@@ -893,7 +893,7 @@ const home: Page = {
   path: '', title: homeTitle(), description: homeDescription, body: homeHtml(lookup),
   ld: [
     // The npm package is the one other place Gruntkit is published under its own name.
-    { ...publishedBy, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit'] },
+    { ...publishedBy, logo: `${SITE}/icon-512.png`, sameAs: ['https://www.npmjs.com/package/gruntkit', 'https://github.com/jagjeetdhaliwal/gruntkit'] },
     { ...partOfSite, description: homeDescription, publisher: { '@id': ORGANIZATION_ID } },
   ],
 };

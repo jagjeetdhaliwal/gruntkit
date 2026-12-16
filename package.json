@@ -7,10 +7,10 @@
   "homepage": "https://gruntkit.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/IterantAI/gruntkit.git"
+    "url": "git+https://github.com/jagjeetdhaliwal/gruntkit.git"
   },
   "bugs": {
-    "url": "https://github.com/IterantAI/gruntkit/issues"
+    "url": "https://github.com/jagjeetdhaliwal/gruntkit/issues"
   },
   "keywords": [
     "mcp",

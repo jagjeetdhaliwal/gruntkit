@@ -24,7 +24,7 @@ File parameters take local paths. Tools that produce files save them beside the 
 ### Install as a Claude Code plugin
 
 ```sh
-claude plugin marketplace add IterantAI/gruntkit
+claude plugin marketplace add jagjeetdhaliwal/gruntkit
 claude plugin install gruntkit@gruntkit
 ```
 

@@ -121,7 +121,7 @@ const mcpServers = (before = '', after = ''): string => `{
   }
 }`;
 const COMMAND_LINE = ['npx -y gruntkit search sha256 hash', 'npx -y gruntkit describe hash-sha256', 'npx -y gruntkit hash-sha256 hello --json'].join('\n');
-const PLUGIN = ['claude plugin marketplace add IterantAI/gruntkit', 'claude plugin install gruntkit@gruntkit'].join('\n');
+const PLUGIN = ['claude plugin marketplace add jagjeetdhaliwal/gruntkit', 'claude plugin install gruntkit@gruntkit'].join('\n');
 /**
  * What the page calls Cursor. Its documentation (cursor.com/docs/mcp) now redirects to docs.grok.com, which names the
  * product Grok Build and keeps the .cursor/ file paths, so the page gives both names until one of them is settled.
