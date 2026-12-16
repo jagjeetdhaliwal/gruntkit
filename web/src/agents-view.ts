@@ -40,11 +40,11 @@ export interface AgentsFacts {
 }
 
 /**
- * The Claude Code plugin installs from the GitHub repository, which is private: its two lines would fail for a
- * reader. Set this to true once the repository is public, and the page shows them (README, "Install as a Claude
- * Code plugin").
+ * The Claude Code plugin installs from the public GitHub repository (github.com/jagjeetdhaliwal/gruntkit), so the
+ * page shows its two lines (README, "Install as a Claude Code plugin"). Both were run against the repository on
+ * 16 Dec 2026. Set this to false if the repository ever stops being public.
  */
-export const PLUGIN_REPO_PUBLIC: boolean = false;
+export const PLUGIN_REPO_PUBLIC: boolean = true;
 
 /**
  * Bytes of the --all listing to one token, by OpenAI's o200k_base tokenizer: 1,397,171 bytes were 331,804 tokens
