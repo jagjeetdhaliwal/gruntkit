@@ -1139,3 +1139,9 @@ test('no page says a tool needs FFmpeg installed, which is for the command line;
   for (const tool of needing) expect(catalog.tools.find((each) => each.id === tool.id)!.description.endsWith(note), tool.id).toBe(true);
   expect(read('llms-full.txt').split(note).length - 1).toBe(needing.length);
 });
+
+test('a tool that fetches nothing says it works offline once used, and one that fetches data does not', () => {
+  expect(read('json-format.html')).toContain('Runs on your device: nothing you enter is uploaded. Once you have used it here, it works offline too.');
+  expect(read('currency-converter.html')).toContain('Runs on your device: nothing you enter is uploaded. Agents can call it');
+  expect(read('currency-converter.html')).not.toContain('works offline');
+});

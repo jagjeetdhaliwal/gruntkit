@@ -11,6 +11,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, PageTable, Param, Tool } from '../src/registry.ts';
+import { usesNetwork } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { loadApps, type ListedApp } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
@@ -729,7 +730,9 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
     + (fileFields.length ? `<h2>${esc(name)} formats</h2><dl class="formats">${fileFields.map(([key, param]) => `<dt>${esc(fieldLabel(key, param))}</dt><dd>${param.multiple ? 'One or more files' : 'One file'}. Accepts: ${esc(acceptedText(param.accept))}.</dd>`).join('')}</dl>` : '')
     + limitsHtml(name, limits)
     + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${choicesHtml(param)}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
-    + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
+    // Offline only where it is true: a tool that fetches nothing (usesNetwork), once its page and engine are kept,
+    // which happens when it is used here (web/src/offline-sw.ts).
+    + `<p class="note">Runs on your device: nothing you enter is uploaded.${usesNetwork(tool.engine) ? '' : ' Once you have used it here, it works offline too.'} Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   return { html, first: firstText, example, conversion, tables };
 }
 

@@ -89,7 +89,7 @@ const PROOF_ICONS = {
 // is not claimed: there is no service worker, and many tools fetch their code when
 // opened or run.
 const PROOFS: [icon: string, title: string, text: string][] = [
-  [PROOF_ICONS.device, 'Runs on your device', 'Tools work right here, in this browser tab.'],
+  [PROOF_ICONS.device, 'Runs on your device', 'Tools work right here, in this browser tab. Nothing is uploaded, and the pages you have used keep working with the wifi off.'],
   [PROOF_ICONS.free, 'Free, no account', 'Nothing to sign up for and nothing to install.'],
   [PROOF_ICONS.track, 'No tracking', 'No analytics, no ads and no cookies.'],
 ];
