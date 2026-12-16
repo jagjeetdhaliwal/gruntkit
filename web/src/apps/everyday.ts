@@ -277,6 +277,8 @@ export const clickSpeedTest: WebApp = {
     };
     scope.on(pad, 'click', () => {
       if (resting) return;
+      // The timer looks only every 50 ms; a click after the round's end closes the round and does not count.
+      if (startedAt !== null && now() - startedAt >= seconds * 1000) { end(); return; }
       if (startedAt === null) {
         clicks = 0;
         startedAt = now();

@@ -202,6 +202,18 @@ test('parquet-viewer shows a Parquet file\'s columns and rows a page at a time a
   const net = watch(page, baseURL!);
   const rows = Array.from({ length: 120 }, (_, i) => [String(i + 1), `item ${i + 1}`, (i * 1.5).toFixed(1), i % 2 ? 'true' : 'false']);
   const { bytes } = writeParquet(['id', 'name', 'price', 'in_stock'], rows, { emptyAsNull: true, types: 'auto' });
+  // The files the page hands DuckDB's worker, and the ones it lets go.
+  await page.addInitScript(() => {
+    const files = { registered: [] as string[], dropped: [] as string[] };
+    (window as typeof window & { __duckFiles?: typeof files }).__duckFiles = files;
+    const post = Worker.prototype.postMessage as (this: Worker, ...args: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const message = args[0] as { type?: string; data?: unknown } | undefined;
+      if (message?.type === 'REGISTER_FILE_BUFFER') files.registered.push((message.data as [string])[0]);
+      if (message?.type === 'DROP_FILE') files.dropped.push(message.data as string);
+      post.apply(this, args);
+    } as typeof Worker.prototype.postMessage;
+  });
   await openPage(page, '/parquet-viewer');
   await page.getByLabel('Open a Parquet file').setInputFiles({ name: 'stock.parquet', mimeType: 'application/vnd.apache.parquet', buffer: Buffer.from(bytes) });
   const status = page.locator('.app .wa-status');
@@ -222,5 +234,9 @@ test('parquet-viewer shows a Parquet file\'s columns and rows a page at a time a
 
   await page.getByLabel('Open a Parquet file').setInputFiles({ name: 'not.parquet', mimeType: 'application/octet-stream', buffer: Buffer.from('hello') });
   await expect(status).toHaveText('not.parquet is not a Parquet file (it has no Parquet footer). If it is a CSV, open it in Query CSV with SQL.');
+  // Each file given to DuckDB is let go again: the one replaced by the next, and the one that would not open.
+  const files = await page.evaluate(() => (window as typeof window & { __duckFiles?: { registered: string[]; dropped: string[] } }).__duckFiles!);
+  expect(files.registered).toHaveLength(2);
+  await expect.poll(() => page.evaluate(() => (window as typeof window & { __duckFiles?: { dropped: string[] } }).__duckFiles!.dropped.filter((name) => name.endsWith('.parquet')))).toEqual(files.registered);
   expect(net.elsewhere).toEqual([]);
 });

@@ -188,25 +188,46 @@ export const mouseTest: WebApp = {
       cells[i]!.querySelector('span')!.textContent = `${counts[i]} click${counts[i] === 1 ? '' : 's'}${doubles[i] ? ` · ${doubles[i]} too fast` : ''}`;
       cells[i]!.dataset.warn = String(doubles[i]! > 0);
     };
-    pad.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      const i = event.button;
-      if (i < 0 || i >= BUTTONS.length) return;
-      event.preventDefault();
+    // The buttons' bits in PointerEvent.buttons, in the order of PointerEvent.button (left, middle, right, back, forward).
+    const BITS = [1, 4, 2, 8, 16];
+    const held = BUTTONS.map(() => false);
+    const press = (i: number, at: number) => {
+      held[i] = true;
       cells[i]!.classList.add('down');
-      const gap = event.timeStamp - lastUp[i]!;
+      const gap = at - lastUp[i]!;
       counts[i]!++;
       if (gap < Number(threshold.value)) {
         doubles[i]!++;
         setStatus(status, `${BUTTONS[i]} pressed again ${Math.round(gap)} ms after letting go: faster than a finger, so the switch may be bouncing.`, 'error');
       } else setStatus(status, `${BUTTONS[i]} button works.`);
       draw(i);
+    };
+    const release = (i: number, at: number) => {
+      held[i] = false;
+      cells[i]!.classList.remove('down');
+      lastUp[i] = at;
+    };
+    pad.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const i = event.button;
+      if (i < 0 || i >= BUTTONS.length) return;
+      event.preventDefault();
+      press(i, event.timeStamp);
+    });
+    // A button pressed or let go while another is held comes as a pointermove that names the button, not as a
+    // pointerdown or pointerup: the pointer is already down.
+    pad.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const i = event.button;
+      if (i < 0 || i >= BUTTONS.length) return;
+      const down = (event.buttons & BITS[i]!) !== 0;
+      if (down && !held[i]) press(i, event.timeStamp);
+      else if (!down && held[i]) release(i, event.timeStamp);
     });
     pad.addEventListener('pointerup', (event) => {
       const i = event.button;
       if (i < 0 || i >= BUTTONS.length) return;
-      cells[i]!.classList.remove('down');
-      lastUp[i] = event.timeStamp;
+      release(i, event.timeStamp);
     });
     pad.addEventListener('contextmenu', (event) => event.preventDefault());
     pad.addEventListener('auxclick', (event) => event.preventDefault());

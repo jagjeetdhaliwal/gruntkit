@@ -10,7 +10,7 @@ import { ToolError } from '../../../src/errors.ts';
 import type { Surface } from '../../../src/platform.ts';
 import { browserPlatform } from '../platform.ts';
 import { browserInference } from '../vision-ai.ts';
-import { Scope, button, field, fileStamp, filePicker, h, note, rangeInput, row, select, setStatus, statusLine } from './dom.ts';
+import { Scope, button, field, fileStamp, filePicker, h, note, rangeInput, row, saveBlob, select, setStatus, statusLine } from './dom.ts';
 import type { WebApp } from './types.ts';
 import { removeObjectMeta, webcamBackgroundMeta } from './vision-ai-meta.ts';
 
@@ -342,11 +342,7 @@ export const webcamBackgroundApp: WebApp = {
 
     const snap = button('Take photo', () => {
       out.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = h('a', { href: url, download: `gruntkit-background-${fileStamp()}.png` });
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        if (blob) saveBlob(blob, `gruntkit-background-${fileStamp()}.png`);
       }, 'image/png');
     });
     const sync = () => {

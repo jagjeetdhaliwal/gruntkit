@@ -157,15 +157,8 @@ export function downloadLink(url: string, name: string, label = `Download ${name
   return h('a', { href: url, download: name, className: 'btn', textContent: label });
 }
 
-/** Start a download for data made on the spot. */
-export function saveBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = h('a', { href: url, download: name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+/** Start a download for data made on the spot: the site's one way of doing it. */
+export { saveBlob } from '../dom.ts';
 
 export function copyButton(getText: () => string, label = 'Copy'): HTMLButtonElement {
   const el = button(label, async () => {
