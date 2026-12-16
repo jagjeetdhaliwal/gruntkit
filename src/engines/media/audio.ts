@@ -9,8 +9,9 @@ import {
 } from './core.ts';
 import { needAudio, probe, type MediaInfo } from './info.ts';
 import {
-  audioCodec, audioOutParams, db, decode, DEFAULT_KBPS, FORMAT_LABEL, dominantFrequency, encode, fft, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
+  audioCodec, AUDIO_FORMATS, audioOutParams, db, decode, DEFAULT_KBPS, FORMAT_LABEL, dominantFrequency, encode, fft, frames, loudness, mono, noteOf, peak, type AudioFormat, type AudioOut, type Pcm,
 } from './pcm.ts';
+import { audioCodecTable, listed } from './codec-table.ts';
 import { encodePng } from '../images/animation.ts';
 import { newRaster, type Raster } from '../images/pixels.ts';
 
@@ -50,6 +51,12 @@ export function result(file: FileData, label: string, lines: string[], data: Rec
   return { text: [`${file.name}: ${label}, ${size(file.bytes.length)}.`, ...lines].join('\n'), data: { name: file.name, ...data }, files: [file] };
 }
 
+/** The page's codec table (codec-table.ts): each format the page offers, written with its options or the defaults. */
+function codecTable(fixed: Record<string, any>, note: (formats: string[]) => string) {
+  const formats = fixed.format ? [fixed.format as string] : [...AUDIO_FORMATS];
+  return [audioCodecTable(formats, (format) => audioCodec({ format: format as AudioFormat, bitDepth: fixed.bitDepth ?? '16', kbps: fixed.kbps }), FORMAT_LABEL, note(formats))];
+}
+
 // Trim, volume and fades
 
 export const audioEdit: Engine = {
@@ -65,6 +72,8 @@ export const audioEdit: Engine = {
     ...audioOutParams,
     job: { type: 'enum', values: ['edit', 'extract'], default: 'edit', description: 'How the result is named and described: edit (name-edited.wav) or extract (the soundtrack of a video, name-audio.wav). Each tool fixes it.' },
   },
+  /** What each format is written with. Every result goes through FFmpeg's filters and is encoded anew (filtered). */
+  tables: (fixed) => codecTable(fixed, () => 'Every result is encoded anew from the decoded audio, even when nothing is cut or changed: no stream is copied as it is.'),
   async run(args, platform) {
     const src = await load(platform, args.input);
     const { start, end } = range(args.start, args.end, src.duration);
@@ -396,6 +405,15 @@ export const audioConvert: Engine = {
     sampleRate: { type: 'number', default: 0, description: `Output sample rate in Hz, or 0 to keep the input's. WAV and FLAC take ${RATES.join(', ')}; MP3 ${FORMAT_RATES.mp3!.join(', ')}; M4A up to 96000; Ogg Opus ${FORMAT_RATES.ogg!.join(', ')}.` },
     channels: { type: 'enum', values: ['keep', '1', '2'], default: 'keep', description: 'Channel count: keep, 1 (mono mix) or 2 (stereo).', valueLabels: { keep: 'Keep', 1: '1 (mono)', 2: '2 (stereo)' } },
   },
+  /** What each format is written with, and when run() copies the input's stream instead (SAME_CODEC, LOSSY_INPUT). */
+  tables: (fixed) => codecTable(fixed, (formats) => {
+    const copyable = formats.filter((format) => SAME_CODEC[format as AudioFormat]);
+    const lossless = formats.filter((format) => !SAME_CODEC[format as AudioFormat]).map((format) => `.${format}`);
+    if (!copyable.length) return `${listed(lossless)} ${lossless.length > 1 ? 'are' : 'is'} always written from the decoded audio: no stream is copied as it is.`;
+    const copies = copyable.map((format) => `${CODEC_NAME[SAME_CODEC[format as AudioFormat]!]} for .${format}`);
+    return `Stream copy: an input already in the output's codec (${copies.join(', ')}) is copied as it is, not re-encoded, when its bit rate is below the one asked for and the sample rate and channels stay the same. `
+      + `Another lossy input below the bit rate asked for is encoded at its own bit rate instead, since a higher one only makes the file bigger${lossless.length ? `; ${listed(lossless)} ${lossless.length > 1 ? 'are' : 'is'} always written from the decoded audio` : ''}.`;
+  }),
   async run(args, platform) {
     const src = await load(platform, args.input);
     const rate = args.sampleRate as number;
@@ -442,6 +460,8 @@ export const audioConvert: Engine = {
 const LOSSY_INPUT = ['mp3', 'aac', 'opus', 'vorbis', 'mp2', 'ac3', 'eac3', 'wmav2'];
 /** The codec each lossy output format holds, so a stream already in it can be copied. */
 const SAME_CODEC: Partial<Record<AudioFormat, string>> = { mp3: 'mp3', m4a: 'aac', ogg: 'opus' };
+/** Those codecs as a page names them. */
+const CODEC_NAME: Record<string, string> = { mp3: 'MP3', aac: 'AAC', opus: 'Opus' };
 
 /** Copy the first audio stream into the output format's container, unchanged. */
 async function copied(platform: Platform, src: Loaded, format: AudioFormat, kbps: number) {

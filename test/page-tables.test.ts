@@ -199,7 +199,8 @@ test('the bit rates a video size leaves are the ones the tool sets before it enc
     }));
   }
   assert.deepEqual((await tablesOf(compress, { targetMb: 25 }))[0]!.table.rows[1], ['1 minute', '3,070 kbit/s', '96 kbit/s']);
-  assert.equal(compress.engine.tables!({}), undefined);
+  // A page that fixes no size shows only what every page of the tool shows: the codecs it writes (codec-table.test.ts).
+  assert.deepEqual(compress.engine.tables!({})!.map((plan) => plan.general), [true]);
 });
 
 test('the email page lists each service’s limit, the target the tool takes from it, and the bit rates each leaves', async () => {

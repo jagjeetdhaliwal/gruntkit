@@ -2,11 +2,12 @@
 // worked out here from the probed display size (players' rotation applied, as
 // ffmpeg applies it when it decodes), so the reported size is the real one.
 import type { MediaFile, Platform } from '../../platform.ts';
-import { ToolError, type Engine, type FileData, type ToolResult } from '../../registry.ts';
+import { ToolError, type Args, type Engine, type FileData, type TablePlan, type ToolResult } from '../../registry.ts';
 import {
   atempoChain, checkInputs, checkNumber, CLEAN, clock, ffmpeg, input, jobName, MEDIA_PARAM, num, only, opus, parseTime, range, size, stem, VIDEO_ACCEPT,
 } from './core.ts';
 import { needVideo, probe, type MediaInfo, type VideoInfo } from './info.ts';
+import { listed as listedWith, videoCodecTable } from './codec-table.ts';
 
 export const inputParam = MEDIA_PARAM('Video file (MP4, MOV, WebM, MKV, AVI, animated GIF and what else FFmpeg reads).', VIDEO_ACCEPT);
 
@@ -17,6 +18,12 @@ export const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'vide
 
 const formatParam = { type: 'enum', values: VIDEO_FORMATS, default: 'mp4', description: 'Output: mp4 (H.264 video, AAC audio) or webm (VP8 video, Opus audio).' } as const;
 const crfParam = { type: 'number', description: 'Quality as a constant rate factor: lower is better and bigger. H.264 0-51 (default 23), VP8 4-63 (default 10).' } as const;
+
+/** The page's codec table (codec-table.ts): each format it offers, as encoder() writes it with the page's options or the defaults. */
+const codecTable = (fixed: Record<string, any>, offered: readonly VideoFormat[], note: (formats: VideoFormat[]) => string, crf?: number, audioKbps?: number) => {
+  const formats = fixed.format ? [fixed.format as VideoFormat] : [...offered];
+  return videoCodecTable(formats, (format) => encoder(format as VideoFormat, fixed.crf ?? crf, fixed.audioKbps ?? audioKbps), note(formats));
+};
 
 export interface Loaded { file: FileData; info: MediaInfo; video: VideoInfo; name: string; duration: number }
 
@@ -129,6 +136,8 @@ export const videoTrim: Engine = {
     format: formatParam,
     crf: crfParam,
   },
+  /** What each format is written with; render() encodes every clip. */
+  tables: (fixed) => [codecTable(fixed, VIDEO_FORMATS, () => 'Every clip is re-encoded, so the cut falls on the exact frame asked for: no stream is copied as it is.')],
   async run(args, platform) {
     const src = await load(platform, args.input);
     const { start, end } = range(args.start, args.end, src.duration);
@@ -226,6 +235,10 @@ export const videoCompress: Engine = {
     audioKbps: { type: 'number', default: 96, description: 'Audio bit rate in kbit/s (32 to 320).' },
     format: formatParam,
   },
+  /** What each format is written with at the tool's defaults; render() encodes every file. */
+  tables(fixed) {
+    return [codecTable(fixed, VIDEO_FORMATS, () => 'Every file is re-encoded at these settings: no stream is copied as it is.', this.params.crf!.default as number, this.params.audioKbps!.default as number)];
+  },
   async run(args, platform) {
     const src = await load(platform, args.input);
     const W = src.video.displayWidth, H = src.video.displayHeight;
@@ -309,55 +322,64 @@ export function attachedFileMb(limitMb: number): number {
 
 const listed = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0] ?? '');
 
+/** The tables of a page for one size or one email service: what the size leaves a video of each length. */
+function sizeTables(fixed: Args, sound: number): TablePlan[] | undefined {
+  // A page for email: each service's limit, the target it sets, and what each limit leaves the picture.
+  if (EMAIL_LIMITS.some((each) => each.id === fixed.service)) {
+    const limits = [...new Set(EMAIL_LIMITS.map((each) => each.mb))].sort((a, b) => b - a);
+    const named = (mb: number) => `${listed(EMAIL_LIMITS.filter((each) => each.mb === mb).map((each) => each.name))} (${num(mb)} MB)`;
+    return [{
+      runs: [],
+      read: () => ({
+        title: 'The attachment limit of each email service',
+        head: ['Service', 'Message limit', 'Target this tool sets'],
+        rows: EMAIL_LIMITS.map((each) => [each.name, `${num(each.mb)} MB`, `${num(attachedFileMb(each.mb))} MB`]),
+        note: 'Choose the service under Service. Email sends a file about a third larger than it is (base64), so the target is the largest file whose message still fits the limit. The service the recipient uses has a limit too: aim for the smaller of the two. A megabyte here is 1,000,000 bytes.',
+      }),
+    }, {
+      runs: [],
+      read: () => ({
+        title: 'The picture bit rate each limit leaves',
+        head: ['Length of the video', ...limits.map(named)],
+        rows: TABLE_LENGTHS.map(([seconds, label]) => [label, ...limits.map((mb) => {
+          const rates = ratesFor(Math.floor(attachedFileMb(mb) * MB), seconds, sound);
+          return rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`;
+        })]),
+        note: `What this tool sets before it encodes: ${MARGIN * 100}% of the target spread over the length, less the sound’s share (${sound} kbit/s, or 32 where the picture needs the room).`,
+      }),
+    }];
+  }
+  const target = Number(fixed.targetMb);
+  if (!(target > 0)) return undefined;
+  return [{
+    runs: [],
+    read: () => ({
+      title: `The bit rates ${num(target)} MB leaves`,
+      head: ['Length of the video', 'Picture', 'Sound'],
+      rows: TABLE_LENGTHS.map(([seconds, label]) => {
+        const rates = ratesFor(Math.floor(target * MB), seconds, sound);
+        return [label, rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`, rates.audioKbps ? `${rates.audioKbps} kbit/s` : 'none'];
+      }),
+      note: `What this tool sets before it encodes: ${MARGIN * 100}% of ${num(target)} MB (1,000,000 bytes each) spread over the length, less the sound’s share. The picture is made smaller when its bit rate is too low for its size.`,
+    }),
+  }];
+}
+
 export const videoCompressToSize: Engine = {
   id: 'video-compress-to-size',
   outputsFiles: true,
   /**
    * A page for one size says what the size leaves a video of each length: the bit rates this tool sets before it
    * encodes, with the sound at its default. No run is behind the table, for a video long enough to need the size
-   * is too large to keep as a sample: the figures are ratesFor's, which run() works by.
+   * is too large to keep as a sample: the figures are ratesFor's, which run() works by. Every page says what each
+   * format is written with (rateEncoder's codecs).
    */
   tables(fixed) {
     const sound = typeof fixed.audioKbps === 'number' ? fixed.audioKbps : 96;
-    // A page for email: each service's limit, the target it sets, and what each limit leaves the picture.
-    if (EMAIL_LIMITS.some((each) => each.id === fixed.service)) {
-      const limits = [...new Set(EMAIL_LIMITS.map((each) => each.mb))].sort((a, b) => b - a);
-      const named = (mb: number) => `${listed(EMAIL_LIMITS.filter((each) => each.mb === mb).map((each) => each.name))} (${num(mb)} MB)`;
-      return [{
-        runs: [],
-        read: () => ({
-          title: 'The attachment limit of each email service',
-          head: ['Service', 'Message limit', 'Target this tool sets'],
-          rows: EMAIL_LIMITS.map((each) => [each.name, `${num(each.mb)} MB`, `${num(attachedFileMb(each.mb))} MB`]),
-          note: 'Choose the service under Service. Email sends a file about a third larger than it is (base64), so the target is the largest file whose message still fits the limit. The service the recipient uses has a limit too: aim for the smaller of the two. A megabyte here is 1,000,000 bytes.',
-        }),
-      }, {
-        runs: [],
-        read: () => ({
-          title: 'The picture bit rate each limit leaves',
-          head: ['Length of the video', ...limits.map(named)],
-          rows: TABLE_LENGTHS.map(([seconds, label]) => [label, ...limits.map((mb) => {
-            const rates = ratesFor(Math.floor(attachedFileMb(mb) * MB), seconds, sound);
-            return rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`;
-          })]),
-          note: `What this tool sets before it encodes: ${MARGIN * 100}% of the target spread over the length, less the sound’s share (${sound} kbit/s, or 32 where the picture needs the room).`,
-        }),
-      }];
-    }
-    const target = Number(fixed.targetMb);
-    if (!(target > 0)) return undefined;
-    return [{
-      runs: [],
-      read: () => ({
-        title: `The bit rates ${num(target)} MB leaves`,
-        head: ['Length of the video', 'Picture', 'Sound'],
-        rows: TABLE_LENGTHS.map(([seconds, label]) => {
-          const rates = ratesFor(Math.floor(target * MB), seconds, sound);
-          return [label, rates.videoKbps < 16 ? 'under 16 kbit/s: refused' : `${rates.videoKbps.toLocaleString('en')} kbit/s`, rates.audioKbps ? `${rates.audioKbps} kbit/s` : 'none'];
-        }),
-        note: `What this tool sets before it encodes: ${MARGIN * 100}% of ${num(target)} MB (1,000,000 bytes each) spread over the length, less the sound’s share. The picture is made smaller when its bit rate is too low for its size.`,
-      }),
-    }];
+    // What each format is written with: the codecs of rateEncoder, at a bit rate the target sets.
+    const codecs = videoCodecTable(fixed.format ? [fixed.format] : [...VIDEO_FORMATS], (format) => rateEncoder(format as VideoFormat, 1000, sound),
+      'Re-encoded at the bit rate the target leaves: no stream is copied as it is. A file already under the target, in the format asked for, comes back unchanged, unless a smaller size or no sound is asked for.');
+    return [...sizeTables(fixed, sound) ?? [], codecs];
   },
   params: {
     input: inputParam,
@@ -456,6 +478,13 @@ export const videoConvert: Engine = {
     format: { type: 'enum', values: [...VIDEO_FORMATS, 'mov'], required: true, description: 'Output: mp4 (H.264 video, AAC audio), webm (VP8 video, Opus audio) or mov (H.264 and AAC in a QuickTime file, for Apple apps and editors).' },
     crf: crfParam,
   },
+  /** What each format is written with, and when run() copies the streams instead (canRewrap). */
+  tables: (fixed) => [codecTable(fixed, [...VIDEO_FORMATS, 'mov'], (formats) => {
+    const into = formats.filter((format) => format === 'mp4' || format === 'mov').map((format) => format.toUpperCase());
+    const webm = formats.includes('webm') ? `${into.length ? ' ' : ''}WebM is always re-encoded.` : '';
+    if (!into.length) return `${webm.trim().replace('re-encoded.', 're-encoded: no stream is copied into it as it is.')}`;
+    return `Stream copy: going to ${listedWith(into, 'or')} from a ${listedWith(REWRAP_FROM.map((ext) => `.${ext}`), 'or')} file whose video is 8-bit 4:2:0 H.264 and whose sound is AAC (or none), the streams are copied into the new file as they are, not re-encoded, unless a CRF is set. Any other input is re-encoded.${webm}`;
+  })],
   async run(args, platform) {
     const src = await load(platform, args.input);
     const { displayWidth: w, displayHeight: h } = src.video;
