@@ -281,7 +281,7 @@ export const timeValue: Engine = {
     },
   ],
   params: {
-    solveFor: { type: 'enum', values: SOLVE, default: 'presentValue', description: 'The value to find; give the other four.' },
+    solveFor: { type: 'enum', values: SOLVE, default: 'presentValue', description: 'The value to find; give the other four.', valueLabels: { presentValue: 'Present value', futureValue: 'Future value', ratePercent: 'Rate (%)' } },
     ratePercent: optNum('Interest rate per period, in percent.'),
     periods: optNum('Number of periods.'),
     payment: optNum('Payment each period (0 for none). Money paid out is negative, money received positive.'),

@@ -240,8 +240,8 @@ export const cssAnimation: Engine = {
     delay: { type: 'number', description: 'Wait before starting, in milliseconds.', default: 0 },
     timing: { type: 'string', description: `Easing: ${TIMING.join(', ')} or a cubic-bezier(...) value.`, default: 'ease' },
     iterations: { type: 'string', description: 'How many times to play: a number or infinite.', default: '1' },
-    direction: { type: 'enum', values: ['normal', 'reverse', 'alternate', 'alternate-reverse'], description: 'Play forwards, backwards, or back and forth.', default: 'normal' },
-    fillMode: { type: 'enum', values: ['none', 'forwards', 'backwards', 'both'], description: 'Whether the first and last frames apply before and after playing.', default: 'both' },
+    direction: { type: 'enum', values: ['normal', 'reverse', 'alternate', 'alternate-reverse'], description: 'Play forwards, backwards, or back and forth.', default: 'normal', asWritten: true },
+    fillMode: { type: 'enum', values: ['none', 'forwards', 'backwards', 'both'], description: 'Whether the first and last frames apply before and after playing.', default: 'both', asWritten: true },
     name: { type: 'string', description: 'Class and keyframes name. Empty uses the animation name.', default: '' },
   },
   run({ animation, duration, delay, timing, iterations, direction, fillMode, name }) {
@@ -609,7 +609,7 @@ export const cssTriangle: Engine = {
     width: { type: 'number', description: 'Width in pixels.', default: 40 },
     height: { type: 'number', description: 'Height in pixels.', default: 30 },
     color: { type: 'string', description: 'Fill colour.', default: '#4f46e5' },
-    method: { type: 'enum', values: ['border', 'clip-path'], description: 'border uses the classic transparent-border trick and works everywhere; clip-path is simpler, and you can swap its background for a gradient or image afterwards.', default: 'border' },
+    method: { type: 'enum', values: ['border', 'clip-path'], description: 'border uses the classic transparent-border trick and works everywhere; clip-path is simpler, and you can swap its background for a gradient or image afterwards.', default: 'border', asWritten: true },
     name: { type: 'string', description: 'Class name.', default: 'triangle' },
   },
   run({ direction, width, height, color, method, name }) {

@@ -1,3 +1,4 @@
+import { labelWith } from '../../value-labels.ts';
 import { need } from '../../platform.ts';
 import { ToolError, type Engine, type FileData, parseDecimal } from '../../registry.ts';
 import { blank, checkSize, drawFit, IMAGE_ACCEPT, load, produce, result } from '../compose/util.ts';
@@ -41,7 +42,7 @@ export const quoteCard: Engine = {
     quote: { type: 'text', description: 'The quotation, without quotation marks. Latin script only (the Windows-1252 set): the typefaces cannot draw Greek, Cyrillic, CJK, Hebrew, Arabic or emoji.', required: true },
     author: { type: 'string', description: 'Who said it.', default: '' },
     source: { type: 'string', description: 'Where it is from (a book, talk or year), shown under the author.', default: '' },
-    size: { type: 'enum', values: Object.keys(CARD_SIZES), description: 'square 1080x1080, portrait 1080x1350, story 1080x1920, landscape 1200x675.', default: 'square' },
+    size: { type: 'enum', values: Object.keys(CARD_SIZES), description: 'square 1080x1080, portrait 1080x1350, story 1080x1920, landscape 1200x675.', default: 'square', valueLabels: Object.fromEntries(Object.entries(CARD_SIZES).map(([key, [width, height]]) => [key, labelWith(key, `${width} × ${height}`)])), hint: 'Image size in pixels.' },
     font: { type: 'enum', values: ['times', 'helvetica', 'courier'], description: 'Typeface.', default: 'times' },
     background: { type: 'string', description: 'Background colour.', default: '#1e293b' },
     color: { type: 'string', description: 'Text colour.', default: '#f8fafc' },
@@ -98,7 +99,7 @@ export const carousel: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'text', description: 'The slides, separated by a blank line or a line of ---. The first line of each slide is its heading; the rest is the body.', required: true },
-    size: { type: 'enum', values: ['portrait', 'square'], description: 'portrait is 1080x1350 (4:5), square is 1080x1080.', default: 'portrait' },
+    size: { type: 'enum', values: ['portrait', 'square'], description: 'portrait is 1080x1350 (4:5), square is 1080x1080.', default: 'portrait', valueLabels: { portrait: labelWith('portrait', CARD_SIZES.portrait!.join(' × ')), square: labelWith('square', CARD_SIZES.square!.join(' × ')) }, hint: 'Slide size in pixels.' },
     format: { type: 'enum', values: ['pdf', 'png'], description: 'pdf is one document (what LinkedIn takes as a carousel); png gives one image per slide (for Instagram).', default: 'pdf' },
     font: { type: 'enum', values: ['helvetica', 'times', 'courier'], description: 'Typeface.', default: 'helvetica' },
     background: { type: 'string', description: 'Slide colour.', default: '#0f172a' },
@@ -115,7 +116,7 @@ export const carousel: Engine = {
     const handle = trimmed(args.handle);
     const family = args.font as FontFamily;
     const { doc, fonts } = await start(family, [...slides.flat(), handle]);
-    const [width, height] = args.size === 'square' ? [1080, 1080] : [1080, 1350];
+    const [width, height] = CARD_SIZES[args.size === 'square' ? 'square' : 'portrait']!;
     const [bg, fg, accent] = [hex(args.background, 'background'), hex(args.color, 'color'), hex(args.accent, 'accent')];
     const margin = 96;
     const room = width - 2 * margin;
@@ -219,7 +220,7 @@ export const safeZone: Engine = {
   id: 'safe-zone',
   outputsFiles: true,
   params: {
-    platform: { type: 'enum', values: Object.keys(SAFE_ZONES), description: 'Which app.', default: 'instagram-reels' },
+    platform: { type: 'enum', values: Object.keys(SAFE_ZONES), description: 'Which app.', default: 'instagram-reels', valueLabels: Object.fromEntries(Object.entries(SAFE_ZONES).map(([key, { label }]) => [key, label])) },
     width: { type: 'number', description: 'Video width in pixels; margins scale with it.', default: 1080 },
     height: { type: 'number', description: 'Video height in pixels.', default: 1920 },
     box: { type: 'string', description: 'Optional: a text or logo position to check, as x,y,width,height in pixels of the video.', default: '' },

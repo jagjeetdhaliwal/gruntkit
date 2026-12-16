@@ -152,7 +152,7 @@ export const pdfRotate: Engine = {
   outputsFiles: true,
   params: {
     input: inputPdf,
-    angle: { type: 'enum', values: ['90', '180', '270'], description: 'Clockwise rotation in degrees, added to each page\'s current rotation.', default: '90' },
+    angle: { type: 'enum', values: ['90', '180', '270'], description: 'Clockwise rotation in degrees, added to each page\'s current rotation.', default: '90', valueLabels: { 90: '90° clockwise', 180: '180°', 270: '270° clockwise (90° anticlockwise)' } },
     pages: { type: 'string', description: 'Pages to rotate, such as "1-3,5"; empty means every page.', default: '' },
   },
   async run({ input, angle, pages }) {

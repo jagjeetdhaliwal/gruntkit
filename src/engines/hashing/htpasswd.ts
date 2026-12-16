@@ -65,7 +65,7 @@ export const htpasswd: Engine = {
   params: {
     username: { type: 'string', description: 'The user name. It may not contain a colon or a line break.', required: true },
     password: { type: 'string', description: 'The password. It is hashed where the tool runs and is not stored or sent anywhere. For bcrypt it may be at most 72 bytes as UTF-8, since bcrypt ignores the rest.', required: true, secret: true },
-    algorithm: { type: 'enum', values: ['bcrypt', 'apr1', 'sha1'], description: 'bcrypt (htpasswd -B, recommended), apr1 (Apache MD5, htpasswd -m) or sha1 ({SHA}, unsalted, htpasswd -s; avoid).', default: 'bcrypt' },
+    algorithm: { type: 'enum', values: ['bcrypt', 'apr1', 'sha1'], description: 'bcrypt (htpasswd -B, recommended), apr1 (Apache MD5, htpasswd -m) or sha1 ({SHA}, unsalted, htpasswd -s; avoid).', default: 'bcrypt', valueLabels: { bcrypt: 'bcrypt (recommended)', apr1: 'apr1 (Apache MD5)', sha1: 'SHA-1 (unsalted, avoid)' } },
     cost: { type: 'number', description: 'bcrypt cost (4-17): each step doubles the work. htpasswd uses 5 by default; 10 or more is better.', default: 10 },
     salt: { type: 'string', description: 'Salt to use instead of a random one, to reproduce a hash: 22 characters for bcrypt, up to 8 for apr1.', default: '' },
     verify: { type: 'string', description: 'An existing .htpasswd line or hash: the tool then checks the password against it instead of making a new one.', default: '' },

@@ -219,7 +219,8 @@ test('a value in an example reads as the form shows it', () => {
   assert.equal(exampleValue(''), '(empty)');
   assert.equal(exampleValue(12.5), '12.5');
   assert.equal(exampleValue('bold', { type: 'enum', valueLabels: { bold: 'Bold (𝐀𝐛𝐜)' } }), 'Bold (𝐀𝐛𝐜)');
-  assert.equal(exampleValue('bold', { type: 'enum' }), 'bold');
+  assert.equal(exampleValue('top-left', { type: 'enum' }), 'Top left', 'a choice with no label of its own reads as words');
+  assert.equal(exampleValue('flex-start', { type: 'enum', asWritten: true }), 'flex-start');
   assert.equal(exampleValue('bold', { type: 'string', valueLabels: { bold: 'Bold' } }), 'bold', 'only a list has labels for its values');
   assert.equal(capitalFirst('iPhone sizes'), 'iPhone sizes');
   assert.equal(capitalFirst('counts words'), 'Counts words');

@@ -1,5 +1,6 @@
 // Training numbers: heart-rate zones, VO2 max field tests, one-rep max, powerlifting scores,
 // calories burned by MET, steps to distance, race-time prediction and cycling power.
+import { capitalised, labelWith } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { assertFiniteResult, finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 
@@ -75,7 +76,7 @@ export const heartRateZones: Engine = {
     age: optNum('Age in years, to estimate maximum heart rate.'),
     maxHr: optNum('Your measured maximum heart rate, if you know it (better than any formula).'),
     restingHr: optNum('Resting heart rate, taken on waking; switches to the Karvonen (heart-rate reserve) method.'),
-    formula: { type: 'enum', values: ['tanaka', 'fox', 'gulati'], default: 'tanaka', description: 'Maximum from age: tanaka 208 − 0.7 × age (2001), fox 220 − age, gulati 206 − 0.88 × age (for women, 2010).' },
+    formula: { type: 'enum', values: ['tanaka', 'fox', 'gulati'], default: 'tanaka', description: 'Maximum from age: tanaka 208 − 0.7 × age (2001), fox 220 − age, gulati 206 − 0.88 × age (for women, 2010).', valueLabels: { tanaka: 'Tanaka (208 − 0.7 × age)', fox: 'Fox (220 − age)', gulati: 'Gulati (206 − 0.88 × age, women)' }, hint: 'How the maximum heart rate is worked out from age.' },
   },
   run({ age, maxHr, restingHr, formula }) {
     let max: number;
@@ -397,7 +398,7 @@ export const caloriesBurned: Engine = {
     covers: (args) => args.unit === 'kg',
   },
   params: {
-    activity: { type: 'enum', values: Object.keys(ACTIVITIES), default: 'walking', description: 'The activity; each has a MET value from the Compendium of Physical Activities.' },
+    activity: { type: 'enum', values: Object.keys(ACTIVITIES), default: 'walking', description: 'The activity; each has a MET value from the Compendium of Physical Activities.', valueLabels: Object.fromEntries(Object.entries(ACTIVITIES).map(([key, [, name]]) => [key, capitalised(name)])) },
     minutes: num('How long, in minutes.'),
     weight: num('Body weight.'),
     unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
@@ -470,7 +471,7 @@ export const stepsToDistance: Engine = {
     sex: { type: 'enum', values: ['male', 'female'], default: 'female', description: 'Step length is about 0.415 × height for men and 0.413 × height for women.' },
     stepLength: optNum('Or your measured step length in cm, instead of height.'),
     weight: optNum('Body weight in kg, for calories.'),
-    pace: { type: 'enum', values: Object.keys(WALK), default: 'moderate', description: 'Walking pace: slow 3.2 km/h, moderate 4.8 km/h, brisk 5.6 km/h.' },
+    pace: { type: 'enum', values: Object.keys(WALK), default: 'moderate', description: 'Walking pace: slow 3.2 km/h, moderate 4.8 km/h, brisk 5.6 km/h.', valueLabels: Object.fromEntries(Object.entries(WALK).map(([key, [kmh]]) => [key, labelWith(key, `${kmh} km/h`)])), hint: 'Walking pace.' },
   },
   run({ steps, height, heightUnit, sex, stepLength, weight, pace }) {
     need(Number.isInteger(steps) && steps >= 1 && steps <= 1e6, '"steps" must be a whole number from 1 to 1,000,000');

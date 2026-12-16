@@ -1,3 +1,4 @@
+import { CASE_STYLE_LABELS } from '../value-labels.ts';
 import { ToolError, type Engine } from '../registry.ts';
 import { capitalise, caseWords, graphemeCount, isProse, titleProse } from './text/shared.ts';
 
@@ -27,7 +28,7 @@ export const textCase: Engine = {
   id: 'text-case',
   params: {
     input: { type: 'text', description: 'The text to convert.', required: true },
-    to: { type: 'enum', values: styles, description: 'Target style: lower (hello world), upper (HELLO WORLD), title (Hello World), camel (helloWorld), pascal (HelloWorld), snake (hello_world), kebab (hello-world) or constant (HELLO_WORLD).', required: true },
+    to: { type: 'enum', values: styles, description: 'Target style: lower (hello world), upper (HELLO WORLD), title (Hello World), camel (helloWorld), pascal (HelloWorld), snake (hello_world), kebab (hello-world) or constant (HELLO_WORLD).', required: true, valueLabels: CASE_STYLE_LABELS },
   },
   run({ input, to }) {
     if (to === 'lower') return { text: input.toLowerCase() };

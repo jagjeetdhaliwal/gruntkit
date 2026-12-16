@@ -1,3 +1,4 @@
+import { CASE_STYLE_LABELS } from '../../value-labels.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { splitName, wholeNumber } from './util.ts';
 import { checkRegexTime, userRegExp } from '../patterns.ts';
@@ -47,6 +48,8 @@ function nameParts(name: string): [dots: string, stem: string, extension: string
   return [dots, ...splitName(rest)];
 }
 
+const RENAME_CASES = ['lower', 'upper', 'title', 'kebab', 'snake', 'camel', 'pascal'] as const;
+
 export const batchRename: Engine = {
   id: 'batch-rename',
   outputsFiles: true,
@@ -60,7 +63,7 @@ export const batchRename: Engine = {
     replace: { type: 'string', description: 'For mode replace: the replacement; with regex, $1 refers to a capture group.', default: '' },
     regex: { type: 'boolean', description: 'For mode replace: treat find as a JavaScript regular expression.', default: false },
     ignoreCase: { type: 'boolean', description: 'For mode replace: match without regard to letter case.', default: false },
-    case: { type: 'enum', values: ['lower', 'upper', 'title', 'kebab', 'snake', 'camel', 'pascal'], description: 'For mode case: the style applied to the name (extension excluded).', default: 'lower' },
+    case: { type: 'enum', values: RENAME_CASES, description: 'For mode case: the style applied to the name (extension excluded).', default: 'lower', valueLabels: Object.fromEntries(RENAME_CASES.map((style) => [style, CASE_STYLE_LABELS[style]])) },
     extension: { type: 'enum', values: ['keep', 'lower', 'upper'], description: 'What to do with the extension.', default: 'keep' },
   },
   async run(args, platform) {

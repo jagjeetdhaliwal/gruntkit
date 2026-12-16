@@ -394,7 +394,7 @@ export const audioConvert: Engine = {
     input: inputParam,
     ...audioOutParams,
     sampleRate: { type: 'number', default: 0, description: `Output sample rate in Hz, or 0 to keep the input's. WAV and FLAC take ${RATES.join(', ')}; MP3 ${FORMAT_RATES.mp3!.join(', ')}; M4A up to 96000; Ogg Opus ${FORMAT_RATES.ogg!.join(', ')}.` },
-    channels: { type: 'enum', values: ['keep', '1', '2'], default: 'keep', description: 'Channel count: keep, 1 (mono mix) or 2 (stereo).' },
+    channels: { type: 'enum', values: ['keep', '1', '2'], default: 'keep', description: 'Channel count: keep, 1 (mono mix) or 2 (stereo).', valueLabels: { keep: 'Keep', 1: '1 (mono)', 2: '2 (stereo)' } },
   },
   async run(args, platform) {
     const src = await load(platform, args.input);
@@ -595,7 +595,7 @@ export const audioSpectrogram: Engine = {
     input: inputParam,
     width: { type: 'number', default: 1024, description: 'Image width in pixels, the time axis (64 to 4000).' },
     height: { type: 'number', default: 512, description: 'Image height in pixels, the frequency axis from 0 Hz at the bottom to half the sample rate at the top (32 to 2000).' },
-    scale: { type: 'enum', values: ['log', 'sqrt', 'lin'], default: 'log', description: 'How loudness maps to brightness: log (dB, shows quiet detail), sqrt or lin.' },
+    scale: { type: 'enum', values: ['log', 'sqrt', 'lin'], default: 'log', description: 'How loudness maps to brightness: log (dB, shows quiet detail), sqrt or lin.', valueLabels: { log: 'Logarithmic (dB)', sqrt: 'Square root', lin: 'Linear' } },
   },
   async run(args, platform) {
     const src = await load(platform, args.input);

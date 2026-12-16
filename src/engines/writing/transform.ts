@@ -1,6 +1,7 @@
 // Small text transformations: invisible characters, repeating, reversing, line
 // prefixes, wrapping, columns, filtering, chunking, and removing punctuation,
 // accents or Unicode differences.
+import { capitalised } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { graphemes, joinLines, splitLines, stripAccents } from '../text/shared.ts';
 import { maxOf } from '../extremes.ts';
@@ -30,7 +31,7 @@ export const INVISIBLE: Record<string, { char: string; name: string; note: strin
 export const invisibleText: Engine = {
   id: 'invisible-text',
   params: {
-    kind: { type: 'enum', values: Object.keys(INVISIBLE), description: 'Which blank character to use. Apps differ in which ones they accept, so try another if one is rejected.', default: 'hangul-filler' },
+    kind: { type: 'enum', values: Object.keys(INVISIBLE), description: 'Which blank character to use. Apps differ in which ones they accept, so try another if one is rejected.', default: 'hangul-filler', valueLabels: Object.fromEntries(Object.entries(INVISIBLE).map(([key, { char, name }]) => [key, `${capitalised(name)} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`])) },
     count: { type: 'number', description: 'How many characters, 1 to 10000.', default: 1 },
   },
   run({ kind, count }) {
@@ -437,7 +438,7 @@ export const palindromeCheck: Engine = {
   id: 'palindrome-check',
   params: {
     input: { type: 'text', description: 'The word, phrase or number to check.', required: true },
-    ignore: { type: 'enum', values: ['punctuation-spaces-case', 'case', 'nothing'], description: 'What to ignore when comparing: by default spaces, punctuation, accents and case, so "Never odd or even" counts.', default: 'punctuation-spaces-case' },
+    ignore: { type: 'enum', values: ['punctuation-spaces-case', 'case', 'nothing'], description: 'What to ignore when comparing: by default spaces, punctuation, accents and case, so "Never odd or even" counts.', default: 'punctuation-spaces-case', valueLabels: { 'punctuation-spaces-case': 'Spaces, punctuation, accents and case', case: 'Case only', nothing: 'Nothing' } },
     perLine: { type: 'boolean', description: 'Check each line on its own.', default: false },
   },
   run({ input, ignore, perLine }) {

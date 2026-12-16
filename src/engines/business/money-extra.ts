@@ -29,8 +29,8 @@ export const stampDuty: Engine = {
   id: 'uk-stamp-duty',
   params: {
     price: numParam('The purchase price in pounds.'),
-    nation: { type: 'enum', values: ['england-ni', 'scotland', 'wales'], default: 'england-ni', description: 'Where the property is: England or Northern Ireland (SDLT), Scotland (LBTT) or Wales (LTT).' },
-    buyer: { type: 'enum', values: ['home-mover', 'first-time', 'additional-home'], default: 'home-mover', description: 'home-mover: your only home; first-time: you have never owned a home anywhere; additional-home: you will own more than one (buy-to-let, second home).' },
+    nation: { type: 'enum', values: ['england-ni', 'scotland', 'wales'], default: 'england-ni', description: 'Where the property is: England or Northern Ireland (SDLT), Scotland (LBTT) or Wales (LTT).', valueLabels: { 'england-ni': 'England or Northern Ireland' } },
+    buyer: { type: 'enum', values: ['home-mover', 'first-time', 'additional-home'], default: 'home-mover', description: 'home-mover: your only home; first-time: you have never owned a home anywhere; additional-home: you will own more than one (buy-to-let, second home).', valueLabels: { 'home-mover': 'Home mover', 'first-time': 'First-time buyer', 'additional-home': 'Additional home' } },
     nonResident: { type: 'boolean', default: false, description: 'England and Northern Ireland only: the buyer is not UK resident (2% surcharge).' },
     propertyType: { type: 'enum', values: ['residential', 'non-residential'], default: 'residential', description: 'England and Northern Ireland only: non-residential or mixed-use property has its own rates.' },
   },

@@ -12,6 +12,7 @@
 // parts of a link (a name, then its id or a blurb) have a space between them. Each such link is a flex box,
 // where a space on its own is not drawn, so the layout is as it was and the text reads "Merge PDFs pdf-merge".
 import type { Need } from '../../src/needs.ts';
+import { valueLabel } from '../../src/value-labels.ts';
 import type { Args, ConversionStep, Formula, PageTable, Param, UnitRelation, UnitWords } from '../../src/registry.ts';
 
 /** A page the site can show: a tool, a browser app, or another name for one of them. */
@@ -454,11 +455,11 @@ export const ONE_POSSIBLE_RESULT = 'One possible result: this tool uses random n
 export const chanceNoteHtml = (chance: boolean | undefined): string => (chance ? `<p class="result-note">${esc(ONE_POSSIBLE_RESULT)}</p>` : '');
 
 /** How a value an example sets reads beside its field's label: a tick box as the form shows it, an empty text said in words. */
-export const exampleValue = (value: unknown, param?: Pick<Param, 'type' | 'valueLabels'>): string => {
+export const exampleValue = (value: unknown, param?: Pick<Param, 'type' | 'valueLabels' | 'asWritten'>): string => {
   if (typeof value === 'boolean') return value ? 'ticked' : 'unticked';
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   if (text === '') return '(empty)';
-  return param?.type === 'enum' ? param.valueLabels?.[text] ?? text : text;
+  return param?.type === 'enum' ? valueLabel(text, param) : text;
 };
 
 /** What a worked example carries beside its command and output: its title, what went in, and the files that came out. */

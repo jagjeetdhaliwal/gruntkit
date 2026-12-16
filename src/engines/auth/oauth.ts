@@ -102,7 +102,7 @@ export const oauthUrl: Engine = {
     clientId: { type: 'string', description: 'client_id.', default: '' },
     redirectUri: { type: 'string', description: 'redirect_uri.', default: '' },
     scope: { type: 'string', description: 'scope, space-separated, such as "openid email profile".', default: '' },
-    responseType: { type: 'enum', values: ['code', 'token', 'id_token', 'code id_token', 'id_token token'], description: 'response_type. code is the authorisation code flow, the one to use.', default: 'code' },
+    responseType: { type: 'enum', values: ['code', 'token', 'id_token', 'code id_token', 'id_token token'], description: 'response_type. code is the authorisation code flow, the one to use.', default: 'code', asWritten: true },
     state: { type: 'string', description: 'state. Empty makes a random one (128 bits).', default: '' },
     codeChallenge: { type: 'string', description: 'PKCE code_challenge (from pkce-generator); code_challenge_method is then S256.', default: '' },
     nonce: { type: 'string', description: 'OpenID Connect nonce.', default: '' },

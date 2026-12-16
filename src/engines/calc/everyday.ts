@@ -1,3 +1,4 @@
+import { labelWith } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { impossibleDate } from '../iso-date.ts';
 import { bigOut, clean, gcdBig, money, need, nonNegative, num, optNum, out, parseNumber, plainDecimal, positive, rounded, scaleDecimals, sharesText, splitCents } from './util.ts';
@@ -204,8 +205,7 @@ export const calories: Engine = {
     age: num('Age in years.'),
     activity: {
       type: 'enum', values: Object.keys(ACTIVITY), default: 'sedentary',
-      description: 'Activity level: sedentary 1.2, light 1.375, moderate 1.55, active 1.725, very-active 1.9.',
-    },
+      description: 'Activity level: sedentary 1.2, light 1.375, moderate 1.55, active 1.725, very-active 1.9.', valueLabels: Object.fromEntries(Object.entries(ACTIVITY).map(([key, factor]) => [key, labelWith(key, `× ${factor}`)])), hint: 'How active you are; the number is what the resting energy is multiplied by.' },
     goalKgPerWeek: { type: 'number', description: 'Weight change you aim for, in kg a week: negative to lose (-0.5 is a common pace), positive to gain. Gives a daily calorie target at about 7,700 kcal per kg.' },
   },
   run({ sex, weightKg, heightCm, age: years, activity, goalKgPerWeek }) {

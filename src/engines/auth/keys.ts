@@ -293,7 +293,7 @@ export const pemJwk: Engine = {
   params: {
     input: { type: 'text', description: 'A PEM key (PUBLIC KEY, PRIVATE KEY, RSA PRIVATE KEY, EC PRIVATE KEY or a CERTIFICATE), or a JWK or JWK Set as JSON. The direction is detected. It is read where the tool runs and is not stored or sent anywhere.', required: true, secret: true },
     kid: { type: 'boolean', description: 'PEM to JWK: add "kid", the key\'s RFC 7638 SHA-256 thumbprint.', default: true },
-    use: { type: 'enum', values: ['none', 'sig', 'enc'], description: 'PEM to JWK: the "use" member to add, if any.', default: 'none' },
+    use: { type: 'enum', values: ['none', 'sig', 'enc'], description: 'PEM to JWK: the "use" member to add, if any.', default: 'none', valueLabels: { sig: 'sig (signing)', enc: 'enc (encryption)' } },
     alg: { type: 'string', description: 'PEM to JWK: an optional "alg" member, such as RS256, ES256 or EdDSA.', default: '' },
   },
   async run({ input, kid, use, alg }) {

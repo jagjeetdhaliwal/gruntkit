@@ -315,7 +315,7 @@ export const pdfToImages: Engine = {
     dpi: dpiParam(150, 'Resolution'),
     quality: { type: 'number', description: 'Encoder quality 1-100 for JPEG and WebP; ignored for PNG, which is lossless.', default: 90 },
     background: { type: 'string', description: 'Hex colour painted behind the page, or "transparent" (PNG and WebP only) to keep areas the page does not paint see-through.', default: '#ffffff' },
-    bundle: { type: 'enum', values: ['none', 'zip', 'cbz'], description: 'Return the images as separate files, or packed into one ZIP archive, or into a CBZ comic book archive (a ZIP that comic readers open as a book, pages in order).', default: 'none' },
+    bundle: { type: 'enum', values: ['none', 'zip', 'cbz'], description: 'Return the images as separate files, or packed into one ZIP archive, or into a CBZ comic book archive (a ZIP that comic readers open as a book, pages in order).', default: 'none', valueLabels: { none: 'Separate files', zip: 'One ZIP', cbz: 'One CBZ (comic book)' } },
   },
   async run({ input, format, pages, dpi, quality, background, bundle }, platform) {
     const file = input as FileData;

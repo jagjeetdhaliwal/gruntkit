@@ -1,5 +1,5 @@
 import { StandardFonts } from 'pdf-lib';
-import { ECC_LEVELS, encodeQr, type EccLevel, type QrSymbol } from '../design/qr.ts';
+import { ECC_LABELS, ECC_LEVELS, encodeQr, type EccLevel, type QrSymbol } from '../design/qr.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { addContent, cm, displayMatrix, num } from './geometry.ts';
 import { assertWinAnsi, checkNumber, inputPdf, loadPdf, pageSet, pageView, parseColor, pdfResult, plural, stem } from './util.ts';
@@ -34,7 +34,7 @@ export const pdfAddQr: Engine = {
     size: { type: 'number', description: 'Width of the code in points (1/72 inch), quiet zone included; 72 is one inch.', default: 72 },
     margin: { type: 'number', description: 'Distance from the page edges in points.', default: 24 },
     pages: { type: 'string', description: 'Pages to stamp, 1-based, such as "1" or "2-"; empty means every page.', default: '' },
-    level: { type: 'enum', values: ECC_LEVELS, description: 'Error correction: L 7%, M 15%, Q 25%, H 30% of the code can be damaged and still scan.', default: 'M' },
+    level: { type: 'enum', values: ECC_LEVELS, description: 'Error correction: L 7%, M 15%, Q 25%, H 30% of the code can be damaged and still scan.', default: 'M', valueLabels: ECC_LABELS, hint: 'How much of the code can be damaged and still scan.' },
     caption: { type: 'string', description: 'Optional line of text under the code, with {n} and {total} as above.', default: '' },
     color: { type: 'string', description: 'Colour of the dark squares, as hex. Keep it dark on a light background so phones can read it.', default: '#000000' },
   },

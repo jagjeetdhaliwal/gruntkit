@@ -158,7 +158,7 @@ export const pdfDateStamp: Engine = {
   params: {
     input: inputPdf,
     date: { type: 'string', description: 'The date to stamp, as YYYY-MM-DD. The tool never reads the clock.', required: true },
-    format: { type: 'enum', values: DATE_FORMATS, description: 'iso 2026-03-09, long "9 March 2026", long-us "March 9, 2026", dmy 09/03/2026, mdy 03/09/2026.', default: 'iso' },
+    format: { type: 'enum', values: DATE_FORMATS, description: 'iso 2026-03-09, long "9 March 2026", long-us "March 9, 2026", dmy 09/03/2026, mdy 03/09/2026.', default: 'iso', valueLabels: Object.fromEntries(DATE_FORMATS.map((format) => [format, format === 'iso' ? `ISO (${formatDate('2026-03-09', format)})` : formatDate('2026-03-09', format)])), hint: 'How the date is written.' },
     prefix: { type: 'string', description: 'Text placed before the date, such as "Received: ".', default: '' },
     position: { type: 'enum', values: POSITIONS, description: 'Where on the page.', default: 'top-right' },
     ...style,

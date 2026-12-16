@@ -1,6 +1,7 @@
 // Building and DIY quantities: flooring, mulch and gravel, roofing, roof pitch, drywall,
 // wallpaper, bricks, fences, decks, stairs and board feet. Every answer is plain geometry
 // plus a waste allowance; the notes say what each one assumes.
+import { capitalised } from '../../value-labels.ts';
 import type { Engine, ToolResult } from '../../registry.ts';
 import { need, nonNegative, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
 import { cents, moneyOut } from '../money/fixed.ts';
@@ -341,7 +342,7 @@ export const drywall: Engine = {
     includeCeiling: { type: 'boolean', default: false, description: 'Board the ceiling too (room sizes only).' },
     doors: num('Doors to leave out, each taken as 1.9 m² (20 ft²).', 0),
     windows: num('Windows to leave out, each taken as 1.5 m² (15 ft²).', 0),
-    sheet: { type: 'enum', values: Object.keys(SHEETS), default: '4x8', description: 'Sheet size: 4x8, 4x10 or 4x12 feet, or 1200x2400, 1200x2700 or 1200x3000 mm.' },
+    sheet: { type: 'enum', values: Object.keys(SHEETS), default: '4x8', description: 'Sheet size: 4x8, 4x10 or 4x12 feet, or 1200x2400, 1200x2700 or 1200x3000 mm.', valueLabels: Object.fromEntries(Object.entries(SHEETS).map(([key, [width, height, metric]]) => [key, metric ? `${Math.round(width * 1000)} × ${Math.round(height * 1000)} mm` : `${width} × ${height} ft`])), hint: 'Sheet size.' },
     wastePercent: num('Extra for cuts, in percent.', 10),
   },
   run({ units: system, roomLength, roomWidth, wallHeight, wallArea, includeCeiling, doors, windows, sheet, wastePercent }) {
@@ -497,7 +498,7 @@ export const bricks: Engine = {
     units: { ...units, description: 'metric: wall in metres; imperial: wall in feet.' },
     wallLength: num('Wall length (m or ft).'),
     wallHeight: num('Wall height (m or ft).'),
-    unit: { type: 'enum', values: Object.keys(UNITS_MM), default: 'uk-brick', description: 'Brick or block size: uk-brick (215 × 65 mm face), us-modular-brick, us-standard-brick, block-440x215 or cmu-8x8x16.' },
+    unit: { type: 'enum', values: Object.keys(UNITS_MM), default: 'uk-brick', description: 'Brick or block size: uk-brick (215 × 65 mm face), us-modular-brick, us-standard-brick, block-440x215 or cmu-8x8x16.', valueLabels: Object.fromEntries(Object.entries(UNITS_MM).map(([key, { label }]) => [key, capitalised(label)])), hint: 'Brick or block size.' },
     leaves: num('Thickness in bricks: 1 for a single skin (half-brick wall), 2 for a double (one-brick) wall.', 1),
     openingsArea: num('Area of doors and windows to leave out (m² or ft²).', 0),
     wastePercent: num('Extra for breakage and cuts, in percent.', 5),

@@ -140,7 +140,7 @@ export const collage: Engine = {
     gap: { type: 'number', description: 'Space between photos in pixels (0-500).', default: 10 },
     border: { type: 'number', description: 'Margin around the outside in pixels (0-500), in the background colour.', default: 10 },
     background: { type: 'string', description: 'Colour of the gaps and border as hex, rgb() or hsl(), or "transparent".', default: '#ffffff' },
-    fit: { type: 'enum', values: ['cover', 'contain'], description: 'cover fills each cell and trims the overflow from the photo\'s centre; contain shows each whole photo inside its cell.', default: 'cover' },
+    fit: { type: 'enum', values: ['cover', 'contain'], description: 'cover fills each cell and trims the overflow from the photo\'s centre; contain shows each whole photo inside its cell.', default: 'cover', valueLabels: { cover: 'Cover (fill each cell)', contain: 'Contain (whole photo in its cell)' } },
     ...PNG_OUTPUT_PARAMS,
     format: { ...PNG_OUTPUT_PARAMS.format, default: 'jpeg' },
   },

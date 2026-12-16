@@ -59,7 +59,7 @@ const resizeEngines = both({
     width: { type: 'number', description: 'Target width in pixels; with no height, the height follows the aspect ratio' },
     height: { type: 'number', description: 'Target height in pixels; with no width, the width follows the aspect ratio' },
     percent: { type: 'number', description: 'Scale by this percentage instead of giving width or height (50 halves both sides)' },
-    fit: { type: 'enum', values: ['contain', 'cover', 'stretch'], default: 'contain', description: 'When both width and height are given: contain fits inside the box keeping the aspect ratio, cover fills the box and crops the overflow from the centre, stretch ignores the aspect ratio' },
+    fit: { type: 'enum', values: ['contain', 'cover', 'stretch'], default: 'contain', description: 'When both width and height are given: contain fits inside the box keeping the aspect ratio, cover fills the box and crops the overflow from the centre, stretch ignores the aspect ratio', valueLabels: { contain: 'Contain (fit inside, keep the shape)', cover: 'Cover (fill, crop the edges)', stretch: 'Stretch (ignore the shape)' } },
     upscale: { type: 'boolean', default: false, description: 'Allow enlarging; when false an image is never made larger than its source' },
   },
   run(image, args, graphics) {

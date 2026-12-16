@@ -117,7 +117,7 @@ export const imageExport: Engine = {
   params: {
     input: { type: 'file', required: true, accept: ['image/*'], description: 'Image file (PNG, JPEG, WebP, AVIF, GIF first frame, BMP)' },
     format: { type: 'enum', values: ['bmp', 'tga'], required: true, description: 'bmp: Windows bitmap; tga: 32-bit Truevision TGA with alpha' },
-    bits: { type: 'enum', values: ['auto', '24', '32'], default: 'auto', description: 'BMP only: 24-bit (no transparency, read everywhere) or 32-bit with an alpha mask; auto picks 24 when every pixel is opaque' },
+    bits: { type: 'enum', values: ['auto', '24', '32'], default: 'auto', description: 'BMP only: 24-bit (no transparency, read everywhere) or 32-bit with an alpha mask; auto picks 24 when every pixel is opaque', valueLabels: { auto: 'Auto', 24: '24-bit', 32: '32-bit (with transparency)' } },
     rle: { type: 'boolean', default: false, description: 'TGA only: run-length encode the pixels (smaller for flat colours; a few old readers cannot open it)' },
   },
   async run(args, platform) {

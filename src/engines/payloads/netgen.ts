@@ -35,7 +35,7 @@ export const macAddress: Engine = {
     count: { type: 'number', description: 'When generating: how many (1-1000).', default: 5 },
     kind: { type: 'enum', values: ['local', 'universal', 'any'], description: 'When generating: local sets the locally administered bit (safe for test networks and VMs); universal leaves it clear, as vendor addresses have it; any leaves both flag bits random. All but any are unicast.', default: 'local' },
     prefix: { type: 'string', description: 'When generating: fixed leading bytes in hex, such as an OUI (00:1A:2B); the rest is random. Overrides kind.', default: '' },
-    format: { type: 'enum', values: MAC_STYLES, description: 'colon (00:1a:2b:...), hyphen (Windows), dot (Cisco 001a.2b3c.4d5e) or none.', default: 'colon' },
+    format: { type: 'enum', values: MAC_STYLES, description: 'colon (00:1a:2b:...), hyphen (Windows), dot (Cisco 001a.2b3c.4d5e) or none.', default: 'colon', valueLabels: { colon: 'Colon (00:1a:2b:…)', hyphen: 'Hyphen (Windows)', dot: 'Dot (Cisco)', none: 'None' } },
     uppercase: { type: 'boolean', description: 'Write hex digits in upper case.', default: false },
     seed: { type: 'string', description: 'Any text: the same seed gives the same addresses. Empty uses the secure random generator.', default: '' },
   },
@@ -156,7 +156,7 @@ const inBlock = (value: bigint, block: Block) => value >= block.start && value <
 export const randomIp: Engine = {
   id: 'random-ip',
   params: {
-    version: { type: 'enum', values: ['4', '6'], description: 'IPv4 or IPv6.', default: '4' },
+    version: { type: 'enum', values: ['4', '6'], description: 'IPv4 or IPv6.', default: '4', valueLabels: { 4: 'IPv4', 6: 'IPv6' } },
     count: { type: 'number', description: 'How many addresses (1-1000).', default: 5 },
     kind: { type: 'enum', values: ['public', 'private', 'documentation', 'any'], description: 'public leaves out every special-purpose range (private, loopback, multicast, documentation...); private draws from 10/8, 172.16/12 and 192.168/16, or fc00::/7; documentation from the ranges set aside for examples (192.0.2.0/24 and friends, 2001:db8::/32). Ignored when a range is given.', default: 'public' },
     range: { type: 'string', description: 'Draw only from this CIDR block instead, such as 10.20.0.0/16 or 2001:db8:1::/48; the IP version follows the block. In an IPv4 block of more than 2 addresses, the network and broadcast addresses are left out.', default: '' },

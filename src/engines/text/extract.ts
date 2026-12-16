@@ -88,7 +88,7 @@ export const extractNumbers: Engine = {
   id: 'extract-numbers',
   params: {
     input: { type: 'text', description: 'The text to search.', required: true },
-    decimal: { type: 'enum', values: ['dot', 'comma'], description: 'The decimal mark: dot (1,234.56) or comma (1.234,56 or 1 234,56, as in much of Europe).', default: 'dot' },
+    decimal: { type: 'enum', values: ['dot', 'comma'], description: 'The decimal mark: dot (1,234.56) or comma (1.234,56 or 1 234,56, as in much of Europe).', default: 'dot', valueLabels: { dot: 'Dot (1,234.56)', comma: 'Comma (1.234,56)' } },
     thousands: { type: 'boolean', description: 'Read thousands separators between groups of three digits, so "1,234,567" is one number (with a decimal comma: "1.234.567" or "1 234 567").', default: false },
   },
   run({ input, thousands, decimal }) {

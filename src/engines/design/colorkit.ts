@@ -243,7 +243,7 @@ export const accessiblePairs: Engine = {
   id: 'accessible-pairs',
   params: {
     input: { type: 'text', description: 'Your palette: colours as hex, rgb(), hsl() or CSS names, one per line or separated by commas.', required: true },
-    level: { type: 'enum', values: Object.keys(LEVELS), description: 'Minimum WCAG 2 contrast: aa (4.5:1, body text), aa-large (3:1, large text and UI parts) or aaa (7:1).', default: 'aa' },
+    level: { type: 'enum', values: Object.keys(LEVELS), description: 'Minimum WCAG 2 contrast: aa (4.5:1, body text), aa-large (3:1, large text and UI parts) or aaa (7:1).', default: 'aa', valueLabels: { 'aa-large': `AA, large text (${LEVELS['aa-large']}:1)`, aa: `AA (${LEVELS.aa}:1)`, aaa: `AAA (${LEVELS.aaa}:1)` }, hint: 'Minimum WCAG 2 contrast: AA for body text, AA large text for large text and parts of the interface, or AAA.' },
     blackWhite: { type: 'boolean', description: 'Also try each colour with black and white text.', default: true },
   },
   run({ input, level, blackWhite }) {

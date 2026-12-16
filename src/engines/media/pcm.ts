@@ -68,7 +68,7 @@ export interface AudioOut {
 
 export const audioOutParams = {
   format: { type: 'enum', values: AUDIO_FORMATS, default: 'wav', description: 'Output format: wav (PCM), flac (lossless), mp3, m4a (AAC) or ogg (Opus).' },
-  bitDepth: { type: 'enum', values: BIT_DEPTHS, default: '16', description: 'Sample size for WAV (16, 24 or 32-bit float) and FLAC (16 or 24).' },
+  bitDepth: { type: 'enum', values: BIT_DEPTHS, default: '16', description: 'Sample size for WAV (16, 24 or 32-bit float) and FLAC (16 or 24).', valueLabels: { 16: '16-bit', 24: '24-bit', '32f': '32-bit float' } },
   kbps: { type: 'number', description: 'Bit rate in kbit/s for mp3 (32-320, default 192), m4a (32-320, default 160) and ogg (8-256, default 128).' },
 } as const;
 

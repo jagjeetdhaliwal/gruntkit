@@ -1,5 +1,6 @@
 // Pets: dog and cat ages in human years, how much to feed a dog, pet due dates and the
 // chocolate risk to a dog. Also a love calculator, which is only a joke.
+import { capitalised } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { dayNumber, formatDate, fromDayNumber } from '../convert/time-core.ts';
 import { readDay } from '../dates/common.ts';
@@ -137,7 +138,7 @@ export const dogFood: Engine = {
   params: {
     weight: num('The dog\'s weight (its target weight for weight loss).'),
     unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
-    stage: { type: 'enum', values: Object.keys(DOG_FACTOR), default: 'neutered-adult', description: 'Life stage and activity, which sets the multiple of the resting energy need: neutered adult 1.6, intact 1.8, inactive 1.2, weight loss 1.0, puppy under 4 months 3.0, older puppy 2.0, light work 2.0, heavy work 5.0.' },
+    stage: { type: 'enum', values: Object.keys(DOG_FACTOR), default: 'neutered-adult', description: 'Life stage and activity, which sets the multiple of the resting energy need: neutered adult 1.6, intact 1.8, inactive 1.2, weight loss 1.0, puppy under 4 months 3.0, older puppy 2.0, light work 2.0, heavy work 5.0.', valueLabels: Object.fromEntries(Object.entries(DOG_FACTOR).map(([key, [factor, name]]) => [key, `${capitalised(name)}, × ${factor}`])), hint: 'Life stage and activity; the number is the multiple of the resting energy need.' },
     kcalPerKg: optNum('Energy in the food, kcal per kg, from the bag (kcal/kg ME); gives grams a day.'),
     kcalPerCup: optNum('Or kcal per cup (8 fl oz measuring cup), from the bag; gives cups a day.'),
     treatsPercent: num('Share of the calories given as treats, in percent; 10 at most is the usual advice.', 10),

@@ -928,9 +928,9 @@ export const binaryCalculator: Engine = {
   id: 'calc-binary',
   params: {
     a: { type: 'string', required: true, description: 'First number, in the chosen base; a 0b, 0o or 0x prefix overrides it.' },
-    operation: { type: 'enum', values: BIN_OPS, default: 'add', description: 'Arithmetic (add, subtract, multiply, divide with remainder, modulo) or bitwise (and, or, xor, shift-left, shift-right, not).' },
+    operation: { type: 'enum', values: BIN_OPS, default: 'add', description: 'Arithmetic (add, subtract, multiply, divide with remainder, modulo) or bitwise (and, or, xor, shift-left, shift-right, not).', valueLabels: { and: 'AND', or: 'OR', xor: 'XOR', not: 'NOT', 'shift-left': 'Shift left (<<)', 'shift-right': 'Shift right (>>)' } },
     b: { type: 'string', default: '', description: 'Second number (for shifts, the number of places, in decimal); not used by not.' },
-    base: { type: 'enum', values: ['2', '8', '10', '16'], default: '2', description: 'Base the numbers are written in: 2 (binary), 8 (octal), 10 or 16 (hex).' },
+    base: { type: 'enum', values: ['2', '8', '10', '16'], default: '2', description: 'Base the numbers are written in: 2 (binary), 8 (octal), 10 or 16 (hex).', valueLabels: { 2: '2 (binary)', 8: '8 (octal)', 10: '10 (decimal)', 16: '16 (hex)' } },
     bits: { type: 'number', default: 8, description: 'Width for not, in bits (1 to 4096): not flips this many bits.' },
   },
   run({ a: aText, operation, b: bText, base: baseText, bits }) {

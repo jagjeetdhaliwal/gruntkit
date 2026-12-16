@@ -55,7 +55,7 @@ export const vigenere: Engine = {
     input: { type: 'text', description: 'The text to encode or decode.', required: true },
     key: { type: 'string', description: 'The key word; only its letters count, and case does not matter.', required: true },
     direction: { type: 'enum', values: ['encode', 'decode'], description: 'Encode or decode.', default: 'encode' },
-    variant: { type: 'enum', values: ['vigenere', 'autokey', 'beaufort', 'variant-beaufort'], description: 'vigenere: the key repeats. autokey: the key is followed by the plaintext itself. beaufort: letter = key - text (its own inverse). variant-beaufort: Vigenère with the directions swapped.', default: 'vigenere' },
+    variant: { type: 'enum', values: ['vigenere', 'autokey', 'beaufort', 'variant-beaufort'], description: 'vigenere: the key repeats. autokey: the key is followed by the plaintext itself. beaufort: letter = key - text (its own inverse). variant-beaufort: Vigenère with the directions swapped.', default: 'vigenere', valueLabels: { 'variant-beaufort': 'Variant Beaufort' } },
   },
   run({ input, key, direction, variant }) {
     const k = keyLetters(key);

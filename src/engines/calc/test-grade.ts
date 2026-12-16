@@ -46,7 +46,7 @@ export const testGrade: Engine = {
   params: {
     score: num('Points scored (or questions right).'),
     total: num('Points possible (or number of questions).', 100),
-    scale: { type: 'enum', values: Object.keys(SCALES), default: 'us-plus-minus', description: 'Letter scale: us-plus-minus (A+ 97, A 93, A- 90, B+ 87 ... F below 60), us (A 90, B 80, C 70, D 60), uk-gcse (an even 10-point split, 9 to 1, not an exam board\'s boundaries) or none.' },
+    scale: { type: 'enum', values: Object.keys(SCALES), default: 'us-plus-minus', description: 'Letter scale: us-plus-minus (A+ 97, A 93, A- 90, B+ 87 ... F below 60), us (A 90, B 80, C 70, D 60), uk-gcse (an even 10-point split, 9 to 1, not an exam board\'s boundaries) or none.', valueLabels: { 'us-plus-minus': 'US with + and −', us: `US (${SCALES.us!.filter(([, from]) => from > 0).map(([grade, from]) => `${grade} ${from}`).join(', ')})`, 'uk-gcse': 'UK GCSE (9 to 1)', none: 'None' } },
     table: { type: 'boolean', default: false, description: 'Also list every whole score from the total down to 0 with its percentage and grade (a grading chart).' },
   },
   run({ score, total, scale, table }) {

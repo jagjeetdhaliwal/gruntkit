@@ -4,6 +4,7 @@
 // video.ts, every filter option is a number formatted here or a fixed word; text
 // to show is drawn into a PNG here and laid over the video, so it never reaches
 // FFmpeg as text.
+import { labelWith } from '../../value-labels.ts';
 import { need, type Platform } from '../../platform.ts';
 import { ToolError, type Engine, type FileData } from '../../registry.ts';
 import { blank, roundedRect, wrapText } from '../compose/util.ts';
@@ -676,6 +677,9 @@ export const videoToWebp: Engine = {
 /** showwaves modes: its "line" draws a vertical stroke per sample (bars here); "p2p" joins the samples (a line). */
 const WAVE_STYLES: Record<string, string> = { filled: 'cline', line: 'p2p', dots: 'point', bars: 'line' };
 
+/** The frame of each audiogram shape, in pixels. */
+const AUDIOGRAM_SIZES = { square: [1080, 1080], portrait: [1080, 1920], landscape: [1920, 1080] } as const;
+
 export const audiogram: Engine = {
   id: 'audiogram',
   outputsFiles: true,
@@ -683,7 +687,7 @@ export const audiogram: Engine = {
     audio: MEDIA_PARAM('The sound: a podcast clip, a song or a voice note (or a video, whose soundtrack is used).', AUDIO_ACCEPT),
     image: { type: 'file', accept: IMAGE_ACCEPT, description: 'A background picture, such as cover art. Leave it out for a plain colour.' },
     title: { type: 'text', default: '', description: 'Text shown at the top, such as the episode name and a quote.' },
-    shape: { type: 'enum', values: ['square', 'portrait', 'landscape', 'custom'], default: 'square', description: 'square 1080 x 1080, portrait 1080 x 1920, landscape 1920 x 1080, or custom (width and height).' },
+    shape: { type: 'enum', values: ['square', 'portrait', 'landscape', 'custom'], default: 'square', description: 'square 1080 x 1080, portrait 1080 x 1920, landscape 1920 x 1080, or custom (width and height).', valueLabels: { ...Object.fromEntries(Object.entries(AUDIOGRAM_SIZES).map(([key, [width, height]]) => [key, labelWith(key, `${width} × ${height}`)])), custom: 'Custom size' }, hint: 'Video size in pixels, or custom (width and height).' },
     width: { type: 'number', default: 1080, description: 'For custom: width in pixels (64 to 3840, made even).' },
     height: { type: 'number', default: 1080, description: 'For custom: height in pixels (64 to 3840, made even).' },
     style: { type: 'enum', values: Object.keys(WAVE_STYLES), default: 'filled', description: 'How the waveform is drawn: filled, line, dots or bars.' },
@@ -700,8 +704,8 @@ export const audiogram: Engine = {
     const { start, end } = range(args.start, args.end, total);
     const length = end - start;
     if (length > 600) throw new ToolError(`An audiogram can be at most 10 minutes; this one would be ${num(round3(length))} s`);
-    const preset = ({ square: [1080, 1080], portrait: [1080, 1920], landscape: [1920, 1080] } as Record<string, [number, number]>)[args.shape];
-    const [w, h]: [number, number] = preset ?? [even(checkNumber(args.width, 64, 3840, 'width')), even(checkNumber(args.height, 64, 3840, 'height'))];
+    const preset = (AUDIOGRAM_SIZES as Record<string, readonly [number, number]>)[args.shape];
+    const [w, h]: readonly [number, number] = preset ?? [even(checkNumber(args.width, 64, 3840, 'width')), even(checkNumber(args.height, 64, 3840, 'height'))];
     const fps = checkNumber(args.fps, 10, 60, 'fps');
     const wave = hexColor(args.color, 'color');
     const back = hexColor(args.background, 'background');

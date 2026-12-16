@@ -9,6 +9,7 @@ import type { Alias } from '../../src/aliases.ts';
 import { unexpectedMessage } from '../../src/errors.ts';
 import { fieldCondition, fieldLabel, forPeople, humanName, refusalText } from './labels.ts';
 import { ParamError, UnsupportedError } from '../../src/errors.ts';
+import { valueLabel } from '../../src/value-labels.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY } from '../../src/heavy-tools.ts';
 import type { PageParts } from './built-page.ts';
@@ -55,7 +56,7 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
   if (preset === 'today' && declared.type === 'string') preset = localToday();
   const param: Param = preset === undefined ? declared : { ...declared, default: preset as Param['default'] };
   const id = `f-${key}`;
-  const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: forPeople(param.description, params, param.type === 'boolean') });
+  const hint = h('span', { className: 'hint', id: `${id}-hint`, textContent: forPeople(param.hint ?? param.description, params, param.type === 'boolean') });
   const labelText = fieldLabel(key, param);
   if (param.type === 'file') {
     const input = h('input', { type: 'file', id, multiple: param.multiple === true, accept: param.accept?.join(',') ?? '', required: param.required === true });
@@ -119,7 +120,7 @@ function field(key: string, declared: Param, preset: unknown, params: Record<str
     return { key, param, control: input, el: h('div', { className: 'field wide' }, h('label', { htmlFor: id, textContent: labelText }), input, toggle, hint), read };
   }
   let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: param.valueLabels?.[value] ?? (value === '' ? '(leave out)' : value), selected: value === param.default })));
+  if (param.type === 'enum') input = h('select', { id }, ...param.values!.map((value) => h('option', { value, textContent: valueLabel(value, param), selected: value === param.default })));
   // A text box shows its default, as a one-line field does, so the visitor sees what the tool will use.
   else if (param.type === 'text') input = h('textarea', { id, spellcheck: false, value: param.default === undefined ? '' : String(param.default) });
   else input = h('input', { id, type: param.type === 'number' ? 'number' : 'text', value: param.default === undefined ? '' : String(param.default) });

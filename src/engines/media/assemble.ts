@@ -25,6 +25,7 @@ export function hexColor(value: unknown, what: string): string {
 const blurRadius = (w: number, h: number) => Math.max(1, Math.min(Math.floor(Math.min(w, h) / 4), Math.round(Math.min(w, h) / 20)));
 
 export const FITS = ['blur', 'contain', 'cover'] as const;
+const FIT_LABELS = { blur: 'Blur (whole picture on a blurred copy)', contain: 'Contain (whole picture on the background)', cover: 'Cover (fill, trim the edges)' } as const;
 
 /**
  * Filters that turn one picture stream into exactly w x h: contain shows all of it on a colour,
@@ -94,7 +95,7 @@ export const audioToVideo: Engine = {
   params: {
     audio: MEDIA_PARAM('The sound: an MP3, WAV, M4A, FLAC, Ogg or other audio file (or a video, whose soundtrack is used).', AUDIO_ACCEPT),
     image: { type: 'file', accept: IMAGE_ACCEPT, description: 'A still picture to show for the whole length (PNG, JPEG, WebP, BMP or GIF). Leave it out for a plain colour.' },
-    fit: { type: 'enum', values: FITS, default: 'blur', description: 'How the picture fills the frame: blur (all of it, on a blurred copy of itself), contain (all of it, on the background colour) or cover (fills the frame, edges trimmed).' },
+    fit: { type: 'enum', values: FITS, default: 'blur', description: 'How the picture fills the frame: blur (all of it, on a blurred copy of itself), contain (all of it, on the background colour) or cover (fills the frame, edges trimmed).', valueLabels: FIT_LABELS },
     background: { type: 'string', default: '#000000', description: 'Colour as #rrggbb: the whole picture when there is no image, and the bars with fit contain.' },
     width: { type: 'number', default: 1280, description: 'Video width in pixels (16 to 3840, made even). With an image, 0 for both width and height keeps the image\'s own size.' },
     height: { type: 'number', default: 720, description: 'Video height in pixels (16 to 3840, made even).' },
@@ -191,7 +192,7 @@ export const slideshow: Engine = {
     audio: { type: 'file', accept: AUDIO_ACCEPT, description: 'Optional music or voice-over. Cut at the end of the slideshow with a short fade, or followed by silence when shorter.' },
     seconds: { type: 'number', default: 3, description: 'How long each picture is on screen, in seconds (0.5 to 60), counting its share of the crossfades.' },
     transition: { type: 'number', default: 0.5, description: 'Length of the crossfade between pictures in seconds (0 for a hard cut); less than seconds.' },
-    fit: { type: 'enum', values: FITS, default: 'contain', description: 'How each picture fills the frame: contain (all of it, on the background colour), blur (all of it, on a blurred copy) or cover (fills the frame, edges trimmed).' },
+    fit: { type: 'enum', values: FITS, default: 'contain', description: 'How each picture fills the frame: contain (all of it, on the background colour), blur (all of it, on a blurred copy) or cover (fills the frame, edges trimmed).', valueLabels: FIT_LABELS },
     background: { type: 'string', default: '#000000', description: 'Colour as #rrggbb behind pictures with fit contain.' },
     width: { type: 'number', default: 1280, description: 'Video width in pixels (16 to 3840, made even).' },
     height: { type: 'number', default: 720, description: 'Video height in pixels (16 to 3840, made even).' },

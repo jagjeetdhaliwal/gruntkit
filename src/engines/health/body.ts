@@ -1,6 +1,7 @@
 // Body and nutrition: blood glucose units, HbA1c, macros, protein, ideal weight, lean body
 // mass, waist measures, water and the money saved by quitting smoking. Each result names
 // its published formula; all are estimates for information, not medical advice.
+import { labelWith } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { dayNumber } from '../convert/time-core.ts';
 import { readDay } from '../dates/common.ts';
@@ -82,7 +83,7 @@ export const a1c: Engine = {
   },
   params: {
     value: num('The figure you have.'),
-    from: { type: 'enum', values: ['percent', 'mmol/mol', 'eag-mg/dL', 'eag-mmol/L'], default: 'percent', description: 'What "value" is: HbA1c in % (NGSP/DCCT) or mmol/mol (IFCC), or an estimated average glucose in mg/dL or mmol/L.' },
+    from: { type: 'enum', values: ['percent', 'mmol/mol', 'eag-mg/dL', 'eag-mmol/L'], default: 'percent', description: 'What "value" is: HbA1c in % (NGSP/DCCT) or mmol/mol (IFCC), or an estimated average glucose in mg/dL or mmol/L.', valueLabels: { percent: 'HbA1c in %', 'mmol/mol': 'HbA1c in mmol/mol', 'eag-mg/dL': 'Average glucose in mg/dL', 'eag-mmol/L': 'Average glucose in mmol/L' } },
   },
   run({ value, from }) {
     positive('value', value);
@@ -138,7 +139,7 @@ export const macros: Engine = {
   },
   params: {
     calories: num('Daily calories to split (the calorie calculator gives your TDEE).'),
-    split: { type: 'enum', values: [...Object.keys(SPLITS), 'custom'], default: 'balanced', description: 'Protein / carbs / fat as % of calories: balanced 20/50/30, high-protein 35/35/30, low-carb 35/25/40, keto 20/5/75, low-fat 20/60/20, or custom.' },
+    split: { type: 'enum', values: [...Object.keys(SPLITS), 'custom'], default: 'balanced', description: 'Protein / carbs / fat as % of calories: balanced 20/50/30, high-protein 35/35/30, low-carb 35/25/40, keto 20/5/75, low-fat 20/60/20, or custom.', valueLabels: Object.fromEntries(Object.entries(SPLITS).map(([key, [protein, carbs, fat]]) => [key, labelWith(key, `${protein}/${carbs}/${fat}`)])), hint: 'Protein / carbs / fat as % of calories, or custom to set your own.' },
     proteinPercent: optNum('Custom protein, % of calories.'),
     carbPercent: optNum('Custom carbohydrate, % of calories.'),
     fatPercent: optNum('Custom fat, % of calories.'),
@@ -201,7 +202,7 @@ export const protein: Engine = {
   params: {
     weight: num('Body weight.'),
     unit: { type: 'enum', values: ['kg', 'lb'], default: 'kg', description: 'Unit of the weight.' },
-    goal: { type: 'enum', values: Object.keys(PROTEIN), default: 'rda', description: 'rda 0.8 g/kg (healthy adults), older-adult 1.0 to 1.2, athlete 1.2 to 2.0, muscle-gain 1.6 to 2.2.' },
+    goal: { type: 'enum', values: Object.keys(PROTEIN), default: 'rda', description: 'rda 0.8 g/kg (healthy adults), older-adult 1.0 to 1.2, athlete 1.2 to 2.0, muscle-gain 1.6 to 2.2.', valueLabels: Object.fromEntries(Object.entries(PROTEIN).map(([key, [low, high]]) => [key, labelWith(key, low === high ? `${low} g/kg` : `${low} to ${high} g/kg`)])), hint: 'Grams of protein a day for each kilogram of body weight.' },
     meals: num('Meals a day, to share it across.', 3),
   },
   run({ weight, unit, goal, meals }) {

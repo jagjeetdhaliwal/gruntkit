@@ -256,7 +256,7 @@ export const workingDays: Engine = {
   params: {
     from: { type: 'string', description: 'First date, YYYY-MM-DD; it is counted.', required: true },
     to: { type: 'string', description: 'Last date, YYYY-MM-DD; it is counted.', required: true },
-    weekend: { type: 'enum', values: Object.keys(WEEKENDS), description: 'Which weekdays are not worked.', default: 'sat-sun' },
+    weekend: { type: 'enum', values: Object.keys(WEEKENDS), description: 'Which weekdays are not worked.', default: 'sat-sun', valueLabels: { 'sat-sun': 'Saturday and Sunday', 'fri-sat': 'Friday and Saturday', sun: 'Sunday only', none: 'None' } },
     holidays: { type: 'text', description: 'Dates to leave out, YYYY-MM-DD, one per line or comma-separated. No holiday calendar is built in.', default: '' },
   },
   run({ from, to, weekend, holidays }) {

@@ -384,12 +384,12 @@ export const idealGas: Engine = {
   ],
   params: {
     pressure: optNum('Pressure P.'),
-    pressureUnit: { type: 'enum', values: Object.keys(PRESSURE_PA), default: 'kPa', description: 'Unit of the pressure.' },
+    pressureUnit: { type: 'enum', values: Object.keys(PRESSURE_PA), default: 'kPa', description: 'Unit of the pressure.', asWritten: true },
     volume: optNum('Volume V.'),
     volumeUnit: { type: 'enum', values: Object.keys(GAS_VOLUME_M3), default: 'L', description: 'Unit of the volume.' },
     moles: optNum('Amount of gas n, in moles.'),
     temperature: optNum('Temperature T.'),
-    temperatureUnit: { type: 'enum', values: ['K', 'C', 'F'], default: 'K', description: 'Kelvin, Celsius or Fahrenheit.' },
+    temperatureUnit: { type: 'enum', values: ['K', 'C', 'F'], default: 'K', description: 'Kelvin, Celsius or Fahrenheit.', valueLabels: { K: 'K (kelvin)', C: '°C', F: '°F' } },
   },
   run({ pressure, pressureUnit, volume, volumeUnit, moles, temperature, temperatureUnit }) {
     const missing = missingOne({ pressure, volume, moles, temperature });

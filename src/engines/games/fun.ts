@@ -85,7 +85,7 @@ export const randomDate: Engine = {
     weekdaysOnly: { type: 'boolean', default: false, description: 'Only Monday to Friday.' },
     unique: { type: 'boolean', default: true, description: 'No date twice.' },
     sort: { type: 'boolean', default: false, description: 'Sort the dates, earliest first.' },
-    format: { type: 'enum', values: ['iso', 'long', 'us', 'eu'], default: 'iso', description: 'iso: 2024-03-15; long: Friday 15 March 2024; us: 03/15/2024; eu: 15/03/2024.' },
+    format: { type: 'enum', values: ['iso', 'long', 'us', 'eu'], default: 'iso', description: 'iso: 2024-03-15; long: Friday 15 March 2024; us: 03/15/2024; eu: 15/03/2024.', valueLabels: { iso: 'ISO (2024-03-15)', long: 'Friday 15 March 2024', us: 'US (03/15/2024)', eu: 'EU (15/03/2024)' }, hint: 'How each date is written.' },
     seed: seedParam,
   },
   run({ from, to, count, weekdaysOnly, unique, sort, format, seed }) {

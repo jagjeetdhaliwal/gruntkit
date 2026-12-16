@@ -33,7 +33,7 @@ export const licenseGenerate: Engine = {
     holder: { type: 'string', description: 'The copyright holder: your name or organisation.', default: '' },
     year: { type: 'string', description: 'Year or range for the copyright line, such as 2024 or 2019-2024. Empty uses the current year.', default: '' },
     output: { type: 'enum', values: ['license', 'header', 'compare'], description: 'license gives the LICENSE file; header gives a short notice for the top of each source file; compare lists the licences on offer and what each asks of you.', default: 'license' },
-    comment: { type: 'enum', values: Object.keys(COMMENT), description: 'For header: the comment style (// or # lines, a /* */ block, or <!-- -->).', default: 'slash' },
+    comment: { type: 'enum', values: Object.keys(COMMENT), description: 'For header: the comment style (// or # lines, a /* */ block, or <!-- -->).', default: 'slash', valueLabels: { slash: '// lines', hash: '# lines', block: '/* */ block', html: '<!-- --> (HTML)' } },
   },
   run({ license, holder, year, output, comment }) {
     if (output === 'compare') {

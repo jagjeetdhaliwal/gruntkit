@@ -315,7 +315,7 @@ export const printCost: Engine = {
   id: 'print-cost',
   params: {
     input: { type: 'file', description: 'A 3D model (STL, OBJ or PLY) in millimetres, as slicers assume.', required: true, accept: ['.stl', '.obj', '.ply'] },
-    material: { type: 'enum', values: Object.keys(DENSITY), description: 'Material, which sets the density (g/cm³).', default: 'pla' },
+    material: { type: 'enum', values: Object.keys(DENSITY), description: 'Material, which sets the density (g/cm³).', default: 'pla', valueLabels: { pla: 'PLA', petg: 'PETG', abs: 'ABS', asa: 'ASA', tpu: 'TPU', 'resin (SLA)': 'Resin (SLA)' } },
     infill: { type: 'number', description: 'Infill percentage for the inside of the part (100 for solid; resin prints are solid).', default: 20 },
     walls: { type: 'number', description: 'Thickness of the solid outer shell in mm (perimeters, top and bottom), such as 1.2 for three 0.4 mm lines.', default: 1.2 },
     pricePerKg: { type: 'number', description: 'What a kilogram (or litre, for resin) of material costs you.', default: 20 },

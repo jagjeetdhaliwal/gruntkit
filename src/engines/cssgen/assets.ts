@@ -73,7 +73,7 @@ export const fontFace: Engine = {
   params: {
     inputs: { type: 'file', multiple: true, required: true, accept: ['.woff2', '.woff', '.ttf', '.otf', 'font/*'], description: 'Font files. Files of the same family, weight and style (such as a .woff2 and a .ttf) are combined into one rule.' },
     path: { type: 'string', description: 'The folder the fonts will be served from, as used in url().', default: '/fonts/' },
-    display: { type: 'enum', values: ['swap', 'fallback', 'optional', 'block', 'auto'], description: 'font-display: swap shows fallback text at once and swaps when the font arrives.', default: 'swap' },
+    display: { type: 'enum', values: ['swap', 'fallback', 'optional', 'block', 'auto'], description: 'font-display: swap shows fallback text at once and swaps when the font arrives.', default: 'swap', asWritten: true },
     family: { type: 'string', description: 'Family name to use in CSS. Empty takes it from the font.', default: '' },
     embed: { type: 'boolean', description: 'Put the font in the CSS as a Base64 data URI instead of a url() to a file. Makes the CSS much bigger.', default: false },
     preload: { type: 'boolean', description: 'Also give <link rel="preload"> tags for the head of the page.', default: true },

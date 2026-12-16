@@ -640,7 +640,7 @@ export const csvSortFilter: Engine = {
     input: inputParam,
     delimiter: delimiterParam,
     filterColumn: { type: 'string', description: 'Column to filter on. Empty means no filter.', default: '' },
-    filterOp: { type: 'enum', values: filterOps, description: 'Filter test. gt, gte, lt and lte compare as numbers when filterValue is a number (numbers written 1,234.50 count; other cells never match, and the result says how many), otherwise as text.', default: 'equals' },
+    filterOp: { type: 'enum', values: filterOps, description: 'Filter test. gt, gte, lt and lte compare as numbers when filterValue is a number (numbers written 1,234.50 count; other cells never match, and the result says how many), otherwise as text.', default: 'equals', valueLabels: { equals: 'Equals', 'not-equals': 'Does not equal', contains: 'Contains', 'not-contains': 'Does not contain', 'starts-with': 'Starts with', 'ends-with': 'Ends with', gt: 'Greater than (>)', gte: 'At least (≥)', lt: 'Less than (<)', lte: 'At most (≤)', empty: 'Is empty', 'not-empty': 'Is not empty' } },
     filterValue: { type: 'string', description: 'Value the filter compares against; unused by empty and not-empty.', default: '' },
     sortBy: { type: 'string', description: 'Column to sort by. Empty keeps the row order.', default: '' },
     order: { type: 'enum', values: ['asc', 'desc'], description: 'Sort direction. Empty cells always sort last.', default: 'asc' },

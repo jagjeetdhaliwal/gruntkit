@@ -89,7 +89,7 @@ export const ppfCalculator: Engine = {
     yearlyDeposit: numParam('Amount paid in each financial year: from ₹500 to ₹1,50,000.'),
     years: numParam('Years: 15 for the full term, or 20, 25 and so on with five-year extensions.', 15),
     annualRatePercent: numParam('Interest rate a year in percent. The government sets it each quarter; 7.1% has applied since April 2020.', 7.1),
-    depositTiming: { type: 'enum', values: ['yearly-by-5-april', 'monthly-by-5th'], default: 'yearly-by-5-april', description: 'One deposit before 5 April each year (earns the full year\'s interest), or a twelfth of it before the 5th of each month.' },
+    depositTiming: { type: 'enum', values: ['yearly-by-5-april', 'monthly-by-5th'], default: 'yearly-by-5-april', description: 'One deposit before 5 April each year (earns the full year\'s interest), or a twelfth of it before the 5th of each month.', valueLabels: { 'yearly-by-5-april': 'Yearly, before 5 April', 'monthly-by-5th': 'Monthly, before the 5th' } },
   },
   run({ yearlyDeposit, years, annualRatePercent, depositTiming }) {
     const deposit = cents(yearlyDeposit, 'yearlyDeposit');
