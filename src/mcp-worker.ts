@@ -5,6 +5,8 @@ import { handleMcp, type RateLimit } from './mcp-http.ts';
 interface Env {
   /** Requests a minute per IP address (wrangler.mcp.jsonc "ratelimits"). */
   MCP_RATE_LIMIT?: RateLimit;
+  /** A higher limit for each of Anthropic's outbound addresses, which Claude's connectors share (src/remote.ts). */
+  MCP_RATE_LIMIT_ANTHROPIC?: RateLimit;
   /** The site's Worker, for its /api/ routes: exchange-rate tables and the breach check's hash ranges. */
   SITE?: { fetch: typeof fetch };
 }
@@ -19,6 +21,6 @@ export default {
       inner.headers.set('CF-Connecting-IP', request.headers.get('CF-Connecting-IP') ?? 'unknown');
       return site.fetch(inner);
     };
-    return handleMcp(request, { rateLimit: env.MCP_RATE_LIMIT, siteFetch });
+    return handleMcp(request, { rateLimit: env.MCP_RATE_LIMIT, anthropicRateLimit: env.MCP_RATE_LIMIT_ANTHROPIC, siteFetch });
   },
 };

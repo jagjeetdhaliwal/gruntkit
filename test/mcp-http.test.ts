@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { VERSION } from '../src/catalog.ts';
 import { fitReply, handleMcp, MAX_BODY_BYTES, MAX_REPLY_BYTES, PREVIEW_CHARS, allowedOrigin, type McpContext } from '../src/mcp-http.ts';
 import { listedTools } from '../src/mcp-server.ts';
-import { localOnlyReason, RATE_LIMIT_PER_MINUTE } from '../src/remote.ts';
+import { ANTHROPIC_RATE_LIMIT_PER_MINUTE, fromAnthropic, localOnlyReason, RATE_LIMIT_PER_MINUTE } from '../src/remote.ts';
 import { readFileSync } from 'node:fs';
 import { getTool } from '../src/tools.ts';
 // @ts-expect-error The worker is plain JavaScript without type declarations.
@@ -151,7 +151,10 @@ test('bodies over the limit are refused before they are read whole, and bodies t
 test('each address is limited by the rate limiting binding', async () => {
   // The binding's limit is the one the "For agents" page states.
   const config = JSON.parse(readFileSync(new URL('../wrangler.mcp.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-  assert.deepEqual(config.ratelimits.map((one: { name: string; simple: unknown }) => [one.name, one.simple]), [['MCP_RATE_LIMIT', { limit: RATE_LIMIT_PER_MINUTE, period: 60 }]]);
+  assert.deepEqual(config.ratelimits.map((one: { name: string; simple: unknown }) => [one.name, one.simple]), [
+    ['MCP_RATE_LIMIT', { limit: RATE_LIMIT_PER_MINUTE, period: 60 }],
+    ['MCP_RATE_LIMIT_ANTHROPIC', { limit: ANTHROPIC_RATE_LIMIT_PER_MINUTE, period: 60 }],
+  ]);
   const seen: string[] = [];
   let left = 2;
   const limited: McpContext = { ...context, rateLimit: { limit: async ({ key }) => { seen.push(key); return { success: left-- > 0 }; } } };
@@ -206,4 +209,15 @@ test('the site Worker passes /mcp to the MCP Worker, and answers 503 without it'
   const alone: Response = await worker.fetch(new Request('https://gruntkit.com/mcp', { method: 'POST', body: '{}' }), { ASSETS: env.ASSETS }, { waitUntil() {} });
   assert.equal(alone.status, 503);
   assert.equal((await alone.json() as { error: { message: string } }).error.message, 'The MCP server is unavailable right now');
+});
+
+test("Claude's connectors, calling from Anthropic's published addresses, have a limit of their own", async () => {
+  for (const ip of ['160.79.104.1', '160.79.111.254', '153.61.208.0', '153.61.223.255']) assert.equal(fromAnthropic(ip), true, ip);
+  for (const ip of ['160.79.112.0', '160.79.103.255', '153.61.224.1', '203.0.113.9', '2607:6bc0::1', 'unknown', '1.2.3']) assert.equal(fromAnthropic(ip), false, ip);
+  const used: string[] = [];
+  const limiter = (name: string) => ({ limit: async () => { used.push(name); return { success: true }; } });
+  const both: McpContext = { ...context, rateLimit: limiter('everyone'), anthropicRateLimit: limiter('anthropic') };
+  await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'CF-Connecting-IP': '160.79.105.20' }, both);
+  await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'CF-Connecting-IP': '198.51.100.7' }, both);
+  assert.deepEqual(used, ['anthropic', 'everyone']);
 });

@@ -446,7 +446,7 @@ test('the "For agents" page the browser draws is the page built ahead of time, p
     };
   }, built);
   expect(before, 'the file served at /agents is the pre-built page').not.toBeNull();
-  expect(before!.headings.length).toBe(9);
+  expect(before!.headings.length).toBe(10);
   expect(before!.links.length).toBeGreaterThan(40);
   expect(after!.headings).toEqual(before!.headings);
   expect(after!.links).toEqual(before!.links);

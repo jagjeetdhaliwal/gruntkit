@@ -27,6 +27,26 @@ export const MAX_REPLY_BYTES = 1024 * 1024;
 export const PREVIEW_CHARS = 20_000;
 /** Requests a minute per IP address: the MCP_RATE_LIMIT binding in wrangler.mcp.jsonc (test/mcp-http.test.ts keeps them equal). */
 export const RATE_LIMIT_PER_MINUTE = 120;
+/**
+ * Requests a minute for each of Anthropic's outbound addresses (MCP_RATE_LIMIT_ANTHROPIC). Claude's connectors call
+ * from these few addresses on behalf of every claude.ai user, so the per-address limit above would hold them all to
+ * 120 between them. The ranges are the ones Anthropic publishes for connectors: platform.claude.com/docs/en/api/ip-addresses.
+ */
+export const ANTHROPIC_RATE_LIMIT_PER_MINUTE = 6000;
+export const ANTHROPIC_OUTBOUND = ['160.79.104.0/21', '153.61.208.0/20'];
+
+/** Whether an IPv4 address is in one of Anthropic's outbound ranges. */
+export function fromAnthropic(ip: string): boolean {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const value = ((parts[0]! << 24) | (parts[1]! << 16) | (parts[2]! << 8) | parts[3]!) >>> 0;
+  return ANTHROPIC_OUTBOUND.some((range) => {
+    const [base, bits] = range.split('/');
+    const start = base!.split('.').map(Number).reduce((sum, part) => sum * 256 + part, 0);
+    const size = 2 ** (32 - Number(bits));
+    return value >= start && value < start + size;
+  });
+}
 export const LOCAL_INSTALL = 'npx -y gruntkit mcp';
 
 /** What the hosted server's instructions say about where its tools run. */

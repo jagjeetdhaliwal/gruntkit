@@ -10,7 +10,7 @@ import { createMcpServer, fail, say, type Reply, type Runner } from './mcp-serve
 import type { Platform } from './platform.ts';
 import { runTool } from './registry.ts';
 
-import { LOCAL_INSTALL, MAX_BODY_BYTES, MAX_REPLY_BYTES, PREVIEW_CHARS } from './remote.ts';
+import { LOCAL_INSTALL, MAX_BODY_BYTES, MAX_REPLY_BYTES, PREVIEW_CHARS, fromAnthropic } from './remote.ts';
 
 export { MAX_BODY_BYTES, MAX_REPLY_BYTES, PREVIEW_CHARS };
 export const MCP_PATH = '/mcp';
@@ -21,6 +21,8 @@ export interface RateLimit { limit(options: { key: string }): Promise<{ success:
 export interface McpContext {
   /** Per IP address; without it (the Node tests), requests are not limited. */
   rateLimit?: RateLimit;
+  /** Per IP address for Anthropic's outbound ranges (src/remote.ts), a higher limit; without it they use rateLimit. */
+  anthropicRateLimit?: RateLimit;
   /** Answers this site's own /api/ routes in-process: the exchange-rate tables and the breach check's hash ranges. */
   siteFetch: typeof fetch;
 }
@@ -125,9 +127,10 @@ export async function handleMcp(request: Request, context: McpContext): Promise<
   // Stateless: there is no stream to open with GET and no session to end with DELETE.
   if (request.method !== 'POST') return rpcError(405, -32000, 'Method not allowed: send JSON-RPC messages with POST', { Allow: 'POST, OPTIONS' });
 
-  if (context.rateLimit) {
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-    const { success } = await context.rateLimit.limit({ key: ip });
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const limiter = (fromAnthropic(ip) && context.anthropicRateLimit) || context.rateLimit;
+  if (limiter) {
+    const { success } = await limiter.limit({ key: ip });
     if (!success) return rpcError(429, -32000, 'Too many requests: try again in a minute', { 'Retry-After': '60' });
   }
 
