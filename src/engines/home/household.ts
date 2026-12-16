@@ -1,5 +1,6 @@
 // Around the house: air-conditioner sizing, pool and tank volumes, solar panels, TV size and
 // viewing distance, splitting rent between rooms, watts, amps and kVA, and fuel economy.
+import { capitalised } from '../../value-labels.ts';
 import type { Engine } from '../../registry.ts';
 import { need, num, optNum, out, positive, roundTo, ceilUp } from '../calc/util.ts';
 import { readAmount } from '../money/fixed.ts';
@@ -123,7 +124,7 @@ export const poolVolume: Engine = {
     depth: num('Water depth; for a sloping pool, the shallow end.'),
     deepEnd: optNum('Depth at the deep end, if it slopes; the average of the two is used.'),
     raiseChlorinePpm: optNum('Raise free chlorine by this many ppm (mg/L), to get a dose.'),
-    product: { type: 'enum', values: Object.keys(CHLORINE), default: 'liquid-12.5', description: 'Chlorine product for the dose.' },
+    product: { type: 'enum', values: Object.keys(CHLORINE), default: 'liquid-12.5', description: 'Chlorine product for the dose.', valueLabels: Object.fromEntries(Object.entries(CHLORINE).map(([key, { label }]) => [key, capitalised(label)])) },
   },
   run({ shape, unit, length, width, depth, deepEnd, raiseChlorinePpm, product }) {
     positive('length', length); positive('depth', depth);
@@ -466,7 +467,7 @@ export const power: Engine = {
     amps: optNum('Current in amps.'),
     volts: optNum('Voltage (line to line for three phase).'),
     kva: optNum('Apparent power in kVA.'),
-    phase: { type: 'enum', values: ['single', 'three', 'dc'], default: 'single', description: 'single-phase AC, three-phase AC or DC.' },
+    phase: { type: 'enum', values: ['single', 'three', 'dc'], default: 'single', description: 'single-phase AC, three-phase AC or DC.', valueLabels: { single: 'Single-phase AC', three: 'Three-phase AC', dc: 'DC' } },
     powerFactor: num('Power factor, 0 to 1 (1 for heaters and kettles; about 0.8 to 0.95 for motors). Ignored for DC.', 1),
   },
   run({ watts, amps, volts, kva, phase, powerFactor }) {

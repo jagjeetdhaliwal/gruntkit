@@ -17,7 +17,7 @@ const algorithmParam: Param = {
 };
 
 const permissionParams: Record<string, Param> = {
-  print: { type: 'enum', values: ['high', 'low', 'none'], default: 'high', description: 'Printing: "high" allows it, "low" allows only degraded (low-resolution) printing, "none" forbids it.' },
+  print: { type: 'enum', values: ['high', 'low', 'none'], default: 'high', description: 'Printing: "high" allows it, "low" allows only degraded (low-resolution) printing, "none" forbids it.', valueLabels: { high: 'Allowed', low: 'Low resolution only', none: 'Not allowed' } },
   copy: { type: 'boolean', default: true, description: 'Allow copying and extracting text and graphics.' },
   modify: { type: 'boolean', default: true, description: 'Allow changing the page contents.' },
   annotate: { type: 'boolean', default: true, description: 'Allow adding and changing comments and other annotations.' },

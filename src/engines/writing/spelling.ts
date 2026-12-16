@@ -202,7 +202,7 @@ export const brailleTranslator: Engine = {
   id: 'braille-translator',
   params: {
     input: { type: 'text', description: 'Text to write in Braille, or Unicode Braille cells (⠓⠊) to read back.', required: true },
-    direction: { type: 'enum', values: ['to-braille', 'from-braille', 'auto'], description: 'Which way to translate; auto reads Braille when the input is mostly Braille cells.', default: 'auto' },
+    direction: { type: 'enum', values: ['to-braille', 'from-braille', 'auto'], description: 'Which way to translate; auto reads Braille when the input is mostly Braille cells.', default: 'auto', valueLabels: { 'to-braille': 'Text to Braille', 'from-braille': 'Braille to text', auto: 'Work it out' } },
   },
   run({ input, direction }) {
     const text = String(input);

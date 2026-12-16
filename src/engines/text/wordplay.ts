@@ -43,7 +43,7 @@ export const pigLatin: Engine = {
   id: 'pig-latin',
   params: {
     input: { type: 'text', required: true, description: 'English text to turn into Pig Latin.' },
-    vowelSuffix: { type: 'enum', values: ['way', 'yay', 'ay', 'hay'], default: 'way', description: 'What is added to words that start with a vowel: "apple" becomes appleway, appleyay, appleay or applehay. Playground versions differ.' },
+    vowelSuffix: { type: 'enum', values: ['way', 'yay', 'ay', 'hay'], default: 'way', description: 'What is added to words that start with a vowel: "apple" becomes appleway, appleyay, appleay or applehay. Playground versions differ.', asWritten: true },
   },
   run({ input, vowelSuffix }) {
     let changed = 0;
@@ -195,7 +195,7 @@ export const usernameGenerator: Engine = {
   id: 'username-generator',
   params: {
     count: { type: 'number', default: 10, description: 'How many usernames, 1 to 50.' },
-    style: { type: 'enum', values: ['PascalCase', 'lowercase', 'snake_case', 'dot.case', 'kebab-case'], default: 'PascalCase', description: 'How the words are joined: SwiftOtter, swiftotter, swift_otter, swift.otter or swift-otter.' },
+    style: { type: 'enum', values: ['PascalCase', 'lowercase', 'snake_case', 'dot.case', 'kebab-case'], default: 'PascalCase', description: 'How the words are joined: SwiftOtter, swiftotter, swift_otter, swift.otter or swift-otter.', asWritten: true },
     digits: { type: 'number', default: 2, description: 'Random digits added at the end, 0 to 4.' },
     word: { type: 'string', default: '', description: 'A word of your own to build in, such as your name or a hobby; it takes the place of the noun or the adjective.' },
     maxLength: { type: 'number', default: 20, description: 'Longest username in characters, 3 to 50 (many sites allow 15 to 30).' },

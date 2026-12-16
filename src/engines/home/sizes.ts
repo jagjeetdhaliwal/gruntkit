@@ -20,9 +20,9 @@ const LABEL: Record<string, string> = {
 export const clothingSize: Engine = {
   id: 'home-clothing-size',
   params: {
-    category: { type: 'enum', values: ['women', 'men-suits', 'men-shirts', 'men-trousers'], default: 'women', description: 'women: dresses, tops and coats; men-suits: jackets and coats by chest; men-shirts: collar size; men-trousers: waist.' },
+    category: { type: 'enum', values: ['women', 'men-suits', 'men-shirts', 'men-trousers'], default: 'women', description: 'women: dresses, tops and coats; men-suits: jackets and coats by chest; men-shirts: collar size; men-trousers: waist.', valueLabels: { women: "Women's", 'men-suits': "Men's suits", 'men-shirts': "Men's shirts", 'men-trousers': "Men's trousers" } },
     size: num('The size you know.'),
-    from: { type: 'enum', values: ['us', 'uk', 'au', 'eu', 'fr', 'it', 'jp', 'cm'], default: 'us', description: 'System of "size". Men\'s US and UK sizes are inches; "cm" is for a shirt collar.' },
+    from: { type: 'enum', values: ['us', 'uk', 'au', 'eu', 'fr', 'it', 'jp', 'cm'], default: 'us', description: 'System of "size". Men\'s US and UK sizes are inches; "cm" is for a shirt collar.', valueLabels: { au: LABEL.au!, eu: LABEL.eu!, fr: LABEL.fr!, it: LABEL.it!, jp: LABEL.jp!, cm: 'cm (shirt collar)' } },
   },
   run({ category, size, from }) {
     if (category === 'women') {
@@ -89,7 +89,7 @@ export const braSize: Engine = {
     bust: optNum('Measurement loosely round the fullest part of the bust.'),
     unit: { type: 'enum', values: ['in', 'cm'], default: 'in', description: 'Unit of the measurements.' },
     size: { type: 'string', description: 'Or a size you wear, such as 34C or 75C, to convert between countries.' },
-    from: { type: 'enum', values: SYSTEMS, default: 'uk', description: 'Country system of "size".' },
+    from: { type: 'enum', values: SYSTEMS, default: 'uk', description: 'Country system of "size".', valueLabels: { fr: LABEL.fr!, au: LABEL.au! } },
   },
   run({ underbust, bust, unit, size, from }) {
     let band: number;

@@ -145,7 +145,7 @@ export const businessCards: Engine = {
     layout: { type: 'enum', values: ['left', 'centred', 'band'], description: 'left: name top left, details below; centred: everything centred; band: a coloured strip down the left edge.', default: 'left' },
     accent: { type: 'string', description: 'Accent colour for the name rule or band.', default: '#1e3a8a' },
     font: { type: 'enum', values: ['helvetica', 'times', 'courier'], description: 'Typeface (the PDF standard fonts, so nothing is embedded).', default: 'helvetica' },
-    size: { type: 'enum', values: Object.keys(CARD_SIZES), description: 'eu is 85 x 55 mm (Europe, UK); us is 3.5 x 2 in (US, Canada).', default: 'eu' },
+    size: { type: 'enum', values: Object.keys(CARD_SIZES), description: 'eu is 85 x 55 mm (Europe, UK); us is 3.5 x 2 in (US, Canada).', default: 'eu', valueLabels: Object.fromEntries(Object.entries(CARD_SIZES).map(([key, [, , size]]) => [key, `${key.toUpperCase()} (${size})`])), hint: 'Card size.' },
     paper: { type: 'enum', values: ['a4', 'letter'], description: 'Sheet to print on; 10 cards fit either.', default: 'a4' },
     back: { type: 'string', description: 'Text for the back (such as the company name); empty prints fronts only. Backs are on page 2, mirrored for double-sided printing on the long edge.', default: '' },
   },

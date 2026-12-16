@@ -10,7 +10,7 @@ import './pinned.ts';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
-import type { ConversionRun, PageTable, Tool } from '../src/registry.ts';
+import type { ConversionRun, PageTable, Param, Tool } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { loadApps, type ListedApp } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
@@ -22,6 +22,7 @@ import { SECTIONS, listedIds, placeOf } from '../src/taxonomy.ts';
 import { carriedAlias, saidAttribute, type PageParts, type Said } from '../web/src/built-page.ts';
 import { categoryHtml, homeHtml, homeTitle, pageParts, sectionDescription, sectionTitle, sidebarHtml, totalCount } from '../web/src/catalogue-views.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
+import { labelDetail, valueLabel } from '../src/value-labels.ts';
 import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked, kindRows } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
@@ -30,6 +31,24 @@ import type { AgentsFacts } from '../web/src/agents-view.ts';
 import { groups, tools } from '../src/tools.ts';
 import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sitemapXml, PAGES_FILE, SNAPSHOT } from './page-dates.ts';
 import { crumbHtml, esc, outputHtml, pageTitle, snippet, unbranded, worksOnLocalFiles, DESCRIPTION_LIMIT, ENDS_A_SENTENCE, HOME_DESCRIPTION, TITLE_LIMIT, type Entry, type Tagline } from '../web/src/views.ts';
+
+/**
+ * A choice's values as the options list names them: each value as agents and the command line pass it, followed by
+ * what its label in the form's drop-down adds ("a4 (210 × 297 mm)", "docx “Word (DOCX)”"), when it adds anything
+ * and the description does not already say what the value is by naming it.
+ */
+function choicesHtml(param: Param): string {
+  const named = (value: string) => new RegExp(`(^|[^\\w-])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`, 'i').test(param.description);
+  const items = param.values!.map((value) => {
+    if (value === '') return { html: 'empty (leave out)', detail: false };
+    const detail = named(value) ? undefined : labelDetail(value, valueLabel(value, param));
+    if (detail === undefined) return { html: `<code>${esc(value)}</code>`, detail: false };
+    const words = /^\(.*\)$/.test(detail) ? detail : /[()]/.test(detail) ? `“${detail}”` : `(${detail})`;
+    return { html: `<code>${esc(value)}</code> ${esc(words)}`, detail: true };
+  });
+  // Details may hold commas of their own, so a list with any is split by semicolons.
+  return items.map((item) => item.html).join(items.some((item) => item.detail) ? '; ' : ', ');
+}
 
 const SITE = 'https://gruntkit.com';
 
@@ -709,7 +728,7 @@ function details(pageId: string, name: string, tool: Tool): { html: string; firs
     // What a file field takes, from the same list its file picker offers.
     + (fileFields.length ? `<h2>${esc(name)} formats</h2><dl class="formats">${fileFields.map(([key, param]) => `<dt>${esc(fieldLabel(key, param))}</dt><dd>${param.multiple ? 'One or more files' : 'One file'}. Accepts: ${esc(acceptedText(param.accept))}.</dd>`).join('')}</dl>` : '')
     + limitsHtml(name, limits)
-    + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${param.values!.map((value) => (value === '' ? 'empty (leave out)' : `<code>${esc(value)}</code>`)).join(', ')}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
+    + (params.length ? `<h2>${esc(name)} options</h2><dl class="options">${params.map(([key, param]) => `<dt>${esc(paramName(key, param))} <code>${esc(key)}</code></dt><dd>${esc(sentence(param.description))}${param.type === 'enum' ? ` <span class="opt-meta">One of: ${choicesHtml(param)}.</span>` : ''}${param.required ? ' <span class="opt-meta">Required.</span>' : param.default !== undefined && param.default !== '' ? ` <span class="opt-meta">Default: <code>${esc(String(param.default))}</code>.</span>` : ''}</dd>`).join('')}</dl>` : '')
     + `<p class="note">Runs on your device: nothing you enter is uploaded. Agents can call it over MCP as <code>${esc(tool.id)}</code>.</p></section>`;
   return { html, first: firstText, example, conversion, tables };
 }

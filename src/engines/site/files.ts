@@ -548,7 +548,7 @@ export const webManifest: Engine = {
     description: { type: 'string', description: 'What the app does.', default: '' },
     startUrl: { type: 'string', description: 'Page the app opens on.', default: '/' },
     scope: { type: 'string', description: 'Paths that belong to the app; empty means the folder of start_url.', default: '' },
-    display: { type: 'enum', values: ['standalone', 'fullscreen', 'minimal-ui', 'browser'], default: 'standalone', description: 'How much browser UI to show.' },
+    display: { type: 'enum', values: ['standalone', 'fullscreen', 'minimal-ui', 'browser'], default: 'standalone', description: 'How much browser UI to show.', asWritten: true },
     orientation: { type: 'enum', values: ['', 'any', 'portrait', 'landscape'], default: '', description: 'Lock the orientation; empty leaves it free.' },
     themeColor: { type: 'string', description: 'Colour of the title bar, such as #0f172a.', default: '#ffffff' },
     backgroundColor: { type: 'string', description: 'Splash-screen background colour.', default: '#ffffff' },
@@ -695,7 +695,7 @@ export const redirects: Engine = {
   params: {
     input: { type: 'text', description: 'One redirect per line: the old path, then the new path or URL, separated by spaces, a comma or ->.', required: true },
     server: { type: 'enum', values: ['apache', 'nginx', 'netlify', 'vercel', 'cloudflare'], default: 'apache', description: 'apache: .htaccess. nginx: server-block lines. netlify and cloudflare: a _redirects file. vercel: vercel.json.' },
-    status: { type: 'enum', values: ['301', '302', '307', '308'], default: '301', description: '301 or 308 for a permanent move, 302 or 307 for a temporary one.' },
+    status: { type: 'enum', values: ['301', '302', '307', '308'], default: '301', description: '301 or 308 for a permanent move, 302 or 307 for a temporary one.', valueLabels: { 301: '301 (permanent)', 302: '302 (temporary)', 307: '307 (temporary, same method)', 308: '308 (permanent, same method)' } },
   },
   run({ input, server, status }) {
     const notes: string[] = [];

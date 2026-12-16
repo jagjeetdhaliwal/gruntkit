@@ -56,9 +56,8 @@ export const cgpa: Engine = {
     value: num('The CGPA (or the percentage, when direction is to-cgpa).'),
     rule: {
       type: 'enum', values: Object.keys(CGPA_RULES), default: 'cbse',
-      description: 'Conversion rule: cbse (× 9.5), aicte ((CGPA - 0.75) × 10, also VTU), mumbai (7.1 × CGPI + 11), linear-10 (× 10) or linear-4 (× 25).',
-    },
-    direction: { type: 'enum', values: ['to-percentage', 'to-cgpa'], default: 'to-percentage', description: 'Convert a CGPA to a percentage, or a percentage back to a CGPA.' },
+      description: 'Conversion rule: cbse (× 9.5), aicte ((CGPA - 0.75) × 10, also VTU), mumbai (7.1 × CGPI + 11), linear-10 (× 10) or linear-4 (× 25).', valueLabels: { cbse: 'CBSE (× 9.5)', aicte: 'AICTE and VTU ((CGPA − 0.75) × 10)', mumbai: 'University of Mumbai (7.1 × CGPI + 11)', 'linear-10': '10-point scale, straight (× 10)', 'linear-4': '4-point scale, straight (× 25)' }, hint: 'The rule your board or university converts by.' },
+    direction: { type: 'enum', values: ['to-percentage', 'to-cgpa'], default: 'to-percentage', description: 'Convert a CGPA to a percentage, or a percentage back to a CGPA.', valueLabels: { 'to-percentage': 'CGPA to percentage', 'to-cgpa': 'Percentage to CGPA' } },
   },
   run({ value, rule, direction }) {
     const r = CGPA_RULES[rule as keyof typeof CGPA_RULES];

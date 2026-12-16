@@ -142,8 +142,8 @@ export const sensitivityConverter: Engine = {
   },
   params: {
     sensitivity: num('In-game sensitivity in the game you come from.'),
-    from: { type: 'enum', values: Object.keys(YAW), default: 'cs2', description: 'The game the sensitivity is from.' },
-    to: { type: 'enum', values: Object.keys(YAW), default: 'valorant', description: 'The game to convert to.' },
+    from: { type: 'enum', values: Object.keys(YAW), default: 'cs2', description: 'The game the sensitivity is from.', valueLabels: GAME_NAME },
+    to: { type: 'enum', values: Object.keys(YAW), default: 'valorant', description: 'The game to convert to.', valueLabels: GAME_NAME },
     dpi: num('Mouse DPI (counts per inch).', 800),
     newDpi: num('DPI you will use in the new game; 0 keeps the same.', 0),
   },

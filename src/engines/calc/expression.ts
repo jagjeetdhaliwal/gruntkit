@@ -1,3 +1,4 @@
+import { ANGLE_LABELS } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 
 // A recursive-descent evaluator for arithmetic expressions.
@@ -310,7 +311,7 @@ export const expression: Engine = {
   id: 'calc-expression',
   params: {
     input: { type: 'text', description: 'The expression, for example "2 * (3 + 4)^2 - sqrt(16)", or "sin(30) + log(100)" with the angle unit set to deg.', required: true },
-    angle: { type: 'enum', values: ['rad', 'deg'], default: 'rad', description: 'Unit for trigonometric functions and their inverses.' },
+    angle: { type: 'enum', values: ['rad', 'deg'], default: 'rad', description: 'Unit for trigonometric functions and their inverses.', valueLabels: ANGLE_LABELS },
   },
   run({ input, angle }) {
     const result = Number(evaluate(input, angle === 'deg').toPrecision(15)) + 0;

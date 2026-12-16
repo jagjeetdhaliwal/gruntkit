@@ -1,5 +1,6 @@
 // Kitchen numbers: oven temperatures and gas marks, swapping baking tins, roasting times,
 // baker's percentages, pizza dough and coffee brew ratios.
+import { labelWith } from '../../value-labels.ts';
 import { ToolError, type Engine, type ToolResult, parseDecimal } from '../../registry.ts';
 import { finite, need, num, optNum, out, positive, roundTo } from '../calc/util.ts';
 import { readAmount } from '../money/fixed.ts';
@@ -69,7 +70,7 @@ export const ovenTemperature: Engine = {
   ],
   params: {
     value: { type: 'string', required: true, description: 'The temperature or gas mark you have, such as 180, 350 or 1/2.' },
-    from: { type: 'enum', values: ['C', 'F', 'gas-mark', 'fan-C'], default: 'C', description: 'What "value" is: conventional °C, °F, a gas mark, or °C for a fan (convection) oven.' },
+    from: { type: 'enum', values: ['C', 'F', 'gas-mark', 'fan-C'], default: 'C', description: 'What "value" is: conventional °C, °F, a gas mark, or °C for a fan (convection) oven.', valueLabels: { C: '°C', F: '°F', 'gas-mark': 'Gas mark', 'fan-C': '°C, fan oven' } },
   },
   run({ value, from }) {
     const text = String(value).trim();
@@ -506,7 +507,7 @@ export const coffeeRatio: Engine = {
     },
   ],
   params: {
-    method: { type: 'enum', values: Object.keys(BREW), default: 'pour-over', description: 'Brew method, for its usual ratio: pour-over 1:16, drip 1:17, french-press 1:15, aeropress 1:14, chemex 1:16, moka 1:8, espresso 1:2 (drink out), cold-brew 1:8 (a concentrate), turkish 1:10.' },
+    method: { type: 'enum', values: Object.keys(BREW), default: 'pour-over', description: 'Brew method, for its usual ratio: pour-over 1:16, drip 1:17, french-press 1:15, aeropress 1:14, chemex 1:16, moka 1:8, espresso 1:2 (drink out), cold-brew 1:8 (a concentrate), turkish 1:10.', valueLabels: Object.fromEntries(Object.entries(BREW).map(([key, ratio]) => [key, labelWith(key, `1:${ratio}`)])), hint: 'Brew method, for its usual ratio of coffee to water.' },
     coffee: optNum('Coffee in grams; give this or "water".'),
     water: optNum('Water in grams (the same as millilitres); give this or "coffee".'),
     ratio: optNum('Your own ratio: grams of water per gram of coffee, instead of the method\'s.'),

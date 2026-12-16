@@ -136,7 +136,7 @@ export const frequencyToNote: Engine = {
   params: {
     hz: { type: 'number', required: true, description: 'Frequency in hertz (8 to 20000).' },
     a4: { type: 'number', default: 440, description: 'Reference pitch of A4 in hertz (400 to 480); 440 is the usual concert pitch.' },
-    tuning: { type: 'enum', values: ['none', ...TUNINGS.map((tuning) => tuning.id)], default: 'none', description: `Also name the nearest string of this tuning and how far off it is: ${TUNINGS.map((tuning) => `${tuning.id} (${tuning.strings.join(' ')})`).join(', ')}.` },
+    tuning: { type: 'enum', values: ['none', ...TUNINGS.map((tuning) => tuning.id)], default: 'none', description: `Also name the nearest string of this tuning and how far off it is: ${TUNINGS.map((tuning) => `${tuning.id} (${tuning.strings.join(' ')})`).join(', ')}.`, valueLabels: Object.fromEntries(TUNINGS.map((tuning) => [tuning.id, tuning.label])), hint: 'Also name the nearest string of this tuning and how far off it is.' },
   },
   /**
    * A page for one tuning lists its strings: the tool is asked for the string nearest each open string's own

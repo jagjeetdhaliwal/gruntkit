@@ -146,6 +146,9 @@ export function parseRegions(text: string, width: number, height: number, clip =
   return text.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean).map((line) => parseRegion(line, width, height, clip));
 }
 
+/** How cover, contain and stretch read in a drop-down: what each does to the picture. */
+export const FIT_LABELS = { cover: 'Cover (fill, crop the edges)', contain: 'Contain (whole image, with bars)', stretch: 'Stretch (distort to fill)' } as const;
+
 export const GRAVITIES = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 
 /** Where a gravity puts the free space: 0 = start, 0.5 = middle, 1 = end, per axis. */

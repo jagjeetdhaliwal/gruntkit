@@ -1,5 +1,6 @@
 // Functions of x as a table of values with an SVG plot, and the unit circle with
 // exact values at multiples of 15 degrees and a diagram.
+import { ANGLE_LABELS } from '../../value-labels.ts';
 import { ToolError, type Engine } from '../../registry.ts';
 import { compile } from './expression.ts';
 import { clean, need } from './util.ts';
@@ -126,7 +127,7 @@ export const functionTable: Engine = {
     from: { type: 'number', default: -5, description: 'First x value.' },
     to: { type: 'number', default: 5, description: 'Last x value.' },
     step: { type: 'number', default: 1, description: 'Distance between x values in the table.' },
-    angle: { type: 'enum', values: ['rad', 'deg'], default: 'rad', description: 'Unit for trigonometric functions.' },
+    angle: { type: 'enum', values: ['rad', 'deg'], default: 'rad', description: 'Unit for trigonometric functions.', valueLabels: ANGLE_LABELS },
   },
   run({ expression, from, to, step, angle }) {
     need(to > from, '"to" must be greater than "from"');

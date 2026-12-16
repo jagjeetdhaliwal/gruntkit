@@ -515,7 +515,7 @@ export const matrixCalculator: Engine = {
   id: 'calc-matrix',
   params: {
     a: { type: 'text', required: true, description: 'Matrix A, one row per line or rows separated by ";", entries by spaces or commas: "1 2; 3 4". Fractions and decimals are fine; at most 10 × 10.' },
-    operation: { type: 'enum', values: MATRIX_OPS, default: 'determinant', description: 'What to work out: determinant, inverse, transpose, rank, rref (reduced row echelon form), trace, eigenvalues, A × B (multiply), A + B, A - B, A to a whole power, or A times a number (scale).' },
+    operation: { type: 'enum', values: MATRIX_OPS, default: 'determinant', description: 'What to work out: determinant, inverse, transpose, rank, rref (reduced row echelon form), trace, eigenvalues, A × B (multiply), A + B, A - B, A to a whole power, or A times a number (scale).', valueLabels: { rref: 'RREF (reduced row echelon form)', multiply: 'A × B', add: 'A + B', subtract: 'A − B', power: 'A to a whole power', scale: 'A times a number' } },
     b: { type: 'text', default: '', description: 'Matrix B, for multiply, add and subtract.' },
     k: { type: 'string', default: '2', description: 'The power for power (a whole number; negative uses the inverse) or the number for scale.' },
   },

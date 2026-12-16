@@ -113,7 +113,7 @@ export const iconSet: Engine = {
     input: { type: 'file', accept: ['image/*', '.svg'], description: 'Source image, ideally square and at least as large as the biggest icon; SVG works where the platform can decode it.', required: true },
     mode: { type: 'enum', values: ['favicon', 'ico', 'app'], description: 'favicon: a website icon set; ico: one .ico file; app: a set of PNG sizes.', default: 'favicon' },
     sizes: { type: 'string', description: 'Square sizes in pixels, comma-separated. In an .ico each size is one embedded image (1-256; default 16,32,48). For an app icon set these are the PNG sizes (1-2048; default 48,72,96,120,144,152,167,180,192,512,1024).', default: '' },
-    fit: { type: 'enum', values: ['contain', 'cover'], description: 'How a non-square image is made square: contain pads it, cover crops it around the centre.', default: 'contain' },
+    fit: { type: 'enum', values: ['contain', 'cover'], description: 'How a non-square image is made square: contain pads it, cover crops it around the centre.', default: 'contain', valueLabels: { contain: 'Contain (pad to a square)', cover: 'Cover (crop to a square)' } },
     padding: { type: 'number', description: 'Empty margin around the artwork as a percentage of the icon side (0-40).', default: 0 },
     background: { type: 'string', description: 'Fill behind the artwork as hex, rgb() or hsl(), or "transparent". For an app icon set, iOS and App Store sizes with clear areas are put on white instead of transparency.', default: 'transparent' },
     name: SITE_NAME_PARAM,

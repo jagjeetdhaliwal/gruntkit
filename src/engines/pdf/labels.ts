@@ -79,7 +79,7 @@ export const labelMaker: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'text', description: 'The labels, one block of lines each, with a blank line between labels.', required: true },
-    template: { type: 'enum', values: Object.keys(LABEL_TEMPLATES), description: 'Label sheet. L-numbers are A4 sheets sold in the UK and Europe; 4-digit numbers are US Letter sheets (the same layouts are sold under other brands).', default: 'avery-l7160' },
+    template: { type: 'enum', values: Object.keys(LABEL_TEMPLATES), description: 'Label sheet. L-numbers are A4 sheets sold in the UK and Europe; 4-digit numbers are US Letter sheets (the same layouts are sold under other brands).', default: 'avery-l7160', valueLabels: Object.fromEntries(Object.entries(LABEL_TEMPLATES).map(([key, template]) => [key, template.name])) },
     copies: { type: 'number', description: 'How many of each label (1-1000), side by side; with one label and copies set to the number per sheet you get a full sheet.', default: 1 },
     skip: { type: 'number', description: 'Labels to leave blank at the start of the first sheet, to reuse a sheet that is partly used.', default: 0 },
     fontSize: { type: 'number', description: 'Largest font size in points (4-36); text that does not fit is set smaller.', default: 11 },

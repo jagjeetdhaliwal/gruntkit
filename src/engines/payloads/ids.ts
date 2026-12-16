@@ -266,7 +266,7 @@ export const objectIdDecode: Engine = {
   id: 'objectid-decode',
   params: {
     input: { type: 'text', description: 'One or more MongoDB ObjectIds (24 hex digits, ObjectId("...") is fine), or with direction from-date, a date-time.', required: true },
-    direction: { type: 'enum', values: ['to-date', 'from-date'], description: 'to-date reads the time out of an ObjectId; from-date makes the smallest ObjectId for a time, for range queries on _id.', default: 'to-date' },
+    direction: { type: 'enum', values: ['to-date', 'from-date'], description: 'to-date reads the time out of an ObjectId; from-date makes the smallest ObjectId for a time, for range queries on _id.', default: 'to-date', valueLabels: { 'to-date': 'ObjectId to date', 'from-date': 'Date to ObjectId' } },
   },
   run({ input, direction }) {
     if (idLines(input).length === 0) throw new ToolError('Enter at least one ObjectId');

@@ -22,6 +22,16 @@ export interface Param {
   values?: readonly string[];
   /** For `enum`: how a value reads in the web form's list, where its name alone says little ("Fraktur (𝔄𝔟𝔠)"). */
   valueLabels?: Readonly<Record<string, string>>;
+  /**
+   * For `enum`: the values are names people type or look up as they are (CSS keywords, character sets, time zones),
+   * so the web form's list shows them unchanged rather than as words (see src/value-labels.ts).
+   */
+  asWritten?: true;
+  /**
+   * The web form's hint under the field, for an `enum` whose description mostly lists the values with details that
+   * the drop-down's labels now show. Agents, the command line and the built page's options list keep the description.
+   */
+  hint?: string;
   /** For `file`: accept several files; the engine then receives an array. */
   multiple?: boolean;
   /** For `file`: accepted kinds, as extensions or MIME patterns (".pdf", "image/*"). */

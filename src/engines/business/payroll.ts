@@ -449,7 +449,7 @@ export const takeHomePay: Engine = {
   id: 'business-take-home',
   params: {
     grossAnnual: numParam('Gross yearly pay before tax.'),
-    rates: { type: 'enum', values: ['custom', ...Object.keys(SYSTEMS)], default: 'custom', description: 'Published rates for a named year (uk-2025-26, uk-scotland-2025-26, india-new-2025-26), or custom to use your own bands below.' },
+    rates: { type: 'enum', values: ['custom', ...Object.keys(SYSTEMS)], default: 'custom', description: 'Published rates for a named year (uk-2025-26, uk-scotland-2025-26, india-new-2025-26), or custom to use your own bands below.', valueLabels: { custom: 'Your own bands', 'uk-2025-26': 'UK 2025-26', 'uk-scotland-2025-26': 'Scotland 2025-26', 'india-new-2025-26': 'India 2025-26, new regime' } },
     taxBands: { type: 'text', default: '', description: 'For custom: income tax bands on yearly pay, one per line "up to, rate%", ending with "above, rate%", such as "12570, 0" / "50270, 20" / "above, 40".' },
     contributionBands: { type: 'text', default: '', description: 'For custom: social contributions (such as National Insurance) in the same form; leave empty for none.' },
     taxFreeAllowance: numParam('For custom: an amount taken off pay before the tax bands are applied.', 0),

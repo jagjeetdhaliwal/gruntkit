@@ -421,7 +421,7 @@ export const currencyChart: Engine = {
   params: {
     from: FROM_PARAM,
     to: { type: 'string', default: 'EUR', description: 'The currency to price it in, such as EUR.' },
-    range: { type: 'enum', values: SERIES_RANGES, default: '1y', description: 'How far back from today: 1m and 3m are daily, 1y weekly, 5y and 10y monthly.' },
+    range: { type: 'enum', values: SERIES_RANGES, default: '1y', description: 'How far back from today: 1m and 3m are daily, 1y weekly, 5y and 10y monthly.', valueLabels: { '1m': '1 month', '3m': '3 months', '1y': '1 year', '5y': '5 years', '10y': '10 years' } },
     rates: { ...RATES_PARAM, description: 'A rate series to use instead of fetching one from gruntkit.com/api/rates/series: JSON such as {"base":"EUR","dates":["2026-01-01","2026-02-01"],"rates":{"USD":[1.1,1.12]}}. Empty fetches it.' },
   },
   async run(args, platform) {

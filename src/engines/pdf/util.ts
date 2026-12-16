@@ -267,16 +267,7 @@ export function unrotateSides(page: PDFPage, shown: { top: number; right: number
   }
 }
 
-/** Paper sizes in points (1/72 inch), portrait. ISO sizes are the millimetre sizes converted and rounded to 0.01 pt. */
-export const PAPER: Record<string, readonly [number, number]> = {
-  a3: [841.89, 1190.55],
-  a4: [595.28, 841.89],
-  a5: [419.53, 595.28],
-  letter: [612, 792],
-  legal: [612, 1008],
-  tabloid: [792, 1224],
-};
-export const PAPER_NAMES = ['a4', 'letter', 'legal', 'a3', 'a5', 'tabloid'] as const;
+export { PAPER, PAPER_NAMES } from '../../paper.ts';
 
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
 

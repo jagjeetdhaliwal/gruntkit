@@ -108,8 +108,8 @@ export const cssGrid: Engine = {
     gap: { type: 'string', description: 'Space between cells (16px, 1rem); a second value sets the column gap separately (16px 24px).', default: '16px' },
     areas: { type: 'text', description: 'Optional named areas, one row per line, such as "header header" / "sidebar main"; use . for an empty cell. Sets the columns and rows counts.', default: '' },
     items: { type: 'number', description: 'How many child items the sample HTML has, when there are no named areas (1-48).', default: 6 },
-    justifyItems: { type: 'enum', values: ALIGN_ITEMS, description: 'Horizontal alignment of items inside their cells.', default: 'stretch' },
-    alignItems: { type: 'enum', values: ALIGN_ITEMS, description: 'Vertical alignment of items inside their cells.', default: 'stretch' },
+    justifyItems: { type: 'enum', values: ALIGN_ITEMS, description: 'Horizontal alignment of items inside their cells.', default: 'stretch', asWritten: true },
+    alignItems: { type: 'enum', values: ALIGN_ITEMS, description: 'Vertical alignment of items inside their cells.', default: 'stretch', asWritten: true },
     selector: { type: 'string', description: 'Class name for the container.', default: 'grid' },
   },
   run({ columns, rows, gap, areas, items, justifyItems, alignItems, selector }) {
@@ -170,11 +170,11 @@ const ALIGN = ['stretch', 'flex-start', 'center', 'flex-end', 'baseline'] as con
 export const cssFlex: Engine = {
   id: 'css-flex',
   params: {
-    direction: { type: 'enum', values: ['row', 'row-reverse', 'column', 'column-reverse'], description: 'Main axis direction.', default: 'row' },
-    wrap: { type: 'enum', values: ['nowrap', 'wrap', 'wrap-reverse'], description: 'Whether items wrap onto more lines.', default: 'nowrap' },
-    justifyContent: { type: 'enum', values: JUSTIFY, description: 'Spacing of items along the main axis.', default: 'flex-start' },
-    alignItems: { type: 'enum', values: ALIGN, description: 'Alignment of items across the main axis.', default: 'stretch' },
-    alignContent: { type: 'enum', values: ['normal', 'flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'stretch'], description: 'Spacing of lines when items wrap.', default: 'normal' },
+    direction: { type: 'enum', values: ['row', 'row-reverse', 'column', 'column-reverse'], description: 'Main axis direction.', default: 'row', asWritten: true },
+    wrap: { type: 'enum', values: ['nowrap', 'wrap', 'wrap-reverse'], description: 'Whether items wrap onto more lines.', default: 'nowrap', asWritten: true },
+    justifyContent: { type: 'enum', values: JUSTIFY, description: 'Spacing of items along the main axis.', default: 'flex-start', asWritten: true },
+    alignItems: { type: 'enum', values: ALIGN, description: 'Alignment of items across the main axis.', default: 'stretch', asWritten: true },
+    alignContent: { type: 'enum', values: ['normal', 'flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'stretch'], description: 'Spacing of lines when items wrap.', default: 'normal', asWritten: true },
     gap: { type: 'string', description: 'Space between items (12px, 1rem); a second value sets the column gap.', default: '12px' },
     items: { type: 'number', description: 'How many items the sample HTML has (1-24).', default: 4 },
     grow: { type: 'boolean', description: 'Let items grow to share the free space equally (flex: 1).', default: false },

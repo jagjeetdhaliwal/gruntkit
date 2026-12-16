@@ -630,7 +630,7 @@ export const csvToIcs: Engine = {
   params: {
     input: { type: 'text', required: true, description: 'CSV of events with a header row. Recognised headings: Subject (or Title, Summary, Event), Start Date, Start Time, End Date, End Time, All Day, Description, Location, URL; a Start or End column may hold a date and time together.' },
     delimiter: { type: 'string', default: ',', description: 'Field separator, one character (use \\t for tab).' },
-    dateFormat: { type: 'enum', values: ['auto', 'mdy', 'dmy'], default: 'auto', description: 'How to read dates written with slashes: auto takes YYYY-MM-DD as it is and works out the order of 03/14/2025 or 14/03/2025 from the dates themselves.' },
+    dateFormat: { type: 'enum', values: ['auto', 'mdy', 'dmy'], default: 'auto', description: 'How to read dates written with slashes: auto takes YYYY-MM-DD as it is and works out the order of 03/14/2025 or 14/03/2025 from the dates themselves.', valueLabels: { auto: 'Work it out', mdy: 'Month/day/year (03/14/2025)', dmy: 'Day/month/year (14/03/2025)' } },
     timezone: { type: 'string', default: '', description: 'IANA zone (such as Europe/London) the times are in; they are written as UTC so every calendar places them right. Empty writes floating times, shown at the same clock time wherever the calendar is.' },
     duration: { type: 'number', default: 60, description: 'Length in minutes of a timed event that has no end time.' },
     name: { type: 'string', default: 'events', description: 'Name of the calendar and of the .ics file.' },

@@ -43,8 +43,8 @@ export const translateOffline: Engine = {
   id: 'translate-offline',
   params: {
     input: { type: 'text', required: true, description: 'The text to translate (up to 20,000 characters).' },
-    from: { type: 'enum', values: CODES, default: 'en', description: `Language of the text: ${CODES.map((c) => `${c} ${LANGUAGES[c]}`).join(', ')}.` },
-    to: { type: 'enum', values: CODES, default: 'es', description: 'Language to translate into.' },
+    from: { type: 'enum', values: CODES, default: 'en', description: `Language of the text: ${CODES.map((c) => `${c} ${LANGUAGES[c]}`).join(', ')}.`, valueLabels: LANGUAGES, hint: 'Language of the text.' },
+    to: { type: 'enum', values: CODES, default: 'es', description: 'Language to translate into.', valueLabels: LANGUAGES },
   },
   async run(args, platform) {
     const input = String(args.input);

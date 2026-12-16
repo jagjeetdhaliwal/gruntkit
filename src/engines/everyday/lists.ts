@@ -80,7 +80,7 @@ export const listJoin: Engine = {
     input: { type: 'text', description: 'With join: one item per line. With split: the separated values.', required: true },
     direction: { type: 'enum', values: ['join', 'split'], description: 'join: lines to one separated line; split: separated values to one item per line.', default: 'join' },
     separator: { type: 'string', description: 'What goes between items, such as ", " or ";" or " | ". Type \\t for a tab. When splitting, spaces around the separator are ignored.', default: ', ' },
-    quote: { type: 'enum', values: ['none', 'double', 'single', 'backtick'], description: 'Wrap each item in quotes when joining (a quote inside an item is doubled), or remove them when splitting.', default: 'none' },
+    quote: { type: 'enum', values: ['none', 'double', 'single', 'backtick'], description: 'Wrap each item in quotes when joining (a quote inside an item is doubled), or remove them when splitting.', default: 'none', valueLabels: { double: 'Double (")', single: "Single (')", backtick: 'Backtick (`)' } },
     trim: { type: 'boolean', description: 'Remove spaces around each item.', default: true },
     skipEmpty: { type: 'boolean', description: 'Leave out empty items.', default: true },
     unique: { type: 'boolean', description: 'Keep only the first of each repeated item.', default: false },

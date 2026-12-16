@@ -1,5 +1,6 @@
 // The pre-built pages in web/dist, read as files: no browser is needed. The
 // web server in playwright.config.ts builds the site before this runs.
+import { valueLabel } from '../../src/value-labels.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { aliases } from '../../src/aliases.ts';
 import { placeOf, SECTIONS } from '../../src/taxonomy.ts';
@@ -1084,11 +1085,12 @@ test('a page named for a format shows a file of that format going in, and a page
     expect(block!.output, alias.id).toContain('Rates for 2024-01-02:');
     expect(block!.input.at(-1), alias.id).toContain('"date":"2024-01-02"');
   }
-  // A subtitle page converts from the format it names to the format it names.
+  // A subtitle page converts from the format it names to the format it names, each shown as the form's list names it.
+  const converter = tools.find((each) => each.id === 'subtitle-converter')!;
   for (const alias of aliases.filter((each) => each.target === 'subtitle-converter')) {
     const block = shown(alias.id);
     expect(block, alias.id).toBeDefined();
-    expect(block!.input.slice(1), alias.id).toEqual([alias.preset!.from, alias.preset!.to]);
+    expect(block!.input.slice(1), alias.id).toEqual([valueLabel(String(alias.preset!.from), converter.params.from!), valueLabel(String(alias.preset!.to), converter.params.to!)]);
   }
   expect(aliases.filter((each) => each.target === 'subtitle-converter').length).toBe(9);
   expect(shown('word-to-epub')!.files).toEqual([expect.stringMatching(/^packing\.epub \(EPUB e-book, /)]);

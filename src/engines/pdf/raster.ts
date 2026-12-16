@@ -16,7 +16,7 @@ export const pdfToTiff: Engine = {
     input: inputPdf,
     pages: pagesParam,
     dpi: dpiParam(200, 'Resolution'),
-    color: { type: 'enum', values: ['rgb', 'gray', 'bw'], description: '"rgb" colour, "gray" 8-bit greyscale, or "bw" 1-bit black and white (the smallest, for fax and archive systems).', default: 'rgb' },
+    color: { type: 'enum', values: ['rgb', 'gray', 'bw'], description: '"rgb" colour, "gray" 8-bit greyscale, or "bw" 1-bit black and white (the smallest, for fax and archive systems).', default: 'rgb', valueLabels: { rgb: 'Colour (RGB)', gray: 'Greyscale (8-bit)', bw: 'Black and white (1-bit)' } },
     compression: { type: 'enum', values: ['lzw', 'deflate', 'none'], description: 'LZW is read by every TIFF reader; Deflate is often smaller; "none" stores raw pixels. CCITT fax compression is not offered.', default: 'lzw' },
     multipage: { type: 'boolean', description: 'Put every page in one multi-page TIFF; off writes one file per page.', default: true },
     threshold: { type: 'number', description: 'For black and white: pixels darker than this (0-255) become black.', default: 160 },

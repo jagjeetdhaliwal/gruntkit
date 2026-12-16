@@ -258,7 +258,7 @@ export const conventionalCommit: Engine = {
   id: 'conventional-commit',
   params: {
     input: { type: 'string', description: 'One-line description of the change.', required: true },
-    type: { type: 'enum', values: COMMIT_TYPES, description: 'Commit type.', required: true },
+    type: { type: 'enum', values: COMMIT_TYPES, description: 'Commit type.', required: true, asWritten: true },
     scope: { type: 'string', description: 'Optional scope, shown in parentheses.', default: '' },
     body: { type: 'text', description: 'Optional longer explanation.', default: '' },
     breaking: { type: 'boolean', description: 'Mark as a breaking change with "!".', default: false },

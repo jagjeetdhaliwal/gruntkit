@@ -108,6 +108,7 @@ const GRAMS_PER_CUP: Record<string, number> = {
 };
 
 const KITCHEN_UNITS = [...Object.keys(MASS_G), ...Object.keys(VOLUME_ML)];
+const KITCHEN_UNIT_LABELS = { stick: 'Stick of butter', cup: 'Cup (US)', 'metric-cup': `Metric cup (${VOLUME_ML['metric-cup']} mL)` };
 
 /** The nearest eighth as kitchen fractions: 1.25 -> "1 1/4". */
 function eighths(value: number): string {
@@ -170,8 +171,8 @@ export const kitchen: Engine = {
   ],
   params: {
     amount: num('How much you have, in "from" units.'),
-    from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight), stick (a US stick of butter, 4 oz) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).' },
-    to: { type: 'enum', values: KITCHEN_UNITS, default: 'cup', description: 'Unit to convert to.' },
+    from: { type: 'enum', values: KITCHEN_UNITS, default: 'g', description: 'Unit of the amount: g, kg, oz, lb (weight), stick (a US stick of butter, 4 oz) or cup (US), metric-cup (250 mL), tbsp, tsp, ml, l, floz (volume).', valueLabels: KITCHEN_UNIT_LABELS },
+    to: { type: 'enum', values: KITCHEN_UNITS, default: 'cup', description: 'Unit to convert to.', valueLabels: KITCHEN_UNIT_LABELS },
     ingredient: { type: 'enum', values: Object.keys(GRAMS_PER_CUP), default: 'all-purpose-flour', description: 'What is being measured; sets how many grams fill a cup.' },
   },
   /**
@@ -279,7 +280,7 @@ export const apy: Engine = {
   params: {
     ratePercent: num('The rate you know, in percent: the APR (nominal annual rate) or, with direction apy-to-apr, the APY.'),
     compounding: { type: 'enum', values: Object.keys(COMPOUNDING), default: 'monthly', description: 'How often interest is added.' },
-    direction: { type: 'enum', values: ['apr-to-apy', 'apy-to-apr'], default: 'apr-to-apy', description: 'Which way to convert.' },
+    direction: { type: 'enum', values: ['apr-to-apy', 'apy-to-apr'], default: 'apr-to-apy', description: 'Which way to convert.', valueLabels: { 'apr-to-apy': 'APR to APY', 'apy-to-apr': 'APY to APR' } },
     principal: { type: 'number', description: 'Optional balance, to show the interest earned in one year.' },
   },
   run({ ratePercent, compounding, direction, principal }) {
@@ -589,8 +590,8 @@ export const shoeSize: Engine = {
   ],
   params: {
     size: optNum('The size you know. Leave it out for the whole chart of the fit.'),
-    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'foot-cm'], default: 'us', description: 'Sizing system of "size"; jp (and Mondopoint) is the foot length in cm, as is foot-cm.' },
-    fit: { type: 'enum', values: ['men', 'women', 'kids'], default: 'men', description: 'Which size chart: men\'s, women\'s or children\'s.' },
+    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'foot-cm'], default: 'us', description: 'Sizing system of "size"; jp (and Mondopoint) is the foot length in cm, as is foot-cm.', valueLabels: { jp: 'Japan (foot length in cm)', 'foot-cm': 'Foot length in cm' } },
+    fit: { type: 'enum', values: ['men', 'women', 'kids'], default: 'men', description: 'Which size chart: men\'s, women\'s or children\'s.', valueLabels: { men: "Men's", women: "Women's", kids: "Children's" } },
     chart: { type: 'boolean', default: false, description: 'After the answer for "size", also list the whole chart of the fit: every half size in US, UK, EU and Japanese, with the row nearest your size marked.' },
   },
   run({ size, from, fit, chart }) {
@@ -683,7 +684,7 @@ export const ringSize: Engine = {
   },
   params: {
     size: { type: 'string', description: 'The size or measurement you know, such as 7, N½, 54 or 17.3 (or 17,3). Leave it out for the whole chart.' },
-    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.' },
+    from: { type: 'enum', values: ['us', 'uk', 'eu', 'jp', 'diameter-mm', 'circumference-mm'], default: 'us', description: 'What "size" is: a US, UK (letter), EU or Japanese size, or the inside diameter or circumference in mm.', valueLabels: { uk: 'UK (letter)', jp: 'Japan', 'diameter-mm': 'Inside diameter in mm', 'circumference-mm': 'Inside circumference in mm' } },
     chart: { type: 'boolean', default: false, description: 'After the answer for "size", also list the whole chart: every US half size with its UK letter, EU and Japanese size, diameter and circumference, and the row nearest your size marked.' },
   },
   run({ size, from, chart }) {

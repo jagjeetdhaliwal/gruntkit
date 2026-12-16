@@ -7,6 +7,8 @@ import { inRange, parseColor, toHex } from './util.ts';
 // QR Code Model 2 (ISO/IEC 18004), byte mode, versions 1-40.
 
 export const ECC_LEVELS = ['L', 'M', 'Q', 'H'] as const;
+/** Each level by the share of the code that can be damaged and still scan. */
+export const ECC_LABELS = { L: 'L (recovers 7%)', M: 'M (recovers 15%)', Q: 'Q (recovers 25%)', H: 'H (recovers 30%)' } as const;
 export type EccLevel = (typeof ECC_LEVELS)[number];
 
 // Indexed [level][version]; index 0 is unused.
@@ -304,7 +306,7 @@ export function qrSvg(symbol: QrSymbol, o: { scale: number; margin: number; dark
 }
 
 const RENDER_PARAMS = {
-  errorCorrection: { type: 'enum', values: ECC_LEVELS, description: 'Error-correction level: L recovers about 7% damage, M 15%, Q 25%, H 30%. Higher levels make a denser code.', default: 'M' },
+  errorCorrection: { type: 'enum', values: ECC_LEVELS, description: 'Error-correction level: L recovers about 7% damage, M 15%, Q 25%, H 30%. Higher levels make a denser code.', default: 'M', valueLabels: ECC_LABELS, hint: 'How much of the code can be damaged and still scan. Higher levels make a denser code.' },
   scale: { type: 'number', description: 'Pixels per module in the SVG width and height (1-100).', default: 8 },
   margin: { type: 'number', description: 'Quiet zone around the code, in modules (0-20). The standard asks for 4.', default: 4 },
   dark: { type: 'string', description: 'Colour of dark modules as hex, rgb() or hsl().', default: '#000000' },
@@ -364,7 +366,7 @@ export const wifiQr: Engine = {
   params: {
     input: { type: 'text', description: 'Network name (SSID).', required: true },
     password: { type: 'string', description: 'Network password; required unless encryption is nopass.', default: '' },
-    encryption: { type: 'enum', values: ['WPA', 'WEP', 'nopass'], description: 'Security type. Use WPA for WPA, WPA2 and WPA3 personal networks.', default: 'WPA' },
+    encryption: { type: 'enum', values: ['WPA', 'WEP', 'nopass'], description: 'Security type. Use WPA for WPA, WPA2 and WPA3 personal networks.', default: 'WPA', valueLabels: { WPA: 'WPA, WPA2 or WPA3', WEP: 'WEP', nopass: 'None (open network)' } },
     hidden: { type: 'boolean', description: 'Set when the network does not broadcast its SSID.', default: false },
     ...RENDER_PARAMS,
   },

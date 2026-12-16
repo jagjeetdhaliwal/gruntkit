@@ -177,7 +177,7 @@ export const calendarConvert: Engine = {
   id: 'calendar-convert',
   params: {
     calendar: { type: 'enum', values: Object.keys(INFO), description: 'The other calendar: islamic-umalqura (Saudi Umm al-Qura Hijri), islamic-civil (tabular Hijri), hebrew, persian (Solar Hijri, Jalali) or nepali (Bikram Sambat).', default: 'islamic-umalqura' },
-    direction: { type: 'enum', values: ['to', 'from'], description: '"to": the date is Gregorian and is converted to the calendar; "from": the date is in the calendar and is converted to Gregorian.', default: 'to' },
+    direction: { type: 'enum', values: ['to', 'from'], description: '"to": the date is Gregorian and is converted to the calendar; "from": the date is in the calendar and is converted to Gregorian.', default: 'to', valueLabels: { to: 'From Gregorian', from: 'To Gregorian' } },
     date: { type: 'string', description: 'Gregorian YYYY-MM-DD or "today" for "to"; for "from", year-month-day in the calendar, with the month as its number in the year or its name (1448-09-01 or 1448-Ramadan-1).', default: 'today' },
     timeZone: { type: 'string', description: 'Time zone that decides what "today" is: "local" (this device), UTC, or an IANA name.', default: 'local' },
   },

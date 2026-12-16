@@ -99,7 +99,7 @@ export const spellCheck: Engine = {
   id: 'spell-check',
   params: {
     input: { type: 'text', required: true, description: 'The text to check.' },
-    language: { type: 'enum', values: SPELL_CODES, default: 'en-GB', description: `Dictionary: ${SPELL_CODES.map((code) => `${code} ${SPELL_LANGUAGES[code].name}`).join(', ')}.` },
+    language: { type: 'enum', values: SPELL_CODES, default: 'en-GB', description: `Dictionary: ${SPELL_CODES.map((code) => `${code} ${SPELL_LANGUAGES[code].name}`).join(', ')}.`, valueLabels: Object.fromEntries(SPELL_CODES.map((code) => [code, SPELL_LANGUAGES[code].name])), hint: 'The dictionary to check against.' },
     ignore: { type: 'string', default: '', description: 'Words to accept as spelt right, separated by commas or spaces (names, jargon).' },
     ignoreCaps: { type: 'boolean', default: true, description: 'Skip words written in capitals, such as acronyms (NASA, HTML).' },
     suggestions: { type: 'number', default: 5, description: `The most suggestions to give for each word (0-10). Only the first ${MAX_SUGGESTED_WORDS} different misspelt words get suggestions, and words over ${MAX_SUGGEST_LENGTH} letters get none.` },

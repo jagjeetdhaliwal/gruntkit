@@ -147,7 +147,7 @@ export const textToSpeech: Engine = {
   outputsFiles: true,
   params: {
     text: { type: 'text', required: true, description: `English text to say, up to ${MAX_TEXT} characters (about half a minute of speech; split longer text across several calls). Numbers, money and percentages are read out.` },
-    voice: { type: 'enum', values: VOICE_IDS, default: 'af_heart', description: `Voice: ${VOICE_IDS.map((id) => `${id} (${KOKORO_VOICES[id].label})`).join(', ')}.` },
+    voice: { type: 'enum', values: VOICE_IDS, default: 'af_heart', description: `Voice: ${VOICE_IDS.map((id) => `${id} (${KOKORO_VOICES[id].label})`).join(', ')}.`, valueLabels: Object.fromEntries(VOICE_IDS.map((id) => [id, KOKORO_VOICES[id].label])), hint: 'The voice that reads the text.' },
     speed: { type: 'number', default: 1, description: 'Speaking speed, 0.5 to 2 (1 is normal).' },
     ...audioOutParams,
     format: { ...audioOutParams.format, default: 'mp3' },

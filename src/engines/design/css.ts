@@ -333,7 +333,7 @@ export const NOISE_PARAMS = {
   frequency: { type: 'number', description: 'How fine the grain is, 0.001 to 10: about 0.3 gives soft clouds, 0.8 a typical film grain and 1.5 or more a fine speckle.', default: 0.8 },
   octaves: { type: 'number', description: 'Number of noise octaves, 1 to 10.', default: 4 },
   seed: { type: 'number', description: 'Any whole number from 0 to 1000000: the same seed always gives the same noise, another seed a different pattern.', default: 0 },
-  type: { type: 'enum', values: ['fractalNoise', 'turbulence'], description: 'Noise function.', default: 'fractalNoise' },
+  type: { type: 'enum', values: ['fractalNoise', 'turbulence'], description: 'Noise function.', default: 'fractalNoise', asWritten: true },
   opacity: { type: 'number', description: 'Opacity of the noise layer, 0 to 1.', default: 0.25 },
   monochrome: { type: 'boolean', description: 'Desaturate the noise to grey.', default: true },
 } as const;

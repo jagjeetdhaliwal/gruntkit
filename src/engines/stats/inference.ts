@@ -415,7 +415,7 @@ export const confidenceInterval: Engine = {
     n: optNum('Sample size.'),
     successes: optNum('For a proportion: how many of the n were successes (leave mean and sd empty).'),
     confidence: num('Confidence level in percent.', 95),
-    method: { type: 'enum', values: ['t', 'z'], default: 't', description: 't (the usual choice, with the sample standard deviation) or z (when the population standard deviation is known).' },
+    method: { type: 'enum', values: ['t', 'z'], default: 't', description: 't (the usual choice, with the sample standard deviation) or z (when the population standard deviation is known).', valueLabels: { t: 't (sample standard deviation)', z: 'z (known population standard deviation)' } },
   },
   run({ data, mean: m, sd, n, successes, confidence, method }) {
     const c = level(confidence);
@@ -875,7 +875,7 @@ export const pValue: Engine = {
   id: 'stats-p-value',
   params: {
     statistic: num('The test statistic: a z-score, t value, chi-square value or F ratio.'),
-    distribution: { type: 'enum', values: ['z', 't', 'chi-square', 'f'], default: 'z', description: 'Which distribution the statistic follows.' },
+    distribution: { type: 'enum', values: ['z', 't', 'chi-square', 'f'], default: 'z', description: 'Which distribution the statistic follows.', valueLabels: { z: 'z (normal)', t: "t (Student's t)", 'chi-square': 'Chi-square', f: 'F' } },
     df: optNum('Degrees of freedom (t and chi-square), or the numerator degrees of freedom (F).'),
     df2: optNum('Denominator degrees of freedom (F only).'),
     tail: { type: 'enum', values: ['two-tailed', 'right', 'left'], default: 'two-tailed', description: 'two-tailed, right (P of a value at least this large) or left. Chi-square and F tests are right-tailed, so for them two-tailed gives the right tail.' },

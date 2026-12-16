@@ -1,7 +1,8 @@
 // Fit an image to the canvas sizes social platforms ask for.
 import { ToolError, type Engine } from '../../registry.ts';
 import { need } from '../../platform.ts';
-import { GRAVITIES, IMAGE_ACCEPT, PNG_OUTPUT_PARAMS, blank, color, drawFit, kb, load, pickFormat, produce, result, stem, wholeInRange } from './util.ts';
+import { labelWith } from '../../value-labels.ts';
+import { FIT_LABELS, GRAVITIES, IMAGE_ACCEPT, PNG_OUTPUT_PARAMS, blank, color, drawFit, kb, load, pickFormat, produce, result, stem, wholeInRange } from './util.ts';
 
 /** Pixel sizes as commonly recommended by each platform. They change over time; width and height override them. */
 export const SOCIAL_SIZES = {
@@ -40,10 +41,12 @@ export const socialImage: Engine = {
   outputsFiles: true,
   params: {
     input: { type: 'file', accept: IMAGE_ACCEPT, description: 'Image to fit.', required: true },
-    platform: { type: 'enum', values: [...SOCIAL_PLATFORMS, 'custom'], description: `Target canvas: ${Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => `${key} ${w}x${h}`).join(', ')}, or custom (set width and height).`, default: 'instagram-post' },
+    platform: { type: 'enum', values: [...SOCIAL_PLATFORMS, 'custom'], description: `Target canvas: ${Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => `${key} ${w}x${h}`).join(', ')}, or custom (set width and height).`, default: 'instagram-post',
+      valueLabels: { ...Object.fromEntries(Object.entries(SOCIAL_SIZES).map(([key, [w, h]]) => [key, labelWith(key === 'youtube-thumbnail-720' ? 'youtube-thumbnail' : key, `${w} × ${h}`)])), custom: 'Custom size' },
+      hint: 'The canvas each platform asks for, in pixels; custom uses the width and height below.' },
     width: { type: 'number', description: 'Override the canvas width in pixels (1-8000); 0 uses the preset. Platforms revise their sizes, so check the current recommendation when it matters.', default: 0 },
     height: { type: 'number', description: 'Override the canvas height in pixels (1-8000); 0 uses the preset.', default: 0 },
-    fit: { type: 'enum', values: ['cover', 'contain', 'stretch'], description: 'cover fills the canvas and crops the overflow, contain shows the whole image with background bars, stretch distorts it to fill.', default: 'cover' },
+    fit: { type: 'enum', values: ['cover', 'contain', 'stretch'], description: 'cover fills the canvas and crops the overflow, contain shows the whole image with background bars, stretch distorts it to fill.', default: 'cover', valueLabels: FIT_LABELS },
     gravity: { type: 'enum', values: GRAVITIES, description: 'Part of the image kept by cover, or where the image sits with contain.', default: 'center' },
     background: { type: 'string', description: 'Colour of the bars left by contain, as hex, rgb() or hsl(), or "transparent".', default: '#ffffff' },
     shape: { type: 'enum', values: ['rectangle', 'circle'], description: 'circle clears everything outside the largest centred circle (transparent corners in PNG and WebP), as avatars are usually displayed.', default: 'rectangle' },

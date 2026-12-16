@@ -559,7 +559,7 @@ export const photoDateStamp = imageEngine({
   keepExif: true,
   params: {
     date: { type: 'string', default: '', description: 'Date to print as YYYY-MM-DD; empty reads the date the photo was taken from its EXIF data (DateTimeOriginal, else DateTime)' },
-    style: { type: 'enum', values: DATE_FORMATS, default: 'classic', description: 'How the date is written: classic is the film-camera imprint \'24 5 17; the others are 2024-05-17, 17.05.2024, 05/17/2024 and 17/05/2024' },
+    style: { type: 'enum', values: DATE_FORMATS, default: 'classic', description: 'How the date is written: classic is the film-camera imprint \'24 5 17; the others are 2024-05-17, 17.05.2024, 05/17/2024 and 17/05/2024', asWritten: true, valueLabels: { classic: "Classic ('24 5 17)" } },
     position: { type: 'enum', values: ['bottom-right', 'bottom-left', 'top-right', 'top-left'], default: 'bottom-right', description: 'Corner the date goes in' },
     size: { type: 'number', default: 0, description: 'Text height in pixels, 6-1000; 0 uses 4.5% of the shorter side (at least 10)' },
     color: { type: 'string', default: '#ff9a1f', description: 'Text colour; the default is the orange of a film-camera date imprint, drawn with a faint glow' },

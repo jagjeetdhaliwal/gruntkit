@@ -70,7 +70,7 @@ export const checksumList: Engine = {
     mode: { type: 'enum', values: ['create', 'verify'], description: 'create writes a checksum list for the files; verify checks them against a list you paste.', default: 'create' },
     sums: { type: 'text', description: 'verify: the contents of SHA256SUMS (or MD5SUMS, SHA512SUMS, or BSD-style "SHA256 (file) = ..." lines). A PGP-signed list is read too; its signature is not checked.', default: '' },
     algorithm: { type: 'enum', values: ALGORITHMS, description: 'create: the hash to use. verify takes each line\'s hash from its length or tag.', default: 'SHA-256' },
-    style: { type: 'enum', values: ['gnu', 'bsd'], description: 'create: gnu writes "hash  name" (sha256sum); bsd writes "SHA256 (name) = hash" (shasum --tag, macOS).', default: 'gnu' },
+    style: { type: 'enum', values: ['gnu', 'bsd'], description: 'create: gnu writes "hash  name" (sha256sum); bsd writes "SHA256 (name) = hash" (shasum --tag, macOS).', default: 'gnu', valueLabels: { gnu: 'GNU (sha256sum)', bsd: 'BSD (shasum --tag)' } },
   },
   async run({ inputs, mode, sums, algorithm, style }) {
     const files = inputs as FileData[];
