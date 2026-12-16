@@ -92,6 +92,26 @@ test('pivot-table sums the sample, regroups on demand and saves CSV', async ({ p
   await expect(page.getByText('1 row, 2 columns.')).toBeVisible();
 });
 
+test('pivot-table asks for a field of values in words that fit the summary, with the Values choice open', async ({ page }) => {
+  await openPage(page, '/pivot-table');
+  const result = page.locator('.app [role=status]').last();
+  const values = page.getByLabel('Values');
+  await values.selectOption({ label: '(none)' });
+  await expect(result).toHaveText('Choose a field under Values to add up.');
+  // Count of rows needs no values, and turns the choice off.
+  await page.getByLabel('Summarise by').selectOption({ label: 'Count of rows' });
+  await expect(values).toBeDisabled();
+  await expect(result).toHaveAttribute('data-state', 'ok');
+  // Back to a summary that needs values: the choice is open again, so the message can be acted on.
+  await page.getByLabel('Summarise by').selectOption({ label: 'Smallest' });
+  await expect(result).toHaveText('Choose a field under Values to find the smallest of.');
+  await expect(values).toBeEnabled();
+  await page.getByLabel('Summarise by').selectOption({ label: 'Count of distinct values' });
+  await expect(result).toHaveText('Choose a field under Values whose distinct values to count.');
+  await values.selectOption({ label: 'units' });
+  await expect(result).toHaveAttribute('data-state', 'ok');
+});
+
 test('csv-chart draws bars, lines and points, and saves them', async ({ page }) => {
   await openPage(page, '/csv-chart');
   const chart = page.locator('.wa-chart svg');
@@ -1410,6 +1430,20 @@ test('click-speed-test counts clicks per second on a fake clock', async ({ page 
   await expect(fact(page, 'Clicks')).toHaveText('1');
 });
 
+test('click-speed-test stops counting at the end of the round, before its timer looks', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-01T09:00:00Z') });
+  await openPage(page, '/click-speed-test');
+  await page.clock.pauseAt(new Date('2026-03-01T10:00:00Z'));
+  await page.getByLabel('Length').selectOption('5');
+  const pad = page.locator('.ck-pad');
+  for (let i = 0; i < 3; i++) await pad.click();
+  // The clock moves past the end without running any timer, as in the gap between two of the timer's looks.
+  await page.clock.setSystemTime(new Date('2026-03-01T10:00:05.020Z'));
+  await pad.click();
+  await expect(status(page)).toHaveText('3 clicks in 5 seconds: 0.60 clicks per second.');
+  await expect(fact(page, 'Clicks')).toHaveText('3');
+});
+
 test('times-table-practice asks the chosen tables and lists the facts to practise', async ({ page }) => {
   await openPage(page, '/times-table-practice');
   // Only the 7 times table.
@@ -1595,6 +1629,22 @@ test('event-countdown reads the event from the link and keeps the link up to dat
   // An error clears the old event's details.
   await page.getByLabel('Time zone').fill('Mars/Base');
   await expect(page.locator('.app .wa-note').first()).toHaveText('');
+});
+
+test('event-countdown keeps a plain visit\'s address clean, so a reload is still a plain visit', async ({ page }) => {
+  await openPage(page, '/event-countdown');
+  const own = await page.title();
+  await expect(page.locator('.wa-phase')).toHaveText('New Year');
+  await expect(page).toHaveURL(/\/event-countdown$/);
+  await page.reload();
+  await expect(page.locator('main .prerendered')).toHaveCount(0);
+  await expect(page.locator('.wa-phase')).toHaveText('New Year');
+  await expect(page).toHaveURL(/\/event-countdown$/);
+  await expect(page).toHaveTitle(own);
+  // An event the visitor sets goes into the address, and the title counts down to it.
+  await page.getByLabel('Event').fill('Launch');
+  await expect(page).toHaveURL(/\/event-countdown#t=\d{4}-01-01T00%3A00&n=Launch$/);
+  await expect(page).toHaveTitle(/ to Launch/);
 });
 
 test('sunrise-sunset takes a city, or the visitor\'s location after a button press', async ({ page, context, browserName }) => {
@@ -2370,6 +2420,22 @@ test('mouse-test counts buttons and flags presses that come too fast', async ({ 
   await pad.hover();
   await page.mouse.wheel(0, 200);
   await expect(page.locator('.wa-mouse-list li').last()).toContainText('down 1');
+});
+
+test('mouse-test counts a button pressed while another is held', async ({ page }) => {
+  await openPage(page, '/mouse-test');
+  const pad = page.getByRole('application', { name: 'Test area: click, right-click and scroll here' });
+  await pad.hover();
+  await page.mouse.down({ button: 'left' });
+  await page.mouse.down({ button: 'right' });
+  await expect(page.locator('[data-button="Right"] span')).toHaveText('1 click');
+  await expect(page.locator('[data-button="Right"]')).toHaveClass(/\bdown\b/);
+  await page.mouse.up({ button: 'right' });
+  await expect(page.locator('[data-button="Right"]')).not.toHaveClass(/\bdown\b/);
+  await expect(page.locator('[data-button="Left"]')).toHaveClass(/\bdown\b/);
+  await page.mouse.up({ button: 'left' });
+  await expect(page.locator('[data-button="Left"] span')).toHaveText('1 click');
+  await expect(page.locator('[data-button="Left"]')).not.toHaveClass(/\bdown\b/);
 });
 
 test('gamepad-tester waits for a controller', async ({ page }) => {

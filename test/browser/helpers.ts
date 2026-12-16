@@ -138,9 +138,23 @@ export const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 25" 
 
 // ----- downloads -----
 
-/** Run `action`, wait for the download it starts, and return its name and bytes. */
+/**
+ * Run `action`, wait for the download it starts, and return its name and bytes. A download started from script
+ * must click a link that is in the document (saveBlob in web/src/dom.ts): some browsers ignore a detached one.
+ */
 export async function download(page: Page, action: () => Promise<unknown>): Promise<{ name: string; bytes: Buffer }> {
+  await page.evaluate(() => {
+    const w = window as typeof window & { __detachedDownloads?: string[] };
+    if (w.__detachedDownloads) { w.__detachedDownloads.length = 0; return; }
+    w.__detachedDownloads = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      if (this.hasAttribute('download') && !this.isConnected) w.__detachedDownloads!.push(this.download);
+      click.call(this);
+    };
+  });
   const [file] = await Promise.all([page.waitForEvent('download'), action()]);
+  expect(await page.evaluate(() => (window as typeof window & { __detachedDownloads?: string[] }).__detachedDownloads ?? []), 'downloads started from a link outside the document').toEqual([]);
   return { name: file.suggestedFilename(), bytes: await bytesOf(file) };
 }
 

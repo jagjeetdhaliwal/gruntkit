@@ -14,6 +14,17 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props<K>
   return el;
 }
 
+/** Start a download of data made on the spot. The link is put in the document for its click, as some browsers
+ * download only from a link that is in the page. The address is let go a minute later. */
+export function saveBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = h('a', { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** Copy text and say so on the button for a moment. */
 let liveRegion: HTMLElement | undefined;
 /** Say something to screen readers without moving focus (one polite live region for the whole site). */

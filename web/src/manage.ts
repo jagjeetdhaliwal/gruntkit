@@ -1,6 +1,6 @@
 // /favourites: the starred tools, to reorder, remove, and carry to another browser
 // as a small JSON file. Loaded only when the page is opened.
-import { h } from './dom.ts';
+import { h, saveBlob } from './dom.ts';
 import { CHANGED, favourites, setFavourites } from './storage.ts';
 import { PERSONAL_PAGES, type Lookup } from './views.ts';
 
@@ -57,12 +57,7 @@ export function renderManage(main: HTMLElement, lookup: Lookup): () => void {
   const exportButton = h('button', { type: 'button', className: 'btn', textContent: 'Export as a file' });
   exportButton.addEventListener('click', () => {
     const body = JSON.stringify({ format: FORMAT, version: 1, favourites: favourites() }, null, 2) + '\n';
-    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-    const link = h('a', { href: url, download: 'gruntkit-favourites.json' });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveBlob(new Blob([body], { type: 'application/json' }), 'gruntkit-favourites.json');
     say('Saved gruntkit-favourites.json.');
   });
   const picker = h('input', { type: 'file', accept: '.json,application/json', className: 'vh', tabIndex: -1, attrs: { 'aria-label': 'Favourites file to import' } });

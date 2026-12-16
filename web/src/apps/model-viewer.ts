@@ -9,7 +9,7 @@ import { runTool, type FileData } from '../../../src/registry.ts';
 // tool on the site with them: opening this page fetched 5 MB of script.)
 import { cadTools } from '../../../src/tools/cad.ts';
 import { browserPlatform } from '../platform.ts';
-import { Scope, button, check, filePicker, h, setStatus, statusLine } from './dom.ts';
+import { Scope, button, check, filePicker, h, saveBlob, setStatus, statusLine } from './dom.ts';
 import { modelViewerMeta, stepViewerMeta } from './files-meta.ts';
 import type { AppMeta, WebApp } from './types.ts';
 
@@ -224,7 +224,7 @@ function mountViewer(root: HTMLElement, options: ViewerOptions) {
   };
   const controls = h('div', { className: 'wa-row', hidden: true },
     button('Reset view', () => { [yaw, pitch, distance] = [-0.6, 0.5, 2.6]; draw?.(); }), wire.el, upZ.el,
-    button('Save picture', () => { if (draw) { draw(); canvas.toBlob((blob) => { if (blob) { const a = h('a', { href: scope.url(blob), download: pictureName }); a.click(); } }); } }));
+    button('Save picture', () => { if (draw) { draw(); canvas.toBlob((blob) => { if (blob) saveBlob(blob, pictureName); }); } }));
   root.append(filePicker('Model file', options.accept, (file) => void open(file), root, options.hint), status, controls, canvas, facts);
   return scope.dispose;
 }

@@ -739,14 +739,17 @@ export const earTrainer: WebApp = {
     const score = h('output', { className: 'wa-mid', attrs: { 'aria-label': 'Score' } }, '0 of 0');
     let right = 0, asked = 0;
     const resetScore = button('Reset score', () => { right = asked = 0; score.textContent = '0 of 0'; setStatus(status, 'Score reset.'); });
-    let question: { low: number; size: number; answered: boolean } | undefined;
+    // `heard` is the direction the notes were last played in; the answer names them in that order, even if the
+    // setting has changed since.
+    let question: { low: number; size: number; answered: boolean; heard: string } | undefined;
     const playQuestion = () => {
       if (!question) return;
       const { ctx, out } = speakers.open();
       const at = ctx.currentTime + 0.05;
-      const first = direction.value === 'down' ? question.low + question.size : question.low;
-      const second = direction.value === 'down' ? question.low : question.low + question.size;
-      const together = direction.value === 'together';
+      question.heard = direction.value;
+      const first = question.heard === 'down' ? question.low + question.size : question.low;
+      const second = question.heard === 'down' ? question.low : question.low + question.size;
+      const together = question.heard === 'together';
       tone(ctx, out, midiHz(first), at, together ? 1.6 : 0.8, { type: 'triangle', level: 0.5 });
       tone(ctx, out, midiHz(second), together ? at : at + 0.9, together ? 1.6 : 0.8, { type: 'triangle', level: 0.5 });
     };
@@ -763,7 +766,7 @@ export const earTrainer: WebApp = {
       const size = sizes[Math.floor(Math.random() * sizes.length)]!;
       // A low note from G3 to G4, so every interval stays in a comfortable range.
       const low = 55 + Math.floor(Math.random() * 13);
-      question = { low, size, answered: false };
+      question = { low, size, answered: false, heard: direction.value };
       setStatus(status, 'Which interval was that?');
       playQuestion();
     }
@@ -772,7 +775,7 @@ export const earTrainer: WebApp = {
       const name = INTERVALS.find(([k]) => k === question!.size)![2];
       // The notes in the order they were heard.
       const low = noteName(question.low), high = noteName(question.low + question.size);
-      const notes = direction.value === 'down' ? `${high} down to ${low}` : direction.value === 'together' ? `${low} with ${high}` : `${low} up to ${high}`;
+      const notes = question.heard === 'down' ? `${high} down to ${low}` : question.heard === 'together' ? `${low} with ${high}` : `${low} up to ${high}`;
       if (!question.answered) { asked++; if (n === question.size) right++; question.answered = true; }
       score.textContent = `${right} of ${asked}`;
       if (n === question.size) setStatus(status, `Correct: ${name} (${notes}).`, 'ok');

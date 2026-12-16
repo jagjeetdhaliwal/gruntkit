@@ -170,6 +170,34 @@ test('dtmf-generator plays the two frequencies of each key', async ({ page }) =>
   });
 });
 
+test('dtmf-generator lets go of every key\'s audio nodes once the sequence has played', async ({ page }) => {
+  // Every app node that is connected to another and not yet disconnected, by kind.
+  await page.addInitScript(() => {
+    const live = new Set<AudioNode>();
+    const connect = AudioNode.prototype.connect as (this: AudioNode, ...args: unknown[]) => unknown;
+    const disconnect = AudioNode.prototype.disconnect as (this: AudioNode, ...args: unknown[]) => void;
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) { live.add(this); return connect.apply(this, args); } as typeof AudioNode.prototype.connect;
+    AudioNode.prototype.disconnect = function (this: AudioNode, ...args: unknown[]) { if (args.length === 0) live.delete(this); disconnect.apply(this, args); } as typeof AudioNode.prototype.disconnect;
+    (window as typeof window & { __connected?: () => Record<string, number> }).__connected = () => {
+      const kinds: Record<string, number> = {};
+      for (const node of live) kinds[node.constructor.name] = (kinds[node.constructor.name] ?? 0) + 1;
+      return kinds;
+    };
+  });
+  await openPage(page, '/dtmf-generator');
+  const connected = () => page.evaluate(() => (window as typeof window & { __connected?: () => Record<string, number> }).__connected!());
+  // One key opens the audio; once it has played, what stays connected is the app's way to the speakers.
+  await page.getByRole('button', { name: /^5,/ }).click();
+  await expect.poll(async () => (await connected()).OscillatorNode ?? 0).toBe(0);
+  const settled = await connected();
+  await page.getByLabel('Sequence').fill('1234');
+  await page.getByLabel('Tone length (ms)').fill('40');
+  await page.getByLabel('Gap (ms)').fill('20');
+  await page.getByRole('button', { name: 'Play sequence' }).click();
+  await expect(page.getByRole('status')).toHaveText('Done: played 4 tones.');
+  await expect.poll(connected).toEqual(settled);
+});
+
 test('metronome clicks at the set tempo with the first beat of each bar accented', async ({ page }) => {
   await openPage(page, '/metronome');
   await page.getByLabel('Tempo (beats per minute)').fill('150');

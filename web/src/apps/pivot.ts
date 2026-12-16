@@ -9,6 +9,8 @@ import { Scope, button, check, copyButton, field, filePicker, h, note, row, save
 const SAMPLE = 'month,region,product,units,revenue\nJan,North,Tea,12,48\nJan,South,Tea,7,28\nJan,North,Coffee,5,30\nFeb,North,Tea,9,36\nFeb,South,Coffee,11,66\nFeb,South,Tea,4,16\nMar,North,Coffee,8,48\nMar,South,Tea,10,40';
 const AGGREGATE_LABELS: Record<PivotAggregate, string> = { sum: 'Sum', count: 'Count of rows', mean: 'Average', min: 'Smallest', max: 'Largest', 'count-distinct': 'Count of distinct values' };
 const NONE = '';
+/** What the field of values is for, said after "Choose a field under Values". */
+const NEEDS_VALUES: Record<Exclude<PivotAggregate, 'count'>, string> = { sum: 'to add up', mean: 'to average', min: 'to find the smallest of', max: 'to find the largest of', 'count-distinct': 'whose distinct values to count' };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const quote = (text: string, delimiter: string) => (text.includes('"') || text.includes(delimiter) || /[\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
@@ -62,9 +64,11 @@ export const pivotTableApp: WebApp = {
       const how = aggregate.value as PivotAggregate;
       const fields = [rowField.value, thenBy.value].filter((v) => v !== NONE).map(Number);
       if (fields.length === 0) return setStatus(resultStatus, 'Choose a field for the rows.', 'error');
-      const value = valueField.value === NONE ? -1 : Number(valueField.value);
-      if (how !== 'count' && value < 0) return setStatus(resultStatus, `Choose a field of values to ${AGGREGATE_LABELS[how].toLowerCase()}.`, 'error');
+      // Count of rows needs no values; every other summary does, so the Values choice is open for it before
+      // anything can stop here.
       valueField.disabled = how === 'count';
+      const value = valueField.value === NONE ? -1 : Number(valueField.value);
+      if (how !== 'count' && value < 0) return setStatus(resultStatus, `Choose a field under Values ${NEEDS_VALUES[how]}.`, 'error');
       const pivot = pivotTable(header, rows, fields, columnField.value === NONE ? -1 : Number(columnField.value), value, how, totals.input.checked, order.value === 'sorted');
       if (pivot.rows.length === 0) return setStatus(resultStatus, `No row has a number in "${header[value]}".`, 'error');
       result = [pivot.header, ...pivot.rows];

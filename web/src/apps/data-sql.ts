@@ -220,6 +220,8 @@ export const parquetViewer: WebApp = {
         csv.disabled = false;
         await show(0);
       } catch (error) {
+        // The file that would not open is let go, so its bytes do not stay in DuckDB's memory for the rest of the tab.
+        if (duck && source) await duck.db.dropFile(source).catch(() => undefined);
         source = '';
         schema.replaceChildren();
         output.replaceChildren();

@@ -409,8 +409,9 @@ export const eventCountdown: WebApp = {
       }
       heading.textContent = name.value.trim() || 'Countdown';
       when.textContent = `${new Date(target).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}${zone.value.trim() ? ` (${zone.value.trim()} ${day.value} ${at.value})` : ''}`;
-      // Keep the address in step, so the page itself is the link; replaceState adds no history entries.
-      history.replaceState(history.state, '', link());
+      // Keep the address in step with a chosen event, so the page itself is the link; replaceState adds no history
+      // entries. The example event stays out of the address: a reload of a plain visit is still a plain visit.
+      if (chosen) history.replaceState(history.state, '', link());
       tick();
     };
     function tick() {

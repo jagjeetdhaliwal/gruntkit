@@ -6,7 +6,7 @@ import './whiteboard.css';
 import { KEYS, readSetting, writeSetting } from '../storage.ts';
 import type { WebApp } from './types.ts';
 import { whiteboardMeta } from './meta.ts';
-import { Scope, button, field, h, note, row, select, setStatus, statusLine } from './dom.ts';
+import { Scope, button, field, h, note, row, saveBlob, select, setStatus, statusLine } from './dom.ts';
 
 export const BOARD_WIDTH = 1600;
 export const BOARD_HEIGHT = 1000;
@@ -332,19 +332,15 @@ export const whiteboard: WebApp = {
       else if ((key === 'z' && event.shiftKey) || key === 'y') { event.preventDefault(); redo(); }
     });
 
-    const download = (blob: Blob, name: string) => {
-      const link = h('a', { href: scope.url(blob), download: name });
-      link.click();
-    };
     const exportPng = button('Save PNG', () => {
       const out = h('canvas', { width: BOARD_WIDTH, height: BOARD_HEIGHT });
       const octx = out.getContext('2d')!;
       if (backSelect.value !== 'transparent') { octx.fillStyle = backSelect.value; octx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT); }
       for (const m of marks) drawMark(octx, m);
-      out.toBlob((blob) => { if (blob) download(blob, 'whiteboard.png'); }, 'image/png');
+      out.toBlob((blob) => { if (blob) saveBlob(blob, 'whiteboard.png'); }, 'image/png');
     });
     const exportSvg = button('Save SVG', () => {
-      download(new Blob([toSvg(marks, backSelect.value === 'transparent' ? '' : backSelect.value)], { type: 'image/svg+xml' }), 'whiteboard.svg');
+      saveBlob(new Blob([toSvg(marks, backSelect.value === 'transparent' ? '' : backSelect.value)], { type: 'image/svg+xml' }), 'whiteboard.svg');
     });
 
     root.append(

@@ -13,7 +13,7 @@ import { valueLabel } from '../../src/value-labels.ts';
 import { runTool, takesFiles, ToolError, type Args, type FileData, type Param, type Tool } from '../../src/registry.ts';
 import { HEAVY } from '../../src/heavy-tools.ts';
 import type { PageParts } from './built-page.ts';
-import { copyText, h, takeHandoff, type Child } from './dom.ts';
+import { copyText, h, saveBlob, takeHandoff, type Child } from './dom.ts';
 import { FFMPEG_CORE_SOURCE, FFMPEG_CORE_VERSION, FFMPEG_SOURCE, FFMPEG_VERSION } from './media-info.ts';
 import { toolNoticesHtml, type FfmpegFacts } from './notices.ts';
 import { header, shared, sharedElement } from './page-head.ts';
@@ -151,10 +151,7 @@ function zipButton(files: FileData[], name: string): HTMLButtonElement {
     }
     // Pictures, audio and archives are compressed already: stored as they are, the ZIP is made at once.
     const zip = zipSync(entries, { level: 0 });
-    const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
-    const link = h('a', { href: url, download: `${name}.zip` });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    saveBlob(new Blob([zip as BlobPart], { type: 'application/zip' }), `${name}.zip`);
   });
   return button;
 }
@@ -423,10 +420,7 @@ function diagram(data: unknown, text?: string, saveAs?: string): HTMLElement | '
       canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
       canvas.getContext('2d')!.drawImage(img, 0, 0);
       canvas.toBlob((made) => {
-        if (!made) return;
-        const url = URL.createObjectURL(made);
-        h('a', { href: url, download: `${saveAs}.png` }).click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        if (made) saveBlob(made, `${saveAs}.png`);
       }, 'image/png');
     });
     actions.push(png);

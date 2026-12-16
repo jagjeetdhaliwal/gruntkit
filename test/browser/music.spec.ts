@@ -149,6 +149,21 @@ test('ear-trainer plays an interval and marks the answer', async ({ page }) => {
   await expect(page.getByLabel('Score')).toHaveText('1 of 1');
 });
 
+test('ear-trainer names the notes in the order they were played, even after the direction is changed', async ({ page }) => {
+  await openPage(page, '/ear-trainer');
+  for (const label of ['Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Perfect 5th']) await page.getByLabel(label, { exact: true }).uncheck();
+  await page.getByLabel('Direction').selectOption('up');
+  await page.getByRole('button', { name: 'New interval' }).click();
+  await expect(page.locator('.wa-status')).toHaveText('Which interval was that?');
+  await page.getByLabel('Direction').selectOption('down');
+  await page.locator('.wa-answers').getByRole('button', { name: 'Octave' }).click();
+  await expect(page.locator('.wa-status')).toHaveText(/^Correct: Octave \(\S+ up to \S+\)\.$/);
+  // Played again, the notes come in the new direction, and the answer follows.
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await page.locator('.wa-answers').getByRole('button', { name: 'Octave' }).click();
+  await expect(page.locator('.wa-status')).toHaveText(/^Correct: Octave \(\S+ down to \S+\)\.$/);
+});
+
 test('sound-meter reads the microphone level only after Start', async ({ page }) => {
   await fakeMicrophone(page, 1000, 0.5);
   await openPage(page, '/sound-meter');

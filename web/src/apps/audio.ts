@@ -419,7 +419,14 @@ export const dtmfGenerator: WebApp = {
     const scope = new Scope();
     const rig = new Rig(scope);
     const status = statusLine('Press a key, or type a sequence and play it.');
-    const active = new Set<OscillatorNode>();
+    // Each sounding key: its two oscillators and their gain. A key's nodes are disconnected once both of its
+    // oscillators have ended, or when the sound is cut short.
+    const voices = new Set<{ oscs: OscillatorNode[]; gain: GainNode }>();
+    const finish = (voice: { oscs: OscillatorNode[]; gain: GainNode }) => {
+      voices.delete(voice);
+      for (const osc of voice.oscs) { osc.onended = null; osc.disconnect(); }
+      voice.gain.disconnect();
+    };
     const play = (key: string, at: number, length: number): boolean => {
       const pair = dtmfPair(key);
       if (!pair) return false;
@@ -431,24 +438,27 @@ export const dtmfGenerator: WebApp = {
       gain.gain.setValueAtTime(0.5, start + length - 0.005);
       gain.gain.linearRampToValueAtTime(0, start + length);
       gain.connect(out);
+      const voice = { oscs: [] as OscillatorNode[], gain };
+      voices.add(voice);
+      let playing = pair.length;
       for (const f of pair) {
         const osc = ctx.createOscillator();
         osc.frequency.value = f;
         osc.connect(gain);
         osc.start(start);
         osc.stop(start + length + 0.01);
-        active.add(osc);
-        osc.onended = () => { active.delete(osc); if (active.size === 0) gain.disconnect(); };
+        voice.oscs.push(osc);
+        osc.onended = () => { if (--playing === 0) finish(voice); };
       }
       return true;
     };
     const silence = () => {
-      for (const osc of active) {
-        osc.onended = null;
-        try { osc.stop(); } catch { /* not started */ }
-        osc.disconnect();
+      for (const voice of voices) {
+        for (const osc of voice.oscs) {
+          try { osc.stop(); } catch { /* not started */ }
+        }
+        finish(voice);
       }
-      active.clear();
     };
     scope.add(silence);
 
