@@ -29,9 +29,11 @@ function stop(problem: string): never {
 }
 
 async function listed(): Promise<string[]> {
-  const answer = await fetch(`${REGISTRY}/v0/servers?search=${encodeURIComponent(server.name)}`);
-  const body = (await answer.json()) as { servers: { server: { name: string; version: string } }[] };
-  return body.servers.filter((each) => each.server.name === server.name).map((each) => each.server.version);
+  // The server's own list of versions: a search for its name can answer from a stale cache.
+  const answer = await fetch(`${REGISTRY}/v0/servers/${encodeURIComponent(server.name)}/versions`);
+  if (answer.status === 404) return [];
+  const body = (await answer.json()) as { servers?: { server: { name: string; version: string } }[] };
+  return (body.servers ?? []).filter((each) => each.server.name === server.name).map((each) => each.server.version);
 }
 
 if (server.version !== pkg.version) stop(`server.json says ${server.version} but package.json says ${pkg.version}`);
@@ -49,9 +51,10 @@ if (!existsSync(KEY)) stop(`the signing key ${KEY} is missing (it is the key who
 // npm can take a little while to serve a version it has just accepted.
 for (let tries = 0; ; tries += 1) {
   try {
-    if (execFileSync('npm', ['view', `${pkg.name}@${pkg.version}`, 'version'], { encoding: 'utf8' }).trim() === pkg.version) break;
+    if (execFileSync('npm', ['view', `${pkg.name}@${pkg.version}`, 'version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() === pkg.version) break;
   } catch { /* not there yet */ }
   if (tries >= 20) stop(`npm does not show ${pkg.name}@${pkg.version} yet`);
+  if (tries === 0) console.log(`Waiting for npm to serve ${pkg.name}@${pkg.version}…`);
   await new Promise((done) => setTimeout(done, 15_000));
 }
 
@@ -61,5 +64,9 @@ try {
 } catch {
   stop('mcp-publisher failed (its message is above)');
 }
-if (!(await listed()).includes(server.version)) stop(`the Registry does not list ${server.version} after publishing`);
+// The Registry's search can answer from before the publish for a little while.
+for (let tries = 0; !(await listed()).includes(server.version); tries += 1) {
+  if (tries >= 8) stop(`the Registry does not list ${server.version} after publishing`);
+  await new Promise((done) => setTimeout(done, 15_000));
+}
 console.log(`MCP Registry now lists ${server.name} ${server.version}.`);
