@@ -8,6 +8,7 @@
     "url": "https://gruntkit.com"
   },
   "homepage": "https://gruntkit.com/agents",
+  "privacyPolicyUrl": "https://gruntkit.com/privacy",
   "repository": "https://github.com/jagjeetdhaliwal/gruntkit",
   "license": "MIT",
   "keywords": ["mcp", "remote", "utilities", "hash", "encoding", "json", "text", "converter", "calculator"]

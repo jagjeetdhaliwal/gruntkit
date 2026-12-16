@@ -169,8 +169,10 @@ test('server.json and the Claude Code plugin name this package at its current ve
   // The hosted plugin names the endpoint and nothing else: no command runs on the user's machine.
   assert.deepEqual(await json('plugins/gruntkit-remote/.mcp.json'), { mcpServers: { gruntkit: { type: 'http', url: 'https://gruntkit.com/mcp' } } });
   // Claude Code reads only its own fields, and the directory refuses others (such as "network").
-  const allowed = ['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'categories', 'tags'];
+  const allowed = ['name', 'displayName', 'version', 'description', 'author', 'homepage', 'privacyPolicyUrl', 'repository', 'license', 'keywords', 'categories', 'tags'];
   for (const manifest of [plugin, remote]) assert.deepEqual(Object.keys(manifest).filter((key) => !allowed.includes(key)), [], manifest.name);
+  // The directory asks a plugin that reaches a server for a privacy policy; both name the site's /privacy page.
+  for (const manifest of [plugin, remote]) assert.equal(manifest.privacyPolicyUrl, 'https://gruntkit.com/privacy', manifest.name);
 });
 
 /** Run a shell command line in a folder with no standard input, and return what it printed. */
