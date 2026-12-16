@@ -20,7 +20,7 @@ test('the sample covers each kind of page', () => {
   expect(sample.presets.length).toBeGreaterThanOrEqual(2);
   expect(sample.otherNames.length).toBeGreaterThanOrEqual(2);
   expect(sample.hubs.length).toBeGreaterThanOrEqual(2);
-  expect(sample.others).toEqual(['', 'agents', 'your-data', 'recent', 'favourites', NO_SUCH_PAGE.slice(1)]);
+  expect(sample.others).toEqual(['', 'agents', 'your-data', 'about', 'changelog', 'privacy', 'recent', 'favourites', NO_SUCH_PAGE.slice(1)]);
   expect(new Set(paths).size).toBe(paths.length);
   expect(paths.length).toBeGreaterThanOrEqual(30);
 });

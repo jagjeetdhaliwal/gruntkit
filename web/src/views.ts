@@ -700,6 +700,9 @@ export const PERSONAL_PAGES = {
  */
 export const PAGE_META = {
   agents: { title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
+  about: { title: 'About · Gruntkit', description: 'What Gruntkit is and who it is for: exact tools that run on this website, for AI agents over MCP, and on the command line.' },
+  changelog: { title: 'Changelog · Gruntkit', description: 'What changed in each release of Gruntkit, newest first: tools added, changed and fixed.' },
+  privacy: { title: 'Privacy · Gruntkit', description: 'What Gruntkit does with your data: tools run on your device, the hosted MCP server stores nothing, and a few tools use the network.' },
   'your-data': { title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
   recent: { title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.' },
   favourites: { title: 'Favourites · Gruntkit', description: 'Your starred tools: reorder them, remove them, or export them to another browser.' },

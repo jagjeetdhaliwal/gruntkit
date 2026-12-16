@@ -10,7 +10,7 @@ const dir = new URL('./batches/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
 const known = new Set([...tools.map((t) => t.id), ...aliases.map((a) => a.id)]);
 const others = readdirSync(new URL('../../web/dist/', import.meta.url).pathname).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).filter((id) => !known.has(id));
-const SITE = new Set(['index', '404', 'agents', 'favourites', 'recent', 'your-data', 'selftest', ...CATEGORIES, 'code', 'numbers', 'audio-video']);
+const SITE = new Set(['index', '404', 'agents', 'favourites', 'recent', 'your-data', 'about', 'changelog', 'privacy', 'selftest', ...CATEGORIES, 'code', 'numbers', 'audio-video']);
 const site = others.filter((id) => SITE.has(id));
 const apps = others.filter((id) => !SITE.has(id));
 

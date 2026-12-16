@@ -106,7 +106,7 @@ function sayLoadFailure(what: 'tool' | 'app' | 'page'): void {
 }
 
 /**
- * The code of one of the site's own pages (For agents, Your data, Recent, Favourites, the self-test), or nothing
+ * The code of one of the site's own pages (For agents, About, Changelog, Privacy, Your data, Recent, Favourites, the self-test), or nothing
  * when it did not arrive. Leaving the page while the code is on its way ends the request, which Firefox and Safari
  * report as a failed import: it is caught here like any other, and the line is shown only if the visitor is still there.
  */
@@ -169,6 +169,12 @@ async function route() {
     if (!pages || !current()) return;
     pages.renderAgents(main);
     trail = [['For agents']];
+  } else if (path === 'about' || path === 'changelog' || path === 'privacy') {
+    setMeta(PAGE_META[path].title, PAGE_META[path].description, `/${path}`);
+    const pages = await pageCode(() => import('./pages.ts'), current);
+    if (!pages || !current()) return;
+    ({ about: pages.renderAbout, changelog: pages.renderChangelog, privacy: pages.renderPrivacy })[path](main);
+    trail = [[{ about: 'About', changelog: 'Changelog', privacy: 'Privacy' }[path]]];
   } else if (path === 'recent') {
     // The two lists a browser keeps are lists of pages by name: they wait for the catalogue.
     setMeta(PAGE_META.recent.title, PAGE_META.recent.description, '/recent');

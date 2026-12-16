@@ -10,6 +10,9 @@
  * The Registry checks that npm has the version and that its package.json names this server (mcpName), so the
  * script waits for npm to show the version first. A failure here does not undo the npm release: it says what to
  * run, and `npm run registry` publishes the listing later.
+ *
+ * The release itself has an entry in CHANGELOG.md, written before the version is raised (test/site-pages.test.ts
+ * fails while package.json's version has none); the website's /changelog shows it once the site is deployed.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';

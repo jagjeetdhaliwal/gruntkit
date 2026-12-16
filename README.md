@@ -41,6 +41,8 @@ claude plugin install gruntkit@gruntkit
 
 The plugin (`plugins/gruntkit/`, listed by `.claude-plugin/marketplace.json`) adds the MCP server as `npx -y gruntkit mcp` and a skill that teaches an agent the command line (`npx -y gruntkit search`, `describe` and `<tool> --json`) for where MCP is not set up. `server.json` describes the same server, and the hosted one under `remotes`, for the [MCP Registry](https://registry.modelcontextprotocol.io), where it is listed as `com.gruntkit/gruntkit`; `npm publish` updates that listing afterwards (`scripts/publish-registry.ts`). `test/mcp.test.ts` keeps their versions equal to `package.json`'s and re-runs the skill's examples.
 
+Each release has an entry in [CHANGELOG.md](CHANGELOG.md), which the website shows at [gruntkit.com/changelog](https://gruntkit.com/changelog) (and as an Atom feed at `/changelog.xml`). Before raising the version, move the Unreleased items under a heading for the new version and the day it is published; `test/site-pages.test.ts` fails while `package.json`'s version has no entry.
+
 ### Try it on Glama
 
 [![Gruntkit MCP server](https://glama.ai/mcp/servers/jagjeetdhaliwal/gruntkit/badges/card.svg)](https://glama.ai/mcp/servers/jagjeetdhaliwal/gruntkit)

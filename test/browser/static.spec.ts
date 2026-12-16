@@ -197,7 +197,7 @@ const at = (paths: string[]) => paths.map((path) => `${SITE}/${path}`);
 
 test('the sitemap lists exactly the pages to index, and robots.txt points at it', () => {
   const sitemap = locs('sitemap.xml');
-  const expected = at(['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !foldedInto(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']);
+  const expected = at(['', ...tools.map((t) => t.id), ...APP_IDS, ...aliases.filter((a) => !foldedInto(a)).map((a) => a.id), ...SECTIONS.map((s) => s.slug), 'agents', 'your-data', 'about', 'changelog', 'privacy']);
   expect(new Set(sitemap).size, 'no address twice').toBe(sitemap.length);
   expect([...sitemap].sort()).toEqual([...expected].sort());
   // Crawlers are told what the pages may be used for; the search service's crawler needs search and ai-input allowed.
@@ -210,7 +210,7 @@ test('the same pages are also listed by kind, once each, under a sitemap index',
     'sitemap-tools.xml': at(tools.map((t) => t.id)),
     'sitemap-apps.xml': at(APP_IDS),
     'sitemap-aliases.xml': at(aliases.filter((a) => !foldedInto(a)).map((a) => a.id)),
-    'sitemap-pages.xml': at(['', ...SECTIONS.map((s) => s.slug), 'agents', 'your-data']),
+    'sitemap-pages.xml': at(['', ...SECTIONS.map((s) => s.slug), 'agents', 'your-data', 'about', 'changelog', 'privacy']),
   };
   // The files sit at the top of the site: a sitemap only counts for addresses under its own folder.
   expect(locs('sitemap-index.xml')).toEqual(Object.keys(byKind).map((file) => `${SITE}/${file}`));
@@ -269,7 +269,7 @@ test('every pre-built page reads whole as plain text: its heading is not in a <h
     // The sidebar's "PDF PDFs 97 tools" too.
     expect(html, file).not.toMatch(/<\/span><span class="side-(label|count)">/);
   }
-  for (const file of ['word-counter.html', 'stopwatch.html', 'lbs-to-kg.html', 'agents.html', 'your-data.html', 'pdf.html']) {
+  for (const file of ['word-counter.html', 'stopwatch.html', 'lbs-to-kg.html', 'agents.html', 'your-data.html', 'about.html', 'changelog.html', 'privacy.html', 'pdf.html']) {
     expect(mainOf(read(file)), file).toMatch(/<div class="(tool-head|page-head|cat-head)">[\s\S]*?<h1[^>]*>[^<]+<\/h1>\s*<p class="lede">[^<]/);
   }
   const related = read('pdf-compress.html').match(/<ul class="related-list">([\s\S]*?)<\/ul>/)![1]!;
@@ -296,7 +296,7 @@ test('structured data: the home page describes the site and its publisher, and t
   expect(existsSync(new URL('icon-512.png', dist))).toBe(true);
   expect(site).toMatchObject({ '@id': `${SITE}/#website`, name: 'Gruntkit', url: `${SITE}/`, publisher: { '@id': org!['@id'] } });
   // Every page that names the site or its publisher uses the ids the home page defines.
-  const samples = ['webp-to-jpg.html', 'stopwatch.html', 'lbs-to-kg.html', ...SECTIONS.map((section) => `${section.slug}.html`), 'agents.html', 'your-data.html'];
+  const samples = ['webp-to-jpg.html', 'stopwatch.html', 'lbs-to-kg.html', ...SECTIONS.map((section) => `${section.slug}.html`), 'agents.html', 'your-data.html', 'about.html', 'changelog.html', 'privacy.html'];
   for (const file of samples) {
     for (const node of ldOf(file)) {
       if (node.isPartOf) expect(node.isPartOf, file).toEqual({ '@type': 'WebSite', '@id': site!['@id'], name: site!.name, url: site!.url });
@@ -493,6 +493,7 @@ test('every pre-built page carries the site frame: sidebar with sections, breadc
     expect(html, file).toContain('<nav class="side-nav" id="side-nav" aria-label="Main"><a class="side-link');
     for (const section of SECTIONS) expect(html, file).toContain(`href="/${section.slug}"`);
     expect(html, file).toContain('href="/your-data">Your data</a>');
+    for (const [href, text] of [['/about', 'About'], ['/privacy', 'Privacy'], ['/changelog', 'Changelog']]) expect(html, file).toContain(`href="${href}">${text}</a>`);
     expect(html, file).not.toContain('fonts.googleapis.com');
   }
   expect(read('word-counter.html')).toMatch(/<nav class="crumb"[^>]*><ol><li><a href="\/">Home<\/a><\/li><li><a href="\/text">Text<\/a><\/li><li><span aria-current="page">Word Counter<\/span>/);
@@ -676,6 +677,17 @@ test('structured data on every page parses, refers only to what the page defines
           if (!absolute(node.url) || !named(node.name)) say(`the collection is ${JSON.stringify(node)}`);
           for (const link of (node.significantLink ?? []) as string[]) if (!absolute(link)) say(`significantLink ${link}`);
           break;
+        // The About page (an AboutPage about the publisher), and the Changelog and Privacy pages (WebPage).
+        case 'AboutPage':
+        case 'WebPage':
+          if (!absolute(node.url) || !named(node.name) || node.isPartOf?.['@id'] !== `${SITE}/#website`) say(`the page is ${JSON.stringify(node)}`);
+          if (node['@type'] === 'AboutPage' && node.about?.['@id'] !== `${SITE}/#organization`) say(`the about page is about ${JSON.stringify(node.about)}`);
+          break;
+        // The software itself, on the About page: Google's rich results for software need a name, offers and a category.
+        case 'SoftwareApplication':
+          if (!named(node.name) || !APP_CATEGORIES.includes(node.applicationCategory) || node.offers?.price !== '0' || !named(node.softwareVersion)) say(`the software is ${JSON.stringify(node)}`);
+          if (node.author?.['@type'] !== 'Person' || !named(node.author.name)) say(`the software's author is ${JSON.stringify(node.author)}`);
+          break;
         default:
       }
     }
@@ -688,7 +700,8 @@ test('structured data on every page parses, refers only to what the page defines
   expect(wrong).toEqual([]);
   expect(blocks).toBeGreaterThan(pageFiles().length);
   // Every type in use is one of these: a new one needs its requirements read and written in above.
-  expect([...seen.keys()].sort()).toEqual(['BreadcrumbList', 'CollectionPage', 'ListItem', 'Offer', 'Organization', 'WebApplication', 'WebSite']);
+  expect([...seen.keys()].sort()).toEqual(['AboutPage', 'BreadcrumbList', 'CollectionPage', 'ListItem', 'Offer', 'Organization', 'Person', 'SoftwareApplication', 'WebApplication', 'WebPage', 'WebSite']);
+  expect([seen.get('AboutPage'), seen.get('SoftwareApplication'), seen.get('WebPage')]).toEqual([1, 1, 2]);
   expect(seen.get('CollectionPage')).toBe(SECTIONS.length);
 });
 

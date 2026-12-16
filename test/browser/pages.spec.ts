@@ -1,13 +1,14 @@
 // Page addresses: loading each kind of page directly, following links without
 // reloading, back and forward, old #/ links, alias presets, and running a tool.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { aliases } from '../../src/aliases.ts';
 import { sectionBySlug } from '../../src/taxonomy.ts';
 import { tools } from '../../src/tools.ts';
 import { fieldCondition } from '../../web/src/labels.ts';
 import { homeTitle, sectionCount } from '../../web/src/catalogue-views.ts';
-import { HOME_DESCRIPTION, snippet, type Tagline } from '../../web/src/views.ts';
+import { HOME_DESCRIPTION, PAGE_META, snippet, type Tagline } from '../../web/src/views.ts';
 import { download, expect, makePng, openPage, test } from './helpers.ts';
 
 const SITE = 'https://gruntkit.com';
@@ -70,6 +71,9 @@ test('each kind of page, loaded directly, has the right heading, title, descript
       then: () => expect(page.locator('main').getByRole('link', { name: /^To PNG/ })).toHaveAttribute('href', '/image-to-png'),
     },
     { path: '/your-data', h1: 'Your data', title: 'Your data · Gruntkit', description: 'Exactly what Gruntkit keeps in your browser, how big it is, and how to erase it. There are no accounts, and your files are never sent to us.' },
+    { path: '/about', h1: 'About Gruntkit', title: 'About · Gruntkit', description: PAGE_META.about.description },
+    { path: '/changelog', h1: 'Changelog', title: 'Changelog · Gruntkit', description: PAGE_META.changelog.description },
+    { path: '/privacy', h1: 'Privacy', title: 'Privacy · Gruntkit', description: PAGE_META.privacy.description },
     { path: '/agents', h1: 'For agents', title: 'For agents · Gruntkit', description: 'Connect Gruntkit to an AI agent: an MCP server with search, describe and run, a command line, and a JSON catalog of every tool.' },
     // The two lists that live in this browser only: their head is the site's, whatever the lists hold.
     { path: '/recent', h1: 'Recent', title: 'Recent · Gruntkit', description: 'The tools you opened lately, kept in this browser only.' },
@@ -458,6 +462,37 @@ test('the "For agents" page the browser draws is the page built ahead of time, p
   // On a phone the boxes of code scroll inside themselves and nothing makes the page wider than the screen.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// About, Changelog and Privacy are built ahead of time (scripts/prerender.ts) and drawn again by the browser
+// (web/src/pages.ts) from the same functions and figures, with nothing added: opened at their own address or reached
+// by a link, they are the same page.
+test('the About, Changelog and Privacy pages the browser draws are the pages built ahead of time', async ({ page, request }) => {
+  const view = (html: string, fromLive: boolean) => page.evaluate(({ html, fromLive }) => {
+    const root = fromLive ? document.querySelector('main') : new DOMParser().parseFromString(html, 'text/html').querySelector('main .prerendered');
+    return root ? { headings: [...root.querySelectorAll('h1, h2, h3')].map((node) => `${node.tagName} ${node.textContent}`), links: [...root.querySelectorAll('a')].map((node) => node.getAttribute('href')), html: root.innerHTML } : null;
+  }, { html, fromLive });
+  for (const [path, h1, links] of [['/about', 'About Gruntkit', ['/privacy', '/changelog', '/agents']], ['/changelog', 'Changelog', ['/changelog.xml']], ['/privacy', 'Privacy', ['/your-data', '/changelog']]] as const) {
+    const built = await (await request.get(path)).text();
+    const before = await view(built, false);
+    expect(before, `the file served at ${path} is the pre-built page`).not.toBeNull();
+    expect(before!.headings[0]).toBe(`H1 ${h1}`);
+    for (const link of links) expect(before!.links, path).toContain(link);
+    await openPage(page, path);
+    expect(await view('', true), `${path} opened`).toEqual(before);
+    // Reached by a link from another page, the browser draws it again: the same page.
+    await openPage(page, '/agents');
+    await page.evaluate((to) => { const link = Object.assign(document.createElement('a'), { href: to, textContent: to }); document.querySelector('main')!.append(link); link.click(); }, path);
+    await expect(page.locator('main h1')).toHaveText(h1);
+    expect(await view('', true), `${path} by a link`).toEqual(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+  // The feed beside the changelog is served as a feed, with the newest release first.
+  const feed = await request.get('/changelog.xml');
+  expect(feed.status()).toBe(200);
+  const text = await feed.text();
+  expect(text).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
+  expect(text.match(/<entry>\s*<title>Gruntkit ([^<]+)<\/title>/)![1]).toBe(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version);
 });
 
 // "Your data" is built ahead of time (scripts/prerender.ts) and drawn again by the browser (web/src/pages.ts), both

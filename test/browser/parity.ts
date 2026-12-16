@@ -416,8 +416,8 @@ export function samplePages(size: 'wide' | 'small'): Sample {
     presets: unique([...spread(presets, wide ? 20 : 2), ...spread(appPresets, wide ? 2 : 1)].map((alias) => alias.id)),
     otherNames: unique([...repeats.slice(0, wide ? 4 : 1), ...spread(appNames, wide ? 2 : 1), ...spread(names, wide ? 6 : 1)].map((alias) => alias.id)),
     hubs: (wide ? SECTIONS : spread(SECTIONS, 2)).map((section) => section.slug),
-    // The home page, For agents, Your data, the two lists a browser keeps, and an address the site does not have.
-    others: ['', 'agents', 'your-data', 'recent', 'favourites', NO_SUCH_PAGE.slice(1)],
+    // The home page, For agents, Your data, About, Changelog, Privacy, the two lists a browser keeps, and an address the site does not have.
+    others: ['', 'agents', 'your-data', 'about', 'changelog', 'privacy', 'recent', 'favourites', NO_SUCH_PAGE.slice(1)],
   };
 }
 

@@ -23,7 +23,7 @@ test('the sidebar is a menu on a phone, and no page is wider than the screen', a
   const columns = await page.locator('.tool-grid').first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   expect(columns).toBe(1);
 
-  for (const path of ['/', '/images', '/word-counter', '/stopwatch', '/your-data', '/agents', '/latex-editor']) {
+  for (const path of ['/', '/images', '/word-counter', '/stopwatch', '/your-data', '/agents', '/about', '/changelog', '/privacy', '/latex-editor']) {
     await openPage(page, path);
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }

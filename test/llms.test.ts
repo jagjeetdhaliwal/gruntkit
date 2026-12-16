@@ -14,7 +14,7 @@ const full = buildLlmsFullTxt();
 const count = (n: number) => n.toLocaleString('en-US');
 
 /** The pages and files the build writes that llms.txt may link to: each tool's page, each section's, and the ones named. */
-const built = new Set([...tools.map((tool) => tool.id), ...SECTIONS.map((section) => section.slug), 'agents', 'your-data', 'catalog.json', 'llms-full.txt']);
+const built = new Set([...tools.map((tool) => tool.id), ...SECTIONS.map((section) => section.slug), 'agents', 'your-data', 'privacy', 'about', 'changelog', 'catalog.json', 'llms-full.txt']);
 const links = (text: string): string[] => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
 /** The file split at its H2 headings: what comes before the first, then each section's title and lines. */
 function sections(text: string): { head: string[]; parts: { title: string; lines: string[] }[] } {
@@ -72,7 +72,7 @@ test('every link in llms.txt is an absolute address of a page or file the site b
   }
   assert.equal(new Set(all).size, all.length, 'no address is listed twice');
   const start = sections(llms).parts[0]!.lines.flatMap(links);
-  assert.deepEqual(start, [`${SITE}/agents`, `${SITE}/catalog.json`, `${SITE}/llms-full.txt`, `${SITE}/your-data`]);
+  assert.deepEqual(start, [`${SITE}/agents`, `${SITE}/catalog.json`, `${SITE}/llms-full.txt`, `${SITE}/your-data`, `${SITE}/privacy`, `${SITE}/about`, `${SITE}/changelog`]);
 });
 
 test('llms.txt lists each section with its own counts, and features only what the taxonomy features', () => {

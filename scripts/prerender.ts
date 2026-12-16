@@ -910,6 +910,39 @@ add({
   path: 'agents', kind: 'page', ...PAGE_META.agents, trail: [['For agents']],
   body: agentsHtml(facts),
 });
+// About, Changelog and Privacy: each body is made by the function the browser uses, from the same figures and the
+// same reading of CHANGELOG.md, so the page built here and the live one are the same.
+const { aboutHtml, AUTHOR } = await import('../web/src/about-view.ts');
+const { privacyHtml } = await import('../web/src/privacy-view.ts');
+const { changelogAtom, changelogHtml } = await import('../web/src/changelog-view.ts');
+const changelog = JSON.parse(readFileSync(new URL('../web/src/generated/changelog.json', import.meta.url), 'utf8')) as import('../web/src/changelog-view.ts').Changelog;
+add({
+  path: 'about', kind: 'page', ...PAGE_META.about, trail: [['About']],
+  body: aboutHtml(facts),
+  ld: [{
+    '@type': 'AboutPage', name: 'About Gruntkit', description: PAGE_META.about.description, url: `${SITE}/about`, isPartOf: partOfSite,
+    about: { '@id': ORGANIZATION_ID }, mainEntity: { '@id': ORGANIZATION_ID },
+  }, {
+    // The software itself, as package.json describes it: the same program the website, the MCP server and the command line run.
+    '@type': 'SoftwareApplication', name: 'Gruntkit', url: HOME, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any',
+    softwareVersion: facts.version, license: `https://opensource.org/licenses/${facts.licence}`, isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: AUTHOR }, publisher: publishedBy,
+    sameAs: ['https://www.npmjs.com/package/gruntkit', 'https://github.com/jagjeetdhaliwal/gruntkit'],
+  }],
+});
+add({
+  path: 'changelog', kind: 'page', ...PAGE_META.changelog, trail: [['Changelog']],
+  body: changelogHtml(changelog),
+  ld: [{ '@type': 'WebPage', name: 'Changelog', description: PAGE_META.changelog.description, url: `${SITE}/changelog`, isPartOf: partOfSite }],
+});
+add({
+  path: 'privacy', kind: 'page', ...PAGE_META.privacy, trail: [['Privacy']],
+  body: privacyHtml(facts),
+  ld: [{ '@type': 'WebPage', name: 'Privacy', description: PAGE_META.privacy.description, url: `${SITE}/privacy`, isPartOf: partOfSite, publisher: publishedBy }],
+});
+// The releases as an Atom feed, for a feed reader or a program that watches for a new version.
+writeFileSync(new URL('changelog.xml', dist), changelogAtom(changelog, SITE));
 // Your data: the body is made by the function the browser uses (web/src/your-data-view.ts); the browser then fills in
 // the sizes and the buttons, which only it can.
 add({

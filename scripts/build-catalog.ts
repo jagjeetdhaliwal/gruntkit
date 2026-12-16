@@ -1,11 +1,12 @@
-// Writes the machine-readable catalog, llms.txt and llms-full.txt that the website serves, and the figures the
-// "For agents" page states.
+// Writes the machine-readable catalog, llms.txt and llms-full.txt that the website serves, the figures the
+// "For agents", About and Privacy pages state, and the releases of CHANGELOG.md for the Changelog page.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { buildCatalog, buildLlmsFullTxt, buildLlmsTxt } from '../src/catalog.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { groups, tools } from '../src/tools.ts';
 import { packed, type Listed } from '../web/src/index-rows.ts';
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
+import { parseChangelog } from '../web/src/changelog-view.ts';
 import { agentsFacts } from './agents-facts.ts';
 import { loadApps } from './load-apps.ts';
 
@@ -33,6 +34,9 @@ writeFileSync(new URL('apps-index.json', generated), JSON.stringify(packed(apps)
 
 // The figures the "For agents" page states, for the page built ahead of time and the one the browser draws.
 writeFileSync(new URL('agents-facts.json', generated), JSON.stringify(await agentsFacts(), null, 2) + '\n');
+// CHANGELOG.md, read once here (parseChangelog refuses a file out of its form), for the Changelog page built ahead of
+// time, the one the browser draws, and the Atom feed.
+writeFileSync(new URL('changelog.json', generated), JSON.stringify(parseChangelog(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')), null, 2) + '\n');
 console.log(`catalog: ${buildCatalog().tools.length} tools, ${apps.length} apps`);
 
 // pdf.js reads fonts, character maps, colour profiles and decoders from these folders at run time.
