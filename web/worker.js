@@ -8,7 +8,7 @@
 // described job), with Cloudflare AI Search, answers /api/pwned/<prefix> for the
 // password checker's breach check from Have I Been Pwned, answers /api/rates
 // with whole exchange-rate tables from Frankfurter, and answers /.well-known/api-catalog with the
-// links a program follows to learn what the site offers it, and answers /sw.js with a service worker that turns itself
+// links a program follows to learn what the site offers it, passes /mcp to the hosted MCP server's own Worker, and answers /sw.js with a service worker that turns itself
 // off when the variable OFFLINE is "off". Everything else is served from assets,
 // with a cache lifetime that suits each kind of file and the headers the assets do not send themselves.
 
@@ -501,8 +501,8 @@ const HSTS = 'max-age=31536000';
 // ----- /.well-known/api-catalog -----
 // Where a program looks first to learn what a site offers it (RFC 9727): a set of links in the
 // Linkset JSON format (RFC 9264). Gruntkit's tools run on the visitor's or the agent's own machine
-// (in the page, from the command line, or over MCP), so there is no HTTP API for running them and
-// none is listed. What the site publishes for programs is the tool catalogue, which is its
+// (in the page, from the command line, or over MCP), or over MCP at /mcp, which is a protocol endpoint rather
+// than an HTTP API with a description of its own, so no API for running them is listed. What the site publishes for programs is the tool catalogue, which is its
 // machine-readable description (service-desc, RFC 8631), and three documents about using the tools
 // (service-doc): llms.txt (a short index), llms-full.txt (a line for every tool) and the "For
 // agents" page. The /api/ routes above serve this site's own pages and are not offered here.
@@ -665,8 +665,29 @@ async function unlisted(answer) {
   return response;
 }
 
+// ----- /mcp: the hosted MCP server -----
+// Answered by a Worker of its own, gruntkit-mcp (src/mcp-worker.ts, wrangler.mcp.jsonc), reached through the service
+// binding MCP: the tool registry it loads is megabytes of code, and kept out of this Worker it never slows the
+// website's own requests, nor shares their CPU time. That Worker asks this one's /api/ routes for exchange rates and
+// the breach check through its own binding back, SITE. Without the binding (a deploy of this Worker alone), /mcp
+// answers 503.
+export const MCP_PATH = '/mcp';
+
+async function mcp(request, env) {
+  // A response from another Worker has headers that cannot be changed; the fetch handler adds HSTS to every answer.
+  if (env.MCP) {
+    const answer = await env.MCP.fetch(request);
+    return new Response(answer.body, answer);
+  }
+  return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'The MCP server is unavailable right now' }, id: null }), {
+    status: 503,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Robots-Tag': 'noindex' },
+  });
+}
+
 function route(request, env, ctx, url) {
   if (url.pathname === API_CATALOG_PATH) return apiCatalog(request);
+  if (url.pathname === MCP_PATH) return mcp(request, env);
   if (url.pathname === SERVICE_WORKER_PATH && env.OFFLINE === 'off') return serviceWorkerOff(request);
   if (url.pathname === '/api/search') return unlisted(search(request, env, ctx));
   const range = PWNED_PATH.exec(url.pathname);

@@ -27,14 +27,17 @@ test('pages are network first, hashed files and vendor files kept first, fonts a
   for (const path of ['/fonts/inter.woff2', '/pdfjs/cmaps/78-H.bcmap', '/pdfjs/wasm/openjpeg.wasm', '/icon-192.png', '/favicon.ico', '/icon.svg', '/site.webmanifest']) assert.equal(ask(path), 'static', path);
 });
 
-test('nothing else is touched: other sites, other methods, ranges, the API, machine files, sitemaps and the worker itself', () => {
+test('nothing else is touched: other sites, other methods, ranges, the API, the MCP endpoint, machine files, sitemaps and the worker itself', () => {
   assert.equal(ask('https://example.com/assets/x.js'), 'skip');
   assert.equal(ask('https://www.gruntkit.com/json-format', { mode: 'navigate' }), 'skip');
   assert.equal(classify({ method: 'POST', url: `${ORIGIN}/api/search`, origin: ORIGIN }), 'skip');
+  assert.equal(classify({ method: 'POST', url: `${ORIGIN}/mcp`, origin: ORIGIN }), 'skip');
+  // A page whose address only starts with the letters is still a page.
+  assert.equal(ask('/mcp-server-guide', { mode: 'navigate' }), 'page');
   assert.equal(classify({ method: 'HEAD', url: `${ORIGIN}/assets/a.js`, origin: ORIGIN }), 'skip');
   // The GPX basemap and the city tables are read in ranges: a part is never kept.
   assert.equal(ask('/vendor/protomaps/20250101/world-z6.pmtiles', { range: 'bytes=0-16383' }), 'skip');
-  for (const path of ['/pages.json', '/catalog.json', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/sitemap-tools.xml', '/api/rates', '/api/pwned/ABCDE', '/.well-known/api-catalog', SERVICE_WORKER_PATH, '/__offline/index.json', '/af030390e1d07945e23a9d076a6da48b.txt']) {
+  for (const path of ['/pages.json', '/catalog.json', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/sitemap-tools.xml', '/api/rates', '/api/pwned/ABCDE', '/mcp', '/mcp/', '/.well-known/api-catalog', SERVICE_WORKER_PATH, '/__offline/index.json', '/af030390e1d07945e23a9d076a6da48b.txt']) {
     assert.equal(ask(path, { mode: 'navigate' }), 'skip', path);
     assert.equal(ask(path), 'skip', path);
   }

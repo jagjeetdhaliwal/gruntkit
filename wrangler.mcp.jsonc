@@ -1,0 +1,20 @@
+{
+  // The hosted MCP server, https://gruntkit.com/mcp (src/mcp-worker.ts). It has no address of its own: the site's
+  // Worker (wrangler.jsonc) passes it each request for /mcp through its MCP service binding, so it is deployed first:
+  // `npx wrangler deploy -c wrangler.mcp.jsonc`, then the site.
+  "name": "gruntkit-mcp",
+  "account_id": "b1aa7ff274491577027b1464d9b3746a",
+  "compatibility_date": "2026-12-01",
+  "main": "src/mcp-worker.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  // A run is stopped after this much CPU time. The tools it runs take milliseconds; the cap ends a caller's regular
+  // expression or stylesheet that would loop for ever (the Worker has no thread to stop one on) and bounds what
+  // any one request can cost. The Workers Paid plan allows up to 300,000.
+  "limits": { "cpu_ms": 10000 },
+  // Requests a minute per IP address. The namespace_id is this account's own number for the limit: any integer not
+  // used by another of its limits.
+  "ratelimits": [{ "name": "MCP_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  // The site's Worker, for its /api/ routes: exchange-rate tables and the breach check.
+  "services": [{ "binding": "SITE", "service": "gruntkit" }]
+}

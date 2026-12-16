@@ -1,6 +1,6 @@
 {
   "name": "gruntkit",
-  "description": "Gruntkit for Claude Code: its MCP server and a skill for its command line.",
+  "description": "Gruntkit for Claude Code: its MCP server, run on your machine with a skill for its command line, or hosted at gruntkit.com with nothing to install.",
   "owner": {
     "name": "Gruntkit",
     "url": "https://gruntkit.com"
@@ -9,6 +9,11 @@
     {
       "name": "gruntkit",
       "source": "./plugins/gruntkit",
+      "category": "utilities"
+    },
+    {
+      "name": "gruntkit-remote",
+      "source": "./plugins/gruntkit-remote",
       "category": "utilities"
     }
   ]

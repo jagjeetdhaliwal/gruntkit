@@ -1,0 +1,14 @@
+{
+  "name": "gruntkit-remote",
+  "displayName": "Gruntkit (hosted)",
+  "version": "0.6.1",
+  "description": "Small, exact utilities for AI agents, with nothing to install: hashing, encoding, counting, diffing, converting and calculating, run on gruntkit.com. Inputs are sent there, processed and not stored; tools that read or write files need the local gruntkit plugin.",
+  "author": {
+    "name": "Gruntkit",
+    "url": "https://gruntkit.com"
+  },
+  "homepage": "https://gruntkit.com/agents",
+  "repository": "https://github.com/jagjeetdhaliwal/gruntkit",
+  "license": "MIT",
+  "keywords": ["mcp", "remote", "utilities", "hash", "encoding", "json", "text", "converter", "calculator"]
+}

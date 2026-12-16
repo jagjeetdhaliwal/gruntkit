@@ -1,12 +1,11 @@
 // Runs a tool for the CLI and the MCP server: file params arrive as paths,
 // and files a tool returns are saved to disk.
 import { dirname } from 'node:path';
-import { runTool, ToolError, type Args, type Tool } from '../registry.ts';
+import { OUTPUT_DIR, runTool, ToolError, type Args, type Tool } from '../registry.ts';
 import { loadFileArgs, saveOutputs } from './files.ts';
 import { nodePlatform } from './platform.ts';
 
-/** The extra argument file-producing tools accept outside the browser. */
-export const OUTPUT_DIR = 'outputDir';
+export { OUTPUT_DIR };
 
 export interface NodeResult {
   text: string;
