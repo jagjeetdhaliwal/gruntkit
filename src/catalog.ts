@@ -3,7 +3,7 @@ import { aliases } from './aliases.ts';
 import { SECTIONS, listedIds } from './taxonomy.ts';
 import { tools } from './tools.ts';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 /** The licence and the Node.js range in package.json. test/llms.test.ts keeps them equal to it, as test/version.test.ts does VERSION. */
 export const LICENCE = 'MIT';
 export const NODE_RANGE = '>=22';

@@ -3,7 +3,7 @@
   "name": "com.gruntkit/gruntkit",
   "title": "Gruntkit",
   "description": "Small, exact utilities for AI agents: hashing, encoding, JSON, text, PDF, images, maths and units.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "websiteUrl": "https://gruntkit.com",
   "repository": {
     "url": "https://github.com/jagjeetdhaliwal/gruntkit",
@@ -21,7 +21,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "gruntkit",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "transport": {
         "type": "stdio"
       },

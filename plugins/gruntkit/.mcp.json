@@ -2,7 +2,7 @@
   "mcpServers": {
     "gruntkit": {
       "command": "npx",
-      "args": ["-y", "gruntkit", "mcp"]
+      "args": ["-y", "gruntkit@0.6.1", "mcp"]
     }
   }
 }

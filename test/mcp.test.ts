@@ -159,7 +159,10 @@ test('server.json and the Claude Code plugin name this package at its current ve
   assert.equal(plugin.version, pkg.version, 'plugins/gruntkit/.claude-plugin/plugin.json "version" must be the version in package.json');
   const marketplace = await json('.claude-plugin/marketplace.json');
   assert.deepEqual(marketplace.plugins.map((entry: { name: string; source: string }) => [entry.name, entry.source]), [[plugin.name, './plugins/gruntkit']]);
-  assert.deepEqual((await json('plugins/gruntkit/.mcp.json')).mcpServers, { gruntkit: { command: 'npx', args: ['-y', pkg.name, 'mcp'] } });
+  // The plugin runs the version released with it, so what the Claude directory reviewed is what runs.
+  assert.deepEqual((await json('plugins/gruntkit/.mcp.json')).mcpServers, { gruntkit: { command: 'npx', args: ['-y', `${pkg.name}@${pkg.version}`, 'mcp'] } });
+  // Claude Code reads only its own fields, and the directory refuses others (such as "network").
+  assert.equal(plugin.network, undefined);
 });
 
 /** Run a shell command line in a folder with no standard input, and return what it printed. */
