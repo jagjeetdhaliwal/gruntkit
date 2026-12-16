@@ -15,6 +15,9 @@
   // crawls this site's sitemap. See "AI search (one-time setup)" in README.md. Without
   // the binding the endpoint answers 503 and the rest of the site is unaffected.
   "ai_search": [{ "binding": "AI_SEARCH", "instance_name": "gruntkit-tools" }],
+  // "off" turns the service worker that keeps used pages for offline use off in every browser, without a new build:
+  // /sw.js is then answered with a worker that deletes the kept copies and answers nothing (see /sw.js in web/worker.js).
+  "vars": { "OFFLINE": "on" },
   "routes": [
     { "pattern": "gruntkit.com", "custom_domain": true },
     { "pattern": "www.gruntkit.com", "custom_domain": true }

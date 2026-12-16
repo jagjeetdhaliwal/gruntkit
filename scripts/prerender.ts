@@ -25,6 +25,7 @@ import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked, kindRows } from '../web/src/views.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
+import { buildServiceWorker } from './build-sw.ts';
 import type { AgentsFacts } from '../web/src/agents-view.ts';
 import { groups, tools } from '../src/tools.ts';
 import { datePages, fingerprint, newestDate, readPagesFile, sitemapIndexXml, sitemapXml, PAGES_FILE, SNAPSHOT } from './page-dates.ts';
@@ -957,6 +958,8 @@ writeFileSync(new URL('sitemap-index.xml', dist), sitemapIndexXml(PAGE_KINDS.map
 writeFileSync(new URL('robots.txt', dist), `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /selftest\n\nSitemap: ${SITE}/sitemap.xml\n`);
 // Vite's manifest has been read: it is the build's own note, and no part of the site.
 rmSync(manifestFolder, { recursive: true });
+// The service worker that keeps used pages for offline use, named after this build's files (scripts/build-sw.ts).
+console.log(`prerender: service worker /sw.js for build ${await buildServiceWorker(dist)}`);
 console.log(`prerender: ${pages.size + 1} pages (${tools.length} tools, ${apps.length} apps, ${aliases.length} aliases, ${SECTIONS.length} sections), sitemap with ${indexed.length} addresses (${[...byKind].map(([kind, paths]) => `${paths.length} in ${sitemapFile(kind)}`).join(', ')})`);
 if (live) {
   const dated = Object.values(record.pages).filter((page) => page.lastmod).length;

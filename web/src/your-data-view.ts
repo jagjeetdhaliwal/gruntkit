@@ -5,8 +5,11 @@
 //
 // Every statement was checked against the code: KEPT against the keys of web/src/storage.ts (test/page-views.test.ts
 // fails when a key has no row, or when a page or app stores under a name that is not one of them), and "What leaves
-// your device" is LEAVES in web/src/views.ts. "Erase all" empties both of the browser's stores and the model cache
-// (eraseAll in storage.ts, then eraseModels), so what it says it removes is everything the page lists.
+// your device" is LEAVES in web/src/views.ts. "Erase all" empties both of the browser's stores, the model cache and
+// the pages kept for offline use (eraseAll in storage.ts, then eraseModels and clearOffline), so what it says it
+// removes is everything the page lists. The offline copies are listed from the service worker's own index
+// (offline.ts reads it through offline-rules.ts, as the worker does).
+import { BUDGET_BYTES } from './offline-rules.ts';
 import { KEYS, SESSION_KEYS } from './storage.ts';
 import { LEAVES, esc } from './views.ts';
 
@@ -54,8 +57,12 @@ export function yourDataHtml(): string {
     // The files themselves and the button that erases them are the browser's to show.
     + '<section class="block"><h2>Downloaded AI models</h2><p class="small">The AI image tools download their model once and keep it in this browser’s cache. Nothing about your pictures is kept.</p>'
     + '<div data-live id="kept-models"></div></section>'
+    // What the service worker keeps (offline-sw.ts); the list, its size and the button are the browser's to show.
+    + '<section class="block"><h2>Pages kept for offline use</h2><p class="small">Each page you open here is kept in this browser with the files it used: its scripts, and any engine a tool downloaded, such as FFmpeg (the AI image models are kept once, in the list above). It then opens again without a connection. Nothing is downloaded for a page you have not opened. '
+    + `Beyond ${BUDGET_BYTES / 2 ** 20} MB, or a third of the space this browser gives the site, the pages used least recently are let go. The copies are of this site’s own pages and files: nothing you type or open in a tool is in them.</p>`
+    + '<div data-live id="kept-offline"></div></section>'
     + `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`
     + '<section class="erase-box"><div><h2>Erase everything</h2>'
-    + '<p><span data-live id="kept-total"></span> Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models.</p><p class="small" aria-live="polite" data-live id="erase-said"></p></div>'
+    + '<p><span data-live id="kept-total"></span> Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, any downloaded AI models and the pages kept for offline use.</p><p class="small" aria-live="polite" data-live id="erase-said"></p></div>'
     + '<div data-live id="erase-buttons"></div></section></div>';
 }

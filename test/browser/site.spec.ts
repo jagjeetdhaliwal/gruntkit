@@ -430,10 +430,10 @@ test('Your data lists what is stored with its real size, and erases it after ask
   await expect(row('Bingo game').locator('.kept-size')).toHaveText(`${bingo} bytes`);
   await expect(page.locator('.erase-box')).toContainText(`${favourites + theme + kanban + bingo} bytes are stored here.`);
   // What erasing removes is said before the button, and again when it asks: the apps' work goes too.
-  await expect(page.locator('.erase-box')).toContainText('Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, and any downloaded AI models.');
+  await expect(page.locator('.erase-box')).toContainText('Erasing removes everything listed on this page: your settings, history and favourites, what you made in the apps, any downloaded AI models and the pages kept for offline use.');
 
   await page.getByRole('button', { name: 'Erase all' }).click();
-  await expect(page.locator('.confirm')).toContainText('what you made in the apps (drawings, lists, boards, decks, documents) and any downloaded AI models');
+  await expect(page.locator('.confirm')).toContainText('what you made in the apps (drawings, lists, boards, decks, documents), any downloaded AI models and the pages kept for offline use');
   await page.getByRole('button', { name: 'Keep it' }).click();
   expect(await stored(page, 'favourites')).not.toBeNull();
   expect(await stored(page, 'kanban')).not.toBeNull();
@@ -874,6 +874,37 @@ test('a tool or app whose code cannot be fetched keeps its pre-built page, with 
   await page.goBack();
   await expect(page).toHaveURL('/lbs-to-kg');
   await expect(page.locator('main')).toHaveText('This tool could not be loaded. Check your connection and reload the page.');
+});
+
+test('an app whose code is gone because a newer build is live loads its page again from that build, once', async ({ page, problems }) => {
+  // Seconds after a deploy, a page of the build before asks for its app's file, which the host no longer has.
+  problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
+  let newBuildLive = false;
+  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => (newBuildLive ? route.continue() : route.fulfill({ status: 404, headers: { 'Cache-Control': 'no-store' }, body: 'Not found' })));
+  // The page's script asks for the page's HTML: it names another start script, so a newer build is live.
+  await page.route('**/stopwatch', async (route) => {
+    if (route.request().resourceType() !== 'fetch') return route.continue();
+    const served = await route.fetch();
+    newBuildLive = true;
+    await route.fulfill({ response: served, body: (await served.text()).replace(/(<script type="module"[^>]*src="\/assets\/)index-[\w-]+\.js/, '$1index-NEWBUILD.js') });
+  });
+  const loads: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'document') loads.push(new URL(request.url()).pathname); });
+  await page.goto('/stopwatch');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  // The page was loaded twice (the browser may report the second load a moment after the app is drawn).
+  await expect.poll(() => loads).toEqual(['/stopwatch', '/stopwatch']);
+  await expect(page.locator('main .load-failed')).toHaveCount(0);
+});
+
+test('an app whose code is gone while the page is of the live build says so, and does not load again', async ({ page, problems }) => {
+  problems.allow.push(/Failed to load resource|404|dynamically imported module|Importing a module script failed/);
+  await page.route(/\/assets\/timers-[\w-]+\.js$/, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  const loads: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'document') loads.push(new URL(request.url()).pathname); });
+  await page.goto('/stopwatch');
+  await expect(page.locator('main .load-failed')).toHaveText('This app could not be loaded. Check your connection and reload the page.');
+  expect(loads).toEqual(['/stopwatch']);
 });
 
 // ----- what a first visit downloads -----

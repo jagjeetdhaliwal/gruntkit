@@ -1098,7 +1098,7 @@ test('a page named for a format shows a file of that format going in, and a page
 test('the pre-built "Your data" page is the whole page: what is kept, what leaves the device, and nothing a browser must fill in', () => {
   const body = mainOf(read('your-data.html'));
   expect(body).toContain(`<div class="prerendered">${yourDataHtml()}</div>`);
-  expect([...body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => unescape(m[1]!))).toEqual(['Kept in this browser', 'Downloaded AI models', 'What leaves your device', 'Erase everything']);
+  expect([...body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => unescape(m[1]!))).toEqual(['Kept in this browser', 'Downloaded AI models', 'Pages kept for offline use', 'What leaves your device', 'Erase everything']);
   expect((body.match(/<div class="kept-row"/g) ?? []).length).toBe(KEPT.length);
   for (const item of KEPT) {
     expect(plain(body), item.what).toContain(`${item.what} ${item.why} ${item.where}`);
@@ -1106,7 +1106,17 @@ test('the pre-built "Your data" page is the whole page: what is kept, what leave
   }
   // The parts the browser fills in are empty in the file, and there is no button for a reader without scripts to press.
   expect(body).not.toMatch(/<button|Not stored|\d bytes/);
-  expect([...body.matchAll(/<(\w+)[^>]*\bdata-live\b[^>]*>([^<]*)</g)].map((m) => m[2])).toEqual(Array.from({ length: KEPT.length + 4 }, () => ''));
+  expect([...body.matchAll(/<(\w+)[^>]*\bdata-live\b[^>]*>([^<]*)</g)].map((m) => m[2])).toEqual(Array.from({ length: KEPT.length + 5 }, () => ''));
+});
+
+// The service worker that keeps used pages for offline use (web/src/offline-sw.ts): every page asks for it with its
+// marker, the 404 page included, and /sw.js is one plain script that carries this build's name.
+test('every page carries the offline marker, and /sw.js is built as one script named for the build', () => {
+  for (const file of pageFiles()) expect(read(file), file).toContain('<meta name="gruntkit-offline" content="keep">');
+  const worker = read('sw.js');
+  expect(worker).toMatch(/var BUILD = "[0-9a-f]{12}";/);
+  expect(worker).not.toMatch(/^\s*(?:import|export)\b/m);
+  expect(worker).not.toContain('__offline_build_name__');
 });
 
 
