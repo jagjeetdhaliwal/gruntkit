@@ -2,6 +2,7 @@ import { ToolError, type Engine } from '../../registry.ts';
 import { bytesParam, plainBytes } from '../developer/basen.ts';
 import { toHex, utf8 } from '../developer/util.ts';
 import { blake2b, blake2s, blake3 } from './blake.ts';
+import { digestTables } from './standards.ts';
 
 const LIMITS: Record<string, { default: number; max: number; key: number }> = {
   BLAKE3: { default: 32, max: 1024, key: 32 },
@@ -20,6 +21,8 @@ export const blakeHash: Engine = {
     keyEncoding: { type: 'enum', values: ['utf8', 'hex'], description: 'How the key is written.', default: 'utf8' },
     context: { type: 'string', description: 'BLAKE3 only: a context string for key derivation (derive_key mode), such as "example.com 2025-01-01 session tokens v1". The input is then the key material.', default: '' },
   },
+  /** The algorithms' sizes, standards and test vectors, at their usual length, unkeyed (see standards.ts). */
+  tables: (fixed) => (fixed.key || fixed.context || fixed.length ? undefined : digestTables(fixed.algorithm, Object.keys(LIMITS))),
   run({ input, algorithm, length, bytes, key, keyEncoding, context }) {
     const limit = LIMITS[algorithm]!;
     const size = length === 0 ? limit.default : length;

@@ -14,7 +14,7 @@ import { TUNINGS } from '../src/engines/media/notes.ts';
 import { examples } from '../src/examples/index.ts';
 import { fixtures } from '../src/examples/fixtures.ts';
 import { nodePlatform } from '../src/node/platform.ts';
-import { runTool, type Args, type PageTable, type Tool } from '../src/registry.ts';
+import { runTool, tableRun, type Args, type PageTable, type Tool } from '../src/registry.ts';
 import { tools } from '../src/tools.ts';
 import { carriedTables, tablesHtml } from '../web/src/views.ts';
 
@@ -27,11 +27,11 @@ async function tablesOf(of: Tool, fixed: Args, example?: Args): Promise<{ table:
     const runs = [];
     const data = [];
     for (const args of plan.runs) {
-      const result = await runTool(of, args);
+      const result = await runTool(of, tableRun(of, args));
       runs.push({ args, text: result.text });
       data.push(result.data);
     }
-    made.push({ table: plan.read(data), runs });
+    made.push({ table: plan.read(data, runs.map((run) => run.text)), runs });
   }
   return made;
 }
@@ -199,7 +199,8 @@ test('the bit rates a video size leaves are the ones the tool sets before it enc
     }));
   }
   assert.deepEqual((await tablesOf(compress, { targetMb: 25 }))[0]!.table.rows[1], ['1 minute', '3,070 kbit/s', '96 kbit/s']);
-  assert.equal(compress.engine.tables!({}), undefined);
+  // A page that fixes no size shows only what every page of the tool shows: the codecs it writes (codec-table.test.ts).
+  assert.deepEqual(compress.engine.tables!({})!.map((plan) => plan.general), [true]);
 });
 
 test('the email page lists each service’s limit, the target the tool takes from it, and the bit rates each leaves', async () => {
@@ -298,6 +299,11 @@ test('a page’s tables are drawn from what it carries, and what cannot be read 
   const html = tablesHtml(carriedTables(JSON.stringify([table])));
   assert.equal(html, '<section class="facts"><h2>A &lt; B</h2> <div class="facts-scroll"><table class="facts-table"><thead><tr><th scope="col">One</th> <th scope="col">Two</th></tr></thead> <tbody><tr><td>1</td> <td>2 &amp; 3</td></tr></tbody></table></div> <p class="note">Each row is the tool’s own.</p></section>');
   assert.equal(tablesHtml([]), '');
+  // A sentence above the table, and a page of the site the note points to, linked after it.
+  const led: PageTable = { ...table, lead: 'MD5 gives 128 bits.', see: { text: 'For passwords:', path: 'argon2-hash', name: 'Argon2 & co' } };
+  assert.equal(tablesHtml(carriedTables(JSON.stringify([led]))), html.replace('</h2> ', '</h2> <p>MD5 gives 128 bits.</p> ')
+    .replace('<p class="note">Each row is the tool’s own.</p>', '<p class="note">Each row is the tool’s own. For passwords: <a href="/argon2-hash">Argon2 &amp; co</a>.</p>'));
+  assert.equal(tablesHtml([{ ...table, note: undefined }]).includes('class="note"'), false);
   assert.deepEqual(carriedTables(undefined), []);
   assert.deepEqual(carriedTables('{'), []);
   assert.deepEqual(carriedTables('[{"title":"no rows"}]'), []);

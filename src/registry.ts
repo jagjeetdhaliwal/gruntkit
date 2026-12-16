@@ -189,8 +189,12 @@ export interface PageTable {
   title: string;
   head: string[];
   rows: string[][];
+  /** One or two sentences above the table: what its subject is (an algorithm's output and the standard that defines it). */
+  lead?: string;
   /** One sentence under the table: where its figures come from and what they hold for. */
   note?: string;
+  /** A page of this site the note points to, written after it as "<text> <name>." with the name a link to /<path>. */
+  see?: { text: string; path: string; name: string };
 }
 
 /**
@@ -199,8 +203,14 @@ export interface PageTable {
  */
 export interface TablePlan {
   runs: Args[];
-  /** The table, from the `data` of each run in the order of `runs`. */
-  read(data: unknown[]): PageTable;
+  /** The table, from the `data` and the printed text of each run in the order of `runs`. */
+  read(data: unknown[], texts: string[]): PageTable;
+  /**
+   * Set when the table says what the tool is (the codecs it writes, an algorithm's test vectors) rather than what the
+   * options a page fixes give: it is the same on every page of the tool that fixes those options, so a page showing it
+   * still shows a second worked example where it has one to show.
+   */
+  general?: boolean;
 }
 
 export interface Engine {
@@ -361,6 +371,18 @@ export function resolveArgs(tool: Tool, raw: Args = {}): Args {
     args[key] = coerce(tool, key, param, value);
   }
   return { ...args, ...tool.preset };
+}
+
+/**
+ * A table's run (TablePlan.runs) as the tool takes it: an engine plans its runs with every argument they need, and
+ * those the tool's own preset fixes, which a caller must not give, are left to the preset. One the preset fixes
+ * another way is a plan for another tool, and an error.
+ */
+export function tableRun(tool: Tool, args: Args): Args {
+  for (const [key, value] of Object.entries(tool.preset)) {
+    if (key in args && JSON.stringify(args[key]) !== JSON.stringify(value)) throw new Error(`${tool.id}: a table's run sets ${key} to ${JSON.stringify(args[key])}, which the tool fixes at ${JSON.stringify(value)}`);
+  }
+  return Object.fromEntries(Object.entries(args).filter(([key]) => !(key in tool.preset)));
 }
 
 export async function runTool(tool: Tool, raw: Args = {}, platform: Platform = {}): Promise<ToolResult> {

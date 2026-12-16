@@ -4,6 +4,7 @@ import { describeJsonError } from '../data/json-tools.ts';
 import { graphemes } from '../text/shared.ts';
 import { keccak256, sha3 } from '../hashing/keccak.ts';
 import { ripemd160 } from '../hashing/ripemd160.ts';
+import { digestTables } from '../hashing/standards.ts';
 import { randomIndex, toBase64Url, toHex, utf8, wholeNumber } from './util.ts';
 
 // MD5 (RFC 1321). K[i] = floor(2^32 * abs(sin(i + 1))).
@@ -70,6 +71,8 @@ export const multiHash: Engine = {
     input: { type: 'text', description: 'Text to hash (as UTF-8 bytes).', required: true },
     algorithm: { type: 'enum', values: ['all', ...ALGORITHMS, ...Object.keys(EXTRA)], description: 'One algorithm, or all for MD5, SHA-1, SHA-256, SHA-384 and SHA-512 together. Keccak-256 is the original Keccak padding that Ethereum uses, not SHA3-256.', default: 'all' },
   },
+  /** One algorithm's size, standard and test vectors; every algorithm's on a page that leaves the choice open (see standards.ts). */
+  tables: (fixed) => digestTables(fixed.algorithm, [...ALGORITHMS, ...Object.keys(EXTRA)]),
   async run({ input, algorithm }) {
     const bytes = utf8(input);
     if (algorithm !== 'all') {

@@ -1,4 +1,5 @@
 import { ToolError, type Engine } from '../registry.ts';
+import { digestTables } from './hashing/standards.ts';
 
 export const hash: Engine = {
   id: 'hash',
@@ -6,6 +7,8 @@ export const hash: Engine = {
     input: { type: 'text', description: 'Text to hash (as UTF-8 bytes).', required: true },
     algorithm: { type: 'enum', values: ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'], description: 'Hash algorithm.', default: 'SHA-256' },
   },
+  /** The algorithm's size, standard and test vectors (see standards.ts). */
+  tables: (fixed) => digestTables(fixed.algorithm, ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']),
   async run({ input, algorithm }) {
     const digest = await crypto.subtle.digest(algorithm, new TextEncoder().encode(input));
     const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');

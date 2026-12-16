@@ -1,5 +1,6 @@
 import { ToolError, type Engine, type Param } from '../../registry.ts';
 import { fromUtf8, toHex, utf8 } from './util.ts';
+import { encodingTable } from '../hashing/standards.ts';
 
 // Base58 (Bitcoin alphabet, with optional Base58Check), Ascii85 and Z85, and Base45 (RFC 9285).
 // Each works on bytes; `bytes` says whether those bytes are given and shown as UTF-8 text or as hex.
@@ -85,6 +86,8 @@ export const base58: Engine = {
     bytes: bytesParam,
     check: { type: 'boolean', description: 'Base58Check, as Bitcoin addresses and WIF keys use: encoding appends the first 4 bytes of SHA-256(SHA-256(data)); decoding verifies and removes them.', default: false },
   },
+  /** The rule, the alphabet's source and its test vectors (see standards.ts). */
+  tables: (fixed) => (fixed.check || fixed.bytes ? undefined : [encodingTable('base58', fixed.direction)]),
   async run({ input, direction, bytes, check }) {
     if (direction === 'encode') {
       const data = plainBytes(input, bytes);
@@ -175,6 +178,9 @@ export const base85: Engine = {
     bytes: bytesParam,
     delimiters: { type: 'boolean', description: 'Ascii85 only: wrap the encoded text in <~ and ~>, as Adobe tools write it. Decoding accepts it either way.', default: false },
   },
+  /** For each variant the page offers: its rule, its standard and its test vectors (see standards.ts). */
+  tables: (fixed) => (fixed.delimiters || fixed.bytes ? undefined
+    : (fixed.variant ? [fixed.variant as string] : ['ascii85', 'z85']).map((variant) => encodingTable(variant, fixed.direction, { variant }))),
   run({ input, direction, variant, bytes, delimiters }) {
     if (direction === 'encode') {
       const body = base85Encode(plainBytes(input, bytes), variant);
@@ -236,6 +242,8 @@ export const base45: Engine = {
     direction: directionParam,
     bytes: bytesParam,
   },
+  /** The rule, the standard and the test vectors of RFC 9285 (see standards.ts). */
+  tables: (fixed) => (fixed.bytes ? undefined : [encodingTable('base45', fixed.direction)]),
   run({ input, direction, bytes }) {
     if (direction === 'encode') {
       const text = base45Encode(plainBytes(input, bytes));
