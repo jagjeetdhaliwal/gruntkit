@@ -85,7 +85,7 @@ async function withDuration(blob: Blob, ms: number): Promise<Blob> {
 
 const extension = (type: string) => (type.includes('mp4') ? (type.startsWith('audio') ? 'm4a' : 'mp4') : type.includes('ogg') ? 'ogg' : 'webm');
 
-function recorderApp(mode: Mode, meta: Pick<WebApp, 'id' | 'name' | 'description' | 'keywords'>): WebApp {
+function recorderApp(mode: Mode, meta: Omit<WebApp, 'category' | 'mount'>): WebApp {
   return {
     ...meta,
     category: 'media',
@@ -279,6 +279,17 @@ export const screenRecorder = recorderApp('screen', {
   name: 'Screen Recorder',
   description: 'Record a screen, window or browser tab to a video file, with optional tab sound and microphone.',
   keywords: ['screen capture', 'screencast', 'record tab', 'record window', 'video'],
+  features: [
+    "Record a screen, window or tab picked in the browser's share dialog",
+    'Optional sound from the shared tab or screen',
+    'Optional microphone, mixed with the shared sound into one track',
+    'Pause and resume',
+    'Live preview and running length',
+    "Stops when sharing is ended from the browser's own bar",
+    'Writes the length into WebM files so players can show it and seek',
+    'Each take is listed to play, download or delete',
+  ],
+  saves: ['WebM', 'MP4'],
 });
 
 export const webcamRecorder = recorderApp('webcam', {
@@ -286,6 +297,16 @@ export const webcamRecorder = recorderApp('webcam', {
   name: 'Webcam Recorder',
   description: 'Record video from your camera, with or without sound, and download the file.',
   keywords: ['camera', 'video recording', 'record myself', 'webcam video'],
+  features: [
+    'Asks the camera for 1280 × 720 and takes what it offers',
+    'Sound on or off',
+    'Pause and resume',
+    'Live preview and running length',
+    'Each take shows its picture size, length and file size',
+    'Writes the length into WebM files so players can show it and seek',
+    'Each take is listed to play, download or delete',
+  ],
+  saves: ['WebM', 'MP4'],
 });
 
 export const voiceRecorder = recorderApp('voice', {
@@ -293,6 +314,14 @@ export const voiceRecorder = recorderApp('voice', {
   name: 'Voice Recorder',
   description: 'Record sound from your microphone and download it as an audio file.',
   keywords: ['microphone', 'audio recording', 'memo', 'dictation', 'record audio'],
+  features: [
+    'Live input level meter',
+    'Pause and resume',
+    'Running length while recording',
+    'Writes the length into WebM files so players can show it and seek',
+    'Each take is listed to play, download or delete',
+  ],
+  saves: ['WebM', 'M4A', 'OGG'],
 });
 
 export const webcamPhoto: WebApp = {
@@ -301,6 +330,14 @@ export const webcamPhoto: WebApp = {
   description: 'Take still photos with your camera and download them as PNG files.',
   category: 'media',
   keywords: ['camera', 'snapshot', 'selfie', 'picture', 'still'],
+  features: [
+    'Asks the camera for 1920 × 1080',
+    'Mirror the preview and the photo, on at the start',
+    'Optional 3-second countdown before the photo',
+    'Turn the camera on and off with one button',
+    'Each photo is listed with its size, to download or delete',
+  ],
+  saves: ['PNG'],
   mount(root) {
     const scope = new Scope();
     const media = navigator.mediaDevices;

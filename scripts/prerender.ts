@@ -25,6 +25,7 @@ import { categoryHtml, homeHtml, homeTitle, pageParts, sectionDescription, secti
 import { hubsOf, notNamesOf } from '../web/src/related.ts';
 import { labelDetail, valueLabel } from '../src/value-labels.ts';
 import { acceptedText, agentCliHtml, capitalFirst, carriedConversion, carriedExample, carriedTables, conversionHtml, exampleHtml, chanceNoteHtml, exampleValue, excerpt, fileNoteText, formulaHtml, formulasFor, keepsLines, limitsHtml, notFoundHtml, pageHeadHtml, tablesHtml, KINDS_OF_FILE, NOT_FOUND_TITLE, PAGE_META, PERSONAL_PAGES, WHOLE_RESULT, type ConversionFacts, type Worked, kindRows } from '../web/src/views.ts';
+import { appFactsHtml } from '../web/src/app-facts.ts';
 import { appNotesHtml, toolNoticesHtml } from '../web/src/notices.ts';
 import { yourDataHtml } from '../web/src/your-data-view.ts';
 import { buildServiceWorker } from './build-sw.ts';
@@ -796,7 +797,7 @@ function appPage(pageId: string, name: string, blurb: string, app: ListedApp, no
   // The frame is empty until the app's code fills it; what the page says about the app comes after it, as in the browser.
   const parts = pageParts(pageId, blurb, app.id, lookup);
   const shown = appDetails(pageId, name);
-  return head(name, parts, note) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}`
+  return head(name, parts, note) + `<div class="app-frame"><div class="app"></div></div>${appNotesHtml(app.id)}${appFactsHtml(app)}`
     + tablesHtml(carriedTables(shown.tables))
     + `<section class="tool-more">${parts.related}${parts.presets}</section>` + shown.html;
 }

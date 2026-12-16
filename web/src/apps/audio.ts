@@ -82,6 +82,15 @@ export const toneGenerator: WebApp = {
   description: 'Play a steady tone at any frequency from 20 Hz to 20 kHz, as a sine, square, sawtooth or triangle wave.',
   category: 'media',
   keywords: ['frequency', 'hz', 'sine wave', 'test tone', 'oscillator', 'tuning', '440'],
+  features: [
+    'Any frequency from 20 Hz to 20 kHz, typed or on a logarithmic slider',
+    'Sine, square, sawtooth or triangle wave',
+    'Shows the nearest note and how many cents off it is',
+    'Octave up and octave down buttons',
+    'Frequency and waveform change while it plays',
+    'Fades in and out, so starting and stopping do not click',
+    'Volume slider that starts low',
+  ],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);
@@ -187,6 +196,13 @@ export const noiseGenerator: WebApp = {
   description: 'Play continuous white, pink or brown noise for masking sound or testing speakers.',
   category: 'media',
   keywords: ['white noise', 'pink noise', 'brown noise', 'brownian', 'masking', 'sleep', 'static'],
+  features: [
+    'White, pink or brown noise',
+    'Plays a 4-second loop with no gap at the join',
+    'Changing the colour while playing switches straight away',
+    'Fades in, so starting does not click',
+    'Volume slider that starts low',
+  ],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);
@@ -217,6 +233,15 @@ export const frequencySweep: WebApp = {
   description: 'Play a tone that glides from one frequency to another, to find rattles, resonances or the limits of speakers and hearing.',
   category: 'media',
   keywords: ['sweep', 'chirp', 'glide', 'speaker test', 'hearing test', 'hz'],
+  features: [
+    'Glide between any two frequencies from 1 Hz to 22 kHz, up or down',
+    'Length from 0.5 to 300 seconds',
+    'Logarithmic or linear glide',
+    'Sine, square, sawtooth or triangle wave',
+    'Shows the current frequency as it plays',
+    'Refuses an empty or out-of-range value instead of guessing',
+    'Volume slider that starts low',
+  ],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);
@@ -294,6 +319,13 @@ export const binauralBeats: WebApp = {
   description: 'Play two slightly different tones, one in each ear, so the difference between them is heard as a slow beat. Needs headphones.',
   category: 'media',
   keywords: ['binaural', 'beat frequency', 'stereo', 'headphones', 'left right'],
+  features: [
+    'Centre tone from 40 to 1000 Hz and beat from 0.5 to 40 Hz',
+    'A separate tone in each ear',
+    'Shows the left and right ear frequencies',
+    'Frequencies change while it plays',
+    'Volume slider that starts low',
+  ],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);
@@ -373,6 +405,16 @@ export const dtmfGenerator: WebApp = {
   description: 'Play the touch-tone signals of a telephone keypad, one key at a time or as a dialled sequence.',
   category: 'media',
   keywords: ['dtmf', 'touch tone', 'phone', 'keypad', 'dial', 'telephone'],
+  features: [
+    'All 16 keypad tones: 0 to 9, *, # and A to D',
+    'Each key shows its two frequencies',
+    'Press a keypad character on your keyboard to play it',
+    'Play a typed sequence; other characters are skipped',
+    'Tone length from 40 to 1000 ms and gap from 20 to 1000 ms',
+    'Keys light up as they sound',
+    'Volume slider that starts low',
+  ],
+  keys: [{ on: ['Enter'], does: 'in the sequence box: play the sequence' }],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);
@@ -495,6 +537,14 @@ export const metronome: WebApp = {
   description: 'Keep a steady beat at a tempo you set, with an accent on the first beat of each bar and a tap-tempo button.',
   category: 'media',
   keywords: ['bpm', 'tempo', 'beat', 'click track', 'tap tempo', 'music practice'],
+  features: [
+    'Tempo from 30 to 300 beats per minute, typed or on a slider',
+    '1 to 12 beats in a bar, shown as dots that light on each beat',
+    'Accented first beat at a higher pitch, can be turned off',
+    'Tap tempo, averaged over your last taps',
+    'Clicks timed on the audio clock so the beat does not drift',
+    'Volume slider that starts low',
+  ],
   mount(root) {
     const scope = new Scope();
     const rig = new Rig(scope);

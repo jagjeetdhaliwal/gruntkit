@@ -774,7 +774,8 @@ test('the licence and credit notes of a tool or app are in its pre-built page, a
   expect(read('wav-to-mp3.html')).toContain(`<a href="${facts.ffmpeg.source}">FFmpeg ${facts.ffmpeg.version}</a>`);
   expect(read('ip-geolocation-offline.html')).toContain('<a href="https://db-ip.com">IP Geolocation by DB-IP</a>');
 
-  // An app's page says, after the frame the app is drawn in, that it runs only in the browser, then its own notes.
+  // An app's page says, after the frame the app is drawn in, that it runs only in the browser, then its own notes,
+  // then what it does.
   // The frame itself is empty in the file: it once held a sentence the browser never showed.
   expect(appsWithNotices().sort()).toEqual(['model-viewer-3d', 'remove-object', 'step-viewer', 'webcam-virtual-background']);
   for (const id of APP_IDS) {
@@ -782,7 +783,10 @@ test('the licence and credit notes of a tool or app are in its pre-built page, a
       // A page that shows the tables of a tool (Alias.shows) has them next, before the links to other pages.
       const main = mainOf(read(`${page}.html`));
       const tables = main.match(/<section class="facts">.*?<\/section>/s)?.[0] ?? '';
-      expect(main, `${page}.html`).toContain(`<div class="app-frame"><div class="app"></div></div>${appNotesHtml(id)}${tables}<section class="tool-more">`);
+      // Then what the app does (appFactsHtml in web/src/app-facts.ts, held to the app's code by test/app-facts.test.ts).
+      const features = main.match(/<section class="app-facts">.*?<\/section>/s)?.[0] ?? '';
+      expect(features, `${page}.html`).toMatch(/^<section class="app-facts"><h2>[^<]+ features<\/h2><ul class="features">(<li>[^<]+<\/li>){1,8}<\/ul><dl>.*<dt>Kept in this browser<\/dt>.*<dt>Offline<\/dt><dd>[^<]+<\/dd><\/dl><\/section>$/s);
+      expect(main, `${page}.html`).toContain(`<div class="app-frame"><div class="app"></div></div>${appNotesHtml(id)}${features}${tables}<section class="tool-more">`);
     }
     expect(appNotesHtml(id).startsWith(`<p class="note">${APP_NOTE}</p>`), id).toBe(true);
     expect(appNotesHtml(id).includes('<a href="https://'), `${id} has a note of its own`).toBe(appsWithNotices().includes(id));

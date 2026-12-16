@@ -27,7 +27,7 @@ function drawChart(spec: ChartSpec): SVGElement {
 
 type Tab = 'table' | 'columns' | 'chart';
 
-function csvApp(initial: Tab, meta: Pick<WebApp, 'id' | 'name' | 'description' | 'keywords'>): WebApp {
+function csvApp(initial: Tab, meta: Omit<WebApp, 'category' | 'mount'>): WebApp {
   return {
     ...meta,
     category: 'data',
@@ -289,6 +289,18 @@ export const csvStudio = csvApp('table', {
   name: 'CSV Workbench',
   description: 'Open a CSV file as a table you can sort and filter, see facts about each column, draw a chart, and export what you see.',
   keywords: ['csv viewer', 'spreadsheet', 'table', 'sort csv', 'filter csv', 'explore data', 'tsv'],
+  features: [
+    'Click a column heading to sort by it, with numbers in numeric order',
+    'Filter to the rows that contain a piece of text',
+    'Detects comma, semicolon, tab or pipe delimiters, or you choose one',
+    'Facts for each column: kind, filled, empty, distinct, min, max, mean and sum',
+    'Bar, line, scatter, pie, donut, histogram and box plot charts',
+    'Rows that share an X value are combined by sum, mean, count, smallest or largest',
+    'Points out rows with a different number of fields from the rest',
+    'Copy or download the rows as filtered and sorted',
+  ],
+  opens: ['.csv,.tsv,.tab,.txt,text/csv,text/tab-separated-values'],
+  saves: ['CSV', 'JSON', 'SVG', 'PNG'],
 });
 
 export const csvChart = csvApp('chart', {
@@ -296,4 +308,14 @@ export const csvChart = csvApp('chart', {
   name: 'CSV Chart',
   description: 'Turn columns of a CSV file into a bar, line, pie or donut chart, a scatter plot, a histogram or a box plot, and save it as SVG or PNG.',
   keywords: ['plot csv', 'graph', 'bar chart', 'line chart', 'scatter plot', 'pie chart', 'donut chart', 'histogram', 'box plot', 'visualize data'],
+  features: [
+    'Bar, line, scatter, pie, donut, histogram and box plot charts',
+    'Pick any column for X and Y',
+    'Rows that share an X value are combined by sum, mean, count, smallest or largest',
+    'Hover a bar, slice or point to read its value',
+    'Says which rows were left out for not holding a number',
+    'Also a sortable, filterable table and facts for each column',
+  ],
+  opens: ['.csv,.tsv,.tab,.txt,text/csv,text/tab-separated-values'],
+  saves: ['SVG', 'PNG', 'CSV', 'JSON'],
 });

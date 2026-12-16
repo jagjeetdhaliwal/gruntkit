@@ -51,6 +51,12 @@ export const stopwatch: WebApp = {
   description: 'Time something to a hundredth of a second and note lap times along the way.',
   category: 'utilities',
   keywords: ['timer', 'lap', 'split', 'chronometer', 'elapsed'],
+  features: [
+    'Times to a hundredth of a second',
+    'Laps with each lap time and the running total, newest first',
+    'Pause and resume',
+    'Copy the laps',
+  ],
   mount(root) {
     const scope = new Scope();
     let banked = 0;
@@ -128,6 +134,14 @@ export const timer: WebApp = {
   description: 'Count down from a length of time you set, with an alarm sound at the end.',
   category: 'utilities',
   keywords: ['countdown', 'alarm', 'egg timer', 'minutes', 'seconds'],
+  features: [
+    'Set hours, minutes and seconds, up to 99 hours',
+    'Quick lengths of 1, 3, 5, 10, 15 and 30 minutes',
+    'Alarm sound at the end that can be turned off',
+    'Time left shown in the tab title',
+    'Pause and resume',
+    'Keeps time from the clock, so a background tab does not drift',
+  ],
   mount(root, preset = {}) {
     const scope = new Scope();
     const chime = makeChime(scope);
@@ -235,6 +249,15 @@ export const pomodoroTimer: WebApp = {
   description: 'Alternate focused work with short breaks, and take a longer break after every few rounds.',
   category: 'utilities',
   keywords: ['pomodoro', 'focus', 'break', 'productivity', 'work timer', 'interval'],
+  features: [
+    'Focus, short break and long break lengths you set',
+    'Long break after every 2 to 12 focus rounds',
+    'Can start the next phase by itself',
+    'Sound at each change: three beeps after focus, two after a break',
+    'Skip to the next phase or reset the count',
+    'Counts the focus rounds finished',
+    'Time left and phase shown in the tab title',
+  ],
   mount(root) {
     const scope = new Scope();
     const chime = makeChime(scope);

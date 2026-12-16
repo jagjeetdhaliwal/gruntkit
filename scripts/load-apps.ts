@@ -53,7 +53,10 @@ export async function loadApps(): Promise<ListedApp[]> {
       const ids = appIdsIn(file, metas);
       const absent = held.filter((app) => !ids.has(app.id)).map((app) => app.id);
       if (absent.length) throw new Error(`load-apps: web/src/apps/${file}.ts does not hold ${absent.join(', ')}, listed under it in web/src/apps/index.ts`);
-      return held.map(({ id, name, description, category, keywords }): ListedApp => ({ id, name, description, category, ...(keywords ? { keywords } : {}), file }));
+      return held.map(({ id, name, description, category, keywords, features, keys, opens, saves, online }): ListedApp => ({
+        id, name, description, category, ...(keywords ? { keywords } : {}), features,
+        ...(keys ? { keys } : {}), ...(opens ? { opens } : {}), ...(saves ? { saves } : {}), ...(online ? { online } : {}), file,
+      }));
     });
     const twice = apps.map((app) => app.id).filter((id, at, ids) => ids.indexOf(id) !== at);
     if (twice.length) throw new Error(`load-apps: ${twice.join(', ')} listed more than once in web/src/apps/index.ts`);

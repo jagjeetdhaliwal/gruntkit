@@ -25,6 +25,18 @@ export const websocketTester: WebApp = {
   description: 'Connect to a WebSocket server from your browser, send text or JSON messages, and watch a timed log of everything sent and received.',
   category: 'developer',
   keywords: ['websocket', 'ws client', 'wss', 'socket test', 'websocket client', 'realtime', 'echo server'],
+  features: [
+    'Connect to ws:// or wss:// addresses, with optional subprotocols',
+    'Send text, or JSON that is checked and compacted first',
+    'Timed log of sent and received messages and connection events, to the millisecond',
+    'Binary messages shown as hexadecimal',
+    'Names the reason when a connection closes, such as 1006 closed without a close frame',
+    'Counts of messages and bytes sent and received',
+    'Keeps the last 2000 log entries; copy or download the log',
+  ],
+  keys: [{ on: ['Enter'], does: 'with Ctrl or Cmd: send the message' }],
+  saves: ['TXT'],
+  online: 'It opens a WebSocket to the server you enter, so it needs a connection.',
   mount(root) {
     const scope = new Scope();
     const url = h('input', { type: 'url', placeholder: 'wss://example.com/socket', spellcheck: false, autocomplete: 'off' });
