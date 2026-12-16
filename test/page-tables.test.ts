@@ -23,7 +23,7 @@ const tool = (id: string): Tool => tools.find((each) => each.id === id)!;
 /** A page's tables with the runs behind them: each run's arguments and the text the tool printed for it. */
 async function tablesOf(of: Tool, fixed: Args, example?: Args): Promise<{ table: PageTable; runs: { args: Args; text: string }[] }[]> {
   const made = [];
-  for (const plan of of.engine.tables?.({ ...fixed, ...of.preset }, example) ?? []) {
+  for (const plan of (await of.engine.tables?.({ ...fixed, ...of.preset }, example)) ?? []) {
     const runs = [];
     const data = [];
     for (const args of plan.runs) {
@@ -200,7 +200,7 @@ test('the bit rates a video size leaves are the ones the tool sets before it enc
   }
   assert.deepEqual((await tablesOf(compress, { targetMb: 25 }))[0]!.table.rows[1], ['1 minute', '3,070 kbit/s', '96 kbit/s']);
   // A page that fixes no size shows only what every page of the tool shows: the codecs it writes (codec-table.test.ts).
-  assert.deepEqual(compress.engine.tables!({})!.map((plan) => plan.general), [true]);
+  assert.deepEqual((await compress.engine.tables!({}))!.map((plan) => plan.general), [true]);
 });
 
 test('the email page lists each service’s limit, the target the tool takes from it, and the bit rates each leaves', async () => {

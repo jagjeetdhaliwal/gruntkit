@@ -809,7 +809,7 @@ test('the agent box of every tool page shows its worked example whole, read as p
   expect(read('csv-to-parquet.html')).toMatch(/<span class="(kept|wrap)-block[^"]*">[^<]*\n<\/span><span class="(kept|wrap)-block/);
 });
 
-test('every tool page names the fields of its form, and carries its worked example, formulas and conversion table for the browser to draw the same blocks', () => {
+test('every tool page names the fields of its form, and carries its worked example, formulas and conversion table for the browser to draw the same blocks', async () => {
   const toolPages = [
     ...tools.map((tool) => ({ id: tool.id, name: tool.name, tool, preset: {} as Record<string, unknown> })),
     ...aliases.flatMap((alias) => {
@@ -837,7 +837,7 @@ test('every tool page names the fields of its form, and carries its worked examp
     // exactly when its tool plans some for those options (a currency pair, when the page fixes both currencies).
     const carriedAsTables = html.match(/<section class="details" id="details" [^>]*? data-tables="([^"]*)">/);
     const tables = carriedTables(carriedAsTables ? unescape(carriedAsTables[1]!) : undefined);
-    const planned = tool.id === 'currency-converter' ? typeof preset.from === 'string' && typeof preset.to === 'string' : !!tool.engine.tables?.({ ...preset, ...tool.preset })?.length;
+    const planned = tool.id === 'currency-converter' ? typeof preset.from === 'string' && typeof preset.to === 'string' : !!(await tool.engine.tables?.({ ...preset, ...tool.preset }))?.length;
     expect(tables.length > 0, id).toBe(planned);
     if (tables.length) tablePages += 1;
     const factBlocks = formulas + (facts ? conversionHtml(name, facts) : '') + tablesHtml(tables);

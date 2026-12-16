@@ -237,9 +237,10 @@ export interface Engine {
   /**
    * The tables a page shows for the options it fixes (`fixed`: a page's preset, with the tool's own), if they fix
    * enough to make one. `example` is the arguments of the page's first worked example, for a table that carries
-   * it on (the same dated rates for other amounts). See TablePlan.
+   * it on (the same dated rates for other amounts). See TablePlan. It may answer later (a promise), so that data only
+   * the build's tables use is imported when they are asked for and stays out of the browser's script.
    */
-  tables?(fixed: Args, example?: Args): TablePlan[] | undefined;
+  tables?(fixed: Args, example?: Args): TablePlan[] | undefined | Promise<TablePlan[] | undefined>;
   /** `platform` supplies what differs between Node and browsers (see platform.ts). */
   run(args: Args, platform: Platform): ToolResult | Promise<ToolResult>;
 }

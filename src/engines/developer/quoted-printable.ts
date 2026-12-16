@@ -1,6 +1,8 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { utf8 } from './util.ts';
-import { encodingTable } from '../hashing/standards.ts';
+
+/** The standards' data, which only a page's tables use: imported when the build asks for them, never in the browser. */
+const standards = () => import('../hashing/standards.ts');
 
 // Quoted-printable (RFC 2045 section 6.7), and RFC 2047 encoded words ("=?UTF-8?Q?...?=") when decoding.
 
@@ -103,7 +105,7 @@ export const quotedPrintable: Engine = {
     charset: { type: 'enum', values: CHARSETS, description: 'Character set of the bytes: the one the email declares in Content-Type. Encoded words name their own.', default: 'utf-8' },
   },
   /** The rule, the standard and the tool's answers for a few inputs, in UTF-8 (see standards.ts). */
-  tables: (fixed) => (fixed.charset && fixed.charset !== 'utf-8' ? undefined : [encodingTable('quoted-printable', fixed.direction)]),
+  tables: async (fixed) => (fixed.charset && fixed.charset !== 'utf-8' ? undefined : [(await standards()).encodingTable('quoted-printable', fixed.direction)]),
   run({ input, direction, charset }) {
     if (direction === 'encode') {
       const lines = (input as string).split(/\r\n|\r|\n/);

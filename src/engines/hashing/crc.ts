@@ -1,6 +1,8 @@
 import type { Engine } from '../../registry.ts';
 import { bytesParam, plainBytes } from '../developer/basen.ts';
-import { digestTables } from './standards.ts';
+
+/** The standards' data, which only a page's tables use: imported when the build asks for them, never in the browser. */
+const standards = () => import('./standards.ts');
 
 // CRCs by their Rocksoft model parameters, named as in Greg Cook's catalogue of parametrised CRC
 // algorithms, plus Adler-32 (RFC 1950). Each model is checked against the catalogue's check value,
@@ -93,7 +95,7 @@ export const checksum: Engine = {
     bytes: { ...bytesParam, description: 'How the input is written: text (its UTF-8 bytes) or hex (for binary data, such as a firmware dump).' },
   },
   /** Each checksum's size, the document that defines it and its check value (see standards.ts). */
-  tables: (fixed) => digestTables(fixed.algorithm === 'all' ? undefined : fixed.algorithm, ALGORITHMS),
+  tables: async (fixed) => (await standards()).digestTables(fixed.algorithm === 'all' ? undefined : fixed.algorithm, ALGORITHMS),
   run({ input, algorithm, bytes }) {
     const data = plainBytes(input, bytes);
     if (algorithm !== 'all') {

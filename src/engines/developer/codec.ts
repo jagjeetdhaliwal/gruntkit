@@ -1,7 +1,9 @@
 import { ToolError, type Engine } from '../../registry.ts';
 import { maxOf } from '../extremes.ts';
-import { encodingTable } from '../hashing/standards.ts';
 import { fromUtf8, toHex, utf8, wellFormed } from './util.ts';
+
+/** The standards' data, which only a page's tables use: imported when the build asks for them, never in the browser. */
+const standards = () => import('../hashing/standards.ts');
 
 const CODECS = ['hex', 'binary', 'octal', 'decimal', 'unicode-escape', 'codepoints', 'base32', 'rot13', 'morse'] as const;
 type Codec = (typeof CODECS)[number];
@@ -213,7 +215,7 @@ export const codec: Engine = {
     direction: { type: 'enum', values: ['encode', 'decode'], description: 'encode turns text into the encoding; decode turns it back into text.', default: 'encode' },
   },
   /** For hex and Base32: the rule, the standard and the test vectors of RFC 4648 (see standards.ts). */
-  tables: (fixed) => (fixed.codec === 'hex' || fixed.codec === 'base32' ? [encodingTable(fixed.codec, fixed.direction)] : undefined),
+  tables: async (fixed) => (fixed.codec === 'hex' || fixed.codec === 'base32' ? [(await standards()).encodingTable(fixed.codec, fixed.direction)] : undefined),
   run({ input, codec, direction }) {
     const encode = direction === 'encode';
     const bytes = (radix: 2 | 8 | 10 | 16, width: number, name: string): { text: string; note?: string } =>

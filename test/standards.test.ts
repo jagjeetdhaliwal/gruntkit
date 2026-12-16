@@ -105,7 +105,7 @@ interface Made { page: string; tool: Tool; table: PageTable; runs: { args: Args;
 async function generalTables(): Promise<Made[]> {
   const made: Made[] = [];
   for (const { id, tool, fixed } of pages) {
-    for (const plan of tool.engine.tables?.(fixed) ?? []) {
+    for (const plan of (await tool.engine.tables?.(fixed)) ?? []) {
       // A codec table (codec-table.ts) is read from the engine's arguments for FFmpeg, with no run.
       if (!plan.general || plan.runs.length === 0) continue;
       const runs = [];
@@ -242,7 +242,7 @@ test('each encoding writes what its page says: whole groups, from its alphabet, 
   assert.ok(long.length > 1 && long.slice(0, -1).every((line) => line.endsWith('=') && line.length <= 76), 'a long line breaks with = before 76 characters');
 });
 
-test('the pages that show the vectors', () => {
+test('the pages that show the vectors', async () => {
   const titled = (title: string) => made.filter((each) => each.table.title === title).map((each) => each.page).sort();
   assert.deepEqual(titled('SHA-256 test vectors'), ['hash-sha256']);
   assert.deepEqual(titled('SHA-384 test vectors'), ['hash-sha384']);
@@ -250,7 +250,7 @@ test('the pages that show the vectors', () => {
   assert.deepEqual(titled('Hex test vectors'), ['hex-decoder', 'hex-encoder', 'hex-to-text', 'text-to-hex']);
   // A page that changes what the tool writes (URL-safe Base64, Base58Check, a keyed hash) shows none.
   const base64 = tools.find((each) => each.id === 'base64-encode')!;
-  assert.equal(base64.engine.tables!({ direction: 'encode', urlSafe: true }), undefined);
-  assert.equal(tools.find((each) => each.id === 'base58-encoder')!.engine.tables!({ check: true }), undefined);
-  assert.equal(tools.find((each) => each.id === 'hash-blake3')!.engine.tables!({ key: 'k' }), undefined);
+  assert.equal(await base64.engine.tables!({ direction: 'encode', urlSafe: true }), undefined);
+  assert.equal(await tools.find((each) => each.id === 'base58-encoder')!.engine.tables!({ check: true }), undefined);
+  assert.equal(await tools.find((each) => each.id === 'hash-blake3')!.engine.tables!({ key: 'k' }), undefined);
 });

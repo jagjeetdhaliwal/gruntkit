@@ -546,7 +546,7 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   // where the page has a table of its own to show (a converter's, or one its engine plans): it needs no second.
   const costly = shown.some((each) => each.ran.uses.via?.some((what) => COSTLY.test(what)));
   // A table that says what the tool is (TablePlan.general) is on its sibling pages too, so it is not one of the page's own.
-  const plans = tool.engine.tables?.({ ...preset, ...tool.preset }, shown[0]?.args) ?? [];
+  const plans = (await tool.engine.tables?.({ ...preset, ...tool.preset }, shown[0]?.args)) ?? [];
   const tabled = !!tool.engine.conversion?.({ ...preset, ...tool.preset }) || plans.some((plan) => !plan.general);
   if (overlay && shown.length < 2 && !(shown.length && (costly || tabled)) && keys.length > 0 && !(document && keys.some(namesFormat))) {
     const tried = new Set<string>();
@@ -652,7 +652,7 @@ async function conversionFor(pageId: string, tool: Tool, preset: Record<string, 
 const pageTables = new Map<string, PageTable[]>();
 
 async function tablesFor(pageId: string, tool: Tool, preset: Record<string, unknown>, example?: Record<string, unknown>): Promise<PageTable[]> {
-  const plans = tool.engine.tables?.({ ...preset, ...tool.preset }, example) ?? [];
+  const plans = (await tool.engine.tables?.({ ...preset, ...tool.preset }, example)) ?? [];
   const tables: PageTable[] = [];
   for (const plan of plans) {
     const data: unknown[] = [];

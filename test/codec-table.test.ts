@@ -10,7 +10,7 @@ import { probe } from '../src/engines/media/info.ts';
 import { fixtures } from '../src/examples/fixtures.ts';
 import '../src/examples/index.ts';
 import { nodePlatform } from '../src/node/platform.ts';
-import { runTool, type Args, type FileData, type PageTable, type Tool } from '../src/registry.ts';
+import { runTool, type Args, type FileData, type PageTable, type TablePlan, type Tool } from '../src/registry.ts';
 import { tools } from '../src/tools.ts';
 
 const NO_FFMPEG = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0 ? false : 'ffmpeg and ffprobe are not installed';
@@ -22,14 +22,16 @@ const fixture = (name: string) => fixtures[name]!(platform);
 const PROBED_CODEC: Record<string, string> = { 'H.264': 'h264', VP8: 'vp8', AAC: 'aac', Opus: 'opus', MP3: 'mp3', FLAC: 'flac', PCM: 'pcm_s16le' };
 const PROBED_CONTAINER: Record<string, string> = { MP4: 'mp4', 'QuickTime (MOV)': 'mov', WebM: 'webm', WAV: 'wav', FLAC: 'flac', MP3: 'mp3', 'MP4 (M4A)': 'm4a', Ogg: 'ogg' };
 
-/** Every page whose tool shows a codec table, with the table. */
-const pages = [
+/** Every page whose tool shows a codec table, with the table. (Some engines' tables answer later: all are awaited.) */
+const listed = [
   ...tools.map((each) => ({ id: each.id, tool: each, fixed: { ...each.preset } as Args })),
   ...aliases.filter((alias) => !alias.app).flatMap((alias) => {
     const target = tools.find((each) => each.id === alias.target);
     return target ? [{ id: alias.id, tool: target, fixed: { ...alias.preset, ...target.preset } as Args }] : [];
   }),
-].flatMap(({ id, tool: of, fixed }) => (of.engine.tables?.(fixed) ?? [])
+];
+const planned = await Promise.all(listed.map(async (page) => ({ ...page, plans: (await page.tool.engine.tables?.(page.fixed)) ?? [] })));
+const pages = planned.flatMap(({ id, tool: of, fixed, plans }) => plans
   // A codec table is read from the engine's arguments for FFmpeg, with no run of its own.
   .filter((plan) => plan.runs.length === 0)
   .map((plan) => plan.read([], []))
@@ -111,7 +113,8 @@ test('the tools copy a stream exactly where their pages say', { skip: NO_FFMPEG 
 });
 
 test('a table reads its cells from the arguments the engine gives FFmpeg', () => {
-  const table = (id: string, fixed: Args = {}): PageTable => tool(id).engine.tables!({ ...fixed, ...tool(id).preset })!.map((plan) => plan.read([], [])).find((each) => each.title.startsWith('Codec'))!;
+  // A media engine plans its tables at once (no promise), so they can be read here without waiting.
+  const table = (id: string, fixed: Args = {}): PageTable => (tool(id).engine.tables!({ ...fixed, ...tool(id).preset }) as TablePlan[]).map((plan) => plan.read([], [])).find((each) => each.title.startsWith('Codec'))!;
   // The defaults the tools' descriptions give: CRF 23 and AAC 128 for MP4, CRF 10 and Opus for WebM; MP3 192, AAC 160, Opus 128.
   assert.deepEqual(table('video-converter').rows, [
     ['.mp4', 'H.264', 'AAC 128 kbit/s', 'MP4', 'CRF 23'],
