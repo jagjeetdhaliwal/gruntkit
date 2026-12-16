@@ -4,7 +4,7 @@ import { copyText, h } from './dom.ts';
 import facts from './generated/agents-facts.json';
 import { when } from './home.ts';
 import { cachedModels, eraseModels } from './model-cache.ts';
-import { clearOffline, offlineKept } from './offline.ts';
+import { OFFLINE_OFF_KEY, clearOffline, offlineKept, offlineTurnedOff, setOfflineKeeping } from './offline.ts';
 import { shortTitle } from './offline-rules.ts';
 import { PERSONAL_PAGES, pageHeadHtml, type Lookup } from './views.ts';
 import { CHANGED, PREFIX, clearRecent, eraseAll, formatBytes, recent, removeRecent, stored } from './storage.ts';
@@ -121,12 +121,25 @@ export function renderYourData(main: HTMLElement): () => void {
   const offlineSaid = h('p', { className: 'small' });
   const offline = h('div', { className: 'kept', hidden: true });
   const clearOfflineButton = h('button', { type: 'button', className: 'btn', textContent: 'Clear offline copies', hidden: true });
-  part('kept-offline').append(offlineSaid, offline, h('div', { className: 'actions' }, clearOfflineButton));
+  // The visitor's choice: keep the pages they open (the default), or keep none.
+  const keepBox = h('input', { type: 'checkbox', id: 'keep-offline', checked: !offlineTurnedOff() });
+  const keepField = h('div', { className: 'field check' }, keepBox, h('label', { htmlFor: 'keep-offline', textContent: 'Keep the pages I open for offline use' }));
+  part('kept-offline').append(keepField, offlineSaid, offline, h('div', { className: 'actions' }, clearOfflineButton));
+  keepBox.addEventListener('change', () => {
+    const on = keepBox.checked;
+    keepBox.disabled = true;
+    void setOfflineKeeping(on).then(async (took) => {
+      keepBox.disabled = false;
+      if (!took) { keepBox.checked = !on; done.textContent = 'This browser would not save the choice.'; return; }
+      await drawOffline();
+      done.textContent = on ? 'Pages you open from now on are kept for offline use.' : 'Pages are no longer kept, and the offline copies were deleted.';
+    });
+  });
   /** Lists the kept pages and returns how many there are. */
   const drawOffline = async (): Promise<number> => {
     const kept = await offlineKept();
     const count = kept.pages.length;
-    offlineSaid.textContent = count === 0 ? 'No pages are kept in this browser.' : `${count} page${count === 1 ? '' : 's'} kept, ${formatBytes(kept.bytes)} with the files they use.`;
+    offlineSaid.textContent = count === 0 ? (offlineTurnedOff() ? 'No pages are kept: keeping is turned off in this browser.' : 'No pages are kept in this browser.') : `${count} page${count === 1 ? '' : 's'} kept, ${formatBytes(kept.bytes)} with the files they use.`;
     offline.replaceChildren(...kept.pages.map((page) => h('div', { className: 'kept-row' },
       h('div', { className: 'kept-what' }, h('a', { className: 'kept-name', href: page.path, textContent: shortTitle(page.title, page.path) }), ' ', h('span', { className: 'small', textContent: `Last opened ${when(page.at)}` })),
       h('span', { className: 'kept-size', textContent: page.path }), h('span', { className: 'kept-where', textContent: 'Clear offline copies' }))));
@@ -143,7 +156,7 @@ export function renderYourData(main: HTMLElement): () => void {
     await drawOffline();
     return gone;
   };
-  clearOfflineButton.addEventListener('click', () => void forgetOffline().then((gone) => { done.textContent = gone ? 'The offline copies were deleted. Pages you open from now on are kept again.' : NOT_CLEARED; }));
+  clearOfflineButton.addEventListener('click', () => void forgetOffline().then((gone) => { done.textContent = gone ? `The offline copies were deleted.${offlineTurnedOff() ? '' : ' Pages you open from now on are kept again.'}` : NOT_CLEARED; }));
   void drawOffline();
 
   const yes = h('button', { type: 'button', className: 'btn-danger', textContent: 'Yes, erase everything' });
@@ -152,7 +165,10 @@ export function renderYourData(main: HTMLElement): () => void {
   erase.addEventListener('click', () => { confirmBox.hidden = false; erase.hidden = true; no.focus(); });
   no.addEventListener('click', () => { confirmBox.hidden = true; erase.hidden = false; erase.focus(); });
   yes.addEventListener('click', () => {
+    // A choice not to keep pages is a choice to store less: erasing keeps it.
+    const keepOff = offlineTurnedOff();
     eraseAll();
+    if (keepOff) try { localStorage.setItem(OFFLINE_OFF_KEY, '1'); } catch { /* not saved: pages are kept again */ }
     confirmBox.hidden = true;
     erase.hidden = false;
     erase.focus();

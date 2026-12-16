@@ -174,6 +174,31 @@ test('"Your data" lists the kept pages and clears them', async ({ page }) => {
   expect(state.pages['/stopwatch']).toBeUndefined();
 });
 
+test('"Your data" turns keeping off, which deletes the copies and keeps none until it is turned on', async ({ page }) => {
+  await openPage(page, '/stopwatch');
+  await untilKept(page, '/stopwatch');
+  await openPage(page, '/your-data');
+  const keep = page.getByLabel('Keep the pages I open for offline use');
+  await expect(keep).toBeChecked();
+  await keep.uncheck();
+  await expect(page.getByText('Pages are no longer kept, and the offline copies were deleted.')).toBeVisible();
+  await expect(page.locator('#kept-offline')).toContainText('No pages are kept: keeping is turned off in this browser.');
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  // A page opened now registers no worker and is not kept, and the choice outlives "Erase all".
+  await openPage(page, '/timer');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  await openPage(page, '/your-data');
+  await page.getByRole('button', { name: 'Erase all' }).click();
+  await page.getByRole('button', { name: 'Yes, erase everything' }).click();
+  await openPage(page, '/your-data');
+  await expect(page.getByLabel('Keep the pages I open for offline use')).not.toBeChecked();
+  // Turned on again, the worker comes back.
+  await page.getByLabel('Keep the pages I open for offline use').check();
+  await expect(page.getByText('Pages you open from now on are kept for offline use.')).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(1);
+});
+
 test('a page served without the marker, as by a build from before the worker, turns the worker off', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright routes a service worker\'s own requests in Chromium only');
   await openPage(page, '/stopwatch');

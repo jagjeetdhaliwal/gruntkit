@@ -59,7 +59,7 @@ export function yourDataHtml(): string {
     + '<div data-live id="kept-models"></div></section>'
     // What the service worker keeps (offline-sw.ts); the list, its size and the button are the browser's to show.
     + '<section class="block"><h2>Pages kept for offline use</h2><p class="small">Each page you open here is kept in this browser with the files it used: its scripts, and any engine a tool downloaded, such as FFmpeg (the AI image models are kept once, in the list above). It then opens again without a connection. Nothing is downloaded for a page you have not opened. '
-    + `Beyond ${BUDGET_BYTES / 2 ** 20} MB, or a third of the space this browser gives the site, the pages used least recently are let go. The copies are of this site’s own pages and files: nothing you type or open in a tool is in them.</p>`
+    + `Beyond ${BUDGET_BYTES / 2 ** 20} MB, or a third of the space this browser gives the site, the pages used least recently are let go. The copies are of this site’s own pages and files: nothing you type or open in a tool is in them. To keep none, untick the box below: the copies are deleted and nothing more is kept until you tick it again.</p>`
     + '<div data-live id="kept-offline"></div></section>'
     + `<section class="block"><h2>What leaves your device</h2><ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul></section>`
     + '<section class="erase-box"><div><h2>Erase everything</h2>'
