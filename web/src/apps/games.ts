@@ -47,7 +47,7 @@ export const tallyCounter: WebApp = {
     const add = button('+', () => set(count + readNumber(step, 1, 1, 1000)), 'primary wa-tally-add');
     add.setAttribute('aria-label', 'Add');
     const less = button('−', () => set(count - readNumber(step, 1, 1, 1000)));
-    less.setAttribute('aria-label', 'Take one away');
+    less.setAttribute('aria-label', 'Take away');
     const reset = button('Reset', () => {
       const was = count;
       set(0);

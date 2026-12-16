@@ -117,6 +117,16 @@ export const browserInfo: WebApp = {
   description: 'See what this browser reports about itself: user agent, screen and window size, preferences, time zone, hardware and supported features.',
   category: 'developer',
   keywords: ['user agent', 'viewport', 'screen size', 'device pixel ratio', 'what is my browser', 'feature detection', 'navigator'],
+  features: [
+    'Screen size in CSS and physical pixels, and window size',
+    'User agent, platform, languages, cookie and Do Not Track settings',
+    'Colour scheme, reduced motion, contrast, forced colours, P3 and HDR preferences',
+    'Time zone with UTC offset, locale, calendar and numbering system',
+    'Processor count, memory, graphics card and connection type',
+    'Checks 18 browser features, from WebAssembly and WebGPU to USB and serial ports',
+    'Updates when the window is resized, the connection changes or the theme changes',
+    'Copy everything as text or JSON',
+  ],
   mount(root) {
     const scope = new Scope();
     const gpu = graphicsCard();
@@ -169,6 +179,14 @@ export const keyboardTester: WebApp = {
   description: 'Press any key to see the values a web page receives for it (key, code, legacy key code, modifiers) and check that every key on a keyboard works.',
   category: 'developer',
   keywords: ['key code', 'keycode', 'keydown', 'event.key', 'event.code', 'keyboard test', 'modifier keys', 'shortcut'],
+  features: [
+    'Shows key, code, legacy keyCode, location, modifiers and repeat for each press',
+    'Keys held down right now',
+    'Every different key pressed so far',
+    'Log of the last 25 key presses',
+    'Can stop the browser acting on keys such as Tab and Space while you test',
+  ],
+  keys: [{ on: ['Escape'], does: 'turn off key blocking' }],
   mount(root) {
     const scope = new Scope();
     const facts = ['key', 'code', 'keyCode', 'location', 'modifiers', 'repeat'] as const;

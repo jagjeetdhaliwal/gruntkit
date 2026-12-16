@@ -62,6 +62,15 @@ export const fontPairing: WebApp = {
   description: 'Try a heading font against a body font using fonts already installed on devices, then copy the CSS. No web fonts are downloaded.',
   category: 'design',
   keywords: ['typography', 'font stack', 'typeface', 'heading and body', 'system fonts', 'font combination'],
+  features: [
+    '15 font stacks, from humanist sans to slab serif and handwriting',
+    '11 suggested pairings, each with a reason',
+    'Tells which font in each stack this device has',
+    'Body size from 12 to 28 px, five type-scale ratios, heading weight and line height',
+    'Type your own heading and paragraph into the sample',
+    'Swap the heading and body fonts',
+    'Copy the CSS as custom properties with a type scale',
+  ],
   mount(root) {
     const scope = new Scope();
     const installed = makeDetector();

@@ -104,7 +104,7 @@ function buildDocument(html: string, css: string, js: string, token: string | nu
   ].filter(Boolean).join('\n');
 }
 
-function playground(focus: Focus, meta: Pick<WebApp, 'id' | 'name' | 'description' | 'keywords'>): WebApp {
+function playground(focus: Focus, meta: Omit<WebApp, 'category' | 'mount'>): WebApp {
   return {
     ...meta,
     category: 'developer',
@@ -229,6 +229,17 @@ export const htmlPlayground = playground('html', {
   name: 'HTML, CSS and JS Playground',
   description: 'Write HTML, CSS and JavaScript side by side and see the page they make, with console output underneath.',
   keywords: ['html editor', 'live preview', 'sandbox', 'scratchpad', 'try html', 'web playground'],
+  features: [
+    'HTML, CSS and JavaScript boxes side by side, with a live result',
+    'Runs as you type, after a short pause, or when you press Run',
+    'Console output, including warnings, errors and uncaught promise rejections',
+    'Shows Map, Set, NaN, undefined, BigInt and circular references in logged values',
+    'Code runs in a sandboxed frame that cannot reach this page, its storage or your cookies',
+    'Keeps the last 500 console lines',
+    'Asks before leaving the page if you have edited the code',
+  ],
+  keys: [{ on: ['Enter'], does: 'with Ctrl or Cmd: run the code' }],
+  saves: ['HTML'],
 });
 
 export const cssPlayground = playground('css', {
@@ -236,6 +247,16 @@ export const cssPlayground = playground('css', {
   name: 'CSS Playground',
   description: 'Try out CSS against a piece of markup and watch the result change as you type.',
   keywords: ['css editor', 'live preview', 'style', 'try css', 'layout test'],
+  features: [
+    'CSS and HTML boxes side by side, with a live result',
+    'Renders again as you type, after a short pause',
+    'Optional JavaScript box',
+    'Console output, including warnings and errors',
+    'Code runs in a sandboxed frame that cannot reach this page, its storage or your cookies',
+    'Asks before leaving the page if you have edited the code',
+  ],
+  keys: [{ on: ['Enter'], does: 'with Ctrl or Cmd: run the code' }],
+  saves: ['HTML'],
 });
 
 export const javascriptPlayground = playground('js', {
@@ -243,4 +264,14 @@ export const javascriptPlayground = playground('js', {
   name: 'JavaScript Playground',
   description: 'Run a snippet of JavaScript in a sandbox and read what it logs to the console.',
   keywords: ['js', 'run javascript', 'console', 'repl', 'snippet', 'try js'],
+  features: [
+    'Runs only when you press Run, not as you type',
+    'Console output, including warnings, errors, console.table, trace and assert',
+    'Error stack lines point to lines in your code',
+    'Shows Map, Set, NaN, undefined, BigInt and circular references in logged values',
+    'Optional HTML and CSS for the page your script runs in',
+    'Code runs in a sandboxed frame that cannot reach this page, its storage or your cookies',
+  ],
+  keys: [{ on: ['Enter'], does: 'with Ctrl or Cmd: run the code' }],
+  saves: ['HTML'],
 });

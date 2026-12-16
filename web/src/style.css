@@ -401,6 +401,18 @@ pre.cli { margin: 0; background: var(--code-bg); color: var(--code-text); paddin
 .preset-list li { display: flex; max-width: 100%; }
 .app-frame { margin-bottom: 16px; }
 .app { margin-bottom: 8px; }
+/* What an app does, under it: the features as a list, then its keys, files, storage and offline use as a grid. */
+.app-facts { margin: 24px 0 32px; max-width: 80ch; }
+.app-facts h2 { font: 600 22px var(--head); margin: 0 0 12px; }
+.app-facts .features { margin: 0 0 16px; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.app-facts .features li + li { margin-top: 4px; }
+.app-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; font-size: 14px; line-height: 1.5; align-items: baseline; }
+.app-facts dt { font: 600 14px/1.5 var(--sans); }
+.app-facts dd { margin: 0; color: var(--text-2); }
+.app-facts kbd { color: var(--text-2); }
+.app-facts .keys { list-style: none; margin: 0; padding: 0; }
+.app-facts .keys li + li { margin-top: 4px; }
+@media (max-width: 560px) { .app-facts dl { grid-template-columns: 1fr; gap: 2px; } .app-facts dd + dt { margin-top: 8px; } }
 .details { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 8px; }
 .details h2 { font: 600 22px var(--head); margin: 24px 0 12px; }
 .details .example { margin: 0 0 16px; }

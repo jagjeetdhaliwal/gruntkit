@@ -79,6 +79,14 @@ export const imageViewer: WebApp = {
   description: 'Open an image to look at it closely: zoom, rotate, change the backdrop, and read its size and type.',
   category: 'images',
   keywords: ['view image', 'zoom', 'png', 'jpeg', 'webp', 'gif', 'dimensions', 'inspect picture'],
+  features: [
+    'Open, drop or paste an image',
+    'Zoom from 2% to 3200%, fit to width or actual size',
+    'Rotate in quarter turns',
+    'Checkerboard, white or black backdrop',
+    'Name, type, file size, dimensions, megapixels and last modified date',
+  ],
+  opens: ['image/*'],
   mount(root) {
     const scope = new Scope();
     const view = makeStage('Image');
@@ -133,6 +141,16 @@ export const svgViewer: WebApp = {
   description: 'Paste or open SVG code to see it drawn, check its size and contents, and save it as a PNG at any scale.',
   category: 'design',
   keywords: ['svg preview', 'svg to png', 'vector', 'viewbox', 'render svg', 'icon'],
+  features: [
+    'Draws pasted or opened SVG code as you type',
+    'Shows where the code fails to parse, by line and column',
+    'Zoom, fit to width, actual size, rotate, and a checkerboard, white or black backdrop',
+    'Drawn size, width and height attributes, viewBox, code size and a count of each element',
+    'Counts scripts and event handlers, which do not run in the preview',
+    'Save as PNG at 1×, 2×, 4× or 8×',
+  ],
+  opens: ['.svg,image/svg+xml'],
+  saves: ['PNG', 'SVG'],
   mount(root) {
     const scope = new Scope();
     const view = makeStage('SVG preview');

@@ -160,7 +160,7 @@ function search(root: unknown, needle: string, limit: number): { hits: [string, 
 
 type Tab = 'tree' | 'text' | 'facts';
 
-function jsonApp(full: boolean, meta: Pick<WebApp, 'id' | 'name' | 'description' | 'keywords'>): WebApp {
+function jsonApp(full: boolean, meta: Omit<WebApp, 'category' | 'mount'>): WebApp {
   return {
     ...meta,
     category: 'data',
@@ -357,6 +357,18 @@ export const jsonStudio = jsonApp(true, {
   name: 'JSON Workbench',
   description: 'Explore JSON as a collapsible tree, search it, copy the path to any value, reformat or minify it, and see its size and shape.',
   keywords: ['json editor', 'json explorer', 'tree', 'format json', 'json path', 'inspect json'],
+  features: [
+    'Collapsible tree that fills in each branch only when it is opened',
+    'Search keys and values, showing up to 100 matches',
+    'Copy the path of any node, such as $.owners[0].name',
+    'Reformat with 2 or 4 spaces or tabs, or minify, with keys optionally sorted A to Z',
+    'Reads JSON Lines (NDJSON) as one array',
+    'Points to the line and column of a syntax error and jumps to it',
+    'Size as typed and minified, deepest nesting, key count and values of each type',
+  ],
+  keys: [{ on: ['ArrowDown', 'ArrowUp'], does: 'move between the rows of the tree' }],
+  opens: ['.json,.jsonc,.jsonl,.ndjson,.geojson,.txt,application/json'],
+  saves: ['JSON'],
 });
 
 export const jsonViewer = jsonApp(false, {
@@ -364,4 +376,14 @@ export const jsonViewer = jsonApp(false, {
   name: 'JSON Tree Viewer',
   description: 'Read JSON as a collapsible tree, search keys and values, and copy the path to the one you need.',
   keywords: ['json tree', 'collapse', 'expand', 'browse json', 'json path', 'pretty view'],
+  features: [
+    'Collapsible tree that fills in each branch only when it is opened',
+    'Open all or close all branches',
+    'Search keys and values, showing up to 100 matches',
+    'Copy the path of any node, such as $.owners[0].name',
+    'Reads JSON Lines (NDJSON) as one array',
+    'Points to the line and column of a syntax error and jumps to it',
+  ],
+  keys: [{ on: ['ArrowDown', 'ArrowUp'], does: 'move between the rows of the tree' }],
+  opens: ['.json,.jsonc,.jsonl,.ndjson,.geojson,.txt,application/json'],
 });

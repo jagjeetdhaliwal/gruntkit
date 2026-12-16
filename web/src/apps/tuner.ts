@@ -33,6 +33,15 @@ export const guitarTuner: WebApp = {
   description: 'Tune a guitar, bass, ukulele or violin with your microphone: standard and alternate tunings or any note, with cents sharp or flat. The sound is analysed in your browser and never leaves your device.',
   category: 'media',
   keywords: ['guitar tuner', 'online tuner', 'tuner', 'microphone', 'pitch', 'drop d', 'dadgad', 'bass tuner', 'ukulele tuner', 'chromatic tuner', 'cents'],
+  features: [
+    '13 tunings for guitar, bass, ukulele and violin, plus any note (chromatic)',
+    'A4 reference adjustable from 415 to 466 Hz',
+    'Shows the note, frequency, cents off and whether to tune up or down',
+    'Needle gauge of ±50 cents; within 5 cents counts as in tune',
+    'Follows the nearest string, or holds to the string you press',
+    'Readings steadied by the median of the last 7',
+    "Turns off the browser's echo cancelling, noise suppression and automatic gain",
+  ],
   mount(root, preset = {}) {
     const scope = new Scope();
     const media = navigator.mediaDevices;

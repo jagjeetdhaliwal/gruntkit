@@ -19,6 +19,16 @@ export const pivotTableApp: WebApp = {
   category: 'data',
   description: 'Paste a CSV or open a file, then pick which fields become rows and columns and which one to sum, count or average: the pivot table updates as you choose, with totals, and saves as CSV.',
   keywords: ['pivot table maker', 'pivot table online', 'summarise csv', 'group by', 'crosstab', 'sum by month and region'],
+  features: [
+    'Choose fields for rows, a second row level, columns and values',
+    'Summarise by sum, count of rows, average, smallest, largest or count of distinct values',
+    'Row and column totals that can be turned off',
+    'Labels in data order, or sorted A to Z and by number',
+    'Updates as soon as you change a choice',
+    'Counts the rows left out for not holding a number',
+  ],
+  opens: ['.csv,.tsv,.txt,text/csv'],
+  saves: ['CSV'],
   mount(root) {
     const scope = new Scope();
     const source = h('textarea', { value: SAMPLE, spellcheck: false, rows: 7, wrap: 'off' });

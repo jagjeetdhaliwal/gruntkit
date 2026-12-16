@@ -1017,11 +1017,12 @@ for (const [path, raw, gzip] of FIRST_SCRIPT) {
 }
 
 /**
- * The same for an app's page: a little above today's figures (/stopwatch, a small app in a file of three, 84 KB,
- * 33 KB gzipped; /pdf-editor, whose file needs the page organiser's as well, 125 KB, 49 KB gzipped). When every
- * app's code was one file these were 456 KB and 499 KB. `own` is how many files of apps the page may ask for.
+ * The same for an app's page: a little above today's figures (/stopwatch, a small app in a file of three, 96 KB;
+ * /pdf-editor, whose file needs the page organiser's as well, 143 KB). They include the list of what each app does
+ * and the rows of "Your data" an app's page draws its features from (web/src/app-facts.ts, web/src/kept.ts). When
+ * every app's code was one file these were 456 KB and 499 KB. `own` is how many files of apps the page may ask for.
  */
-const FIRST_APP_SCRIPT: [path: string, raw: number, gzip: number, own: number][] = [['/stopwatch', 95_000, 37_000, 1], ['/pdf-editor', 140_000, 56_000, 2]];
+const FIRST_APP_SCRIPT: [path: string, raw: number, gzip: number, own: number][] = [['/stopwatch', 100_000, 38_000, 1], ['/pdf-editor', 148_000, 57_000, 2]];
 
 for (const [path, raw, gzip, own] of FIRST_APP_SCRIPT) {
   test(`${path} opened at its own address is ready on ${Math.round(raw / 1000)} KB of script: its own app's code and no other app's`, async ({ page }) => {

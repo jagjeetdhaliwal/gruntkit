@@ -100,6 +100,16 @@ export const pdfViewer: WebApp = {
   description: 'Open a PDF to read it page by page, zoom and rotate, read the text of a page, and save any page as a PNG picture.',
   category: 'pdf',
   keywords: ['read pdf', 'open pdf', 'pdf page to png', 'pdf screenshot', 'page image', 'zoom'],
+  features: [
+    'Previous, next and a page number box to move through the pages',
+    'Zoom from 10% to 600% in 25% steps, or fit the page to the width',
+    'Rotate the page a quarter turn at a time',
+    'Show the text of the current page in a fold-out panel',
+    'Save the current page as a picture at 72, 144, 216 or 300 dpi',
+    'Says when a PDF is locked with a password or damaged',
+  ],
+  opens: ['.pdf,application/pdf'],
+  saves: ['PNG'],
   mount(root) {
     const scope = new Scope();
     const session = makeSession(scope);
@@ -213,6 +223,23 @@ export const pdfPresentation: WebApp = {
   description: 'Show a PDF as slides: one page at a time, full screen, moved with the arrow keys, with a clock for how long you have been talking.',
   category: 'pdf',
   keywords: ['slides', 'slideshow', 'full screen pdf', 'present', 'deck', 'presentation mode'],
+  features: [
+    'One page at a time, scaled to fit the slide area or the whole screen',
+    'Full screen presenting',
+    'A clock of how long you have been presenting, with a reset',
+    'Blank the screen and bring it back',
+    'Jump to the first or last slide',
+    'Slide counter and previous and next buttons',
+  ],
+  keys: [
+    { on: ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'], does: 'next slide' },
+    { on: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'], does: 'previous slide' },
+    { on: ['Home'], does: 'first slide' },
+    { on: ['End'], does: 'last slide' },
+    { on: ['b'], does: 'blank or show the screen' },
+    { on: ['f'], does: 'full screen on or off' },
+  ],
+  opens: ['.pdf,application/pdf'],
   mount(root) {
     const scope = new Scope();
     const session = makeSession(scope);
@@ -346,6 +373,16 @@ export const pdfReadAloud: WebApp = {
   description: 'Hear a PDF read out loud by a voice installed on your device, from any page and at the speed you choose, with the sentence being read marked on screen.',
   category: 'pdf',
   keywords: ['pdf text to speech', 'read pdf aloud', 'pdf reader voice', 'listen to pdf', 'pdf tts', 'speak pdf'],
+  features: [
+    'Reads the pages in order from the page you choose to the end',
+    'Uses only voices installed on the device, with your language listed first',
+    'Five speeds from 0.75× to 2×',
+    'Marks the sentence being read in the page text',
+    'Pause, resume and stop',
+    'Counts the pages and words when a file opens',
+    'Says when a PDF has no text, as with scanned pages',
+  ],
+  opens: ['.pdf,application/pdf'],
   mount(root) {
     const scope = new Scope();
     const session = makeSession(scope);

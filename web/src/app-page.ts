@@ -5,6 +5,7 @@ import type { Alias } from '../../src/aliases.ts';
 import type { WebApp } from './apps/types.ts';
 import type { PageParts } from './built-page.ts';
 import { h } from './dom.ts';
+import { appFactsHtml } from './app-facts.ts';
 import { appNotesHtml } from './app-notices.ts';
 import { reloadIfNewBuild } from './new-build.ts';
 import { header, shared } from './page-head.ts';
@@ -19,6 +20,8 @@ export async function renderApp(main: HTMLElement, app: WebApp, alias: Alias | u
       alias ? h('p', { className: 'note' }, 'This opens the ', h('a', { href: `/${app.id}`, textContent: app.name }), '.') : ''),
     h('div', { className: 'app-frame' }, root),
     shared(appNotesHtml(app.id)),
+    // What the app does, its keys and files, what it keeps and whether it works offline, as the built page says it.
+    shared(appFactsHtml(app)),
     // The tables of the tool whose answers this page shows (Alias.shows), from what its built section carries.
     shared(tablesHtml(carriedTables(details?.dataset.tables))),
     h('section', { className: 'tool-more' }, shared(parts.related), shared(parts.presets)),

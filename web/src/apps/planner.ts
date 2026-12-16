@@ -49,8 +49,11 @@ export const todoList: WebApp = {
       filters.append(b);
       return [f, b] as const;
     });
+    const shownNow = (todo: Todo) => filter === 'all' || (filter === 'done') === todo.done;
+    // A task moves past the next task on screen: in "To do" or "Done" the tasks the filter hides are stepped over.
     const move = (i: number, by: number) => {
-      const j = i + by;
+      let j = i + by;
+      while (j >= 0 && j < todos.length && !shownNow(todos[j]!)) j += by;
       if (j < 0 || j >= todos.length) return;
       [todos[i], todos[j]] = [todos[j]!, todos[i]!];
       save();
@@ -64,7 +67,7 @@ export const todoList: WebApp = {
       const was = active instanceof HTMLElement && list.contains(active) ? active.closest('li') : null;
       const slot = was ? [...was.children].indexOf(active as Element) : -1;
       const place = was ? [...list.children].indexOf(was) : -1;
-      const shown = todos.map((t, i) => [t, i] as const).filter(([t]) => filter === 'all' || (filter === 'done') === t.done);
+      const shown = todos.map((t, i) => [t, i] as const).filter(([t]) => shownNow(t));
       list.replaceChildren(...shown.map(([todo, i]) => {
         const box = h('input', { type: 'checkbox', checked: todo.done });
         box.addEventListener('change', () => { todo.done = box.checked; save(); draw(); });

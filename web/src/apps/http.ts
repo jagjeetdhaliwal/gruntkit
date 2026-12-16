@@ -29,6 +29,17 @@ export const httpClient: WebApp = {
   description: 'Send an HTTP request from your browser and inspect the status, headers, timing and body of the response.',
   category: 'developer',
   keywords: ['api client', 'rest', 'request', 'fetch', 'post', 'get', 'api test', 'response headers'],
+  features: [
+    'GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS',
+    'Custom request headers, one per line',
+    'Sets Content-Type to JSON or plain text when you set none',
+    'Status, time to headers, total time, body size and type',
+    'Response headers, and JSON bodies laid out for reading',
+    'Timeout from 1 to 600 seconds, and a Cancel button',
+    "Can send the site's cookies and saved logins",
+    'Download the response body as received, or copy it',
+  ],
+  online: 'It sends your requests over the network to the address you enter, so it needs a connection.',
   mount(root) {
     const scope = new Scope();
     const method = select(METHODS, 'GET');

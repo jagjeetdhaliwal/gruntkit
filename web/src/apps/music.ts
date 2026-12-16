@@ -416,8 +416,10 @@ export const spectrumAnalyzer: WebApp = {
       tick(analyser, rate) {
         if (data.length !== analyser.frequencyBinCount) { data = new Float32Array(analyser.frequencyBinCount); held = new Float32Array(data.length).fill(-200); }
         analyser.getFloatFrequencyData(data);
-        let best = 0;
-        for (let i = 2; i < data.length; i++) if (data[i]! > data[best]!) best = i;
+        // The strongest bin above the lowest two (0 Hz and the bin next to it are not a pitch); the search starts there
+        // too, so a loud 0 Hz bin cannot hide a clear tone.
+        let best = 2;
+        for (let i = 3; i < data.length; i++) if (data[i]! > data[best]!) best = i;
         for (let i = 0; i < data.length; i++) held[i] = Math.max(held[i]!, data[i]!);
         if (best > 0 && data[best]! > -85) {
           // Parabolic interpolation between the bins either side of the peak.
