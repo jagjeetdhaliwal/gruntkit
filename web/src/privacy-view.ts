@@ -54,7 +54,7 @@ export function privacyHtml(facts: AgentsFacts): string {
     + '<h2>On this website</h2>'
     + `<p>Each tool runs in your browser. What you type into a tool and the files you open in it stay on your device: they are not uploaded, and no server of ours sees them. The pages load no analytics, advertising or other third-party scripts, and all of their files, fonts included, come from gruntkit.com. Our code sets no cookies.</p>`
     + `<p>${NUMBER_WORDS[network.length] ?? network.length} tools use the network:</p>${list(network)}`
-    + `<p>The rest send nothing. Everything that can leave your device while you use the site, each only when you start it:</p>`
+    + `<p>No other tool sends what you give it. Everything that can leave your device while you use the site, each only when you start it:</p>`
     + `<ul class="leaves">${LEAVES.map(([title, text]) => `<li><strong>${esc(title)}</strong> ${esc(text)}</li>`).join('')}</ul>`
 
     + '<h2>What this browser keeps</h2>'
