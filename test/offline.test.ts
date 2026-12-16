@@ -193,6 +193,8 @@ test('the offline page lists only the pages whose HTML is kept, newest first, an
   assert.match(html, /<a href="\/d">\/d<\/a> <span>last opened 1970-01-01<\/span>/);
   assert.doesNotMatch(html, /home-only-files|<script|src=/);
   assert.match(offlinePageHtml('/x', []), /No pages are kept in this browser yet\./);
+  // It names an icon of its own, so the browser asks this site for nothing while it is shown.
+  assert.match(html, /<link rel="icon" href="data:,">/);
   // What a visitor typed into the address bar is written as text.
   assert.doesNotMatch(offlinePageHtml('/<img src=x onerror=alert(1)>', []), /<img/);
 });

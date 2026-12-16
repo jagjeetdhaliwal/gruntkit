@@ -289,7 +289,9 @@ export function offlinePageHtml(path: string, kept: { path: string; title: strin
     ? `<p>These pages are kept in this browser, with the files they used when you opened them, so they open without a connection:</p><ul>${kept.map((page) => `<li><a href="${escape(page.path)}">${escape(shortTitle(page.title, page.path))}</a> <span>last opened ${day(page.at)}</span></li>`).join('')}</ul>`
     : '<p>No pages are kept in this browser yet. The pages you open while connected are kept, and then open here without a connection.</p>';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<meta name="robots" content="noindex"><title>Offline · Gruntkit</title><style>'
+    // An icon of its own, so the browser asks for no /favicon.ico from this page, which the worker would note as a file
+    // of a page it does not keep.
+    + '<meta name="robots" content="noindex"><link rel="icon" href="data:,"><title>Offline · Gruntkit</title><style>'
     + 'body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:2rem 1.25rem;background:#F5F3EE;color:#131411}'
     + 'main{max-width:40rem;margin:0 auto}h1{font-size:1.5rem;margin:0 0 1rem}a{color:inherit}li{margin:.35rem 0}li span{color:#5c5e57;font-size:.875rem}'
     + '@media (prefers-color-scheme:dark){body{background:#131411;color:#F5F3EE}li span{color:#a8aaa2}}'
