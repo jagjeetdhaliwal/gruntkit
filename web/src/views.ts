@@ -633,8 +633,14 @@ export function carriedConversion(carried: string | undefined): ConversionFacts 
  * that works from the same data (Alias.shows) the same way.
  */
 export const tablesHtml = (tables: PageTable[]): string => (tables.length
-  ? `<section class="facts">${tables.map((table) => `<h2>${esc(table.title)}</h2> ${tableHtml(table.head, table.rows)}${table.note ? ` <p class="note">${esc(table.note)}</p>` : ''}`).join(' ')}</section>`
+  ? `<section class="facts">${tables.map((table) => `<h2>${esc(table.title)}</h2> ${table.lead ? `<p>${esc(table.lead)}</p> ` : ''}${tableHtml(table.head, table.rows)}${noteHtml(table)}`).join(' ')}</section>`
   : '');
+
+/** The note under a table, with the page of this site it points to (PageTable.see) as a link after it. */
+function noteHtml(table: PageTable): string {
+  const see = table.see ? `${esc(table.see.text)} <a href="/${esc(table.see.path)}">${esc(table.see.name)}</a>.` : '';
+  return table.note || see ? ` <p class="note">${[table.note ? esc(table.note) : '', see].filter(Boolean).join(' ')}</p>` : '';
+}
 
 /** The tables a page built ahead of time carries in its #details section, read back: none when it has none, or they cannot be read. */
 export function carriedTables(carried: string | undefined): PageTable[] {

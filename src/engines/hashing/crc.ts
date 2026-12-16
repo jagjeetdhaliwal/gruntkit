@@ -1,5 +1,6 @@
 import type { Engine } from '../../registry.ts';
 import { bytesParam, plainBytes } from '../developer/basen.ts';
+import { digestTables } from './standards.ts';
 
 // CRCs by their Rocksoft model parameters, named as in Greg Cook's catalogue of parametrised CRC
 // algorithms, plus Adler-32 (RFC 1950). Each model is checked against the catalogue's check value,
@@ -91,6 +92,8 @@ export const checksum: Engine = {
     algorithm: { type: 'enum', values: [...ALGORITHMS, 'all'], description: 'Checksum: a CRC by its catalogue name (CRC-32 is the one ZIP, gzip and PNG use), Adler-32 (zlib), or all of them.', default: 'CRC-32' },
     bytes: { ...bytesParam, description: 'How the input is written: text (its UTF-8 bytes) or hex (for binary data, such as a firmware dump).' },
   },
+  /** Each checksum's size, the document that defines it and its check value (see standards.ts). */
+  tables: (fixed) => digestTables(fixed.algorithm === 'all' ? undefined : fixed.algorithm, ALGORITHMS),
   run({ input, algorithm, bytes }) {
     const data = plainBytes(input, bytes);
     if (algorithm !== 'all') {

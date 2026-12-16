@@ -11,7 +11,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { aliases, getAlias, type Alias } from '../src/aliases.ts';
 import { examples } from '../src/examples/index.ts';
 import type { ConversionRun, PageTable, Param, Tool } from '../src/registry.ts';
-import { usesNetwork } from '../src/registry.ts';
+import { tableRun, usesNetwork } from '../src/registry.ts';
 import { pageBlurb } from '../src/needs.ts';
 import { loadApps, type ListedApp } from './load-apps.ts';
 import { fingerprintOf, noCache, openCache } from './page-cache.ts';
@@ -544,7 +544,9 @@ async function examplesFor(pageId: string, tool: Tool, command: string, preset: 
   // show that one too, and the tool's first examples with this page's options are runs no other page shows. Not
   // where the page has a table of its own to show (a converter's, or one its engine plans): it needs no second.
   const costly = shown.some((each) => each.ran.uses.via?.some((what) => COSTLY.test(what)));
-  const tabled = !!tool.engine.conversion?.({ ...preset, ...tool.preset }) || !!tool.engine.tables;
+  // A table that says what the tool is (TablePlan.general) is on its sibling pages too, so it is not one of the page's own.
+  const plans = tool.engine.tables?.({ ...preset, ...tool.preset }, shown[0]?.args) ?? [];
+  const tabled = !!tool.engine.conversion?.({ ...preset, ...tool.preset }) || plans.some((plan) => !plan.general);
   if (overlay && shown.length < 2 && !(shown.length && (costly || tabled)) && keys.length > 0 && !(document && keys.some(namesFormat))) {
     const tried = new Set<string>();
     for (const example of list.slice(0, 4)) {
@@ -653,13 +655,15 @@ async function tablesFor(pageId: string, tool: Tool, preset: Record<string, unkn
   const tables: PageTable[] = [];
   for (const plan of plans) {
     const data: unknown[] = [];
+    const texts: string[] = [];
     for (const args of plan.runs) {
-      const got = await resolve(tool, args as Record<string, unknown>, true);
+      const got = await resolve(tool, tableRun(tool, args), true);
       if (!got.ran) throw new Error(`prerender: /${pageId} cannot show its table: ${tool.id} with ${JSON.stringify(args)} ${got.why}${got.detail ? ` (${got.detail})` : ''}`);
       if (got.ran.chance || got.ran.uses.network || got.ran.uses.unpinned) throw new Error(`prerender: /${pageId} would show a table that is not the same on every build: ${tool.id} with ${JSON.stringify(args)}`);
       data.push(got.ran.data);
+      texts.push(got.ran.text);
     }
-    tables.push(plan.read(data));
+    tables.push(plan.read(data, texts));
   }
   return tables;
 }

@@ -996,11 +996,12 @@ async function scriptsBeforeReady(page: Page, path: string, frame: RegExp): Prom
 
 /**
  * What a tool's page may ask for as script before it can be used, in bytes: a little above what it asks for today
- * (/json-format 181 KB, 74 KB gzipped; /kg-to-lbs, whose tool is in a larger file, 257 KB, 105 KB gzipped). A tool
- * added to the same file of src/tools/ raises the figure a little and may call for a higher line here; a list of
- * the site's pages back in front of the page raises it by 700 KB, which is what this is for.
+ * (/json-format 203 KB, 84 KB gzipped, with the 8 KB of facts the hash and encoding tools in its file of tools show on
+ * their pages, standards.ts; /kg-to-lbs, whose tool is in a larger file, 257 KB, 105 KB gzipped). A tool added to the same file of
+ * src/tools/ raises the figure a little and may call for a higher line here; a list of the site's pages back in front
+ * of the page raises it by 700 KB, which is what this is for.
  */
-const FIRST_SCRIPT: [path: string, raw: number, gzip: number][] = [['/json-format', 200_000, 82_000], ['/kg-to-lbs', 280_000, 115_000]];
+const FIRST_SCRIPT: [path: string, raw: number, gzip: number][] = [['/json-format', 212_000, 87_000], ['/kg-to-lbs', 280_000, 115_000]];
 
 for (const [path, raw, gzip] of FIRST_SCRIPT) {
   test(`${path} opened at its own address is ready on ${Math.round(raw / 1000)} KB of script, and the list of every page comes after`, async ({ page }) => {
